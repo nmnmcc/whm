@@ -80,6 +80,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "付款遭拒。",
   payout_below_minimum: "佣金尚未達到最低支付金額。",
   payout_exceeds_commission: "金額超過了可支付的佣金。",
+  note_not_yours: "您可以閱讀此便箋，但不能修改。",
   permission_not_yours: "您只能授予自己擁有的權限。",
   price_changed: "價格已有變動。請確認後重新下單。",
   product_not_available: "此產品無法使用。",

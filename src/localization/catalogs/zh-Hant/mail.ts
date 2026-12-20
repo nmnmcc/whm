@@ -175,6 +175,15 @@ export const mail: Messages["mail"] = {
       subject: "帳戶資料已修改：{{customer}}",
       body: paragraphs("{{customer}} 修改了：{{changes}}", "{{link}}"),
     },
+    StaffTodo: {
+      subject: "待辦：{{todo}}",
+      body: paragraphs(
+        "需要處理：{{todo}}",
+        given("dueOn", "截止日期：{{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
     StaffSummary: {
       subject: "{{day}} 每日工作{{#failures}}：{{failures}} 項失敗{{/failures}}",
       body: paragraphs(

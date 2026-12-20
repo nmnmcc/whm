@@ -41,12 +41,15 @@ export const FilterChoice = <M, A extends string>(
   {
     label,
     name,
+    none = common.any,
     options,
     value,
   }: {
     readonly label: string;
     readonly name: string;
     readonly value: A | undefined;
+    /** What is shown without a choice, if that is not everything. */
+    readonly none?: string;
     readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
   },
 ) =>
@@ -56,7 +59,7 @@ export const FilterChoice = <M, A extends string>(
     .children(
       h.span(label),
       h.select.attr("name", name).children(
-        h.option.attrs({ value: "", selected: value === undefined ? "" : undefined }).children(common.any),
+        h.option.attrs({ value: "", selected: value === undefined ? "" : undefined }).children(none),
         ...Array.map(options, (option) =>
           h.option
             .key(option.value)

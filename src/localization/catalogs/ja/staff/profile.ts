@@ -17,6 +17,7 @@ export const profile: StaffTexts["profile"] = {
       cancellations: "顧客からの解約申請",
       profiles: "顧客による登録情報の変更",
       failures: "失敗した処理",
+      todos: "手作業が必要なドメインの処理",
       summary: "日次処理の結果",
     },
   },

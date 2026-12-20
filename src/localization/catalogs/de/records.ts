@@ -53,6 +53,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "Ankündigung",
   apiKey: "API-Schlüssel",
   article: "Artikel",
+  boardNote: "Notiz an der Pinnwand",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",
@@ -75,6 +76,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "Steuerregel",
   template: "E-Mail-Vorlage",
   tld: "Domainendung",
+  todo: "Aufgabe",
 };
 
 export const activity: Messages["activity"] = (format) => ({

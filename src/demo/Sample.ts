@@ -13,6 +13,7 @@ import { ExtensionInput } from "#domain/Extensions";
 import { NewHook, unconditional } from "#domain/Hooks";
 import { InvoiceInput } from "#domain/Invoices";
 import { GatewayInput } from "#domain/Modules";
+import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -31,6 +32,7 @@ import {
   TicketInput,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
+import { TodoInput } from "#domain/Todos";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
@@ -157,6 +159,24 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           ja: "請求書番号を添えて、IBAN DE02 1203 0000 0000 2020 51 へお振り込みください。",
         },
       },
+    }),
+  });
+  yield* staff.planning.addTodo({
+    payload: yield* given(TodoInput, {
+      title: "Renew the contract with the data centre",
+      text: "The prices for power go up in spring.",
+      dueOn: null,
+      assigneeId: null,
+      status: "pending",
+    }),
+  });
+  yield* staff.planning.addNote({
+    payload: yield* given(BoardNoteInput, {
+      title: "Telephone",
+      text: "From ten to six, Monday to Friday. Whoever is in first switches it on.",
+      hue: "yellow",
+      readers: [],
+      editors: [],
     }),
   });
   yield* Effect.forEach(

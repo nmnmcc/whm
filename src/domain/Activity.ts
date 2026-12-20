@@ -44,6 +44,7 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "boardNote",
   "cannedReply",
   "category",
   "contact",
@@ -66,6 +67,7 @@ export const RecordKind = Schema.Literals([
   "taxRule",
   "template",
   "tld",
+  "todo",
 ]);
 export type RecordKind = typeof RecordKind.Type;
 

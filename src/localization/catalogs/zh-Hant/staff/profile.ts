@@ -16,6 +16,7 @@ export const profile: StaffTexts["profile"] = {
       cancellations: "客戶的取消申請",
       profiles: "客戶修改的資料",
       failures: "失敗的工作",
+      todos: "需要人工處理的網域操作",
       summary: "每日工作摘要",
     },
   },

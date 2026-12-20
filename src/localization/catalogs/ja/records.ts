@@ -49,6 +49,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "お知らせ",
   apiKey: "API キー",
   article: "記事",
+  boardNote: "掲示板のメモ",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
@@ -71,6 +72,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "税規則",
   template: "メールテンプレート",
   tld: "ドメイン拡張子",
+  todo: "タスク",
 };
 
 export const activity: Messages["activity"] = (format) => ({

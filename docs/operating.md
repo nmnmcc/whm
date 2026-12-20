@@ -52,6 +52,15 @@ For each entry, find out why it failed: the entry says it, and **Logs → Module
 
 An entry that is not touched stays for as many days as **Keep the log of other systems (days)** says.
 
+## What the staff plan
+
+**Planning** is for the staff themselves. Everyone who can sign in as staff has it:
+
+- **To-do** is what has to be done, until when and by whom. Whoever is given something gets a mail. whm adds what it cannot do
+  about a domain, and takes it off the list once the domain says that it is done.
+- **Board** has notes for everyone, or for the roles that you choose.
+- **Notebook** belongs to one person. Those who may do everything can read it too, in **Setup → Administrators**.
+
 ## Watching it
 
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell

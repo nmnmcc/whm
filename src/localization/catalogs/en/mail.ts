@@ -195,6 +195,15 @@ export const mail: Messages["mail"] = {
       subject: "{{customer}} has changed account details",
       body: paragraphs("{{customer}} has changed: {{changes}}", "{{link}}"),
     },
+    StaffTodo: {
+      subject: "To do: {{todo}}",
+      body: paragraphs(
+        "This is to be done: {{todo}}",
+        given("dueOn", "Until: {{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
     StaffSummary: {
       subject: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
       body: paragraphs(

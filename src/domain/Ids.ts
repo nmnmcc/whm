@@ -27,6 +27,9 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id.pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const BoardNoteId = id.pipe(Schema.brand("BoardNoteId"));
+export type BoardNoteId = typeof BoardNoteId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 
@@ -159,3 +162,6 @@ export type UpgradeId = typeof UpgradeId.Type;
 
 export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
 export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+
+export const TodoId = id.pipe(Schema.brand("TodoId"));
+export type TodoId = typeof TodoId.Type;

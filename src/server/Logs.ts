@@ -20,6 +20,7 @@ import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import * as Todos from "./Todos.ts";
 
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({ adminId, before, customerId }: ActivityFilter) {
@@ -87,6 +88,7 @@ export const retry = Effect.fn("Logs.retry")(function* (id: FailureId) {
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
   const { job, subject } = yield* take(id);
+  if (job._tag === "Registrar" && job.work !== "sync") yield* Todos.finish(job.domainId, [job.work]);
   yield* audit({ _tag: "JobDismissed", task: taskOf(job), subject });
 });
 

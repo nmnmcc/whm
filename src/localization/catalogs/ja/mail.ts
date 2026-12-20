@@ -194,6 +194,15 @@ export const mail: Messages["mail"] = {
       subject: "アカウント情報の変更：{{customer}} 様",
       body: paragraphs("{{customer}} 様が次の情報を変更しました：{{changes}}", "{{link}}"),
     },
+    StaffTodo: {
+      subject: "タスク：{{todo}}",
+      body: paragraphs(
+        "次の作業をお願いします：{{todo}}",
+        given("dueOn", "期限：{{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
     StaffSummary: {
       subject: "{{day}}の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
       body: paragraphs(

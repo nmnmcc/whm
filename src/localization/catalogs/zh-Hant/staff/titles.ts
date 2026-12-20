@@ -86,6 +86,9 @@ export const titles: StaffTexts["titles"] = {
   Mails: "已寄郵件",
   Mail: "郵件",
   Failures: "失敗的工作",
+  Todos: "待辦事項",
+  Board: "便箋板",
+  Notebook: "筆記本",
   DailyWork: "每日工作",
   DailyDay: "每日工作",
 };

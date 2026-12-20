@@ -4,7 +4,7 @@ import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransfor
 import { CustomerRoute } from "#customer/routes";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
-import type { CustomerId, DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type { CustomerId, DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId, TodoId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -122,6 +122,7 @@ export const staffPage = ({ customer, domain, invoice, order, quote, service, ti
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
 export const staffDailyDayPage = (day: CalendarDate) => link(() => StaffRoute.DailyDay.href({ params: { day } }));
+export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 
 /** Where a link leads that lets someone choose a password, or verify an address. */

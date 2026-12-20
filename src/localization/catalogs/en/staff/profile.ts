@@ -15,6 +15,7 @@ export const profile = {
       cancellations: "Cancellations that customers ask for",
       profiles: "Details that customers change",
       failures: "Failed tasks",
+      todos: "Work on domains that whm leaves to you",
       summary: "A summary of the daily work",
     },
   },

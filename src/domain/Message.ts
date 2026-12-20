@@ -16,6 +16,7 @@ import {
   ServiceId,
   TicketId,
   TicketReplyId,
+  TodoId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
@@ -74,6 +75,8 @@ export const Message = Schema.TaggedUnion({
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Somebody has to do something. */
+  StaffTodo: { todoId: TodoId },
   /** What the daily work has done on a day. */
   StaffSummary: { day: CalendarDate },
   /** Goes to the addresses that a hook leads to. */
@@ -95,6 +98,7 @@ export const noticeOf = {
   StaffCancellation: "cancellations",
   StaffProfile: "profiles",
   StaffFailure: "failures",
+  StaffTodo: "todos",
   StaffSummary: "summary",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
@@ -128,6 +132,7 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffCancellation: "staff",
   StaffProfile: "staff",
   StaffFailure: "staff",
+  StaffTodo: "staff",
   StaffSummary: "staff",
   StaffEvent: "staff",
 };

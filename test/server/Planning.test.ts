@@ -1,0 +1,144 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Ref, Struct } from "effect";
+
+import { CalendarDate } from "#domain/CalendarDate";
+import type { RoleId } from "#domain/Ids";
+import type { BoardNoteInput } from "#domain/Notes";
+import type { TodoInput } from "#domain/Todos";
+import type { Permission } from "#domain/Vocabulary";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Domains from "#server/Domains";
+import * as Notes from "#server/Notes";
+import { inquiry, operation } from "#server/Operation";
+import * as Staff from "#server/Staff";
+import * as Todos from "#server/Todos";
+
+import * as Desk from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const todo = (title: string, values: Partial<TodoInput> = {}): TodoInput => ({
+  title,
+  text: "",
+  dueOn: null,
+  assigneeId: null,
+  status: "new",
+  ...values,
+});
+const note = (title: string, values: Partial<BoardNoteInput> = {}): BoardNoteInput => ({
+  title,
+  text: "",
+  hue: null,
+  readers: [],
+  editors: [],
+  ...values,
+});
+
+const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
+  operation(Staff.addRole({ name, permissions }));
+const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
+const titles = Effect.map(inquiry(Todos.list({})), ({ entries }) => Array.map(entries, Struct.get("title")));
+
+layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
+  test.effect("is ordered by day, and told to whom it is given", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const bo = yield* Desk.addAdmin("Bo");
+      yield* Effect.gen(function* () {
+        yield* operation(Todos.add(todo("Some day")));
+        yield* operation(Todos.add(todo("Later", { dueOn: CalendarDate.make("2025-03-01"), assigneeId: ada })));
+        const id = yield* operation(
+          Todos.add(todo("Soon", { dueOn: CalendarDate.make("2025-02-01"), assigneeId: bo })),
+        );
+        yield* World.work;
+        // Nobody is written to about what they gave to themselves.
+        assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
+        assert.deepStrictEqual(yield* titles, ["Soon", "Later", "Some day"]);
+        const mine = yield* inquiry(Todos.list({ whose: "mine" }));
+        assert.deepStrictEqual(Array.map(mine.entries, Struct.get("title")), ["Later", "Some day"]);
+
+        yield* operation(Todos.edit(id, todo("Soon", { assigneeId: bo, status: "done" })));
+        assert.deepStrictEqual(yield* titles, ["Later", "Some day"]);
+        const done = yield* inquiry(Todos.list({ status: "done" }));
+        assert.deepStrictEqual(Array.map(done.entries, Struct.get("title")), ["Soon"]);
+      }).pipe(Desk.asAdmin(ada));
+    }),
+  );
+
+  test.effect("has what nobody does for a domain, until it is done", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const all = yield* Desk.addAdmin("Ada");
+      const help = yield* addClerk("Help", yield* addRole("Support desk", ["support"]));
+      yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ registrar: null })));
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      yield* World.pay(invoice, "paid");
+      yield* World.work;
+
+      const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries;
+      assert(entry !== undefined);
+      World.isWith(entry, { title: "Register a domain: example.com", status: "new" });
+      assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 0);
+      assert.isEmpty(yield* Ref.get(calls));
+      // It is about a domain, and those are no matter of the support desk.
+      assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(help))).entries);
+
+      const { idProtection, recurringAmount: agreed, registrant, registrar, ...domain } = yield* World.onlyDomain;
+      yield* World.onAccount(
+        id,
+        Domains.edit(domain.id, {
+          registrar,
+          status: "active",
+          years: domain.years,
+          agreed,
+          expiresOn: CalendarDate.make("2026-01-15"),
+          registrant,
+          idProtection,
+          notes: "",
+        }),
+      );
+      assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries);
+    }),
+  );
+
+  test.effect("is on the board for the roles that a note names", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const readers = yield* addRole("Readers", ["support"]);
+      const editors = yield* addRole("Editors", ["support"]);
+      const outsiders = yield* addRole("Outsiders", ["support"]);
+      const id = yield* operation(Notes.add(note("Keys", { readers: [readers], editors: [editors] }))).pipe(
+        Desk.asAdmin(ada),
+      );
+      const seenBy = Effect.fnUntraced(function* (name: string, roleId: RoleId) {
+        const admin = yield* addClerk(name, roleId);
+        const [found] = yield* inquiry(Notes.board).pipe(Desk.asAdmin(admin));
+        const change = operation(Notes.edit(id, note("Changed", { readers: [readers], editors: [editors] }))).pipe(
+          Desk.asAdmin(admin),
+        );
+        return { mayChange: found?.mayChange, problem: yield* Desk.answerOf(change) };
+      });
+      assert.deepStrictEqual(yield* seenBy("Grace", readers), { mayChange: false, problem: "note_not_yours" });
+      assert.deepStrictEqual(yield* seenBy("Mary", editors), { mayChange: true, problem: "done" });
+      assert.deepStrictEqual(yield* seenBy("Kim", outsiders), { mayChange: undefined, problem: "NotFound" });
+      // A note for a role must not become one for everyone because the role is gone.
+      const unused = yield* addRole("Unused", ["support"]);
+      yield* operation(Notes.add(note("Secret", { readers: [unused] }))).pipe(Desk.asAdmin(ada));
+      assert.strictEqual(yield* Desk.answerOf(operation(Staff.removeRole(unused))), "in_use");
+    }),
+  );
+
+  test.effect("is in a notebook that is one's own", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const bo = yield* Desk.addAdmin("Bo");
+      yield* operation(Notes.write({ text: "Call the bank" })).pipe(Desk.asAdmin(ada));
+      yield* operation(Notes.write({ text: "Call the bank again" })).pipe(Desk.asAdmin(ada));
+      assert.strictEqual((yield* inquiry(Notes.notebook).pipe(Desk.asAdmin(ada))).text, "Call the bank again");
+      assert.strictEqual((yield* inquiry(Notes.notebook).pipe(Desk.asAdmin(bo))).text, "");
+      World.isWith(yield* inquiry(Notes.notebookOf(ada)), { name: "Ada", text: "Call the bank again" });
+    }),
+  );
+});

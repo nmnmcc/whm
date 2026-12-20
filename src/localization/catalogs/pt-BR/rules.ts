@@ -83,6 +83,7 @@ export const rule: Messages["rule"] = {
   payment_declined: "O pagamento foi recusado.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
+  note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   product_not_available: "Este produto não está disponível.",

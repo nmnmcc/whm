@@ -1,0 +1,57 @@
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+export const planning: StaffTexts["planning"] = {
+  todos: {
+    intro:
+      "Ce qui est à faire, par vous ou par vos collègues. whm y ajoute ce qu’il ne peut pas faire lui-même pour un domaine.",
+    add: "Nouvelle tâche",
+    edit: "Modifier la tâche",
+    what: "Quoi",
+    details: "Détails",
+    dueOn: "Pour le",
+    whose: "Pour",
+    assignee: "Qui s’en charge",
+    nobody: "Personne pour l’instant",
+    mine: "Les miennes et celles de personne",
+    status: "Statut",
+    open: "Tout ce qui n’est pas fait",
+    late: "En retard",
+    none: "Il n’y a rien à faire.",
+    domain: "Domaine",
+    question: (title: string) => `Supprimer « ${title} » ?`,
+    consequence: "Elle disparaît pour tout le monde.",
+    names: {
+      new: "Nouvelle",
+      pending: "En attente",
+      in_progress: "En cours",
+      postponed: "Reportée",
+      done: "Terminée",
+    },
+  },
+  board: {
+    intro: "Des notes pour toute l’équipe, ou seulement pour certains rôles.",
+    add: "Nouvelle note",
+    edit: "Modifier la note",
+    title: "Titre",
+    text: "Texte",
+    hue: "Couleur",
+    plain: "Aucune",
+    readers: "Qui peut la lire",
+    readersHint: "Choisissez des rôles, ou aucun si tout le monde peut la lire.",
+    editors: "Qui peut la modifier",
+    editorsHint:
+      "Ces rôles peuvent aussi la lire. N’en choisissez aucun si toute personne qui la lit peut la modifier. Vous le pouvez toujours, de même que les personnes qui ont un accès complet.",
+    none: "Il n’y a aucune note pour vous ici.",
+    by: (name: string) => `Par ${name}`,
+    question: (title: string) => `Supprimer « ${title} » ?`,
+    consequence: "Elle disparaît pour tout le monde.",
+  },
+  notebook: {
+    intro: "Seules vous et les personnes qui ont un accès complet peuvent lire ceci.",
+    text: "Vos notes",
+    of: (name: string) => `Carnet de ${name}`,
+    empty: "Rien n’est écrit ici.",
+    saved: "Enregistré.",
+    read: "Carnet",
+  },
+};

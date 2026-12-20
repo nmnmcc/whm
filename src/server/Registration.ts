@@ -16,6 +16,7 @@ import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
 import { extensionOf, type HostName } from "#domain/Text";
+import type { HandWork } from "#domain/Todos";
 import { isLiveDomain } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -29,6 +30,7 @@ import type { ModuleError } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Todos from "./Todos.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */
 export interface Subject {
@@ -70,6 +72,7 @@ const perform = <P, A, E1, R1, E2, R2>(
       withAccount(customerId)(
         Effect.gen(function* () {
           yield* record(yield* Domains.domainFrom(id), answer);
+          yield* Domains.settle(id);
           if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });
         }),
       ),
@@ -188,6 +191,12 @@ const jobs = { register, transfer, renew, sync } satisfies Record<DomainJob, (su
 
 export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob) {
   yield* jobs[job](subject);
+});
+
+/** Has the staff do by hand what no registrar does for a domain. */
+export const leave = Effect.fnUntraced(function* (domain: Domains.Domain, work: HandWork) {
+  yield* allow(work, domain);
+  yield* operation(Todos.leave(domain, work));
 });
 
 const requireActive = (domain: Domains.Domain) =>

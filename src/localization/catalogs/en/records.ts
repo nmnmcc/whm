@@ -166,6 +166,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "announcement",
   apiKey: "API key",
   article: "article",
+  boardNote: "note on the board",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",
@@ -188,6 +189,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "tax rule",
   template: "mail template",
   tld: "domain extension",
+  todo: "to-do",
 };
 
 export const installation: Messages["installation"] = {

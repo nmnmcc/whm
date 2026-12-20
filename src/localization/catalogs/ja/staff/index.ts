@@ -12,6 +12,7 @@ import { frame } from "./frame.ts";
 import { hooks } from "./hooks.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
+import { planning } from "./planning.ts";
 import { profile } from "./profile.ts";
 import { reports } from "./reports.ts";
 import { sales } from "./sales.ts";
@@ -42,4 +43,5 @@ export const texts: StaffTexts = {
   support,
   titles,
   hooks,
+  planning,
 };

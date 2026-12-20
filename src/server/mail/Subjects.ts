@@ -343,6 +343,14 @@ const abouts = {
       }),
     };
   }),
+  StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
+    const { read } = yield* Database;
+    const { dueOn, text, title } = yield* asked(read.query.todos.findFirst({ where: { id, status: { ne: "done" } } }));
+    const { href: link } = yield* Site.staffTodoPage(id);
+    return {
+      facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),
+    };
+  }),
   StaffSummary: Effect.fnUntraced(function* ({ day }) {
     const { counts } = yield* DailyHistory.summary(day);
     const { href: link } = yield* Site.staffDailyDayPage(day);

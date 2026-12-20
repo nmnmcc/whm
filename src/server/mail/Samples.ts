@@ -50,6 +50,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     subject: sample.subject,
     task: vocabulary.task.create,
     ticket: ticketNumber,
+    todo: `${vocabulary.task.register}: example.com`,
     total: money(32),
     username: "example",
     validUntil: format.day(addDays(today, 30)),

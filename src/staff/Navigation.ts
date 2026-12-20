@@ -25,6 +25,14 @@ const entry = (tag: Entry["tag"], route: { readonly href: () => string }): Entry
 
 const all: ReadonlyArray<Section> = [
   {
+    area: "planning",
+    entries: [
+      entry("Todos", StaffRoute.Todos),
+      entry("Board", StaffRoute.Board),
+      entry("Notebook", StaffRoute.Notebook),
+    ],
+  },
+  {
     area: "customers",
     entries: [
       entry("Customers", StaffRoute.Customers),

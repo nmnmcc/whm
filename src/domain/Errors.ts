@@ -88,6 +88,7 @@ export const ProgramRule = Schema.Literals([
   "payment_declined",
   "payout_below_minimum",
   "payout_exceeds_commission",
+  "note_not_yours",
   "permission_not_yours",
   "price_changed",
   "product_not_available",

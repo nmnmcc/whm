@@ -41,6 +41,7 @@ export const Variable = Schema.Literals([
   "subject",
   "task",
   "ticket",
+  "todo",
   "total",
   "username",
   "validUntil",
@@ -83,6 +84,7 @@ export const facts = {
   StaffCancellation: ["customer", "product", "domain", "end", "reason", "link"],
   StaffProfile: ["customer", "changes", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
+  StaffTodo: ["todo", "details", "dueOn", "link"],
   StaffSummary: ["day", "details", "failures", "link"],
   StaffEvent: ["event", "details", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;

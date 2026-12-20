@@ -94,7 +94,7 @@ export const Admins = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { profile, setup, titles } = texts;
+      const { planning, profile, setup, titles } = texts;
       const own = setup.admins;
       const { common } = words.messages;
       const mine = visit.session?.permissions ?? [];
@@ -226,6 +226,15 @@ export const Admins = Html.component({
                     },
                     { name: own.email, cell: ({ email }) => email },
                     { name: own.role, cell: ({ role }) => role },
+                    {
+                      name: texts.titles.Notebook,
+                      needsName: true,
+                      cell: ({ id }) =>
+                        visit.may("all") &&
+                        h.a
+                          .attr("href", StaffRoute.Notebook.href({ search: { of: id } }))
+                          .children(planning.notebook.read),
+                    },
                     {
                       name: setup.state,
                       cell: ({ disabled, hasPassword }) =>

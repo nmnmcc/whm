@@ -1,0 +1,57 @@
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+export const planning: StaffTexts["planning"] = {
+  todos: {
+    intro:
+      "Was zu tun ist, von Ihnen oder von anderen im Team. whm trägt ein, was es bei einer Domain nicht selbst erledigen kann.",
+    add: "Neue Aufgabe",
+    edit: "Aufgabe ändern",
+    what: "Was",
+    details: "Einzelheiten",
+    dueOn: "Bis",
+    whose: "Für",
+    assignee: "Wer sie erledigt",
+    nobody: "Noch niemand",
+    mine: "Meine und nicht zugewiesene",
+    status: "Status",
+    open: "Alles, was nicht erledigt ist",
+    late: "Überfällig",
+    none: "Es ist nichts zu tun.",
+    domain: "Domain",
+    question: (title: string) => `„${title}“ löschen?`,
+    consequence: "Die Aufgabe verschwindet für alle.",
+    names: {
+      new: "Neu",
+      pending: "Wartet",
+      in_progress: "In Arbeit",
+      postponed: "Verschoben",
+      done: "Erledigt",
+    },
+  },
+  board: {
+    intro: "Notizen für das ganze Team oder nur für einige Rollen.",
+    add: "Neue Notiz",
+    edit: "Notiz ändern",
+    title: "Titel",
+    text: "Text",
+    hue: "Farbe",
+    plain: "Keine",
+    readers: "Wer sie lesen darf",
+    readersHint: "Wählen Sie Rollen, oder keine, wenn alle sie lesen dürfen.",
+    editors: "Wer sie ändern darf",
+    editorsHint:
+      "Diese Rollen dürfen sie auch lesen. Wählen Sie keine, wenn alle sie ändern dürfen, die sie lesen. Sie selbst und wer vollen Zugriff hat, dürfen das immer.",
+    none: "Hier ist keine Notiz für Sie.",
+    by: (name: string) => `Von ${name}`,
+    question: (title: string) => `„${title}“ löschen?`,
+    consequence: "Die Notiz verschwindet für alle.",
+  },
+  notebook: {
+    intro: "Das können nur Sie lesen und wer vollen Zugriff hat.",
+    text: "Ihre Notizen",
+    of: (name: string) => `Notizbuch von ${name}`,
+    empty: "Hier steht noch nichts.",
+    saved: "Gespeichert.",
+    read: "Notizbuch",
+  },
+};

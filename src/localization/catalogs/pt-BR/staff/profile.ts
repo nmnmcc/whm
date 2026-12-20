@@ -17,6 +17,7 @@ export const profile: StaffTexts["profile"] = {
       cancellations: "Cancelamentos pedidos por clientes",
       profiles: "Dados alterados por clientes",
       failures: "Tarefas com falha",
+      todos: "Trabalho em domínios que o whm deixa para você",
       summary: "Resumo das tarefas diárias",
     },
   },

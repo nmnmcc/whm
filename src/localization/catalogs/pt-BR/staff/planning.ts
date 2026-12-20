@@ -1,0 +1,57 @@
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+export const planning: StaffTexts["planning"] = {
+  todos: {
+    intro:
+      "O que precisa ser feito, por você ou por colegas. O whm adiciona o que não consegue fazer sozinho em um domínio.",
+    add: "Nova tarefa",
+    edit: "Alterar a tarefa",
+    what: "O quê",
+    details: "Detalhes",
+    dueOn: "Até",
+    whose: "Para",
+    assignee: "Quem faz",
+    nobody: "Ninguém ainda",
+    mine: "Minhas e as de ninguém",
+    status: "Status",
+    open: "Tudo o que não está concluído",
+    late: "Atrasada",
+    none: "Não há nada a fazer.",
+    domain: "Domínio",
+    question: (title: string) => `Excluir “${title}”?`,
+    consequence: "Ela some para todos.",
+    names: {
+      new: "Nova",
+      pending: "Aguardando",
+      in_progress: "Em andamento",
+      postponed: "Adiada",
+      done: "Concluída",
+    },
+  },
+  board: {
+    intro: "Notas para toda a equipe ou apenas para algumas funções.",
+    add: "Nova nota",
+    edit: "Alterar a nota",
+    title: "Título",
+    text: "Texto",
+    hue: "Cor",
+    plain: "Nenhuma",
+    readers: "Quem pode ler",
+    readersHint: "Escolha funções, ou nenhuma se todos podem ler.",
+    editors: "Quem pode alterar",
+    editorsHint:
+      "Essas funções também podem ler. Não escolha nenhuma se quem lê também pode alterar. Você sempre pode, assim como quem tem acesso total.",
+    none: "Não há nenhuma nota para você aqui.",
+    by: (name: string) => `Por ${name}`,
+    question: (title: string) => `Excluir “${title}”?`,
+    consequence: "Ela some para todos.",
+  },
+  notebook: {
+    intro: "Só você e quem tem acesso total podem ler isto.",
+    text: "Suas anotações",
+    of: (name: string) => `Caderno de ${name}`,
+    empty: "Não há nada escrito aqui.",
+    saved: "Salvo.",
+    read: "Caderno",
+  },
+};

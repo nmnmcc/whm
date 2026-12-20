@@ -23,6 +23,7 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
@@ -52,7 +53,10 @@ const perform = Job.match({
     Effect.gen(function* () {
       yield* onService[work](yield* findService(serviceId));
     }),
-  Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
+  Registrar: ({ domainId, work }) =>
+    Effect.flatMap(findDomain(domainId), (domain) =>
+      domain.registrar === null && work !== "sync" ? Registration.leave(domain, work) : Registration.run(domain, work),
+    ),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
@@ -112,6 +116,8 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
       const { id } = yield* known(
         first(writer.insert(tables.failures).values({ job, subject, trouble }).returning({ id: tables.failures.id })),
       );
+      if (job._tag === "Registrar" && job.work !== "sync")
+        yield* Todos.leave(yield* findDomain(job.domainId), job.work);
       // A mail about mail that cannot be sent would not be sent either.
       if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
     }),

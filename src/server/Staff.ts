@@ -8,12 +8,13 @@ import { Array, DateTime, Duration, Effect, Equal, Option, Predicate, type Redac
 import { IpNetwork, NetAddress } from "effect/net";
 
 import { covers, type StaffSession } from "#domain/Access";
+import { NotFound } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
 import type { Permission } from "#domain/Vocabulary";
 
-import { Actor } from "./Actor.ts";
+import { Actor, adminId as adminOf } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -29,6 +30,13 @@ const personOf = (id: AdminId): Person => ({ _tag: "Admin", id });
 const adminWith = Effect.fnUntraced(function* (id: AdminId) {
   const { read } = yield* Database;
   return yield* read.query.admins.findFirst({ where: { id }, with: { role: true } });
+});
+
+/** The administrator who acts, with what they may do. Nobody else has anything of their own here. */
+export const self = Effect.gen(function* () {
+  const id = yield* Effect.mapError(Effect.fromOption(adminOf(yield* Actor)), () => new NotFound());
+  const { role, roleId } = yield* asked(adminWith(id));
+  return { id, roleId, permissions: role.permissions };
 });
 
 /** Goes on only if whoever acts has all of these permissions themselves. */

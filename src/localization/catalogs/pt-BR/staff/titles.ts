@@ -86,6 +86,9 @@ export const titles: StaffTexts["titles"] = {
   Mails: "E-mails enviados",
   Mail: "E-mail",
   Failures: "Tarefas com falha",
+  Todos: "Tarefas",
+  Board: "Mural",
+  Notebook: "Caderno",
   DailyWork: "Tarefas diárias",
   DailyDay: "Tarefas diárias",
 };

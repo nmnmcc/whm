@@ -2,6 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   areas: {
+    planning: "予定とメモ",
     customers: "顧客",
     sales: "注文とサービス",
     billing: "請求",

@@ -15,6 +15,7 @@ import type {
 import type { CustomerId, DomainId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { toAscii } from "#domain/Text";
+import { HandWork } from "#domain/Todos";
 import { isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -25,6 +26,7 @@ import { registrar } from "./Jobs.ts";
 import { Account, asked, auditAccount, known, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
+import * as Todos from "./Todos.ts";
 
 export type Domain = typeof tables.domains.$inferSelect;
 
@@ -57,6 +59,15 @@ export const yearsOwed = (expiresOn: CalendarDate.CalendarDate, nextDue: Calenda
 /** Whether years are paid for that the registrar has not been asked for yet. */
 export const awaitsRenewal = ({ status, expiresOn, nextDue }: Pick<Domain, "expiresOn" | "nextDue" | "status">) =>
   (isLiveDomain(status) || status === "expired") && Predicate.isNotNull(expiresOn) && yearsOwed(expiresOn, nextDue) > 0;
+
+/** Takes off the list of the staff what is not to be done about a domain any more. */
+export const settle = Effect.fnUntraced(function* (id: DomainId) {
+  const domain = yield* domainFrom(id);
+  yield* Todos.finish(
+    id,
+    Array.filter(HandWork.literals, (work) => !isPossible(work, domain)),
+  );
+});
 
 /** A domain and whose it is, for whoever knows only its ID. */
 export const subjectOf = Effect.fn("Domains.subjectOf")((id: DomainId) =>
@@ -154,6 +165,7 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { agreed,
     recurringAmount: agreed,
     ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }),
   });
+  yield* settle(id);
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
 });
 

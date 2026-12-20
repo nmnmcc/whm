@@ -1,0 +1,85 @@
+/** What the staff plan and note down among themselves. */
+import { sql } from "drizzle-orm";
+import { boolean, check, index, pgEnum, primaryKey, snakeCase, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+import type { AdminId, BoardNoteId, DomainId, RoleId, TodoId } from "#domain/Ids";
+import { HandWork, TodoStatus } from "#domain/Todos";
+import type { Hue } from "#domain/Vocabulary";
+
+import { day, id, instant } from "../columns.ts";
+import { domains } from "./sales.ts";
+import { admins, roles } from "./system.ts";
+
+export const todoStatus = pgEnum("todo_status", TodoStatus.literals);
+export const handWork = pgEnum("hand_work", HandWork.literals);
+
+export const todos = snakeCase.table(
+  "todos",
+  {
+    id: id<TodoId>(),
+    title: text().notNull(),
+    text: text().notNull(),
+    dueOn: day(),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    status: todoStatus().notNull().default("new"),
+    /** What whm cannot do about a domain. */
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    work: handWork(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    check("todos_work_of_domain", sql`(${t.domainId} is null) = (${t.work} is null)`),
+    /** Nothing is written down twice as long as it is not done. */
+    uniqueIndex("todos_one_open")
+      .on(t.domainId, t.work)
+      .where(sql`${t.status} <> 'done'`),
+    index().on(t.status, t.id),
+  ],
+);
+
+/** A note on the board that all the staff share. */
+export const boardNotes = snakeCase.table("board_notes", {
+  id: id<BoardNoteId>(),
+  title: text().notNull(),
+  text: text().notNull(),
+  hue: text().$type<Hue>(),
+  authorId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
+  changedAt: instant().notNull(),
+});
+
+/**
+ * The roles that a note is for, either to read it or to change it. A role
+ * that a note names cannot be deleted, as nobody being named means everyone.
+ */
+export const boardNoteRoles = snakeCase.table(
+  "board_note_roles",
+  {
+    noteId: uuid()
+      .$type<BoardNoteId>()
+      .notNull()
+      .references(() => boardNotes.id, { onDelete: "cascade" }),
+    roleId: uuid()
+      .$type<RoleId>()
+      .notNull()
+      .references(() => roles.id),
+    mayChange: boolean().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.noteId, t.roleId, t.mayChange] })],
+);
+
+/** What an administrator notes down for themselves. */
+export const notebooks = snakeCase.table("notebooks", {
+  adminId: uuid()
+    .$type<AdminId>()
+    .primaryKey()
+    .references(() => admins.id, { onDelete: "cascade" }),
+  text: text().notNull(),
+});

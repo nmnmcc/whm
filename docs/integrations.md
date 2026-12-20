@@ -141,9 +141,12 @@ was paid and did not happen is ordered again with each daily work.
 If an extension has no registrar, or whm cannot do what it takes, staff do it. whm cannot tell whether a name is free, and
 takes the order all the same.
 
-When such a domain is paid, **Logs → Failed work** has an entry that says that the registrar cannot do this, and the staff
-get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
-the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
+When such a domain is paid, whm writes what is to be done into **Planning → To-do**, and who chooses **Work on domains that
+whm leaves to you** in their profile gets a mail. Register the domain, then choose **Edit the domain** and enter the status and
+the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every day until the new day is
+entered.
+
+What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
 ## Payment providers
 

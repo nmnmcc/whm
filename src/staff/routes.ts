@@ -16,6 +16,7 @@ import {
   AffiliateId,
   AnnouncementId,
   ArticleId,
+  BoardNoteId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -41,6 +42,7 @@ import {
   ServiceId,
   TaxRuleId,
   TicketId,
+  TodoId,
   TransactionId,
   WelcomeTemplateId,
 } from "#domain/Ids";
@@ -58,6 +60,7 @@ import { Section } from "#domain/Settings";
 import { TicketFilter } from "#domain/Support";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
+import { TodoFilter } from "#domain/Todos";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import type { Permission } from "#domain/Vocabulary";
 
@@ -214,6 +217,9 @@ export const StaffRoute = Route.union({
   ModuleCalls: Route.make("/admin/module-calls", { search: ModuleLogFilter.fields }),
   Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
+  Todos: Route.make("/admin/todos", { search: { ...TodoFilter.fields, edit: editing(TodoId) } }),
+  Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
+  Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
   DailyWork: Route.make("/admin/daily-work", { search: DailyFilter.fields }),
   DailyDay: Route.make("/admin/daily-work/:day", { params: { day: CalendarDate }, search: DailyEntryFilter.fields }),
@@ -309,6 +315,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ModuleCalls: "logs",
   Mails: "logs",
   Mail: "logs",
+  Todos: "any",
+  Board: "any",
+  Notebook: "any",
   Failures: "logs",
   DailyWork: "logs",
   DailyDay: "logs",
