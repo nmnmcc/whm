@@ -2,7 +2,7 @@
  * A registrar that is played. It does everything that any of them can do and
  * remembers what it was told, for the demo and for tests alike.
  */
-import { Array, BigDecimal, DateTime, Effect, Option, pipe, Redacted, Schema, String, Struct } from "effect";
+import { Array, BigDecimal, DateTime, Effect, Equal, Option, pipe, Redacted, Schema, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
@@ -63,8 +63,17 @@ const priceList = [
 const isServedBy = (nameservers: ReadonlyArray<HostName>) =>
   Array.every(nameservers, (server) => Array.contains(ownNameservers, server));
 
-/** Names that the registry wants more for than for others. */
-const isPremium = (name: HostName) => String.startsWith("premium")(name);
+/** Names that begin like this cost more than others. */
+const premium: Registrar.Premium = { register: costs("240.00"), renew: costs("180.00") };
+const premiumOf = (name: HostName) => (String.startsWith("premium")(name) ? premium : null);
+
+/** Refuses a name for another price than it has, and tells the price of those that have one of their own. */
+const charged = (name: HostName, kind: keyof Registrar.Premium, accepted: Cost | null) => {
+  const asked = premiumOf(name)?.[kind] ?? null;
+  return Equal.equals(asked, accepted)
+    ? Effect.succeed(asked === null ? name : `${name} for ${BigDecimal.format(asked.amount)}`)
+    : refused("The registry asks another price for this name.");
+};
 
 const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
 
@@ -83,7 +92,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
     { contacts, idProtection, name, nameservers, years }: Registrar.Transfer | Registrar.Registration,
     values: Pick<RegisteredDomain, "arrivesOn" | "status">,
   ) {
-    yield* heard(`${call} ${name}`);
+    yield* heard(call);
     yield* put(name, {
       ...values,
       expiresOn: CalendarDate.addYears(yield* today, years),
@@ -105,18 +114,23 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
         Effect.map(get(name), (found): Registrar.Availability => ({
           name,
           isAvailable: Option.isNone(found) && !isTaken(name),
-          premium: isPremium(name) ? { register: costs("240.00"), renew: costs("240.00") } : null,
+          premium: premiumOf(name),
         })),
       );
     }),
     register: (registration: Registrar.Registration) =>
-      begin("register", registration, { status: "active", arrivesOn: null }),
+      Effect.flatMap(charged(registration.name, "register", registration.premium), (what) =>
+        begin(`register ${what}`, registration, { status: "active", arrivesOn: null }),
+      ),
     transfer: Effect.fnUntraced(function* (transfer: Registrar.Transfer) {
       const arrivesOn = journey === null ? null : CalendarDate.addDays(yield* today, journey);
-      yield* begin("transfer", transfer, { status: "pending_transfer", arrivesOn });
+      yield* begin(`transfer ${transfer.name}`, transfer, { status: "pending_transfer", arrivesOn });
     }),
-    renew: ({ expiresOn, name, years }: Registrar.Renewal) =>
-      change(`renew ${years}`, name, { expiresOn: CalendarDate.addYears(expiresOn, years) }),
+    renew: Effect.fnUntraced(function* ({ expiresOn, name, premium: accepted, years }: Registrar.Renewal) {
+      const what = yield* charged(name, "renew", accepted);
+      yield* heard(`renew ${years} ${what}`);
+      yield* put(name, { ...(yield* find(name)), expiresOn: CalendarDate.addYears(expiresOn, years) });
+    }),
     find: Effect.fnUntraced(function* (name: HostName) {
       const { arrivesOn, status, ...domain } = yield* find(name);
       const day = yield* today;

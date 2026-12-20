@@ -56,6 +56,10 @@ export const store: CustomerTexts["store"] = {
     price: "料金",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,
     take: "選ぶ",
+    premiumTerm: (price, renewal) => `初年度 ${price}、2 年目以降 ${renewal}／年`,
+    premiumHint:
+      "プレミアムドメインは、レジストリが通常より高い料金を設定しているドメインです。更新は 1 年ごとになります。",
+    ideas: "ほかに取得できるドメイン",
     ask: "お問い合わせ",
     bring: "当社へ移管",
     extension: "ドメイン拡張子",

@@ -129,6 +129,8 @@ export const sales: StaffTexts["sales"] = {
     extra: (name, price) => `${name}，每年 ${price}`,
     endsOn: (day) => `于 ${day} 结束`,
     extraPrice: (name) => `${name}（每年）`,
+    premiumRenewal: "在注册商续费的成本",
+    premiumHint: "注册局对此域名收取更高的费用。客户的续费价格由此成本和您的加价算出。",
     extraPriceHint: "为客户组折扣前的价格。未开通则留空。当前期限内不另收费。",
     nameservers: "域名服务器",
     nameserversHint: "至少两个，每行一个。全网生效可能需要几个小时。",

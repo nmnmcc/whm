@@ -130,7 +130,7 @@ const sealed = (domain: CartDomain) =>
 const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedDomain, registrant: Registrant) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, extras, firstAmount, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
   const { id } = yield* known(
     first(
       writer
@@ -148,6 +148,7 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
           nextDue: period.start,
           nextInvoice: period.end,
           authCode: yield* sealed(item),
+          premium,
           registrant,
           nameservers: item.nameservers,
         })

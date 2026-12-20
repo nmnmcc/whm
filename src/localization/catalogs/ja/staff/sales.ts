@@ -131,6 +131,9 @@ export const sales: StaffTexts["sales"] = {
     extra: (name, price) => `${name}（年額 ${price}）`,
     endsOn: (day) => `${day} に終了`,
     extraPrice: (name) => `${name}（年額）`,
+    premiumRenewal: "レジストラでの更新費用",
+    premiumHint:
+      "このドメインには、レジストリが通常より高い料金を設定しています。顧客の更新料金は、この費用と設定した利益から計算されます。",
     extraPriceHint: "顧客グループの割引前の金額です。付いていない場合は空欄にします。現在の期間分は請求されません。",
     nameservers: "ネームサーバー",
     nameserversHint:

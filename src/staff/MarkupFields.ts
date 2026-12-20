@@ -10,8 +10,9 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 type Values = typeof Markup.Encoded;
 
+export const blankMarkup: Values = { _tag: "Share", rate: noNumber };
 const blank: Readonly<Record<Values["_tag"], Values>> = {
-  Share: { _tag: "Share", rate: noNumber },
+  Share: blankMarkup,
   Fixed: { _tag: "Fixed", amount: noNumber },
 };
 
@@ -20,13 +21,14 @@ export const MarkupFields = <M, Whole extends object>(
   { catalog: { extensions } }: StaffTexts,
   cell: Form.Cell<Values, Whole>,
   currency: Currency,
+  label = extensions.costs.markup,
 ) => {
   const { costs } = extensions;
   return [
     fields.select(
       { path: `${cell.path}._tag`, value: cell.value._tag, set: (kind) => cell.set(blank[kind]) },
       {
-        label: costs.markup,
+        label,
         options: [
           { value: "Share", label: costs.share },
           { value: "Fixed", label: costs.fixed },

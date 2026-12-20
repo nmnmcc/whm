@@ -127,6 +127,13 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   not_offered: "quiet",
 };
 
+/** Whether a name that was found can be put into the cart as a new domain. */
+export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
+  extension !== null &&
+  state !== "taken" &&
+  (state !== "premium" || premium !== null) &&
+  Array.some(extension.prices, ({ register }) => register !== null);
+
 /** What was found for a name, each with what can be done with it. */
 export const Finds = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
@@ -154,9 +161,13 @@ export const Finds = <M, C extends View.Children<M>[number]>(
       },
       {
         name: texts.domain.price,
-        cell: ({ extension, state }) =>
+        cell: ({ extension, premium, state }) =>
           extension === null || state === "premium" || state === "taken"
-            ? null
+            ? premium !== null &&
+              texts.domain.premiumTerm(
+                words.format.money({ amount: premium.register, currency }),
+                words.format.money({ amount: premium.renew, currency }),
+              )
             : Option.match(firstTerm(extension.prices, "register"), {
                 onNone: () => null,
                 onSome: (term) => termText(words, texts, currency, term),
@@ -177,6 +188,8 @@ const Extensions = Html.component({
 
 interface Chosen<Whole> {
   readonly kind: DomainKind;
+  /** Whether it can only be had year by year. */
+  readonly isPremium?: boolean;
   /** As it was typed. */
   readonly name: string;
   readonly years: Form.Cell<number, Whole>;
@@ -196,7 +209,7 @@ export const TermFields = <M, Whole extends object>(
   texts: StoreTexts,
   fields: Fields<M, Whole>,
   look: Look,
-  { authCode, extras, kind, name, years }: Chosen<Whole>,
+  { authCode, extras, isPremium = false, kind, name, years }: Chosen<Whole>,
 ) => {
   const { domain } = texts;
   const wanted = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
@@ -229,13 +242,15 @@ export const TermFields = <M, Whole extends object>(
                         hint: domain.authCodeHint,
                         isExpected: true,
                       }),
-                    fields.select(Form.inNotation(years, inText), {
-                      label: domain.years,
-                      options: Array.map(terms, (term) => ({
-                        value: `${term.years}`,
-                        label: termText(words, texts, currency, term),
-                      })),
-                    }),
+                    isPremium
+                      ? h.p.class("faint small").children(domain.premiumHint)
+                      : fields.select(Form.inNotation(years, inText), {
+                          label: domain.years,
+                          options: Array.map(terms, (term) => ({
+                            value: `${term.years}`,
+                            label: termText(words, texts, currency, term),
+                          })),
+                        }),
                     ...Array.map(shown, (extra) =>
                       fields.checkbox(
                         {

@@ -17,6 +17,10 @@ export const setup: StaffTexts["setup"] = {
     lateFeeAfter: "到期日之后的天数",
     linkText: "文字",
     linkUrl: "网址",
+    ranges: "按价格加价",
+    addRange: "添加价格区间",
+    below: "适用于成本低于此金额的域名",
+    beyond: "其他所有溢价域名的加价",
     addLink: "添加链接",
   },
   servers: {

@@ -19,6 +19,7 @@ import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
+import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -84,8 +85,17 @@ export const Settings = Html.component({
           label: labels.setting[name].label,
           hint: labels.setting[name].help,
         });
-        const { affiliates, commission, companyCountry, companyEmail, companyName, domainContact, lateFee, taxes } =
-          form.whole.value;
+        const {
+          affiliates,
+          commission,
+          companyCountry,
+          companyEmail,
+          companyName,
+          domainContact,
+          lateFee,
+          premiumDomains,
+          taxes,
+        } = form.whole.value;
         /** Most operators look after the domains as a company. */
         const nobody: NonNullable<Values["domainContact"]> = {
           givenName: "",
@@ -103,6 +113,28 @@ export const Settings = Html.component({
           { value: "Share", label: own.share },
           { value: "Fixed", label: own.fixed },
         ] as const;
+        const premiumFields = (premium: NonNullable<Values["premiumDomains"]>) => {
+          const part: Form.Cell<typeof premium, Values> = {
+            path: "premiumDomains",
+            value: premium,
+            set: (next) => ({ ...form.whole.value, premiumDomains: next }),
+          };
+          return [
+            fields.entries(Form.at(part, "ranges"), {
+              label: own.ranges,
+              add: own.addRange,
+              blank: { below: noNumber, markup: blankMarkup },
+              entry: (range) =>
+                h.div
+                  .class("stack")
+                  .children(
+                    fields.amount(Form.at(range, "below"), currency, { label: own.below }),
+                    ...MarkupFields(fields, texts, Form.at(range, "markup"), currency),
+                  ),
+            }),
+            ...MarkupFields(fields, texts, Form.at(part, "beyond"), currency, own.beyond),
+          ];
+        };
         const of = (cells: Form.Cell<Off, Values>) => chargeFields(fields, cells, currency);
 
         return {
@@ -200,6 +232,21 @@ export const Settings = Html.component({
             fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
             fields.checkbox(cell("customersRelease"), said("customersRelease")),
             fields.checkbox(cell("customersRemove"), said("customersRemove")),
+            fields.lines(cell("spotlight"), { ...said("spotlight"), rows: 4 }),
+            fields.integer(cell("suggestions"), said("suggestions")),
+            fields.lines(cell("suggestedExtensions"), { ...said("suggestedExtensions"), rows: 4 }),
+            fields.checkbox(
+              {
+                path: "premiumDomains.isSold",
+                value: premiumDomains !== null,
+                set: (is) => ({
+                  ...form.whole.value,
+                  premiumDomains: is ? { ranges: [], beyond: blankMarkup } : null,
+                }),
+              },
+              said("premiumDomains"),
+            ),
+            ...(premiumDomains === null ? [] : premiumFields(premiumDomains)),
           ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),

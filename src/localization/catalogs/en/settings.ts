@@ -168,6 +168,22 @@ export const settings: Messages["settings"] = {
       label: "Customers delete domains by themselves",
       help: "The registry deletes the domain before it expires, where the registrar offers that. Otherwise only staff have it done.",
     },
+    premiumDomains: {
+      label: "Sell premium names",
+      help: "Registries want more for some names than for others. Customers then see what your registrar asks, with your margin, and can order and renew them year by year. Otherwise they are asked to write to you.",
+    },
+    spotlight: {
+      label: "Extensions that come first",
+      help: "One per line, at most eight. They are at the top of the results for any name, with their prices.",
+    },
+    suggestions: {
+      label: "Number of suggestions",
+      help: "How many other names that are free are shown to somebody who looks for one. 0 for none.",
+    },
+    suggestedExtensions: {
+      label: "Extensions for suggestions",
+      help: "One per line. If this is empty, the first four that are on sale.",
+    },
     keepModuleLogs: {
       label: "Keep the module log (days)",
       help: "How long calls to panels, registrars and payment providers stay in the log.",

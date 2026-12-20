@@ -17,6 +17,10 @@ export const setup: StaffTexts["setup"] = {
     lateFeeAfter: "Jours après l’échéance",
     linkText: "Texte",
     linkUrl: "Adresse",
+    ranges: "Marges selon le prix",
+    addRange: "Ajouter une tranche de prix",
+    below: "Pour les noms qui vous coûtent moins de",
+    beyond: "Marge sur tous les autres noms premium",
     addLink: "Ajouter un lien",
   },
   servers: {

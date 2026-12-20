@@ -189,6 +189,22 @@ export const settings: Messages["settings"] = {
       label: "Kundenkonten dürfen Domains löschen",
       help: "Die Registrierungsstelle löscht die Domain vor ihrem Ablauf, sofern der Registrar das anbietet. Sonst kann das nur das Team veranlassen.",
     },
+    premiumDomains: {
+      label: "Premium-Namen verkaufen",
+      help: "Für manche Namen verlangen Registrierungsstellen mehr als für andere. Im Shop steht dann, was Ihr Registrar verlangt, samt Ihrem Aufschlag, und die Namen lassen sich Jahr für Jahr bestellen und verlängern. Sonst wird darum gebeten, Ihnen zu schreiben.",
+    },
+    spotlight: {
+      label: "Endungen, die zuerst kommen",
+      help: "Eine pro Zeile, höchstens acht. Sie stehen bei jedem gesuchten Namen oben in den Ergebnissen, mit ihren Preisen.",
+    },
+    suggestions: {
+      label: "Anzahl der Vorschläge",
+      help: "Wie viele andere freie Namen bei einer Suche gezeigt werden. Mit 0 keine.",
+    },
+    suggestedExtensions: {
+      label: "Endungen für Vorschläge",
+      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf.",
+    },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren (Tage)",
       help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",

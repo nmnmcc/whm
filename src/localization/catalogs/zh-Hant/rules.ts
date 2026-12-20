@@ -58,6 +58,7 @@ export const rule: Messages["rule"] = {
   domain_not_available: "此網域已無法註冊。",
   domain_not_in_state: "網域目前的狀態不允許此操作。",
   domain_not_renewable: "此網域目前無法續費：尚未到可續費的時間、已經太晚，或它屬於其他帳戶。",
+  premium_yearly: "溢價網域每次只能訂購或續約一年。",
   domain_not_offered: "我們不提供此網域或所選年限。",
   domain_required: "此產品需要填寫網域。",
   email_not_verified: "請先驗證您的電子郵件地址。",

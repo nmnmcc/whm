@@ -11,6 +11,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { canHave, RegistrarName } from "#domain/Modules";
+import { noNumber } from "#domain/Problem";
 import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
@@ -73,7 +74,13 @@ export const DomainForms = Html.component({
 
       const editing = () =>
         EditForm(h, {
-          props: { subject: { id, nextDue: domain.nextDue }, initial: filled(domain) },
+          props: {
+            subject: { id, nextDue: domain.nextDue },
+            initial: filled({
+              ...domain,
+              ...(domain.premium === null ? {} : { premiumRenewal: domain.premium.renewal }),
+            }),
+          },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -96,11 +103,20 @@ export const DomainForms = Html.component({
               }),
               fields.optionalDay(fields.cell("expiresOn"), { label: domains.expiresOn }),
               fields.day(fields.cell("nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-              fields.integer(fields.cell("years"), { label: own.years }),
+              domain.premium === null && fields.integer(fields.cell("years"), { label: own.years }),
               fields.amount(fields.cell("agreed"), domain.recurring.currency, {
                 label: sales.price,
                 hint: sales.agreedHint,
               }),
+              domain.premium !== null &&
+                fields.decimal(
+                  {
+                    path: "premiumRenewal",
+                    value: form.whole.value.premiumRenewal ?? noNumber,
+                    set: (premiumRenewal) => ({ ...form.whole.value, premiumRenewal }),
+                  },
+                  { label: own.premiumRenewal, hint: own.premiumHint, unit: domain.premium.currency },
+                ),
               ...Array.map(
                 Array.filter(
                   DomainExtra.literals,

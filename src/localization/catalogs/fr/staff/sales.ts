@@ -136,6 +136,9 @@ export const sales: StaffTexts["sales"] = {
     extra: (name, price) => `${name} pour ${price} par an`,
     endsOn: (day) => `fin le ${day}`,
     extraPrice: (name) => `${name}, par an`,
+    premiumRenewal: "Ce que vous coûte un renouvellement auprès du bureau d’enregistrement",
+    premiumHint:
+      "Le registre demande davantage pour ce nom que pour les autres. Le prix du renouvellement pour le client découle de ce montant et de votre marge.",
     extraPriceHint:
       "Avant la remise du groupe de clients. Vide si le domaine n’a pas cette option. Rien n’est facturé pour la période en cours.",
     nameservers: "Serveurs de noms",

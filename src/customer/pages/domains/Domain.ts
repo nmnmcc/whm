@@ -95,7 +95,7 @@ export const Domain = Html.component({
         return status === "expired" ? h.p.class("notice notice-bad").children(own.expired) : null;
       };
 
-      const renewing = ({ autoRenew, id, name, nextDue, recurring, years }: DomainView) =>
+      const renewing = ({ autoRenew, id, isPremium, name, nextDue, recurring, years }: DomainView) =>
         h.section.class("stack").children(
           h.h2(renewal.title),
           h.p(
@@ -103,6 +103,7 @@ export const Domain = Html.component({
               ? renewal.isOn(format.day(nextDue), yearsOf(format.count(years)), format.money(recurring))
               : renewal.isOff,
           ),
+          isPremium && h.p.class("faint").children(renewal.premium),
           h.div.class("row").children(
             autoRenew
               ? RenewalButton(h, {

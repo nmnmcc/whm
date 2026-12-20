@@ -64,6 +64,10 @@ export const store: CustomerTexts["store"] = {
         other: `${price} pour ${n.text} ans`,
       }),
     take: "Choisir",
+    premiumTerm: (price, renewal) => `${price} la première année, puis ${renewal} par an`,
+    premiumHint:
+      "Le registre demande davantage pour les noms premium que pour les autres. Ils se renouvellent année par année.",
+    ideas: "D’autres noms disponibles",
     ask: "Nous contacter",
     bring: "Le transférer chez nous",
     extension: "Extension",

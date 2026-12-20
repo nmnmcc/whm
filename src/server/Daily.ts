@@ -24,6 +24,7 @@ import { charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 
 /** How often something went wrong. */
@@ -108,6 +109,18 @@ const renewals = part(
       );
   }),
   ({ id }) => onAccount(id, Renewals.invoice),
+);
+
+/** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
+const premiumPrices = part(
+  "premium prices",
+  Database.use(({ read }) =>
+    read.query.domains.findMany({
+      columns: { id: true, customerId: true, premium: true },
+      where: { premium: { isNotNull: true }, status: { in: [...LiveDomainStatus.literals] } },
+    }),
+  ),
+  ({ customerId, ...domain }) => onAccount(customerId, Premiums.reprice(domain)),
 );
 
 /** How many of the days on which something is done about an invoice have come. Each is counted from when it is due. */
@@ -422,12 +435,13 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, leases, moduleLogs, sessions, tokens } = tables;
+    const { changes, failures, leases, moduleLogs, premiumNames, sessions, tokens } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
+    yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
   }),
@@ -437,6 +451,7 @@ const leftovers = changeAll(
 export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
+    premiumPrices,
     renewals,
     charges,
     reminders,

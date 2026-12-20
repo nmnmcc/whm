@@ -17,6 +17,10 @@ export const setup: StaffTexts["setup"] = {
     lateFeeAfter: "Tage nach der Fälligkeit",
     linkText: "Text",
     linkUrl: "Adresse",
+    ranges: "Aufschläge nach Preis",
+    addRange: "Preisbereich hinzufügen",
+    below: "Für Namen, die Sie weniger kosten als",
+    beyond: "Aufschlag auf alle anderen Premium-Namen",
     addLink: "Link hinzufügen",
   },
   servers: {

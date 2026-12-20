@@ -19,6 +19,7 @@ import { Schema } from "effect";
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
+import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
 import type {
@@ -403,6 +404,8 @@ export const domains = snakeCase.table(
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
     authCode: bytes(),
+    /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
+    premium: json(PremiumCosts),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     notes: text().notNull().default(""),
@@ -425,7 +428,24 @@ export const domains = snakeCase.table(
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
+    check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
   ],
+);
+
+/**
+ * Names for which registries want more than for others, with what a registrar
+ * asked when somebody looked for them last.
+ */
+export const premiumNames = snakeCase.table(
+  "premium_names",
+  {
+    name: text().$type<HostName>().primaryKey(),
+    costs: json(PremiumCosts).notNull(),
+    foundAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.foundAt)],
 );
 
 /**

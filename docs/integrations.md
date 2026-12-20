@@ -127,6 +127,8 @@ A registrar is entered in **Setup → Registrars**, and chosen for each extensio
 | Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
 | Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
 | Deleting a domain                                                              | no                                            | no                                  | yes                                               |
+| Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
+| Proposing other names                                                          | no, whm has ideas of its own                  | no, whm has ideas of its own        | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in whm                                      |
 | Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
@@ -143,7 +145,8 @@ enter it in whm as well.
   postcode, the city for a missing province, the only name for a missing family name.
 - **ResellerClub** wants to know more about the registrant for some extensions of countries than whm asks for. Register those
   domains by hand.
-- Names that the registrar calls premium cannot be ordered. Customers are asked to write to you.
+- Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
+  ResellerClub. NameSilo has no way to order them.
 
 Once a day, or as often as **Check domains (hours)** says, whm compares each domain with its registrar and takes over the day
 when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A renewal that

@@ -30,6 +30,8 @@ export const domains: CustomerTexts["domains"] = {
     title: "更新",
     isOn: (day: string, years: string, amount: string) =>
       `ドメインは自動で更新されます。${years}分の料金 ${amount} のお支払い日は${day}です。`,
+    premium:
+      "このドメインには、レジストリが通常より高い料金を設定しています。更新は 1 年ごとで、専用の料金が適用されます。",
     isOff: "ドメインは更新されません。期限が過ぎると、ほかの人が登録できるようになります。",
     turnOn: "自動で更新する",
     turnOff: "更新しない",

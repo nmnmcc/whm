@@ -14,7 +14,7 @@ import { toAscii } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
 import { pricedOf, Source, type Written } from "./Configuration.ts";
-import { Finds, TermFields } from "./Domains.ts";
+import { canOrder, Finds, TermFields } from "./Domains.ts";
 import { Price } from "./Price.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
 
@@ -127,7 +127,7 @@ const DomainFields = <M>(
         view: (found) =>
           Loaded(h, words, found, (finds) =>
             Finds(h, words, texts, finds, (one) =>
-              one.name === toAscii(name) || one.state === "taken" || one.extension === null || one.state === "premium"
+              one.name === toAscii(name) || !canOrder(one)
                 ? null
                 : taking({ name: format.host(one.name) }, domain.take),
             ),

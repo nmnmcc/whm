@@ -29,6 +29,7 @@ export const domains: CustomerTexts["domains"] = {
     title: "续费",
     isOn: (day: string, years: string, amount: string) =>
       `域名会自动续费：${years}的费用为 ${amount}，应于 ${day}支付。`,
+    premium: "注册局对此域名收取更高的费用，须按其专属价格逐年续费。",
     isOff: "域名不会续费。到期后，其他人可以注册它。",
     turnOn: "自动续费",
     turnOff: "不再续费",

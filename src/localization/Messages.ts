@@ -8,6 +8,7 @@
 import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
+import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
 import type { LateStage } from "#domain/Extensions";
 import type { Task } from "#domain/Job";
@@ -209,6 +210,8 @@ export interface ReportWords {
 
 export interface Messages {
   readonly vocabulary: Vocabulary;
+  /** Words from which names are made for whoever finds the one that they wanted taken. */
+  readonly ideas: Ideas;
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;

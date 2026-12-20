@@ -38,6 +38,12 @@ export class StoreApi extends HttpApiGroup.make("store")
       success: FoundDomains,
       error,
     }),
+    /** Other names that are free and come near to the wanted one. */
+    HttpApiEndpoint.get("suggestDomains", "/suggestions", {
+      query: { ...Look.fields, wanted: WantedDomain },
+      success: FoundDomains,
+      error,
+    }),
     /** What a cart costs. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
   )

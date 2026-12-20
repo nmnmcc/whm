@@ -61,6 +61,7 @@ export const rule: Messages["rule"] = {
   domain_not_in_state: "The state of the domain does not allow this.",
   domain_not_renewable:
     "This domain cannot be renewed for now: it is too early or too late for that, or the domain belongs to another account.",
+  premium_yearly: "Names that the registry wants more for are ordered and renewed for one year at a time.",
   domain_not_offered: "We do not offer this domain for that time.",
   domain_required: "This product needs a domain name.",
   email_not_verified: "Please confirm your e-mail address first.",

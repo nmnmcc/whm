@@ -32,6 +32,7 @@ export const domains: CustomerTexts["domains"] = {
     title: "Renovação",
     isOn: (day: string, years: string, amount: string) =>
       `O domínio é renovado automaticamente: ${amount} por ${years}, com vencimento em ${day}.`,
+    premium: "O registro cobra mais por este nome do que por outros. Ele é renovado ano a ano, por um preço próprio.",
     isOff: "O domínio não é renovado. Quando expirar, outra pessoa poderá registrá-lo.",
     turnOn: "Renovar automaticamente",
     turnOff: "Não renovar",

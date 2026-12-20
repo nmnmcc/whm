@@ -192,6 +192,22 @@ export const settings: Messages["settings"] = {
       label: "Les clients suppriment eux-mêmes leurs domaines",
       help: "Le registre supprime le domaine avant son expiration, si le bureau d’enregistrement le permet. Sinon, seule l’équipe peut le demander.",
     },
+    premiumDomains: {
+      label: "Vendre des noms premium",
+      help: "Les registres demandent davantage pour certains noms. Les clients voient alors ce que demande votre bureau d’enregistrement, avec votre marge, et peuvent les commander et les renouveler année par année. Sinon, ils sont invités à vous écrire.",
+    },
+    spotlight: {
+      label: "Extensions mises en avant",
+      help: "Une par ligne, huit au plus. Elles apparaissent en tête des résultats pour tout nom recherché, avec leurs prix.",
+    },
+    suggestions: {
+      label: "Nombre de suggestions",
+      help: "Combien d’autres noms disponibles sont proposés lors d’une recherche. 0 pour aucun.",
+    },
+    suggestedExtensions: {
+      label: "Extensions des suggestions",
+      help: "Une par ligne. Si ce champ est vide, les quatre premières en vente.",
+    },
     keepModuleLogs: {
       label: "Conserver le journal des modules (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",

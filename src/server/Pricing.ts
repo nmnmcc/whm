@@ -4,7 +4,7 @@
  * the same functions.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Option, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -29,6 +29,7 @@ import * as tables from "./database/schema/index.ts";
 import { type Content, taxPolicy } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
+import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
 import { termsOf } from "./Terms.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
@@ -524,8 +525,26 @@ export const extraLine = Effect.fnUntraced(function* (
   } as const;
 });
 
+/** What is asked for the names in a cart for which their registries want more than for others. */
+const premiumsOf = Effect.fnUntraced(function* (items: ReadonlyArray<CartDomain>, { currency }: Buyer) {
+  const { read } = yield* Database;
+  const costs = yield* Premiums.recent(
+    Array.map(
+      Array.filter(items, ({ kind }) => kind === "register"),
+      Struct.get("name"),
+    ),
+  );
+  const pricesOf = yield* Premiums.pricer;
+  const to = yield* known(read.query.currencies.findFirst({ where: { code: currency } }));
+  return HashMap.filterMap(costs, (asked) => {
+    const prices = pricesOf(asked, to);
+    return Predicate.isNull(prices) ? Result.failVoid : Result.succeed({ costs: asked, ...prices });
+  });
+});
+
 const pricedDomain = Effect.fn("Pricing.domain")(function* (
   offered: ReadonlyArray<OfferedExtension>,
+  premiums: Effect.Success<ReturnType<typeof premiumsOf>>,
   item: CartDomain,
   buyer: Buyer,
 ) {
@@ -541,9 +560,12 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     ),
   );
   if (Option.isNone(offer)) return yield* refuse("domain_not_offered");
-  const { tld, price } = offer.value;
+  const { tld, price: listed } = offer.value;
+  const premium = Option.getOrNull(HashMap.get(premiums, item.name));
+  if (Predicate.isNotNull(premium) && item.years > 1) return yield* refuse("premium_yearly");
+  const price = { ...listed, ...premium };
   const full = item.kind === "transfer" ? price.transfer : price.register;
-  if (Predicate.isNull(full)) return yield* refuse("domain_not_offered");
+  if (Predicate.isNull(full) || Predicate.isNull(listed[item.kind])) return yield* refuse("domain_not_offered");
   const amount = Discount.charged(full, buyer.discount);
   if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
     return yield* refuse("auth_code_required");
@@ -571,6 +593,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     item,
     tld,
     extras,
+    premium: premium?.costs ?? null,
     firstAmount: amount,
     recurringAmount: Discount.agree(price.renew ?? full),
     period,
@@ -627,8 +650,9 @@ export const cart = Effect.fn("Pricing.cart")(function* (
     buyer,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
+  const premiums = yield* premiumsOf(given.domains, buyer);
   const domains = yield* Effect.forEach(given.domains, (item, index) =>
-    pricedDomain(extensions, item, buyer).pipe(about(`domains.${index}`)),
+    pricedDomain(extensions, premiums, item, buyer).pipe(about(`domains.${index}`)),
   );
   const policy = yield* taxPolicy(buyer, buyer.wording);
   const lines = [

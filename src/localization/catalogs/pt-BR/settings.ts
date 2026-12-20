@@ -189,6 +189,22 @@ export const settings: Messages["settings"] = {
       label: "Clientes excluem domínios por conta própria",
       help: "O registro exclui o domínio antes de expirar, se o registrador permitir. Caso contrário, só a equipe pode pedir isso.",
     },
+    premiumDomains: {
+      label: "Vender nomes premium",
+      help: "Os registros cobram mais por alguns nomes. Os clientes veem então o que o seu registrador cobra, com a sua margem, e podem pedir e renovar esses nomes ano a ano. Caso contrário, são convidados a escrever para vocês.",
+    },
+    spotlight: {
+      label: "Extensões em destaque",
+      help: "Uma por linha, no máximo oito. Elas aparecem no topo dos resultados de qualquer nome, com os preços.",
+    },
+    suggestions: {
+      label: "Número de sugestões",
+      help: "Quantos outros nomes livres são mostrados a quem procura um. 0 para nenhum.",
+    },
+    suggestedExtensions: {
+      label: "Extensões das sugestões",
+      help: "Uma por linha. Se ficar vazio, as quatro primeiras à venda.",
+    },
     keepModuleLogs: {
       label: "Manter o registro dos módulos (dias)",
       help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",

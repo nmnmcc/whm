@@ -33,6 +33,8 @@ export const domains: CustomerTexts["domains"] = {
     title: "Renouvellement",
     isOn: (day: string, years: string, amount: string) =>
       `Le nom de domaine est renouvelé automatiquement : ${amount} pour ${years}, à payer le ${day}.`,
+    premium:
+      "Le registre demande davantage pour ce nom que pour les autres. Il se renouvelle année par année, à un prix qui lui est propre.",
     isOff: "Le nom de domaine n’est pas renouvelé. À son expiration, quelqu’un d’autre pourra l’enregistrer.",
     turnOn: "Renouveler automatiquement",
     turnOff: "Ne pas renouveler",

@@ -59,6 +59,9 @@ export const store = {
     term: (price: string, n: Count): string =>
       plural(n, { one: `${price} for ${n.text} year`, other: `${price} for ${n.text} years` }),
     take: "Choose",
+    premiumTerm: (price: string, renewal: string): string => `${price} for the first year, then ${renewal} per year`,
+    premiumHint: "The registry asks more for premium names than for others. They are renewed year by year.",
+    ideas: "Other names that are free",
     ask: "Ask us",
     bring: "Transfer it to us",
     extension: "Extension",

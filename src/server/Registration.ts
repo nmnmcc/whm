@@ -7,13 +7,15 @@
  * customer has paid, and first asks the registrar how far it is from that.
  */
 import { and, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, Predicate, Struct } from "effect";
+import { Array, Effect, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { PremiumCosts } from "#domain/Costs";
+import { type Ideas, namesNear } from "#domain/DomainIdeas";
 import type { DomainJob } from "#domain/Job";
-import type { RegistrarName } from "#domain/Modules";
+import { isAble, type RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
-import { extensionOf, type HostName } from "#domain/Text";
+import { type Extension, extensionOf, type HostName } from "#domain/Text";
 import { LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -23,7 +25,9 @@ import * as Failures from "./Failures.ts";
 import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
 import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
+import type { Premium } from "./modules/Registrar.ts";
 import { inquiry, Office } from "./Operation.ts";
+import * as Premiums from "./Premiums.ts";
 import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -34,7 +38,7 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     ...Struct.pick(domain, ["name", "years"]),
     idProtection: Domains.has(domain, "idProtection"),
     contacts: inRoles(onlyRegistrant(domain.registrant), settings.domainContact),
-    premium: null,
+    premium: domain.premium?.register ?? null,
     language: null,
     nameservers: domain.nameservers.length > 0 ? domain.nameservers : settings.nameservers,
     /** When the domain will expire, as long as the registrar does not say so. */
@@ -95,14 +99,15 @@ export const renew = (subject: Subject) =>
     begin: (domain) => Effect.succeed(domain),
     ask: (registrar, domain) =>
       Effect.gen(function* () {
+        const premium = domain.premium?.renew ?? null;
         if (domain.status === "redemption") {
-          yield* Effect.flatMap(offered(registrar.restore), (restore) => restore(domain.name, null));
+          yield* Effect.flatMap(offered(registrar.restore), (restore) => restore(domain.name, premium));
         }
         const before = yield* registrar.find(domain.name);
         const expiresOn = before.expiresOn ?? domain.expiresOn ?? domain.nextDue;
         const years = Domains.yearsOwed(expiresOn, domain.nextDue);
         if (years <= 0) return expiresOn;
-        yield* registrar.renew({ name: domain.name, years, expiresOn, premium: null });
+        yield* registrar.renew({ name: domain.name, years, expiresOn, premium });
         const after = yield* Effect.option(registrar.find(domain.name));
         const computed = CalendarDate.addYears(expiresOn, years);
         // Some registrars take a while to show the new day.
@@ -187,10 +192,16 @@ export interface Availability {
   readonly name: HostName;
   /** `unknown` if there is no registrar to ask: staff find out when they register it. */
   readonly status: "available" | "premium" | "taken" | "unknown";
+  /** What the registrar asks for a `premium` one, if it says so. */
+  readonly costs: PremiumCosts | null;
 }
 
 const all = (status: Availability["status"], names: ReadonlyArray<HostName>) =>
-  Array.map(names, (name): Availability => ({ name, status }));
+  Array.map(names, (name): Availability => ({ name, status, costs: null }));
+
+/** Both prices, as nobody shall order a name without knowing what it will cost next year. */
+const costsOf = (premium: Premium): PremiumCosts | null =>
+  premium.register === null || premium.renew === null ? null : { register: premium.register, renew: premium.renew };
 
 /** Asks a registrar about names. If it does not answer, the others still do. */
 const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
@@ -199,6 +210,7 @@ const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
       Array.map(({ name, isAvailable, premium }): Availability => ({
         name,
         status: isAvailable ? (premium === null ? "available" : "premium") : "taken",
+        costs: isAvailable && premium !== null ? costsOf(premium) : null,
       })),
     ),
     Effect.catch((error) =>
@@ -211,7 +223,8 @@ const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
 
 /**
  * Asks whether names can still be registered. Those whose extension is not
- * sold are left out, unless someone has such a domain here already.
+ * sold are left out, unless someone has such a domain here already. What is
+ * asked for premium names is written down, so that they can be ordered.
  */
 export const check = Effect.fn("Registration.check")(function* (names: ReadonlyArray<HostName>) {
   const { read } = yield* Database;
@@ -249,5 +262,64 @@ export const check = Effect.fn("Registration.check")(function* (names: ReadonlyA
     { concurrency: "unbounded" },
   );
   const ours = Array.filter(names, (name) => HashSet.has(taken, name));
-  return [...all("taken", ours), ...Array.flatten(answers)];
+  const found = [...all("taken", ours), ...Array.flatten(answers)];
+  const told = Array.filter(found, ({ status }) => status !== "unknown");
+  const changed = told.length === 0 ? [] : yield* Premiums.note(told);
+  return Array.map(found, (answer) => ({ ...answer, isNews: Array.contains(changed, answer.name) }));
+});
+
+interface Wish {
+  readonly label: string;
+  readonly extensions: ReadonlyArray<Extension>;
+  readonly ideas: Ideas;
+  readonly most: number;
+}
+
+/**
+ * Names that are free and come near to one that someone looks for. Registrars
+ * that propose names are asked for them; whm has ideas of its own for the
+ * extensions of the others. There are none where nobody can tell what is free.
+ */
+export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions, ideas, label, most }: Wish) {
+  const { read } = yield* Database;
+  const { tlds } = tables;
+  const sold = yield* inquiry(
+    read
+      .select({ tld: tlds.tld, registrar: tlds.registrar })
+      .from(tlds)
+      .where(inArray(tlds.tld, [...extensions])),
+  );
+  const own = Array.filter(sold, ({ registrar }) => registrar !== null && !isAble(registrar, "suggestions"));
+  const proposing = pipe(
+    Array.map(sold, Struct.get("registrar")),
+    Array.filter((registrar) => registrar !== null),
+    Array.dedupe,
+    Array.filter((registrar) => isAble(registrar, "suggestions")),
+  );
+  const proposed = yield* Effect.forEach(
+    proposing,
+    (name) =>
+      Modules.registrar(name).pipe(
+        Effect.flatMap((registrar) => offered(registrar.suggestions)),
+        Effect.flatMap((propose) =>
+          propose(
+            label,
+            Array.flatMap(sold, ({ registrar, tld }) => (registrar === name ? [tld] : [])),
+            most,
+          ),
+        ),
+        Effect.catch((error) =>
+          Effect.as(Effect.logWarning("A registrar did not propose names.", name, error), Array.empty<HostName>()),
+        ),
+      ),
+    { concurrency: "unbounded" },
+  );
+  // Many of the names that come to mind are taken.
+  const near = Array.take(namesNear(label, Array.map(own, Struct.get("tld")), ideas), most * 3);
+  const answers = yield* check(Array.dedupe([...Array.flatten(proposed), ...near]));
+  return pipe(
+    answers,
+    Array.filter(({ costs, status }) => status === "available" || costs !== null),
+    Array.take(most),
+  );
 });

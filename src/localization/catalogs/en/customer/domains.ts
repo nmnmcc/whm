@@ -32,6 +32,7 @@ export const domains = {
     title: "Renewal",
     isOn: (day: string, years: string, amount: string) =>
       `The domain is renewed by itself: ${amount} for ${years}, due on ${day}.`,
+    premium: "The registry asks more for this name than for others. It is renewed year by year at a price of its own.",
     isOff: "The domain is not renewed. When its time is over, someone else can register it.",
     turnOn: "Renew automatically",
     turnOff: "Do not renew",

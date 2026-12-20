@@ -118,26 +118,24 @@ export const Cart = Html.component({
 
       const domain = (one: CartDomain, index: number) => {
         const host = format.host(one.name);
+        const priced = Option.flatMap(quoted, ({ currency, domains }) =>
+          Option.map(Array.get(domains, index), (found) => ({ currency, ...found })),
+        );
         return h.li
           .key(`domain ${one.name}`)
           .class("card stack")
           .children(
             h.div.class("row-apart").children(h.h2(host), removing(Change.DomainRemoved({ name: one.name }), host)),
             refusalAt(`domains.${index}`),
-            Option.match(
-              Option.flatMap(quoted, ({ currency, domains }) =>
-                Option.map(Array.get(domains, index), (priced) => ({ currency, ...priced })),
-              ),
-              {
-                onNone: () => h.p(words.messages.vocabulary.domainKind[one.kind]),
-                onSome: ({ currency, lines, renewal }) =>
-                  Priced(
-                    currency,
-                    { lines },
-                    store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
-                  ),
-              },
-            ),
+            Option.match(priced, {
+              onNone: () => h.p(words.messages.vocabulary.domainKind[one.kind]),
+              onSome: ({ currency, lines, renewal }) =>
+                Priced(
+                  currency,
+                  { lines },
+                  store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
+                ),
+            }),
             h.details(
               h.summary(own.change),
               DomainForm(h, {
@@ -151,6 +149,7 @@ export const Cart = Html.component({
                   return fields.form(
                     TermFields(h, words, store, fields, look, {
                       kind: one.kind,
+                      isPremium: Option.exists(priced, ({ premium }) => premium),
                       name: one.name,
                       years: fields.cell("years"),
                       authCode: fields.cell("authCode"),

@@ -1,5 +1,5 @@
 /** What registrars ask of the operator, and what the operator asks of customers for it. */
-import { BigDecimal, Predicate, Schema } from "effect";
+import { Array, BigDecimal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Years } from "./Cart.ts";
@@ -33,6 +33,29 @@ export const Markup = Schema.TaggedUnion({
   Fixed: { amount: Amount.Price },
 });
 export type Markup = typeof Markup.Type;
+
+/** What a name costs that the registry wants more for than for others. */
+export const PremiumCosts = Schema.Struct({ register: Cost, renew: Cost });
+export type PremiumCosts = typeof PremiumCosts.Type;
+
+/** What comes on top of the costs of premium names, which may be less the more they cost. */
+export const PremiumPricing = Schema.Struct({
+  /** For names that cost less than an amount in the operator's currency. */
+  ranges: Schema.Array(Schema.Struct({ below: Amount.Price, markup: Markup })).check(Schema.isMaxLength(20)),
+  /** For all that cost more. */
+  beyond: Markup,
+});
+export type PremiumPricing = typeof PremiumPricing.Type;
+
+/** What comes on top of a cost, by the lowest of the limits that it stays below. */
+export const premiumMarkup = (cost: Amount.Amount, { beyond, ranges }: PremiumPricing): Markup =>
+  pipe(
+    ranges,
+    Array.filter(({ below }) => cost < below),
+    Array.sortBy(Order.mapInput(Order.Number, Struct.get("below"))),
+    Array.head,
+    Option.match({ onNone: () => beyond, onSome: Struct.get("markup") }),
+  );
 
 /** What prices end with, in hundredths of their currency: 95 for 12.95. */
 export const Ending = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 99 }));

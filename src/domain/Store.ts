@@ -133,7 +133,7 @@ export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
   .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})*$`), expects("host")));
 
 /**
- * Whether a domain can be had: `premium` ones cost what the registry says,
+ * Whether a domain can be had: the registry wants more for `premium` ones,
  * `unknown` ones are checked by staff, and those `not_offered` have an
  * extension that is not on sale.
  */
@@ -145,6 +145,8 @@ export const FoundDomain = Schema.Struct({
   state: DomainState,
   /** Nothing if its extension is not on sale. */
   extension: Schema.NullOr(StoreExtension),
+  /** What a year of a `premium` one costs. Nothing if nobody can order it here. */
+  premium: Schema.NullOr(Schema.Struct({ register: Amount, renew: Amount })),
 });
 export type FoundDomain = typeof FoundDomain.Type;
 
@@ -169,7 +171,14 @@ export const CartQuote = Schema.Struct({
     }),
   ),
   domains: Schema.Array(
-    Schema.Struct({ name: HostName, kind: DomainKind, lines: Schema.Array(QuotedLine), renewal: Amount }),
+    Schema.Struct({
+      name: HostName,
+      kind: DomainKind,
+      lines: Schema.Array(QuotedLine),
+      renewal: Amount,
+      /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
+      premium: Schema.Boolean,
+    }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
   promotion: Schema.NullOr(PromotionCode),

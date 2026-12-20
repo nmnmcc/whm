@@ -17,6 +17,10 @@ export const setup: StaffTexts["setup"] = {
     lateFeeAfter: "支払い期限からの日数",
     linkText: "表示する文字",
     linkUrl: "アドレス",
+    ranges: "価格帯ごとの利益",
+    addRange: "価格帯を追加",
+    below: "費用がこの金額より安いドメイン",
+    beyond: "それ以外のプレミアムドメインの利益",
     addLink: "リンクを追加",
   },
   servers: {

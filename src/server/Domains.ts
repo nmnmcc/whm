@@ -1,6 +1,6 @@
 /** The records of domains. The registrars are spoken to by jobs. */
 import { and, eq, ne } from "drizzle-orm";
-import { Array, Effect, Predicate, Schema, String, Struct } from "effect";
+import { Array, BigDecimal, Effect, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -26,6 +26,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, registrar } from "./Jobs.ts";
+import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
@@ -281,11 +282,21 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
 
 /** Changes the record of a domain, and nothing at its registrar. */
 export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: DomainEdit) {
-  const { agreed, agreedExtras: _, nextDue, ...values } = input;
+  const { agreed, agreedExtras: _, nextDue, premiumRenewal, ...values } = input;
   const domain = yield* domainOf(id);
+  const { premium } = domain;
+  yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
   yield* update(id, {
     ...values,
     recurringAmount: agreed,
+    ...(Predicate.isNull(premium) || premiumRenewal === undefined
+      ? {}
+      : {
+          premium: {
+            ...premium,
+            renew: { ...premium.renew, amount: BigDecimal.fromNumberUnsafe(premiumRenewal) },
+          },
+        }),
     ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }),
   });
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
@@ -398,6 +409,7 @@ const details = Effect.fnUntraced(function* (
       yearly: due(recurringAmount),
       endsOn,
     })),
+    isPremium: Predicate.isNotNull(domain.premium),
     postal: addressLines(domain.registrant.address),
     recurring: due(domain.recurringAmount),
     actions: Array.filter(
@@ -425,5 +437,11 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
     first: begun,
     agreed: domain.recurringAmount,
     agreedExtras: Array.map(domain.extras, ({ extra, recurringAmount }) => ({ extra, agreed: recurringAmount })),
+    premium: Predicate.isNull(domain.premium)
+      ? null
+      : {
+          renewal: BigDecimal.toNumberUnsafe(domain.premium.renew.amount),
+          currency: domain.premium.renew.currency,
+        },
   } satisfies StaffDomainView;
 });

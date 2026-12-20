@@ -7,11 +7,12 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { PremiumPricing } from "./Costs.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
-import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
@@ -22,6 +23,8 @@ const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
+
+const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
 
 /** Nobody's services are deleted without a warning. */
 const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
@@ -105,6 +108,14 @@ export const Settings = Schema.Struct({
   /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
   customersRelease: setting(Schema.Boolean, true),
   customersRemove: setting(Schema.Boolean, false),
+  /** What is added to the price of names that a registry wants more for. Without this nobody can order them. */
+  premiumDomains: setting(Schema.NullOr(PremiumPricing), null),
+  /** The extensions that come first for whatever name someone looks for. */
+  spotlight: setting(extensionsUpTo(8), []),
+  /** How many other names someone is shown who looks for one. */
+  suggestions: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 })), 8),
+  /** The extensions that they have. Without any they are the first ones on sale. */
+  suggestedExtensions: setting(extensionsUpTo(20), []),
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
@@ -184,6 +195,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   lateRenewals: "domains",
   customersRelease: "domains",
   customersRemove: "domains",
+  premiumDomains: "domains",
+  spotlight: "domains",
+  suggestions: "domains",
+  suggestedExtensions: "domains",
   dailyHour: "automation",
   keepModuleLogs: "automation",
 };

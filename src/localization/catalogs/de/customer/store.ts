@@ -60,6 +60,10 @@ export const store: CustomerTexts["store"] = {
     term: (price: string, n: Count): string =>
       plural(n, { one: `${price} für ${n.text} Jahr`, other: `${price} für ${n.text} Jahre` }),
     take: "Wählen",
+    premiumTerm: (price, renewal) => `${price} im ersten Jahr, danach ${renewal} pro Jahr`,
+    premiumHint:
+      "Für Premium-Namen verlangt die Registrierungsstelle mehr als für andere. Sie werden Jahr für Jahr verlängert.",
+    ideas: "Andere Namen, die frei sind",
     ask: "Anfragen",
     bring: "Zu uns holen",
     extension: "Endung",

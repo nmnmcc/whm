@@ -132,6 +132,9 @@ export const sales = {
     extra: (name: string, price: string) => `${name} for ${price} a year`,
     endsOn: (day: string) => `ends on ${day}`,
     extraPrice: (name: string) => `${name}, per year`,
+    premiumRenewal: "What a renewal costs you at the registrar",
+    premiumHint:
+      "The registry asks more for this name than for others. What the customer pays for a renewal follows from this and from your margin.",
     extraPriceHint:
       "Before the discount of the customer’s group. Empty if the domain does not have it. Nothing is invoiced for the current term.",
     nameservers: "Name servers",

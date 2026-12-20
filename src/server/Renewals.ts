@@ -211,10 +211,12 @@ const offersFor = (
   const { expiresOn, nextDue, recurringAmount, status, years: usual } = domain;
   const isInTime =
     status === "active" || Array.some(Domains.lateTerms(domain, extension), ({ stage }) => stage === status);
-  const listed = Array.flatMap(extension.prices, ({ renew, years }) =>
+  // The price list says nothing about a name for which the registry wants more.
+  const prices = Predicate.isNull(domain.premium) ? extension.prices : [];
+  const listed = Array.flatMap(prices, ({ renew, years }) =>
     Predicate.isNull(renew) ? [] : [{ years, amount: charged(renew, discount) }],
   );
-  // Where nothing is listed any more, what was agreed still holds.
+  // Where nothing is listed, what was agreed holds.
   const agreed = recurringAmount === 0 ? [] : [{ years: usual, amount: due(recurringAmount, discount) }];
   const all = !isInTime ? [] : Array.isReadonlyArrayNonEmpty(listed) ? listed : agreed;
   if (!Array.isReadonlyArrayNonEmpty(all)) return { from: null, offers: [] };

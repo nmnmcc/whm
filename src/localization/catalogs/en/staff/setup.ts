@@ -15,6 +15,10 @@ export const setup = {
     lateFeeAfter: "Days after the due date",
     linkText: "Text",
     linkUrl: "Address",
+    ranges: "Margins by price",
+    addRange: "Add a price range",
+    below: "For names that cost you less than",
+    beyond: "Margin on all other premium names",
     addLink: "Add a link",
   },
   servers: {

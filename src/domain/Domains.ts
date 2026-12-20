@@ -12,7 +12,7 @@ import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
-import { HostName, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, HostName, Notes, OptionalLine } from "./Text.ts";
 import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -67,6 +67,8 @@ export const DomainEdit = Schema.Struct({
   years: Years,
   /** What each renewal costs before the discount of the customer's group. */
   agreed: Agreed,
+  /** What the registrar asks for a renewal, in its own currency, if the registry wants more for this name. Left out if it shall stay. */
+  premiumRenewal: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
   expiresOn: Schema.NullOr(CalendarDate),
   /** Left out if it shall stay. */
   nextDue: Schema.optionalKey(CalendarDate),
@@ -129,6 +131,8 @@ export const DomainView = Schema.Struct({
   postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
   extras: Schema.Array(DomainExtraView),
+  /** Whether the registry wants more for this name than for others. It is renewed year by year. */
+  isPremium: Schema.Boolean,
   /** What the reader can have done at its registrar as it is now. */
   actions: Schema.Array(DomainAction),
 });
@@ -171,6 +175,8 @@ export const StaffDomainView = Schema.Struct({
   /** What each renewal costs before the discount of the customer's group, and what a year of each extra does. */
   agreed: Agreed,
   agreedExtras: DomainEdit.fields.agreedExtras,
+  /** What the registrar asks for a renewal, if the registry wants more for this name than for others. */
+  premium: Schema.NullOr(Schema.Struct({ renewal: Schema.Finite, currency: CurrencyCode })),
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
   notes: Schema.String,

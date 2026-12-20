@@ -208,6 +208,32 @@ whm does this only when you ask for it. Look in again when your registrar tells 
 code, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
 at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
 
+### Names that cost more
+
+For some names, registries want more than for others, sometimes much more. whm calls them premium. Unless you sell them, they are
+shown as such, and customers are asked to write to you.
+
+With **Setup → Settings → Domains → Sell premium names**, the store shows what your registrar asks for the name at that moment,
+with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin of that
+range, and all others have the last one. whm asks the registrar again when the order is placed, and refuses it if the price
+has changed, so that nobody pays less than you do.
+
+- Such a name is ordered and renewed for one year at a time, also where others can be had for longer.
+- whm keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin and
+  the exchange rates of that day.
+- If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
+- Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
+- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
+
+## What the search shows
+
+Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
+the top. Below them are other names that are free, with words before or after what was typed. **Number of
+suggestions** and **Extensions for suggestions** say how many there are and how they end.
+
+Before an order is placed, whm asks the registrar once more whether its names are free. If the registrar does not answer, the
+order is taken all the same.
+
 ## Extras of domains
 
 A domain can have more than its name: its registrant can be hidden (**ID protection**), and where your registrar offers it,

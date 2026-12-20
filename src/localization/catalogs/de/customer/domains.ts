@@ -33,6 +33,8 @@ export const domains: CustomerTexts["domains"] = {
     title: "Verlängerung",
     isOn: (day: string, years: string, amount: string) =>
       `Die Domain wird automatisch verlängert: ${amount} für ${years}, fällig am ${day}.`,
+    premium:
+      "Für diesen Namen verlangt die Registrierungsstelle mehr als für andere. Er wird Jahr für Jahr zu einem eigenen Preis verlängert.",
     isOff: "Die Domain wird nicht verlängert. Nach Ablauf können andere sie registrieren.",
     turnOn: "Automatisch verlängern",
     turnOff: "Nicht verlängern",

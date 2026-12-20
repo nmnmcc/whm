@@ -29,17 +29,6 @@ const listOf = Effect.fnUntraced(function* (name: RegistrarName) {
   return yield* prices.pipe(Modules.logged(name, "prices", registrars[name].label));
 });
 
-/** What a cost is in one of the currencies. Nothing if there is no cost, or no rate for its currency. */
-const exchange =
-  (currencies: ReadonlyArray<Currency>) =>
-  (cost: Costs.Cost | null, to: Currency): Amount | null =>
-    Predicate.isNull(cost)
-      ? null
-      : Option.match(
-          Array.findFirst(currencies, ({ code }) => code === cost.currency),
-          { onNone: () => null, onSome: (from) => Costs.inCurrency(cost, from, to) },
-        );
-
 const currenciesOf = ({ register, renew, restore, transfer }: ExtensionCosts) =>
   pipe(
     [register, renew, restore, transfer],
@@ -61,7 +50,7 @@ export const ofRegistrar = Effect.fn("Costs.ofRegistrar")(function* (name: Regis
       });
       const offerOf = HashMap.fromIterable(Array.map(offers, (offer) => [offer.tld, offer] as const));
       const known = HashSet.fromIterable(Array.map(currencies, Struct.get("code")));
-      const inOwn = exchange(currencies);
+      const inOwn = Currencies.exchange(currencies);
       return {
         currency: Struct.pick(own, ["code", "decimals"]),
         withoutRate: pipe(
@@ -96,12 +85,12 @@ export const ofRegistrar = Effect.fn("Costs.ofRegistrar")(function* (name: Regis
 });
 
 /** What customers pay for something that the registrar sells, in one of the currencies. */
-export const pricer = Effect.gen(function* () {
+const pricer = Effect.gen(function* () {
   const currencies = yield* Currencies.list;
   const own = yield* Currencies.standard;
-  const inOne = exchange(currencies);
+  const exchange = Currencies.exchange(currencies);
   return (cost: Costs.Cost | null, pricing: Costs.Pricing, to: Currency): Amount | null => {
-    const amount = inOne(cost, to);
+    const amount = exchange(cost, to);
     return Predicate.isNull(amount) ? null : Costs.priceOf(amount, pricing, { own, to });
   };
 });

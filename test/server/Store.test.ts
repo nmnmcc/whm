@@ -334,7 +334,7 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
     Effect.gen(function* () {
       const decode = Schema.decodeEffect(WantedDomain);
       yield* Effect.forEach(["", "my shop", "-ada", "ada..com", "<b>"], (text) => Effect.flip(decode(text)));
-      const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 40), () => search("ada")));
+      const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 70), () => search("ada")));
       World.isWith(refused, { rule: "too_many_attempts" });
     }),
   );

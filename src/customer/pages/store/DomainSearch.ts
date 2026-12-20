@@ -18,8 +18,8 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Currencies } from "./Currencies.ts";
-import { DomainForm, Finds, PriceList, TermFields, usualDomain } from "./Domains.ts";
-import { FindDomains, ListExtensions, lookOf } from "./Queries.ts";
+import { canOrder, DomainForm, Finds, PriceList, TermFields, usualDomain } from "./Domains.ts";
+import { FindDomains, ListExtensions, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
 import { Trial } from "./Trial.ts";
 
@@ -50,6 +50,15 @@ export const DomainSearch = Html.component({
           Option.getOrUndefined,
         ),
     },
+    ideas: {
+      query: SuggestDomains,
+      args: ({ props, reads }) =>
+        pipe(
+          Result.getSuccess(decode(props.route.search.name)),
+          Option.map((wanted) => ({ query: { ...lookOf(reads.visit.reading), wanted } })),
+          Option.getOrUndefined,
+        ),
+    },
     extensions: { query: ListExtensions, args: ({ reads }) => ({ query: lookOf(reads.visit.reading) }) },
   },
 })
@@ -76,16 +85,17 @@ export const DomainSearch = Html.component({
               Option.getOrUndefined,
             );
 
-      const action = ({ extension, name: host, state }: FoundDomain) => {
+      const action = (found: FoundDomain) => {
+        const { extension, name: host, state } = found;
         if (Array.some(basket.contents.domains, (one) => one.name === host)) {
           return h.a.attr("href", CustomerRoute.Cart.href()).children(store.cart.inside);
         }
-        if (state === "premium") return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);
+        if (state === "premium" && !canOrder(found))
+          return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);
         if (extension === null) return null;
-        const offers = (kind: CartDomain["kind"]) => Array.some(extension.prices, (price) => price[kind] !== null);
+        const comesOver = Array.some(extension.prices, (price) => price.transfer !== null);
         return h.span.class("row").children(
-          state !== "taken" &&
-            offers("register") &&
+          canOrder(found) &&
             h.button
               .class("button")
               .attr("type", "button")
@@ -93,7 +103,7 @@ export const DomainSearch = Html.component({
               .children(store.put),
           // A name that was not asked for is hardly one that someone has.
           (state === "taken" || (state === "unknown" && Result.getOrNull(wanted) === host)) &&
-            offers("transfer") &&
+            comesOver &&
             h.a
               .attr(
                 "href",
@@ -149,6 +159,17 @@ export const DomainSearch = Html.component({
                         Finds(h, words, store, found, action),
                         Array.some(found.domains, ({ state }) => state === "unknown") &&
                           h.p.class("faint small").children(domain.unknownHint),
+                        Array.some(found.domains, ({ premium }) => premium !== null) &&
+                          h.p.class("faint small").children(domain.premiumHint),
+                      ),
+                  ),
+                  Loaded(h, words, h.queries.ideas, (ideas) =>
+                    h.div
+                      .class("stack")
+                      .children(
+                        ...(ideas.domains.length === 0
+                          ? []
+                          : [h.h2(domain.ideas), Finds(h, words, store, ideas, action)]),
                       ),
                   ),
                 ),
@@ -192,4 +213,4 @@ export const DomainSearch = Html.component({
       });
     },
   })
-  .pipe(Component.provide([FindDomains.layer, ListExtensions.layer, Trial.layer]));
+  .pipe(Component.provide([FindDomains.layer, SuggestDomains.layer, ListExtensions.layer, Trial.layer]));
