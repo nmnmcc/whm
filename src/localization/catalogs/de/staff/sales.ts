@@ -36,6 +36,7 @@ export const sales: StaffTexts["sales"] = {
     nothing: "Bitte wählen Sie zuerst etwas aus der Liste aus.",
     done: "Alles ist erledigt.",
     refused: "Diese blieben unverändert, alles andere ist erledigt:",
+    write: "E-Mail an die Konten schreiben",
   },
   /** Records of services and domains that have ended. */
   record: {

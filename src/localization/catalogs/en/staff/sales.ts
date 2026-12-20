@@ -35,6 +35,7 @@ export const sales = {
     nothing: "Choose something from the list first.",
     done: "Everything was done.",
     refused: "These were left as they were, and everything else was done:",
+    write: "Write to their customers",
   },
   /** Records of services and domains that have ended. */
   record: {

@@ -1,4 +1,5 @@
 /** What customers have ordered. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -98,8 +99,11 @@ export const Orders = Html.component({
                     success: null,
                   },
                   onEmit: { Sent: ({ result }) => Message.Handled({ refused: result }) },
-                  view: (form) =>
-                    form.root(h.form.class("stack")).children(
+                  view: (form) => {
+                    const chosen = Array.filter(Array.map(orders.entries, Struct.get("id")), (id) =>
+                      Array.contains(form.whole.value.orders, id),
+                    );
+                    return form.root(h.form.class("stack")).children(
                       orders.entries.length > 1 &&
                         ChooseAll(
                           h,
@@ -137,6 +141,13 @@ export const Orders = Html.component({
                         ],
                       }),
                       Array.isReadonlyArrayNonEmpty(orders.entries) && Handling(h, words, texts, form),
+                      visit.sees("Mailings") &&
+                        Array.isReadonlyArrayNonEmpty(chosen) &&
+                        LinkButton(h, {
+                          label: own.several.write,
+                          href: StaffRoute.Mailings.href({ search: { orders: chosen } }),
+                          color: "outlined",
+                        }),
                       // What was refused was left as it was, so it is still in the list.
                       Refusals(
                         h,
@@ -145,7 +156,8 @@ export const Orders = Html.component({
                         refused,
                         Array.map(orders.entries, ({ id, number }) => ({ id, name: number })),
                       ),
-                    ),
+                    );
+                  },
                 }),
                 Pager(h, words, search.before, nextOf(orders), (more) =>
                   StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),

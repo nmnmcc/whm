@@ -112,6 +112,7 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      orders: Schema.optionalKey(Schema.Array(OrderId)),
     },
   }),
 

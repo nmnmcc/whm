@@ -690,6 +690,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, false), [ada.id, bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, true), [ada.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Product", id: productId }, false), [ada.id, bob.id]);
+      const placed = yield* Database.use(({ read }) => read.query.orders.findMany({ columns: { id: true } }));
+      const ids = Array.map(placed, ({ id }) => id);
+      assert.lengthOf(ids, 3);
+      assert.deepStrictEqual(yield* send({ _tag: "Orders", ids }, false), [ada.id, bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, false), [bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, true), []);
       const refused = yield* Effect.flip(
@@ -705,7 +709,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(refused, { rule: "template_variable_unknown", detail: "invoice" });
       const told = yield* Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" } }));
       const sent = Array.filter(told, ({ activity }) => activity._tag === "MessageSent");
-      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null]);
+      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null, null]);
     }),
   );
 

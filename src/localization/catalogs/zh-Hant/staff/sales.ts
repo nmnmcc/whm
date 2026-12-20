@@ -35,6 +35,7 @@ export const sales: StaffTexts["sales"] = {
     nothing: "請先從清單中選擇。",
     done: "全部完成。",
     refused: "以下項目保持不變，其餘均已完成：",
+    write: "寫信給這些客戶",
   },
   /** Records of services and domains that have ended. */
   record: {

@@ -93,7 +93,8 @@ in the list. Each counts as one of those that whm has. Only staff see them, and 
 one changes.
 
 In the list of orders, several can be accepted, cancelled or deleted at once. Those for which a rule forbids it stay as they
-are, and you read why.
+are, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
+orders, each of them once.
 
 **Cancel unpaid orders (days)** cancels an order that is still unpaid so many days after its invoice was due. It is empty at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,

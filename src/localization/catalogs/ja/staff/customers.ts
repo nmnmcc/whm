@@ -185,6 +185,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "このサービスの顧客",
       Domain: "このドメインの顧客",
       Invoice: "この請求書の顧客",
+      Orders: "選択した注文の顧客",
     },
     template: "テンプレートから始める",
     noTemplate: "テンプレートなし",

@@ -22,7 +22,7 @@ import { Account, asked, audit, auditAccount, Office, operation, withAccount } f
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
-const { customers, domains, invoices, services } = tables;
+const { customers, domains, invoices, orders, services } = tables;
 
 /** Whom something goes to that staff have written, if it can be sent at all. */
 const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing, templateId }: Mailing) {
@@ -43,6 +43,8 @@ const readersOf = Effect.fnUntraced(function* ({ audience, draft, isMarketing, t
     Group: ({ id }) => eq(customers.groupId, id),
     Product: ({ id }) => having(eq(services.productId, id)),
     Server: ({ id }) => having(eq(services.serverId, id)),
+    Orders: ({ ids }) =>
+      inArray(customers.id, read.select({ id: orders.customerId }).from(orders).where(inArray(orders.id, ids))),
     Everyone: () => undefined,
     Service: ({ id }) =>
       inArray(customers.id, read.select({ id: services.customerId }).from(services).where(eq(services.id, id))),

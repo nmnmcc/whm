@@ -112,6 +112,7 @@ your pages, are always below.
   is for its customer, and the text can insert what there is to say about it.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
   works on one server. **Check who gets it** counts before you send.
+- **Write to their customers** in the list of orders is for those who placed the orders that you chose there.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.

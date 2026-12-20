@@ -187,6 +187,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "O cliente deste serviço",
       Domain: "O cliente deste domínio",
       Invoice: "O cliente desta fatura",
+      Orders: "Os clientes dos pedidos escolhidos",
     },
     template: "Começar com um modelo",
     noTemplate: "Sem modelo",

@@ -35,6 +35,7 @@ export const sales: StaffTexts["sales"] = {
     nothing: "先に一覧から選択してください。",
     done: "すべて完了しました。",
     refused: "次のものは変更されませんでした。それ以外は完了しました。",
+    write: "顧客にメールを送る",
   },
   /** Records of services and domains that have ended. */
   record: {

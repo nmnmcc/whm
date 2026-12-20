@@ -1,8 +1,9 @@
 /** What staff write to one customer or to many. */
 import { Schema, Struct } from "effect";
 
-import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { CustomerGroupId, OrderId, ProductId, ServerId } from "./Ids.ts";
 import { matters, Message, Topic } from "./Message.ts";
+import { some } from "./Several.ts";
 
 /** The customers a message goes to. Closed accounts are never among them. */
 export const Audience = Schema.TaggedUnion({
@@ -13,6 +14,8 @@ export const Audience = Schema.TaggedUnion({
   Product: { id: ProductId },
   /** Those who have a running service on a server. */
   Server: { id: ServerId },
+  /** Those who placed these orders. */
+  Orders: { ids: some(OrderId) },
   Everyone: {},
 });
 export type Audience = typeof Audience.Type;
