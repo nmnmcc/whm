@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, MailAccountId, MailId, QuoteId, ServiceId } from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
@@ -55,6 +55,8 @@ export const Job = Schema.TaggedUnion({
   TaxIds: { authority: AuthorityName },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
+  /** Takes in what has arrived in a mailbox. */
+  Mailbox: { accountId: MailAccountId },
   Daily: { day: CalendarDate },
 });
 export type Job = typeof Job.Type;
@@ -68,6 +70,7 @@ export const Task = Schema.Literals([
   "taxId",
   "taxIds",
   "taxRates",
+  "mailbox",
   "daily",
 ]);
 export type Task = typeof Task.Type;
@@ -80,6 +83,7 @@ export const taskOf = Job.match({
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",
+  Mailbox: (): Task => "mailbox",
   Daily: (): Task => "daily",
 });
 

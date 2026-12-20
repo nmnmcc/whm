@@ -21,6 +21,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "不支援此類檔案。",
   host: "請輸入類似 example.com 的名稱。",
   ip_address: "請輸入 IP 位址，例如 203.0.113.10。",
+  mail_read: "此帳戶無法讀取郵件。請先填寫收信伺服器。",
+  mail_sent: "此帳戶無法寄送郵件。請先填寫寄信伺服器。",
   maximum_after_minimum: "最大值不能小於最小值。",
   network: "請輸入 IP 位址或網段，例如 203.0.113.0/24。",
   not_zero: "請輸入不為零的金額。",
@@ -125,8 +127,8 @@ export const common: Common = {
   files: {
     add: "新增檔案",
     remove: (name) => `移除 ${name}`,
-    hint: (most, size, types) =>
-      `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。您也可以將檔案拖曳至此處，或在內文中貼上圖片。`,
+    hint: (most, size, types) => `最多可新增 ${most} 個檔案，每個不超過 ${size}（${types}）。`,
+    drop: "您也可以將檔案拖曳至此處，或在內文中貼上圖片。",
   },
   failure: {
     title: "發生錯誤",

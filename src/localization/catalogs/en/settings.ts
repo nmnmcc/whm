@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Accounts",
     affiliates: "Affiliates",
     support: "Support",
+    mails: "Mails",
     automation: "Automation",
   },
   setting: {
@@ -136,12 +137,44 @@ export const settings: Messages["settings"] = {
       label: "Close answered tickets (hours)",
       help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
     },
+    reopenByMail: {
+      label: "A mail opens a closed ticket again",
+      help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
+    },
+    copiesByMail: {
+      label: "Copies to those whom a mail names in Cc",
+      help: "They get all answers in the ticket from then on, and can write to it. Switch this on only if your mail server checks who a message is from.",
+    },
     attachmentTypes: {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
     },
     attachmentMegabytes: { label: "Maximum file size (MB)", help: "Applies to each file attached to a ticket." },
 
+    sendMails: {
+      label: "Send mails",
+      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+    },
+    copyOfAll: {
+      label: "Copy of every mail",
+      help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
+    },
+    staffSender: {
+      label: "Sender of mails to your colleagues",
+      help: "Otherwise they come from the name of your company.",
+    },
+    mailHeader: {
+      label: "Above every mail",
+      help: "Stands above the text of every mail to customers. Addresses of pages become links.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Is what {{signature}} becomes in all mails. Without a text it is a short closing with the name of your company.",
+    },
+    mailFooter: {
+      label: "Below every mail",
+      help: "Stands below every mail to customers, after the name and the address of your company, such as what the law demands in business letters.",
+    },
     dailyHour: {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
@@ -157,6 +190,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Keep the module log (days)",
       help: "How long calls to panels, registrars and payment providers stay in the log.",
+    },
+    keepIncomingMails: {
+      label: "Keep received mails (days)",
+      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
     },
   },
 };

@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Konten",
     affiliates: "Partnerprogramm",
     support: "Support",
+    mails: "E-Mails",
     automation: "Automatisierung",
   },
   setting: {
@@ -154,6 +155,14 @@ export const settings: Messages["settings"] = {
       label: "Beantwortete Anfragen schließen (Stunden)",
       help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
     },
+    reopenByMail: {
+      label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
+      help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
+    },
+    copiesByMail: {
+      label: "Kopien an alle, die eine E-Mail im Cc nennt",
+      help: "Sie bekommen von da an alle Antworten in der Anfrage und können darin schreiben. Schalten Sie das nur ein, wenn Ihr Mailserver prüft, von wem eine Nachricht stammt.",
+    },
     attachmentTypes: {
       label: "Erlaubte Dateitypen",
       help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",
@@ -163,6 +172,30 @@ export const settings: Messages["settings"] = {
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
+    sendMails: {
+      label: "E-Mails senden",
+      help: "Andernfalls schreibt whm sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+    },
+    copyOfAll: {
+      label: "Kopie aller E-Mails",
+      help: "Jede E-Mail geht auch an diese Adresse, ohne dass es jemand sieht. Passwörter und Links, mit denen man in ein Konto kommt, fehlen darin.",
+    },
+    staffSender: {
+      label: "Absender der E-Mails ans Team",
+      help: "Andernfalls steht dort der Name Ihrer Firma.",
+    },
+    mailHeader: {
+      label: "Über jeder E-Mail",
+      help: "Steht über dem Text jeder E-Mail an Ihre Kundschaft. Adressen von Seiten werden zu Links.",
+    },
+    mailSignature: {
+      label: "Signatur",
+      help: "Steht in allen E-Mails anstelle von {{signature}}. Ohne Text ist es eine kurze Grußformel mit dem Namen Ihrer Firma.",
+    },
+    mailFooter: {
+      label: "Unter jeder E-Mail",
+      help: "Steht unter jeder E-Mail an Ihre Kundschaft, nach Name und Anschrift Ihrer Firma, zum Beispiel die Pflichtangaben für Geschäftsbriefe.",
+    },
     dailyHour: {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
@@ -178,6 +211,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren (Tage)",
       help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
+    },
+    keepIncomingMails: {
+      label: "Empfangene E-Mails aufbewahren (Tage)",
+      help: "Wie lange E-Mails an die Abteilungen im Protokoll bleiben. Was in einer Anfrage steht, bleibt dort.",
     },
   },
 };

@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    mails: "E-mails",
     automation: "Automatisation",
   },
   setting: {
@@ -157,6 +158,14 @@ export const settings: Messages["settings"] = {
       label: "Fermer les tickets traités (heures)",
       help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
     },
+    reopenByMail: {
+      label: "Un e-mail rouvre une demande fermée",
+      help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
+    },
+    copiesByMail: {
+      label: "Copies aux personnes en Cc d’un e-mail",
+      help: "Elles reçoivent dès lors toutes les réponses de la demande et peuvent y écrire. N’activez cette option que si votre serveur de messagerie vérifie l’expéditeur des messages.",
+    },
     attachmentTypes: {
       label: "Types de fichiers autorisés",
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",
@@ -166,6 +175,30 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    sendMails: {
+      label: "Envoyer les e-mails",
+      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+    },
+    copyOfAll: {
+      label: "Copie de tous les e-mails",
+      help: "Chaque e-mail est aussi envoyé à cette adresse, sans que les destinataires le voient. Les mots de passe et les liens qui donnent accès à un compte n’y figurent pas.",
+    },
+    staffSender: {
+      label: "Expéditeur des e-mails à l’équipe",
+      help: "Sinon, ils portent le nom de votre entreprise.",
+    },
+    mailHeader: {
+      label: "En haut de chaque e-mail",
+      help: "Figure au-dessus du texte de chaque e-mail aux clients. Les adresses de pages deviennent des liens.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Remplace {{signature}} dans tous les e-mails. Sans texte, c’est une courte formule de politesse avec le nom de votre entreprise.",
+    },
+    mailFooter: {
+      label: "En bas de chaque e-mail",
+      help: "Figure en bas de chaque e-mail aux clients, après le nom et l’adresse de votre entreprise, par exemple les mentions obligatoires des courriers commerciaux.",
+    },
     dailyHour: {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
@@ -181,6 +214,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Conserver le journal des modules (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+    },
+    keepIncomingMails: {
+      label: "Conserver les e-mails reçus (jours)",
+      help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
     },
   },
 };

@@ -94,8 +94,11 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     places: [
       rules("support", "support_agent"),
       place("Departments", StaffRoute.Departments, "groups"),
+      rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
-      place("WelcomeTemplates", StaffRoute.WelcomeTemplates, "waving_hand"),
+      place("OwnTemplates", StaffRoute.OwnTemplates, "draft"),
+      place("MailAccounts", StaffRoute.MailAccounts, "alternate_email"),
+      place("MailFilters", StaffRoute.MailFilters, "filter_alt"),
     ],
   },
 ];
@@ -107,6 +110,7 @@ interface Log extends Linked {
 const logs: ReadonlyArray<Log> = [
   { tag: "Activities", href: StaffRoute.Activities.href, icon: "history" },
   { tag: "Mails", href: StaffRoute.Mails.href, icon: "outgoing_mail" },
+  { tag: "IncomingMails", href: StaffRoute.IncomingMails.href, icon: "inbox" },
   { tag: "ModuleCalls", href: StaffRoute.ModuleCalls.href, icon: "swap_calls" },
   { tag: "Failures", href: StaffRoute.Failures.href, icon: "error" },
 ];

@@ -22,7 +22,9 @@ import {
   DepartmentId,
   DomainId,
   EmailLogId,
+  IncomingMailId,
   InvoiceId,
+  MailAccountId,
   NetworkIssueId,
   OptionGroupId,
   OrderId,
@@ -37,8 +39,9 @@ import {
   TaxRuleId,
   TicketId,
   TransactionId,
-  WelcomeTemplateId,
+  TemplateId,
 } from "#domain/Ids";
+import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
@@ -97,7 +100,15 @@ export const StaffRoute = Route.union({
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** To one customer, or to those that are chosen there. */
-  Mailings: Route.make("/admin/mailing", { search: { customer: Schema.optionalKey(CustomerId) } }),
+  /** A mail to many, to one customer, or to that of a record which the mail is about. */
+  Mailings: Route.make("/admin/mailing", {
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      service: Schema.optionalKey(ServiceId),
+      domain: Schema.optionalKey(DomainId),
+      invoice: Schema.optionalKey(InvoiceId),
+    },
+  }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
@@ -145,6 +156,7 @@ export const StaffRoute = Route.union({
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Ticket: Route.make("/admin/tickets/:id", { params: { id: TicketId } }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
+  MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
   Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
 
   Announcements: Route.make("/admin/announcements", {
@@ -184,6 +196,9 @@ export const StaffRoute = Route.union({
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
+  MailAccounts: Route.make("/admin/mail-accounts"),
+  NewMailAccount: Route.make("/admin/mail-accounts/new"),
+  MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
   Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
   Currencies: Route.make("/admin/currencies", {
@@ -197,7 +212,7 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
-  WelcomeTemplates: Route.make("/admin/welcome-templates", { search: { edit: editing(WelcomeTemplateId) } }),
+  OwnTemplates: Route.make("/admin/own-mail-templates", { search: { edit: editing(TemplateId) } }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
   Roles: Route.make("/admin/roles", { search: { edit: editing(RoleId) } }),
   ApiKeys: Route.make("/admin/keys"),
@@ -209,6 +224,8 @@ export const StaffRoute = Route.union({
   ModuleCalls: Route.make("/admin/module-calls", { search: ModuleLogFilter.fields }),
   Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
+  IncomingMails: Route.make("/admin/incoming-mails", { search: IncomingFilter.fields }),
+  IncomingMail: Route.make("/admin/incoming-mails/:id", { params: { id: IncomingMailId } }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
 
   NotFound: Route.make("/admin/*"),
@@ -256,6 +273,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   NewTicket: "support",
   Ticket: "support",
   CannedReplies: "support",
+  MailFilters: "support",
   Departments: "settings",
   Announcements: "content",
   Articles: "content",
@@ -285,6 +303,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Servers: "settings",
   NewServer: "settings",
   Server: "settings",
+  MailAccounts: "settings",
+  NewMailAccount: "settings",
+  MailAccount: "settings",
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",
@@ -293,7 +314,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Authorities: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
-  WelcomeTemplates: "settings",
+  OwnTemplates: "settings",
   Admins: "admins",
   Roles: "admins",
   ApiKeys: "admins",
@@ -303,6 +324,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ModuleCalls: "logs",
   Mails: "logs",
   Mail: "logs",
+  IncomingMails: "logs",
+  IncomingMail: "logs",
   Failures: "logs",
   NotFound: "any",
 };

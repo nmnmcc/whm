@@ -2,7 +2,8 @@
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type { DomainId, InvoiceId, MailAccountId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -92,6 +93,11 @@ export const ticketPage = (number: TicketNumber, key: string | null) =>
 /** Where someone who gets news and offers ends that, and where the program does it with which they read mail. */
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
+
+/** Where an administrator comes back to who has let whm into a mailbox, and the pages to go on from there. */
+export const consentReturn = call(consentPath);
+export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
+export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));

@@ -205,6 +205,8 @@ export const Settings = Html.component({
           ],
           support: () => [
             fields.optionalInteger(cell("closeTicketsAfter"), { ...said("closeTicketsAfter"), none: setup.never }),
+            fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
+            fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
             fields.series(
               cell("attachmentTypes"),
               // Some write the extension without its dot.
@@ -215,6 +217,14 @@ export const Settings = Html.component({
               said("attachmentTypes"),
             ),
             fields.integer(cell("attachmentMegabytes"), said("attachmentMegabytes")),
+          ],
+          mails: () => [
+            fields.checkbox(cell("sendMails"), said("sendMails")),
+            fields.text(cell("staffSender"), said("staffSender")),
+            fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
+            fields.translated(cell("mailHeader"), { ...said("mailHeader"), rows: 3 }),
+            fields.translated(cell("mailSignature"), { ...said("mailSignature"), rows: 3 }),
+            fields.translated(cell("mailFooter"), { ...said("mailFooter"), rows: 3 }),
           ],
           automation: () => [
             fields.select(
@@ -234,6 +244,7 @@ export const Settings = Html.component({
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
+            fields.integer(cell("keepIncomingMails"), said("keepIncomingMails")),
           ],
         }[section]();
       };

@@ -75,6 +75,9 @@ export const pages = {
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
   ),
+  MailFilters: Component.lazy("MailFilters", () =>
+    import("./pages/support/MailFilters.ts").then((file) => file.MailFilters),
+  ),
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
   ),
@@ -131,6 +134,15 @@ export const pages = {
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
   NewServer: Component.lazy("NewServer", () => import("./pages/setup/NewServer.ts").then((file) => file.NewServer)),
   Server: Component.lazy("Server", () => import("./pages/setup/Server.ts").then((file) => file.Server)),
+  MailAccounts: Component.lazy("MailAccounts", () =>
+    import("./pages/setup/MailAccounts.ts").then((file) => file.MailAccounts),
+  ),
+  NewMailAccount: Component.lazy("NewMailAccount", () =>
+    import("./pages/setup/NewMailAccount.ts").then((file) => file.NewMailAccount),
+  ),
+  MailAccount: Component.lazy("MailAccount", () =>
+    import("./pages/setup/MailAccount.ts").then((file) => file.MailAccount),
+  ),
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
@@ -147,8 +159,8 @@ export const pages = {
   MailTemplate: Component.lazy("MailTemplate", () =>
     import("./pages/setup/MailTemplate.ts").then((file) => file.MailTemplate),
   ),
-  WelcomeTemplates: Component.lazy("WelcomeTemplates", () =>
-    import("./pages/setup/WelcomeTemplates.ts").then((file) => file.WelcomeTemplates),
+  OwnTemplates: Component.lazy("OwnTemplates", () =>
+    import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
   Roles: Component.lazy("Roles", () => import("./pages/setup/Roles.ts").then((file) => file.Roles)),
@@ -161,6 +173,12 @@ export const pages = {
   ),
   Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
   Mail: Component.lazy("Mail", () => import("./pages/logs/Mail.ts").then((file) => file.Mail)),
+  IncomingMails: Component.lazy("IncomingMails", () =>
+    import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
+  ),
+  IncomingMail: Component.lazy("IncomingMail", () =>
+    import("./pages/logs/IncomingMail.ts").then((file) => file.IncomingMail),
+  ),
   Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
 };
 
@@ -209,6 +227,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewTicket: (route) => pages.NewTicket(h, of(route)),
     Ticket: (route) => pages.Ticket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
+    MailFilters: (route) => pages.MailFilters(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),
@@ -237,6 +256,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Servers: (route) => pages.Servers(h, of(route)),
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
+    MailAccounts: (route) => pages.MailAccounts(h, of(route)),
+    NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
+    MailAccount: (route) => pages.MailAccount(h, of(route)),
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
@@ -245,7 +267,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Authorities: (route) => pages.Authorities(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
-    WelcomeTemplates: (route) => pages.WelcomeTemplates(h, of(route)),
+    OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),
@@ -255,6 +277,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),
     Mail: (route) => pages.Mail(h, of(route)),
+    IncomingMails: (route) => pages.IncomingMails(h, of(route)),
+    IncomingMail: (route) => pages.IncomingMail(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () =>
       Page(h, {

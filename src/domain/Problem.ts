@@ -21,6 +21,8 @@ const shapes = {
   file_type: "a file of a type that is accepted",
   host: "a name such as example.com",
   ip_address: "an IP address such as 203.0.113.10",
+  mail_read: "an account from which mails can be read",
+  mail_sent: "an account through which mails can be sent",
   maximum_after_minimum: "a maximum that is not less than the minimum",
   network: "an IP address or a network such as 203.0.113.0/24",
   not_zero: "an amount other than zero",

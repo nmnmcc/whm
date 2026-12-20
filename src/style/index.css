@@ -1279,6 +1279,40 @@
     scale: -1 1;
   }
 
+  /* Buttons of pages that do not have those of the library yet. */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-s);
+    min-block-size: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: none;
+    color: var(--md-sys-color-on-surface-variant);
+    font: var(--label-large);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button:hover,
+  .button[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .button-primary {
+    border-color: transparent;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  .button-plain {
+    border-color: transparent;
+    color: var(--md-sys-color-primary);
+  }
+  .button-bad {
+    color: var(--md-sys-color-error);
+  }
+
   /* Numbers that stand for themselves. */
   .tiles {
     display: grid;

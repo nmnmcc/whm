@@ -24,6 +24,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "Dieser Dateityp wird nicht angenommen.",
   host: "Geben Sie einen Namen wie example.com ein.",
   ip_address: "Geben Sie eine IP-Adresse ein, etwa 203.0.113.10.",
+  mail_read: "Dort lässt sich nichts lesen. Geben Sie zuerst einen Server zum Lesen an.",
+  mail_sent: "Von dort lässt sich nichts senden. Geben Sie zuerst einen Server zum Senden an.",
   maximum_after_minimum: "Der Höchstwert darf nicht kleiner als der Mindestwert sein.",
   network: "Geben Sie eine IP-Adresse oder ein Netz ein, etwa 203.0.113.0/24.",
   not_zero: "Geben Sie einen anderen Betrag als null ein.",
@@ -131,8 +133,8 @@ export const common: Common = {
   files: {
     add: "Dateien hinzufügen",
     remove: (name) => `${name} entfernen`,
-    hint: (most, size, types) =>
-      `Bis zu ${most} Dateien mit je höchstens ${size}: ${types}. Sie können sie auch hierher ziehen oder ein Bild in den Text einfügen.`,
+    hint: (most, size, types) => `Bis zu ${most} Dateien mit je höchstens ${size}: ${types}.`,
+    drop: "Sie können sie auch hierher ziehen oder ein Bild in den Text einfügen.",
   },
   failure: {
     title: "Etwas ist schiefgegangen",

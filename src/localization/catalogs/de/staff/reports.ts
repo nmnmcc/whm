@@ -11,6 +11,7 @@ export const reports: StaffTexts["reports"] = {
     Activities: "Wer wann was getan hat.",
     ModuleCalls: "Was mit Panels, Registraren und Zahlungsanbietern ausgetauscht wurde.",
     Mails: "Jede versendete E-Mail und ob sie angekommen ist.",
+    IncomingMails: "Jede eingegangene E-Mail und was daraus geworden ist.",
     Failures: "Aufgaben, die fehlgeschlagen sind und auf jemanden warten.",
   },
   find: "Bericht suchen",

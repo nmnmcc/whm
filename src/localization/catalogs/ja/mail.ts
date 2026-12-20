@@ -150,6 +150,13 @@ export const mail: Messages["mail"] = {
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "メールは受け付けられませんでした",
+      body: letter(
+        "お送りいただいたメール{{#subject}}「{{subject}}」{{/subject}}は受け付けられず、担当者には届いていません。",
+        "{{reason}}",
+      ),
+    },
     QuoteDelivered: {
       subject: "見積書 {{quote}}：{{subject}}",
       body: letter(
@@ -181,6 +188,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 様がお問い合わせ {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} からお問い合わせ {{ticket}} 宛てにメールが届きましたが、このお問い合わせの関係者ではありません。スタッフが追加するまで、メッセージはスタッフだけに表示されます。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs(
@@ -200,6 +215,20 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
+  border: "返信はこの行より上にご記入ください",
+  refusal: {
+    unreadable: "このメールは読み取れません。",
+    too_large: "メールのサイズが大きすぎます。",
+    no_sender: "このメールには差出人がありません。",
+    empty: "メールの内容がありません。",
+    no_department: "このメールアドレスは使われていません。",
+    customers_only: "このメールアドレスは、ご契約中のお客様専用です。",
+    ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
+  },
+  trial: {
+    subject: "whm からのテストメール",
+    body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
+  },
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",

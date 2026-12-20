@@ -4,16 +4,18 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { ServerId, TaxRuleId } from "../Ids.ts";
+import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
+import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const server = { id: ServerId };
+const mailAccount = { id: MailAccountId };
 const currency = { code: CurrencyCode };
 const taxRule = { id: TaxRuleId };
 
@@ -29,6 +31,29 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
     /** Finds out whether the panel can be reached and lets whm in. */
     HttpApiEndpoint.post("testServer", "/servers/:id/tests", { params: server, error }),
+
+    /** The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. */
+    HttpApiEndpoint.get("mailAccounts", "/mail-accounts", { success: Schema.Array(MailAccountView), error }),
+    HttpApiEndpoint.post("addMailAccount", "/mail-accounts", {
+      payload: MailAccountInput,
+      success: MailAccountId,
+      error,
+    }),
+    HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
+    HttpApiEndpoint.put("editMailAccount", "/mail-accounts/:id", {
+      params: mailAccount,
+      payload: MailAccountEdit,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }),
+    /** Where whoever the mailbox belongs to lets whm in. They come back to whm from there. */
+    HttpApiEndpoint.post("askConsent", "/mail-accounts/:id/consent", {
+      params: mailAccount,
+      success: Schema.URLFromString,
+      error,
+    }).middleware(StaffInPerson),
+    /** Signs in once more, and sends a mail to whoever asks if whm sends from there. */
+    HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
 
     /** All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets are only named. */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),

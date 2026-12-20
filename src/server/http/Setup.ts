@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Currencies from "../Currencies.ts";
+import * as MailAccounts from "../MailAccounts.ts";
 import * as Modules from "../Modules.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -22,6 +23,14 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),
     testServer: ({ params }) => explained(Provisioning.test(params.id)),
+
+    mailAccounts: () => inquiry(MailAccounts.list),
+    addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
+    mailAccount: ({ params }) => inquiry(MailAccounts.view(params.id)),
+    editMailAccount: ({ params, payload }) => explained(MailAccounts.edit(params.id, payload)),
+    removeMailAccount: ({ params }) => operation(MailAccounts.remove(params.id)),
+    askConsent: ({ params }) => explained(inquiry(MailAccounts.ask(params.id))),
+    testMailAccount: ({ params }) => explained(inquiry(MailAccounts.test(params.id))),
 
     gateways: () => inquiry(Modules.gatewayList),
     saveGateway: ({ payload }) => operation(Modules.saveGateway(payload)),

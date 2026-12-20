@@ -12,10 +12,12 @@ import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
+import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
@@ -60,6 +62,7 @@ const perform = Job.match({
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
+  Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
 });
@@ -108,6 +111,7 @@ const subjectOf = Job.match({
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
 });
 
@@ -147,6 +151,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],
   ["work", 8],
@@ -182,10 +187,9 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* orderDaily.pipe(
-      Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause)),
-      Effect.repeat(Schedule.spaced(Duration.minutes(1))),
-      Effect.forkScoped,
-    );
+    yield* Effect.all([
+      orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
+      Collecting.order.pipe(Effect.catchCause((cause) => Effect.logError("No mailbox was ordered to be read", cause))),
+    ]).pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
   }),
 );

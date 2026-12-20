@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "账户",
     affiliates: "推广计划",
     support: "支持",
+    mails: "邮件",
     automation: "自动化",
   },
   setting: {
@@ -85,9 +86,38 @@ export const settings: Messages["settings"] = {
       label: "关闭已回复的工单（小时）",
       help: "您回复后，客户多少小时未回应则关闭工单。留空则不自动关闭。",
     },
+    reopenByMail: {
+      label: "收到邮件时重新打开已关闭的工单",
+      help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
+    },
+    copiesByMail: {
+      label: "向邮件抄送栏中的人发送副本",
+      help: "此后他们会收到该工单的所有回复，并可在其中发言。仅当您的邮件服务器会核实发件人时才应启用。",
+    },
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
+    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    copyOfAll: {
+      label: "所有邮件的副本",
+      help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",
+    },
+    staffSender: {
+      label: "发给员工的邮件的发件人名称",
+      help: "留空则使用贵公司的名称。",
+    },
+    mailHeader: {
+      label: "每封邮件的开头",
+      help: "显示在发给客户的每封邮件正文上方。网址会变成链接。",
+    },
+    mailSignature: {
+      label: "签名",
+      help: "在所有邮件中替换 {{signature}}。留空则使用带有贵公司名称的简短结束语。",
+    },
+    mailFooter: {
+      label: "每封邮件的结尾",
+      help: "显示在发给客户的每封邮件末尾，位于贵公司名称和地址之后，例如法律要求在商务信函中注明的信息。",
+    },
     dailyHour: {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
@@ -98,6 +128,10 @@ export const settings: Messages["settings"] = {
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
     keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
+    keepIncomingMails: {
+      label: "保留收到的邮件（天）",
+      help: "发给各部门的邮件在日志中保留多久。工单中的内容不受影响。",
+    },
   },
 };
 

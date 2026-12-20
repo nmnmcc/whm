@@ -165,6 +165,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",
     mail: "メールの送信",
+    mailbox: "メールボックスの読み込み",
     daily: "日次処理",
   },
 };

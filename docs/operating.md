@@ -62,7 +62,7 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
 **The pages** under **Reports** say what people and whm did (**Activity log**), what other systems were asked (**Module
-calls**), and which mails were sent (**Sent mails**).
+calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail) (**Received mails**).
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), whm sends traces, metrics and its log to a
 collector, over HTTP and in protobuf. These metrics are its own:
@@ -117,8 +117,8 @@ point in time.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in whm.
 4. Start whm. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.
 
-**Try a restore** before you need one, on another machine. Give that copy no way to the world: without `WHM_SMTP_HOST` it
-sends no mails, but it would still call your panels, registrars and payment providers. Cut it off from the network, or only
+**Try a restore** before you need one, on another machine. Give that copy no way to the world: it would send mails, call your
+panels, registrars and payment providers, and take the messages out of your mailboxes. Cut it off from the network, or only
 look at the database.
 
 ## Updates
@@ -169,13 +169,14 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| whm does not start                                    | The last lines of the log name the variable or the font that is missing                                 |
-| `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                          |
-| Links in mails lead nowhere, or every page is missing | Is `WHM_URL` the address in the browser, with its path? Does the web server pass on the path?           |
-| Sign-in is refused for everybody after a few errors   | `WHM_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                        |
-| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is `WHM_SMTP_HOST` set?                      |
-| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                         |
-| A payment is at the provider and not in whm           | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
-| A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run? |
+| What you see                                          | Where to look                                                                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| whm does not start                                    | The last lines of the log name the variable or the font that is missing                                         |
+| `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                                  |
+| Links in mails lead nowhere, or every page is missing | Is `WHM_URL` the address in the browser, with its path? Does the web server pass on the path?                   |
+| Sign-in is refused for everybody after a few errors   | `WHM_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                |
+| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is **Send mails** on, and the mail account in order? |
+| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in   |
+| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                                 |
+| A payment is at the provider and not in whm           | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)             |
+| A customer was not invoiced                           | Is the day within **Invoice in advance (days)**? Is there an open cancellation? Did the daily work run?         |

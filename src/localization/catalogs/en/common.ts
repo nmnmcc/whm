@@ -25,6 +25,8 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "This type of file is not accepted.",
   host: "Enter a name such as example.com.",
   ip_address: "Enter an IP address, such as 203.0.113.10.",
+  mail_read: "Nothing can be read there. Enter a server for reading first.",
+  mail_sent: "Nothing can be sent from there. Enter a server for sending first.",
   maximum_after_minimum: "The maximum must not be less than the minimum.",
   network: "Enter an IP address or a network, such as 203.0.113.0/24.",
   not_zero: "Enter an amount other than zero.",
@@ -137,7 +139,8 @@ export const common = {
     add: "Add files",
     remove: (name: string): string => `Remove ${name}`,
     hint: (most: string, size: string, types: string): string =>
-      `Up to ${most} files with at most ${size} each: ${types}. You can also drop them here, or paste a picture into the text.`,
+      `Up to ${most} files with at most ${size} each: ${types}.`,
+    drop: "You can also drop them here, or paste a picture into the text.",
   },
   /** Why something could not be shown or done, apart from the rules. */
   failure: {

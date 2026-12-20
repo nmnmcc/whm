@@ -23,6 +23,7 @@ import {
   Schema,
 } from "effect";
 import { Kdf } from "effect/crypto";
+import { HttpClient } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
@@ -52,11 +53,13 @@ import { Sheet } from "#server/documents/Sheet";
 import * as Fulfilment from "#server/Fulfilment";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
-import { type Letter, Mailer } from "#server/mail/Mailer";
+import { Mailboxes } from "#server/mail/Mailboxes";
+import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
@@ -96,6 +99,13 @@ interface Waiting {
   readonly job: Job;
 }
 
+interface MailboxContent {
+  readonly validity: bigint;
+  readonly mails: ReadonlyArray<{ readonly uid: number; readonly bytes: Uint8Array }>;
+  /** Whether nothing can be deleted there. */
+  readonly keeps: boolean;
+}
+
 /** What is outside of whm, as a test sees and changes it. */
 export class Outside extends Context.Service<
   Outside,
@@ -114,8 +124,11 @@ export class Outside extends Context.Service<
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
     /** What the mail server took. */
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
+    /** The ways on which they went there, and those that were tried. Without one it is that of the environment. */
+    readonly routes: Ref.Ref<ReadonlyArray<Route | null>>;
     /** What the mail server answers to letters for some addresses. */
     readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
+    readonly mailbox: Ref.Ref<MailboxContent>;
   }
 >()("whm/test/Outside") {
   static readonly layer = Layer.effect(
@@ -130,7 +143,9 @@ export class Outside extends Context.Service<
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
+      routes: Ref.make<ReadonlyArray<Route | null>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
+      mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
     }),
   );
 }
@@ -303,13 +318,48 @@ const authority = (outside: Outer) =>
       }),
   }));
 
-const mailer = ({ letters, returned }: Outer) =>
-  Mailer.of({
-    send: (letter) =>
+const mailer = (outside: Outer) => {
+  const { letters, returned, routes } = outside;
+  return Mailer.of({
+    check: ({ from }) => called(outside, `check ${from}`),
+    send: (route, letter) =>
       Effect.gen(function* () {
-        const answer = HashMap.get(yield* Ref.get(returned), letter.to.address);
+        yield* Ref.update(routes, Array.append(route));
+        const answer = HashMap.get(yield* Ref.get(returned), letter.recipient);
         if (Option.isSome(answer)) return yield* answer.value;
         return yield* Ref.update(letters, Array.append(letter));
+      }),
+  });
+};
+
+/** Gives out no more than two mails at a time, so that a test sees what becomes of the others. */
+const mailboxes = (outside: Outer) =>
+  Mailboxes.of({
+    open: ({ as, hostname }) =>
+      Effect.gen(function* () {
+        yield* called(outside, `open ${as?.user} at ${hostname}`);
+        const { mails, validity } = yield* Ref.get(outside.mailbox);
+        return {
+          validity,
+          waiting: Array.map(Array.take(mails, 2), ({ bytes, uid }) => ({ uid, size: bytes.length })),
+          isMore: mails.length > 2,
+          read: (wanted, bytes) =>
+            Option.match(
+              Array.findFirst(mails, ({ uid }) => uid === wanted),
+              {
+                onNone: () => refused("There is no such mail."),
+                onSome: (mail) => Effect.succeed(mail.bytes.slice(0, bytes)),
+              },
+            ),
+          remove: (done) =>
+            Effect.gen(function* () {
+              if ((yield* Ref.get(outside.mailbox)).keeps) return yield* refused("Nothing is deleted here.");
+              return yield* Ref.update(outside.mailbox, (content) => ({
+                ...content,
+                mails: Array.filter(content.mails, ({ uid }) => uid !== done),
+              }));
+            }),
+        };
       }),
   });
 
@@ -323,6 +373,9 @@ const jobs = ({ waiting }: Outer) =>
       ),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
+
+/** Tests that need another system play it with `simulate`. */
+const unplayed = HttpClient.make(() => Effect.die("Nothing outside has a part in the test."));
 
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
@@ -358,6 +411,8 @@ const outer = Layer.mergeAll(
   ),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
+  Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
+  Layer.succeed(Http, Http.of({ verifying: unplayed, trusting: unplayed })),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),

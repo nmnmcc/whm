@@ -45,6 +45,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   rules: [1, 31],
+  sender: ["bo@example.net"],
   service: ["example.org"],
   subject: ["Maintenance"],
   task: Task.literals,

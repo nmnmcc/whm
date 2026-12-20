@@ -9,7 +9,8 @@ import * as Smtp from "#server/mail/Smtp";
 /** What it says at the start, to each command, and in the end to a letter. */
 const usual = {
   start: "220 mail.example",
-  EHLO: "250 mail.example",
+  EHLO: "250-mail.example\r\n250 AUTH PLAIN XOAUTH2",
+  AUTH: "235 Welcome",
   MAIL: "250 OK",
   RCPT: "250 OK",
   DATA: "354 Go on",
@@ -22,6 +23,8 @@ export type Answers = Partial<typeof usual>;
 const serve = Effect.fnUntraced(function* (changes: Answers) {
   const answers: Readonly<Record<string, string>> = { ...usual, ...changes };
   const taken = yield* Ref.make<ReadonlyArray<string>>([]);
+  /** What the clients have said, apart from the letters. */
+  const commands = yield* Ref.make<ReadonlyArray<string>>([]);
   const server = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
 
   const converse = Effect.fnUntraced(function* (socket: Socket.Socket) {
@@ -35,6 +38,7 @@ const serve = Effect.fnUntraced(function* (changes: Answers) {
         if (lines === null) {
           const command = String.slice(0, 4)(line);
           if (command === "DATA") yield* Ref.set(letter, []);
+          yield* Ref.update(commands, Array.append(line));
           return yield* say(command);
         }
         if (line !== ".") return yield* Ref.set(letter, Array.append(lines, line));
@@ -48,19 +52,27 @@ const serve = Effect.fnUntraced(function* (changes: Answers) {
   }, Effect.scoped);
 
   yield* Effect.forkScoped(server.run(converse));
-  return { address: server.address, taken: Ref.get(taken) };
+  const port = server.address._tag === "InetAddressV4" ? server.address.port : 0;
+  const said = Ref.get(commands);
+  return {
+    port,
+    taken: Ref.get(taken),
+    commands: said,
+    /** With which words each client has shown who it is. */
+    proofs: Effect.map(said, Array.filter(String.startsWith("AUTH"))),
+  };
 });
 
 /** The mailer, and the letters that have arrived at the server to which it speaks. */
 export const start = Effect.fnUntraced(function* (changes: Answers = {}) {
-  const { address, taken } = yield* serve(changes);
+  const server = yield* serve(changes);
   const env = {
     WHM_SMTP_HOST: "127.0.0.1",
-    WHM_SMTP_PORT: address._tag === "InetAddressV4" ? globalThis.String(address.port) : "",
+    WHM_SMTP_PORT: `${server.port}`,
     WHM_SMTP_TLS: "none",
     WHM_MAIL_FROM: "whm@example.com",
   };
   const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env }));
   const services = yield* Layer.build(Smtp.layer.pipe(Layer.provide(config)));
-  return { mailer: yield* Effect.provideContext(Mailer, services), taken };
+  return { ...server, mailer: yield* Effect.provideContext(Mailer, services) };
 });

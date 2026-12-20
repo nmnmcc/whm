@@ -165,6 +165,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxIds: "Verificar novamente os números de registro fiscal",
     taxRates: "Acompanhar as alíquotas publicadas",
     mail: "Enviar um e-mail",
+    mailbox: "Ler uma caixa de correio",
     daily: "Tarefas diárias",
   },
 };

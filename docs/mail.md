@@ -4,12 +4,17 @@ description: Which mails whm sends and to whom, how to change their texts, and h
 order: 7
 ---
 
-whm hands its mails to the mail server in `WHM_SMTP_HOST`. Without that variable it writes them to the log and sends nothing.
-What was sent, and what was not and why, is in **Reports → Sent mails**. A mail that the server did not take is tried again for
-about three hours, and then is in **Reports → Failed work**.
+whm sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail server in
+`WHM_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not and why, is in
+**Reports → Sent mails**. A mail that the server did not take is tried again for about three hours, and then is in **Reports → Failed
+work**.
 
-So that your mails arrive, the domain of `WHM_MAIL_FROM` needs the records for SPF, DKIM and DMARC that your mail server asks
-for. whm does not sign mails itself.
+So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
+server asks for. whm does not sign mails itself.
+
+Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to
+whm. Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not sent
+later. The links to reset a password are held back as well.
 
 ## What is sent, and to whom
 
@@ -25,10 +30,12 @@ for. whm does not sign mails itself.
 | Service ready, Service suspended, Service active again                    | The panel has done it                                            |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                        |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                              |
+| Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused             |
 | Quote                                                                     | Staff sent it                                                    |
 | Commission paid out                                                       | A commission became credit                                       |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                             |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                  |
+| To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                     |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.
@@ -67,24 +74,127 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
 - What stands between `{{#domain}}` and `{{/domain}}` is only sent if there is a domain, and between `{{^domain}}` and
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.
+- Some words are lists, such as `{{#lines}}` in the mails about orders, invoices and quotes. What stands between it and
+  `{{/lines}}` is said once for each entry, and there you can insert what an entry has:
+
+```text
+{{#lines}}
+- {{description}}: {{amount}}
+{{/lines}}
+```
 
 A text with a word that the mail does not know is refused, so a typing error never reaches a customer.
 
-A product can have a welcome of its own: write it in **Setup → Welcome mails** and choose it at the product.
+### Sender, copies and files
+
+Each mail can have its own sender, people who get a copy, and up to ten files that go along. They are below its text.
+
+- Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
+  tickets.
+- The readers see who gets **Copies**, but not who gets **Blind copies**. When a mail goes to a customer and to their contacts,
+  each address gets one copy, in the language of the customer.
+- Copies come without passwords and without links with which someone gets into an account.
+- An address whose [mailbox whm reads](#from-a-mailbox) gets no copies, because they would become tickets.
+
+### Around every mail
+
+In **Setup → Mails** are the texts that stand above and below every mail to customers, and the **Signature** that
+takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links of
+your pages, are always below.
+
+**Copy of every mail** is an address that gets all that whm sends, for an archive. Your tests are not among it.
 
 ## Write to customers
 
-- **Write a mail** on the page of a customer is for one of them.
+- **Write a mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
+  is for its customer, and the text can insert what there is to say about it.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
   works on one server. **Check who gets it** counts before you send.
+
+The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
+the invoices that they still have to pay.
+
+### Templates of your own
+
+What you write again and again, write once in **Setup → Templates of your own**. Say first what it is about, as that decides
+what you can insert: a customer, a service, a domain or an invoice. Then choose it in **Begin with a template** when you write
+a mail, and change what is different this time. Its sender, its copies and its files go with the mail.
+
+A template about a service can also welcome customers. Choose it at the product, and it takes the place of **Service ready**.
+
+### News and offers
 
 Mark the mail with **This is news or an offer** if it is one. Then only those get it who have said that they want such mails,
 and each has a link to unsubscribe. The law of many countries demands both.
 
+## Mail accounts
+
+**Setup → Mail accounts** has the accounts at mail servers that whm uses, for two things:
+
+- **Take in mails for** a department: whm reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
+- **Send the mails of whm from here**: all mails go out through this account, from its address. Only one account does this. It
+  takes precedence over `WHM_SMTP_HOST`.
+
+An account can do both. Before it is saved, whm signs in at its servers, so that one which does not work is not there. **Test
+the connection** does it again at any time, sends you a mail if whm sends from the account, and reads its mailbox.
+
+| Provider                      | What you enter                                                                                                                                           |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A mail server with a password | Its servers for reading (IMAP) and for sending (SMTP), or one of them, and the password                                                                  |
+| Google                        | The client ID and the client secret of an OAuth client. Its type is web application                                                                      |
+| Microsoft 365                 | The tenant, the client ID and the client secret of an app registration                                                                                   |
+| Another provider with OAuth 2 | Its servers, its addresses for the consent and for tokens, the scopes, the client ID and the client secret                                               |
+| Mailgun, SendGrid, SparkPost  | The password of an SMTP user, or an API key that may send, and the region where the provider has one. The domain of the address has to be verified there |
+
+whm seals passwords, keys and tokens with the [secret key](configuration.md#the-secret-key). Nobody sees them again on the
+pages. POP3 is not supported.
+
+### Google and Microsoft
+
+These let a program into a mailbox only if its owner consents. The form shows the address to which people come back from there,
+such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the provider exactly like that.
+
+- **Google:** in the Google Cloud console, enable the Gmail API, and make an OAuth client for a web application with that
+  address as redirect URI. The scope is `https://mail.google.com/`. If the app is internal to your Google Workspace, it needs
+  no review. The consent for an external app that is still in testing ends after seven days.
+- **Microsoft 365:** in Microsoft Entra, register an app with that address as redirect URI of the platform web. Give it the
+  delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`, and make a client secret. To send, the
+  mailbox needs authenticated SMTP, which is off in many organizations. A client secret ends after some time: enter the new one
+  in the form before that.
+
+Save the account, then press **Sign in at the provider** and sign in there **as the mailbox**, not as yourself. whm renews the
+consent by itself from then on. If the owner takes it back, the account shows what the provider said, and you sign in once
+more. The same is necessary after a change of the address or the client ID.
+
 ## Tickets by mail
 
-Customers can write to your support address, and can answer mails about tickets. The mail server hands each message to whm,
-which makes a ticket of it or adds it to the one that it answers.
+Customers can write to your support address, and can answer mails about tickets. whm makes a ticket of each message, or adds it
+to the one that it answers.
+
+There are two ways for that. They can be used at the same time, for different departments:
+
+- whm takes the messages out of [a mailbox](#from-a-mailbox). This needs nothing but the mailbox.
+- Your mail server [hands them over](#from-the-mail-server). Then they are in whm at once, and the mail server tells a sender
+  why a message was refused.
+
+### From a mailbox
+
+Make a mailbox for the department that nothing else reads, and add it as a [mail account](#mail-accounts) with **Take in mails
+for** the department. whm looks into it every two minutes, and takes out up to 50 messages in one go.
+
+**Every message is deleted from the mailbox** once whm has it in its database. Whatever arrives there is for the department,
+even if it was written to another address. If the department has no address yet, it gets that of the mailbox.
+
+- If whm was interrupted, a message is neither lost nor in whm twice.
+- A message that whm does not accept is in **Reports → Received mails** all the same. If it is too large or empty, if the
+  department is **Only for customers**, or if the ticket is closed, its sender gets a mail that says so, at most three within a
+  day.
+- If the mailbox cannot be read, whm asks again less and less often, at least once an hour. After five times the staff get a
+  mail, and the account shows what the server said.
+- whm does not write to the mailbox when there is something new in a ticket, as it would only read that itself. The staff are
+  told at their own addresses.
+
+### From the mail server
 
 1. Give the department its address in **Setup → Departments**.
 2. Let your mail server pass the messages for that address to `whm receive` on standard input. It needs the same variables as
@@ -123,23 +233,79 @@ whm ignores it. The staff are told at their own addresses in any case.
 
 The exit code tells the mail server what became of the message:
 
-| Code | Meaning                                                                         |
-| ---- | ------------------------------------------------------------------------------- |
-| 0    | It is in a ticket, or was ignored because a program wrote it                    |
-| 65   | It cannot be read, is larger than 32 MiB, is empty, or does not say who sent it |
-| 67   | No department has this address                                                  |
-| 75   | Try again later, for example because the database is not there                  |
-| 77   | The department is **Only for customers**, and the sender is none                |
+| Code | Meaning                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------ |
+| 0    | It is in a ticket, or was [ignored](#what-became-of-a-mail)                                                              |
+| 65   | It cannot be read, is larger than 32 MiB, is empty, or does not say who sent it                                          |
+| 67   | No department has this address                                                                                           |
+| 75   | Try again later, for example because the database is not there                                                           |
+| 77   | The department is **Only for customers**, and the sender is none, or the ticket is closed and mails do not open it again |
 
 ### How whm reads a message
 
-- An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`. It is only added if the sender has a
-  part in that ticket. From anyone else it becomes a ticket of its own.
+- An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`, or else by what its headers say that it
+  answers. It is added at once if its sender has a part in that ticket. From anyone else it
+  [waits for the staff](#mails-from-others).
+- It opens a closed ticket again. Switch off **A mail opens a closed ticket again** in **Setup → Support** to have
+  it refused instead. Its sender is told to write a new message.
 - A message from the address of a customer, or of a contact who may use support, belongs to their account.
+- Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
+  stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
+  the quotation, or passes a mail on, nothing is lost: the text is taken as it is.
 - Automatic answers, mailing lists and reports about mails that did not arrive are ignored, so that two programs do not write
   to each other without end.
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
+- With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
+  ticket, up to 20 of them. They hear nothing before someone of the staff has answered.
+
+### What became of a mail
+
+**Reports → Received mails** has every mail that came in, with its whole text, and what became of it:
+
+- **New ticket** and **Answer** lead to the ticket. There, **Whole mail** leads back, for example to what was left out below
+  an answer.
+- **Waits in a ticket**: its sender [has no part there](#mails-from-others).
+- **Ignored**: a program wrote it, it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
+  written ten mails within 15 minutes already.
+- **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+
+Mails leave the log after **Keep received mails (days)**, except those that still wait. What is in a ticket stays there.
+
+### Mails from others
+
+Someone answers from another address, or a colleague to whom they have passed the mail on. whm cannot know whether they may
+write there. So it puts the mail into the ticket where only the staff see it, and tells them. On the page of the ticket you
+can
+
+- **Let in** the mail, so that everyone in the ticket sees it,
+- **Let in and send copies**, so that its sender gets the answers from now on and can write to the ticket,
+- **Dismiss** it, or **Block sender**.
+
+The same happens to a mail of a customer if your mail server notes in `Authentication-Results` that DMARC has failed, as its
+sender is probably forged.
+
+### Unwanted mail
+
+**Setup → Unwanted mail** has filters: the address of a sender, everyone at `@example.com`, the beginning of a subject, such
+as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and stands in the log
+with the filter that applied. **Block sender** in a ticket adds a filter for an address. Filters are for mails only: whoever is
+blocked can still use the pages.
+
+### Staff answer by mail
+
+Whoever gets a mail about a ticket can simply answer it. The answer goes to the customer under the name of the administrator,
+as if it was written on the page, and the ticket is **Answered**.
+
+Such a mail has a mark in its headers that only whm can make, and that the answer repeats. It is good for one administrator
+and one ticket, for 30 days. So an answer only counts as one of the staff if
+
+- it answers the mail that whm sent to this administrator, from the same address,
+- the administrator can still sign in, and may see the ticket,
+- it goes to the department that the ticket is in, and is not a mail that was passed on.
+
+Anything else from that address is treated like a message from a stranger, so that it waits in the ticket. The department needs
+an **E-mail address** for this, as answers go there.
 
 **whm believes that a message is from whom it says.** Your mail server has to check that, with SPF, DKIM and DMARC, and to
 turn away what fails. Otherwise anyone could write into the tickets of a customer whose number they know.

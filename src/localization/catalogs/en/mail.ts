@@ -151,6 +151,13 @@ export const mail: Messages["mail"] = {
         given("link", "You can reply here:\n{{link}}"),
       ),
     },
+    MailRefused: {
+      subject: "Your message was not accepted",
+      body: letter(
+        "Your message{{#subject}} “{{subject}}”{{/subject}} was not accepted, and nobody has read it.",
+        "{{reason}}",
+      ),
+    },
     QuoteDelivered: {
       subject: "Quote {{quote}}: {{subject}}",
       body: letter(
@@ -182,6 +189,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} wrote in ticket {{ticket}}:", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} wrote a mail to ticket {{ticket}}, but has no part in it. Only the staff see the message until someone lets it in:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs(
@@ -201,6 +216,20 @@ export const mail: Messages["mail"] = {
   },
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
   signature: (company) => `Kind regards\n${company}`,
+  border: "Please write your answer above this line",
+  refusal: {
+    unreadable: "This message cannot be read.",
+    too_large: "This message is too large.",
+    no_sender: "This message does not say who sent it.",
+    empty: "This message is empty.",
+    no_department: "Nobody here has this address.",
+    customers_only: "This address only takes messages from customers.",
+    ticket_closed: "This ticket is closed. Please write a new message, without its number in the subject.",
+  },
+  trial: {
+    subject: "A mail from whm",
+    body: letter("This mail was sent through the mail account {{account}}. It works."),
+  },
   item: (description, amount) => `${description}: ${amount}`,
   unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
   sample: {

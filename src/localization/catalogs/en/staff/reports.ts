@@ -9,6 +9,7 @@ export const reports = {
     Activities: "Who did what, and when.",
     ModuleCalls: "What was said to and by panels, registrars and payment providers.",
     Mails: "Every mail that went out, and whether it arrived.",
+    IncomingMails: "Every mail that came in, and what became of it.",
     Failures: "Work that went wrong and waits for somebody.",
   },
   find: "Find a report",

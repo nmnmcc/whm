@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Contas",
     affiliates: "Afiliados",
     support: "Suporte",
+    mails: "E-mails",
     automation: "Automação",
   },
   setting: {
@@ -151,6 +152,14 @@ export const settings: Messages["settings"] = {
       label: "Fechar chamados respondidos (horas)",
       help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
     },
+    reopenByMail: {
+      label: "Um e-mail reabre um chamado encerrado",
+      help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
+    },
+    copiesByMail: {
+      label: "Cópias para quem o e-mail menciona em Cc",
+      help: "Essas pessoas passam a receber todas as respostas do chamado e podem escrever nele. Ative isto apenas se o seu servidor de e-mail verifica quem enviou cada mensagem.",
+    },
     attachmentTypes: {
       label: "Tipos de arquivo permitidos",
       help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
@@ -160,6 +169,30 @@ export const settings: Messages["settings"] = {
       help: "Vale para cada arquivo anexado a um chamado.",
     },
 
+    sendMails: {
+      label: "Enviar e-mails",
+      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+    },
+    copyOfAll: {
+      label: "Cópia de todos os e-mails",
+      help: "Todo e-mail também vai para este endereço, sem que os destinatários vejam. Senhas e links que dão acesso a uma conta ficam de fora.",
+    },
+    staffSender: {
+      label: "Remetente dos e-mails para a equipe",
+      help: "Caso contrário, aparece o nome da sua empresa.",
+    },
+    mailHeader: {
+      label: "No início de cada e-mail",
+      help: "Fica acima do texto de cada e-mail para clientes. Endereços de páginas viram links.",
+    },
+    mailSignature: {
+      label: "Assinatura",
+      help: "Substitui {{signature}} em todos os e-mails. Sem texto, é uma despedida curta com o nome da sua empresa.",
+    },
+    mailFooter: {
+      label: "No fim de cada e-mail",
+      help: "Fica abaixo de cada e-mail para clientes, depois do nome e do endereço da sua empresa, por exemplo com os dados que a lei exige em comunicações comerciais.",
+    },
     dailyHour: {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
@@ -175,6 +208,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Manter o registro dos módulos (dias)",
       help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",
+    },
+    keepIncomingMails: {
+      label: "Manter os e-mails recebidos (dias)",
+      help: "Por quanto tempo os e-mails enviados aos departamentos ficam registrados. O que está em um chamado continua lá.",
     },
   },
 };

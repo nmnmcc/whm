@@ -45,6 +45,7 @@
     "@nmnmcc/material": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "imapflow": "catalog:",
     "lib-address": "catalog:",
     "libphonenumber-js": "catalog:",
     "mustache": "catalog:",

@@ -11,6 +11,7 @@ export const reports: StaffTexts["reports"] = {
     Activities: "誰在什麼時候做了什麼。",
     ModuleCalls: "與控制面板、註冊商和付款平台之間的通訊。",
     Mails: "寄出的每封郵件，以及是否送達。",
+    IncomingMails: "收到的每封郵件，以及處理結果。",
     Failures: "失敗後等待處理的工作。",
   },
   find: "尋找報表",
