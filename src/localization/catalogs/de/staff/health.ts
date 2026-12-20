@@ -5,13 +5,13 @@ const plural = pluralOf("de");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "Alles, was whm prüft, ist in Ordnung.",
+    well: "Alles, was wsctl prüft, ist in Ordnung.",
     fine: "Was in Ordnung ist",
     check: {
       DailyWorkLate: "Die täglichen Arbeiten laufen",
       JobsWaiting: "Aufgaben werden rechtzeitig erledigt",
       MailsOnlyLogged:
-        "Es ist kein Mailserver eingerichtet. E-Mails stehen nur im Protokoll des Programms. Legen Sie ein E-Mail-Konto an, das sendet, oder bitten Sie die Person, die whm betreibt, WHM_SMTP_HOST zu setzen.",
+        "Es ist kein Mailserver eingerichtet. E-Mails stehen nur im Protokoll des Programms. Legen Sie ein E-Mail-Konto an, das sendet, oder bitten Sie die Person, die wsctl betreibt, WSCTL_SMTP_HOST zu setzen.",
       MailsNotSent: "E-Mails gehen hinaus",
       WorkFailed: "Keine Aufgabe ist endgültig fehlgeschlagen",
       SystemSilent: "Andere Systeme antworten",
@@ -21,17 +21,17 @@ export const health: StaffTexts["health"] = {
     },
     DailyWorkLate: {
       never:
-        "Die täglichen Arbeiten wurden noch nie erledigt. Bis dahin wird nichts berechnet, angemahnt oder gesperrt. Läuft whm ununterbrochen?",
+        "Die täglichen Arbeiten wurden noch nie erledigt. Bis dahin wird nichts berechnet, angemahnt oder gesperrt. Läuft wsctl ununterbrochen?",
       since: (moment: string) =>
-        `Die täglichen Arbeiten wurden zuletzt am ${moment} erledigt. Bis zum nächsten Mal wird nichts berechnet, angemahnt oder gesperrt. Läuft whm ununterbrochen?`,
+        `Die täglichen Arbeiten wurden zuletzt am ${moment} erledigt. Bis zum nächsten Mal wird nichts berechnet, angemahnt oder gesperrt. Läuft wsctl ununterbrochen?`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
-        one: `${jobs.text} Aufgabe wartet seit ${moment}. Läuft whm ununterbrochen?`,
-        other: `${jobs.text} Aufgaben warten, die älteste seit ${moment}. Läuft whm ununterbrochen?`,
+        one: `${jobs.text} Aufgabe wartet seit ${moment}. Läuft wsctl ununterbrochen?`,
+        other: `${jobs.text} Aufgaben warten, die älteste seit ${moment}. Läuft wsctl ununterbrochen?`,
       }),
     MailsOnlyLogged:
-      "Es ist kein Mailserver eingerichtet. E-Mails stehen nur im Protokoll des Programms. Wer whm betreibt, setzt WHM_SMTP_HOST.",
+      "Es ist kein Mailserver eingerichtet. E-Mails stehen nur im Protokoll des Programms. Wer wsctl betreibt, setzt WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} E-Mail der letzten sieben Tage ging nicht hinaus.`,
@@ -54,7 +54,7 @@ export const health: StaffTexts["health"] = {
         one: `${admins.text} Administrationskonto hat vollen Zugriff und ist nur mit einem Passwort geschützt.`,
         other: `${admins.text} Administrationskonten haben vollen Zugriff und sind nur mit einem Passwort geschützt.`,
       }),
-    vitals: "Worauf whm läuft",
+    vitals: "Worauf wsctl läuft",
     engine: "Läuft mit",
     database: "Größe der Datenbank",
     attachments: "Anhänge",
@@ -62,7 +62,7 @@ export const health: StaffTexts["health"] = {
       plural(files, { one: `${files.text} Datei, ${size}`, other: `${files.text} Dateien, ${size}` }),
     jobs: "Wartende Aufgaben",
     backups:
-      "whm macht keine Datensicherung. In Ihre gehören die Datenbank, das Verzeichnis der Anhänge und der geheime Schlüssel.",
+      "wsctl macht keine Datensicherung. In Ihre gehören die Datenbank, das Verzeichnis der Anhänge und der geheime Schlüssel.",
   },
   first: {
     intro:
@@ -88,7 +88,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "E-Mails",
-        text: "Legen Sie ein E-Mail-Konto an, das sendet, oder bitten Sie die Person, die whm betreibt, mit WHM_SMTP_HOST einen Mailserver festzulegen. Senden Sie sich danach aus einer E-Mail-Vorlage einen Test.",
+        text: "Legen Sie ein E-Mail-Konto an, das sendet, oder bitten Sie die Person, die wsctl betreibt, mit WSCTL_SMTP_HOST einen Mailserver festzulegen. Senden Sie sich danach aus einer E-Mail-Vorlage einen Test.",
       },
       taxes: {
         title: "Steuern",

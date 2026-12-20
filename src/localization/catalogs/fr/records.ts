@@ -221,5 +221,5 @@ export const event: Messages["event"] = {
   domain: "Nom de domaine",
   total: "Total",
   status: "État",
-  open: "Ouvrir dans whm",
+  open: "Ouvrir dans wsctl",
 };

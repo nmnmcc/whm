@@ -9,13 +9,13 @@ export const texts: Texts = {
     languages: "Language",
     license: "Free software under the AGPL 3.0",
   },
-  title: "whm: billing, provisioning and support for web hosts",
+  title: "wsctl: billing, provisioning and support for web hosts",
   description:
     "Free software that bills your hosting customers, sets up their servers, renews their domains and answers their tickets. Try all of it in your browser.",
   opening: {
     title: "The night shift of your hosting company",
     about:
-      "whm writes the invoices, charges the cards, sets up the servers, renews the domains, and reminds whoever forgot. In the morning the books add up, to the cent.",
+      "wsctl writes the invoices, charges the cards, sets up the servers, renews the domains, and reminds whoever forgot. In the morning the books add up, to the cent.",
     tryIt: "Try it in your browser",
     read: "Read the manual",
     promise: "Free software. No licence key, no price per customer, and nothing phones home.",
@@ -36,7 +36,7 @@ export const texts: Texts = {
   demo: {
     title: "No sales call. Just open it.",
     about:
-      "The demo is no video, and it is not somebody’s server. It is all of whm with its PostgreSQL database, running inside your browser. Be the customer, be the staff, read the mails. Then press “30 days later” and watch a month of business go by in seconds.",
+      "The demo is no video, and it is not somebody’s server. It is all of wsctl with its PostgreSQL database, running inside your browser. Be the customer, be the staff, read the mails. Then press “30 days later” and watch a month of business go by in seconds.",
     open: "Open the demo",
     note: "Nothing to sign up for. What you do there stays on your computer.",
   },
@@ -83,7 +83,7 @@ export const texts: Texts = {
   books: {
     title: "Wrong numbers do not get in",
     about:
-      "Most software checks the money in its code and hopes that no path was forgotten. whm has the rules in the database itself, where there is no way around them.",
+      "Most software checks the money in its code and hopes that no path was forgotten. wsctl has the rules in the database itself, where there is no way around them.",
     refused: "PostgreSQL refuses",
     sum: "an invoice whose total is not the sum of its lines",
     final: "a change to an invoice that is paid",
@@ -112,13 +112,13 @@ export const texts: Texts = {
   freedom: {
     title: "Yours, for good",
     about:
-      "whm is free software. Read it, change it, run it for ten customers or for a million. There is no licence server that could switch you off, no encoded file, and no price list that grows every January.",
+      "wsctl is free software. Read it, change it, run it for ten customers or for a million. There is no licence server that could switch you off, no encoded file, and no price list that grows every January.",
   },
   start: {
     title: "Start tonight",
     about: "One program, one PostgreSQL database, no Redis, no cron.",
     young:
-      "whm is young: every part is there and tested, but nobody runs it in production yet. You could be the first.",
+      "wsctl is young: every part is there and tested, but nobody runs it in production yet. You could be the first.",
     install: "How to install it",
     source: "Read the source",
   },

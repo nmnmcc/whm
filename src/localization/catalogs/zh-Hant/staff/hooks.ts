@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const hooks: StaffTexts["hooks"] = {
   intro:
-    "一旦有事發生，whm 可以立即通知程式、聊天頻道和相關人員。通知與操作本身一同記錄，因此不會遺失，也不會通知並未發生的事情。",
+    "一旦有事發生，wsctl 可以立即通知程式、聊天頻道和相關人員。通知與操作本身一同記錄，因此不會遺失，也不會通知並未發生的事情。",
   manual: "程式如何驗證和讀取收到的內容",
   none: "目前還沒有任何通知。",
   to: "傳送至",
@@ -24,7 +24,7 @@ export const hooks: StaffTexts["hooks"] = {
     Teams: "工作流程的位址",
   },
   urlHint: {
-    Program: "whm 會將每個事件以 JSON 格式簽章後傳送至此。自有網路內的位址須由 whm 的維運人員放行。",
+    Program: "wsctl 會將每個事件以 JSON 格式簽章後傳送至此。自有網路內的位址須由 wsctl 的維運人員放行。",
     Slack: "可從「Incoming Webhooks」應用程式取得。知道此位址的人都能在頻道中發言，因此不會再次顯示。",
     Discord: "可在頻道設定的「整合」中取得，不會再次顯示。",
     Teams: "可從收到 Webhook 要求時在頻道張貼的工作流程取得，不會再次顯示。",
@@ -53,10 +53,10 @@ export const hooks: StaffTexts["hooks"] = {
   language: "訊息語言",
   withContact: "包含客戶的聯絡方式",
   withContactHint:
-    "程式還會收到客戶的電子郵件地址、語言、國家或地區，以及是否願意接收新聞和優惠。在 whm 之外維護郵寄清單時需要這些資訊。密碼、備註和訊息內文絕不會傳送。",
+    "程式還會收到客戶的電子郵件地址、語言、國家或地區，以及是否願意接收新聞和優惠。在 wsctl 之外維護郵寄清單時需要這些資訊。密碼、備註和訊息內文絕不會傳送。",
   enabled: "啟用",
   fresh: "此 Webhook 的密鑰",
-  freshHint: "請將其設定到您的程式中，用於驗證事件確實來自 whm。密鑰不會再次顯示。",
+  freshHint: "請將其設定到您的程式中，用於驗證事件確實來自 wsctl。密鑰不會再次顯示。",
   onward: "繼續",
   test: "傳送測試",
   tested: "測試已送出，結果將顯示在下方。",
@@ -69,7 +69,7 @@ export const hooks: StaffTexts["hooks"] = {
   redirect: "變更傳送目標",
   redirectHint: "目前的目標將被取代。尚未送達的內容會傳送至新目標。",
   signature: "簽章",
-  signatureHint: "事件使用只有 whm 和您的程式知道的密鑰簽章。",
+  signatureHint: "事件使用只有 wsctl 和您的程式知道的密鑰簽章。",
   renew: "產生新密鑰",
   renewHint: "產生新密鑰後，在您停用舊密鑰之前，事件會同時使用兩個密鑰簽章，您的程式不會錯過任何事件。",
   former: "事件目前仍同時使用舊密鑰簽章。程式設定好新密鑰後，請停用舊密鑰。",

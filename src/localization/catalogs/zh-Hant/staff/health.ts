@@ -5,13 +5,13 @@ const plural = pluralOf("zh-Hant");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "whm 檢查的所有項目均正常。",
+    well: "wsctl 檢查的所有項目均正常。",
     fine: "正常的項目",
     check: {
       DailyWorkLate: "每日工作正常執行",
       JobsWaiting: "工作按時處理",
       MailsOnlyLogged:
-        "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 whm 的人設定 WHM_SMTP_HOST。",
+        "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
       MailsNotSent: "郵件正常寄出",
       WorkFailed: "沒有被放棄的工作",
       SystemSilent: "外部系統有回應",
@@ -20,13 +20,13 @@ export const health: StaffTexts["health"] = {
       OneStepOnly: "擁有完整存取權限的人使用兩步驟驗證",
     },
     DailyWorkLate: {
-      never: "每日工作從未執行過。在此之前，不會開立帳單、傳送提醒或暫停服務。whm 是否一直在執行？",
+      never: "每日工作從未執行過。在此之前，不會開立帳單、傳送提醒或暫停服務。wsctl 是否一直在執行？",
       since: (moment: string) =>
-        `每日工作上次完成於 ${moment}。在下次完成之前，不會開立帳單、傳送提醒或暫停服務。whm 是否一直在執行？`,
+        `每日工作上次完成於 ${moment}。在下次完成之前，不會開立帳單、傳送提醒或暫停服務。wsctl 是否一直在執行？`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
-      plural(jobs, { other: `有 ${jobs.text} 個工作自 ${moment} 起一直在等待。whm 是否一直在執行？` }),
-    MailsOnlyLogged: "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請由執行 whm 的人設定 WHM_SMTP_HOST。",
+      plural(jobs, { other: `有 ${jobs.text} 個工作自 ${moment} 起一直在等待。wsctl 是否一直在執行？` }),
+    MailsOnlyLogged: "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請由執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封郵件未能寄出。` }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 個工作已被放棄。` }),
     SystemSilent: (name: string, calls: Count) =>
@@ -41,7 +41,7 @@ export const health: StaffTexts["health"] = {
     attachments: "附件",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 個檔案，${size}` }),
     jobs: "等待中的工作",
-    backups: "whm 不會進行備份。請在您的備份中包含資料庫、附件目錄和密鑰。",
+    backups: "wsctl 不會進行備份。請在您的備份中包含資料庫、附件目錄和密鑰。",
   },
   first: {
     intro: "從空白安裝到第一筆訂單。所需內容就緒後，該步驟即完成，您以後可以隨時返回任一步驟。",
@@ -62,7 +62,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "郵件",
-        text: "新增一個用於寄送的郵件帳戶，或請執行 whm 的人透過 WHM_SMTP_HOST 設定郵件伺服器。然後從任一郵件範本給自己寄一封測試郵件。",
+        text: "新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人透過 WSCTL_SMTP_HOST 設定郵件伺服器。然後從任一郵件範本給自己寄一封測試郵件。",
       },
       taxes: {
         title: "稅務",

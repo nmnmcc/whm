@@ -38,7 +38,7 @@ export class Delivery extends Context.Service<
       Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery
     >;
   }
->()("whm/server/Delivery") {}
+>()("wsctl/server/Delivery") {}
 
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
 

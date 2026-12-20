@@ -235,7 +235,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       {
         name: "Bookkeeping",
         events: ["InvoiceIssued", "InvoicePaid", "PaymentRefunded"],
-        destination: { _tag: "Program", url: "https://books.example/whm" },
+        destination: { _tag: "Program", url: "https://books.example/wsctl" },
       },
     ] as const,
     (hook) =>

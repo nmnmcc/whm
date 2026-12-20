@@ -1,7 +1,7 @@
 /**
- * Where whm goes when someone types in an address. Whoever may enter one,
+ * Where wsctl goes when someone types in an address. Whoever may enter one,
  * such as that of a web hook, shall not learn with it what listens beside
- * whm or in its network, so such an address leads to the internet only.
+ * wsctl or in its network, so such an address leads to the internet only.
  */
 import { Array, Config, Context, Effect, Layer, Result, Schema, String } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
@@ -51,7 +51,7 @@ export class Reach extends Context.Service<
     /** Whether a connection may be made to an address. One without encryption never goes through the internet. */
     readonly admits: (address: string, isEncrypted: boolean) => boolean;
   }
->()("whm/server/security/Reach") {
+>()("wsctl/server/security/Reach") {
   static readonly within = (networks: ReadonlyArray<IpNetwork.IpNetwork>) =>
     Reach.of({
       isWider: Array.isReadonlyArrayNonEmpty(networks),
@@ -63,14 +63,14 @@ export class Reach extends Context.Service<
     });
 
   /**
-   * `WHM_HOOK_NETWORKS` lists networks of the operator that hooks may lead to
-   * as well, such as `10.0.5.0/24`. Only whoever runs whm can say so, and not
+   * `WSCTL_HOOK_NETWORKS` lists networks of the operator that hooks may lead to
+   * as well, such as `10.0.5.0/24`. Only whoever runs wsctl can say so, and not
    * those who may edit hooks.
    */
   static readonly layer = Layer.effect(
     this,
     Effect.map(
-      Config.Array(Schema.IpNetworkFromString, "WHM_HOOK_NETWORKS").pipe(Config.withDefault([])),
+      Config.Array(Schema.IpNetworkFromString, "WSCTL_HOOK_NETWORKS").pipe(Config.withDefault([])),
       Reach.within,
     ),
   );

@@ -51,7 +51,7 @@ const reaching = (networks: ReadonlyArray<string>) =>
     NodeHttpServer.layerTest,
   );
 
-const barred = "The connection failed (the address is not one that whm goes to).";
+const barred = "The connection failed (the address is not one that wsctl goes to).";
 
 layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed in", (test) => {
   test.effect("do not lead into the own network, whatever they are written like", () =>
@@ -69,15 +69,18 @@ layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed
   );
 });
 
-layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })("Networks that whoever runs whm has opened", (test) => {
-  test.effect("are reached, and nothing that they lead on to", () =>
-    Effect.gen(function* () {
-      const { outward } = yield* Http;
-      const { asked, port } = yield* listening;
-      const at = (path: string) => HttpClientRequest.post(`http://127.0.0.1:${port}${path}`);
-      assert.deepInclude(yield* exchange(outward, at("/here")), { status: 204, text: "" });
-      assert.deepInclude(yield* exchange(outward, at("/away")), { status: 302 });
-      assert.deepStrictEqual(yield* asked, ["/here", "/away"]);
-    }),
-  );
-});
+layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
+  "Networks that whoever runs wsctl has opened",
+  (test) => {
+    test.effect("are reached, and nothing that they lead on to", () =>
+      Effect.gen(function* () {
+        const { outward } = yield* Http;
+        const { asked, port } = yield* listening;
+        const at = (path: string) => HttpClientRequest.post(`http://127.0.0.1:${port}${path}`);
+        assert.deepInclude(yield* exchange(outward, at("/here")), { status: 204, text: "" });
+        assert.deepInclude(yield* exchange(outward, at("/away")), { status: 302 });
+        assert.deepStrictEqual(yield* asked, ["/here", "/away"]);
+      }),
+    );
+  },
+);

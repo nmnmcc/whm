@@ -1,4 +1,4 @@
-/** What the staff have to do: what they write down themselves, and what whm cannot do about domains. */
+/** What the staff have to do: what they write down themselves, and what wsctl cannot do about domains. */
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { Effect, Option } from "effect";
 

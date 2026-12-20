@@ -153,7 +153,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Send mails",
-      help: "Otherwise whm only writes them down in the log, for example while you are moving your customers here.",
+      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
     },
     copyOfAll: {
       label: "Copy of every mail",

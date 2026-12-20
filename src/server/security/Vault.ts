@@ -1,9 +1,9 @@
 /**
  * Seals secrets that must be read again, such as the password of a server, and
- * makes marks by which whm knows its own words again. What is sealed or marked
+ * makes marks by which wsctl knows its own words again. What is sealed or marked
  * for one purpose is worth nothing for another.
  *
- * `WHM_SECRET_KEY` holds keys of 32 bytes in Base64, separated by commas. The
+ * `WSCTL_SECRET_KEY` holds keys of 32 bytes in Base64, separated by commas. The
  * first one seals and all of them open, so that keys can be replaced.
  */
 import { Array, Config, Context, Effect, Equivalence, Layer, type Option, Redacted, Schema } from "effect";
@@ -36,7 +36,7 @@ const isName = (name: Uint8Array, sealed: Uint8Array): boolean =>
   sameBytes(Array.fromIterable(name), Array.fromIterable(sealed.subarray(0, nameLength)));
 
 class KeyMissing extends Schema.TaggedError<KeyMissing, { readonly brand: unique symbol }>()("KeyMissing", {}) {
-  override readonly message = "A secret was sealed with a key that WHM_SECRET_KEY does not have any more.";
+  override readonly message = "A secret was sealed with a key that WSCTL_SECRET_KEY does not have any more.";
 }
 
 export class Vault extends Context.Service<
@@ -46,11 +46,11 @@ export class Vault extends Context.Service<
     readonly open: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Redacted.Redacted>;
     /** Opens what comes from outside, where anyone can make something up. */
     readonly tryOpen: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Option.Option<Redacted.Redacted>>;
-    /** Shows that a text is whm's own, as nobody else can make its mark. The same text gets the same one again. */
+    /** Shows that a text is wsctl's own, as nobody else can make its mark. The same text gets the same one again. */
     readonly mark: (purpose: Purpose, text: string) => Effect.Effect<Uint8Array>;
     readonly isMark: (purpose: Purpose, text: string, mark: Uint8Array) => Effect.Effect<boolean>;
   }
->()("whm/server/security/Vault") {
+>()("wsctl/server/security/Vault") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -62,7 +62,7 @@ export class Vault extends Context.Service<
       const decoder = new TextDecoder();
 
       // A key is known by the beginning of its digest.
-      const keys = yield* Effect.forEach(yield* Config.Array(Key, "WHM_SECRET_KEY"), (bytes) =>
+      const keys = yield* Effect.forEach(yield* Config.Array(Key, "WSCTL_SECRET_KEY"), (bytes) =>
         Effect.all({
           key: Aead.key(Aead.aes256Gcm, bytes),
           name: Effect.map(digest.digest(Digest.sha256, bytes), (hash) => hash.slice(0, nameLength)),

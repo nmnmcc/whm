@@ -46,7 +46,7 @@ export const planning: StaffTexts["planning"] = {
     consequence: "繰り返しもすべて含めて、全員の表示から消えます。",
   },
   todos: {
-    intro: "あなたやほかのスタッフがすることの一覧です。whm だけでは処理できないドメインの作業も自動で追加されます。",
+    intro: "あなたやほかのスタッフがすることの一覧です。wsctl だけでは処理できないドメインの作業も自動で追加されます。",
     edit: "タスクを変更",
     what: "内容",
     details: "詳細",

@@ -46,7 +46,7 @@ export const planning: StaffTexts["planning"] = {
     consequence: "所有人都將看不到這個行程，其所有重複也會一併刪除。",
   },
   todos: {
-    intro: "您或同事需要處理的事項。whm 無法自行完成的網域操作也會自動加入。",
+    intro: "您或同事需要處理的事項。wsctl 無法自行完成的網域操作也會自動加入。",
     edit: "修改待辦事項",
     what: "事項",
     details: "詳情",

@@ -167,7 +167,7 @@ const requestFor = (destination: Channelled, { id, json, secrets, telling }: Par
 export const send = Effect.fn("Channels.send")(function* (destination: Channelled, parcel: Parcel) {
   const { outward } = yield* Http;
   const request = yield* requestFor(destination, parcel);
-  return yield* exchange(outward, HttpClientRequest.setHeader(request, "user-agent", "whm")).pipe(
+  return yield* exchange(outward, HttpClientRequest.setHeader(request, "user-agent", "wsctl")).pipe(
     Effect.timeoutOrElse({
       duration: "15 seconds",
       orElse: () => unreachable("There was no answer within 15 seconds."),

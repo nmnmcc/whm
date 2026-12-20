@@ -54,7 +54,7 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
-  /** What those read whom whm does not know, if not the language of the operator. */
+  /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
 }
 export type Subject = About<Facts>;
@@ -248,7 +248,7 @@ const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
   Trouble.match(trouble, {
     Rule: ({ rule, detail }) => Array.join([messages.rule[rule], ...(detail === null ? [] : [detail])], "\n"),
     Elsewhere: Struct.get("detail"),
-    // What follows is where in whm it happened, which the list of failures has.
+    // What follows is where in wsctl it happened, which the list of failures has.
     Fault: ({ detail }) => firstLine(detail),
   });
 

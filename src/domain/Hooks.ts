@@ -387,7 +387,7 @@ export type HookInput = typeof HookInput.Type;
 export const NewHook = Schema.Struct({ ...HookInput.fields, destination: Destination });
 export type NewHook = typeof NewHook.Type;
 
-/** The key with which a program finds out that an event comes from whm. It is shown only once. */
+/** The key with which a program finds out that an event comes from wsctl. It is shown only once. */
 export const SigningSecret = Schema.Struct({ secret: Schema.Redacted(Schema.String) });
 
 /** A hook that was just made. Only programs need the secret. */

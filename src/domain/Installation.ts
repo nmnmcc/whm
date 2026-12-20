@@ -1,4 +1,4 @@
-/** What whm must know before anybody can use it. */
+/** What wsctl must know before anybody can use it. */
 import { Schema } from "effect";
 
 import { Language } from "./Language.ts";
@@ -9,7 +9,7 @@ export const Installation = Schema.Struct({
   companyName: Line,
   /** Where the company is, which decides how its address is written. */
   companyCountry: Schema.NullOr(CountryCode),
-  /** The language of the operator, which visitors get if whm does not speak theirs. */
+  /** The language of the operator, which visitors get if wsctl does not speak theirs. */
   language: Language,
   /** Decides when a day begins. */
   timeZone: ZoneName,

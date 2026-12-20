@@ -8,7 +8,7 @@ export const reports: StaffTexts["reports"] = {
     logs: "日志",
   },
   logs: {
-    Health: "需要关注的事项，以及 whm 的运行环境。",
+    Health: "需要关注的事项，以及 wsctl 的运行环境。",
     DailyWork: "每日任务每天完成了什么，以及是否按时运行。",
     Activities: "谁在什么时候做了什么。",
     ModuleCalls: "与控制面板、注册商和支付平台之间的通信。",

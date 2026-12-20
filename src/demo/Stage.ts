@@ -12,7 +12,7 @@ import { Answer, Request } from "./Exchange.ts";
 /** How a world begins. */
 export const Opening = Schema.fromJsonString(
   Schema.Struct({
-    /** Where the pages of whm are for this visitor. */
+    /** Where the pages of wsctl are for this visitor. */
     url: Schema.URLFromString,
     /** Where the files of the demo are. */
     files: Schema.URLFromString,

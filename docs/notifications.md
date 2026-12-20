@@ -1,17 +1,17 @@
 ---
 title: Notifications
-description: How programs, chat channels and people are told of what happens in whm, with signed web hooks, and what is never sent.
+description: How programs, chat channels and people are told of what happens in wsctl, with signed web hooks, and what is never sent.
 order: 12
 ---
 
-Everything that whm does ends with a line in its activity log: an order is placed, an invoice is paid, a service is suspended,
-a ticket is opened. A notification says which of these events go where, and under which conditions.
+Everything that wsctl does ends with a line in its activity log: an order is placed, an invoice is paid, a service is
+suspended, a ticket is opened. A notification says which of these events go where, and under which conditions.
 
 Set one up in **Setup → Notifications**. It leads to one of these:
 
 | Where to                       | What you enter                                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| A program                      | The address to which whm sends each event as JSON, [with a signature](#for-programs)                              |
+| A program                      | The address to which wsctl sends each event as JSON, [with a signature](#for-programs)                            |
 | Slack, Mattermost, Rocket.Chat | The address of an incoming webhook                                                                                |
 | Discord                        | The address of a webhook, from the settings of the channel                                                        |
 | Microsoft Teams                | The address of a workflow that posts to a channel when a webhook request is received                              |
@@ -42,33 +42,35 @@ Notifications need the permission for settings. Besides that, nobody can have so
 themselves: whoever wants to be told of payments needs the permission for billing too. A notification that tells more than you
 may see can only be changed by somebody who may see all of it.
 
-**Where they can lead.** An address that somebody types in must not become a way into your network. So whm goes to addresses
-of the internet only, and with encryption only. It looks at the very address that it connects to, so a name that stands for
-something inside does not help, and it does not follow redirects. If a program of yours listens inside, whoever runs whm
-can open its network with [`WHM_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). Nobody can do that on the pages.
+**Where they can lead.** An address that somebody types in must not become a way into your network. So wsctl goes to
+addresses of the internet only, and with encryption only. It looks at the very address that it connects to, so a name
+that stands for something inside does not help, and it does not follow redirects. If a program of yours listens inside,
+whoever runs wsctl can open its network with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead).
+Nobody can do that on the pages.
 
 ## What is sent, and what never is
 
-An event says what happened, when, who did it, the name and group of the customer, and the records that it is about: their
-numbers, names, statuses, amounts and dates. [The reference](https://nmnmcc.github.io/whm/docs/api/reference/staff/events/)
-has every event with all its fields.
+An event says what happened, when, who did it, the name and group of the customer, and the records that it is about:
+their numbers, names, statuses, amounts and dates. [The
+reference](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/) has every event with all its fields.
 
 These are never in it: passwords and keys, transfer codes, what people write in tickets and what staff note there, notes
 about customers, and IP addresses.
 
 How to reach the customer is in it only if you switch on **Include how to reach the customer**: the e-mail address, the
-language, the country, and whether the customer wants news and offers. With it a program can keep a list of addresses outside
-of whm, such as at a service for newsletters. Choose **Account created**, **Account details changed**, **E-mail address
-changed** and **Account closed** for that. The event about a changed address holds the new one in any case.
+language, the country, and whether the customer wants news and offers. With it a program can keep a list of addresses
+outside of wsctl, such as at a service for newsletters. Choose **Account created**, **Account details changed**,
+**E-mail address changed** and **Account closed** for that. The event about a changed address holds the new one in any
+case.
 
 ## If nothing arrives
 
 Each attempt is kept with its answer, for as many days as **Keep the log of other systems (days)** says. You find them on
 the page of the notification.
 
-If a program cannot be reached or answers with an error, whm tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8
-times in all within about three hours. Then it gives up, and the staff get a mail. They get one for the first event that is
-given up and no more until something arrives again. New events are still sent meanwhile.
+If a program cannot be reached or answers with an error, wsctl tries again after 10 seconds, 30 seconds, 90 seconds and
+so on, 8 times in all within about three hours. Then it gives up, and the staff get a mail. They get one for the first
+event that is given up and no more until something arrives again. New events are still sent meanwhile.
 
 Once the cause is gone, press **Send again what was given up**, or send a single event again on its page.
 
@@ -76,8 +78,8 @@ A channel of a chat that says no, such as one that was deleted, is not asked aga
 
 ## For programs
 
-whm sends a `POST` with the event as JSON. Answer with any status from 200 to 299 within 15 seconds, and do what takes longer
-afterwards. With 410 you say that you do not want this event any more, and whm does not try again.
+wsctl sends a `POST` with the event as JSON. Answer with any status from 200 to 299 within 15 seconds, and do what takes
+longer afterwards. With 410 you say that you do not want this event any more, and wsctl does not try again.
 
 ```json
 {
@@ -115,7 +117,7 @@ the records in it are as they were at that moment. Ask the API if you need to kn
 
 ### Check the signature
 
-Anybody can send something to your address, so check that it comes from whm. Requests are signed as
+Anybody can send something to your address, so check that it comes from wsctl. Requests are signed as
 [Standard Webhooks](https://www.standardwebhooks.com/) says, and there are libraries for that in most languages. The secret
 begins with `whsec_`. You see it once, when you make the notification.
 
@@ -131,7 +133,7 @@ with what follows `whsec_` in the secret, read as Base64, as its key. Write it i
 ```js
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const isFromWhm = (secret, headers, body) => {
+const isFromWsctl = (secret, headers, body) => {
   const key = Buffer.from(secret.slice("whsec_".length), "base64");
   const content = `${headers["webhook-id"]}.${headers["webhook-timestamp"]}.${body}`;
   const expected = Buffer.from(`v1,${createHmac("sha256", key).update(content).digest("base64")}`);
@@ -148,5 +150,5 @@ const isFromWhm = (secret, headers, body) => {
 
 ### Change the secret
 
-Press **Make a new secret** and give it to your program. Until you press **Stop using the old secret**, whm signs each event
-with both, so nothing is refused in between.
+Press **Make a new secret** and give it to your program. Until you press **Stop using the old secret**, wsctl signs each
+event with both, so nothing is refused in between.

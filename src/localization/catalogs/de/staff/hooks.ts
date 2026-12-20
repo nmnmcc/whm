@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const hooks: StaffTexts["hooks"] = {
   intro:
-    "whm kann Programmen, Chat-Kanälen und Menschen Bescheid geben, sobald etwas geschieht. Die Nachricht wird zusammen mit dem Vorgang selbst gespeichert: Es geht nichts verloren, und es wird nichts gemeldet, was nicht geschehen ist.",
+    "wsctl kann Programmen, Chat-Kanälen und Menschen Bescheid geben, sobald etwas geschieht. Die Nachricht wird zusammen mit dem Vorgang selbst gespeichert: Es geht nichts verloren, und es wird nichts gemeldet, was nicht geschehen ist.",
   manual: "Wie Programme prüfen und lesen, was sie erhalten",
   none: "Es wird noch niemand benachrichtigt.",
   to: "Geht an",
@@ -25,7 +25,7 @@ export const hooks: StaffTexts["hooks"] = {
   },
   urlHint: {
     Program:
-      "whm sendet jedes Ereignis als JSON dorthin und signiert es. Adressen im eigenen Netz muss freigeben, wer whm betreibt.",
+      "wsctl sendet jedes Ereignis als JSON dorthin und signiert es. Adressen im eigenen Netz muss freigeben, wer wsctl betreibt.",
     Slack:
       "Sie erhalten sie von der App „Incoming Webhooks“. Wer sie kennt, kann in den Kanal schreiben; sie wird daher nicht wieder angezeigt.",
     Discord: "Sie finden sie in den Einstellungen des Kanals unter „Integrationen“. Sie wird nicht wieder angezeigt.",
@@ -58,11 +58,11 @@ export const hooks: StaffTexts["hooks"] = {
   language: "Sprache der Nachrichten",
   withContact: "Kontaktdaten mitsenden",
   withContactHint:
-    "Programme erhalten dann auch E-Mail-Adresse, Sprache und Land des Kundenkontos und ob Neuigkeiten und Angebote erwünscht sind. Das braucht eine Adressliste außerhalb von whm. Passwörter, Notizen und der Text von Nachrichten werden nie gesendet.",
+    "Programme erhalten dann auch E-Mail-Adresse, Sprache und Land des Kundenkontos und ob Neuigkeiten und Angebote erwünscht sind. Das braucht eine Adressliste außerhalb von wsctl. Passwörter, Notizen und der Text von Nachrichten werden nie gesendet.",
   enabled: "Eingeschaltet",
   fresh: "Das Geheimnis dieses Webhooks",
   freshHint:
-    "Hinterlegen Sie es in Ihrem Programm, das damit prüft, ob ein Ereignis von whm stammt. Es wird nicht wieder angezeigt.",
+    "Hinterlegen Sie es in Ihrem Programm, das damit prüft, ob ein Ereignis von wsctl stammt. Es wird nicht wieder angezeigt.",
   onward: "Weiter",
   test: "Test senden",
   tested: "Der Test ist unterwegs. Das Ergebnis erscheint unten.",
@@ -75,7 +75,7 @@ export const hooks: StaffTexts["hooks"] = {
   redirect: "Woanders hin senden",
   redirectHint: "Das bisherige Ziel wird ersetzt. Was noch nicht angekommen ist, geht an das neue.",
   signature: "Signatur",
-  signatureHint: "Ereignisse werden mit einem Geheimnis signiert, das nur whm und Ihr Programm kennen.",
+  signatureHint: "Ereignisse werden mit einem Geheimnis signiert, das nur wsctl und Ihr Programm kennen.",
   renew: "Neues Geheimnis erzeugen",
   renewHint:
     "Wenn Sie ein neues Geheimnis erzeugen, werden Ereignisse mit beiden signiert, bis Sie das alte nicht mehr verwenden. So entgeht Ihrem Programm nichts.",

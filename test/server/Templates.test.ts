@@ -30,7 +30,7 @@ const lookOf = (body: string) =>
   );
 
 layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
-  test.effect("of the operator replace those of whm in one language, until they are reset", () =>
+  test.effect("of the operator replace those of wsctl in one language, until they are reset", () =>
     Effect.gen(function* () {
       const { id, email } = yield* World.addCustomer("Ada", { language: "de" });
       const send = Post.clear.pipe(
@@ -50,7 +50,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       assert.deepStrictEqual(drafts.fr, catalogs.fr.mail.draft.Welcome);
 
       yield* operation(Templates.reset("Welcome", "de"));
-      assert.strictEqual((yield* send).subject, "Willkommen bei whm");
+      assert.strictEqual((yield* send).subject, "Willkommen bei wsctl");
       assert.deepStrictEqual([...(yield* view("Welcome")).replaced], ["ja"]);
     }),
   );

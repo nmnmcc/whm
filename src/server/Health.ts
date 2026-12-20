@@ -1,4 +1,4 @@
-/** Whether whm is well, and whether customers can come. */
+/** Whether wsctl is well, and whether customers can come. */
 import { and, count, eq, gt, isNotNull, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
 
@@ -113,7 +113,7 @@ const vitals = Effect.gen(function* () {
   };
 });
 
-/** What the staff should look at, the worst first, and what whm runs on. */
+/** What the staff should look at, the worst first, and what wsctl runs on. */
 export const state = Effect.gen(function* () {
   // Neither the queue nor the size of the database is among what `Changes` knows of.
   yield* beyond;

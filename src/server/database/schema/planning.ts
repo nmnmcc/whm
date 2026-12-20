@@ -26,7 +26,7 @@ export const todos = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     status: todoStatus().notNull().default("new"),
-    /** What whm cannot do about a domain. */
+    /** What wsctl cannot do about a domain. */
     domainId: uuid()
       .$type<DomainId>()
       .references(() => domains.id, { onDelete: "cascade" }),

@@ -10,7 +10,7 @@ export const logs = {
   },
   calls: {
     intro:
-      "What whm asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
+      "What wsctl asked panels, registrars and payment providers, and what they answered. Passwords and keys are left out.",
     module: "Module",
     result: "Result",
     failed: "Failed",
@@ -62,11 +62,11 @@ export const logs = {
     },
   },
   failures: {
-    intro: "Work that whm gave up after trying several times. Once the cause is gone, have it tried again.",
+    intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
     task: "Work",
     trouble: "Why it failed",
-    fault: "An error in whm:",
+    fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",
@@ -84,7 +84,7 @@ export const logs = {
     now: "Now",
     nothing: "There was nothing to do.",
     onlyFailed: "Only what failed",
-    late: "The daily work has not been done when it should have been. Is whm running all the time? Nothing is invoiced, reminded of or suspended until it is done.",
+    late: "The daily work has not been done when it should have been. Is wsctl running all the time? Nothing is invoiced, reminded of or suspended until it is done.",
     see: "See what was done",
     about:
       "Invoices, reminders, suspensions and renewals are taken care of once a day. You can also have that done right now. Nothing is done twice.",

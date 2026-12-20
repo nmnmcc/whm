@@ -66,7 +66,7 @@ export const Health = Html.component({
                 h.section.class("stack").children(
                   h.h2(own.vitals),
                   Facts(h, [
-                    ["whm", vitals.version],
+                    ["wsctl", vitals.version],
                     [own.engine, vitals.engine],
                     ["PostgreSQL", vitals.database],
                     [own.database, format.fileSize(vitals.databaseBytes)],

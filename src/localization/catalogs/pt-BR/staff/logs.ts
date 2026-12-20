@@ -12,7 +12,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "O que o whm pediu a painéis, registradores e provedores de pagamento, e o que eles responderam. Senhas e chaves são omitidas.",
+      "O que o wsctl pediu a painéis, registradores e provedores de pagamento, e o que eles responderam. Senhas e chaves são omitidas.",
     module: "Módulo",
     result: "Resultado",
     failed: "Falhou",
@@ -65,11 +65,11 @@ export const logs: StaffTexts["logs"] = {
   },
   failures: {
     intro:
-      "Tarefas de que o whm desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
+      "Tarefas de que o wsctl desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
     none: "Nenhuma tarefa falhou.",
     task: "Tarefa",
     trouble: "Por que falhou",
-    fault: "Um erro no whm:",
+    fault: "Um erro no wsctl:",
     dismiss: "Descartar",
     question: "Descartar esta tarefa?",
     consequence: "Ela não será tentada de novo. O que ainda for necessário terá de ser feito à mão.",
@@ -87,7 +87,7 @@ export const logs: StaffTexts["logs"] = {
     now: "Agora",
     nothing: "Não havia nada a fazer.",
     onlyFailed: "Só o que falhou",
-    late: "As tarefas diárias não foram executadas quando deveriam. O whm está sempre em execução? Até lá, nada é faturado, lembrado ou suspenso.",
+    late: "As tarefas diárias não foram executadas quando deveriam. O wsctl está sempre em execução? Até lá, nada é faturado, lembrado ou suspenso.",
     see: "Ver o que foi feito",
     about:
       "Faturas, lembretes, suspensões e renovações são tratados uma vez por dia. Você também pode mandar fazer isso agora. Nada é feito duas vezes.",

@@ -48,7 +48,7 @@ export const planning: StaffTexts["planning"] = {
   },
   todos: {
     intro:
-      "Was zu tun ist, von Ihnen oder von anderen im Team. whm trägt ein, was es bei einer Domain nicht selbst erledigen kann.",
+      "Was zu tun ist, von Ihnen oder von anderen im Team. wsctl trägt ein, was es bei einer Domain nicht selbst erledigen kann.",
     edit: "Aufgabe ändern",
     what: "Was",
     details: "Einzelheiten",

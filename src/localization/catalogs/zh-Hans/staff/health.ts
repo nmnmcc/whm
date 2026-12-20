@@ -5,13 +5,13 @@ const plural = pluralOf("zh-Hans");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "whm 检查的所有项目均正常。",
+    well: "wsctl 检查的所有项目均正常。",
     fine: "正常的项目",
     check: {
       DailyWorkLate: "每日任务正常执行",
       JobsWaiting: "任务按时处理",
       MailsOnlyLogged:
-        "尚未设置邮件服务器。邮件只会写入程序的日志。请添加一个用于发送的邮件账户，或请运行 whm 的人设置 WHM_SMTP_HOST。",
+        "尚未设置邮件服务器。邮件只会写入程序的日志。请添加一个用于发送的邮件账户，或请运行 wsctl 的人设置 WSCTL_SMTP_HOST。",
       MailsNotSent: "邮件正常发出",
       WorkFailed: "没有被放弃的任务",
       SystemSilent: "外部系统有响应",
@@ -20,13 +20,13 @@ export const health: StaffTexts["health"] = {
       OneStepOnly: "拥有完全访问权限的人使用两步验证",
     },
     DailyWorkLate: {
-      never: "每日任务从未执行过。在此之前，不会开具账单、发送提醒或暂停服务。whm 是否一直在运行？",
+      never: "每日任务从未执行过。在此之前，不会开具账单、发送提醒或暂停服务。wsctl 是否一直在运行？",
       since: (moment: string) =>
-        `每日任务上次完成于 ${moment}。在下次完成之前，不会开具账单、发送提醒或暂停服务。whm 是否一直在运行？`,
+        `每日任务上次完成于 ${moment}。在下次完成之前，不会开具账单、发送提醒或暂停服务。wsctl 是否一直在运行？`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
-      plural(jobs, { other: `有 ${jobs.text} 个任务自 ${moment} 起一直在等待。whm 是否一直在运行？` }),
-    MailsOnlyLogged: "尚未设置邮件服务器。邮件只会写入程序的日志。请由运行 whm 的人设置 WHM_SMTP_HOST。",
+      plural(jobs, { other: `有 ${jobs.text} 个任务自 ${moment} 起一直在等待。wsctl 是否一直在运行？` }),
+    MailsOnlyLogged: "尚未设置邮件服务器。邮件只会写入程序的日志。请由运行 wsctl 的人设置 WSCTL_SMTP_HOST。",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封邮件未能发出。` }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 个任务已被放弃。` }),
     SystemSilent: (name: string, calls: Count) =>
@@ -41,7 +41,7 @@ export const health: StaffTexts["health"] = {
     attachments: "附件",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 个文件，${size}` }),
     jobs: "等待中的任务",
-    backups: "whm 不会进行备份。请在您的备份中包含数据库、附件目录和密钥。",
+    backups: "wsctl 不会进行备份。请在您的备份中包含数据库、附件目录和密钥。",
   },
   first: {
     intro: "从空白安装到第一笔订单。所需内容就绪后，该步骤即完成，您以后可以随时返回任一步骤。",
@@ -62,7 +62,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "邮件",
-        text: "添加一个用于发送的邮件账户，或请运行 whm 的人通过 WHM_SMTP_HOST 设置邮件服务器。然后从任一邮件模板给自己发送一封测试邮件。",
+        text: "添加一个用于发送的邮件账户，或请运行 wsctl 的人通过 WSCTL_SMTP_HOST 设置邮件服务器。然后从任一邮件模板给自己发送一封测试邮件。",
       },
       taxes: {
         title: "税务",

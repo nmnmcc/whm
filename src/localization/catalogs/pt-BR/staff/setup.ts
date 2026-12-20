@@ -34,7 +34,7 @@ export const setup: StaffTexts["setup"] = {
       MailTemplates: "O texto de cada e-mail, em cada idioma.",
       OwnTemplates:
         "Seus próprios e-mails: o que os clientes recebem quando um serviço fica pronto, e começos para o que você escreve.",
-      MailAccounts: "As caixas que o whm lê e as contas pelas quais ele envia.",
+      MailAccounts: "As caixas que o wsctl lê e as contas pelas quais ele envia.",
       MailFilters: "Quais e-mails recebidos são ignorados.",
       Hooks: "Quais eventos são informados a programas e chats, e para onde.",
     },
@@ -92,14 +92,14 @@ export const setup: StaffTexts["setup"] = {
     full: "Cheio",
     ofAll: (used: string, most: string) => `${used} de ${most}`,
     test: "Testar a conexão",
-    works: "O painel responde e aceita o whm.",
+    works: "O painel responde e aceita o wsctl.",
   },
   mailAccounts: {
     intro:
-      "O whm retira das caixas de correio os e-mails para os departamentos e envia os seus por uma destas contas. Enquanto nenhuma é escolhida para isso, ele envia pelo servidor de e-mail da sua configuração.",
+      "O wsctl retira das caixas de correio os e-mails para os departamentos e envia os seus por uma destas contas. Enquanto nenhuma é escolhida para isso, ele envia pelo servidor de e-mail da sua configuração.",
     empty: "Ainda não há contas de e-mail.",
     address: "Endereço de e-mail",
-    addressHint: "O que o whm envia daqui sai deste endereço.",
+    addressHint: "O que o wsctl envia daqui sai deste endereço.",
     service: "Provedor",
     password: "Senha",
     byPassword: "Um servidor de e-mail com senha",
@@ -107,7 +107,7 @@ export const setup: StaffTexts["setup"] = {
     department: "Receber e-mails para",
     departmentHint: "Tudo o que chega à caixa de correio vira um chamado ou uma resposta e é excluído de lá.",
     unread: "Nenhum departamento",
-    sends: "Enviar daqui os e-mails do whm",
+    sends: "Enviar daqui os e-mails do wsctl",
     sendsHint: "Só uma conta faz isso. A que fazia até agora deixa de fazer.",
     usernameHint: "Deixe em branco se for o endereço.",
     imap: "Servidor de leitura (IMAP)",
@@ -127,17 +127,17 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "Como o provedor os chama, separados por espaços.",
     key: "Chave de API",
     region: "Região",
-    register: "Registre o whm no provedor como aplicativo da web. De lá se volta a este endereço:",
+    register: "Registre o wsctl no provedor como aplicativo da web. De lá se volta a este endereço:",
     consent: "Entrar no provedor",
     consentWaits:
-      "Ainda falta permitir que o whm acesse esta caixa de correio. Para isso, entre no provedor com este endereço.",
+      "Ainda falta permitir que o wsctl acesse esta caixa de correio. Para isso, entre no provedor com este endereço.",
     waits: "Aguarda permissão",
     failing: "Não funciona",
     working: "Em uso",
     unused: "Sem uso",
     trouble: "O que o provedor respondeu",
     readAt: "Última leitura",
-    works: "Está funcionando. Se o whm envia daqui, um e-mail está a caminho.",
+    works: "Está funcionando. Se o wsctl envia daqui, um e-mail está a caminho.",
     encryption: {
       implicit: "Desde o início (TLS)",
       starttls: "Após a saudação (STARTTLS)",
@@ -155,7 +155,7 @@ export const setup: StaffTexts["setup"] = {
     useHint: "Escolha-o também em cada extensão de domínio do catálogo.",
     notifications: "Notificações",
     address: (name: string) =>
-      `É assim que o whm fica sabendo que um pagamento chegou. Informe este endereço no ${name}:`,
+      `É assim que o wsctl fica sabendo que um pagamento chegou. Informe este endereço no ${name}:`,
     events: "E ative estes eventos:",
   },
   currencies: {
@@ -191,7 +191,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "Onde há dois impostos, como um do país e um da província, cada um tem o seu nível.",
     follows: "Acompanhar a alíquota publicada",
     followsHint:
-      "A Comissão Europeia publica a alíquota normal de cada Estado-membro. O whm a consulta todos os dias antes de emitir faturas e altera a alíquota desta regra no dia em que o Estado muda a dele.",
+      "A Comissão Europeia publica a alíquota normal de cada Estado-membro. O wsctl a consulta todos os dias antes de emitir faturas e altera a alíquota desta regra no dia em que o Estado muda a dele.",
     isFollowing: "Acompanha a alíquota publicada",
     union: "Adicionar as regras da União Europeia",
     unionIntro:
@@ -228,7 +228,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "Com nomes e números inventados",
     test: "Enviar um teste para mim",
     tested: "O teste foi enviado para você.",
-    reset: "Voltar ao texto do whm",
+    reset: "Voltar ao texto do wsctl",
     resetQuestion: "Descartar o seu texto?",
   },
   ownTemplates: {

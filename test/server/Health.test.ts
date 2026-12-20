@@ -21,7 +21,7 @@ const day = CalendarDate.make("2025-01-15");
 const log = (module: string, response: string) =>
   Modules.log({ module, action: "ping", request: "", response, failed: response !== "" });
 
-layer(World.layer, { buildPerTest: true })("The health of whm", (test) => {
+layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
   test.effect("is as good as what it depends on", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

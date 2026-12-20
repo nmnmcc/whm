@@ -47,7 +47,7 @@ export const planning: StaffTexts["planning"] = {
   },
   todos: {
     intro:
-      "O que precisa ser feito, por você ou por colegas. O whm adiciona o que não consegue fazer sozinho em um domínio.",
+      "O que precisa ser feito, por você ou por colegas. O wsctl adiciona o que não consegue fazer sozinho em um domínio.",
     edit: "Alterar a tarefa",
     what: "O quê",
     details: "Detalhes",

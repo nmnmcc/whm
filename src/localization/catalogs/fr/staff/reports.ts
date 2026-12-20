@@ -8,7 +8,7 @@ export const reports: StaffTexts["reports"] = {
     logs: "Journaux",
   },
   logs: {
-    Health: "Ce qui demande votre attention, et ce sur quoi whm fonctionne.",
+    Health: "Ce qui demande votre attention, et ce sur quoi wsctl fonctionne.",
     DailyWork: "Ce que les tâches quotidiennes ont fait chaque jour, et si elles ont tourné à l’heure.",
     Activities: "Qui a fait quoi, et quand.",
     ModuleCalls:

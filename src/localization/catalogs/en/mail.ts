@@ -262,7 +262,7 @@ export const mail: Messages["mail"] = {
     ticket_closed: "This ticket is closed. Please write a new message, without its number in the subject.",
   },
   trial: {
-    subject: "A mail from whm",
+    subject: "A mail from wsctl",
     body: letter("This mail was sent through the mail account {{account}}. It works."),
   },
   item: (description, amount) => `${description}: ${amount}`,

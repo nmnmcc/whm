@@ -1,17 +1,17 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 
-/** Whether whm is well, and the first steps of a new installation. */
+/** Whether wsctl is well, and the first steps of a new installation. */
 const plural = pluralOf("en");
 
 export const health = {
   health: {
-    well: "Everything that whm looks at is fine.",
+    well: "Everything that wsctl looks at is fine.",
     fine: "What is fine",
     check: {
       DailyWorkLate: "The daily work runs",
       JobsWaiting: "Jobs are done in time",
       MailsOnlyLogged:
-        "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs whm set WHM_SMTP_HOST.",
+        "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs wsctl set WSCTL_SMTP_HOST.",
       MailsNotSent: "Mails leave",
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
@@ -21,17 +21,17 @@ export const health = {
     },
     DailyWorkLate: {
       never:
-        "The daily work has never been done. Nothing is invoiced, reminded of or suspended until it is. Is whm running all the time?",
+        "The daily work has never been done. Nothing is invoiced, reminded of or suspended until it is. Is wsctl running all the time?",
       since: (moment: string) =>
-        `The daily work was last done on ${moment}. Nothing is invoiced, reminded of or suspended until it is done again. Is whm running all the time?`,
+        `The daily work was last done on ${moment}. Nothing is invoiced, reminded of or suspended until it is done again. Is wsctl running all the time?`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
-        one: `${jobs.text} job has been waiting since ${moment}. Is whm running all the time?`,
-        other: `${jobs.text} jobs have been waiting, the oldest since ${moment}. Is whm running all the time?`,
+        one: `${jobs.text} job has been waiting since ${moment}. Is wsctl running all the time?`,
+        other: `${jobs.text} jobs have been waiting, the oldest since ${moment}. Is wsctl running all the time?`,
       }),
     MailsOnlyLogged:
-      "No mail server is set up. Mails are only written into the log of the program. Whoever runs whm sets WHM_SMTP_HOST.",
+      "No mail server is set up. Mails are only written into the log of the program. Whoever runs wsctl sets WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} mail of the last seven days did not leave.`,
@@ -54,7 +54,7 @@ export const health = {
         one: `${admins.text} administrator may do everything and signs in with a password alone.`,
         other: `${admins.text} administrators may do everything and sign in with a password alone.`,
       }),
-    vitals: "What whm runs on",
+    vitals: "What wsctl runs on",
     engine: "Runs on",
     database: "Size of the database",
     attachments: "Attachments",
@@ -62,7 +62,7 @@ export const health = {
       plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
     jobs: "Jobs that wait",
     backups:
-      "whm makes no backups. The database, the directory of the attachments and the secret key belong into yours.",
+      "wsctl makes no backups. The database, the directory of the attachments and the secret key belong into yours.",
   },
   first: {
     intro:
@@ -88,7 +88,7 @@ export const health = {
       },
       mail: {
         title: "Mails",
-        text: "Add a mail account that sends, or have whoever runs whm set a mail server with WHM_SMTP_HOST. Then send yourself a test from any mail template.",
+        text: "Add a mail account that sends, or have whoever runs wsctl set a mail server with WSCTL_SMTP_HOST. Then send yourself a test from any mail template.",
       },
       taxes: {
         title: "Taxes",

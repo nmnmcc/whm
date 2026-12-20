@@ -12,7 +12,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "Ce que whm a demandé aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, et leurs réponses. Les mots de passe et les clés n’y figurent pas.",
+      "Ce que wsctl a demandé aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, et leurs réponses. Les mots de passe et les clés n’y figurent pas.",
     module: "Module",
     result: "Résultat",
     failed: "Échec",
@@ -65,11 +65,12 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   failures: {
-    intro: "Des tâches que whm a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
+    intro:
+      "Des tâches que wsctl a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
     none: "Aucune tâche n’a échoué.",
     task: "Tâche",
     trouble: "Cause de l’échec",
-    fault: "Une erreur dans whm :",
+    fault: "Une erreur dans wsctl :",
     dismiss: "Abandonner",
     question: "Abandonner cette tâche ?",
     consequence: "Elle ne sera plus tentée. Ce qui reste nécessaire devra être fait à la main.",
@@ -87,7 +88,7 @@ export const logs: StaffTexts["logs"] = {
     now: "À présent",
     nothing: "Il n’y avait rien à faire.",
     onlyFailed: "Seulement les échecs",
-    late: "Les tâches quotidiennes n’ont pas été effectuées à l’heure prévue. whm fonctionne-t-il en permanence ? D’ici là, rien n’est facturé, relancé ni suspendu.",
+    late: "Les tâches quotidiennes n’ont pas été effectuées à l’heure prévue. wsctl fonctionne-t-il en permanence ? D’ici là, rien n’est facturé, relancé ni suspendu.",
     see: "Voir ce qui a été fait",
     about:
       "Les factures, rappels, suspensions et renouvellements sont traités une fois par jour. Vous pouvez aussi lancer ce traitement maintenant. Rien n’est fait deux fois.",

@@ -214,7 +214,7 @@ const best = Effect.fnUntraced(function* (search: string, each: number, kinds: R
   return yield* Effect.orDie(Effect.forEach(rows, (row) => decode(row)));
 });
 
-/** The last four digits of a card are all that whm knows of its number. */
+/** The last four digits of a card are all that wsctl knows of its number. */
 const isCard = (search: string) => /^\d{4}$/.test(search);
 
 export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {

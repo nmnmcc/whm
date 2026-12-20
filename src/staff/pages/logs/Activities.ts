@@ -1,4 +1,4 @@
-/** What everyone did, and what whm did by itself. */
+/** What everyone did, and what wsctl did by itself. */
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";

@@ -15,7 +15,7 @@ export class Passwords extends Context.Service<
     /** Whether a hash was made with other costs than new ones are. */
     readonly isOutdated: (hash: string) => Effect.Effect<boolean>;
   }
->()("whm/server/security/Passwords") {
+>()("wsctl/server/security/Passwords") {
   static readonly layerOf = (algorithm: Parameters<typeof Password.layer>[0]["algorithm"]) =>
     Layer.effect(
       this,

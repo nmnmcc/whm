@@ -46,7 +46,7 @@ export const planning: StaffTexts["planning"] = {
     consequence: "所有人都将看不到该日程，其所有重复也会一并删除。",
   },
   todos: {
-    intro: "您或同事需要处理的事项。whm 无法自行完成的域名操作也会自动加入。",
+    intro: "您或同事需要处理的事项。wsctl 无法自行完成的域名操作也会自动加入。",
     edit: "修改待办事项",
     what: "事项",
     details: "详情",

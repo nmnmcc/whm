@@ -12,7 +12,7 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     intro:
-      "Was whm Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
+      "Was wsctl Panels, Registrare und Zahlungsanbieter gefragt hat, und was sie geantwortet haben. Passwörter und Schlüssel sind nicht enthalten.",
     module: "Modul",
     result: "Ergebnis",
     failed: "Fehlgeschlagen",
@@ -65,11 +65,11 @@ export const logs: StaffTexts["logs"] = {
   },
   failures: {
     intro:
-      "Aufgaben, die whm nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
+      "Aufgaben, die wsctl nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
     none: "Keine Aufgabe ist fehlgeschlagen.",
     task: "Aufgabe",
     trouble: "Ursache",
-    fault: "Ein Fehler in whm:",
+    fault: "Ein Fehler in wsctl:",
     dismiss: "Verwerfen",
     question: "Diese Aufgabe verwerfen?",
     consequence: "Sie wird nicht wiederholt. Was noch nötig ist, muss von Hand erledigt werden.",
@@ -87,7 +87,7 @@ export const logs: StaffTexts["logs"] = {
     now: "Jetzt",
     nothing: "Es gab nichts zu tun.",
     onlyFailed: "Nur Fehlgeschlagenes",
-    late: "Die täglichen Arbeiten wurden nicht zur vorgesehenen Zeit erledigt. Läuft whm ständig? Bis dahin wird nichts berechnet, angemahnt oder gesperrt.",
+    late: "Die täglichen Arbeiten wurden nicht zur vorgesehenen Zeit erledigt. Läuft wsctl ständig? Bis dahin wird nichts berechnet, angemahnt oder gesperrt.",
     see: "Ansehen, was erledigt wurde",
     about:
       "Rechnungen, Erinnerungen, Sperren und Verlängerungen werden einmal am Tag erledigt. Sie können das auch sofort veranlassen. Nichts geschieht doppelt.",

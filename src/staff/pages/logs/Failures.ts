@@ -1,4 +1,4 @@
-/** Work that whm gave up. */
+/** Work that wsctl gave up. */
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";

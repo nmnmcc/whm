@@ -35,7 +35,7 @@ export const state = Effect.gen(function* () {
     orderBy: { day: "desc" },
   });
   if (last !== undefined) return { endedAt: last.endedAt, isLate: CalendarDate.isBefore(last.day, expected) };
-  // There is somebody who can sign in since whm was installed.
+  // There is somebody who can sign in since wsctl was installed.
   const first = yield* read.query.admins.findFirst({ columns: { createdAt: true }, orderBy: { id: "asc" } });
   return { endedAt: null, isLate: first !== undefined && CalendarDate.isBefore(dayOf(first.createdAt), expected) };
 }).pipe(Effect.withSpan("DailyHistory.state"));

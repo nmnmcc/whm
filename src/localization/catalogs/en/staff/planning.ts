@@ -47,7 +47,7 @@ export const planning = {
     consequence: "It is gone for everyone, with all its repetitions.",
   },
   todos: {
-    intro: "What has to be done, by you or by a colleague. whm adds what it cannot do about a domain by itself.",
+    intro: "What has to be done, by you or by a colleague. wsctl adds what it cannot do about a domain by itself.",
     edit: "Change the to-do",
     what: "What",
     details: "Details",

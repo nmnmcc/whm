@@ -5,13 +5,13 @@ const plural = pluralOf("ja");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "whm が確認する項目はすべて正常です。",
+    well: "wsctl が確認する項目はすべて正常です。",
     fine: "正常な項目",
     check: {
       DailyWorkLate: "日次処理が実行されている",
       JobsWaiting: "処理が時間どおりに進んでいる",
       MailsOnlyLogged:
-        "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、whm の運用担当者に WHM_SMTP_HOST を設定してもらってください。",
+        "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST を設定してもらってください。",
       MailsNotSent: "メールが送信されている",
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
@@ -21,14 +21,14 @@ export const health: StaffTexts["health"] = {
     },
     DailyWorkLate: {
       never:
-        "日次処理が一度も実行されていません。実行されるまで、請求、督促、停止は行われません。whm は常に動いていますか？",
+        "日次処理が一度も実行されていません。実行されるまで、請求、督促、停止は行われません。wsctl は常に動いていますか？",
       since: (moment: string) =>
-        `日次処理が最後に完了したのは ${moment} です。次に実行されるまで、請求、督促、停止は行われません。whm は常に動いていますか？`,
+        `日次処理が最後に完了したのは ${moment} です。次に実行されるまで、請求、督促、停止は行われません。wsctl は常に動いていますか？`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
-      plural(jobs, { other: `${jobs.text} 件の処理が ${moment} から待機しています。whm は常に動いていますか？` }),
+      plural(jobs, { other: `${jobs.text} 件の処理が ${moment} から待機しています。wsctl は常に動いていますか？` }),
     MailsOnlyLogged:
-      "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。whm の運用担当者が WHM_SMTP_HOST を設定してください。",
+      "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。wsctl の運用担当者が WSCTL_SMTP_HOST を設定してください。",
     MailsNotSent: (mails: Count) =>
       plural(mails, { other: `過去 7 日間のメール ${mails.text} 通が送信できませんでした。` }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `${jobs.text} 件の処理を断念しました。` }),
@@ -47,7 +47,7 @@ export const health: StaffTexts["health"] = {
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
     jobs: "待機中の処理",
     backups:
-      "whm はバックアップを作成しません。データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
+      "wsctl はバックアップを作成しません。データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
   },
   first: {
     intro:
@@ -69,7 +69,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "メール",
-        text: "送信用のメールアカウントを追加するか、whm の運用担当者に WHM_SMTP_HOST でメールサーバーを設定してもらいます。その後、メールテンプレートから自分宛てにテストを送信してください。",
+        text: "送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST でメールサーバーを設定してもらいます。その後、メールテンプレートから自分宛てにテストを送信してください。",
       },
       taxes: {
         title: "税",

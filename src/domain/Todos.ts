@@ -30,7 +30,7 @@ export const TodoView = Schema.Struct({
   ...TodoInput.fields,
   id: TodoId,
   assignee: Schema.NullOr(Colleague),
-  /** The domain, if whm wrote this down because it cannot do it. */
+  /** The domain, if wsctl wrote this down because it cannot do it. */
   domain: Schema.NullOr(Schema.Struct({ id: DomainId, name: HostName })),
   createdAt: Schema.DateTimeUtc,
 });

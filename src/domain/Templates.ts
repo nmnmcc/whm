@@ -1,4 +1,4 @@
-/** The templates of the mails, in which operators replace the words of whm by their own. */
+/** The templates of the mails, in which operators replace the words of wsctl by their own. */
 import { Schema, Struct } from "effect";
 
 import { TemplateFileId, TemplateId } from "./Ids.ts";
@@ -165,7 +165,7 @@ export type DeliveryInput = typeof DeliveryInput.Type;
 
 const equipment = { delivery: Delivery, files: Schema.Array(TemplateFile) };
 
-/** A message of whm, or a template of the operator's own. */
+/** A message of wsctl, or a template of the operator's own. */
 export const TemplateKey = Schema.Union([TemplateName, TemplateId]);
 export type TemplateKey = typeof TemplateKey.Type;
 
@@ -173,7 +173,7 @@ export type TemplateKey = typeof TemplateKey.Type;
 export const TemplateEntry = Schema.Struct({
   message: TemplateName,
   kind: MailKind,
-  /** The languages in which the operator replaced the words of whm. */
+  /** The languages in which the operator replaced the words of wsctl. */
   replaced: Schema.Array(Language),
   /** The message is not sent. */
   disabled: Schema.Boolean,

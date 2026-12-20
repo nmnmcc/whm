@@ -11,7 +11,7 @@ import { ModuleError, unreachable } from "./ModuleError.ts";
 
 /**
  * Three clients that share no connection. `trusting` takes any certificate,
- * for panels that the operator has marked so: whoever sits between whm and
+ * for panels that the operator has marked so: whoever sits between wsctl and
  * such a panel can read what it is told. `outward` is for addresses that
  * someone typed in, and goes only where `Reach` admits.
  */
@@ -22,7 +22,7 @@ export class Http extends Context.Service<
     readonly trusting: HttpClient.HttpClient;
     readonly outward: HttpClient.HttpClient;
   }
->()("whm/server/modules/Http") {}
+>()("wsctl/server/modules/Http") {}
 
 export interface Answer {
   readonly status: number;

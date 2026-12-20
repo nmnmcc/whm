@@ -223,7 +223,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     }),
   );
 
-  test.effect("brings others into the ticket if the operator wants that, whom whm does not write to at first", () =>
+  test.effect("brings others into the ticket if the operator wants that, whom wsctl does not write to at first", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));

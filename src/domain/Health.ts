@@ -1,4 +1,4 @@
-/** Whether whm is well, and whether it is ready for customers. */
+/** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, Schema, Struct } from "effect";
 
 import { HookId } from "./Ids.ts";
@@ -30,7 +30,7 @@ export const checks = Struct.keys(Finding.cases);
 /** What runs, and how much there is of it. */
 export const Vitals = Schema.Struct({
   version: Schema.String,
-  /** What whm runs on. */
+  /** What wsctl runs on. */
   engine: Schema.String,
   database: Schema.String,
   databaseBytes: Schema.Int,

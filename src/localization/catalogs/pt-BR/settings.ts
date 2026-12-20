@@ -171,7 +171,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Enviar e-mails",
-      help: "Caso contrário, o whm apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
+      help: "Caso contrário, o wsctl apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
     },
     copyOfAll: {
       label: "Cópia de todos os e-mails",

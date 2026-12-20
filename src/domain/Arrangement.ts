@@ -69,7 +69,7 @@ export const Trend = Schema.Struct({
 });
 export type Trend = typeof Trend.Type;
 
-/** Who has used whm in the last minutes. */
+/** Who has used wsctl in the last minutes. */
 export const OnlineCustomers = Schema.Struct({
   count: Schema.Int,
   latest: Schema.Array(Schema.Struct({ customer: CustomerName, seenAt: Schema.DateTimeUtc })),

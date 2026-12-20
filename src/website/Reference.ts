@@ -119,14 +119,14 @@ const pageOf = (group: string, members: Array.NonEmptyReadonlyArray<Endpoint>): 
   };
 };
 
-/** What whm sends, which is a part of the contract as well. */
+/** What wsctl sends, which is a part of the contract as well. */
 const events: Page = {
   part: "api",
   group: sides.staff,
   file: `${root}staff/events`,
   path: `${root}staff/events/`,
   title: "Events",
-  description: "What programs get from whm when something happens.",
+  description: "What programs get from wsctl when something happens.",
   document: {
     blocks: [
       paragraph(

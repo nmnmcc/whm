@@ -236,7 +236,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
     }),
   );
 
-  test.effect("need an encrypted way unless whoever runs whm opened the own network", () =>
+  test.effect("need an encrypted way unless whoever runs wsctl opened the own network", () =>
     Effect.gen(function* () {
       const inside = addHook({}, { _tag: "Program", url: "http://10.0.0.1/" });
       assert.strictEqual(yield* answerOf(inside), "hook_not_encrypted");

@@ -35,7 +35,7 @@ import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
 
 /** The day under which it is written down what is done. */
-class Day extends Context.Service<Day, CalendarDate.CalendarDate>()("whm/server/Daily/Day") {}
+class Day extends Context.Service<Day, CalendarDate.CalendarDate>()("wsctl/server/Daily/Day") {}
 
 type Entry = typeof tables.dailyEntries.$inferInsert;
 

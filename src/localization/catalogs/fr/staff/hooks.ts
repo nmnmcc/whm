@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const hooks: StaffTexts["hooks"] = {
   intro:
-    "whm peut prévenir des programmes, des canaux de discussion et des personnes dès que quelque chose se passe. L’avis est enregistré en même temps que l’opération : rien ne se perd, et rien n’est annoncé qui n’ait eu lieu.",
+    "wsctl peut prévenir des programmes, des canaux de discussion et des personnes dès que quelque chose se passe. L’avis est enregistré en même temps que l’opération : rien ne se perd, et rien n’est annoncé qui n’ait eu lieu.",
   manual: "Comment un programme vérifie et lit ce qu’il reçoit",
   none: "Personne n’est encore prévenu.",
   to: "Destination",
@@ -25,7 +25,7 @@ export const hooks: StaffTexts["hooks"] = {
   },
   urlHint: {
     Program:
-      "whm y envoie chaque événement en JSON, avec une signature. Les adresses de votre propre réseau doivent être autorisées par la personne qui exploite whm.",
+      "wsctl y envoie chaque événement en JSON, avec une signature. Les adresses de votre propre réseau doivent être autorisées par la personne qui exploite wsctl.",
     Slack:
       "Elle vous est donnée par l’application « Incoming Webhooks ». Quiconque la connaît peut écrire dans le canal ; elle n’est donc plus affichée ensuite.",
     Discord: "Elle se trouve dans les paramètres du salon, sous « Intégrations ». Elle n’est plus affichée ensuite.",
@@ -58,11 +58,11 @@ export const hooks: StaffTexts["hooks"] = {
   language: "Langue des messages",
   withContact: "Inclure les coordonnées du client",
   withContactHint:
-    "Les programmes reçoivent alors aussi l’adresse e-mail, la langue et le pays du client, et s’il souhaite recevoir des nouvelles et des offres. Une liste d’adresses tenue en dehors de whm en a besoin. Les mots de passe, les notes et le texte des messages ne sont jamais envoyés.",
+    "Les programmes reçoivent alors aussi l’adresse e-mail, la langue et le pays du client, et s’il souhaite recevoir des nouvelles et des offres. Une liste d’adresses tenue en dehors de wsctl en a besoin. Les mots de passe, les notes et le texte des messages ne sont jamais envoyés.",
   enabled: "Activée",
   fresh: "Le secret de ce webhook",
   freshHint:
-    "Confiez-le à votre programme, qui vérifie ainsi qu’un événement vient bien de whm. Il n’est plus affiché ensuite.",
+    "Confiez-le à votre programme, qui vérifie ainsi qu’un événement vient bien de wsctl. Il n’est plus affiché ensuite.",
   onward: "Continuer",
   test: "Envoyer un test",
   tested: "Le test est en route. Son résultat apparaît ci-dessous.",
@@ -75,7 +75,7 @@ export const hooks: StaffTexts["hooks"] = {
   redirect: "Envoyer ailleurs",
   redirectHint: "La destination actuelle est remplacée. Ce qui n’est pas encore arrivé part vers la nouvelle.",
   signature: "Signature",
-  signatureHint: "Les événements sont signés avec un secret que seuls whm et votre programme connaissent.",
+  signatureHint: "Les événements sont signés avec un secret que seuls wsctl et votre programme connaissent.",
   renew: "Créer un nouveau secret",
   renewHint:
     "Après la création d’un nouveau secret, les événements sont signés avec les deux tant que vous n’abandonnez pas l’ancien. Votre programme ne manque donc rien.",

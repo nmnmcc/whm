@@ -1,4 +1,7 @@
-/** The whole of whm as an operator has it: the program, what is built for browsers, and a database with the sample in it. */
+/**
+ * The whole of wsctl as an operator has it: the program, what is built for browsers, and a database with the sample in
+ * it.
+ */
 import { NodeServices } from "@effect/platform-node";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { Cause, Config, Context, Effect, Layer, Schedule, Stream, String } from "effect";
@@ -36,7 +39,7 @@ const freePort = Effect.scoped(
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
-export class Installation extends Context.Service<Installation, { readonly url: string }>()("whm/test/Installation") {
+export class Installation extends Context.Service<Installation, { readonly url: string }>()("wsctl/test/Installation") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -48,17 +51,17 @@ export class Installation extends Context.Service<Installation, { readonly url: 
           (code) => new Cause.IllegalArgumentError(`A command ended with ${code}`),
         );
       const name = yield* TestDatabase.copy;
-      const database = new URL(yield* Config.String("WHM_TEST_DATABASE_URL"));
+      const database = new URL(yield* Config.String("WSCTL_TEST_DATABASE_URL"));
       database.pathname = name;
       const port = yield* freePort;
       const url = `http://localhost:${port}${path}`;
       const env = {
-        WHM_DATABASE_URL: database.href,
-        WHM_URL: url,
-        WHM_PORT: port,
-        WHM_ADMIN_PASSWORD: password,
+        WSCTL_DATABASE_URL: database.href,
+        WSCTL_URL: url,
+        WSCTL_PORT: port,
+        WSCTL_ADMIN_PASSWORD: password,
         // Its mails go to its log, whichever mail server runs beside the tests.
-        WHM_SMTP_HOST: undefined,
+        WSCTL_SMTP_HOST: undefined,
       };
       yield* finished(ChildProcess.make("pnpm", ["build"], { stdout: "ignore", stderr: "inherit" }));
       yield* finished(

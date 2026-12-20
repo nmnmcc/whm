@@ -1,4 +1,4 @@
-/** Accounts at mail servers: the mailboxes that whm reads for the departments, and the one from which it sends. */
+/** Accounts at mail servers: the mailboxes that wsctl reads for the departments, and the one from which it sends. */
 import { Predicate, Schema, Struct } from "effect";
 
 import { DepartmentId, MailAccountId } from "./Ids.ts";
@@ -92,7 +92,7 @@ export const serversOf: (service: MailService) => Servers = MailService.match({
 
 export type ByConsent = Extract<MailService, { readonly clientId: string }>;
 
-/** Whether whm is let in by consent, and not with a password. */
+/** Whether wsctl is let in by consent, and not with a password. */
 export const isByConsent = (service: MailService): service is ByConsent => "clientId" in service;
 
 const account = {
@@ -100,7 +100,7 @@ const account = {
   service: MailService,
   /** The department that gets what arrives in the mailbox. Without one it is not read. */
   departmentId: Schema.NullOr(DepartmentId),
-  /** Whether whm sends its mails from here. Only one account does so. */
+  /** Whether wsctl sends its mails from here. Only one account does so. */
   sends: Schema.Boolean,
 };
 
@@ -117,7 +117,7 @@ const hasServers = [
 
 export const MailAccountInput = Schema.Struct({
   ...account,
-  /** The password, the key, or with a consent the secret by which the service knows whm. */
+  /** The password, the key, or with a consent the secret by which the service knows wsctl. */
   secret: Secret,
 }).check(...hasServers);
 export type MailAccountInput = typeof MailAccountInput.Type;
@@ -132,7 +132,7 @@ export type MailAccountEdit = typeof MailAccountEdit.Type;
 export const MailAccountView = Schema.Struct({
   ...account,
   id: MailAccountId,
-  /** Whether whm can sign in, as far as it knows. It cannot as long as somebody has to consent. */
+  /** Whether wsctl can sign in, as far as it knows. It cannot as long as somebody has to consent. */
   isOpen: Schema.Boolean,
   /** When the mailbox was read for the last time. */
   readAt: Schema.NullOr(Schema.DateTimeUtc),

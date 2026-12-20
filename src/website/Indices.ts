@@ -42,7 +42,7 @@ export const indices = (pages: ReadonlyArray<Page>): ReadonlyArray<Page> => [
       blocks: [
         paragraph(
           text(
-            "This is made from the contract that the program itself is checked against. The pages of whm call the same API. ",
+            "This is made from the contract that the program itself is checked against. The pages of wsctl call the same API. ",
           ),
           text("Programs use the part for staff, with a key: "),
           link(here("docs/api/"), text("how to call it")),
@@ -65,11 +65,11 @@ export const indices = (pages: ReadonlyArray<Page>): ReadonlyArray<Page> => [
     file: "docs/modules",
     path: entries.modules,
     title: "The source, module by module",
-    description: "What each module of whm is for and what it exports, as its own comments say it.",
+    description: "What each module of wsctl is for and what it exports, as its own comments say it.",
     document: {
       blocks: [
         paragraph(
-          text("This is for whoever works on whm. It is made from the comments in the source by "),
+          text("This is for whoever works on wsctl. It is made from the comments in the source by "),
           link("https://www.npmjs.com/package/@effect/docgen", name("@effect/docgen")),
           text(", which also runs the examples in them. Begin with "),
           link(here("docs/architecture/"), text("the architecture")),

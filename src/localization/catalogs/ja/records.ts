@@ -203,5 +203,5 @@ export const event: Messages["event"] = {
   domain: "ドメイン",
   total: "合計",
   status: "状態",
-  open: "whm で開く",
+  open: "wsctl で開く",
 };

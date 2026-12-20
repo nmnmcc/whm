@@ -14,7 +14,7 @@ const parcel: Parcel = {
   telling: {
     title: "<!channel> *Ada* & @here",
     facts: [{ name: "Subject", value: "[Click](https://evil.example) _now_ #1" }],
-    link: { label: "Open in whm", href: "https://my.example/admin/tickets/1" },
+    link: { label: "Open in wsctl", href: "https://my.example/admin/tickets/1" },
   },
 };
 
@@ -52,7 +52,7 @@ layer(NodeCrypto.layer)("Channels", (test) => {
   test.effect("sign for programs as Standard Webhooks says", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2021-02-25T15:02:10Z")));
-      const url = "https://program.example/events?from=whm";
+      const url = "https://program.example/events?from=wsctl";
       const { request } = yield* sending({ _tag: "Program", url });
       assert.strictEqual(request.url.href, url);
       assert.strictEqual(request.body, parcel.json);
@@ -74,7 +74,7 @@ layer(NodeCrypto.layer)("Channels", (test) => {
         text:
           "&lt;!channel&gt; *Ada* &amp; @\u2060here\n" +
           "Subject: [Click]\u2060(https://evil.example) _now_ #1\n" +
-          "<https://my.example/admin/tickets/1|Open in whm>",
+          "<https://my.example/admin/tickets/1|Open in wsctl>",
         unfurl_links: false,
         unfurl_media: false,
       });
@@ -103,7 +103,7 @@ layer(NodeCrypto.layer)("Channels", (test) => {
       const { attachments } = yield* Schema.decodeEffect(Cards)(request.body);
       assert.deepInclude(attachments[0]?.content, {
         type: "AdaptiveCard",
-        actions: [{ type: "Action.OpenUrl", title: "Open in whm", url: "https://my.example/admin/tickets/1" }],
+        actions: [{ type: "Action.OpenUrl", title: "Open in wsctl", url: "https://my.example/admin/tickets/1" }],
       });
     }),
   );

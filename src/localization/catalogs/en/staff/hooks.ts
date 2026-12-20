@@ -1,7 +1,7 @@
 /** Those who are told of what happens, and what they are told of. */
 export const hooks = {
   intro:
-    "whm can tell programs, chat channels and people as soon as something happens. What is told is ordered together with what is done, so nothing gets lost and nothing is told that did not happen.",
+    "wsctl can tell programs, chat channels and people as soon as something happens. What is told is ordered together with what is done, so nothing gets lost and nothing is told that did not happen.",
   manual: "How programs check and read what they get",
   none: "Nobody is told of anything yet.",
   to: "Goes to",
@@ -24,7 +24,7 @@ export const hooks = {
   },
   urlHint: {
     Program:
-      "whm sends each event there as JSON and signs it. Addresses inside your own network have to be allowed by whoever runs whm.",
+      "wsctl sends each event there as JSON and signs it. Addresses inside your own network have to be allowed by whoever runs wsctl.",
     Slack:
       "You get it from the app “Incoming Webhooks”. Whoever knows it can write to the channel, so it is not shown again.",
     Discord: "You get it in the settings of the channel, under “Integrations”. It is not shown again.",
@@ -56,10 +56,10 @@ export const hooks = {
   language: "Language of the messages",
   withContact: "Include how to reach the customer",
   withContactHint:
-    "Programs then also get the customer’s e-mail address, language and country, and whether they want news and offers. A list of mail addresses outside whm needs that. Passwords, notes and the text of messages are never sent.",
+    "Programs then also get the customer’s e-mail address, language and country, and whether they want news and offers. A list of mail addresses outside wsctl needs that. Passwords, notes and the text of messages are never sent.",
   enabled: "Turned on",
   fresh: "The secret of this webhook",
-  freshHint: "Give it to your program, which checks with it that an event comes from whm. It is not shown again.",
+  freshHint: "Give it to your program, which checks with it that an event comes from wsctl. It is not shown again.",
   onward: "Continue",
   test: "Send a test",
   tested: "It is on its way. What comes of it appears below.",
@@ -72,7 +72,7 @@ export const hooks = {
   redirect: "Send it elsewhere",
   redirectHint: "The present destination is replaced. What has not arrived yet goes to the new one.",
   signature: "Signature",
-  signatureHint: "Events are signed with a secret that only whm and your program know.",
+  signatureHint: "Events are signed with a secret that only wsctl and your program know.",
   renew: "Make a new secret",
   renewHint:
     "Once you make a new secret, events are signed with both until you stop using the old one. So your program misses nothing.",

@@ -6,7 +6,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { Context, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer, HttpStaticServer } from "effect/http";
 
-export class Host extends Context.Service<Host, { readonly url: string }>()("whm/website/Host") {
+export class Host extends Context.Service<Host, { readonly url: string }>()("wsctl/website/Host") {
   static readonly layer = (root: string, prefix: `/${string}`) =>
     Layer.effect(
       this,

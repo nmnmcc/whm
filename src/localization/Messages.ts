@@ -1,6 +1,6 @@
 import type { Activity } from "#domain/Activity";
 /**
- * The texts of whm in one language. Those that name a fact of the domain are
+ * The texts of wsctl in one language. Those that name a fact of the domain are
  * keyed by it, so that a language which lacks one of them does not compile.
  *
  * Whoever calls a message formats its numbers, amounts and dates beforehand.

@@ -18,7 +18,7 @@ const clientOf = (connect: NonNullable<Agent.Options["connect"]>) =>
 
 /** Why there is no connection, in the place where Node.js has its codes. */
 class Barred extends Data.TaggedError("Barred") {
-  readonly code = "the address is not one that whm goes to";
+  readonly code = "the address is not one that wsctl goes to";
 }
 
 /**

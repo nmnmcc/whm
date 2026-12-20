@@ -53,7 +53,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
     /** Records of any kind that have each word of what is looked for, as far as the one who asks may see them. */
     HttpApiEndpoint.get("search", "/search", { query: Search, success: Found, error }).annotate(NeedsOfStaff, "any"),
-    /** What the staff should look at, and what whm runs on. */
+    /** What the staff should look at, and what wsctl runs on. */
     HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
     /** What is done, and what is still to be done, until customers can come. */
     HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(

@@ -5,13 +5,13 @@ const plural = pluralOf("fr");
 
 export const health: StaffTexts["health"] = {
   health: {
-    well: "Tout ce que whm vérifie est en ordre.",
+    well: "Tout ce que wsctl vérifie est en ordre.",
     fine: "Ce qui est en ordre",
     check: {
       DailyWorkLate: "Les tâches quotidiennes sont effectuées",
       JobsWaiting: "Les tâches sont traitées à temps",
       MailsOnlyLogged:
-        "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite whm de définir WHM_SMTP_HOST.",
+        "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite wsctl de définir WSCTL_SMTP_HOST.",
       MailsNotSent: "Les e-mails partent",
       WorkFailed: "Aucune tâche n’a été abandonnée",
       SystemSilent: "Les autres systèmes répondent",
@@ -21,18 +21,18 @@ export const health: StaffTexts["health"] = {
     },
     DailyWorkLate: {
       never:
-        "Les tâches quotidiennes n’ont jamais été effectuées. D’ici là, rien n’est facturé, relancé ni suspendu. whm fonctionne-t-il en permanence ?",
+        "Les tâches quotidiennes n’ont jamais été effectuées. D’ici là, rien n’est facturé, relancé ni suspendu. wsctl fonctionne-t-il en permanence ?",
       since: (moment: string) =>
-        `Les tâches quotidiennes ont été effectuées pour la dernière fois le ${moment}. D’ici la prochaine fois, rien n’est facturé, relancé ni suspendu. whm fonctionne-t-il en permanence ?`,
+        `Les tâches quotidiennes ont été effectuées pour la dernière fois le ${moment}. D’ici la prochaine fois, rien n’est facturé, relancé ni suspendu. wsctl fonctionne-t-il en permanence ?`,
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, {
-        one: `${jobs.text} tâche attend depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
-        many: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
-        other: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. whm fonctionne-t-il en permanence ?`,
+        one: `${jobs.text} tâche attend depuis le ${moment}. wsctl fonctionne-t-il en permanence ?`,
+        many: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. wsctl fonctionne-t-il en permanence ?`,
+        other: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. wsctl fonctionne-t-il en permanence ?`,
       }),
     MailsOnlyLogged:
-      "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. La personne qui exploite whm définit WHM_SMTP_HOST.",
+      "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. La personne qui exploite wsctl définit WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} e-mail des sept derniers jours n’est pas parti.`,
@@ -59,7 +59,7 @@ export const health: StaffTexts["health"] = {
         many: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
         other: `${admins.text} comptes d’administration ont un accès complet et ne sont protégés que par un mot de passe.`,
       }),
-    vitals: "Sur quoi whm fonctionne",
+    vitals: "Sur quoi wsctl fonctionne",
     engine: "Fonctionne avec",
     database: "Taille de la base de données",
     attachments: "Pièces jointes",
@@ -71,7 +71,7 @@ export const health: StaffTexts["health"] = {
       }),
     jobs: "Tâches en attente",
     backups:
-      "whm ne fait aucune sauvegarde. La vôtre doit contenir la base de données, le répertoire des pièces jointes et la clé secrète.",
+      "wsctl ne fait aucune sauvegarde. La vôtre doit contenir la base de données, le répertoire des pièces jointes et la clé secrète.",
   },
   first: {
     intro:
@@ -98,7 +98,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "Les e-mails",
-        text: "Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite whm de définir un serveur de messagerie avec WHM_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
+        text: "Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite wsctl de définir un serveur de messagerie avec WSCTL_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
       },
       taxes: {
         title: "Les taxes",

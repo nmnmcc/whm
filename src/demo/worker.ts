@@ -20,7 +20,7 @@ import * as Time from "./Time.ts";
 import * as World from "./World.ts";
 
 /** What the page around the demo has said when it started this thread. */
-class Visitor extends Context.Service<Visitor, Opening>()("whm/demo/Visitor") {
+class Visitor extends Context.Service<Visitor, Opening>()("wsctl/demo/Visitor") {
   static readonly layer = Layer.effect(this, Effect.orDie(Schema.decodeEffect(Opening)(self.name)));
 }
 
@@ -64,7 +64,7 @@ const room = 50;
 
 /** The mails that were sent, the latest first. */
 class Mailbox extends Context.Service<Mailbox, SubscriptionRef.SubscriptionRef<ReadonlyArray<Sent>>>()(
-  "whm/demo/Mailbox",
+  "wsctl/demo/Mailbox",
 ) {
   static readonly layer = Layer.effect(this, SubscriptionRef.make<ReadonlyArray<Sent>>([]));
 }

@@ -202,5 +202,5 @@ export const event: Messages["event"] = {
   domain: "網域",
   total: "總額",
   status: "狀態",
-  open: "在 whm 中開啟",
+  open: "在 wsctl 中開啟",
 };

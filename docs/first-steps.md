@@ -25,9 +25,9 @@ Two pages in **Setup** should be right before the first invoice:
 - **Invoices**: the **Invoice number prefix** stands before a number that counts up from 1. You can change it later, but the
   numbers go on from where they are.
 
-Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. whm reminds, charges and
-suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services (days)** is empty at
-first.
+Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
+and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services (days)** is
+empty at first.
 
 ## 2. Taxes
 
@@ -38,16 +38,17 @@ If you charge taxes:
 2. Add a rule for each tax in **Setup → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The rule
    for an area comes before the one for its country, and that before the one for everywhere.
 
-If you are in the European Union, whm can do the second step: **Add the rules of the European Union** on that page makes a
-rule for each member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
+If you are in the European Union, wsctl can do the second step: **Add the rules of the European Union** on that page
+makes a rule for each member state with the rate that it publishes, and [keeps it up to
+date](billing.md#rates-of-the-european-union).
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For that,
 switch on the authorities that know their numbers in **Setup → Tax authorities**. **VIES** knows those of the European Union
 and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and needs an
 [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** in their account. whm does not decide that by
-itself.
+Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** in their account. wsctl does not decide
+that by itself.
 
 ## 3. Currencies
 
@@ -57,9 +58,9 @@ price of its own in each currency, and what has none is not offered in it.
 
 ## 4. Mail
 
-Set `WHM_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which whm sends. Then
-open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Reports → Sent mails** shows what became of it. How
-to change the texts and to take in tickets by mail is in [Mail](mail.md).
+Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which wsctl
+sends. Then open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Reports → Sent mails** shows
+what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
 
 ## 5. A way to pay
 
@@ -75,7 +76,7 @@ If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**
 is saved, press **Test the connection**. Servers with the same **Group** share the work: a product names the group, and a new
 account goes to the server of the group that has the fewest.
 
-Without a server, staff set up services by hand and note it in whm.
+Without a server, staff set up services by hand and note it in wsctl.
 
 ## 7. A product
 
@@ -103,13 +104,13 @@ order it, which is how you try one out.
 3. The **Default name servers** are in **Setup → Automation**.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
-[whm tells them to](integrations.md#domains-without-a-registrar).
+[wsctl tells them to](integrations.md#domains-without-a-registrar).
 
 ## 9. Colleagues
 
-**Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets its
-owner see and change one part of whm. Then add people in **Setup → Administrators**. Each gets a mail with a link to choose a
-password. Nobody can give away permissions that they do not have themselves.
+**Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets
+its owner see and change one part of wsctl. Then add people in **Setup → Administrators**. Each gets a mail with a link
+to choose a password. Nobody can give away permissions that they do not have themselves.
 
 In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
@@ -119,8 +120,8 @@ In **Setup → Departments**, give each department its address. For each person,
 1. Open the store in a private window, at `/store`, and create an account as a customer would.
 2. Order your product and pay, in the test mode of the provider. With bank transfer, open the invoice as staff and press
    **Enter a payment**.
-3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What whm asked the panel
-   and what the panel answered is in **Reports → Module calls**.
+3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What wsctl asked
+   the panel and what the panel answered is in **Reports → Module calls**.
 
 If the service stays **Pending**, look at **Reports → Failed work**. What another system refused is given up at once. What it
 did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three hours.
@@ -129,8 +130,8 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-whm has no importer. Customers and what they have already can be entered by hand, or by a program [through the API](api.md)
-in the same steps:
+wsctl has no importer. Customers and what they have already can be entered by hand, or by a program [through the
+API](api.md) in the same steps:
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
@@ -144,10 +145,10 @@ in the same steps:
 
 5. Accept the order, so that it no longer waits for anybody.
 
-This changes only what whm knows, and nothing at the panel or the registrar. From then on the service is like any other: whm
-invoices it before the next due date, and can suspend, change and delete the account that has this name on the server. So
-check the user name twice. It works for cPanel, DirectAdmin and Plesk, but
-[not for guests of Proxmox VE](integrations.md#accounts-that-whm-did-not-make).
+This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
+other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
+the server. So check the user name twice. It works for cPanel, DirectAdmin and Plesk, but [not for guests of Proxmox
+VE](integrations.md#accounts-that-wsctl-did-not-make).
 
-Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as whm would otherwise
-make a new account at once.
+Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
+otherwise make a new account at once.

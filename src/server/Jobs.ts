@@ -101,7 +101,7 @@ export class Jobs extends Context.Service<
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
->()("whm/server/Jobs") {
+>()("wsctl/server/Jobs") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

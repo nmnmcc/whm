@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const hooks: StaffTexts["hooks"] = {
   intro:
-    "O whm pode avisar programas, canais de bate-papo e pessoas assim que algo acontece. O aviso é gravado junto com a própria operação: nada se perde, e nada é avisado que não tenha acontecido.",
+    "O wsctl pode avisar programas, canais de bate-papo e pessoas assim que algo acontece. O aviso é gravado junto com a própria operação: nada se perde, e nada é avisado que não tenha acontecido.",
   manual: "Como um programa verifica e lê o que recebe",
   none: "Ninguém é avisado de nada ainda.",
   to: "Destino",
@@ -25,7 +25,7 @@ export const hooks: StaffTexts["hooks"] = {
   },
   urlHint: {
     Program:
-      "O whm envia cada evento para lá em JSON, com assinatura. Endereços da sua própria rede precisam ser liberados por quem opera o whm.",
+      "O wsctl envia cada evento para lá em JSON, com assinatura. Endereços da sua própria rede precisam ser liberados por quem opera o wsctl.",
     Slack:
       "Você o obtém no aplicativo “Incoming Webhooks”. Quem o conhece pode escrever no canal, por isso ele não é exibido novamente.",
     Discord: "Você o obtém nas configurações do canal, em “Integrações”. Ele não é exibido novamente.",
@@ -57,10 +57,10 @@ export const hooks: StaffTexts["hooks"] = {
   language: "Idioma das mensagens",
   withContact: "Incluir os dados de contato do cliente",
   withContactHint:
-    "Os programas recebem também o endereço de e-mail, o idioma e o país do cliente, e se ele quer receber novidades e ofertas. Uma lista de endereços fora do whm precisa disso. Senhas, notas e o texto das mensagens nunca são enviados.",
+    "Os programas recebem também o endereço de e-mail, o idioma e o país do cliente, e se ele quer receber novidades e ofertas. Uma lista de endereços fora do wsctl precisa disso. Senhas, notas e o texto das mensagens nunca são enviados.",
   enabled: "Ativada",
   fresh: "O segredo deste webhook",
-  freshHint: "Informe-o ao seu programa, que verifica com ele se um evento veio do whm. Ele não é exibido novamente.",
+  freshHint: "Informe-o ao seu programa, que verifica com ele se um evento veio do wsctl. Ele não é exibido novamente.",
   onward: "Continuar",
   test: "Enviar um teste",
   tested: "O teste está a caminho. O resultado aparece abaixo.",
@@ -73,7 +73,7 @@ export const hooks: StaffTexts["hooks"] = {
   redirect: "Enviar para outro lugar",
   redirectHint: "O destino atual é substituído. O que ainda não chegou vai para o novo.",
   signature: "Assinatura",
-  signatureHint: "Os eventos são assinados com um segredo que só o whm e o seu programa conhecem.",
+  signatureHint: "Os eventos são assinados com um segredo que só o wsctl e o seu programa conhecem.",
   renew: "Gerar um novo segredo",
   renewHint:
     "Depois que você gera um novo segredo, os eventos são assinados com os dois até você deixar de usar o antigo. Assim seu programa não perde nada.",
