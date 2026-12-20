@@ -105,8 +105,8 @@ node src/main.ts keygen
 ```
 
 **If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars and payment providers
-anew, set new passwords for services, and remove two-step sign-in from everyone who uses it. Invoices and everything else are
-not affected. Keep the key apart from the backups of the database: whoever has both has everything.
+anew, set new passwords for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and
+everything else, passkeys too, are not affected. Keep the key apart from the backups of the database: whoever has both has everything.
 
 ### Replace the key
 
@@ -118,7 +118,7 @@ WHM_SECRET_KEY="new key,old key"
 
 After a restart, whm seals with the first key and opens with all of them. What was sealed before stays as it is until it is
 saved anew: the secret of a server when you enter it again in its form, the settings of a registrar or a payment provider
-when you save them, the password of a service when it is changed, two-step sign-in when someone sets it up again. No command
+when you save them, the password of a service when it is changed, an authenticator when someone sets it up again. No command
 does this for everything at once.
 
 So keep the old key in the list for as long as anything is sealed with it. Without it, links to unsubscribe in old mails stop

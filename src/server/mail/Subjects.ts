@@ -224,6 +224,8 @@ const abouts = {
     return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  SignInChanged: ({ change }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ change: messages.vocabulary.signInChange[change] }) }),
   AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
     const { read } = yield* Database;

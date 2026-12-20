@@ -65,7 +65,7 @@ export const Users = Html.component({
                     },
                     {
                       name: own.twoStep,
-                      cell: ({ hasTotp }) => (hasTotp ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)),
+                      cell: ({ isTwoStep }) => (isTwoStep ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)),
                     },
                     {
                       name: fields.lastLogin,

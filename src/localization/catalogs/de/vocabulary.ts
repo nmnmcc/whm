@@ -31,6 +31,16 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Support",
     affiliate: "Partnerprogramm",
   },
+  signInChange: {
+    password: "Ihr Passwort wurde geändert.",
+    authenticator_added: "Eine Authenticator-App wurde eingerichtet.",
+    authenticator_removed: "Die Authenticator-App wurde entfernt.",
+    passkey_added: "Ein Passkey wurde hinzugefügt.",
+    passkey_removed: "Ein Passkey wurde entfernt.",
+    recovery_codes: "Neue Wiederherstellungscodes wurden erzeugt. Die bisherigen gelten nicht mehr.",
+    recovery_code_used: "Mit einem Ihrer Wiederherstellungscodes wurde eine Anmeldung vorgenommen.",
+    second_steps_removed: "Die Anmeldung in zwei Schritten wurde für Sie aufgehoben. Jetzt genügt Ihr Passwort allein.",
+  },
   contactState: {
     member: "Meldet sich an",
     invited: "Eingeladen",

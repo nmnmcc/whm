@@ -11,6 +11,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "amount",
   "balance",
+  "change",
   "company",
   "customer",
   "domain",
@@ -57,6 +58,7 @@ export const facts = {
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
+  SignInChanged: ["change"],
   AddressChanged: ["email"],
   OwnerChanged: ["customer", "owner"],
   OrderConfirmation: ["order", "items", "total", "link"],

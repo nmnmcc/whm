@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     services: "訂單與服務",
     taxes: "稅項",
     accounts: "帳戶",
+    security: "登入與安全",
     affiliates: "推廣計畫",
     support: "支援",
     automation: "自動化",
@@ -67,6 +68,14 @@ export const settings: Messages["settings"] = {
 
     registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
+    staffSecondStep: {
+      label: "要求員工使用兩步驟驗證",
+      help: "尚未設定的人（包括您自己）在設定之前無法進行其他操作。API 金鑰不受影響。",
+    },
+    customerSecondStep: {
+      label: "要求客戶使用兩步驟驗證",
+      help: "所有在客戶頁面登入的使用者都必須先完成設定，才能進入帳戶。",
+    },
 
     affiliates: { label: "推廣計畫", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
     commission: {

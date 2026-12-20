@@ -28,6 +28,7 @@ import { containing } from "./database/Search.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { isTwoStep } from "./Logins.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
@@ -326,12 +327,15 @@ export const contactList = Effect.gen(function* () {
     where: { customerId: customer.id },
     orderBy: { name: "asc", id: "asc" },
     columns: { customerId: false, createdAt: false },
-    with: { user: { columns: { totpSecret: true } }, invitation: { columns: { expiresAt: true } } },
+    with: {
+      user: { columns: { totpSecret: true }, with: { passkeys: { columns: { id: true } } } },
+      invitation: { columns: { expiresAt: true } },
+    },
   });
   return Array.map(found, ({ invitation, user, ...contact }) => ({
     ...contact,
     state: stateOf(contact, invitation !== null && DateTime.isGreaterThan(invitation.expiresAt, now)),
-    hasTotp: Predicate.isNotNullish(user?.totpSecret),
+    isTwoStep: Predicate.isNotNullish(user) && isTwoStep(user),
   }));
 }).pipe(Effect.withSpan("Accounts.contactList"));
 

@@ -8,6 +8,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ResetPassword: "Passwort zurücksetzen",
     Invitation: "Einladung zu einem Konto",
     EmailChanged: "Adresse für die Anmeldung geändert",
+    SignInChanged: "Anmeldung geändert",
     AccountInvitation: "Einladung zum Konto von jemand anderem",
     AddressChanged: "Adresse des Kontos geändert",
     OwnerChanged: "Konto an jemand anderen übergeben",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "Der ausgezahlte Betrag",
     balance: "Was von der Rechnung noch zu zahlen ist",
+    change: "Was an der Anmeldung geändert wurde",
     company: "Der Name Ihrer Firma",
     customer: "Der Name der Person oder Firma, um die es geht",
     domain: "Der Domainname",

@@ -61,7 +61,7 @@ const Frame = Html.component({
     const { common } = words.messages;
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
-    const link = (entry: (typeof Navigation.own)[number]) =>
+    const link = (entry: Navigation.Entry) =>
       h.a
         .key(entry.tag)
         .attrs({ href: entry.href(), "aria-current": Navigation.currentFor(entry, path) })
@@ -98,13 +98,14 @@ const Frame = Html.component({
           .children(
             h.summary(common.menu),
             h.nav.attr("aria-label", common.menu).children(
-              h.a
-                .key("Overview")
-                .attrs({
-                  href: StaffRoute.Overview.href(),
-                  "aria-current": route._tag === "Overview" ? "page" : undefined,
-                })
-                .children(titles.Overview),
+              Navigation.maySee(session, "Overview") &&
+                h.a
+                  .key("Overview")
+                  .attrs({
+                    href: StaffRoute.Overview.href(),
+                    "aria-current": route._tag === "Overview" ? "page" : undefined,
+                  })
+                  .children(titles.Overview),
               ...Array.map(Navigation.sectionsFor(session), ({ area, entries }) =>
                 h.details
                   .key(area)
@@ -118,7 +119,10 @@ const Frame = Html.component({
             ),
             h.nav
               .attr("aria-label", common.account)
-              .children(h.p.class("faint small").children(session.name), ...Array.map(Navigation.own, link)),
+              .children(
+                h.p.class("faint small").children(session.name),
+                ...Array.map(Navigation.ownFor(session), link),
+              ),
             SignOut(h, {
               props: { subject: "staff", label: common.signOut, look: "plain" },
               onEmit: { Done: () => Message.SignedOut() },

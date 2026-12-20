@@ -8,6 +8,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ResetPassword: "パスワードの再設定",
     Invitation: "アカウントへの招待",
     EmailChanged: "ログイン用メールアドレスの変更",
+    SignInChanged: "ログイン方法の変更",
     AccountInvitation: "ほかの人のアカウントへの招待",
     AddressChanged: "アカウントのメールアドレスの変更",
     OwnerChanged: "アカウントの所有者の変更",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "支払われた金額",
     balance: "請求書のお支払い残額",
+    change: "ログイン方法の変更内容",
     company: "貴社の名称",
     customer: "顧客またはゲストの名前",
     domain: "ドメイン名",

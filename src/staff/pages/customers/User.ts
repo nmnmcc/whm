@@ -36,10 +36,10 @@ class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendUserRes
   group: "users",
   endpoint: "sendReset",
 }) {}
-class RemoveTotp extends UiHttpApi.CommandService<RemoveTotp>()("staff/RemoveUserTotp", {
+class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveStepsOfUser", {
   ...commands,
   group: "users",
-  endpoint: "removeTotp",
+  endpoint: "removeSecondSteps",
 }) {}
 class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUser", {
   ...commands,
@@ -51,7 +51,7 @@ class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUse
 
 const args = (id: UserId) => ({ params: { id } });
 const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, args });
-const RemoveTotpButton = Action.make("RemoveTotpButton", UserId, { command: RemoveTotp, args });
+const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, { command: RemoveSteps, args });
 const RemoveButton = Action.make("RemoveButton", UserId, { command: RemoveUser, args });
 
 const EditForm = Form.about("EditForm", UserId, {
@@ -81,7 +81,7 @@ export const User = Html.component({
       const { common, entrance } = words.messages;
       const { access, fields, people: own } = texts.customers;
       return LoadedPage(h, words, h.queries.user, (user) => {
-        const { accounts, hasPassword, hasTotp, id, name } = user;
+        const { accounts, hasPassword, id, isTwoStep, name } = user;
         return Page(h, {
           props: { title: name },
           view: (page) =>
@@ -97,7 +97,7 @@ export const User = Html.component({
                       user.isVerified ? Badge(h, "good", own.verified) : Badge(h, "warn", own.unverified),
                     ),
                 ],
-                [own.twoStep, hasTotp ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)],
+                [own.twoStep, isTwoStep ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off)],
                 [own.since, Moment(h, words, user.createdAt)],
                 [fields.lastLogin, user.lastLoginAt === null ? fields.never : Moment(h, words, user.lastLoginAt)],
                 [own.lastLoginIp, user.lastLoginIp],
@@ -123,18 +123,18 @@ export const User = Html.component({
               ),
               h.section.class("stack").children(
                 h.h2(access.title),
-                h.p(hasTotp ? access.both : hasPassword ? access.password : access.noPassword),
+                h.p(isTwoStep ? access.both : hasPassword ? access.password : access.noPassword),
                 h.div.class("row").children(
                   ResetButton(h, { props: { subject: id, label: access.sendReset, success: access.resetSent } }),
-                  hasTotp &&
-                    RemoveTotpButton(h, {
+                  isTwoStep &&
+                    RemoveStepsButton(h, {
                       props: {
                         subject: id,
-                        label: access.removeTotp,
+                        label: access.removeSteps,
                         look: "bad",
                         doubt: {
-                          question: access.removeTotpQuestion(name),
-                          consequence: access.removeTotpConsequence,
+                          question: access.removeStepsQuestion(name),
+                          consequence: access.removeStepsConsequence,
                         },
                       },
                     }),
@@ -183,4 +183,4 @@ export const User = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUser.layer, EditUser.layer, SendReset.layer, RemoveTotp.layer, RemoveUser.layer]));
+  .pipe(Component.provide([GetUser.layer, EditUser.layer, SendReset.layer, RemoveSteps.layer, RemoveUser.layer]));

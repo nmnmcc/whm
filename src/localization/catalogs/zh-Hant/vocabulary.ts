@@ -31,6 +31,16 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "支援",
     affiliate: "推廣計畫",
   },
+  signInChange: {
+    password: "您的密碼已變更。",
+    authenticator_added: "已設定驗證器。",
+    authenticator_removed: "驗證器已移除。",
+    passkey_added: "已新增一個通行金鑰。",
+    passkey_removed: "已移除一個通行金鑰。",
+    recovery_codes: "已產生新的復原碼，舊的復原碼不再有效。",
+    recovery_code_used: "有人使用您的一個復原碼登入。",
+    second_steps_removed: "您的兩步驟驗證已被取消，現在僅憑密碼即可登入。",
+  },
   contactState: { member: "可以登入", invited: "已邀請", missed: "邀請已過期", copies: "僅接收副本" },
   permission: {
     all: "全部",

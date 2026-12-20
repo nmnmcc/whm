@@ -8,6 +8,7 @@ import type { UserId } from "#domain/Ids";
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Users from "../Users.ts";
 import { asStranger, enter } from "./Entrance.ts";
@@ -41,7 +42,7 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
 export const InvitationsLive = HttpApiBuilder.group(Api, "invitations", (handlers) =>
   handlers.handleAll({
     get: ({ query }) => inquiry(Users.invitation(query.token)),
-    answer: ({ payload }) => enter("customer", asStranger(Users.answer(payload))),
+    answer: ({ payload }) => Effect.flatMap(asStranger(Users.answer(payload)), (token) => enter("customer", token)),
   }),
 );
 
@@ -52,6 +53,6 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
     edit: ({ params, payload }) => operation(Users.edit(params.id, payload)),
     remove: ({ params }) => operation(Users.remove(params.id)),
     sendReset: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.sendReset)),
-    removeTotp: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.removeTotp)),
+    removeSecondSteps: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), SecondSteps.removeAll)),
   }),
 );

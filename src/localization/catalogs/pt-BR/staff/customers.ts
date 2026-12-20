@@ -67,12 +67,12 @@ export const customers: StaffTexts["customers"] = {
     title: "Acesso",
     noPassword: "Ainda não há senha definida.",
     password: "Entra com uma senha.",
-    both: "Entra com uma senha e um código do autenticador.",
+    both: "Entra com uma senha e uma segunda etapa.",
     sendReset: "Enviar um link para uma nova senha",
     resetSent: "O link foi enviado.",
-    removeTotp: "Remover o acesso em duas etapas",
-    removeTotpQuestion: (name: string) => `Remover o acesso em duas etapas de ${name}?`,
-    removeTotpConsequence:
+    removeSteps: "Remover o acesso em duas etapas",
+    removeStepsQuestion: (name: string) => `Remover o acesso em duas etapas de ${name}?`,
+    removeStepsConsequence:
       "Depois disso, só a senha será suficiente. Verifique se você está mesmo falando com essa pessoa.",
   },
   people: {

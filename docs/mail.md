@@ -20,6 +20,7 @@ for. whm does not sign mails itself.
 | Invitation to somebody else’s account                                     | A contact may sign in                                            |
 | Confirm the e-mail address, Reset the password                            | As the names say                                                 |
 | Address for signing in changed                                            | As the name says. It goes to the old address                     |
+| Sign-in changed                                                           | A password or a second step was changed, or a recovery code used |
 | Address of the account changed, New owner of the account                  | As the names say                                                 |
 | Order confirmation                                                        | An order was placed                                              |
 | New invoice                                                               | An invoice was issued on which something is left to pay          |

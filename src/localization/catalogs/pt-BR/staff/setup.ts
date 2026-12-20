@@ -147,9 +147,10 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "Enviar um link para uma nova senha",
     inviteAgain: "Enviar o convite de novo",
     linkSent: "O link foi enviado.",
-    removeTotp: "Desativar o login em duas etapas",
-    totpQuestion: (name: string) => `Permitir que ${name} entre só com a senha?`,
-    totpConsequence: "Faça isso somente se tiver certeza de que o autenticador foi perdido.",
+    removeSteps: "Desativar o login em duas etapas",
+    stepsQuestion: (name: string) => `Permitir que ${name} entre só com a senha?`,
+    stepsConsequence:
+      "Faça isso somente se tiver certeza de que tudo o que serve de segunda etapa foi perdido. As chaves de acesso e os códigos de recuperação também são removidos.",
   },
   roles: {
     add: "Nova função",

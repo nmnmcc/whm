@@ -69,6 +69,8 @@ describe("The contract", () => {
     assert.deepStrictEqual(Array.map(open, Struct.get("name")), [
       "entrance.register",
       "entrance.signIn",
+      "entrance.requestPasskey",
+      "entrance.signInWithPasskey",
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.resetPassword",
@@ -232,15 +234,21 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, (called) => needOf(NeedsOfStaff, called))));
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
-          const enough = need === "any" ? [] : Predicate.isString(need) ? [need] : need.oneOf;
+          const enough = need === "any" || need === "self" ? [] : Predicate.isString(need) ? [need] : need.oneOf;
           const others = Array.filter(Permission.literals, (each) => each !== "all" && !Array.contains(enough, each));
-          const without = yield* staffSession(yield* makeAdmin(`without-${Array.join(enough, "-")}`, others));
+          const without = yield* staffSession(
+            yield* makeAdmin(`without-${Predicate.isString(need) ? need : Array.join(enough, "-")}`, others),
+          );
           // One of those that are enough is, so each administrator has another one.
           const grants = Array.isReadonlyArrayNonEmpty(enough) ? Array.map(enough, Array.of) : [[]];
           const concerned = Array.filter(forStaff, (called) => Option.contains(needOf(NeedsOfStaff, called), need));
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
-              assert.strictEqual(isLetIn(yield* call(called, without)), need === "any", called.name);
+              assert.strictEqual(
+                isLetIn(yield* call(called, without)),
+                Array.isReadonlyArrayEmpty(enough),
+                called.name,
+              );
               yield* Effect.forEach(grants, (granted) =>
                 Effect.gen(function* () {
                   const name = `having-${called.name}-${Array.join(granted, "-")}`;
@@ -372,7 +380,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         });
       assert.strictEqual((yield* signIn("wrong")).status, 409);
       const { headers, status } = yield* signIn(Redacted.value(password));
-      assert.strictEqual(status, 204);
+      assert.strictEqual(status, 200);
       const [cookie, ...attributes] = String.split("; ")(headers.get("set-cookie") ?? "");
       assert.sameMembers(attributes, ["Max-Age=604800", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
       const now = statusWith("/api/staff/self", cookie);

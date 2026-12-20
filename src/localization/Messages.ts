@@ -36,6 +36,7 @@ import type {
   ProductKind,
   QuoteStage,
   ServiceStatus,
+  SignInChange,
   Setup,
   TicketStatus,
 } from "#domain/Vocabulary";
@@ -123,6 +124,8 @@ export interface Vocabulary {
   readonly cycle: Names<Cycle>;
   readonly customerStatus: Names<CustomerStatus>;
   readonly contactState: Names<ContactState>;
+  /** Whole sentences, as they stand in a mail. */
+  readonly signInChange: Names<SignInChange>;
   readonly contactPermission: Names<ContactPermission>;
   readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;

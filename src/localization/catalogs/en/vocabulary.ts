@@ -31,6 +31,16 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Support",
     affiliate: "Affiliate programme",
   },
+  signInChange: {
+    password: "Your password was changed.",
+    authenticator_added: "An authenticator was set up.",
+    authenticator_removed: "The authenticator was removed.",
+    passkey_added: "A passkey was added.",
+    passkey_removed: "A passkey was removed.",
+    recovery_codes: "New recovery codes were made. The old ones no longer work.",
+    recovery_code_used: "Someone signed in with one of your recovery codes.",
+    second_steps_removed: "Two-step sign-in was removed for you, so that your password alone is enough.",
+  },
   contactState: {
     member: "Signs in",
     invited: "Invited",

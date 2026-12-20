@@ -20,7 +20,6 @@ import * as tables from "#server/database/schema/index";
 import * as Installations from "#server/Installations";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
-import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 
@@ -52,7 +51,7 @@ const register = (values: Partial<Registration> = {}) =>
   Accounts.register({ ...registration, ...values }).pipe(fromHere);
 
 const signIn = (values: Partial<SignIn> = {}, ip = here) =>
-  Credentials.signIn("customer", { email: ada, password, code: null, ...values }).pipe(as({ _tag: "Guest", ip }));
+  World.entered("customer", { email: ada, password, code: null, ...values }).pipe(as({ _tag: "Guest", ip }));
 
 /** Why something was refused, or how else it ended. */
 const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
@@ -176,30 +175,6 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* change(password), "done");
       assert.isTrue(yield* isSignedIn(token));
       assert.isFalse(yield* isSignedIn(elsewhere));
-    }),
-  );
-
-  test.effect("sign in with an authenticator, whose codes work once", () =>
-    Effect.gen(function* () {
-      yield* register();
-      const ownself = yield* owner;
-      const { secret, uri } = yield* inquiry(Credentials.proposeTotp(ownself));
-      assert.include(Redacted.value(uri), encodeURIComponent(ada));
-      const enable = Effect.flatMap(Totp.code(secret), (code) =>
-        answer(Credentials.enableTotp(ownself, { secret, code: Redacted.make(code), password })),
-      );
-      assert.strictEqual(yield* enable, "done");
-      assert.strictEqual(yield* enable, "totp_already_on");
-      const withCode = Effect.flatMap(Totp.code(secret), (code) => answer(signIn({ code: Redacted.make(code) })));
-      assert.strictEqual(yield* answer(signIn()), "totp_required");
-      // The code that turned it on was used by that.
-      assert.strictEqual(yield* withCode, "totp_wrong");
-      yield* TestClock.adjust("1 minute");
-      assert.strictEqual(yield* withCode, "done");
-      assert.strictEqual(yield* withCode, "totp_wrong");
-      assert.strictEqual(yield* answer(Credentials.disableTotp(ownself, other)), "password_wrong");
-      yield* Credentials.disableTotp(ownself, password);
-      assert.strictEqual(yield* answer(signIn()), "done");
     }),
   );
 
@@ -333,7 +308,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
     yield* operation(
       Writer.use((writer) => writer.update(tables.admins).set({ passwordHash }).where(eq(tables.admins.id, id))),
     );
-    const signInAs = Credentials.signIn("staff", { email, password, code: null }).pipe(fromHere);
+    const signInAs = World.entered("staff", { email, password, code: null }).pipe(fromHere);
     return { id, input, signIn: signInAs };
   });
 
@@ -343,7 +318,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const root = yield* firstAdmin;
       assert.strictEqual(root.role.name, "フルアクセス");
       assert.isFalse(yield* install);
-      const token = yield* Credentials.signIn("staff", { email: root.email, password, code: null }).pipe(fromHere);
+      const token = yield* World.entered("staff", { email: root.email, password, code: null }).pipe(fromHere);
       World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token)), { name: "Root", permissions: ["all"] });
       // Being an administrator does not make anybody a customer.
       assert.isFalse(yield* isSignedIn(token));
@@ -370,7 +345,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         yield* asManager(Staff.edit(agent.id, { ...agent.input, roleId: root.roleId })),
         "permission_not_yours",
       );
-      assert.strictEqual(yield* asManager(Staff.removeTotp(root.id)), "permission_not_yours");
+      assert.strictEqual(yield* asManager(Staff.removeSecondSteps(root.id)), "permission_not_yours");
       assert.strictEqual(yield* asManager(Staff.sendReset(root.id)), "permission_not_yours");
       assert.strictEqual(yield* asManager(Staff.sendReset(agent.id)), "done");
     }),

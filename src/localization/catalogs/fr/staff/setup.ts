@@ -148,9 +148,10 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "Envoyer un lien pour un nouveau mot de passe",
     inviteAgain: "Renvoyer l’invitation",
     linkSent: "Le lien a été envoyé.",
-    removeTotp: "Désactiver la connexion en deux étapes",
-    totpQuestion: (name: string) => `Permettre à ${name} de se connecter avec le seul mot de passe ?`,
-    totpConsequence: "Ne le faites que si vous êtes certain que l’application d’authentification est perdue.",
+    removeSteps: "Désactiver la connexion en deux étapes",
+    stepsQuestion: (name: string) => `Permettre à ${name} de se connecter avec le seul mot de passe ?`,
+    stepsConsequence:
+      "Ne le faites que si vous êtes certain que tout moyen de deuxième étape est perdu. Les clés d’accès et les codes de récupération sont aussi retirés.",
   },
   roles: {
     add: "Nouveau rôle",

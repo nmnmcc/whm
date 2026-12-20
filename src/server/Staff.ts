@@ -18,7 +18,9 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { isTwoStep } from "./Logins.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
 
@@ -127,24 +129,28 @@ export const sendReset = Effect.fn("Staff.sendReset")(function* (id: AdminId) {
   return yield* Credentials.sendReset(personOf(id));
 });
 
-/** Lets a colleague who has lost the authenticator sign in without it. */
-export const removeTotp = Effect.fn("Staff.removeTotp")(function* (id: AdminId) {
+/** Lets a colleague sign in with the password alone who has lost what they show besides. */
+export const removeSecondSteps = Effect.fn("Staff.removeSecondSteps")(function* (id: AdminId) {
   yield* managed(id);
-  yield* Credentials.removeTotp(personOf(id));
+  yield* SecondSteps.removeAll(personOf(id));
 });
 
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
     orderBy: { name: "asc", id: "asc" },
-    with: { role: { columns: { name: true } }, departments: { columns: { id: true } } },
+    with: {
+      role: { columns: { name: true } },
+      departments: { columns: { id: true } },
+      passkeys: { columns: { id: true } },
+    },
   });
-  return Array.map(found, ({ departments, passwordHash, role, totpSecret, ...admin }) => ({
+  return Array.map(found, ({ departments, passkeys, passwordHash, role, totpSecret, ...admin }) => ({
     ...admin,
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
     hasPassword: Predicate.isNotNull(passwordHash),
-    hasTotp: Predicate.isNotNull(totpSecret),
+    isTwoStep: isTwoStep({ passkeys, totpSecret }),
   }));
 }).pipe(Effect.withSpan("Staff.list"));
 
@@ -232,5 +238,5 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
       Writer.use((writer) => writer.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, found.id))),
     ).pipe(Effect.orDie);
   }
-  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
+  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions, needsSecondStep: false });
 });

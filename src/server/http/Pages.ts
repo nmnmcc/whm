@@ -250,6 +250,9 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       }
       // Staff who act for a customer are not that person.
       if (Customer.isEntrance(route) || (person === null && Customer.isPersonal(route))) return home;
+      if (person?.needsSecondStep === true && route._tag !== "Security") {
+        return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
+      }
       if (session !== null || !Customer.needsChoice(route)) return null;
       return CustomerRoute.Accounts.href({ search: here === home ? {} : { next: here } });
     },
@@ -285,9 +288,11 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         ? Staff.isOpen(route)
           ? null
           : StaffRoute.SignIn.href({ search: { next: here } })
-        : Staff.isEntrance(route)
-          ? StaffRoute.Overview.href()
-          : null,
+        : session.needsSecondStep && route._tag !== "Security"
+          ? StaffRoute.Security.href()
+          : Staff.isEntrance(route)
+            ? StaffRoute.Overview.href()
+            : null,
     folder: "staff",
     render: (visit: StaffVisit) =>
       Effect.all({

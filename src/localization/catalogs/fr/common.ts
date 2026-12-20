@@ -28,6 +28,8 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Saisissez le numéro avec + et l’indicatif du pays, par exemple +81 3 1234 5678.",
   promotion_code: "Utilisez uniquement des lettres, des chiffres, des traits d’union et des tirets bas.",
   readable: "Ce texte contient des caractères illisibles.",
+  second_code:
+    "Saisissez les six chiffres de votre application d’authentification ou un code de récupération de 16 caractères.",
   share: "Saisissez un pourcentage de 0 à 100.",
   single_line: "Une seule ligne est possible ici.",
   slug: "Utilisez uniquement des lettres et des chiffres, séparés par des traits d’union.",

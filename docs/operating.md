@@ -156,7 +156,7 @@ For an update, stop all of them, and migrate once.
 
 ## Locked out
 
-If nobody can sign in any more, because the password or the authenticator is lost:
+If nobody can sign in any more, because the password, or the authenticator with the recovery codes, is lost:
 
 ```bash
 sudo -u whm bash -c 'set -a; . /etc/whm/whm.env; cd /opt/whm; exec node src/main.ts recover ada@example.com'

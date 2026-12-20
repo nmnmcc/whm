@@ -148,9 +148,10 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "Link für ein neues Passwort schicken",
     inviteAgain: "Einladung erneut senden",
     linkSent: "Der Link ist unterwegs.",
-    removeTotp: "Anmeldung in zwei Schritten ausschalten",
-    totpQuestion: (name: string) => `${name} nur mit dem Passwort anmelden lassen?`,
-    totpConsequence: "Tun Sie das nur, wenn der Authentifikator sicher verloren ist.",
+    removeSteps: "Anmeldung in zwei Schritten ausschalten",
+    stepsQuestion: (name: string) => `${name} nur mit dem Passwort anmelden lassen?`,
+    stepsConsequence:
+      "Tun Sie das nur, wenn sicher alles verloren ist, was als zweiter Schritt dienen kann. Auch Passkeys und Wiederherstellungscodes werden entfernt.",
   },
   roles: {
     add: "Neue Rolle",

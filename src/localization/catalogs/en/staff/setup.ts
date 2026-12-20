@@ -144,9 +144,10 @@ export const setup = {
     sendReset: "Send a link for a new password",
     inviteAgain: "Send the invitation again",
     linkSent: "The link is on its way.",
-    removeTotp: "Switch off two-step sign-in",
-    totpQuestion: (name: string) => `Let ${name} sign in with the password alone?`,
-    totpConsequence: "Do this only if you are sure that they have lost their authenticator.",
+    removeSteps: "Switch off two-step sign-in",
+    stepsQuestion: (name: string) => `Let ${name} sign in with the password alone?`,
+    stepsConsequence:
+      "Do this only if you are sure that they have lost everything that they could show. Their passkeys and recovery codes are removed too.",
   },
   roles: {
     add: "New role",

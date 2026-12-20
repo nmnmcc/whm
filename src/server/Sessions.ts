@@ -25,10 +25,10 @@ import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, asked, auditAccount, auditPerson, first, Office } from "./Operation.ts";
+import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, contacts, customers, roles, sessions, users } = tables;
+const { admins, contacts, customers, passkeys, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "userId">;
@@ -169,6 +169,12 @@ const prolong = Effect.fnUntraced(function* (session: Session, now: DateTime.Utc
   ).pipe(Effect.orDie);
 });
 
+/** Whether someone shows more than the password to sign in. */
+const isTwoStep = {
+  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
+  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
+};
+
 /** What a session of an administrator shows of them, besides the permissions of their role. */
 export const staffColumns = {
   id: admins.id,
@@ -184,7 +190,12 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   const now = yield* DateTime.now;
   const found = yield* first(
     read
-      .select({ session: sessions, staff: staffColumns, permissions: roles.permissions })
+      .select({
+        session: sessions,
+        staff: staffColumns,
+        permissions: roles.permissions,
+        isTwoStep: isTwoStep.admin,
+      })
       .from(sessions)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
@@ -192,7 +203,12 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<StaffSession>();
   yield* prolong(found.session, now);
-  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
+  const { settings } = yield* office;
+  return Option.some<StaffSession>({
+    ...found.staff,
+    permissions: found.permissions,
+    needsSecondStep: settings.staffSecondStep && !found.isTwoStep,
+  });
 });
 
 const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
@@ -210,6 +226,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
           isVerified: sql<boolean>`${users.verifiedAt} is not null`,
           accounts: read.$count(customers, isIn(users.id)),
         },
+        isTwoStep: isTwoStep.user,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -217,7 +234,11 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<UserSession>();
   yield* prolong(found.session, now);
-  return Option.some<UserSession>(found.user);
+  const { settings } = yield* office;
+  return Option.some<UserSession>({
+    ...found.user,
+    needsSecondStep: settings.customerSecondStep && !found.isTwoStep,
+  });
 });
 
 const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
@@ -237,9 +258,11 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
           timeZone: customers.timeZone,
         },
         user: { id: users.id, name: users.name, language: users.language },
+        isTwoStep: isTwoStep.user,
         contact: { id: contacts.id, permissions: contacts.permissions },
         staff: staffColumns,
         staffPermissions: roles.permissions,
+        isTwoStepStaff: isTwoStep.admin,
       })
       .from(sessions)
       .innerJoin(customers, and(eq(customers.id, sessions.customerId), ne(customers.status, "closed")))
@@ -250,16 +273,19 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<CustomerSession>();
-  const { address, contact, customer, ownerId, session, staff, staffPermissions, user } = found;
+  const { address, contact, customer, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
   const account = { ...customer, region: address?.country ?? null, permissions: ContactPermission.literals };
   yield* prolong(session, now);
+  // Who has to set up a second step gets into no account before.
+  const { settings } = yield* office;
   if (Predicate.isNotNull(staff)) {
     const { id, language, name } = staff;
-    return grants(staffPermissions ?? [], "customers")
+    return grants(staffPermissions ?? [], "customers") && !(settings.staffSecondStep && !isTwoStepStaff)
       ? Option.some<CustomerSession>({ ...account, language, as: { _tag: "Staff", id, name } })
       : Option.none<CustomerSession>();
   }
-  if (Predicate.isNull(user)) return Option.none<CustomerSession>();
+  if (Predicate.isNull(user) || (settings.customerSecondStep && !found.isTwoStep))
+    return Option.none<CustomerSession>();
   const { id: userId, language, name } = user;
   if (userId === ownerId) {
     return Option.some<CustomerSession>({ ...account, language, as: { _tag: "Owner", id: userId, name } });

@@ -20,6 +20,8 @@ export const StaffSession = Schema.Struct({
   permissions: Schema.Array(Permission),
   /** What they want mails about. */
   notices: Schema.Array(StaffNotice),
+  /** Whether they have to set up a second step before anything else. */
+  needsSecondStep: Schema.Boolean,
 });
 export type StaffSession = typeof StaffSession.Type;
 
@@ -33,6 +35,8 @@ export const UserSession = Schema.Struct({
   isVerified: Schema.Boolean,
   /** How many accounts they can get into. */
   accounts: Schema.Int,
+  /** Whether they have to set up a second step before anything else. */
+  needsSecondStep: Schema.Boolean,
 });
 export type UserSession = typeof UserSession.Type;
 

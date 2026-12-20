@@ -67,12 +67,13 @@ export const customers: StaffTexts["customers"] = {
     title: "Connexion",
     noPassword: "Aucun mot de passe n’a encore été choisi.",
     password: "La connexion se fait avec un mot de passe.",
-    both: "La connexion se fait avec un mot de passe et un code de l’application d’authentification.",
+    both: "La connexion se fait avec un mot de passe et une deuxième étape.",
     sendReset: "Envoyer un lien pour un nouveau mot de passe",
     resetSent: "Le lien a été envoyé.",
-    removeTotp: "Retirer la connexion en deux étapes",
-    removeTotpQuestion: (name: string) => `Retirer la connexion en deux étapes pour ${name} ?`,
-    removeTotpConsequence: "Ensuite, le mot de passe seul suffira. Assurez-vous que vous parlez bien à cette personne.",
+    removeSteps: "Retirer la connexion en deux étapes",
+    removeStepsQuestion: (name: string) => `Retirer la connexion en deux étapes pour ${name} ?`,
+    removeStepsConsequence:
+      "Ensuite, le mot de passe seul suffira. Assurez-vous que vous parlez bien à cette personne.",
   },
   people: {
     intro:

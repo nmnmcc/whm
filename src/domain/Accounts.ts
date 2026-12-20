@@ -136,7 +136,8 @@ export const ContactView = Schema.Struct({
   ...ContactInput.fields,
   id: ContactId,
   state: ContactState,
-  hasTotp: Schema.Boolean,
+  /** Whether they show more than the password to sign in. */
+  isTwoStep: Schema.Boolean,
   /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });

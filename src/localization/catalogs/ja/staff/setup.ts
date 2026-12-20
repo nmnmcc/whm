@@ -145,9 +145,10 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "パスワード再設定用のリンクを送る",
     inviteAgain: "招待をもう一度送る",
     linkSent: "リンクを送信しました。",
-    removeTotp: "2 段階認証を無効にする",
-    totpQuestion: (name: string) => `${name} さんがパスワードだけでログインできるようにしますか？`,
-    totpConsequence: "認証アプリを本当に失くしたと確認できた場合にのみ行ってください。",
+    removeSteps: "2 段階認証を無効にする",
+    stepsQuestion: (name: string) => `${name} さんがパスワードだけでログインできるようにしますか？`,
+    stepsConsequence:
+      "2 段階目の手段をすべて失ったと確認できた場合にのみ行ってください。パスキーとリカバリーコードも削除されます。",
   },
   roles: {
     add: "役割の追加",

@@ -8,6 +8,7 @@ export const rule: Messages["rule"] = {
   customers_currency_final:
     "La devise ne peut plus être changée, car des commandes ou des factures existent dans cette devise.",
   customer_groups_name_taken: "Un groupe de clients porte déjà ce nom.",
+  passkeys_credential_taken: "Cette clé d’accès est déjà utilisée.",
   admins_email_taken: "Un compte d’administration utilise déjà cette adresse e-mail.",
   admins_full_access: "Au moins un compte d’administration actif doit conserver tous les droits.",
   roles_name_taken: "Un rôle porte déjà ce nom.",
@@ -81,6 +82,12 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
+  passkey_alone:
+    "Cette clé d’accès ne vérifie pas qui tient l’appareil. Connectez-vous avec votre mot de passe, puis utilisez-la comme deuxième étape.",
+  passkey_missing:
+    "Aucune clé d’accès n’a été utilisée. Veuillez réessayer, ou utiliser un autre appareil ou un autre navigateur.",
+  passkey_refused:
+    "Cette clé d’accès n’a pas été acceptée. Elle a peut-être été retirée, ou l’opération a pris trop de temps.",
   password_wrong: "Le mot de passe est incorrect.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",
@@ -96,14 +103,15 @@ export const rule: Messages["rule"] = {
   quote_without_account: "Ce devis s’adresse à une personne sans compte. Attribuez-le d’abord à un client.",
   registrant_required: "Veuillez indiquer pour qui les domaines doivent être enregistrés.",
   registration_closed: "La création de comptes est actuellement fermée.",
+  second_step_demanded: "Une deuxième étape est obligatoire ici. Configurez-en une autre avant de retirer celle-ci.",
+  second_step_missing: "La connexion en deux étapes n’est pas configurée.",
   service_not_active: "Le service n’est pas actif.",
   service_not_in_state: "L’état du service ne permet pas cette opération.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
-  totp_already_on: "La connexion en deux étapes est déjà activée.",
-  totp_required: "Saisissez le code de votre application d’authentification.",
+  totp_already_on: "Une application d’authentification est déjà configurée.",
   totp_wrong: "Le code est incorrect ou a déjà été utilisé.",
   upgrade_not_offered: "Le service ne peut pas être modifié de cette façon.",
   upgrade_paid_ahead:

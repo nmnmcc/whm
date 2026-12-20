@@ -67,12 +67,12 @@ export const customers: StaffTexts["customers"] = {
     title: "Anmeldung",
     noPassword: "Es wurde noch kein Passwort festgelegt.",
     password: "Die Anmeldung erfolgt mit einem Passwort.",
-    both: "Die Anmeldung erfolgt mit einem Passwort und einem Code aus einer Authenticator-App.",
+    both: "Die Anmeldung erfolgt mit einem Passwort und einem zweiten Schritt.",
     sendReset: "Link für ein neues Passwort schicken",
     resetSent: "Der Link ist unterwegs.",
-    removeTotp: "Anmeldung in zwei Schritten aufheben",
-    removeTotpQuestion: (name: string) => `Anmeldung in zwei Schritten für ${name} aufheben?`,
-    removeTotpConsequence:
+    removeSteps: "Anmeldung in zwei Schritten aufheben",
+    removeStepsQuestion: (name: string) => `Anmeldung in zwei Schritten für ${name} aufheben?`,
+    removeStepsConsequence:
       "Danach genügt das Passwort allein. Bitte vergewissern Sie sich, dass Sie wirklich mit der berechtigten Person sprechen.",
   },
   people: {

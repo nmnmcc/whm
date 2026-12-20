@@ -214,12 +214,12 @@ export type StaffRoute = typeof StaffRoute.Type;
 type Tag = StaffRoute["_tag"];
 
 /** What an administrator needs to see a page. The API asks for the same once more. */
-export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> | "any">> = {
+export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> | "any" | "self">> = {
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
   Profile: "any",
-  Security: "any",
+  Security: "self",
   OwnKeys: "any",
   Customers: "customers",
   NewCustomer: "customers",

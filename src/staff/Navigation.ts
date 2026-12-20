@@ -8,7 +8,7 @@ import { needs, StaffRoute } from "./routes.ts";
 
 type Area = keyof StaffTexts["frame"]["areas"];
 
-interface Entry {
+export interface Entry {
   readonly tag: keyof StaffTexts["titles"];
   readonly href: () => string;
 }
@@ -109,9 +109,12 @@ const all: ReadonlyArray<Section> = [
 ];
 
 /** Whether an administrator may see a page. */
-export const maySee = ({ permissions }: StaffSession, tag: StaffRoute["_tag"]): boolean => {
+export const maySee = ({ needsSecondStep, permissions }: StaffSession, tag: StaffRoute["_tag"]): boolean => {
   const needed = needs[tag];
-  return needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each));
+  if (needed === "self") return true;
+  return (
+    !needsSecondStep && (needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each)))
+  );
 };
 
 /** The places that an administrator gets to. */
@@ -124,11 +127,15 @@ export const sectionsFor = (session: StaffSession): ReadonlyArray<Section> =>
     ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
   );
 
-export const own: ReadonlyArray<Entry> = [
+const own: ReadonlyArray<Entry> = [
   entry("Profile", StaffRoute.Profile),
   entry("Security", StaffRoute.Security),
   entry("OwnKeys", StaffRoute.OwnKeys),
 ];
+
+/** The places that are about the administrator themselves. */
+export const ownFor = (session: StaffSession): ReadonlyArray<Entry> =>
+  Array.filter(own, ({ tag }) => maySee(session, tag));
 
 /** Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own. */
 export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>

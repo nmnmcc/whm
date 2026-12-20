@@ -31,6 +31,17 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Assistance",
     affiliate: "Programme d’affiliation",
   },
+  signInChange: {
+    password: "Votre mot de passe a été modifié.",
+    authenticator_added: "Une application d’authentification a été configurée.",
+    authenticator_removed: "L’application d’authentification a été retirée.",
+    passkey_added: "Une clé d’accès a été ajoutée.",
+    passkey_removed: "Une clé d’accès a été retirée.",
+    recovery_codes: "De nouveaux codes de récupération ont été créés. Les anciens ne sont plus valables.",
+    recovery_code_used: "Une connexion a eu lieu avec l’un de vos codes de récupération.",
+    second_steps_removed:
+      "La connexion en deux étapes a été retirée pour vous : votre mot de passe seul suffit désormais.",
+  },
   contactState: {
     member: "Se connecte",
     invited: "Invitation envoyée",

@@ -31,6 +31,16 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "サポート",
     affiliate: "アフィリエイト",
   },
+  signInChange: {
+    password: "パスワードが変更されました。",
+    authenticator_added: "認証アプリが設定されました。",
+    authenticator_removed: "認証アプリが解除されました。",
+    passkey_added: "パスキーが追加されました。",
+    passkey_removed: "パスキーが削除されました。",
+    recovery_codes: "新しいリカバリーコードが作成されました。以前のコードは使えません。",
+    recovery_code_used: "リカバリーコードを使ったログインがありました。",
+    second_steps_removed: "2 段階認証が解除され、パスワードだけでログインできるようになりました。",
+  },
   contactState: { member: "ログイン可", invited: "招待中", missed: "招待の期限切れ", copies: "控えの受け取りのみ" },
   permission: {
     all: "すべて",

@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     services: "Bestellungen und Dienste",
     taxes: "Steuern",
     accounts: "Konten",
+    security: "Anmeldung und Sicherheit",
     affiliates: "Partnerprogramm",
     support: "Support",
     automation: "Automatisierung",
@@ -120,6 +121,14 @@ export const settings: Messages["settings"] = {
     verifyEmail: {
       label: "Bestätigte E-Mail-Adresse verlangen",
       help: "Bestellt werden kann erst, wenn der Link geöffnet wurde, der an die Adresse gesendet wurde.",
+    },
+    staffSecondStep: {
+      label: "Vom Team die Anmeldung in zwei Schritten verlangen",
+      help: "Wer sie noch nicht eingerichtet hat, auch Sie selbst, kann vorher nichts anderes tun. API-Schlüssel gelten weiter.",
+    },
+    customerSecondStep: {
+      label: "Von der Kundschaft die Anmeldung in zwei Schritten verlangen",
+      help: "Alle, die sich auf der Kundenseite anmelden, müssen sie einrichten, bevor sie in ein Konto kommen.",
     },
 
     affiliates: {

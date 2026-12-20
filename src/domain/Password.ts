@@ -27,3 +27,11 @@ export const NewPassword = Password.check(
 
 /** The code of six digits that an authenticator shows. */
 export const TotpCode = Schema.Redacted(Code).check(secretly((text) => /^\d{6}$/.test(text), expects("totp_code")));
+
+/** What someone types who has shown the password: the code of an authenticator, or one of their recovery codes. */
+export const SecondCode = Schema.Redacted(Code).check(
+  secretly((text) => /^(?:\d{6}|(?:[A-Za-z0-9]{4}[\s-]?){3}[A-Za-z0-9]{4})$/.test(text), expects("second_code")),
+);
+
+/** Codes for the day on which somebody has lost everything else. Each works once, and they are told only once. */
+export const RecoveryCodes = Schema.Array(Schema.Redacted(Schema.String));

@@ -7,6 +7,7 @@ export const rule: Messages["rule"] = {
   customers_credit_covers: "アカウントの残高が不足しています。",
   customers_currency_final: "この通貨での注文または請求書があるため、通貨は変更できません。",
   customer_groups_name_taken: "同じ名前の顧客グループがすでにあります。",
+  passkeys_credential_taken: "このパスキーはすでに使用されています。",
   admins_email_taken: "このメールアドレスの管理者がすでにいます。",
   admins_full_access: "すべての権限を持つ有効な管理者が少なくとも 1 人必要です。",
   roles_name_taken: "同じ名前の役割がすでにあります。",
@@ -78,6 +79,11 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",
+  passkey_alone:
+    "このパスキーは、端末を持っている人が本人かどうかを確認しません。パスワードでログインしてから、2 段階目としてお使いください。",
+  passkey_missing:
+    "パスキーが使用されませんでした。もう一度お試しいただくか、別の端末またはブラウザーをお使いください。",
+  passkey_refused: "このパスキーは受け付けられませんでした。削除されたか、時間がかかりすぎた可能性があります。",
   password_wrong: "パスワードが正しくありません。",
   payment_currency_wrong: "お支払いの通貨が請求書の通貨と異なります。",
   payment_declined: "お支払いが承認されませんでした。",
@@ -93,6 +99,8 @@ export const rule: Messages["rule"] = {
   quote_without_account: "この見積書の宛先にはアカウントがありません。先に顧客を選択してください。",
   registrant_required: "ドメインの登録者情報を入力してください。",
   registration_closed: "現在、新規アカウントは作成できません。",
+  second_step_demanded: "ここでは 2 段階認証が必須です。解除する前に、別の手段を設定してください。",
+  second_step_missing: "2 段階認証が設定されていません。",
   service_not_active: "このサービスは有効ではありません。",
   service_not_in_state: "サービスの現在の状態では、この操作はできません。",
   template_unreadable:
@@ -100,8 +108,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "このメールでは使用できない変数がテンプレートに含まれています。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
-  totp_already_on: "2 段階認証はすでに有効です。",
-  totp_required: "認証アプリのコードを入力してください。",
+  totp_already_on: "認証アプリはすでに設定されています。",
   totp_wrong: "コードが正しくないか、すでに使用されています。",
   upgrade_not_offered: "サービスをこのように変更することはできません。",
   upgrade_paid_ahead:

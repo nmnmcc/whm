@@ -25,6 +25,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "请输入以 + 和国际区号开头的号码，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、数字、连字符和下划线。",
   readable: "包含无法识别的字符。",
+  second_code: "请输入身份验证器的六位数字，或 16 个字符的恢复码。",
   share: "请输入 0 到 100 之间的百分比。",
   single_line: "这里只能填写一行。",
   slug: "只能使用文字和数字，中间可以用连字符。",

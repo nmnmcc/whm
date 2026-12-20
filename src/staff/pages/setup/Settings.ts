@@ -179,6 +179,10 @@ export const Settings = Html.component({
                 ]
               : []),
           ],
+          security: () => [
+            fields.checkbox(cell("staffSecondStep"), said("staffSecondStep")),
+            fields.checkbox(cell("customerSecondStep"), said("customerSecondStep")),
+          ],
           accounts: () => [
             fields.checkbox(cell("registration"), said("registration")),
             fields.checkbox(cell("verifyEmail"), said("verifyEmail")),

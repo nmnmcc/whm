@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     services: "注文とサービス",
     taxes: "税金",
     accounts: "アカウント",
+    security: "ログインとセキュリティ",
     affiliates: "アフィリエイト",
     support: "サポート",
     automation: "自動処理",
@@ -99,6 +100,14 @@ export const settings: Messages["settings"] = {
     verifyEmail: {
       label: "メールアドレスの確認を必須にする",
       help: "顧客は、届いたメールのリンクを開いた後に注文できるようになります。",
+    },
+    staffSecondStep: {
+      label: "スタッフに 2 段階認証を必須にする",
+      help: "まだ設定していない人は、ご自身も含め、設定が済むまでほかの操作ができません。API キーは引き続き使えます。",
+    },
+    customerSecondStep: {
+      label: "顧客に 2 段階認証を必須にする",
+      help: "顧客側にログインするすべてのユーザーは、設定が済むまでアカウントに入れません。",
     },
 
     affiliates: {

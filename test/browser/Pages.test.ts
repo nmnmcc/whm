@@ -12,7 +12,7 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
 import { password } from "#demo/Browser";
-import { hanako, lena, staffEmail } from "#demo/Sample";
+import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
 import { StaffRoute } from "#staff/routes";
 
@@ -244,6 +244,55 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));
       yield* asked(() => page.waitForURL(`**/login?next=${encodeURIComponent(at("/account"))}`));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let someone sign in with a passkey, and with a recovery code on a device that has none", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const devices = yield* asked(() => context.newCDPSession(page));
+      yield* asked(() => devices.send("WebAuthn.enable"));
+      const plugIn = asked(() =>
+        devices.send("WebAuthn.addVirtualAuthenticator", {
+          options: {
+            protocol: "ctap2",
+            transport: "internal",
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+          },
+        }),
+      );
+      const { authenticatorId } = yield* plugIn;
+      const fresh = Effect.andThen(
+        asked(() => context.clearCookies()),
+        asked(() => page.goto(at("/login"), { waitUntil: "networkidle" })),
+      );
+
+      yield* signIn(context, url, "customer", joao);
+      yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
+      const adding = page.locator("main form:has([name=name]):has([name=password])");
+      yield* asked(() => adding.locator("[name=name]").fill("Work laptop"));
+      yield* asked(() => adding.locator("[name=password]").fill(password));
+      yield* asked(() => adding.locator("button[type=submit]").click());
+      const code = yield* asked(() => page.locator("main li code").first().innerText());
+
+      yield* fresh;
+      yield* asked(() => page.getByRole("button", { name: "Sign in with a passkey" }).click());
+      yield* asked(() => page.waitForURL(`${url}/`));
+
+      yield* fresh;
+      yield* asked(() => devices.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }));
+      yield* plugIn;
+      yield* asked(() => page.locator("main [name=email]").fill(joao));
+      yield* asked(() => page.locator("main [name=password]").fill(password));
+      yield* asked(() => page.locator("main form button[type=submit]").click());
+      yield* asked(() => page.getByText("No passkey was used.").waitFor());
+      yield* send(page, { code }, `${url}/`);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

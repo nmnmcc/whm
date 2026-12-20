@@ -72,6 +72,10 @@ export const Settings = Schema.Struct({
   verifyEmail: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
 
+  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
+  staffSecondStep: setting(Schema.Boolean, false),
+  customerSecondStep: setting(Schema.Boolean, false),
+
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   commissionMaturesAfter: setting(Days, 30),
@@ -117,6 +121,7 @@ export const Section = Schema.Literals([
   "services",
   "taxes",
   "accounts",
+  "security",
   "affiliates",
   "support",
   "automation",
@@ -155,6 +160,8 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   taxLateFees: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
+  staffSecondStep: "security",
+  customerSecondStep: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",

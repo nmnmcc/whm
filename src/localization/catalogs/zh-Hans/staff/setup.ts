@@ -143,9 +143,9 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "发送设置新密码的链接",
     inviteAgain: "重新发送邀请",
     linkSent: "链接已发送。",
-    removeTotp: "关闭两步验证",
-    totpQuestion: (name: string) => `要允许 ${name} 仅用密码登录吗？`,
-    totpConsequence: "仅在确定对方已丢失身份验证器时才这样做。",
+    removeSteps: "关闭两步验证",
+    stepsQuestion: (name: string) => `要允许 ${name} 仅用密码登录吗？`,
+    stepsConsequence: "仅在确定对方已丢失所有第二步验证方式时才这样做。其通行密钥和恢复码也会被移除。",
   },
   roles: {
     add: "新建角色",

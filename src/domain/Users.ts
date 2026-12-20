@@ -63,7 +63,8 @@ export const UserEntry = Schema.Struct({
   id: UserId,
   isVerified: Schema.Boolean,
   hasPassword: Schema.Boolean,
-  hasTotp: Schema.Boolean,
+  /** Whether they show more than the password to sign in. */
+  isTwoStep: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   /** From where they signed in then. */

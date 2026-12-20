@@ -58,6 +58,13 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急ご連絡ください。",
       ),
     },
+    SignInChanged: {
+      subject: "{{company}} のログイン方法が変更されました",
+      body: letter(
+        "{{change}}",
+        "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急、新しいパスワードを設定し、当社までご連絡ください。",
+      ),
+    },
     AddressChanged: {
       subject: "メールアドレスが変更されました",
       body: letter(

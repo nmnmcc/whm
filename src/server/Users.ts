@@ -19,6 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, containing } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Logins from "./Logins.ts";
 import { asked, audit, auditPerson, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -158,7 +159,7 @@ export const remove = Effect.fn("Users.remove")(function* (id: UserId) {
 
 /** Forgets oneself. */
 export const removeSelf = Effect.fn("Users.removeSelf")(function* (id: UserId, password: Redacted.Redacted) {
-  yield* Credentials.confirm({ _tag: "User", id }, password);
+  yield* Logins.confirm({ _tag: "User", id }, password);
   yield* operation(remove(id));
 });
 
@@ -181,11 +182,20 @@ export const removeIdle = Effect.gen(function* () {
     );
 }).pipe(Effect.withSpan("Users.removeIdle"));
 
-const shown = ({ passwordHash, totpSecret, verifiedAt, ...user }: typeof users.$inferSelect): UserEntry => ({
+/** What tells whether someone shows more than the password. */
+const devices = { passkeys: { columns: { id: true } } } as const;
+
+const shown = ({
+  passkeys,
+  passwordHash,
+  totpSecret,
+  verifiedAt,
+  ...user
+}: typeof users.$inferSelect & { readonly passkeys: ReadonlyArray<unknown> }): UserEntry => ({
   ...user,
   isVerified: Predicate.isNotNull(verifiedAt),
   hasPassword: Predicate.isNotNull(passwordHash),
-  hasTotp: Predicate.isNotNull(totpSecret),
+  isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
 });
 
 /** The people that match, the newest first. */
@@ -194,6 +204,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, search = "" }: 
   const like = { ilike: containing(search) };
   const found = yield* read.query.users.findMany({
     where: { id: after(before), ...(search === "" ? {} : { OR: [{ name: like }, { email: like }] }) },
+    with: devices,
     orderBy: { id: "desc" },
     limit: size + 1,
   });
@@ -203,7 +214,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, search = "" }: 
 /** Someone, with the open accounts that they get into. */
 export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const { read } = yield* Database;
-  const user = yield* asked(read.query.users.findFirst({ where: { id } }));
+  const user = yield* asked(read.query.users.findFirst({ where: { id }, with: devices }));
   return { ...shown(user), accounts: yield* Sessions.memberships(id) };
 });
 

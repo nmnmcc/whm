@@ -11,10 +11,10 @@ import { Forbidden, Unauthorized } from "../Errors.ts";
 import type { Person } from "../Person.ts";
 import { ContactPermission, type Permission } from "../Vocabulary.ts";
 
-/** What an administrator needs to call an endpoint. */
+/** What an administrator needs to call an endpoint. What is `self` is about themselves, and the first that they get to. */
 export class NeedsOfStaff extends Context.Service<
   NeedsOfStaff,
-  Permission | { readonly oneOf: ReadonlyArray<Permission> } | "any"
+  Permission | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self"
 >()("whm/api/NeedsOfStaff") {}
 
 /**

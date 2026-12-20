@@ -64,7 +64,7 @@ const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Part
 const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}) =>
   Users.answer({ name: "Charles Babbage", language: "fr", email: charles, password, token, ...values }).pipe(asGuest);
 
-const signIn = (email: Email) => Credentials.signIn("customer", { email, password, code: null }).pipe(asGuest);
+const signIn = (email: Email) => World.entered("customer", { email, password, code: null }).pipe(asGuest);
 
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
@@ -404,7 +404,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const found = yield* inquiry(Users.list({ search: "BABB" }));
       const [entry] = found.entries;
       assert(entry !== undefined);
-      World.isWith(entry, { email: charles, hasPassword: true, hasTotp: false, isVerified: true });
+      World.isWith(entry, { email: charles, hasPassword: true, isTwoStep: false, isVerified: true });
       World.isWith(yield* inquiry(Users.view(entry.id)), {
         accounts: [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false }],
       });

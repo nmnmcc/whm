@@ -55,6 +55,13 @@ export const mail: Messages["mail"] = {
         "If you did not make this change, please contact us at once, because someone else may be able to sign in in your name.",
       ),
     },
+    SignInChanged: {
+      subject: "Your sign-in at {{company}} was changed",
+      body: letter(
+        "{{change}}",
+        "If this was not you, please choose a new password at once and contact us, because someone else may be able to sign in in your name.",
+      ),
+    },
     AddressChanged: {
       subject: "Your e-mail address was changed",
       body: letter(

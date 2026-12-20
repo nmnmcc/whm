@@ -154,6 +154,12 @@ export const Activity = Schema.TaggedUnion({
   PasswordResetRequested: {},
   TotpEnabled: {},
   TotpDisabled: {},
+  PasskeyAdded: { name: Text },
+  PasskeyRemoved: { name: Text },
+  RecoveryCodesRenewed: {},
+  RecoveryCodeUsed: {},
+  /** Staff let someone in who has lost everything that they could show besides the password. */
+  SecondStepsRemoved: {},
   SignedIn: {},
   SignInFailed: {},
   /** An administrator began to act for the customer. */

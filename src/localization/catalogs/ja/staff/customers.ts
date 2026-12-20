@@ -67,12 +67,12 @@ export const customers: StaffTexts["customers"] = {
     title: "ログイン",
     noPassword: "まだパスワードが設定されていません。",
     password: "パスワードでログインします。",
-    both: "パスワードと認証アプリのコードでログインします。",
+    both: "パスワードと 2 段階目の確認でログインします。",
     sendReset: "パスワード再設定用のリンクを送る",
     resetSent: "リンクを送信しました。",
-    removeTotp: "2 段階認証を解除する",
-    removeTotpQuestion: (name: string) => `${name} 様の2 段階認証を解除しますか？`,
-    removeTotpConsequence: "解除後はパスワードだけでログインできます。ご本人であることを必ず確認してください。",
+    removeSteps: "2 段階認証を解除する",
+    removeStepsQuestion: (name: string) => `${name} 様の2 段階認証を解除しますか？`,
+    removeStepsConsequence: "解除後はパスワードだけでログインできます。ご本人であることを必ず確認してください。",
   },
   people: {
     intro:

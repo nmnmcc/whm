@@ -35,19 +35,24 @@ const leave = Effect.fnUntraced(function* (realm: Realm) {
 });
 
 /** Has the browser go on with the session that someone gets, instead of the one that it had. */
-export const enter = Effect.fnUntraced(function* <E, R>(
-  realm: Realm,
-  entering: Effect.Effect<Redacted.Redacted, E, R>,
-) {
-  const token = yield* entering;
+export const enter = Effect.fnUntraced(function* (realm: Realm, token: Redacted.Redacted) {
   yield* leave(realm);
   yield* keep(realm, token);
 });
 
 export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
   handlers.handleAll({
-    register: ({ payload }) => enter("customer", asStranger(Accounts.register(payload))),
-    signIn: ({ params: { realm }, payload }) => enter(realm, asStranger(Credentials.signIn(realm, payload))),
+    register: ({ payload }) =>
+      Effect.flatMap(asStranger(Accounts.register(payload)), (token) => enter("customer", token)),
+    signIn: Effect.fnUntraced(function* ({ params: { realm }, payload }) {
+      const answer = yield* asStranger(Credentials.signIn(realm, payload));
+      if (answer._tag === "SecondStep") return answer;
+      yield* enter(realm, answer.token);
+      return { _tag: "Entered" } as const;
+    }),
+    requestPasskey: ({ params: { realm } }) => asStranger(Credentials.requestPasskey(realm)),
+    signInWithPasskey: ({ params: { realm }, payload }) =>
+      Effect.flatMap(asStranger(Credentials.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), forget(realm)),
     requestReset: ({ params: { realm }, payload }) => asStranger(Credentials.requestReset(realm, payload.email)),
     resetPassword: ({ payload }) => Effect.map(asStranger(Credentials.resetPassword(payload)), (realm) => ({ realm })),

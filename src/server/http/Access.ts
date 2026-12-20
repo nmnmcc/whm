@@ -81,14 +81,15 @@ const staffIdentity = Layer.effect(
 const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
   Effect.gen(function* () {
     const call = yield* StaffCaller;
-    const { id, permissions } = call.session;
+    const { id, needsSecondStep, permissions } = call.session;
     const isAllowed = Option.exists(
       Context.getOption(annotationsOf(called), NeedsOfStaff),
       (need) =>
-        need === "any" ||
-        (Predicate.isString(need)
-          ? grants(permissions, need)
-          : Array.some(need.oneOf, (each) => grants(permissions, each))),
+        need === "self" ||
+        // Who has to set up a second step does nothing else before.
+        (!needsSecondStep &&
+          (need === "any" ||
+            Array.some(Predicate.isString(need) ? [need] : need.oneOf, (each) => grants(permissions, each)))),
     );
     if (!isAllowed) return yield* new Forbidden();
     return yield* httpEffect.pipe(

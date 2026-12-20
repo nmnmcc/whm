@@ -60,6 +60,13 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht veranlasst haben, wenden Sie sich bitte umgehend an uns. Möglicherweise kann sich jemand anderes in Ihrem Namen anmelden.",
       ),
     },
+    SignInChanged: {
+      subject: "Ihre Anmeldung bei {{company}} wurde geändert",
+      body: letter(
+        "an Ihrer Anmeldung bei {{company}} hat sich etwas geändert: {{change}}",
+        "Falls Sie das nicht waren, legen Sie bitte umgehend ein neues Passwort fest und wenden Sie sich an uns. Möglicherweise kann sich jemand anderes in Ihrem Namen anmelden.",
+      ),
+    },
     AddressChanged: {
       subject: "Ihre E-Mail-Adresse wurde geändert",
       body: letter(

@@ -8,6 +8,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ResetPassword: "重置密码",
     Invitation: "账户邀请",
     EmailChanged: "登录邮箱已更改",
+    SignInChanged: "登录方式已更改",
     AccountInvitation: "受邀加入他人的账户",
     AddressChanged: "账户邮箱已更改",
     OwnerChanged: "账户更换所有者",
@@ -36,6 +37,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
   variable: {
     amount: "已发放的金额",
     balance: "账单的待付金额",
+    change: "登录方式的更改内容",
     company: "贵公司的名称",
     customer: "客户或访客的姓名",
     domain: "域名",

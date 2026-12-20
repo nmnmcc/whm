@@ -38,7 +38,8 @@ export const AdminView = Schema.Struct({
   id: AdminId,
   role: Schema.String,
   hasPassword: Schema.Boolean,
-  hasTotp: Schema.Boolean,
+  /** Whether they show more than the password to sign in. */
+  isTwoStep: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });

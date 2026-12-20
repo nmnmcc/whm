@@ -155,8 +155,21 @@ export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */
+/** What someone is told about how they sign in, in case that somebody else did it. */
+export const SignInChange = Schema.Literals([
+  "password",
+  "authenticator_added",
+  "authenticator_removed",
+  "passkey_added",
+  "passkey_removed",
+  "recovery_codes",
+  "recovery_code_used",
+  "second_steps_removed",
+]);
+export type SignInChange = typeof SignInChange.Type;
+
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "totp"]);
+export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "totp", "passkey"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

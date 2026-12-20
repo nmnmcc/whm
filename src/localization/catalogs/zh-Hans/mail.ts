@@ -55,6 +55,13 @@ export const mail: Messages["mail"] = {
         "如果这不是您本人的操作，可能有他人能够以您的名义登录，请立即与我们联系。",
       ),
     },
+    SignInChanged: {
+      subject: "您在 {{company}} 的登录方式已更改",
+      body: letter(
+        "{{change}}",
+        "如果这不是您本人的操作，可能有他人能够以您的名义登录。请立即设置新密码，并与我们联系。",
+      ),
+    },
     AddressChanged: {
       subject: "您的电子邮箱已更改",
       body: letter(

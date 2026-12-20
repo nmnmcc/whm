@@ -1,8 +1,10 @@
 /** What belongs to whoever is signed in, whichever account they are in: their name, and how they sign in. */
-import { Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
+import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Everything } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -12,9 +14,10 @@ import { languages } from "#components/Profile";
 import { Words } from "#components/Words";
 import { Confirmation, EmailChange } from "#domain/Credentials";
 import { UserProfile } from "#domain/Users";
+import { adding, addition } from "#entrance/Passkeys";
 import * as Entrance from "#entrance/Security";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, CustomerClient, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -68,12 +71,36 @@ class DisableTotp extends UiHttpApi.CommandService<DisableTotp>()("customer/Disa
   group,
   endpoint: "disableTotp",
 }) {}
+class AddPasskey extends Command.Service<AddPasskey>()("customer/AddPasskey", {
+  ...addition,
+  invalidates: () => [Everything],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.service(CustomerClient),
+      (client) => (args) => HttpApiClientError.wrap(adding(client[group])(args)),
+    ),
+  );
+}
+class RemovePasskey extends UiHttpApi.CommandService<RemovePasskey>()("customer/RemovePasskey", {
+  ...commands,
+  group,
+  endpoint: "removePasskey",
+}) {}
+class RenewCodes extends UiHttpApi.CommandService<RenewCodes>()("customer/RenewCodes", {
+  ...commands,
+  group,
+  endpoint: "renewCodes",
+}) {}
 
 const Protection = Entrance.make({
   changePassword: ChangePassword,
   proposeTotp: ProposeTotp,
   enableTotp: EnableTotp,
   disableTotp: DisableTotp,
+  addPasskey: AddPasskey,
+  removePasskey: RemovePasskey,
+  renewCodes: RenewCodes,
 });
 
 const PersonForm = Form.make("PersonForm", {
@@ -120,31 +147,36 @@ export const Security = Html.component({
         view: (page) =>
           h.section.class("narrow stack-l stack").children(
             page.title(h.h1),
-            Loaded(h, words, h.queries.self, (self) =>
-              h.section.class("stack").children(
-                h.h2(own.title),
-                PersonForm(h, {
-                  props: { subject: null, initial: filled(self) },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint, autocomplete: "name" }),
-                      fields.select(fields.cell("language"), {
-                        label: profile.language,
-                        hint: own.languageHint,
-                        options: languages,
-                      }),
-                      fields.submit(words.messages.common.save),
-                    );
-                  },
-                }),
-              ),
-            ),
-            Loaded(h, words, h.queries.signIn, ({ email, hasTotp }) =>
+            Loaded(h, words, h.queries.signIn, (signIn) =>
               h.div.class("stack-l stack").children(
+                Entrance.Demand(h, words, signIn),
+                Loaded(h, words, h.queries.self, (self) =>
+                  h.section.class("stack").children(
+                    h.h2(own.title),
+                    PersonForm(h, {
+                      props: { subject: null, initial: filled(self) },
+                      view: (form) => {
+                        const fields = Fields.of(h, words, form);
+                        return fields.form(
+                          fields.text(fields.cell("name"), {
+                            label: own.name,
+                            hint: own.nameHint,
+                            autocomplete: "name",
+                          }),
+                          fields.select(fields.cell("language"), {
+                            label: profile.language,
+                            hint: own.languageHint,
+                            options: languages,
+                          }),
+                          fields.submit(words.messages.common.save),
+                        );
+                      },
+                    }),
+                  ),
+                ),
                 h.section.class("stack").children(
                   h.h2(emailTexts.title),
-                  h.p(email),
+                  h.p(signIn.email),
                   EmailForm(h, {
                     props: { subject: null, initial: { email: "", password: Redacted.make("") } },
                     view: (form) => {
@@ -165,7 +197,12 @@ export const Security = Html.component({
                     },
                   }),
                 ),
-                Protection(h, { props: { hasTotp } }),
+                Protection(h, {
+                  props: {
+                    signIn,
+                    onward: visit.person?.needsSecondStep === true ? CustomerRoute.Accounts.href() : null,
+                  },
+                }),
               ),
             ),
             isAlone &&
@@ -202,5 +239,8 @@ export const Security = Html.component({
       ProposeTotp.layer,
       EnableTotp.layer,
       DisableTotp.layer,
+      AddPasskey.layer,
+      RemovePasskey.layer,
+      RenewCodes.layer,
     ]),
   );

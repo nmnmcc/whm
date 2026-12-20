@@ -27,6 +27,7 @@ const shapes = {
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
+  second_code: "a code of six digits or a recovery code",
   share: "a share of at most all",
   single_line: "a single line",
   slug: "letters, digits and hyphens",

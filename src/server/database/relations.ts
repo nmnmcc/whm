@@ -10,6 +10,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.admins.id.through(r.adminDepartments.adminId),
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
+    passkeys: r.many.passkeys(),
+  },
+  passkeys: {
+    admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
+    user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
   },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
@@ -62,6 +67,7 @@ export const relations = defineRelations(schema, (r) => ({
   users: {
     owned: r.many.customers(),
     contacts: r.many.contacts(),
+    passkeys: r.many.passkeys(),
   },
   customers: {
     owner: r.one.users({ from: r.customers.ownerId, to: r.users.id, optional: false }),

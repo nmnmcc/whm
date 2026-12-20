@@ -19,7 +19,7 @@ import {
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import type { MailKind, StaffNotice } from "./Vocabulary.ts";
+import { type MailKind, SignInChange, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -43,6 +43,8 @@ export const Message = Schema.TaggedUnion({
   AccountInvitation: { contactId: ContactId, link: Link },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
+  /** Goes to the one whose sign-in was changed. */
+  SignInChanged: { change: SignInChange },
   /** Goes to where everything about an account was sent before. */
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
@@ -100,6 +102,7 @@ export const kinds: Record<MessageName, MailKind> = {
   Invitation: "general",
   AccountInvitation: "general",
   EmailChanged: "general",
+  SignInChanged: "general",
   AddressChanged: "general",
   OwnerChanged: "general",
   OrderConfirmation: "product",

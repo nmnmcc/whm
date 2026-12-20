@@ -25,10 +25,12 @@ import { Kdf } from "effect/crypto";
 import { RateLimiter } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
+import type { Realm } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import type { SignIn } from "#domain/Credentials";
 import type { Recurring } from "#domain/Cycle";
 import type { Information } from "#domain/Domains";
 import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
@@ -43,6 +45,7 @@ import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import { Storage } from "#server/Attachments";
+import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -735,4 +738,10 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
         .values({ subject, holder: sql`uuidv7()`, until: sql`now() + make_interval(mins => ${20 - minutesAgo})` })
         .onConflictDoUpdate({ target: tables.leases.subject, set: { until: sql`excluded.until` } }),
     ),
+  );
+
+/** Signs someone in who has nothing to show but the password. Answers the token of the session. */
+export const entered = (realm: Realm, credentials: SignIn) =>
+  Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
+    answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
   );

@@ -143,9 +143,9 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "傳送設定新密碼的連結",
     inviteAgain: "重新傳送邀請",
     linkSent: "連結已寄出。",
-    removeTotp: "關閉兩步驟驗證",
-    totpQuestion: (name: string) => `要允許 ${name} 僅用密碼登入嗎？`,
-    totpConsequence: "只有確定對方已遺失驗證器時才這樣做。",
+    removeSteps: "關閉兩步驟驗證",
+    stepsQuestion: (name: string) => `要允許 ${name} 僅用密碼登入嗎？`,
+    stepsConsequence: "只有確定對方已遺失所有第二步驗證方式時才這樣做。其通行金鑰和復原碼也會被移除。",
   },
   roles: {
     add: "新增角色",

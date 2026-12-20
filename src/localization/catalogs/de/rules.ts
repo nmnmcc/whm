@@ -8,6 +8,7 @@ export const rule: Messages["rule"] = {
   customers_currency_final:
     "Die Währung kann nicht mehr geändert werden, weil es Bestellungen oder Rechnungen in ihr gibt.",
   customer_groups_name_taken: "Es gibt bereits eine Kundengruppe mit diesem Namen.",
+  passkeys_credential_taken: "Dieser Passkey wird bereits verwendet.",
   admins_email_taken: "Es gibt bereits ein Administrationskonto mit dieser E-Mail-Adresse.",
   admins_full_access: "Mindestens ein aktives Administrationskonto muss alle Rechte behalten.",
   roles_name_taken: "Es gibt bereits eine Rolle mit diesem Namen.",
@@ -81,6 +82,12 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
+  passkey_alone:
+    "Dieser Passkey prüft nicht, wer das Gerät in der Hand hat. Bitte melden Sie sich mit Ihrem Passwort an und verwenden Sie ihn danach als zweiten Schritt.",
+  passkey_missing:
+    "Es wurde kein Passkey verwendet. Bitte versuchen Sie es noch einmal, oder nehmen Sie ein anderes Gerät oder einen anderen Browser.",
+  passkey_refused:
+    "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
@@ -96,6 +103,9 @@ export const rule: Messages["rule"] = {
   quote_without_account: "Dieses Angebot ist für jemanden ohne Konto. Ordnen Sie es zuerst einem Kundenkonto zu.",
   registrant_required: "Bitte geben Sie an, für wen die Domains registriert werden sollen.",
   registration_closed: "Zurzeit können keine neuen Konten angelegt werden.",
+  second_step_demanded:
+    "Hier ist ein zweiter Schritt vorgeschrieben. Richten Sie einen anderen ein, bevor Sie diesen entfernen.",
+  second_step_missing: "Die Anmeldung in zwei Schritten ist nicht eingerichtet.",
   service_not_active: "Der Dienst ist nicht aktiv.",
   service_not_in_state: "Der Status des Dienstes lässt das nicht zu.",
   template_unreadable:
@@ -103,8 +113,7 @@ export const rule: Messages["rule"] = {
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
-  totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",
-  totp_required: "Bitte geben Sie den Code Ihrer Authentifizierungs-App ein.",
+  totp_already_on: "Eine Authenticator-App ist bereits eingerichtet.",
   totp_wrong: "Der Code ist falsch oder wurde bereits verwendet.",
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:

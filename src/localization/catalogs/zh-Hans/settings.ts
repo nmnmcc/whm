@@ -7,6 +7,7 @@ export const settings: Messages["settings"] = {
     services: "订单与服务",
     taxes: "税费",
     accounts: "账户",
+    security: "登录与安全",
     affiliates: "推广计划",
     support: "支持",
     automation: "自动化",
@@ -67,6 +68,14 @@ export const settings: Messages["settings"] = {
 
     registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
+    staffSecondStep: {
+      label: "要求员工使用两步验证",
+      help: "尚未设置的人（包括您自己）在设置之前无法进行其他操作。API 密钥不受影响。",
+    },
+    customerSecondStep: {
+      label: "要求客户使用两步验证",
+      help: "所有在客户页面登录的用户都必须先完成设置，才能进入账户。",
+    },
 
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {

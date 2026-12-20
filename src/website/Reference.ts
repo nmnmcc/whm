@@ -31,13 +31,15 @@ const access = (method: string, annotations: Context.Context<never>, inPerson: s
   const ofStaff = Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
     needs === "any"
       ? [text("Every administrator may call it.")]
-      : typeof needs === "string"
-        ? permission(needs)
-        : [
-            text("Needs one of the permissions "),
-            ...pipe(Array.map(needs.oneOf, name), Array.intersperse(text(", "))),
-            text("."),
-          ],
+      : needs === "self"
+        ? [text("Every administrator may call it, even one who still has to set up two-step sign-in.")]
+        : typeof needs === "string"
+          ? permission(needs)
+          : [
+              text("Needs one of the permissions "),
+              ...pipe(Array.map(needs.oneOf, name), Array.intersperse(text(", "))),
+              text("."),
+            ],
   );
   const ofCustomer = Option.map(needOfCustomer(method, annotations), (needs) =>
     needs === "any"

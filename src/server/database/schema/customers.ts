@@ -1,6 +1,18 @@
 /** Customers, the people who sign in for them, and what is on record about them. */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, pgEnum, snakeCase, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  snakeCase,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import { Activity } from "#domain/Activity";
@@ -14,12 +26,14 @@ import type {
   CustomerId,
   EmailLogId,
   MailId,
+  PasskeyId,
   PayMethodId,
   UserId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
 import type { GatewayName } from "#domain/Modules";
+import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Phone } from "#domain/Phone";
 import type { CurrencyCode, Email } from "#domain/Text";
 import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
@@ -173,6 +187,57 @@ export const payMethods = snakeCase.table(
     uniqueIndex("pay_methods_one_default")
       .on(t.customerId)
       .where(sql`${t.isDefault}`),
+  ],
+);
+
+/** A passkey of someone who signs in. Their device has the secret half of its keys. */
+export const passkeys = snakeCase.table(
+  "passkeys",
+  {
+    id: id<PasskeyId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    /** The name that their device knows it by. */
+    credential: bytes().notNull(),
+    publicKey: bytes().notNull(),
+    /** The number of the algorithm in the registry of COSE. */
+    algorithm: integer().$type<PasskeyAlgorithm>().notNull(),
+    /** How often the device had signed when it was used last, or always zero. */
+    counter: bigint({ mode: "number" }).notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+  },
+  (t) => [
+    index().on(t.adminId),
+    index().on(t.userId),
+    unique("passkeys_credential_taken").on(t.credential),
+    check("passkeys_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
+  ],
+);
+
+/** A code with which someone gets in once who has lost everything else. */
+export const recoveryCodes = snakeCase.table(
+  "recovery_codes",
+  {
+    digest: bytes().primaryKey(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    index().on(t.adminId),
+    index().on(t.userId),
+    check("recovery_codes_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );
 

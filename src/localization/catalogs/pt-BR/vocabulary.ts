@@ -31,6 +31,16 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Suporte",
     affiliate: "Programa de afiliados",
   },
+  signInChange: {
+    password: "Sua senha foi alterada.",
+    authenticator_added: "Um aplicativo autenticador foi configurado.",
+    authenticator_removed: "O aplicativo autenticador foi removido.",
+    passkey_added: "Uma chave de acesso foi adicionada.",
+    passkey_removed: "Uma chave de acesso foi removida.",
+    recovery_codes: "Novos códigos de recuperação foram criados. Os anteriores não funcionam mais.",
+    recovery_code_used: "Alguém entrou com um dos seus códigos de recuperação.",
+    second_steps_removed: "O acesso em duas etapas foi removido para você. Agora só a sua senha é suficiente.",
+  },
   contactState: {
     member: "Entra na conta",
     invited: "Convite enviado",

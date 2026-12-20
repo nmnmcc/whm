@@ -36,6 +36,7 @@ import { type Browser, given, open, password, signIn } from "./Browser.ts";
 export const staffEmail = "ada@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
+export const joao = "joao@example.com";
 
 const message = (input: string): FormData => {
   const form = new FormData();
@@ -102,7 +103,7 @@ export const people = [
   {
     ...profile,
     name: "João Souza",
-    email: "joao@example.com",
+    email: joao,
     language: "pt-BR",
     currency: "USD",
     address: {

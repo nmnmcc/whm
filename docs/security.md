@@ -38,18 +38,38 @@ Mails about signing in, such as a link for a new password, go to the person and 
 the address of the account and its contacts.
 
 In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
-did, and which accounts they get into. There they also send links for a new password and remove a lost authenticator. Somebody
-who is in no account can be deleted there or delete themselves, and is forgotten anyway after 90 days.
+did, and which accounts they get into. There they also send links for a new password and remove two-step sign-in from whoever
+has lost what it asks for. Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
+after 90 days.
 
 ## Signing in
 
 **Passwords** have at least ten characters. There are no rules about which characters, as length counts more. whm keeps only
 a hash of them, made with argon2id.
 
-**Two-step sign-in** asks for a code from an authenticator besides the password. Staff and customers switch it on
-for themselves in **Sign-in and security**. It cannot be demanded of anybody, so ask your staff for it, and look in **Setup →
-Administrators** who has it. Staff can remove it from a person who has lost the authenticator. Whoever does that has to be
-sure whom they are talking to.
+**Two-step sign-in** asks for something else besides the password. Staff and customers set it up for themselves in **Sign-in
+and security**, where they can choose, and have more than one:
+
+- An **authenticator** is an app that shows a new code every 30 seconds. Each code works once.
+- A **passkey** is kept by a phone, a computer or a security key. It cannot be typed into a wrong page, as it works only at the
+  address of your whm. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
+  password**.
+
+With the first of them come ten **recovery codes**. Each lets its owner in once when everything else is lost. whm shows them
+only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones.
+
+You can **demand** a second step of all staff and of all customers, in **Setup → Settings → Sign-in and security**. Whoever has
+none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API keys go
+on as before, because programs have nothing to show. Without the demand, look in **Setup → Administrators** who has it.
+
+Staff can remove two-step sign-in from somebody who has lost everything. Whoever does that has to be sure whom they are
+talking to.
+
+A **mail** goes to the person whenever their password or their second step was changed, and when a recovery code was used, so
+that they notice if it was somebody else.
+
+Passkeys belong to the host name in `WHM_URL`. If you move whm to another, they do not work there, and people need their
+password, an authenticator or a recovery code.
 
 **Sessions** end by themselves:
 
@@ -80,17 +100,17 @@ customer, and that is also what the API says.
 
 ## Limits
 
-| What                                 | How often                                                                           |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| Signing in                           | 10 times in 15 minutes for an address from one visitor, and 100 times for a visitor |
-| Codes of an authenticator            | 10 in an hour                                                                       |
-| Links for a new password             | 5 in an hour                                                                        |
-| New accounts                         | 10 in an hour for a visitor, and for a person who is signed in                      |
-| Invitations                          | 20 in an hour for an account                                                        |
-| Answers to an invitation             | 20 in an hour for a visitor                                                         |
-| Orders, and attempts to pay          | 30 each in an hour for a customer                                                   |
-| Search for domains                   | 30 in a minute for a visitor                                                        |
-| Tickets of people without an account | 10 in an hour for a visitor                                                         |
+| What                                          | How often                                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Signing in                                    | 10 times in 15 minutes for an address from one visitor, and 100 times for a visitor |
+| Codes of an authenticator, and recovery codes | 10 in an hour                                                                       |
+| Links for a new password                      | 5 in an hour                                                                        |
+| New accounts                                  | 10 in an hour for a visitor, and for a person who is signed in                      |
+| Invitations                                   | 20 in an hour for an account                                                        |
+| Answers to an invitation                      | 20 in an hour for a visitor                                                         |
+| Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
+| Search for domains                            | 30 in a minute for a visitor                                                        |
+| Tickets of people without an account          | 10 in an hour for a visitor                                                         |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of whm counts for itself, and a restart
 begins anew. The address is right only if [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.

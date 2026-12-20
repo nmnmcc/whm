@@ -66,12 +66,12 @@ export const customers = {
     title: "Sign-in",
     noPassword: "No password has been chosen yet.",
     password: "Signs in with a password.",
-    both: "Signs in with a password and a code from an authenticator.",
+    both: "Signs in with a password, and shows a second thing besides.",
     sendReset: "Send a link for a new password",
     resetSent: "The link is on its way.",
-    removeTotp: "Remove two-step sign-in",
-    removeTotpQuestion: (name: string) => `Remove two-step sign-in for ${name}?`,
-    removeTotpConsequence:
+    removeSteps: "Remove two-step sign-in",
+    removeStepsQuestion: (name: string) => `Remove two-step sign-in for ${name}?`,
+    removeStepsConsequence:
       "From then on the password alone is enough. Please make sure that you are really talking to this person.",
   },
   people: {

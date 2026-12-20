@@ -58,6 +58,13 @@ export const mail: Messages["mail"] = {
         "Si vous n’êtes pas à l’origine de ce changement, veuillez nous contacter immédiatement : quelqu’un d’autre peut peut-être se connecter en votre nom.",
       ),
     },
+    SignInChanged: {
+      subject: "Votre connexion chez {{company}} a été modifiée",
+      body: letter(
+        "{{change}}",
+        "Si vous n’êtes pas à l’origine de ce changement, choisissez immédiatement un nouveau mot de passe et contactez-nous : quelqu’un d’autre peut peut-être se connecter en votre nom.",
+      ),
+    },
     AddressChanged: {
       subject: "Votre adresse e-mail a été modifiée",
       body: letter(
