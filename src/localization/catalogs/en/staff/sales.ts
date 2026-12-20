@@ -132,7 +132,7 @@ export const sales = {
     acceptHint: "What is ticked is set up now. Everything else waits until it is paid for or until you set it up.",
     welcome: "Send the welcome mail",
     anyServer: "The one that the product is set up for",
-    madeUp: "If it is empty, whm makes one up.",
+    madeUp: "If it is empty, wsctl makes one up.",
     withdrawHint:
       "What is not set up yet is cancelled, and so is the unpaid invoice of the order. What was already paid towards that invoice becomes credit.",
     endsRunning: "Delete its services that run already",

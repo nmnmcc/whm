@@ -1,17 +1,17 @@
 # The benchmark
 
-`pnpm bench` measures whm against the two open systems of the same class, [Paymenter](https://paymenter.org) 1.6.1 and
+`pnpm bench` measures wsctl against the two open systems of the same class, [Paymenter](https://paymenter.org) 1.6.1 and
 [FOSSBilling](https://fossbilling.org) 0.8.9. It installs each of them from nothing, gives all of them the same records, asks
 for the same kinds of pages, and takes everything away again.
 
 ## Running it
 
-You need Linux, 16 cores, Docker, `taskset`, and what whm itself needs (`devenv shell` has it). Nothing else should run on the
-machine. Ports 3399, 6399, 8091, 8092 and 8100 to 8107 must be free.
+You need Linux, 16 cores, Docker, `taskset`, and what wsctl itself needs (`devenv shell` has it). Nothing else should
+run on the machine. Ports 3399, 6399, 8091, 8092 and 8100 to 8107 must be free.
 
 ```bash
 pnpm bench                                      # everything, three rounds: about an hour
-pnpm bench --rounds 1 --cores 8 --side whm      # only a part
+pnpm bench --rounds 1 --cores 8 --side wsctl      # only a part
 ```
 
 It prints a table and writes `results/<date>.json`, whose form is in [Results.ts](Results.ts). One wrong answer ends it
@@ -32,12 +32,12 @@ without a result.
   run, and FOSSBilling does not limit how often someone may ask. Each setting that differs has its reason beside it, in the
   folder of the system.
 
-whm runs as its README says, with one process for each core, and always the same one for the same visitor. On eight cores some
-processes therefore have less to do than others, while the workers of PHP share all cores.
+wsctl runs as its README says, with one process for each core, and always the same one for the same visitor. On eight
+cores some processes therefore have less to do than others, while the workers of PHP share all cores.
 
-whm keeps an answer for as long as it would come out the same. "Repeated" tests ask for one page again and again and show mostly
-that. "First" tests ask for pages that nobody has seen before, and show what it takes to make a page. The "mixed day" has both,
-while five invoices change in each second.
+wsctl keeps an answer for as long as it would come out the same. "Repeated" tests ask for one page again and again and
+show mostly that. "First" tests ask for pages that nobody has seen before, and show what it takes to make a page. The
+"mixed day" has both, while five invoices change in each second.
 
 ## What it does not tell
 
@@ -48,5 +48,5 @@ while five invoices change in each second.
 - The network is that of one machine. Over a real one, a part of the differences disappears behind the distance.
 - WHMCS, which most providers know, was never measured, because its licence is not open.
 
-Whoever wrote this knows whm better than the other two. If a setting does one of them an injustice, please open an issue or
-send a change: corrections are welcome.
+Whoever wrote this knows wsctl better than the other two. If a setting does one of them an injustice, please open an
+issue or send a change: corrections are welcome.

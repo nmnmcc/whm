@@ -59,7 +59,7 @@ const Window = Mount.make(
     ),
 );
 
-/** Follows the links of a mail that lead to whm. All others open in a window of their own. */
+/** Follows the links of a mail that lead to wsctl. All others open in a window of their own. */
 const Links = Mount.makeStream("Links", { args: { url: Schema.String } }, (node: HTMLIFrameElement, { url }) =>
   Stream.callback<string>((queue) =>
     Effect.sync(() => {
@@ -88,7 +88,7 @@ const nextDay = () =>
   );
 
 const Props = Schema.Struct({
-  /** Where the pages of whm are. */
+  /** Where the pages of wsctl are. */
   url: Schema.String,
   language: Language,
   region: Schema.NullOr(CountryCode),
@@ -185,7 +185,7 @@ const ShellNoDeps = Html.component({
       h.header
         .attr("aria-label", words.title)
         .children(
-          h.h1("whm"),
+          h.h1("wsctl"),
           h.nav.attr("aria-label", words.title).children(choice("shop"), choice("office"), choice("mails")),
           h.div
             .class("time")
@@ -211,7 +211,7 @@ const ShellNoDeps = Html.component({
               .class("button")
               .attr("href", `../${homeIn(language)}`)
               .children(words.website),
-            h.a.class("button").attr("href", "https://github.com/nmnmcc/whm").children("GitHub"),
+            h.a.class("button").attr("href", "https://github.com/nmnmcc/wsctl").children("GitHub"),
             h.a.class("button").attr("href", "").children(words.startOver),
           ),
         ),

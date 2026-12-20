@@ -105,7 +105,7 @@ export const servers = snakeCase.table(
     port: integer(),
     /** Whether its certificate must be valid. */
     verified: boolean().notNull().default(true),
-    /** Empty if the secret is a key that lets whm in by itself. */
+    /** Empty if the secret is a key that lets wsctl in by itself. */
     username: text().notNull(),
     secret: bytes().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),

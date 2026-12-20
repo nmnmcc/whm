@@ -140,7 +140,7 @@ const confirmations = 5;
 /**
  * Whether someone opens so many tickets that they get no more confirmations.
  * Otherwise a program that answers every mail would never stop talking with
- * whm, and a stranger could have whm flood the address of somebody else.
+ * wsctl, and a stranger could have wsctl flood the address of somebody else.
  */
 const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticket) {
   const writer = yield* Writer;
@@ -196,7 +196,7 @@ export const begin = Effect.fn("Support.begin")(function* (
   const replyId = yield* add(ticket.id, author, { message }, files);
   if (isOurs) yield* tellRequester(ticket, { _tag: "TicketReplied", replyId });
   else {
-    // Whom someone has named hears nothing before staff have written. Otherwise whm would write to anybody for them.
+    // Whom someone has named hears nothing before staff have written. Otherwise wsctl would write to anybody for them.
     if (!(yield* opensMany(ticket))) yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketOpened", replyId });
     yield* mailStaff({ _tag: "StaffTicket", replyId });
   }
@@ -306,7 +306,7 @@ export class Requester extends Context.Service<
     readonly author: Author;
     readonly find: (number: TicketNumber) => Effect.Effect<Ticket, NotFound | Failure>;
   }
->()("whm/server/Support/Requester") {}
+>()("wsctl/server/Support/Requester") {}
 
 /** Runs an effect for the customer of the account, or the contact who acts for them. */
 export const asCustomer = Effect.provideServiceEffect(

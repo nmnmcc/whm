@@ -205,7 +205,7 @@ export const settings: Messages["settings"] = {
 
     sendMails: {
       label: "Envoyer les e-mails",
-      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+      help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
     },
     copyOfAll: {
       label: "Copie de tous les e-mails",

@@ -1,5 +1,5 @@
 /**
- * Writes the messages of whm in the language of whoever gets them, and sends
+ * Writes the messages of wsctl in the language of whoever gets them, and sends
  * them. Everyone gets a mail of their own, and the log says at once who has
  * got theirs. If the mail server does not take all of them, only the others
  * are sent when the job is done again.
@@ -192,7 +192,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   return Result.mapError(result, ({ reason, detail }) => ({ reason, detail: `${address}: ${detail}` }));
 }, Effect.uninterruptible);
 
-/** Who gets a copy besides the readers. In a mailbox that whm empties, a copy would become a ticket. */
+/** Who gets a copy besides the readers. In a mailbox that wsctl empties, a copy would become a ticket. */
 const copiesFor = Effect.fnUntraced(function* (wanted: ReadonlyArray<Email>, readers: ReadonlyArray<Reader>) {
   const others = Array.filter(
     Array.dedupe(wanted),
@@ -258,7 +258,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
 export class Postman extends Context.Service<
   Postman,
   { readonly deliver: (mail: Mail) => Effect.Effect<void, ModuleError | Refused> }
->()("whm/server/Postman") {
+>()("wsctl/server/Postman") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

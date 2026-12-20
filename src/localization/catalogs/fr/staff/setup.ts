@@ -33,7 +33,7 @@ export const setup: StaffTexts["setup"] = {
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       OwnTemplates:
         "Vos propres e-mails : ce que reçoivent les clients une fois leur service prêt ou terminé, et des débuts pour ceux que vous écrivez.",
-      MailAccounts: "Les boîtes que whm relève et les comptes par lesquels il envoie.",
+      MailAccounts: "Les boîtes que wsctl relève et les comptes par lesquels il envoie.",
       MailFilters: "Quels e-mails reçus sont ignorés.",
     },
   },
@@ -91,14 +91,14 @@ export const setup: StaffTexts["setup"] = {
     full: "Plein",
     ofAll: (used: string, most: string) => `${used} sur ${most}`,
     test: "Tester la connexion",
-    works: "Le panneau répond et accepte whm.",
+    works: "Le panneau répond et accepte wsctl.",
   },
   mailAccounts: {
     intro:
-      "whm relève les e-mails destinés aux services d’assistance dans leurs boîtes aux lettres et envoie les siens depuis l’un de ces comptes. Tant qu’aucun n’est choisi pour cela, il passe par le serveur de messagerie de sa configuration.",
+      "wsctl relève les e-mails destinés aux services d’assistance dans leurs boîtes aux lettres et envoie les siens depuis l’un de ces comptes. Tant qu’aucun n’est choisi pour cela, il passe par le serveur de messagerie de sa configuration.",
     empty: "Aucun compte de messagerie pour l’instant.",
     address: "Adresse e-mail",
-    addressHint: "Ce que whm envoie d’ici provient de cette adresse.",
+    addressHint: "Ce que wsctl envoie d’ici provient de cette adresse.",
     service: "Fournisseur",
     password: "Mot de passe",
     byPassword: "Un serveur de messagerie avec mot de passe",
@@ -107,7 +107,7 @@ export const setup: StaffTexts["setup"] = {
     departmentHint:
       "Tout ce qui arrive dans la boîte aux lettres devient une demande ou une réponse, et y est supprimé.",
     unread: "Aucun service",
-    sends: "Envoyer d’ici les e-mails de whm",
+    sends: "Envoyer d’ici les e-mails de wsctl",
     sendsHint: "Un seul compte le fait. Celui qui s’en chargeait jusqu’ici cesse de le faire.",
     usernameHint: "Laissez vide si c’est l’adresse.",
     imap: "Serveur de réception (IMAP)",
@@ -127,17 +127,17 @@ export const setup: StaffTexts["setup"] = {
     scopeHint: "Comme le fournisseur les nomme, séparées par des espaces.",
     key: "Clé d’API",
     region: "Région",
-    register: "Déclarez whm chez le fournisseur comme application web. On revient de là à cette adresse :",
+    register: "Déclarez wsctl chez le fournisseur comme application web. On revient de là à cette adresse :",
     consent: "Se connecter chez le fournisseur",
     consentWaits:
-      "Il reste à autoriser whm à accéder à cette boîte aux lettres. Pour cela, connectez-vous chez le fournisseur avec cette adresse.",
+      "Il reste à autoriser wsctl à accéder à cette boîte aux lettres. Pour cela, connectez-vous chez le fournisseur avec cette adresse.",
     waits: "En attente d’autorisation",
     failing: "Ne fonctionne pas",
     working: "Utilisé",
     unused: "Non utilisé",
     trouble: "Réponse du fournisseur",
     readAt: "Dernière relève",
-    works: "Tout fonctionne. Si whm envoie d’ici, un e-mail vous parvient.",
+    works: "Tout fonctionne. Si wsctl envoie d’ici, un e-mail vous parvient.",
     encryption: {
       implicit: "Dès le début (TLS)",
       starttls: "Après l’ouverture (STARTTLS)",
@@ -155,7 +155,7 @@ export const setup: StaffTexts["setup"] = {
     useHint: "Choisissez-le aussi pour chaque extension de domaine du catalogue.",
     notifications: "Notifications",
     address: (name: string) =>
-      `C’est ainsi que whm apprend qu’un paiement est arrivé. Saisissez cette adresse chez ${name} :`,
+      `C’est ainsi que wsctl apprend qu’un paiement est arrivé. Saisissez cette adresse chez ${name} :`,
     events: "Et activez ces événements :",
   },
   currencies: {
@@ -191,7 +191,7 @@ export const setup: StaffTexts["setup"] = {
     levelHint: "Là où deux taxes sont dues, par exemple une du pays et une de la province, chacune a son niveau.",
     follows: "Suivre le taux publié",
     followsHint:
-      "La Commission européenne publie le taux normal de chaque État membre. whm le demande chaque jour avant d’émettre des factures, et modifie le taux de cette règle le jour où l’État change le sien.",
+      "La Commission européenne publie le taux normal de chaque État membre. wsctl le demande chaque jour avant d’émettre des factures, et modifie le taux de cette règle le jour où l’État change le sien.",
     isFollowing: "Suit le taux publié",
     union: "Ajouter les règles de l’Union européenne",
     unionIntro:
@@ -228,7 +228,7 @@ export const setup: StaffTexts["setup"] = {
     previewHint: "Avec des noms et des nombres inventés",
     test: "M’envoyer un test",
     tested: "Le test vous a été envoyé.",
-    reset: "Revenir au texte de whm",
+    reset: "Revenir au texte de wsctl",
     resetQuestion: "Abandonner votre texte ?",
   },
   ownTemplates: {

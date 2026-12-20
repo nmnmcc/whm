@@ -221,7 +221,7 @@ export const mail: Messages["mail"] = {
     customers_only: "此地址只接收客戶的郵件。",
     ticket_closed: "此工單已關閉。請另寫一封新郵件，主旨中不要帶有它的編號。",
   },
-  trial: { subject: "來自 whm 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
+  trial: { subject: "來自 wsctl 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
   unsubscribe: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
   sample: {

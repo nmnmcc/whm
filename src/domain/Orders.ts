@@ -38,9 +38,9 @@ const ServiceAcceptance = Schema.Struct({
   isSetUp: Schema.Boolean,
   /** Whether the customer gets a mail once it is set up. */
   isWelcomed: Schema.Boolean,
-  /** The server of its product's panel that it will be at. Without one, whm chooses. */
+  /** The server of its product's panel that it will be at. Without one, wsctl chooses. */
   serverId: Schema.NullOr(ServerId),
-  /** Without them, whm makes them up. */
+  /** Without them, wsctl makes them up. */
   username: OptionalLine,
   password: Schema.optionalKey(Secret),
 });
@@ -80,7 +80,7 @@ export const Reimbursement = Schema.Struct({
 });
 export type Reimbursement = typeof Reimbursement.Type;
 
-/** A status of the operator's own, which counts as one of those that whm knows. Only staff see it. */
+/** A status of the operator's own, which counts as one of those that wsctl knows. Only staff see it. */
 export const OrderLabelInput = Schema.Struct({
   name: Line,
   hue: Schema.NullOr(Hue),

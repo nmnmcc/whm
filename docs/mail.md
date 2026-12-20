@@ -1,20 +1,20 @@
 ---
 title: Mail
-description: Which mails whm sends and to whom, how to change their texts, and how mails to your support address become tickets.
+description: Which mails wsctl sends and to whom, how to change their texts, and how mails to your support address become tickets.
 order: 7
 ---
 
-whm sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail server in
-`WHM_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not and why, is in
-**Reports → Sent mails**. A mail that the server did not take is tried again for about three hours, and then is in **Reports → Failed
-work**.
+wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
+server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
+and why, is in **Reports → Sent mails**. A mail that the server did not take is tried again for about three hours, and
+then is in **Reports → Failed work**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
-server asks for. whm does not sign mails itself.
+server asks for. wsctl does not sign mails itself.
 
-Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to
-whm. Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not sent
-later. The links to reset a password are held back as well.
+Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
+Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
+sent later. The links to reset a password are held back as well.
 
 ## What is sent, and to whom
 
@@ -51,16 +51,16 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
 The mails about invoices and quotes have the document with them, as PDF. Every mail ends with the name and the address of
-your company and the links of your pages. Mails have no pictures, and whm does not track who opens them.
+your company and the links of your pages. Mails have no pictures, and wsctl does not track who opens them.
 
 A mail is written at the moment when it goes out. What is no longer true by then is not sent, such as the reminder of an
 invoice that was paid a minute ago.
 
 ## Change a text
 
-**Setup → Mail templates** lists every mail. Each has a text for each language. Until you change one, it has the text that
-comes with whm, and **Back to the text of whm** leads back to it. **Send me a test** sends what is in the form to your own
-address. **Switch it off** stops a mail for everyone, so think twice about the one that resets passwords.
+**Setup → Mail templates** lists every mail. Each has a text for each language. Until you change one, it has the text
+that comes with wsctl, and **Back to the text of wsctl** leads back to it. **Send me a test** sends what is in the form
+to your own address. **Switch it off** stops a mail for everyone, so think twice about the one that resets passwords.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -96,7 +96,7 @@ Each mail can have its own sender, people who get a copy, and up to ten files th
 - The readers see who gets **Copies**, but not who gets **Blind copies**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.
-- An address whose [mailbox whm reads](#from-a-mailbox) gets no copies, because they would become tickets.
+- An address whose [mailbox wsctl reads](#from-a-mailbox) gets no copies, because they would become tickets.
 
 ### Around every mail
 
@@ -104,7 +104,7 @@ In **Setup → Mails** are the texts that stand above and below every mail to cu
 takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links of
 your pages, are always below.
 
-**Copy of every mail** is an address that gets all that whm sends, for an archive. Your tests are not among it.
+**Copy of every mail** is an address that gets all that wsctl sends, for an archive. Your tests are not among it.
 
 ## Write to customers
 
@@ -133,14 +133,15 @@ and each has a link to unsubscribe. The law of many countries demands both.
 
 ## Mail accounts
 
-**Setup → Mail accounts** has the accounts at mail servers that whm uses, for two things:
+**Setup → Mail accounts** has the accounts at mail servers that wsctl uses, for two things:
 
-- **Take in mails for** a department: whm reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
-- **Send the mails of whm from here**: all mails go out through this account, from its address. Only one account does this. It
-  takes precedence over `WHM_SMTP_HOST`.
+- **Take in mails for** a department: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
+- **Send the mails of wsctl from here**: all mails go out through this account, from its address. Only one account does
+  this. It takes precedence over `WSCTL_SMTP_HOST`.
 
-An account can do both. Before it is saved, whm signs in at its servers, so that one which does not work is not there. **Test
-the connection** does it again at any time, sends you a mail if whm sends from the account, and reads its mailbox.
+An account can do both. Before it is saved, wsctl signs in at its servers, so that one which does not work is not there.
+**Test the connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its
+mailbox.
 
 | Provider                      | What you enter                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -150,8 +151,8 @@ the connection** does it again at any time, sends you a mail if whm sends from t
 | Another provider with OAuth 2 | Its servers, its addresses for the consent and for tokens, the scopes, the client ID and the client secret                                               |
 | Mailgun, SendGrid, SparkPost  | The password of an SMTP user, or an API key that may send, and the region where the provider has one. The domain of the address has to be verified there |
 
-whm seals passwords, keys and tokens with the [secret key](configuration.md#the-secret-key). Nobody sees them again on the
-pages. POP3 is not supported.
+wsctl seals passwords, keys and tokens with the [secret key](configuration.md#the-secret-key). Nobody sees them again on
+the pages. POP3 is not supported.
 
 ### Google and Microsoft
 
@@ -166,74 +167,75 @@ such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the prov
   mailbox needs authenticated SMTP, which is off in many organizations. A client secret ends after some time: enter the new one
   in the form before that.
 
-Save the account, then press **Sign in at the provider** and sign in there **as the mailbox**, not as yourself. whm renews the
-consent by itself from then on. If the owner takes it back, the account shows what the provider said, and you sign in once
-more. The same is necessary after a change of the address or the client ID.
+Save the account, then press **Sign in at the provider** and sign in there **as the mailbox**, not as yourself. wsctl
+renews the consent by itself from then on. If the owner takes it back, the account shows what the provider said, and you
+sign in once more. The same is necessary after a change of the address or the client ID.
 
 ## Tickets by mail
 
-Customers can write to your support address, and can answer mails about tickets. whm makes a ticket of each message, or adds it
-to the one that it answers.
+Customers can write to your support address, and can answer mails about tickets. wsctl makes a ticket of each message,
+or adds it to the one that it answers.
 
 There are two ways for that. They can be used at the same time, for different departments:
 
-- whm takes the messages out of [a mailbox](#from-a-mailbox). This needs nothing but the mailbox.
-- Your mail server [hands them over](#from-the-mail-server). Then they are in whm at once, and the mail server tells a sender
-  why a message was refused.
+- wsctl takes the messages out of [a mailbox](#from-a-mailbox). This needs nothing but the mailbox.
+- Your mail server [hands them over](#from-the-mail-server). Then they are in wsctl at once, and the mail server tells a
+  sender why a message was refused.
 
 ### From a mailbox
 
 Make a mailbox for the department that nothing else reads, and add it as a [mail account](#mail-accounts) with **Take in mails
-for** the department. whm looks into it every two minutes, and takes out up to 50 messages in one go.
+for** the department. wsctl looks into it every two minutes, and takes out up to 50 messages in one go.
 
-**Every message is deleted from the mailbox** once whm has it in its database. Whatever arrives there is for the department,
-even if it was written to another address. If the department has no address yet, it gets that of the mailbox.
+**Every message is deleted from the mailbox** once wsctl has it in its database. Whatever arrives there is for the
+department, even if it was written to another address. If the department has no address yet, it gets that of the
+mailbox.
 
-- If whm was interrupted, a message is neither lost nor in whm twice.
-- A message that whm does not accept is in **Reports → Received mails** all the same. If it is too large or empty, if the
-  department is **Only for customers**, or if the ticket is closed, its sender gets a mail that says so, at most three within a
-  day.
-- If the mailbox cannot be read, whm asks again less and less often, at least once an hour. After five times the staff get a
-  mail, and the account shows what the server said.
-- whm does not write to the mailbox when there is something new in a ticket, as it would only read that itself. The staff are
-  told at their own addresses.
+- If wsctl was interrupted, a message is neither lost nor in wsctl twice.
+- A message that wsctl does not accept is in **Reports → Received mails** all the same. If it is too large or empty, if
+  the department is **Only for customers**, or if the ticket is closed, its sender gets a mail that says so, at most
+  three within a day.
+- If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
+  get a mail, and the account shows what the server said.
+- wsctl does not write to the mailbox when there is something new in a ticket, as it would only read that itself. The
+  staff are told at their own addresses.
 
 ### From the mail server
 
 1. Give the department its address in **Setup → Departments**.
-2. Let your mail server pass the messages for that address to `whm receive` on standard input. It needs the same variables as
-   `whm serve`, and should run as the same user, as it stores attachments.
+2. Let your mail server pass the messages for that address to `wsctl receive` on standard input. It needs the same
+   variables as `wsctl serve`, and should run as the same user, as it stores attachments.
 
-A script, such as `/usr/local/bin/whm-receive`:
+A script, such as `/usr/local/bin/wsctl-receive`:
 
 ```bash
 #!/bin/sh
 set -a
-. /etc/whm/whm.env
-exec /usr/bin/node /opt/whm/src/main.ts receive
+. /etc/wsctl/wsctl.env
+exec /usr/bin/node /opt/wsctl/src/main.ts receive
 ```
 
-With Postfix, a transport of its own runs the script as the user `whm`:
+With Postfix, a transport of its own runs the script as the user `wsctl`:
 
 ```ini
 # /etc/postfix/master.cf
-whm unix - n n - 4 pipe
-  flags=DRhu user=whm argv=/usr/local/bin/whm-receive
+wsctl unix - n n - 4 pipe
+  flags=DRhu user=wsctl argv=/usr/local/bin/wsctl-receive
 
 # /etc/postfix/main.cf
 transport_maps = hash:/etc/postfix/transport
-whm_destination_recipient_limit = 1
+wsctl_destination_recipient_limit = 1
 
 # /etc/postfix/transport
-support@example.com whm:
+support@example.com wsctl:
 ```
 
 Run `postmap /etc/postfix/transport` after that and reload Postfix. The address has to be one that Postfix takes mail for. If
 a script in `/etc/aliases` starts the command instead, Postfix runs it as `nobody`, who can read neither the file with the
 variables nor store anything.
 
-whm also tells the address of the department about a new message. If everything for it goes into whm, that mail comes back, and
-whm ignores it. The staff are told at their own addresses in any case.
+wsctl also tells the address of the department about a new message. If everything for it goes into wsctl, that mail
+comes back, and wsctl ignores it. The staff are told at their own addresses in any case.
 
 The exit code tells the mail server what became of the message:
 
@@ -245,7 +247,7 @@ The exit code tells the mail server what became of the message:
 | 75   | Try again later, for example because the database is not there                                                           |
 | 77   | The department is **Only for customers**, and the sender is none, or the ticket is closed and mails do not open it again |
 
-### How whm reads a message
+### How wsctl reads a message
 
 - An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`, or else by what its headers say that it
   answers. It is added at once if its sender has a part in that ticket. From anyone else it
@@ -278,9 +280,9 @@ Mails leave the log after **Keep received mails (days)**, except those that stil
 
 ### Mails from others
 
-Someone answers from another address, or a colleague to whom they have passed the mail on. whm cannot know whether they may
-write there. So it puts the mail into the ticket where only the staff see it, and tells them. On the page of the ticket you
-can
+Someone answers from another address, or a colleague to whom they have passed the mail on. wsctl cannot know whether
+they may write there. So it puts the mail into the ticket where only the staff see it, and tells them. On the page of
+the ticket you can
 
 - **Let in** the mail, so that everyone in the ticket sees it,
 - **Let in and send copies**, so that its sender gets the answers from now on and can write to the ticket,
@@ -301,15 +303,15 @@ blocked can still use the pages.
 Whoever gets a mail about a ticket can simply answer it. The answer goes to the customer under the name of the administrator,
 as if it was written on the page, and the ticket is **Answered**.
 
-Such a mail has a mark in its headers that only whm can make, and that the answer repeats. It is good for one administrator
-and one ticket, for 30 days. So an answer only counts as one of the staff if
+Such a mail has a mark in its headers that only wsctl can make, and that the answer repeats. It is good for one
+administrator and one ticket, for 30 days. So an answer only counts as one of the staff if
 
-- it answers the mail that whm sent to this administrator, from the same address,
+- it answers the mail that wsctl sent to this administrator, from the same address,
 - the administrator can still sign in, and may see the ticket,
 - it goes to the department that the ticket is in, and is not a mail that was passed on.
 
 Anything else from that address is treated like a message from a stranger, so that it waits in the ticket. The department needs
 an **E-mail address** for this, as answers go there.
 
-**whm believes that a message is from whom it says.** Your mail server has to check that, with SPF, DKIM and DMARC, and to
-turn away what fails. Otherwise anyone could write into the tickets of a customer whose number they know.
+**wsctl believes that a message is from whom it says.** Your mail server has to check that, with SPF, DKIM and DMARC,
+and to turn away what fails. Otherwise anyone could write into the tickets of a customer whose number they know.

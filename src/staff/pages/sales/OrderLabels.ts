@@ -1,4 +1,4 @@
-/** The statuses that the operator gives to orders, besides those that whm knows. */
+/** The statuses that the operator gives to orders, besides those that wsctl knows. */
 import { Array, Number, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

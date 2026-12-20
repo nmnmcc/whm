@@ -1,5 +1,5 @@
 /**
- * What whm asks of a panel or hypervisor. A driver only talks to its panel.
+ * What wsctl asks of a panel or hypervisor. A driver only talks to its panel.
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
@@ -22,7 +22,7 @@ export interface Server {
   readonly port: number | null;
   /** Whether the certificate of the panel must be valid. Fresh panels have one that they signed themselves. */
   readonly verified: boolean;
-  /** Empty if the secret lets whm in by itself. */
+  /** Empty if the secret lets wsctl in by itself. */
   readonly username: string;
   /** A password, an API token, or a secret key. */
   readonly secret: Redacted.Redacted;
@@ -42,7 +42,7 @@ export interface Account {
   readonly id: ServiceId;
   readonly owner: Owner;
   readonly domain: HostName | null;
-  /** Chosen by whm before the account is created: lower-case letters and digits, a letter first. */
+  /** Chosen by wsctl before the account is created: lower-case letters and digits, a letter first. */
   readonly username: string;
   readonly password: Redacted.Redacted;
   /** How many of the product it is, for panels where an account can be a multiple of another. */
@@ -88,7 +88,7 @@ export interface PanelDriver {
   readonly usernameLength: number;
   /** Beginnings of names that the panel keeps to itself. */
   readonly reservedPrefixes: ReadonlyArray<string>;
-  /** Whether it can be reached and lets whm in. */
+  /** Whether it can be reached and lets wsctl in. */
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
@@ -115,5 +115,5 @@ export const define = <Name extends PanelName>(name: Name, definition: PanelDefi
 });
 
 export class Panels extends Context.Service<Panels, Readonly<Record<PanelName, PanelDriver>>>()(
-  "whm/server/modules/Panels",
+  "wsctl/server/modules/Panels",
 ) {}

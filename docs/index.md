@@ -1,18 +1,19 @@
 ---
-title: What whm is
-description: What whm does for a web hosting provider, what it does not do, how far along it is, and where to go from here.
+title: What wsctl is
+description: What wsctl does for a web hosting provider, what it does not do, how far along it is, and where to go from here.
 order: 1
 ---
 
-whm is billing, provisioning and support for web hosting providers. Customers order hosting, servers and domains in a store,
-pay for them, and look after them in their account. Staff work at `/admin`. In between, whm writes the invoices, takes the
-payments, sets up accounts at your panels, registers domains, sends the mails, and suspends what is not paid.
+wsctl is billing, provisioning and support for web hosting providers. Customers order hosting, servers and domains in a
+store, pay for them, and look after them in their account. Staff work at `/admin`. In between, wsctl writes the
+invoices, takes the payments, sets up accounts at your panels, registers domains, sends the mails, and suspends what is
+not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
-[GNU AGPL, version 3](https://github.com/nmnmcc/whm/blob/main/LICENSE).
+[GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE).
 
-You can look at it without installing anything. The [demo](https://nmnmcc.github.io/whm/demo/) is a whole whm that runs in your
-browser, with its database. What you do there reaches nobody.
+You can look at it without installing anything. The [demo](https://nmnmcc.github.io/wsctl/demo/) is a whole wsctl that
+runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
@@ -33,9 +34,9 @@ browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer.** whm cannot take over customers, services or invoices from WHMCS or any other system. Services
-  that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or
-  [through the API](api.md). Invoices of the past cannot.
+- **There is no importer.** wsctl cannot take over customers, services or invoices from WHMCS or any other system.
+  Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
+  the API](api.md). Invoices of the past cannot.
 - **There are no plugins, themes or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
   the source. [Contributing](contributing.md) says how. The texts of mails, and what stands above and below
   them, can be changed on the pages. They are plain texts without pictures. The look of mails and pages cannot be changed.
@@ -48,9 +49,9 @@ If you come from another billing system, look here first.
 
 ## How far along it is
 
-whm is complete in scope and young in use. What these pages describe is implemented and tested, the connections to panels,
-registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider runs it in
-production yet.
+wsctl is complete in scope and young in use. What these pages describe is implemented and tested, the connections to
+panels, registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider
+runs it in production yet.
 
 So try it with your own test accounts first: Stripe, PayPal, Namecheap, NameSilo and ResellerClub each have an environment
 for tests, and a panel can have a package that nobody buys.
@@ -68,7 +69,7 @@ To understand it:
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
 - [Mail](mail.md), and [languages and places](languages.md).
-- [Operating whm](operating.md) and [Security](security.md).
+- [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 
 To build on it: the [API](api.md), the [architecture](architecture.md), and how to [contribute](contributing.md).

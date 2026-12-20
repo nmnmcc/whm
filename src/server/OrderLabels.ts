@@ -1,4 +1,4 @@
-/** The statuses that the operator gives to orders, besides those that whm knows. */
+/** The statuses that the operator gives to orders, besides those that wsctl knows. */
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 

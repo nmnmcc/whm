@@ -251,7 +251,7 @@ export const mail: Messages["mail"] = {
     ticket_closed: "Cette demande est close. Veuillez écrire un nouveau message, sans son numéro dans l’objet.",
   },
   trial: {
-    subject: "Un e-mail de whm",
+    subject: "Un e-mail de wsctl",
     body: letter("Cet e-mail a été envoyé par le compte de messagerie {{account}}. Tout fonctionne."),
   },
   item: (description, amount) => `${description} : ${amount}`,

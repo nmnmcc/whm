@@ -62,7 +62,7 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   });
   yield* style(directory);
   yield* write("colors.css", sheetOf(usual));
-  yield* write("icon.svg", drawn("whm"));
+  yield* write("icon.svg", drawn("wsctl"));
   yield* write("sitemap.xml", sitemap(sheets));
   yield* write("docs/api/openapi.json", yield* encode(OpenApi.fromApi(Api)));
   yield* index(directory);
@@ -75,6 +75,6 @@ export const make = Effect.fn("Website.make")(function* (directory: string) {
   yield* pages(directory);
   yield* Demo.make(path.join(directory, "demo"));
   // oxlint-disable-next-line effecttsgo/strict-effect-provide -- Where the files are is known only here, and the host is gone before anyone else needs it.
-  yield* Effect.provide(Pictures.take(directory), Host.layer(directory, "/whm"));
+  yield* Effect.provide(Pictures.take(directory), Host.layer(directory, "/wsctl"));
   yield* check(directory);
 });

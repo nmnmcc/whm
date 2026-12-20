@@ -1,4 +1,4 @@
-/** whm, as its README tells operators to run it: from its sources, with one process for each core. */
+/** wsctl, as its README tells operators to run it: from its sources, with one process for each core. */
 import { Array, Config, Effect, Fiber, FileSystem, Option, Stream, String } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -35,15 +35,15 @@ const pages: Pages = {
 
 const firstPort = 8100;
 
-const start = Effect.fn("Whm.start")(function* (cores) {
+const start = Effect.fn("Wsctl.start")(function* (cores) {
   const fs = yield* FileSystem.FileSystem;
-  const directory = yield* Effect.orDie(fs.makeTempDirectoryScoped({ prefix: "whm-bench-" }));
+  const directory = yield* Effect.orDie(fs.makeTempDirectoryScoped({ prefix: "wsctl-bench-" }));
   const { url: databaseUrl, ...database } = yield* PostgreSql.start(directory);
   yield* run(ChildProcess.make("pnpm", ["build"], { cwd: root }));
 
   // Of what is set outside only the fonts are taken over. A mail server, for example, would change what is measured.
   const { fonts, path } = yield* Effect.orDie(
-    Config.all({ path: Config.String("PATH"), fonts: Config.option(Config.String("WHM_FONTS")) }),
+    Config.all({ path: Config.String("PATH"), fonts: Config.option(Config.String("WSCTL_FONTS")) }),
   );
   const program = (core: number) => {
     const port = firstPort + core;
@@ -52,34 +52,34 @@ const start = Effect.fn("Whm.start")(function* (cores) {
       cwd: root,
       env: {
         PATH: path,
-        WHM_FONTS: Option.getOrUndefined(fonts),
-        WHM_DATABASE_URL: databaseUrl,
-        WHM_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        WHM_URL: url,
-        WHM_PORT: `${port}`,
-        WHM_DATA_DIR: directory,
-        WHM_ADMIN_PASSWORD: password,
+        WSCTL_FONTS: Option.getOrUndefined(fonts),
+        WSCTL_DATABASE_URL: databaseUrl,
+        WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+        WSCTL_URL: url,
+        WSCTL_PORT: `${port}`,
+        WSCTL_DATA_DIR: directory,
+        WSCTL_ADMIN_PASSWORD: password,
       },
     };
-    const whm = (args: ReadonlyArray<string>, more?: ChildProcess.CommandOptions) =>
+    const wsctl = (args: ReadonlyArray<string>, more?: ChildProcess.CommandOptions) =>
       pinned(core, ["node", "src/main.ts", ...args], { ...options, ...more });
     const serving = Effect.gen(function* () {
       const log = `${directory}/${port}.log`;
-      const { all, exitCode, pid } = yield* Effect.orDie(whm(["serve"], { stdin: "ignore" }));
+      const { all, exitCode, pid } = yield* Effect.orDie(wsctl(["serve"], { stdin: "ignore" }));
       const ended = yield* Effect.gen(function* () {
         yield* Stream.run(all, fs.sink(log));
         const code = yield* exitCode;
-        return yield* new Spoiled({ reason: `whm ended with ${code}:\n${yield* fs.readFileString(log)}` });
+        return yield* new Spoiled({ reason: `wsctl ended with ${code}:\n${yield* fs.readFileString(log)}` });
       }).pipe(Effect.catchTag("PlatformError", Effect.die), Effect.forkScoped);
       yield* Effect.raceFirst(answering(`${url}/healthz`), Fiber.join(ended));
       return { url, meter: Meter.ofProcess(pid) };
     });
-    return { whm, serving };
+    return { wsctl, serving };
   };
 
-  const { serving, whm } = program(0);
+  const { serving, wsctl } = program(0);
   yield* run(
-    whm([
+    wsctl([
       "install",
       "--company=Example Hosting",
       "--country=DE",
@@ -104,12 +104,12 @@ const start = Effect.fn("Whm.start")(function* (cores) {
     meter: Meter.together(Array.map(processes, ({ meter }) => meter)),
     database,
     pages,
-    customer: (customer) => ({ cookie: `__Host-whm-customer=bench-${customer}` }),
-    staff: { cookie: "__Host-whm-staff=bench-staff" },
+    customer: (customer) => ({ cookie: `__Host-wsctl-customer=bench-${customer}` }),
+    staff: { cookie: "__Host-wsctl-staff=bench-staff" },
     program: { authorization: "Bearer bench" },
     change: (customer) => `update invoices set notes = notes || '' where id = '${idOf(firstInvoice(customer))}';`,
   };
   return running;
 }) satisfies Side["start"];
 
-export const whm: Side = { name: "whm", needs: ["pnpm", "initdb", "postgres", "psql"], start };
+export const wsctl: Side = { name: "wsctl", needs: ["pnpm", "initdb", "postgres", "psql"], start };

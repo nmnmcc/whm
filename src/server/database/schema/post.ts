@@ -73,14 +73,14 @@ export const mailFilters = snakeCase.table(
   (t) => [uniqueIndex("mail_filters_taken").on(t.kind, sql`lower(${t.value})`)],
 );
 
-/** Accounts at mail servers. What lets whm in is sealed. */
+/** Accounts at mail servers. What lets wsctl in is sealed. */
 export const mailAccounts = snakeCase.table(
   "mail_accounts",
   {
     id: id<MailAccountId>(),
     address: text().$type<Email>().notNull(),
     service: json(MailService).notNull(),
-    /** The password, or what shows a service that asks for consent that it is whm. */
+    /** The password, or what shows a service that asks for consent that it is wsctl. */
     secret: bytes().notNull(),
     /** The consent, if there has to be one and somebody has given it. */
     grant: bytes(),

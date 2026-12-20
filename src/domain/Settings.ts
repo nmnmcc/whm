@@ -32,14 +32,14 @@ const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly t
 );
 
 export const Settings = Schema.Struct({
-  companyName: setting(Line, "whm"),
+  companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
   companyAddress: setting(Notes, ""),
   companyTaxId: setting(OptionalLine, ""),
   /** Addresses there are written without the country. */
   companyCountry: setting(Schema.NullOr(CountryCode), null),
-  /** For visitors whose language whm does not speak, and for what is not translated into another. */
+  /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** Links at the foot of each page, such as a legal notice where the law demands one. */
   footerLinks: setting(
@@ -120,7 +120,7 @@ export const Settings = Schema.Struct({
   staffSender: setting(OptionalLine, ""),
   /** Stands above every mail to customers. */
   mailHeader: setting(TranslatedNotes, {}),
-  /** What `{{signature}}` becomes. Without a text it is that of whm. */
+  /** What `{{signature}}` becomes. Without a text it is that of wsctl. */
   mailSignature: setting(TranslatedNotes, {}),
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),

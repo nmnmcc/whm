@@ -85,7 +85,7 @@ const settingsFor = ({ options, quantity }: Account, settings: Settings): Effect
     })),
   );
 
-const tagOf = (service: ServiceId): string => `whm-${service}`;
+const tagOf = (service: ServiceId): string => `wsctl-${service}`;
 
 const isTagged = (service: ServiceId, tags = ""): boolean =>
   Array.contains(String.split(/[;, ]/)(tags), tagOf(service));

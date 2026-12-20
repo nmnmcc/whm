@@ -265,7 +265,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const send = Effect.exit(Post.deliver(toCustomer(id), { _tag: "Welcome" }));
       const account = {
         address: email("billing@example.com"),
-        service: { _tag: "Google", clientId: "whm" },
+        service: { _tag: "Google", clientId: "wsctl" },
         departmentId: null,
         sends: true,
         secret: Redacted.make("secret"),
@@ -519,7 +519,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         ["everywhere@staff.example", "support@staff.example", "help@example.com"],
       );
 
-      // From there whm would take it in again.
+      // From there wsctl would take it in again.
       yield* MailAccounts.add({
         address: email("help@example.com"),
         service: {

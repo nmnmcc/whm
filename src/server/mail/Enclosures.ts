@@ -12,6 +12,6 @@ export interface Enclosure {
 
 /** Makes the files of a message. Without a layer for it there are none. */
 export const Enclosures = Context.Reference<(message: Message) => Effect.Effect<ReadonlyArray<Enclosure>>>(
-  "whm/server/mail/Enclosures",
+  "wsctl/server/mail/Enclosures",
   { defaultValue: () => () => Effect.succeed([]) },
 );

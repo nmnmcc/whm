@@ -39,7 +39,7 @@ interface Seen {
   readonly isMore: MutableRef.MutableRef<boolean>;
 }
 
-const Witness = Context.Reference<Seen | null>("whm/server/database/Changes/Witness", { defaultValue: () => null });
+const Witness = Context.Reference<Seen | null>("wsctl/server/database/Changes/Witness", { defaultValue: () => null });
 
 /** Says that the answer that is being made depends on more than the database, or does more than to answer. */
 export const beyond: Effect.Effect<void> = Effect.map(Witness, (seen) => {
@@ -82,7 +82,7 @@ const onlyReads = (text: string): boolean =>
 /** So many different statements are remembered. There are more only where lists of many lengths are asked for. */
 const mostStatements = 5000;
 
-const checks = Metric.counter("whm.change.checks", {
+const checks = Metric.counter("wsctl.change.checks", {
   description: "How often the database was asked what has changed",
   incremental: true,
 });
@@ -103,7 +103,7 @@ export class Changes extends Context.Service<
       answer: Effect.Effect<A, E, R>,
     ) => Effect.Effect<readonly [A, Option.Option<Evidence>], E, R>;
   }
->()("whm/server/database/Changes") {
+>()("wsctl/server/database/Changes") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

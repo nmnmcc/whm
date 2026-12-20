@@ -1,6 +1,6 @@
 /**
  * What happened before someone opens the demo: a hosting company has been in
- * business for some months. Customers came, most of them paid, and whm did the
+ * business for some months. Customers came, most of them paid, and wsctl did the
  * rest. All of it went through the API or came by mail, and nothing was
  * written by hand into the database.
  */
@@ -177,7 +177,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
   },
 ];
 
-/** Where whm is meanwhile. Every visitor gets an address of their own later. */
+/** Where wsctl is meanwhile. Every visitor gets an address of their own later. */
 export const address = new URL("https://demo.invalid/");
 
 /** For how many days the company has been there. */

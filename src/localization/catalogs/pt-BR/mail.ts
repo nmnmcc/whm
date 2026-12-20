@@ -245,7 +245,7 @@ export const mail: Messages["mail"] = {
     ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
   },
   trial: {
-    subject: "Um e-mail do whm",
+    subject: "Um e-mail do wsctl",
     body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
   },
   item: (description, amount) => `${description}: ${amount}`,

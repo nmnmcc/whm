@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** The program `whm`: it serves the installation, and does what only whoever runs it may do. */
+/** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
@@ -80,7 +80,7 @@ const asked = <A>(
 
 /** A password is never a flag, which everyone on the machine could read in the list of programs. */
 const newPassword = Effect.gen(function* () {
-  const given = yield* Config.option(Config.schema(NewPassword, "WHM_ADMIN_PASSWORD"));
+  const given = yield* Config.option(Config.schema(NewPassword, "WSCTL_ADMIN_PASSWORD"));
   if (Option.isSome(given)) return given.value;
   return yield* Prompt.run(
     Prompt.Password({
@@ -106,7 +106,7 @@ const install = Command.make(
       Flag.optional,
     ),
     language: Flag.Literals("language", Language.literals).pipe(
-      Flag.withDescription("Language of the company, for visitors whose own whm does not speak"),
+      Flag.withDescription("Language of the company, for visitors whose own wsctl does not speak"),
       Flag.withFallbackPrompt(
         Prompt.Select({
           message: "Language of the company",
@@ -164,9 +164,9 @@ const keygen = Command.make("keygen", {}, () =>
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)).pipe(
     Effect.flatMap((key) => Console.log(Base64.encode(key))),
   ),
-).pipe(Command.withDescription("Make a key for WHM_SECRET_KEY"));
+).pipe(Command.withDescription("Make a key for WSCTL_SECRET_KEY"));
 
-Command.make("whm").pipe(
+Command.make("wsctl").pipe(
   Command.withDescription("Billing, provisioning and support for web hosting providers"),
   Command.withSubcommands([serve, migrate, install, recover, receive, keygen]),
   Command.run({ version: packageJson.version }),

@@ -100,12 +100,12 @@ const toLog = ({ recipient, subject, text }: Letter) =>
   Effect.andThen(Effect.logInfo("A mail", { to: recipient, subject }), Effect.logDebug(text));
 
 const server = Config.all({
-  hostname: Config.NonEmptyString("WHM_SMTP_HOST"),
-  port: Config.option(Config.Port("WHM_SMTP_PORT")),
-  encryption: Config.Literals(Encryption.literals, "WHM_SMTP_TLS").pipe(Config.withDefault("starttls")),
-  user: Config.option(Config.NonEmptyString("WHM_SMTP_USER")),
-  password: Config.option(Config.Redacted("WHM_SMTP_PASSWORD")),
-  from: Config.schema(Email, "WHM_MAIL_FROM"),
+  hostname: Config.NonEmptyString("WSCTL_SMTP_HOST"),
+  port: Config.option(Config.Port("WSCTL_SMTP_PORT")),
+  encryption: Config.Literals(Encryption.literals, "WSCTL_SMTP_TLS").pipe(Config.withDefault("starttls")),
+  user: Config.option(Config.NonEmptyString("WSCTL_SMTP_USER")),
+  password: Config.option(Config.Redacted("WSCTL_SMTP_PASSWORD")),
+  from: Config.schema(Email, "WSCTL_MAIL_FROM"),
 });
 
 const routeOfEnvironment = Effect.map(server, ({ encryption, from, hostname, password, port, user }): Route => ({
@@ -124,19 +124,19 @@ const routeOfEnvironment = Effect.map(server, ({ encryption, from, hostname, pas
 }));
 
 /**
- * `WHM_SMTP_HOST` is the mail server, and `WHM_MAIL_FROM` the address from
- * which it sends. `WHM_SMTP_TLS` is `starttls`, unless it is `implicit` or
- * `none`, and `WHM_SMTP_PORT` the usual port for that. `WHM_SMTP_USER` and
- * `WHM_SMTP_PASSWORD` are for a server that wants them.
+ * `WSCTL_SMTP_HOST` is the mail server, and `WSCTL_MAIL_FROM` the address from
+ * which it sends. `WSCTL_SMTP_TLS` is `starttls`, unless it is `implicit` or
+ * `none`, and `WSCTL_SMTP_PORT` the usual port for that. `WSCTL_SMTP_USER` and
+ * `WSCTL_SMTP_PASSWORD` are for a server that wants them.
  */
 export const layer = Layer.effect(
   Mailer,
   Effect.gen(function* () {
-    const host = yield* Config.option(Config.NonEmptyString("WHM_SMTP_HOST"));
+    const host = yield* Config.option(Config.NonEmptyString("WSCTL_SMTP_HOST"));
     const usual = Option.isSome(host) ? yield* routeOfEnvironment : null;
     if (usual === null) {
       yield* Effect.logWarning(
-        "WHM_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
+        "WSCTL_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
       );
     }
     return Mailer.of({

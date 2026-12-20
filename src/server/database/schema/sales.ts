@@ -81,7 +81,7 @@ export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
-/** The statuses that the operator gives to orders. Each counts as one that whm knows. */
+/** The statuses that the operator gives to orders. Each counts as one that wsctl knows. */
 export const orderLabels = snakeCase.table(
   "order_labels",
   {
