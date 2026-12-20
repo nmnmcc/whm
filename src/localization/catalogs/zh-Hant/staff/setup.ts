@@ -100,6 +100,11 @@ export const setup: StaffTexts["setup"] = {
     order: "下單的人",
     closed: "僅限員工",
   },
+  consentBox: {
+    unticked: "顯示未勾選的核取方塊",
+    ticked: "顯示已勾選的核取方塊",
+    absent: "不詢問",
+  },
   blocks: {
     intro: "來自這些網路的訪客看不到任何頁面，也得不到 API 的任何回應。支付服務商從這些網路發來的通知同樣無法送達。",
     add: "封鎖網路",

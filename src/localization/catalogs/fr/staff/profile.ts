@@ -14,6 +14,7 @@ export const profile: StaffTexts["profile"] = {
     notice: {
       tickets: "Nouveaux messages dans les demandes",
       orders: "Nouvelles commandes",
+      customers: "Informations modifiées par les clients",
       failures: "Tâches en échec",
       security: "Trop de connexions échouées de l’équipe",
     },

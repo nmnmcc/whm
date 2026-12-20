@@ -317,6 +317,24 @@ const abouts = {
     );
     return yield* aboutTicketForStaff(id);
   }),
+  StaffProfileChanged: Effect.fnUntraced(function* ({ changes, customerId: id }) {
+    const { read } = yield* Database;
+    const { name: customer } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffCustomerPage(id);
+    return {
+      facts: ({ messages: { mail, vocabulary } }) => ({
+        customer,
+        changes: pipe(
+          changes,
+          Array.map(({ after, before, field }) =>
+            mail.changed(vocabulary.profileField[field], before || "–", after || "–"),
+          ),
+          Array.join("\n"),
+        ),
+        link,
+      }),
+    };
+  }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;
     const { job, subject, trouble } = yield* asked(read.query.failures.findFirst({ where: { id } }));

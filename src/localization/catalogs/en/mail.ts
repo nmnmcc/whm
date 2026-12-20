@@ -211,6 +211,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} has changed their details",
+      body: paragraphs(
+        "{{customer}} has changed the details of the account:",
+        "{{changes}}",
+        "The customer is here:\n{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -231,6 +239,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
   signature: (company) => `Kind regards\n${company}`,
   item: (description, amount) => `${description}: ${amount}`,
+  changed: (what, before, after) => `${what}: ${before} → ${after}`,
   unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
   sample: {
     customer: "Sam Taylor",

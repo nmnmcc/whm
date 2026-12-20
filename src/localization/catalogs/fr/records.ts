@@ -166,6 +166,11 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Départ du compte",
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
+  ConsentGiven: ({ words }) =>
+    words === null
+      ? "Souhaite recevoir les actualités et les offres"
+      : `Souhaite recevoir les actualités et les offres : « ${words} »`,
+  ConsentWithdrawn: () => "Ne souhaite plus recevoir les actualités et les offres",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",
   PasswordChanged: () => "Changement du mot de passe",

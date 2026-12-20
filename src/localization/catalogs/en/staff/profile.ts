@@ -12,6 +12,7 @@ export const profile = {
     notice: {
       tickets: "New messages in tickets",
       orders: "New orders",
+      customers: "Details that customers change",
       failures: "Failed tasks",
       security: "Too many failed sign-ins of staff",
     },

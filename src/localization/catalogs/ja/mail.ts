@@ -210,6 +210,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} 様が登録情報を変更しました",
+      body: paragraphs(
+        "{{customer}} 様がアカウントの登録情報を変更しました。",
+        "{{changes}}",
+        "顧客のページはこちらです。\n{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -230,6 +238,7 @@ export const mail: Messages["mail"] = {
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),
   signature: (company) => `今後ともよろしくお願いいたします。\n${company}`,
   item: (description, amount) => `${description}：${amount}`,
+  changed: (what, before, after) => `${what}：${before} → ${after}`,
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
   sample: {

@@ -1,32 +1,43 @@
 /** The accounts of customers, and the contacts who may use them. */
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
-import type {
-  ContactInput,
-  CustomerCard,
-  CustomerEdit,
-  CustomerFilter,
-  GroupInput,
-  NewCustomer,
-  Profile,
-  Registration,
+import {
+  type ContactInput,
+  type CustomerCard,
+  type CustomerEdit,
+  type CustomerFilter,
+  type GroupInput,
+  isComplete,
+  isTold,
+  type NewCustomer,
+  type Profile,
+  type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
-import type { ContactId, CustomerGroupId, UserId } from "#domain/Ids";
+import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
+import type { Settings } from "#domain/Settings";
 import type { CurrencyCode, Email } from "#domain/Text";
+import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
-import { ContactPermission, type ContactState, LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import {
+  ContactPermission,
+  type ContactState,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  LockableField,
+} from "#domain/Vocabulary";
 
 import { Actor, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
-import { mail, mailCustomer } from "./Jobs.ts";
+import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isTwoStep } from "./Logins.ts";
@@ -48,11 +59,25 @@ const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
   return found === undefined ? yield* refuse("currency_not_offered") : found.code;
 });
 
-const insert = Effect.fnUntraced(function* (values: typeof customers.$inferInsert) {
+/** Writes down whether someone wants news and offers, for the day on which they ask since when and why. */
+const noteConsent = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  wants: boolean,
+  wanted: boolean,
+  language: Language,
+) {
+  const { settings } = yield* Office;
+  if (wants === wanted) return;
+  const words = find(settings.consentText, [language, settings.language])?.text ?? null;
+  yield* audit(wants ? { _tag: "ConsentGiven", words } : { _tag: "ConsentWithdrawn" }, customerId);
+});
+
+const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly ownerId: UserId }) {
   const writer = yield* Writer;
   yield* currencyOf(values.currency);
   const { id } = yield* known(first(writer.insert(customers).values(values).returning({ id: customers.id })));
   yield* audit({ _tag: "AccountCreated" }, id);
+  yield* noteConsent(id, values.marketing, false, values.language);
   return id;
 });
 
@@ -78,6 +103,7 @@ export const register = Effect.fn("Accounts.register")(function* ({ cart, passwo
       const { settings } = yield* Office;
       if (settings.registration === "closed") return yield* refuse("registration_closed");
       if (settings.registration === "order") yield* expectOrder(cart, values);
+      if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
       const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), passwordHash });
       const id = yield* insert({ ...values, ownerId: person.id });
       yield* mailCustomer(id, { _tag: "Welcome" });
@@ -92,6 +118,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   const { read } = yield* Database;
   const { settings } = yield* Office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
+  if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
   const id = yield* insert({ ...values, email, ownerId });
@@ -119,11 +146,45 @@ const update = Effect.fnUntraced(function* (values: Partial<typeof customers.$in
   yield* writer.update(customers).set(values).where(eq(customers.id, customer.id));
 });
 
-/** Changes what customers say about themselves. */
+/** What only staff can change of an account, as it is known. */
+const lockedOf = (customer: typeof customers.$inferSelect, { lockedFields }: Settings) =>
+  Array.filter(lockedFields, (field) => isTold(customer, field));
+
+/** How staff read what a customer says about themselves. */
+const written = ({ address, phone, ...texts }: Pick<Profile, LockableField>): Record<LockableField, string> => ({
+  ...Struct.pick(texts, ["name", "company", "taxId"]),
+  phone: phone ?? "",
+  address: address === null ? "" : Array.join([...addressLines(address), address.country], ", "),
+});
+
+/** Changes what customers say about themselves, and tells staff who want to know. */
 export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (profile: Profile) {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const before = written(customer);
+  const after = written(profile);
+  const changes = pipe(
+    LockableField.literals,
+    Array.map((field) => ({ field, before: before[field], after: after[field] })),
+    Array.filter((change) => change.before !== change.after),
+  );
+  const locked = lockedOf(customer, settings);
+  if (Array.some(changes, ({ field }) => Array.contains(locked, field))) return yield* refuse("profile_locked");
+  if (!isComplete(profile, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* update(profile);
   yield* auditAccount({ _tag: "ProfileChanged" });
+  yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
+  return Array.isReadonlyArrayNonEmpty(changes)
+    ? yield* mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes })
+    : undefined;
 });
+
+/** Ends the news and offers. */
+export const unsubscribe = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  yield* update({ marketing: false });
+  yield* noteConsent(customer.id, false, customer.marketing, customer.language);
+}).pipe(Effect.withSpan("Accounts.unsubscribe"));
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */
 export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
@@ -142,6 +203,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
   yield* currencyOf(values.currency);
   yield* update(values);
   yield* auditAccount({ _tag: "ProfileChanged" });
+  yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
   // An owner who has never signed in cannot, if staff mistyped the address.
   if (Predicate.isNull(owner.passwordHash) && owner.email === customer.email) {
@@ -287,23 +349,31 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
   return customer.email === before.email ? yield* moveTo(after.email) : undefined;
 });
 
+const postalOf = ({ address }: Pick<Profile, "address">) => (Predicate.isNull(address) ? [] : addressLines(address));
+
 /** The account as its customer sees it. */
-export const view = Effect.map(Account, ({ customer }) =>
-  Struct.pick(customer, [
-    "name",
-    "company",
-    "address",
-    "phone",
-    "taxId",
-    "language",
-    "timeZone",
-    "marketing",
-    "email",
-    "currency",
-    "credit",
-    "createdAt",
-  ]),
-);
+export const view = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  return {
+    ...Struct.pick(customer, [
+      "name",
+      "company",
+      "address",
+      "phone",
+      "taxId",
+      "language",
+      "timeZone",
+      "marketing",
+      "email",
+      "currency",
+      "credit",
+      "createdAt",
+    ]),
+    postal: postalOf(customer),
+    locked: lockedOf(customer, settings),
+  };
+});
 
 /** The account as staff see it. */
 export const staffView = Effect.gen(function* () {
@@ -319,7 +389,7 @@ export const staffView = Effect.gen(function* () {
   });
   return {
     ...shown,
-    postal: Predicate.isNull(customer.address) ? [] : addressLines(customer.address),
+    postal: postalOf(customer),
     credit: yield* accountMoney(customer.credit),
     unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
     owner,

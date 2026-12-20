@@ -94,6 +94,9 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
+  profile_incomplete:
+    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
+  profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",
   password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
   password_leaked:
     "Dieses Passwort ist aus einem Datenleck an anderer Stelle bekannt. Solche Passwörter probieren Angreifer zuerst. Bitte wählen Sie ein anderes.",

@@ -122,6 +122,22 @@ export const settings: Messages["settings"] = {
       label: "Bestätigte E-Mail-Adresse verlangen",
       help: "Bestellt werden kann erst, wenn der Link geöffnet wurde, der an die Adresse gesendet wurde.",
     },
+    requiredFields: {
+      label: "Was Kundinnen und Kunden angeben müssen",
+      help: "Name und E-Mail-Adresse werden immer gebraucht. Aus der Adresse ergibt sich die Steuer.",
+    },
+    lockedFields: {
+      label: "Was Kundinnen und Kunden nicht selbst ändern können",
+      help: "Was noch leer ist, können sie ausfüllen. Danach ändert es nur noch das Team.",
+    },
+    consentBox: {
+      label: "Frage nach Neuigkeiten und Angeboten bei der Registrierung",
+      help: "Unter anderem in der Europäischen Union gilt ein vorab angekreuztes Kästchen nicht als Einwilligung.",
+    },
+    consentText: {
+      label: "Text neben dem Kästchen",
+      help: "Schreiben Sie, was Sie schicken und wie oft. Ohne Angabe fragt whm mit eigenen Worten. Im Verlauf steht, welchem Text jemand zugestimmt hat.",
+    },
     staffSecondStep: {
       label: "Vom Team die Anmeldung in zwei Schritten verlangen",
       help: "Wer sie noch nicht eingerichtet hat, auch Sie selbst, kann vorher nichts anderes tun. API-Schlüssel gelten weiter.",

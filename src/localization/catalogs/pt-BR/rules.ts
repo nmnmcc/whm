@@ -89,6 +89,8 @@ export const rule: Messages["rule"] = {
   passkey_missing: "Nenhuma chave de acesso foi usada. Tente de novo ou use outro dispositivo ou navegador.",
   passkey_refused: "Esta chave de acesso não foi aceita. Talvez tenha sido removida, ou a operação demorou demais.",
   password_wrong: "A senha está incorreta.",
+  profile_incomplete: "Falta algo de que precisamos. Preencha tudo o que não está marcado como opcional.",
+  profile_locked: "Só a nossa equipe pode alterar parte disso. Fale conosco.",
   password_short: "Esta senha é curta demais para esta instalação. Escolha uma mais longa.",
   password_leaked:
     "Esta senha apareceu em um vazamento em outro lugar, e é das primeiras que os invasores tentam. Escolha outra.",

@@ -143,6 +143,13 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate: "推广计划",
     staff: "员工",
   },
+  profileField: {
+    name: "姓名",
+    company: "公司",
+    address: "地址",
+    phone: "电话",
+    taxId: "税号",
+  },
   actorKind: {
     system: "系统",
     admin: "管理员",

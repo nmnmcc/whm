@@ -148,6 +148,13 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate: "Programa de afiliados",
     staff: "Equipe",
   },
+  profileField: {
+    name: "Nome",
+    company: "Empresa",
+    address: "Endereço",
+    phone: "Telefone",
+    taxId: "Número de registro fiscal",
+  },
   actorKind: {
     system: "Sistema",
     admin: "Administração",

@@ -5,6 +5,8 @@ export const account = {
     company: "Company",
     phone: "Phone",
     phoneHint: "With + and the country calling code.",
+    hasAddress: "Add an address",
+    locked: "Please contact us if any of this has changed:",
     taxId: "Tax ID",
     taxIdHint: "The number under which your business pays sales taxes, if it has one.",
     language: "Language",

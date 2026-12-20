@@ -14,7 +14,7 @@ import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
-import { RegistrationMode } from "#domain/Vocabulary";
+import { ConsentBox, LockableField, ProfileField, RegistrationMode } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -63,6 +63,7 @@ export const Settings = Html.component({
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
+      const { vocabulary } = words.messages;
       const { section = "company" } = h.props.route.search;
 
       const chargeFields = (
@@ -198,6 +199,19 @@ export const Settings = Html.component({
               options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
             }),
             fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+            fields.checks(cell("requiredFields"), {
+              ...said("requiredFields"),
+              options: Array.map(ProfileField.literals, (value) => ({ value, label: vocabulary.profileField[value] })),
+            }),
+            fields.checks(cell("lockedFields"), {
+              ...said("lockedFields"),
+              options: Array.map(LockableField.literals, (value) => ({ value, label: vocabulary.profileField[value] })),
+            }),
+            fields.select(cell("consentBox"), {
+              ...said("consentBox"),
+              options: Array.map(ConsentBox.literals, (value) => ({ value, label: setup.consentBox[value] })),
+            }),
+            fields.translated(cell("consentText"), said("consentText")),
             h.p(h.a.attr("href", StaffRoute.MailDomains.href()).children(titles.MailDomains)),
           ],
           affiliates: () => [

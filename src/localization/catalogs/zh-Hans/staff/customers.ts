@@ -17,6 +17,8 @@ export const customers: StaffTexts["customers"] = {
     timeZoneNone: "使用客户浏览器的时区",
     marketing: "愿意接收新闻与优惠",
     marketingHint: "仅在客户同意时勾选。",
+    consents: "新闻与优惠",
+    noConsents: "客户从未要求接收。",
     currency: "货币",
     currencyHint: "一旦有了订单或账单，就不能再更改。",
     group: "客户组",

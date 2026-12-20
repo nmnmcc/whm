@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import { keep } from "./Entrance.ts";
@@ -40,6 +41,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
         const { session } = yield* CurrentStaff;
         yield* keep("customer", yield* change(Sessions.act(session))(request));
       }),
+    consents: ({ params }) => inquiry(Logs.consents(params.id)),
     contacts: read(Accounts.contactList),
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),

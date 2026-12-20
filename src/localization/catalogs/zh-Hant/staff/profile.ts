@@ -10,7 +10,13 @@ export const profile: StaffTexts["profile"] = {
     timeZoneNone: "使用瀏覽器的時區",
     notices: "郵件通知",
     noticesHint: "只通知角色有權查看的內容。工單會通知整個部門；有了負責人後，則只通知負責人。",
-    notice: { tickets: "工單的新訊息", orders: "新訂單", failures: "失敗的工作", security: "員工登入失敗次數過多" },
+    notice: {
+      tickets: "工單的新訊息",
+      orders: "新訂單",
+      customers: "客戶變更資料",
+      failures: "失敗的工作",
+      security: "員工登入失敗次數過多",
+    },
   },
   keys: {
     intro: "使用金鑰，您的程式可以呼叫 API。它只能執行您在此選擇的操作，且不會超出您自己的權限。",

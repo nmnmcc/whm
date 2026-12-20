@@ -122,6 +122,22 @@ export const settings: Messages["settings"] = {
       label: "Exigir e-mail confirmado",
       help: "Os clientes só podem fazer pedidos depois de abrir o link enviado ao seu endereço.",
     },
+    requiredFields: {
+      label: "O que os clientes precisam informar",
+      help: "Nome e e-mail são sempre necessários. O imposto é calculado pelo endereço.",
+    },
+    lockedFields: {
+      label: "O que os clientes não podem alterar por conta própria",
+      help: "Eles ainda podem preencher o que está vazio. Depois disso, só a equipe altera.",
+    },
+    consentBox: {
+      label: "Pergunta sobre novidades e ofertas no cadastro",
+      help: "Na União Europeia, entre outros lugares, uma caixa já marcada não vale como consentimento.",
+    },
+    consentText: {
+      label: "Texto ao lado da caixa",
+      help: "Diga o que você envia e com que frequência. Sem texto, o whm pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
+    },
     staffSecondStep: {
       label: "Exigir acesso em duas etapas da equipe",
       help: "Quem ainda não configurou, inclusive você, não pode fazer mais nada antes disso. As chaves de API continuam funcionando.",

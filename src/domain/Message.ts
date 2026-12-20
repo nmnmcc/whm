@@ -19,7 +19,7 @@ import {
 import { Money } from "./Money.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import { type MailKind, SignInChange, type StaffNotice } from "./Vocabulary.ts";
+import { LockableField, type MailKind, SignInChange, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -75,6 +75,11 @@ export const Message = Schema.TaggedUnion({
   StaffTicket: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
+  /** A customer has changed what they say about themselves. */
+  StaffProfileChanged: {
+    customerId: CustomerId,
+    changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
+  },
   /** Something that whm was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
@@ -93,6 +98,7 @@ export type OpenMessage = Exclude<Message, PrivateMessage>;
 export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
+  StaffProfileChanged: "customers",
   StaffFailure: "failures",
   StaffVisitorBlocked: "security",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
@@ -128,6 +134,7 @@ export const kinds: Record<MessageName, MailKind> = {
   StaffNewOrder: "staff",
   StaffTicket: "staff",
   StaffAssignment: "staff",
+  StaffProfileChanged: "staff",
   StaffFailure: "staff",
   StaffVisitorBlocked: "staff",
 };

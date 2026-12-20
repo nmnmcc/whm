@@ -1,7 +1,7 @@
 /** The fields for what is written down about a customer, whether the account is new or changes. */
 import type { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
+import { OptionalAddressFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
@@ -22,22 +22,15 @@ export const ProfileInputs = <M, Whole extends object>(
   profile: Form.Cell<typeof NewCustomer.Encoded, Whole>,
 ) => {
   const own = texts.customers.fields;
-  const address = Form.at(profile, "address");
-  const blank = blankAddress(visit.reading.region);
   return h.div.class("stack").children(
     fields.text(Form.at(profile, "name"), { label: own.name }),
     fields.text(Form.at(profile, "company"), { label: own.company }),
     fields.text(Form.at(profile, "email"), { label: words.messages.entrance.signIn.email, type: "email" }),
     fields.optionalText(Form.at(profile, "phone"), { label: own.phone, hint: own.phoneHint, type: "tel" }),
-    fields.checkbox(
-      {
-        path: "hasAddress",
-        value: address.value !== null,
-        set: (isKnown) => address.set(isKnown ? blank : null),
-      },
-      { label: own.hasAddress },
-    ),
-    address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
+    OptionalAddressFields(h, words, fields, Form.at(profile, "address"), {
+      blank: blankAddress(visit.reading.region),
+      label: own.hasAddress,
+    }),
     fields.text(Form.at(profile, "taxId"), { label: own.taxId }),
     fields.select(Form.at(profile, "language"), {
       label: own.language,

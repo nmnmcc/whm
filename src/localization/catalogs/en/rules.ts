@@ -88,6 +88,8 @@ export const rule: Messages["rule"] = {
   passkey_missing: "No passkey was used. Please try again, or use another device or browser.",
   passkey_refused: "This passkey was not accepted. It may have been removed, or you took too long.",
   password_wrong: "The password is wrong.",
+  profile_incomplete: "Something that we need is missing. Please fill in everything that is not marked as optional.",
+  profile_locked: "Only our team can change some of this. Please contact us.",
   password_short: "This password is too short for this installation. Please choose a longer one.",
   password_leaked:
     "This password is known from a leak elsewhere, so attackers try it first. Please choose another one.",

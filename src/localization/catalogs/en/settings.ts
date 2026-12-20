@@ -107,6 +107,22 @@ export const settings: Messages["settings"] = {
       label: "Require a confirmed e-mail address",
       help: "Customers can order only after opening the link that was sent to their address.",
     },
+    requiredFields: {
+      label: "What customers have to fill in",
+      help: "Their name and their e-mail address are always needed. Tax is calculated from the address.",
+    },
+    lockedFields: {
+      label: "What customers cannot change by themselves",
+      help: "They can still fill in what is empty. After that, only staff change it.",
+    },
+    consentBox: {
+      label: "Question about news and offers when someone registers",
+      help: "In the European Union, among others, a box that is ticked already is no consent.",
+    },
+    consentText: {
+      label: "Words beside the box",
+      help: "Say what you send and how often. Without any, whm asks in its own words. The history of a customer keeps the words that were there.",
+    },
     staffSecondStep: {
       label: "Require two-step sign-in of staff",
       help: "Whoever has not set it up yet, you included, can do nothing else before. API keys keep working.",

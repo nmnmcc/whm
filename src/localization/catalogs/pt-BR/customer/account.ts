@@ -7,6 +7,8 @@ export const account: CustomerTexts["account"] = {
     company: "Empresa",
     phone: "Telefone",
     phoneHint: "Com + e o código do país.",
+    hasAddress: "Informar um endereço",
+    locked: "Fale conosco se algo disto mudou:",
     taxId: "Número de registro fiscal",
     taxIdHint: "O número com que sua empresa recolhe impostos sobre vendas, se houver.",
     language: "Idioma",

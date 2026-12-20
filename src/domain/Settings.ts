@@ -13,8 +13,8 @@ import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
-import { RegistrationMode } from "./Vocabulary.ts";
+import { inEach, TranslatedLine } from "./Translated.ts";
+import { ConsentBox, LockableField, ProfileField, RegistrationMode } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -74,6 +74,11 @@ export const Settings = Schema.Struct({
   /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
   registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
+  requiredFields: setting(Schema.Array(ProfileField), ["address"]),
+  lockedFields: setting(Schema.Array(LockableField), []),
+  consentBox: setting(ConsentBox, "unticked"),
+  /** What stands beside the box, if the words of whm are not enough. */
+  consentText: setting(inEach(Line), {}),
   cancellation: setting(Schema.Boolean, true),
 
   /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
@@ -178,6 +183,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   taxLateFees: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
+  requiredFields: "accounts",
+  lockedFields: "accounts",
+  consentBox: "accounts",
+  consentText: "accounts",
   staffSecondStep: "security",
   customerSecondStep: "security",
   passwordLength: "security",

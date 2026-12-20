@@ -52,6 +52,21 @@ In **Setup → Refused e-mail domains** you turn away addresses of providers tha
 everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
 with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
 
+In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
+themselves** once it is there, such as the name. They can still fill in what is empty. Staff can change everything, and can have
+a mail with the old and the new details whenever a customer changes them: each colleague chooses **Details that customers
+change** in **Your profile**.
+
+### News and offers
+
+Only those customers get [news and offers](mail.md#write-to-customers) who want them. When somebody makes an account, whm shows a box to tick, one
+that is ticked already, or does not ask. The words beside it are yours if you write some. A box that is ticked already is no
+consent in the European Union, among others. Customers change their mind in their account, or with the link at the end of every
+such mail.
+
+The **Customer details** list since when they want them: when they said so, who did it, from which address, and in which of
+your words they were asked.
+
 ## Passwords
 
 whm keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules about which

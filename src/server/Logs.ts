@@ -1,8 +1,8 @@
 /** What staff look up about the past: who did what, what other systems were asked, and which work was given up. */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
-import type { FailureId } from "#domain/Ids";
+import type { CustomerId, FailureId } from "#domain/Ids";
 import { taskOf } from "#domain/Job";
 import type {
   ActivityEntry,
@@ -21,6 +21,25 @@ import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
+/** What an entry of the log is about. */
+const entry = {
+  columns: { id: true, actor: true, activity: true, program: true, ip: true, createdAt: true },
+  with: {
+    admin: { columns: { name: true } },
+    user: { columns: { name: true } },
+    person: { columns: { id: true, name: true } },
+    customer: ofName,
+  },
+  orderBy: { id: "desc" },
+} as const;
+
+type Found = Omit<ActivityEntry, "name"> & Record<"admin" | "user", { readonly name: string } | null>;
+
+const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
+  ...shown,
+  name: admin?.name ?? user?.name ?? null,
+});
+
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({
   adminId,
@@ -31,6 +50,7 @@ export const activities = Effect.fn("Logs.activities")(function* ({
 }: ActivityFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findMany({
+    ...entry,
     where: {
       id: after(before),
       customerId: given(customerId),
@@ -38,22 +58,22 @@ export const activities = Effect.fn("Logs.activities")(function* ({
       program: given(program),
       ...(adminId === undefined ? {} : { actor: "admin", actorId: adminId }),
     },
-    columns: { id: true, actor: true, activity: true, program: true, ip: true, createdAt: true },
-    with: {
-      admin: { columns: { name: true } },
-      user: { columns: { name: true } },
-      person: { columns: { id: true, name: true } },
-      customer: ofName,
-    },
-    orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(
-    Array.map(found, ({ admin, user, ...entry }): ActivityEntry => ({
-      ...entry,
-      name: admin?.name ?? user?.name ?? null,
-    })),
-  );
+  return pageOf(Array.map(found, entryOf));
+});
+
+/** When a customer has asked for news and offers and when they ended them, the latest first. */
+export const consents = Effect.fn("Logs.consents")(function* (customerId: CustomerId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findMany({
+    ...entry,
+    where: {
+      customerId,
+      RAW: ({ activity }) => sql`${activity} ->> '_tag' in ('ConsentGiven', 'ConsentWithdrawn')`,
+    },
+  });
+  return Array.map(found, entryOf);
 });
 
 /** What panels, registrars and processors were asked, the latest first. */

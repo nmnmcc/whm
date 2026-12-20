@@ -150,6 +150,9 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** They want news and offers, as these words of the operator asked them, or those of whm. */
+  ConsentGiven: { words: Schema.NullOr(Text) },
+  ConsentWithdrawn: {},
   EmailChanged: { email: Text },
   EmailVerified: {},
   PasswordChanged: {},

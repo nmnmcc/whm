@@ -103,6 +103,11 @@ export const setup: StaffTexts["setup"] = {
     order: "Wer etwas bestellt",
     closed: "Nur das Team",
   },
+  consentBox: {
+    unticked: "Ein Kästchen zum Ankreuzen",
+    ticked: "Ein vorab angekreuztes Kästchen",
+    absent: "Nicht fragen",
+  },
   blocks: {
     intro:
       "Aus diesen Netzen bekommt niemand eine Seite oder eine Antwort der API zu sehen. Auch Meldungen eines Zahlungsanbieters kommen von dort nicht an.",

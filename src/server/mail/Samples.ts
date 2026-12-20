@@ -24,6 +24,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     amount: money(25),
     balance: money(32),
     change: messages.vocabulary.signInChange.password,
+    changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
     customer: sample.customer,
     domain: "example.com",
     dueOn: format.day(addDays(today, 14)),

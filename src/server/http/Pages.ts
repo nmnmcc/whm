@@ -49,6 +49,8 @@ const siteOf = (settings: Settings) =>
     sourceUrl: source.href,
     footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,
+    requiredFields: settings.requiredFields,
+    consent: { box: settings.consentBox, text: settings.consentText },
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,

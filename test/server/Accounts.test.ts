@@ -1,10 +1,10 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
-import type { Registration } from "#domain/Accounts";
+import { Profile, type Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { AdminId } from "#domain/Ids";
@@ -123,6 +123,52 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       const gone = { ...World.cartProduct(product), cycle: "annually" } as const;
       assert.strictEqual(yield* answer(register({ cart: { ...cart, products: [gone] } })), "cycle_not_offered");
       assert.strictEqual(yield* answer(register({ cart })), "done");
+    }),
+  );
+
+  test.effect("say what the operator needs, and leave the change of what is locked to staff", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ requiredFields: ["address", "taxId"], lockedFields: ["name", "company"] });
+      assert.strictEqual(yield* answer(register()), "profile_incomplete");
+      assert.strictEqual(yield* answer(register({ taxId: "DE 1", address: null })), "profile_incomplete");
+      yield* register({ taxId: "DE 1" });
+      const { id } = yield* customer;
+      const change = (values: Partial<Profile>) =>
+        answer(
+          World.onAccount(
+            id,
+            Effect.gen(function* () {
+              const account = yield* Accounts.view;
+              yield* Accounts.changeProfile({ ...Struct.pick(account, Struct.keys(Profile.fields)), ...values });
+            }),
+          ),
+        );
+      assert.strictEqual(yield* change({ taxId: "" }), "profile_incomplete");
+      assert.strictEqual(yield* change({ name: "Ada King" }), "profile_locked");
+      // What nobody has said yet can still be said, once.
+      assert.strictEqual(yield* change({ company: "Engines Ltd" }), "done");
+      assert.strictEqual(yield* change({ company: "Looms Ltd" }), "profile_locked");
+      assert.deepStrictEqual((yield* inquiry(ofAccount(id)(Accounts.view))).locked, ["name", "company"]);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffProfileChanged"), 1);
+      // Nobody is told of a change that is none of those.
+      assert.strictEqual(yield* change({ timeZone: "Europe/Paris" }), "done");
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffProfileChanged"), 1);
+    }),
+  );
+
+  test.effect("leave behind when they wanted news and offers, and in which words they were asked", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ consentText: { en: "Send me one mail a month" } });
+      yield* register({ marketing: true });
+      const { id } = yield* customer;
+      yield* World.onAccount(id, Accounts.unsubscribe).pipe(fromHere);
+      yield* World.onAccount(id, Accounts.unsubscribe).pipe(fromHere);
+      const [last, before, ...others] = yield* inquiry(Logs.consents(id));
+      World.isWith(last, { activity: { _tag: "ConsentWithdrawn" }, ip: here });
+      World.isWith(before, { activity: { _tag: "ConsentGiven", words: "Send me one mail a month" }, ip: here });
+      assert.isEmpty(others);
     }),
   );
 

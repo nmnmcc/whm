@@ -7,12 +7,11 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
-import { blankAddress } from "#components/Profile";
 import { Words } from "#components/Words";
 import { AccountOpening } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
-import { AccountFields, likelyCurrency } from "../../Opening.ts";
+import { AccountFields, beginningOf } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -44,7 +43,7 @@ export const NewAccount = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { accounts, profile } = texts.account;
-      const { person, reading, site } = visit;
+      const { person, site } = visit;
       return Page(h, {
         props: { title: texts.titles.NewAccount, isPrivate: true },
         view: (page) =>
@@ -57,14 +56,7 @@ export const NewAccount = Html.component({
                   subject: null,
                   initial: {
                     name: person?.name ?? "",
-                    company: "",
-                    address: blankAddress(reading.region ?? site.companyCountry),
-                    phone: null,
-                    taxId: "",
-                    language: reading.language,
-                    timeZone: null,
-                    marketing: false,
-                    currency: likelyCurrency(visit),
+                    ...beginningOf(visit),
                   },
                 },
                 onEmit: { Sent: () => Message.Opened() },
@@ -76,9 +68,10 @@ export const NewAccount = Html.component({
                       hint: profile.nameHint,
                       autocomplete: "name",
                     }),
-                    AccountFields(h, words, texts, site, fields, {
+                    AccountFields(h, words, texts, visit, fields, {
                       address: fields.cell("address"),
                       company: fields.cell("company"),
+                      phone: fields.cell("phone"),
                       taxId: fields.cell("taxId"),
                       currency: fields.cell("currency"),
                       marketing: fields.cell("marketing"),

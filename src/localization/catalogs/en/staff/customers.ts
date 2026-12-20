@@ -16,6 +16,8 @@ export const customers = {
     timeZoneNone: "The one of the customer’s browser",
     marketing: "Wants news and offers",
     marketingHint: "Only if the customer has agreed to it.",
+    consents: "News and offers",
+    noConsents: "The customer has never asked for any.",
     currency: "Currency",
     currencyHint: "It cannot change any more once there is an order or an invoice.",
     group: "Group",

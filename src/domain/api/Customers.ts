@@ -16,6 +16,7 @@ import {
 } from "../Accounts.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
+import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { OptionalLine } from "../Text.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -48,6 +49,11 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       error,
     }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
+    HttpApiEndpoint.get("consents", "/customers/:id/consents", {
+      params,
+      success: Schema.Array(ActivityEntry),
+      error,
+    }),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),

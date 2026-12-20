@@ -6,7 +6,6 @@
 import { Schema, Struct } from "effect";
 
 import { NewCustomer } from "./Accounts.ts";
-import { Address } from "./Address.ts";
 import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -31,7 +30,7 @@ export const Membership = Schema.Struct({
 export type Membership = typeof Membership.Type;
 
 /** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
-export const AccountOpening = Schema.Struct({ ...Struct.omit(NewCustomer.fields, ["email"]), address: Address });
+export const AccountOpening = Schema.Struct(Struct.omit(NewCustomer.fields, ["email"]));
 export type AccountOpening = typeof AccountOpening.Type;
 
 /** What whoever has the link of an invitation learns of it. */

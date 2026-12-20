@@ -110,6 +110,8 @@ export const ProgramRule = Schema.Literals([
   "reference_missing",
   "registrant_required",
   "email_domain_refused",
+  "profile_incomplete",
+  "profile_locked",
   "registration_closed",
   "registration_with_order",
   "reset_closed",

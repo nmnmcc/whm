@@ -1,5 +1,5 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
@@ -12,7 +12,15 @@ import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
-import { ContactMailKind, ContactPermission, ContactState, CustomerStatus, Hue } from "./Vocabulary.ts";
+import {
+  ContactMailKind,
+  ContactPermission,
+  ContactState,
+  CustomerStatus,
+  Hue,
+  LockableField,
+  type ProfileField,
+} from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -32,10 +40,18 @@ const profile = {
 export const Profile = Schema.Struct(profile);
 export type Profile = typeof Profile.Type;
 
+type Told = Pick<Profile, LockableField>;
+
+/** Whether something is known of a customer. */
+export const isTold = (told: Told, field: LockableField): boolean => told[field] !== null && told[field] !== "";
+
+/** Whether nothing is missing that has to be filled in. */
+export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): boolean =>
+  Array.every(required, (field) => isTold(told, field));
+
 /** What someone fills in to become a customer. */
 export const Registration = Schema.Struct({
   ...profile,
-  address: Address,
   email: Email,
   password: NewPassword,
   currency: CurrencyCode,
@@ -67,6 +83,10 @@ export type CustomerEdit = typeof CustomerEdit.Type;
 /** The account as its customer sees it. */
 export const AccountView = Schema.Struct({
   ...profile,
+  /** The lines of the address in the order of its country, as on a letter. */
+  postal: Schema.Array(Schema.String),
+  /** What only staff can change, as it is known. */
+  locked: Schema.Array(LockableField),
   /** Where everything about the account is sent. */
   email: Email,
   currency: CurrencyCode,

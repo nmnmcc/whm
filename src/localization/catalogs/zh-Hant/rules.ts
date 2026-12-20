@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
   passkey_missing: "未使用通行金鑰。請重試，或改用其他裝置或瀏覽器。",
   passkey_refused: "此通行金鑰未被接受。它可能已被移除，或操作逾時。",
   password_wrong: "密碼錯誤。",
+  profile_incomplete: "缺少必要資訊。請填寫所有未標為「選填」的項目。",
+  profile_locked: "其中部分資訊只能由我們的員工變更。請與我們聯絡。",
   password_short: "此密碼太短，不符合本系統的要求。請選擇更長的密碼。",
   password_leaked: "此密碼曾在其他地方外洩，攻擊者會最先嘗試。請選擇其他密碼。",
   password_used: "您以前使用過此密碼。請選擇新的密碼。",

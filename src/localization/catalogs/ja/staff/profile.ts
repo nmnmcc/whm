@@ -14,6 +14,7 @@ export const profile: StaffTexts["profile"] = {
     notice: {
       tickets: "お問い合わせの新しいメッセージ",
       orders: "新規注文",
+      customers: "顧客による登録情報の変更",
       failures: "失敗した処理",
       security: "スタッフのログイン失敗の多発",
     },

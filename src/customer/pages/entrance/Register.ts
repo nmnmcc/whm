@@ -7,13 +7,12 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
 import { Page } from "#components/Page";
-import { blankAddress } from "#components/Profile";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
 
 import { Basket } from "../../Basket.ts";
-import { AccountFields, likelyCurrency } from "../../Opening.ts";
+import { AccountFields, beginningOf } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -49,9 +48,10 @@ export const Register = Html.component({
     view: (h) => {
       const {
         texts: { account, entrance, titles },
-        visit: { reading, site },
+        visit,
         words,
       } = h.reads;
+      const { site } = visit;
       const texts = entrance.register;
       const { signIn } = words.messages.entrance;
       const { contents, isRead } = h.reads.basket;
@@ -76,14 +76,7 @@ export const Register = Html.component({
                     name: "",
                     email: "",
                     password: Redacted.make(""),
-                    company: "",
-                    address: blankAddress(reading.region ?? site.companyCountry),
-                    phone: null,
-                    taxId: "",
-                    language: reading.language,
-                    timeZone: null,
-                    marketing: false,
-                    currency: likelyCurrency(h.reads.visit),
+                    ...beginningOf(visit),
                   },
                 },
                 onEmit: { Sent: () => Message.Registered() },
@@ -97,9 +90,10 @@ export const Register = Html.component({
                     }),
                     fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
                     fields.newPassword(fields.cell("password"), signIn.password),
-                    AccountFields(h, words, h.reads.texts, site, fields, {
+                    AccountFields(h, words, h.reads.texts, visit, fields, {
                       address: fields.cell("address"),
                       company: fields.cell("company"),
+                      phone: fields.cell("phone"),
                       taxId: fields.cell("taxId"),
                       currency: fields.cell("currency"),
                       marketing: fields.cell("marketing"),

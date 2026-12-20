@@ -7,6 +7,8 @@ export const account: CustomerTexts["account"] = {
     company: "会社名",
     phone: "電話番号",
     phoneHint: "「+」と国番号から始めてご入力ください。",
+    hasAddress: "住所を入力する",
+    locked: "次の項目に変更がある場合は、お問い合わせください。",
     taxId: "税務登録番号",
     taxIdHint: "事業者として消費税や付加価値税などを納める際の番号があれば、ご入力ください。",
     language: "言語",

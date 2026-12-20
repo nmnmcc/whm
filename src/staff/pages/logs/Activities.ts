@@ -16,6 +16,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "./ActivityText.ts";
+import { Whoever } from "./Whoever.ts";
 
 class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/ListActivities", {
   ...queries,
@@ -45,7 +46,6 @@ export const Activities = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { activities: own, when } = texts.logs;
-      const { vocabulary } = words.messages;
       const { before, ...filter } = h.props.route.search;
       const part =
         filter.userId !== undefined
@@ -85,12 +85,7 @@ export const Activities = Html.component({
                     { name: own.what, cell: ({ activity }) => activityText(h.reads, activity) },
                     {
                       name: own.who,
-                      cell: ({ actor, ip, name, program }) =>
-                        h.div(
-                          name ?? vocabulary.actorKind[actor],
-                          program !== null && h.div.class("small").children(own.withKey(program)),
-                          ip !== "" && h.div.class("faint small").children(ip),
-                        ),
+                      cell: (entry) => Whoever(h, h.reads, entry),
                     },
                     {
                       name: own.customer,

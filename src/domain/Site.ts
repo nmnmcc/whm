@@ -5,9 +5,9 @@ import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { AttachmentLimits } from "./Support.ts";
-import { CountryCode, CurrencyCode } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
-import { RegistrationMode } from "./Vocabulary.ts";
+import { CountryCode, CurrencyCode, Line } from "./Text.ts";
+import { inEach, TranslatedLine } from "./Translated.ts";
+import { ConsentBox, ProfileField, RegistrationMode } from "./Vocabulary.ts";
 
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
@@ -36,6 +36,9 @@ export const SiteView = Schema.Struct({
   sourceUrl: Schema.String,
   footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
   registration: RegistrationMode,
+  /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
+  requiredFields: Schema.Array(ProfileField),
+  consent: Schema.Struct({ box: ConsentBox, text: inEach(Line) }),
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,

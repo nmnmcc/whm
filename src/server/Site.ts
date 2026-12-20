@@ -2,7 +2,7 @@
 import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
+import type { CustomerId, DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { TicketNumber } from "#domain/Support";
@@ -92,6 +92,7 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 

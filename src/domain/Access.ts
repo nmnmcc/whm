@@ -66,6 +66,7 @@ export type CustomerSession = typeof CustomerSession.Type;
 export const noticeNeeds: Record<StaffNotice, Permission> = {
   tickets: "support",
   orders: "orders",
+  customers: "customers",
   failures: "logs",
   security: "all",
 };

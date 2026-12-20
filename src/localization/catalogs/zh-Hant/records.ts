@@ -154,6 +154,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出帳戶",
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
   ProfileChanged: () => "修改帳戶資料",
+  ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
+  ConsentWithdrawn: () => "不再接收最新消息與優惠",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailVerified: () => "驗證電子郵件地址",
   PasswordChanged: () => "變更密碼",

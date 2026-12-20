@@ -101,6 +101,11 @@ export const setup: StaffTexts["setup"] = {
     order: "注文する人",
     closed: "スタッフのみ",
   },
+  consentBox: {
+    unticked: "未選択のチェックボックスを表示",
+    ticked: "選択済みのチェックボックスを表示",
+    absent: "確認しない",
+  },
   blocks: {
     intro:
       "これらのネットワークからは、ページも API の応答も一切表示されません。決済サービスからの通知も届かなくなります。",

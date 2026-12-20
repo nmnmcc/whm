@@ -17,6 +17,8 @@ export const customers: StaffTexts["customers"] = {
     timeZoneNone: "O do navegador do cliente",
     marketing: "Quer receber novidades e ofertas",
     marketingHint: "Somente se o cliente concordou.",
+    consents: "Novidades e ofertas",
+    noConsents: "O cliente nunca pediu.",
     currency: "Moeda",
     currencyHint: "Não pode mais mudar depois que houver um pedido ou uma fatura.",
     group: "Grupo",

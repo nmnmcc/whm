@@ -101,6 +101,11 @@ export const setup = {
     order: "Whoever orders something",
     closed: "Only staff",
   },
+  consentBox: {
+    unticked: "A box to tick",
+    ticked: "A box that is ticked already",
+    absent: "Do not ask",
+  },
   blocks: {
     intro:
       "Nobody in these networks gets to see a page or an answer of the API. What comes from a payment provider is not let in either.",

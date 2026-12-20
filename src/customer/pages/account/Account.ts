@@ -3,18 +3,20 @@ import { Array, Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress, languages, ZoneField } from "#components/Profile";
+import { languages, ZoneField } from "#components/Profile";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { Handover, Profile } from "#domain/Accounts";
+import { type AccountView, Handover, Profile } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
+import type { LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
+import { demands, OwnAddress } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -92,6 +94,84 @@ export const Account = Html.component({
       const { address: addressTexts, email: emailTexts, owner: own, profile } = texts.account;
       const isOwner = visit.session?.as._tag === "Owner";
 
+      const names = words.messages.vocabulary.profileField;
+
+      const profileSection = (account: typeof AccountView.Type) => {
+        const { locked } = account;
+        const shown = (field: LockableField, value: string | null) =>
+          [names[field], Array.contains(locked, field) ? value : null] as const;
+        const open = <C>(field: LockableField, input: C) => !Array.contains(locked, field) && input;
+        return h.div.class("stack").children(
+          Array.isReadonlyArrayNonEmpty(locked) &&
+            h.div
+              .class("stack")
+              .children(
+                h.p(profile.locked),
+                Facts(h, [
+                  shown("name", account.name),
+                  shown("company", account.company),
+                  shown("address", Array.join(account.postal, ", ")),
+                  shown("phone", account.phone === null ? null : words.format.phone(account.phone)),
+                  shown("taxId", account.taxId),
+                ]),
+              ),
+          ProfileForm(h, {
+            props: { subject: null, initial: filled(account) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                open(
+                  "name",
+                  fields.text(fields.cell("name"), {
+                    label: profile.name,
+                    hint: profile.nameHint,
+                    autocomplete: "name",
+                  }),
+                ),
+                open(
+                  "company",
+                  fields.text(fields.cell("company"), {
+                    label: profile.company,
+                    autocomplete: "organization",
+                    isExpected: demands(visit.site, "company"),
+                  }),
+                ),
+                open("address", OwnAddress(h, words, texts, visit, fields, fields.cell("address"))),
+                open(
+                  "phone",
+                  fields.optionalText(fields.cell("phone"), {
+                    label: profile.phone,
+                    hint: profile.phoneHint,
+                    type: "tel",
+                    autocomplete: "tel",
+                    isExpected: demands(visit.site, "phone"),
+                  }),
+                ),
+                open(
+                  "taxId",
+                  fields.text(fields.cell("taxId"), {
+                    label: profile.taxId,
+                    hint: profile.taxIdHint,
+                    isExpected: demands(visit.site, "taxId"),
+                  }),
+                ),
+                fields.select(fields.cell("language"), {
+                  label: profile.language,
+                  hint: profile.languageHint,
+                  options: languages,
+                }),
+                ZoneField(h, words, fields, fields.cell("timeZone"), {
+                  label: profile.timeZone,
+                  none: profile.timeZoneNone,
+                }),
+                fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+      };
+
       const addressSection = (email: string) =>
         h.section.class("stack").children(
           h.h2(addressTexts.title),
@@ -155,46 +235,7 @@ export const Account = Html.component({
           h.section.class("narrow stack-l stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.account, (account) =>
-              h.div.class("stack-l stack").children(
-                ProfileForm(h, {
-                  props: { subject: null, initial: filled(account) },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    const address = fields.cell("address");
-                    return fields.form(
-                      fields.text(fields.cell("name"), {
-                        label: profile.name,
-                        hint: profile.nameHint,
-                        autocomplete: "name",
-                      }),
-                      fields.text(fields.cell("company"), { label: profile.company, autocomplete: "organization" }),
-                      AddressFields(h, words, fields, {
-                        ...address,
-                        value: address.value ?? blankAddress(visit.reading.region),
-                      }),
-                      fields.optionalText(fields.cell("phone"), {
-                        label: profile.phone,
-                        hint: profile.phoneHint,
-                        type: "tel",
-                        autocomplete: "tel",
-                      }),
-                      fields.text(fields.cell("taxId"), { label: profile.taxId, hint: profile.taxIdHint }),
-                      fields.select(fields.cell("language"), {
-                        label: profile.language,
-                        hint: profile.languageHint,
-                        options: languages,
-                      }),
-                      ZoneField(h, words, fields, fields.cell("timeZone"), {
-                        label: profile.timeZone,
-                        none: profile.timeZoneNone,
-                      }),
-                      fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
-                      fields.submit(words.messages.common.save),
-                    );
-                  },
-                }),
-                isOwner && addressSection(account.email),
-              ),
+              h.div.class("stack-l stack").children(profileSection(account), isOwner && addressSection(account.email)),
             ),
             isOwner && handover,
           ),

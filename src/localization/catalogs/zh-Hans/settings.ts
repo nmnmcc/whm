@@ -71,6 +71,22 @@ export const settings: Messages["settings"] = {
       help: "员工随时可以为客户创建账户。",
     },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
+    requiredFields: {
+      label: "客户必须填写的项目",
+      help: "姓名和电子邮箱始终必填。税费根据地址计算。",
+    },
+    lockedFields: {
+      label: "客户不能自行更改的项目",
+      help: "尚未填写的项目仍可由客户填写，之后只有员工可以更改。",
+    },
+    consentBox: {
+      label: "注册时是否询问接收新闻与优惠",
+      help: "在欧盟等地区，预先勾选不构成同意。",
+    },
+    consentText: {
+      label: "勾选框旁的文字",
+      help: "请说明发送的内容和频率。留空则使用 whm 的文字。客户记录中会保留当时显示的文字。",
+    },
     staffSecondStep: {
       label: "要求员工使用两步验证",
       help: "尚未设置的人（包括您自己）在设置之前无法进行其他操作。API 密钥不受影响。",

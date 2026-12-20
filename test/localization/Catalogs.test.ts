@@ -48,6 +48,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   task: Task.literals,
   ticket: ["TCK-8"],
   total: [money],
+  words: [null, "One mail a month"],
 };
 
 const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>

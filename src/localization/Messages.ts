@@ -38,6 +38,7 @@ import type {
   SignInChange,
   Setup,
   TicketStatus,
+  LockableField,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -143,6 +144,7 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
 }
 
@@ -159,6 +161,8 @@ export interface MailWords {
   readonly signature: (company: string) => string;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
+  /** What something was and what it is now. */
+  readonly changed: (what: string, before: string, after: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */

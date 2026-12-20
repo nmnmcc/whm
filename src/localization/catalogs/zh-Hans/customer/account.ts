@@ -7,6 +7,8 @@ export const account: CustomerTexts["account"] = {
     company: "公司",
     phone: "电话",
     phoneHint: "请以 + 和国家/地区代码开头。",
+    hasAddress: "填写地址",
+    locked: "以下信息如有变动，请与我们联系：",
     taxId: "税号",
     taxIdHint: "贵公司缴纳销售税或增值税所用的号码（如有）。",
     language: "语言",

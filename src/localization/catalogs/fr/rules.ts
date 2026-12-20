@@ -94,6 +94,9 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Cette clé d’accès n’a pas été acceptée. Elle a peut-être été retirée, ou l’opération a pris trop de temps.",
   password_wrong: "Le mot de passe est incorrect.",
+  profile_incomplete:
+    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
+  profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",
   password_short: "Ce mot de passe est trop court pour cette installation. Veuillez en choisir un plus long.",
   password_leaked:
     "Ce mot de passe figure dans une fuite de données survenue ailleurs : c’est l’un des premiers qu’essaient les attaquants. Veuillez en choisir un autre.",

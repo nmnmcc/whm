@@ -135,8 +135,20 @@ export type ContactMailKind = typeof ContactMailKind.Type;
 export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
 export type RegistrationMode = typeof RegistrationMode.Type;
 
+/** What customers may have to fill in, besides their name and address for mails. */
+export const ProfileField = Schema.Literals(["company", "address", "phone", "taxId"]);
+export type ProfileField = typeof ProfileField.Type;
+
+/** What customers may not be able to change by themselves, once they have said it. */
+export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
+export type LockableField = typeof LockableField.Type;
+
+/** How people are asked whether they want news and offers when they make an account: with a box to tick, or not at all. */
+export const ConsentBox = Schema.Literals(["unticked", "ticked", "absent"]);
+export type ConsentBox = typeof ConsentBox.Type;
+
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "security"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "customers", "failures", "security"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

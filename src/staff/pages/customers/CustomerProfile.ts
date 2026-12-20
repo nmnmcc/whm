@@ -6,18 +6,27 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerEdit } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 
-import { commands } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { activityText } from "../logs/ActivityText.ts";
+import { Whoever } from "../logs/Whoever.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import { ProfileInputs } from "./ProfileInputs.ts";
 
+class ListConsents extends UiHttpApi.QueryService<ListConsents>()("staff/ListConsents", {
+  ...queries,
+  group: "customers",
+  endpoint: "consents",
+}) {}
 class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditCustomer", {
   ...commands,
   group: "customers",
@@ -40,6 +49,7 @@ export const CustomerProfile = Html.component({
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     groups: { query: ListGroups, args: () => ({}) },
+    consents: { query: ListConsents, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({
@@ -48,38 +58,59 @@ export const CustomerProfile = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.customers.fields;
+      const { activities: log, when } = texts.logs;
+
+      const consents = h.section.class("stack").children(
+        h.h2(own.consents),
+        Loaded(h, words, h.queries.consents, (entries) =>
+          Table(h, words, {
+            rows: entries,
+            key: ({ id }) => id,
+            empty: own.noConsents,
+            columns: [
+              { name: log.what, cell: ({ activity }) => activityText(h.reads, activity) },
+              { name: log.who, cell: (entry) => Whoever(h, h.reads, entry) },
+              { name: when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+            ],
+          }),
+        ),
+      );
+
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
-        EditForm(h, {
-          props: { subject: customer.id, initial: filled(customer) },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const { whole } = form;
-            return fields.form(
-              ProfileInputs(h, h.reads, fields, {
-                ...whole,
-                set: (profile) => ({ ...whole.value, ...profile }),
-              }),
-              Loaded(h, words, h.queries.groups, (groups) =>
-                fields.optionalSelect(fields.cell("groupId"), {
-                  label: own.group,
-                  options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
+        h.div.class("stack-l stack").children(
+          EditForm(h, {
+            props: { subject: customer.id, initial: filled(customer) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              const { whole } = form;
+              return fields.form(
+                ProfileInputs(h, h.reads, fields, {
+                  ...whole,
+                  set: (profile) => ({ ...whole.value, ...profile }),
                 }),
-              ),
-              h.fieldset
-                .class("stack")
-                .children(
-                  h.legend.class("hidden").children(own.exempt),
-                  fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
-                  fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
-                  fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
-                  fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
+                Loaded(h, words, h.queries.groups, (groups) =>
+                  fields.optionalSelect(fields.cell("groupId"), {
+                    label: own.group,
+                    options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
+                  }),
                 ),
-              fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
-              fields.submit(words.messages.common.save),
-            );
-          },
-        }),
+                h.fieldset
+                  .class("stack")
+                  .children(
+                    h.legend.class("hidden").children(own.exempt),
+                    fields.checkbox(fields.cell("taxExempt"), { label: own.taxExempt }),
+                    fields.checkbox(fields.cell("lateFeeExempt"), { label: own.lateFeeExempt }),
+                    fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
+                    fields.checkbox(fields.cell("separateInvoices"), { label: own.separateInvoices }),
+                  ),
+                fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+          consents,
+        ),
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, ListGroups.layer, EditCustomer.layer]));
+  .pipe(Component.provide([ListConsents.layer, GetCustomer.layer, ListGroups.layer, EditCustomer.layer]));

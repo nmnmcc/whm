@@ -103,6 +103,11 @@ export const setup: StaffTexts["setup"] = {
     order: "Toute personne qui passe une commande",
     closed: "L’équipe seulement",
   },
+  consentBox: {
+    unticked: "Une case à cocher",
+    ticked: "Une case déjà cochée",
+    absent: "Ne pas demander",
+  },
   blocks: {
     intro:
       "Depuis ces réseaux, personne ne voit aucune page ni aucune réponse de l’API. Les notifications d’un prestataire de paiement n’en arrivent pas non plus.",
