@@ -42,6 +42,7 @@ export const titles: StaffTexts["titles"] = {
   CannedReplies: "定型文",
   MailFilters: "迷惑メール",
   OwnWords: "ページの文言",
+  Website: "自社サイト用のパーツ",
   Departments: "部署",
   Announcements: "お知らせ",
   Articles: "ヘルプ記事",

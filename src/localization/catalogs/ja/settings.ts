@@ -102,6 +102,10 @@ export const settings: Messages["settings"] = {
       label: "外部サービスのスクリプト",
       help: "チャットのスクリプトなど。顧客向けのページでのみ動作し、スタッフのページでは動作しません。",
     },
+    websites: {
+      label: "自社のウェブサイト",
+      help: "https://example.com のように 1 行に 1 つずつ入力します。これらのサイトのページにストアの価格を表示できます。",
+    },
     maintenance: {
       label: "顧客向けページを閉じる",
       help: "ログイン中のスタッフには引き続き表示されます。API、メール、ジョブ、支払いは止まりません。",

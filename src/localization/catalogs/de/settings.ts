@@ -117,6 +117,10 @@ export const settings: Messages["settings"] = {
       label: "Ein Skript eines anderen Anbieters",
       help: "Zum Beispiel das eines Chats. Es läuft auf den Seiten für Kunden, nie auf denen des Teams.",
     },
+    websites: {
+      label: "Ihre Websites",
+      help: "Zum Beispiel https://example.com, eine pro Zeile. Ihre Seiten dürfen Preise aus dem Shop zeigen.",
+    },
     maintenance: {
       label: "Seiten für die Kundschaft schließen",
       help: "Wer als Teammitglied angemeldet ist, sieht sie weiter. API, Mails, Aufgaben und Zahlungen laufen weiter.",

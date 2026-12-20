@@ -108,6 +108,10 @@ export const settings: Messages["settings"] = {
       label: "A script of another maker",
       help: "Such as that of a chat. It runs on the pages for customers, never on those of staff.",
     },
+    websites: {
+      label: "Your websites",
+      help: "Such as https://example.com, one per line. Their pages may show prices from the store.",
+    },
     maintenance: {
       label: "Close the pages for customers",
       help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",

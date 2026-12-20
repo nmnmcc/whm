@@ -20,6 +20,7 @@ export const setup = {
       front: "What visitors find first, and in which order.",
       frame: "What the menu leads to, the links at the foot, and your accounts in networks.",
       OwnWords: "What buttons, titles and notes say to your customers.",
+      Website: "Prices, domain search and sign-in on your own website.",
       web: "Who finds your pages, who counts visits, and scripts of other makers.",
       maintenance: "Close the pages for customers while you work on something.",
       documents: "How invoices and quotes look on paper, and whether mails carry them.",
@@ -118,6 +119,28 @@ export const setup = {
     panelTitle: "Title",
     panelText: "Text",
     panelUrl: "Leads to",
+  },
+  website: {
+    intro:
+      "Your own website can show prices from the store and lead to it. Put the script into each page once, and the blocks wherever they belong. It writes only text into them, in the language of the page.",
+    websites: "Only your websites get prices from the store. Name them under:",
+    script: "The script",
+    scriptHint: "Once in each page, best in its head.",
+    prices: "Prices of products",
+    pricesHint:
+      'Each shows the price for the shortest period. data-whm-cycle="annually" shows another, data-whm-currency="USD" another currency.',
+    extensions: "Prices of domains",
+    extensionsHint: "The script adds a row for each extension: registration, transfer and renewal for one year.",
+    search: "Domain search",
+    links: "Sign-in and registration",
+    extension: "Extension",
+    register: "Registration",
+    transfer: "Transfer",
+    renew: "Renewal",
+    domain: "Domain name",
+    find: "Search",
+    signIn: "Sign in",
+    signUp: "Create an account",
   },
   ownWords: {
     intro:

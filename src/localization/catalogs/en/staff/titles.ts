@@ -41,6 +41,7 @@ export const titles = {
   CannedReplies: "Canned replies",
   MailFilters: "Unwanted mail",
   OwnWords: "Texts of the pages",
+  Website: "Building blocks for your website",
   Departments: "Departments",
   Announcements: "News",
   Articles: "Help articles",

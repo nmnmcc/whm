@@ -92,6 +92,8 @@ const rules = {
   statisticsAsks: setting(Schema.Boolean, true),
   /** A script of another maker on the pages for customers, such as that of a chat. */
   ownScript: setting(Schema.NullOr(OwnScript), null),
+  /** The own websites of the operator, whose pages may ask the store for prices. */
+  websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
 
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
@@ -260,6 +262,7 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   statistics: "web",
   statisticsAsks: "web",
   ownScript: "web",
+  websites: "web",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",

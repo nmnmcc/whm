@@ -21,6 +21,7 @@ export const setup: StaffTexts["setup"] = {
       front: "Was Besuchende zuerst finden und in welcher Reihenfolge.",
       frame: "Wohin das Menü führt, die Links am Fuß und Ihre Konten in Netzwerken.",
       OwnWords: "Was Schaltflächen, Titel und Hinweise Ihrer Kundschaft sagen.",
+      Website: "Preise, Domainsuche und Anmeldung auf Ihrer eigenen Website.",
       web: "Wer Ihre Seiten findet, wer Besuche zählt, und Skripte anderer Anbieter.",
       maintenance: "Die Seiten für die Kundschaft schließen, während Sie an etwas arbeiten.",
       documents: "Wie Rechnungen und Angebote auf Papier aussehen und ob E-Mails sie enthalten.",
@@ -120,6 +121,29 @@ export const setup: StaffTexts["setup"] = {
     panelTitle: "Titel",
     panelText: "Text",
     panelUrl: "Führt zu",
+  },
+  website: {
+    intro:
+      "Ihre eigene Website kann Preise aus dem Shop zeigen und zu ihm führen. Fügen Sie das Skript einmal in jede Seite ein und die Bausteine dort, wo sie hingehören. Es schreibt nur Text hinein, in der Sprache der Seite.",
+    websites: "Preise aus dem Shop erhalten nur Ihre Websites. Sie nennen sie unter:",
+    script: "Das Skript",
+    scriptHint: "Einmal in jeder Seite, am besten im Kopf.",
+    prices: "Preise der Produkte",
+    pricesHint:
+      'Jeder zeigt den Preis für den kürzesten Zeitraum. data-whm-cycle="annually" zeigt einen anderen, data-whm-currency="USD" eine andere Währung.',
+    extensions: "Preise der Domains",
+    extensionsHint:
+      "Das Skript fügt für jede Endung eine Zeile hinzu: Registrierung, Transfer und Verlängerung für ein Jahr.",
+    search: "Domainsuche",
+    links: "Anmeldung und Registrierung",
+    extension: "Endung",
+    register: "Registrierung",
+    transfer: "Transfer",
+    renew: "Verlängerung",
+    domain: "Domainname",
+    find: "Suchen",
+    signIn: "Anmelden",
+    signUp: "Konto anlegen",
   },
   ownWords: {
     intro:

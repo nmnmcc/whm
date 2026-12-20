@@ -11,6 +11,7 @@ import * as Look from "#server/http/Look";
 import * as Others from "#server/http/Others";
 import * as Pages from "#server/http/Pages";
 import * as Robots from "#server/http/Robots";
+import * as Websites from "#server/http/Websites";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
@@ -25,9 +26,16 @@ const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, 
   Layer.provideMerge(World.layer),
 );
 
+/** An answer of the store, which is the same for everyone. */
+const store = HttpRouter.add("GET", "/api/store/extensions", HttpServerResponse.text("{}"));
+
 const answered = (path: string, headers: Readonly<Record<string, string>> = {}) =>
   Effect.gen(function* () {
-    const answer = yield* HttpRouter.toHttpEffect(Layer.mergeAll(Pages.layer, Look.layer, Others.layer, Robots.layer));
+    const answer = yield* HttpRouter.toHttpEffect(
+      Layer.mergeAll(Pages.layer, Look.layer, Others.layer, Robots.layer, Websites.layer, store).pipe(
+        Layer.provide(Websites.shared),
+      ),
+    );
     const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": "en", ...headers } });
     const response = HttpServerResponse.toWeb(
       yield* Effect.provideService(answer, HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
@@ -43,6 +51,12 @@ const asStaff = Effect.gen(function* () {
   const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
   return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
 });
+
+/** Whom the browser may give an answer of the store to. */
+const sharedWith = (origin: string) =>
+  Effect.map(answered("/api/store/extensions", { origin }), ({ headers }) =>
+    headers.get("access-control-allow-origin"),
+  );
 
 const save = (id: string, text: string) => operation(OwnWords.save({ language: "en", id, text }));
 const found = (search: string) => inquiry(OwnWords.list({ language: "en", search }));
@@ -226,6 +240,18 @@ layer(services)("What visitors find", (test) => {
         },
       ]);
       assert.deepStrictEqual(yield* World.onAccount(customer, Orders.tellPaid), []);
+    }),
+  );
+
+  test.effect("give prices to the websites of the operator, and to no others", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites: ["https://www.one.example"] });
+      assert.strictEqual(yield* sharedWith("https://www.one.example"), "https://www.one.example");
+      assert.isNull(yield* sharedWith("https://other.example"));
+      const script = yield* asked("/embed.js");
+      assert.include(script, '"store":"https://my.example/api/store/"');
+      assert.include(script, "textContent");
+      assert.notInclude(script, "innerHTML");
     }),
   );
 });

@@ -42,6 +42,7 @@ export const titles: StaffTexts["titles"] = {
   CannedReplies: "Textbausteine",
   MailFilters: "Unerwünschte E-Mails",
   OwnWords: "Texte der Seiten",
+  Website: "Bausteine für Ihre Website",
   Departments: "Abteilungen",
   Announcements: "Neuigkeiten",
   Articles: "Hilfeartikel",

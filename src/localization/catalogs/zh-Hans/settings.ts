@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
       label: "其他厂商的脚本",
       help: "例如在线聊天的脚本。它只在面向客户的页面上运行，绝不会在员工页面上运行。",
     },
+    websites: {
+      label: "您的网站",
+      help: "例如 https://example.com，每行一个。这些网站的页面可以显示商店中的价格。",
+    },
     maintenance: {
       label: "关闭客户页面",
       help: "已登录的员工仍可看到。API、邮件、任务和付款照常进行。",

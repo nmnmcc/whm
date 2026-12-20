@@ -16,6 +16,7 @@ import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
 import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
+import * as Websites from "./Websites.ts";
 
 /** Says whether whm can work, which it cannot without its database. */
 const health = HttpRouter.add(
@@ -84,7 +85,7 @@ const timed = HttpMiddleware.make((httpEffect) =>
 const others = Layer.merge(health, Assets.files);
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
-  Layer.provide(compressed),
+  Layer.provide([compressed, Websites.shared]),
 );
 
 export const layer = Layer.unwrap(

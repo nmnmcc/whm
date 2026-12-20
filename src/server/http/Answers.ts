@@ -9,6 +9,7 @@ import * as Look from "./Look.ts";
 import * as Others from "./Others.ts";
 import * as Pages from "./Pages.ts";
 import * as Robots from "./Robots.ts";
+import * as Websites from "./Websites.ts";
 
 /** The API is one effect, which also answers the pages while they are rendered. */
 const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)));
@@ -18,6 +19,7 @@ export const layer = Layer.mergeAll(
   Layer.mergeAll(api, Pages.layer, Robots.layer).pipe(Layer.provide(Keeping.layer)),
   Look.layer,
   Others.layer,
+  Websites.layer,
 );
 
 /** Puts routes below the path that the installation has on its host. */

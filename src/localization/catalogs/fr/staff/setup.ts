@@ -21,6 +21,7 @@ export const setup: StaffTexts["setup"] = {
       front: "Ce que les visiteurs trouvent d’abord, et dans quel ordre.",
       frame: "Où mène le menu, les liens du pied de page et vos comptes sur les réseaux.",
       OwnWords: "Ce que disent à vos clients les boutons, les titres et les indications.",
+      Website: "Prix, recherche de domaines et connexion sur votre propre site.",
       web: "Qui trouve vos pages, qui compte les visites, et les scripts d’autres éditeurs.",
       maintenance: "Fermer les pages des clients pendant que vous travaillez.",
       documents: "L’aspect des factures et des devis sur papier, et s’ils sont joints aux e-mails.",
@@ -121,6 +122,29 @@ export const setup: StaffTexts["setup"] = {
     panelTitle: "Titre",
     panelText: "Texte",
     panelUrl: "Mène à",
+  },
+  website: {
+    intro:
+      "Votre propre site peut afficher les prix de la boutique et y mener. Placez le script une fois dans chaque page, et les éléments là où ils doivent figurer. Il n’y écrit que du texte, dans la langue de la page.",
+    websites: "Seuls vos sites obtiennent les prix de la boutique. Indiquez-les sous :",
+    script: "Le script",
+    scriptHint: "Une fois dans chaque page, de préférence dans son en-tête.",
+    prices: "Prix des produits",
+    pricesHint:
+      'Chacun affiche le prix pour la période la plus courte. data-whm-cycle="annually" en affiche une autre, data-whm-currency="USD" une autre devise.',
+    extensions: "Prix des domaines",
+    extensionsHint:
+      "Le script ajoute une ligne par extension : enregistrement, transfert et renouvellement pour un an.",
+    search: "Recherche de domaines",
+    links: "Connexion et inscription",
+    extension: "Extension",
+    register: "Enregistrement",
+    transfer: "Transfert",
+    renew: "Renouvellement",
+    domain: "Nom de domaine",
+    find: "Rechercher",
+    signIn: "Se connecter",
+    signUp: "Créer un compte",
   },
   ownWords: {
     intro:

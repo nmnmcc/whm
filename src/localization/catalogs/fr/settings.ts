@@ -117,6 +117,10 @@ export const settings: Messages["settings"] = {
       label: "Un script d’un autre éditeur",
       help: "Par exemple celui d’un chat. Il s’exécute sur les pages des clients, jamais sur celles de l’équipe.",
     },
+    websites: {
+      label: "Vos sites web",
+      help: "Par exemple https://example.com, une par ligne. Leurs pages peuvent afficher les prix de la boutique.",
+    },
     maintenance: {
       label: "Fermer les pages des clients",
       help: "Les membres de l’équipe connectés les voient toujours. L’API, les e-mails, les tâches et les paiements continuent.",

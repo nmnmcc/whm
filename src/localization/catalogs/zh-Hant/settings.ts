@@ -96,6 +96,10 @@ export const settings: Messages["settings"] = {
       label: "其他廠商的指令碼",
       help: "例如線上聊天的指令碼。它只在面向客戶的頁面上執行，絕不會在員工頁面上執行。",
     },
+    websites: {
+      label: "您的網站",
+      help: "例如 https://example.com，每行一個。這些網站的頁面可以顯示商店中的價格。",
+    },
     maintenance: {
       label: "關閉客戶頁面",
       help: "已登入的員工仍可看到。API、郵件、工作和付款照常進行。",

@@ -84,5 +84,6 @@ export const webFields = <M>(
       said("ownScript"),
     ),
     ...(script.value === null ? [] : scriptFields(fields, own, { ...script, value: script.value })),
+    fields.lines(cell("websites"), { ...said("websites"), rows: 2 }),
   ];
 };

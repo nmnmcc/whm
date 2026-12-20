@@ -114,6 +114,16 @@ agreed, in a sheet at the bottom of the page that names them and links to your p
 every page asks again; whoever takes back their consent gets the page again without them. The browser keeps the answer, and asks
 again when what runs is something else.
 
+## Prices on your own website
+
+Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Setup → Building blocks for
+your website**, whm makes the code to copy into its pages: the script, which belongs once into each page, a block for the price of
+each product, a table of the prices of domains, a form to search for domains, and the links to sign in and to create an account.
+
+The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics, scripts →
+Your websites** get its answers. It writes text only, never markup, in the language of the page as far as whm has it, and the
+currency is the usual one unless `data-whm-currency` names another. The form and the links are plain HTML and need no script.
+
 ## Mails
 
 Mails have your logo and your colour too, in light and in dark mail programs. Most programs show a picture only after the

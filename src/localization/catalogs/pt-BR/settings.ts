@@ -111,6 +111,10 @@ export const settings: Messages["settings"] = {
       label: "Um script de outro fornecedor",
       help: "Como o de um chat. Ele roda nas páginas para clientes, nunca nas da equipe.",
     },
+    websites: {
+      label: "Seus sites",
+      help: "Por exemplo https://example.com, um por linha. As páginas deles podem mostrar preços da loja.",
+    },
     maintenance: {
       label: "Fechar as páginas dos clientes",
       help: "A equipe conectada continua a vê-las. A API, os e-mails, as tarefas e os pagamentos continuam.",
