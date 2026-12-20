@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "to_tell" boolean DEFAULT false NOT NULL;

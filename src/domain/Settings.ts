@@ -9,15 +9,20 @@ import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
+import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
+import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
 import { areDistinct, Series } from "./Numbering.ts";
+import { OwnScript, Statistics } from "./Others.ts";
+import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { inEach, TranslatedNotes } from "./Translated.ts";
 import { type DocumentKind, Readers } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
@@ -46,13 +51,15 @@ const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/,
 
 const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
 
+interface Ending {
+  readonly suspendAfter: number | null;
+  readonly terminateAfter: number | null;
+}
+
 /** Nobody's services are deleted without a warning. */
-const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
-  "terminateAfter",
-  "termination_after_suspension",
-  ({ suspendAfter, terminateAfter }) =>
-    Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
-);
+export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
+  Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
+const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
 
 /** How the numbers of each kind of document look if the operator wants nothing else. */
 export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
@@ -71,7 +78,7 @@ const numbersDiffer = fitting<
   areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
 );
 
-export const Settings = Schema.Struct({
+const rules = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
@@ -81,14 +88,65 @@ export const Settings = Schema.Struct({
   companyCountry: setting(Schema.NullOr(CountryCode), null),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
-  /** Links at the foot of each page, such as a legal notice where the law demands one. */
-  footerLinks: setting(
-    Schema.Array(Schema.Struct({ label: TranslatedLine, url: WebAddress })).check(Schema.isMaxLength(20)),
-    [],
-  ),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(WebAddress), null),
+  privacyUrl: setting(Schema.NullOr(WebAddress), null),
+
+  /** The colour of the company, from which all others follow. */
+  brandColor: setting(Color, usualColor),
+  brandPalette: setting(Palette, "tonalSpot"),
+  brandCorners: setting(Corners, "round"),
+
+  /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
+  ownStyles: setting(Notes, ""),
+
+  /** Whether the pages for customers are closed, and what they say then, or where they send everyone. */
+  maintenance: setting(Schema.Boolean, false),
+  maintenanceText: setting(TranslatedNotes, {}),
+  maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
+
+  /** What visitors read first. Without a text of the operator, there is one of wsctl. */
+  startHeadline: setting(MaybeLine, {}),
+  startText: setting(TranslatedNotes, {}),
+  /** What is on the first page, from top to bottom. */
+  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "news", "help"]),
+  startPanels: setting(Schema.Array(StartPanel).check(Schema.isMaxLength(24)), []),
+
+  menu: setting(Menu, [
+    { _tag: "Page", page: "Store" },
+    { _tag: "Page", page: "DomainSearch" },
+    { _tag: "Page", page: "Help" },
+    { _tag: "Page", page: "News" },
+    { _tag: "Page", page: "Status" },
+  ]),
+  /** Links at the foot of each page, such as a legal notice where the law demands one. */
+  footerLinks: setting(Schema.Array(OwnLink).check(Schema.isMaxLength(20)), []),
+  socialAccounts: setting(Schema.Array(SocialAccount).check(Schema.isMaxLength(24)), []),
+  /** Texts above and below every page for customers. */
+  pageHeader: setting(TranslatedNotes, {}),
+  pageFooter: setting(TranslatedNotes, {}),
+
+  /** Whether search engines may list the pages that everyone can read. */
+  indexed: setting(Schema.Boolean, true),
+  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  statistics: setting(Schema.NullOr(Statistics), null),
+  statisticsAsks: setting(Schema.Boolean, true),
+  /** A script of another maker on the pages for customers, such as that of a chat. */
+  ownScript: setting(Schema.NullOr(OwnScript), null),
+  /** The own websites of the operator, whose pages may ask the store for prices. */
+  websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
+
+  documentPaper: setting(PaperChoice, "reader"),
+  /** In millimetres. */
+  documentLogoWidth: setting(Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 120 })), 45),
+  /** Stand at the top of the first page and at the foot of each. */
+  documentHeader: setting(TranslatedNotes, {}),
+  documentFooter: setting(TranslatedNotes, {}),
+  /** Where the money goes, on documents that wait for some. */
+  payTo: setting(TranslatedNotes, {}),
+  documentFileName: setting(FileNamePattern, "{{title}}-{{number}}"),
+  mailsCarryDocuments: setting(Schema.Boolean, true),
 
   invoiceNumbers: setting(Series, usualSeries.invoice),
   /** What is not paid is a proforma with such a number, and becomes an invoice with its payment. */
@@ -225,6 +283,22 @@ export const Settings = Schema.Struct({
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+};
+export type RuleName = keyof typeof rules;
+
+export const Settings = Schema.Struct({
+  ...rules,
+  /** The files that make the look. They are sent one by one, so that no form has them. */
+  /** What is said in place of the texts of wsctl. */
+  ownWords: setting(inEach(OwnWords), {}),
+
+  lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
+    logo: null,
+    darkLogo: null,
+    paperLogo: null,
+    icon: null,
+    typeface: null,
+  }),
 }).check(suspendsFirst, numbersDiffer);
 export type Settings = typeof Settings.Type;
 
@@ -232,15 +306,25 @@ interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
   readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
 }
+const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
-/** The same rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(
-  Struct.map(Settings.fields, Struct.lambda<WithoutDefault>(Struct.get("to"))),
-).check(suspendsFirst, numbersDiffer);
+/** The rules in a form, where each of them has a value. */
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer);
+export type SettingsForm = typeof SettingsForm.Type;
+
+/** Some of the rules. Those that are not among them stay as they are. */
+export const SettingsChange = Schema.Struct(Struct.map(written, Schema.optionalKey));
+export type SettingsChange = typeof SettingsChange.Type;
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([
   "company",
+  "look",
+  "front",
+  "frame",
+  "web",
+  "documents",
+  "maintenance",
   "invoices",
   "services",
   "domains",
@@ -255,16 +339,44 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Where each rule is edited. */
-export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
+export const sectionOf: Readonly<Record<RuleName, Section>> = {
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
   companyTaxId: "company",
   companyCountry: "company",
   language: "company",
-  footerLinks: "company",
   timeZone: "company",
   termsUrl: "company",
+  privacyUrl: "company",
+  brandColor: "look",
+  brandPalette: "look",
+  brandCorners: "look",
+  ownStyles: "look",
+  maintenance: "maintenance",
+  maintenanceText: "maintenance",
+  maintenanceUrl: "maintenance",
+  startHeadline: "front",
+  startText: "front",
+  startParts: "front",
+  startPanels: "front",
+  menu: "frame",
+  footerLinks: "frame",
+  socialAccounts: "frame",
+  pageHeader: "frame",
+  pageFooter: "frame",
+  indexed: "web",
+  statistics: "web",
+  statisticsAsks: "web",
+  ownScript: "web",
+  websites: "web",
+  documentPaper: "documents",
+  documentLogoWidth: "documents",
+  documentHeader: "documents",
+  documentFooter: "documents",
+  payTo: "documents",
+  documentFileName: "documents",
+  mailsCarryDocuments: "documents",
   invoiceNumbers: "invoices",
   proformaNumbers: "invoices",
   creditNoteNumbers: "invoices",

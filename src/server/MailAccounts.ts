@@ -35,7 +35,7 @@ import { refused, unsupported } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
-import { consentReturn } from "./Site.ts";
+import { consentReturn, Site } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { departments, mailAccounts } = tables;
@@ -267,6 +267,7 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
 /** Signs in once more. An account that sends also sends a mail to whoever asks, and the mailbox of one that reads is read. */
 export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId) {
   const { settings } = yield* Office;
+  const { url } = yield* Site;
   const account = yield* find(id);
   const proof = yield* proofOf(account);
   yield* tried(account, proof);
@@ -287,6 +288,7 @@ export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId)
       },
       wording,
       settings,
+      url,
     );
     yield* sendTrial(routeOf(account, smtp, proof), admin, language, rendition);
   }

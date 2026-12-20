@@ -53,6 +53,12 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "The amount must be greater than zero.",
   attachment_refused: "This file is not accepted. Check its type and size.",
   attachments_too_many: "These are too many files at once.",
+  documents_too_many: "One file can have at most 500 invoices. Choose a shorter time.",
+  text_places_wrong: "Your text needs the same places as the one of wsctl, each with its double braces, and no others.",
+  picture_too_large: "The file is too large. One megabyte is the limit, as everyone who opens a page waits for it.",
+  picture_unreadable: "This file is not of a type that can be used here, or it is damaged.",
+  picture_unsafe:
+    "This drawing contains more than shapes and text, such as a script or something from another address. Save it as a plain SVG, or as a PNG.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
   credentials_wrong: "The address or the password is wrong.",
@@ -137,6 +143,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "A ticket needs at least one message that the requester can see.",
   template_list_alone:
     "The template uses a list like a single text. Put what is to be said about each entry between two tags, such as {{#lines}} and {{/lines}}.",
+  termination_before_suspension: "Services can only be ended after they were suspended.",
   server_full: "No server has room for this service.",
   too_many_attempts: "Too many attempts. Please wait a few minutes.",
   totp_already_on: "Two-step sign-in is already on.",

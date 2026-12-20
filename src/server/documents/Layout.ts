@@ -1,5 +1,5 @@
 /**
- * Draws a sheet. First every text is broken into lines and every line gets its
+ * Draws sheets. First every text is broken into lines and every line gets its
  * place, and then the pages are drawn one after the other, because the first
  * one already says how many there are.
  *
@@ -12,8 +12,8 @@ import Pdf from "pdfkit";
 import { catalogs } from "#localization/Catalogs";
 
 import { Han, type Library } from "./Fonts.ts";
-import { type Block, type Group, joined, paginate } from "./Pages.ts";
-import type { Fact, Party, Sheet, Table } from "./Sheet.ts";
+import { type Block, type Group, joined, paginate, totalOf } from "./Pages.ts";
+import type { Fact, Party, Printable, Sheet, Stationery, Table } from "./Sheet.ts";
 import { type Line, type Reading, typeset, wrap } from "./Typesetting.ts";
 
 const papers = { A4: { width: 595.28, height: 841.89 }, LETTER: { width: 612, height: 792 } } as const;
@@ -31,7 +31,6 @@ interface Style {
   readonly size: number;
   readonly color: string;
 }
-const title: Style = { size: 20, color: ink };
 const heading: Style = { size: 12, color: ink };
 const body: Style = { size: 9, color: ink };
 const quiet: Style = { size: 9, color: faint };
@@ -65,33 +64,15 @@ interface Column {
 
 const space = (height: number): Block => ({ height, draw: () => undefined });
 
-/** Prints a sheet. The document has ended, and is to be read as a stream. */
-export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
+/** How many lines the operator can have at the foot of every page. */
+const mostInFooter = 8;
+
+/** Draws a sheet on pages of its own. */
+const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stationery, library: Library): void => {
+  const title: Style = { size: 20, color: accent };
   const paper = papers[sheet.paper];
   const right = paper.width - margin;
   const width = right - margin;
-
-  const doc = new Pdf({
-    autoFirstPage: false,
-    size: [paper.width, paper.height],
-    margin: 0,
-    // Otherwise the file would name a font that it does not contain.
-    font: "",
-    pdfVersion: "1.7",
-    subset: "PDF/A-2a",
-    tagged: true,
-    lang: sheet.language,
-    displayTitle: true,
-    info: {
-      Title: Array.join(Array.filter([sheet.title, sheet.number], String.isNonEmpty), " "),
-      Author: sheet.seller.name,
-      Creator: "wsctl",
-      CreationDate: DateTime.toDateUtc(DateTime.makeUnsafe(`${sheet.day}T00:00:00Z`)),
-    },
-  });
-  Array.forEach([library.base, ...Array.map(Han.literals, library.eastAsian), ...library.others], (font) => {
-    doc.registerFont(font.name, font.source, font.face);
-  });
 
   const root = doc.struct("Document");
   const element = (kind: string, parent = root, scope?: "Column" | "Row"): Element => {
@@ -273,7 +254,37 @@ export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
   const middle = margin + half;
   const sumsStart = margin + width * 0.45;
 
+  /**
+   * The logo, and beside it what the operator has at the top. The name of the seller follows, so nobody misses the
+   * picture.
+   */
+  const opening = (): ReadonlyArray<Block> => {
+    if (logo === null && sheet.header === "") return [];
+    const lines = beside([
+      {
+        x: middle,
+        width: half,
+        isFlushRight: true,
+        entries: sheet.header === "" ? [] : write(sheet.header, small, half, element("P")),
+      },
+    ]);
+    return [
+      {
+        height: Number.max(logo?.height ?? 0, totalOf(lines)) + 20,
+        draw: (top) => {
+          if (logo !== null) {
+            decorate("Layout", () => {
+              doc.image(logo.picture, margin, top, { fit: [logo.width, logo.height] });
+            });
+          }
+          joined(lines).draw(top);
+        },
+      },
+    ];
+  };
+
   // Elements are read in the order in which they are made here.
+  const masthead = opening();
   const name = element("H1");
   const letterhead = beside([
     {
@@ -326,23 +337,34 @@ export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
 
   const payments = sheet.payments === null ? [] : table(sheet.payments.table, titled(sheet.payments.title));
 
+  const closing = (into: Element | undefined): ReadonlyArray<Block> =>
+    sheet.footer === ""
+      ? []
+      : Array.take(beside([{ x: margin, width, entries: write(sheet.footer, small, width, into) }]), mostInFooter);
+  const below = totalOf(closing(undefined));
+
   const placed = paginate(
     [
-      ...Array.map([...letterhead, space(26), ...parties, ...introduction], (block) => ({ blocks: [block] })),
+      ...Array.map([...masthead, ...letterhead, space(26), ...parties, ...introduction], (block) => ({
+        blocks: [block],
+      })),
       ...items,
       { blocks: [space(4), ...sums] },
+      ...Array.map(sheet.payTo === null ? [] : told(sheet.payTo.text, titled(sheet.payTo.title)), (block) => ({
+        blocks: [block],
+      })),
       ...payments,
       ...(sheet.notes === null
         ? []
         : Array.map(told(sheet.notes.text, titled(sheet.notes.title)), (block) => ({ blocks: [block] }))),
     ],
-    paper.height - 2 * margin - footer,
+    paper.height - 2 * margin - footer - below,
   );
 
   doc.addStructure(root);
   const count = Array.reduce(placed, 1, (most, { page }) => Number.max(most, page + 1));
   Array.forEach(Array.range(1, count), (number) => {
-    doc.addPage();
+    doc.addPage({ size: [paper.width, paper.height], margin: 0 });
     Array.forEach(placed, ({ page, top, block }) => {
       if (page === number - 1) block.draw(margin + top);
     });
@@ -352,9 +374,47 @@ export const print = (sheet: Sheet, library: Library): PDFKit.PDFDocument => {
       isFlushRight,
       entries: write(text, small, width, undefined),
     });
+    // Whoever has the pages read to them hears it once.
+    joined(closing(number === 1 ? element("P") : undefined)).draw(paper.height - margin - footer / 2 - below);
     joined(beside([foot(sheet.number, false), foot(catalogs[sheet.language].document.page(number, count), true)])).draw(
       paper.height - margin - heightOf(small),
     );
+  });
+};
+
+/** Prints sheets into one file. The document has ended, and is to be read as a stream. */
+export const print = ({ sheets, stationery }: Printable, library: Library): PDFKit.PDFDocument => {
+  const [first] = sheets;
+  const last = Array.lastNonEmpty(sheets);
+  const doc = new Pdf({
+    autoFirstPage: false,
+    margin: 0,
+    // Otherwise the file would name a font that it does not contain.
+    font: "",
+    pdfVersion: "1.7",
+    subset: "PDF/A-2a",
+    tagged: true,
+    lang: first.language,
+    displayTitle: true,
+    info: {
+      Title: Array.join(
+        Array.dedupe(
+          Array.map([first, last], ({ number, title }) =>
+            Array.join(Array.filter([title, number], String.isNonEmpty), " "),
+          ),
+        ),
+        " – ",
+      ),
+      Author: first.seller.name,
+      Creator: "wsctl",
+      CreationDate: DateTime.toDateUtc(DateTime.makeUnsafe(`${last.day}T00:00:00Z`)),
+    },
+  });
+  Array.forEach([library.base, ...Array.map(Han.literals, library.eastAsian), ...library.others], (font) => {
+    doc.registerFont(font.name, font.source, font.face);
+  });
+  Array.forEach(sheets, (sheet) => {
+    drawSheet(doc, sheet, stationery, library);
   });
   doc.end();
   return doc;

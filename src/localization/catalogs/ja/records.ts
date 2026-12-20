@@ -1,6 +1,7 @@
 import { Array } from "effect";
 
 import type { RecordKind, TicketChange } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -248,6 +249,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
+  TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,

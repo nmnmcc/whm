@@ -59,7 +59,7 @@ import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
-import { Sheet } from "#server/documents/Sheet";
+import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
 import { Jobs, make as makeJobs } from "#server/Jobs";
@@ -524,14 +524,14 @@ const storage = Layer.unwrap(
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
-export const PrintedSheet = Schema.fromJsonString(Sheet);
+export const Printed = Schema.fromJsonString(Printable);
 
-/** Leaves a sheet as it is, so that a test can read what would be on the paper. */
+/** Leaves sheets as they are, so that a test can read what would be on the paper. */
 const printer = Layer.succeed(
   Printer,
   Printer.of({
-    print: (sheet) =>
-      Effect.map(Effect.orDie(Schema.encodeEffect(PrintedSheet)(sheet)), (json) => new TextEncoder().encode(json)),
+    print: (printable) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (json) => new TextEncoder().encode(json)),
   }),
 );
 

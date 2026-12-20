@@ -14,6 +14,8 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
   cart_small: "This is more than one order can hold. Please split it.",
+  color: "Enter a colour such as #0a6549.",
+  document_name: "Use {{number}} in the name, and otherwise only {{title}}, {{date}} and {{company}}.",
   country: "Choose a country or region.",
   currency: "Enter the three letters of a currency, such as EUR or JPY.",
   date: "Enter a date.",
@@ -61,6 +63,9 @@ const shape: Readonly<Record<Shape, string>> = {
   number_pattern:
     "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
   web_address: "Enter a web address, such as https://example.com.",
+  one_file: "Choose exactly one file.",
+  measurement_id: "Enter a measurement ID, such as G-ABC123DEF4.",
+  script: "Enter only the code, without <script> and </script>.",
   zone: "Choose a time zone.",
 };
 
@@ -85,6 +90,8 @@ export const common = {
   add: "Add",
   edit: "Edit",
   remove: "Remove",
+  moveUp: "Move up",
+  moveDown: "Move down",
   copy: "Copy",
   copied: "Copied.",
   notCopied: "Please select it and copy it yourself.",

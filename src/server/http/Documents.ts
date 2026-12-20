@@ -10,10 +10,13 @@ import { dispositionOf } from "../Attachments.ts";
 import {
   correctionPdf,
   invoicePdf,
+  invoicesInFile,
+  invoicesPdf,
   ownCorrectionPdf,
   ownInvoicePdf,
   ownQuotePdf,
   quotePdf,
+  samplePdf,
 } from "../documents/Documents.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
 import { inquiry } from "../Operation.ts";
@@ -49,5 +52,8 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     invoice: ({ params }) => Effect.flatMap(inquiry(invoicePdf(params.id)), send),
     correction: ({ params }) => Effect.flatMap(inquiry(correctionPdf(params.id)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
+    invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
+    invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),
+    sample: ({ query }) => Effect.flatMap(inquiry(samplePdf(query.language)), send),
   }),
 );

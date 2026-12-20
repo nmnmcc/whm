@@ -14,7 +14,6 @@ import { Agreed } from "#domain/Discount";
 import { GatewayInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
-import { Settings } from "#domain/Settings";
 import { Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
@@ -189,7 +188,7 @@ const pause = 8;
 
 /** Connects what the sample leaves unconnected: a registrar, payments by card, a tax authority, and the panel for all hosting. */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
-  yield* setup.saveSettings({ payload: Settings.make({ ...(yield* setup.settings()), dailyHour: 0 }) });
+  yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* setup.saveRegistrar({
     payload: yield* given(RegistrarInput, {
       name: "namesilo",

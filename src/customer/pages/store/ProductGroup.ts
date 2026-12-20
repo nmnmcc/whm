@@ -7,6 +7,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
 import { Words } from "#components/Words";
+import type { StoreGroup } from "#domain/Store";
 
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -14,6 +15,8 @@ import { Visit } from "../../Visit.ts";
 import { Currencies } from "./Currencies.ts";
 import { lookOf, ShowSection } from "./Queries.ts";
 import { Shelf } from "./Shelf.ts";
+
+const told = ({ headline, searchTexts }: StoreGroup) => searchTexts.description ?? headline.text;
 
 export const ProductGroup = Html.component({
   name: "ProductGroup",
@@ -41,7 +44,8 @@ export const ProductGroup = Html.component({
         Page(h, {
           props: {
             title: group.name.text,
-            ...(group.headline.text === "" ? {} : { description: group.headline.text }),
+            headTitle: group.searchTexts.title ?? group.name.text,
+            ...(told(group) === "" ? {} : { description: told(group) }),
           },
           view: (page) =>
             h.section

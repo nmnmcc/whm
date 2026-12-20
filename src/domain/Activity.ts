@@ -8,6 +8,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode, HostName } from "./Text.ts";
@@ -226,6 +227,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** The text is the one of wsctl for which the operator has words, or had some. */
+  TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
   /** Staff made the prices of extensions from what a registrar asks for them. */

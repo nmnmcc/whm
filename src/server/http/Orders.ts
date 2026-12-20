@@ -17,6 +17,7 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
         Effect.map(({ invoice, order: { id, number } }) => ({ id, number, invoice })),
       ),
     get: ({ params }) => readOwn(Orders.view(params.id)),
+    tellPaid: () => changeOwn(Orders.tellPaid),
   }),
 );
 

@@ -44,6 +44,7 @@ import type {
 import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
+import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
@@ -526,6 +527,8 @@ export const articles = snakeCase.table(
     body: json(TranslatedBody).notNull(),
     /** The title and the body in every language, in the form in which texts are compared when someone searches. */
     searchable: text().notNull(),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
     useless: bigint({ mode: "number" }).notNull().default(0),

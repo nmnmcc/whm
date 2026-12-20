@@ -57,6 +57,14 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Le montant doit être supérieur à zéro.",
   attachment_refused: "Ce fichier n’est pas accepté. Vérifiez son type et sa taille.",
   attachments_too_many: "Il y a trop de fichiers à la fois.",
+  documents_too_many: "Un fichier peut contenir 500 factures au plus. Choisissez une période plus courte.",
+  text_places_wrong:
+    "Votre texte doit avoir les mêmes emplacements que celui de wsctl, chacun entre doubles accolades, et aucun autre.",
+  picture_too_large:
+    "Le fichier est trop volumineux. La limite est d’un mégaoctet, car toute personne qui ouvre une page doit l’attendre.",
+  picture_unreadable: "Ce type de fichier ne peut pas être utilisé ici, ou le fichier est endommagé.",
+  picture_unsafe:
+    "Ce dessin contient autre chose que des formes et du texte, par exemple un script ou un élément venant d’une autre adresse. Enregistrez-le en SVG simple ou en PNG.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
@@ -146,6 +154,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "Une demande doit contenir au moins un message visible par la personne qui l’a ouverte.",
   template_list_alone:
     "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
+  termination_before_suspension: "Les services ne peuvent être supprimés qu’après leur suspension.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "La connexion en deux étapes est déjà activée.",

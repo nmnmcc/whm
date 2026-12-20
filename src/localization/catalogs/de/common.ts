@@ -13,6 +13,8 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
   cart_small: "Das ist mehr, als eine Bestellung fassen kann. Bitte teilen Sie sie auf.",
+  color: "Geben Sie eine Farbe wie #0a6549 ein.",
+  document_name: "Der Name braucht {{number}} und darf sonst nur {{title}}, {{date}} und {{company}} enthalten.",
   country: "Wählen Sie ein Land oder eine Region.",
   currency: "Geben Sie die drei Buchstaben einer Währung ein, etwa EUR oder JPY.",
   date: "Geben Sie ein Datum ein.",
@@ -61,6 +63,9 @@ const shape: Readonly<Record<Shape, string>> = {
   number_pattern:
     "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
+  one_file: "Wählen Sie genau eine Datei aus.",
+  measurement_id: "Geben Sie eine Mess-ID ein, zum Beispiel G-ABC123DEF4.",
+  script: "Geben Sie nur den Code ein, ohne <script> und </script>.",
   zone: "Wählen Sie eine Zeitzone.",
 };
 
@@ -84,6 +89,8 @@ export const common: Common = {
   add: "Hinzufügen",
   edit: "Bearbeiten",
   remove: "Entfernen",
+  moveUp: "Nach oben",
+  moveDown: "Nach unten",
   copy: "Kopieren",
   copied: "Kopiert.",
   notCopied: "Bitte markieren und selbst kopieren.",

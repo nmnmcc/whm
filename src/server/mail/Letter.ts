@@ -9,7 +9,7 @@ import type { List, lists, Rendition, Variable } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import type { Wording } from "../Wording.ts";
-import { framed } from "./Frame.ts";
+import { framed, lookOf } from "./Frame.ts";
 import { Passage } from "./Passage.ts";
 import { borderOf } from "./Quoted.ts";
 import { fill, type Texts } from "./Template.ts";
@@ -149,6 +149,8 @@ export const compose = (
   { purpose, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
   wording: Wording,
   settings: Settings,
+  /** Where the installation is, from which mails get the logo. */
+  url: URL,
 ): { readonly rendition: Rendition; readonly record: Pick<Rendition, "subject" | "text"> } => {
   const { language, messages, translate } = wording;
   const signature = translate(settings.mailSignature);
@@ -190,6 +192,7 @@ export const compose = (
           footer: toHtml(footer, addressesIn(footer)),
         },
         language,
+        lookOf(settings, url),
       ),
     },
   };

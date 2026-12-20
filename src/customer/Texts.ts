@@ -4,8 +4,10 @@ import { Component } from "effect/ui";
 
 import { catalog } from "#components/Words";
 import type { Language } from "#domain/Language";
+import type { CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
+import { inOwnWords } from "#localization/OwnWords";
 
 export const Texts = Component.define({
   name: "Texts",
@@ -30,3 +32,12 @@ export const load: Readonly<Record<Language, () => Promise<Catalog>>> = {
   fr: () => import("#localization/catalogs/fr/customer/index"),
   "pt-BR": () => import("#localization/catalogs/pt-BR/customer/index"),
 };
+
+/** The texts as the operator says them. */
+export const reworded = (
+  { reading: { language }, words }: Pick<CustomerVisit, "reading" | "words">,
+  { shared, texts }: Catalog,
+): Catalog => ({
+  shared: inOwnWords(language, words, shared),
+  texts: inOwnWords(language, words, texts, "pages"),
+});

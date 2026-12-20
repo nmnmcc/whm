@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
+    look: "Apparence",
+    front: "Page d’accueil",
+    frame: "Menu et pied de page",
+    web: "Recherche, statistiques, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Factures",
     services: "Commandes et services",
     domains: "Domaines",
@@ -44,6 +50,118 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Conditions générales",
       help: "Adresse de la page que les clients acceptent en passant commande.",
+    },
+    privacyUrl: {
+      label: "Adresse de votre politique de confidentialité",
+      help: "Figure au pied de chaque page, et partout où le consentement des visiteurs est demandé.",
+    },
+    brandColor: {
+      label: "Couleur",
+      help: "Toutes les autres couleurs des pages et des e-mails en découlent, pour que tout reste lisible de jour comme de nuit.",
+    },
+    brandPalette: {
+      label: "Nuances",
+      help: "Comment les autres couleurs en sont tirées.",
+    },
+    brandCorners: {
+      label: "Angles",
+      help: "Des boutons, des cartes et des champs.",
+    },
+    ownStyles: {
+      label: "Votre feuille de style",
+      help: "CSS pour les pages des clients, qui a le dernier mot. L’équipe ne le reçoit jamais : une erreur n’enferme donc personne dehors.",
+    },
+    startHeadline: {
+      label: "Titre",
+      help: "Sans titre, les visiteurs sont accueillis au nom de votre entreprise.",
+    },
+    startText: {
+      label: "Texte",
+      help: "Ce que vous souhaitez dire en premier.",
+    },
+    startParts: {
+      label: "Ce que contient la page",
+      help: "De haut en bas.",
+    },
+    startPanels: {
+      label: "Vos encadrés",
+      help: "Par exemple pourquoi venir chez vous, chacun avec un lien si vous le souhaitez.",
+    },
+    menu: {
+      label: "Menu",
+      help: "Ce que tout le monde voit en haut des pages, dans cet ordre.",
+    },
+    socialAccounts: {
+      label: "Vos comptes sur les réseaux",
+      help: "Chacun figure sous forme d’icône au pied de chaque page.",
+    },
+    pageHeader: {
+      label: "Texte au-dessus de chaque page",
+      help: "Pour les clients et les visiteurs, par exemple l’annonce d’une offre.",
+    },
+    pageFooter: {
+      label: "Texte au-dessous de chaque page",
+      help: "Au-dessus des liens du pied de page.",
+    },
+    indexed: {
+      label: "Les moteurs de recherche peuvent référencer les pages",
+      help: "Uniquement celles que tout le monde peut lire. wsctl en dresse un plan pour les moteurs de recherche.",
+    },
+    statistics: {
+      label: "Statistiques",
+      help: "Un service qui compte les visites. wsctl en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
+    },
+    statisticsAsks: {
+      label: "Demander d’abord aux visiteurs",
+      help: "Seuls ceux qui acceptent sont comptés. Laissez cette option activée, sauf si le service ne demande aucun consentement là où vivent vos clients.",
+    },
+    ownScript: {
+      label: "Un script d’un autre éditeur",
+      help: "Par exemple celui d’un chat. Il s’exécute sur les pages des clients, jamais sur celles de l’équipe.",
+    },
+    websites: {
+      label: "Vos sites web",
+      help: "Par exemple https://example.com, une par ligne. Leurs pages peuvent afficher les prix de la boutique.",
+    },
+    maintenance: {
+      label: "Fermer les pages des clients",
+      help: "Les membres de l’équipe connectés les voient toujours. L’API, les e-mails, les tâches et les paiements continuent.",
+    },
+    maintenanceText: {
+      label: "Ce que disent alors les pages",
+      help: "Sans texte, wsctl invite à revenir plus tard.",
+    },
+    maintenanceUrl: {
+      label: "Envoyer tout le monde ailleurs",
+      help: "Une adresse, par exemple celle de votre page d’état. Personne ne voit alors le texte.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Pour les factures et les devis en PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largeur du logo",
+      help: "En millimètres, de 10 à 120. Un logo qui dépasserait 30 de haut est réduit.",
+    },
+    documentHeader: {
+      label: "Texte en haut",
+      help: "À côté du logo, sur la première page.",
+    },
+    documentFooter: {
+      label: "Texte en bas",
+      help: "Sur chaque page, huit lignes au plus. Par exemple les mentions légales de votre entreprise.",
+    },
+    payTo: {
+      label: "À régler à",
+      help: "Votre compte bancaire, par exemple. Figure sur les factures qui ne sont pas encore payées.",
+    },
+    documentFileName: {
+      label: "Nom du fichier",
+      help: "{{number}} doit y figurer. {{title}}, {{date}} et {{company}} sont aussi possibles.",
+    },
+    mailsCarryDocuments: {
+      label: "Les e-mails contiennent le PDF",
+      help: "Sinon, ils mènent seulement à la page de la facture ou du devis.",
     },
 
     invoiceNumbers: {
@@ -339,6 +457,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "En haut de chaque page, à la place du nom. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logo sur les pages sombres",
+      help: "Sans lui, l’autre y figure aussi.",
+    },
+    paperLogo: {
+      label: "Logo dans les e-mails et les documents",
+      help: "PNG ou JPEG, car les messageries n’affichent pas les SVG. Sans lui, le logo des pages est utilisé s’il est dans l’un de ces formats.",
+    },
+    icon: {
+      label: "Icône",
+      help: "Dans l’onglet du navigateur, et pour les personnes qui installent les pages comme application. Un SVG carré, ou un PNG d’au moins 192 pixels. Sans lui, c’est la première lettre de votre entreprise.",
+    },
+    typeface: {
+      label: "Police de caractères",
+      help: "Un fichier WOFF2 pour toutes les pages, de préférence avec toutes les graisses. Les lettres qui y manquent viennent d’une autre police.",
     },
   },
 };

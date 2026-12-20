@@ -1,6 +1,7 @@
 import { Array } from "effect";
 
 import type { RecordKind, TicketChange } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -260,6 +261,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "Début d’une intervention au nom du client",
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
+  TextReworded: ({ language, text }) => `Texte des pages modifié (${endonyms[language]}) : ${text}`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Reprise des prix de ${registrar} pour ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })}`,

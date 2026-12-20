@@ -17,6 +17,12 @@ export const catalog: StaffTexts["catalog"] = {
   forProducts: "Pour ces produits",
   address: "Adresse de la page",
   addressHint: "La dernière partie de l’adresse dans la boutique.",
+  searchTexts: {
+    about: "Dans les résultats de recherche",
+    hint: "Sans ces textes, le nom et le début du texte y figurent.",
+    title: "Titre",
+    description: "Description",
+  },
   view: "Voir dans la boutique",
   question: (name: string) => `Supprimer « ${name} » ?`,
   consequence: "Cette action est définitive.",

@@ -4,6 +4,7 @@ import { DateTime, Predicate, Schema, Struct } from "effect";
 import { DownloadEntry } from "./Downloads.ts";
 import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId, ServiceId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
+import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { ServerHealth } from "./Servers.ts";
 import { Line, OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
@@ -56,6 +57,8 @@ export const CategoryRecord = Schema.Struct({ ...CategoryInput.fields, id: Categ
 
 export const ArticleInput = Schema.Struct({
   ...text,
+  /** What search engines show. It stays as it is if it is left out. */
+  searchTexts: Schema.optionalKey(SearchTexts),
   categoryId: CategoryId,
   readers: Readers,
   /** Those with small numbers come first in their section, and equal ones by their titles. */
@@ -72,13 +75,14 @@ export type ArticleCounts = typeof ArticleCounts.Type;
 
 export const ArticleRecord = Schema.Struct({
   ...ArticleInput.fields,
+  searchTexts: SearchTexts,
   ...ArticleCounts.fields,
   id: ArticleId,
   updatedAt: Schema.DateTimeUtc,
 });
 
 /** A line in the list of articles that staff edit. */
-export const StaffArticleEntry = ArticleRecord.mapFields(Struct.omit(["body"]));
+export const StaffArticleEntry = ArticleRecord.mapFields(Struct.omit(["body", "searchTexts"]));
 
 export const ArticleFilter = Schema.Struct({
   categoryId: Schema.optionalKey(CategoryId),
@@ -125,6 +129,7 @@ export const SectionView = Schema.Struct({ section: Section, path: Path });
 
 export const ArticleView = Schema.Struct({
   ...foundText,
+  searchTexts: SearchTextsView,
   id: ArticleId,
   updatedAt: Schema.DateTimeUtc,
   path: Path,

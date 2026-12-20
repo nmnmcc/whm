@@ -16,6 +16,7 @@ import {
   SectionView,
 } from "../Content.ts";
 import { NotFound, Refused, Unauthorized } from "../Errors.ts";
+import { StartView } from "../Front.ts";
 import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { Page } from "../Page.ts";
@@ -31,6 +32,8 @@ const article = { id: ArticleId };
 
 export class ContentApi extends HttpApiGroup.make("content")
   .add(
+    /** What is written on the first page. */
+    HttpApiEndpoint.get("start", "/start", { query, success: StartView, error }),
     HttpApiEndpoint.get("announcements", "/announcements", {
       query: { ...query, ...AnnouncementFilter.fields },
       success: Page(AnnouncementView),

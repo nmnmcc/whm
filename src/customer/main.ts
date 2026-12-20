@@ -22,7 +22,7 @@ import { StaffRoute } from "#staff/routes";
 import { App } from "./App.ts";
 import { CustomerClient } from "./Client.ts";
 import { CustomerRoute } from "./routes.ts";
-import { load } from "./Texts.ts";
+import { load, reworded } from "./Texts.ts";
 
 import "../style/index.css";
 
@@ -37,7 +37,7 @@ const page = Effect.gen(function* () {
 
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
-    const catalog = yield* Effect.promise(load[visit.reading.language]);
+    const catalog = reworded(visit, yield* Effect.promise(load[visit.reading.language]));
     const props = Effect.map(Router.props(CustomerRoute), ({ route }) => ({ route, visit, ...catalog }));
     yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });

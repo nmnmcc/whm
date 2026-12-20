@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { AddonId, OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
+import { SearchTexts } from "./SearchTexts.ts";
 import { OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { PayType, ProductKind, Setup } from "./Vocabulary.ts";
@@ -29,6 +30,8 @@ export const ProductInput = Schema.Struct({
   name: TranslatedLine,
   slug: Slug,
   description: TranslatedNotes,
+  /** What search engines show. It stays as it is if it is left out. */
+  searchTexts: Schema.optionalKey(SearchTexts),
   kind: ProductKind,
   /** What sets it up. Without one there is nothing to set up, or staff do it. */
   plan: Schema.NullOr(PanelPlan),
@@ -56,6 +59,7 @@ export type ProductInput = typeof ProductInput.Type;
 export const ProductView = Schema.Struct({
   ...ProductInput.fields,
   id: ProductId,
+  searchTexts: SearchTexts,
   stock: Schema.NullOr(Stock),
 });
 export type ProductView = typeof ProductView.Type;

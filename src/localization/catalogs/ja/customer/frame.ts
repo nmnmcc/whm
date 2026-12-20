@@ -9,6 +9,20 @@ export const frame: CustomerTexts["frame"] = {
     account: "アカウント",
   },
   terms: "利用規約",
+  privacy: "プライバシーポリシー",
+  others: {
+    title: "外部サービス",
+    text: (company: string, names: string) =>
+      `${company} は、このサイトで ${names} を利用したいと考えています。これらのサービスは Cookie を保存し、閲覧したページを把握する場合があります。`,
+    allow: "許可する",
+    decline: "拒否する",
+    choose: "プライバシー設定",
+  },
+  closed: {
+    title: "ただいまメンテナンス中です",
+    text: "メンテナンスのため、ページを閉じています。後でもう一度アクセスしてください。",
+    toOthers: "このページは現在スタッフにのみ表示されています。顧客向けページは閉じています。",
+  },
   unverified: "お送りしたメールのリンクから、メールアドレスの確認をお願いします。",
   sendAgain: "リンクを再送する",
   sent: "リンクを送信しました。",

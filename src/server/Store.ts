@@ -20,6 +20,7 @@ import { fits } from "#domain/Extensions";
 import type { CustomerId, ExtensionCategoryId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
+import type { SearchTexts } from "#domain/SearchTexts";
 import type {
   CartQuote,
   DomainState,
@@ -101,6 +102,12 @@ const textsFor =
   (text: Translated) =>
     wording.find(text) ?? { text: "", language: wording.language };
 
+/** What search engines are told in the language of the buyer, if the operator has written anything for them. */
+const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title }: SearchTexts) => ({
+  title: wording.find(title)?.text ?? null,
+  description: wording.find(description)?.text ?? null,
+});
+
 const offerIn = (cycle: Cycle.Cycle, { price, setup }: Fees): Offer => ({ cycle, price, setupFee: setup });
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
@@ -145,7 +152,7 @@ const sections = Effect.fnUntraced(function* (
   const { read } = yield* Database;
   const textOf = textsFor(buyer);
   const found = yield* read.query.productGroups.findMany({
-    columns: { id: true, slug: true, name: true, headline: true },
+    columns: { id: true, slug: true, name: true, headline: true, searchTexts: true },
     where,
     orderBy: { position: "asc", id: "asc" },
     with: {
@@ -157,11 +164,12 @@ const sections = Effect.fnUntraced(function* (
       },
     },
   });
-  return Array.map(found, ({ id, slug, name, headline, products }): StoreGroup => ({
+  return Array.map(found, ({ id, slug, name, headline, products, searchTexts }): StoreGroup => ({
     id,
     slug,
     name: textOf(name),
     headline: textOf(headline),
+    searchTexts: searchTextsFor(buyer, searchTexts),
     products: Array.getSomes(Array.map(products, (product) => entryOf(product, buyer))),
   }));
 });
@@ -241,6 +249,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     ...entry,
     currency,
     group: { slug: found.group.slug, name: textOf(found.group.name) },
+    searchTexts: searchTextsFor(buyer, found.searchTexts),
     requireDomain: found.requireDomain,
     options: pipe(
       Array.flatMap(found.optionGroups, Struct.get("options")),

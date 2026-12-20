@@ -3,6 +3,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const billing: StaffTexts["billing"] = {
   overdue: "已逾期",
   pdf: "打开 PDF",
+  manyAsPdf: "合并为一个 PDF",
   fee: "手续费",
   internalNote: "内部备注",
   onlyStaff: "仅员工可见。",

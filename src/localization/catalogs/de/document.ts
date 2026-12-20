@@ -5,6 +5,7 @@ const plural = pluralOf("de");
 
 export const document: Messages["document"] = {
   invoice: "Rechnung",
+  invoices: "Rechnungen",
   quote: "Angebot",
   proforma: "Proformarechnung",
   billTo: "Rechnungsempfänger",
@@ -50,6 +51,7 @@ export const document: Messages["document"] = {
   moved: (kind, way) => `${kind} (${way})`,
   reference: "Referenz",
   notes: "Anmerkungen",
+  payTo: "Zahlbar an",
   page: (page, pages) => `Seite ${page} von ${pages}`,
   numbered: (kind, number) => `${kind} ${number}`,
 };

@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Empresa",
+    look: "Aparência",
+    front: "Página inicial",
+    frame: "Menu e rodapé",
+    web: "Busca, estatísticas, scripts",
+    documents: "Documentos",
+    maintenance: "Manutenção",
     invoices: "Faturas",
     services: "Pedidos e serviços",
     domains: "Domínios",
@@ -38,6 +44,118 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Termos de serviço",
       help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
+    },
+    privacyUrl: {
+      label: "Endereço da sua política de privacidade",
+      help: "Aparece no rodapé de cada página e onde se pede o consentimento dos visitantes.",
+    },
+    brandColor: {
+      label: "Cor",
+      help: "Todas as outras cores das páginas e dos e-mails vêm dela, para que tudo possa ser lido de dia e de noite.",
+    },
+    brandPalette: {
+      label: "Tons",
+      help: "Como as outras cores são feitas a partir dela.",
+    },
+    brandCorners: {
+      label: "Cantos",
+      help: "De botões, cartões e campos.",
+    },
+    ownStyles: {
+      label: "Sua folha de estilos",
+      help: "CSS para as páginas dos clientes, que tem a última palavra. A equipe nunca o recebe, então um erro não deixa ninguém de fora.",
+    },
+    startHeadline: {
+      label: "Título",
+      help: "Sem ele, os visitantes são recebidos em nome da sua empresa.",
+    },
+    startText: {
+      label: "Texto",
+      help: "O que você quer dizer primeiro.",
+    },
+    startParts: {
+      label: "O que a página tem",
+      help: "De cima para baixo.",
+    },
+    startPanels: {
+      label: "Seus painéis",
+      help: "Por exemplo, por que escolher você, cada um com um link se quiser.",
+    },
+    menu: {
+      label: "Menu",
+      help: "O que todos veem no topo das páginas, nesta ordem.",
+    },
+    socialAccounts: {
+      label: "Suas contas nas redes",
+      help: "Cada uma aparece como um ícone no rodapé de cada página.",
+    },
+    pageHeader: {
+      label: "Texto acima de cada página",
+      help: "Para clientes e visitantes, como o aviso de uma oferta.",
+    },
+    pageFooter: {
+      label: "Texto abaixo de cada página",
+      help: "Acima dos links do rodapé.",
+    },
+    indexed: {
+      label: "Buscadores podem listar as páginas",
+      help: "Só as que todos podem ler. O wsctl faz um mapa delas para os buscadores.",
+    },
+    statistics: {
+      label: "Estatísticas",
+      help: "Um serviço que conta as visitas. O wsctl escreve o script e informa cada pedido pago, sem dizer quem pediu.",
+    },
+    statisticsAsks: {
+      label: "Perguntar aos visitantes primeiro",
+      help: "Só quem concordar é contado. Deixe ligado, a não ser que o serviço não precise de consentimento onde seus clientes vivem.",
+    },
+    ownScript: {
+      label: "Um script de outro fornecedor",
+      help: "Como o de um chat. Ele roda nas páginas para clientes, nunca nas da equipe.",
+    },
+    websites: {
+      label: "Seus sites",
+      help: "Por exemplo https://example.com, um por linha. As páginas deles podem mostrar preços da loja.",
+    },
+    maintenance: {
+      label: "Fechar as páginas dos clientes",
+      help: "A equipe conectada continua a vê-las. A API, os e-mails, as tarefas e os pagamentos continuam.",
+    },
+    maintenanceText: {
+      label: "O que as páginas dizem então",
+      help: "Sem texto, o wsctl pede que voltem mais tarde.",
+    },
+    maintenanceUrl: {
+      label: "Enviar todos a outro lugar",
+      help: "Um endereço, como o da sua página de status. Então ninguém vê o texto.",
+    },
+    documentPaper: {
+      label: "Papel",
+      help: "Das faturas e dos orçamentos em PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largura do logotipo",
+      help: "Em milímetros, de 10 a 120. Um logotipo que passaria de 30 de altura fica mais estreito.",
+    },
+    documentHeader: {
+      label: "Texto no topo",
+      help: "Ao lado do logotipo, na primeira página.",
+    },
+    documentFooter: {
+      label: "Texto no rodapé",
+      help: "Em todas as páginas, no máximo oito linhas. Por exemplo, os dados legais da sua empresa.",
+    },
+    payTo: {
+      label: "Pagar a",
+      help: "Por exemplo, sua conta bancária. Aparece nas faturas que ainda não foram pagas.",
+    },
+    documentFileName: {
+      label: "Nome do arquivo",
+      help: "Precisa conter {{number}}. Também pode ter {{title}}, {{date}} e {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Os e-mails levam o PDF",
+      help: "Caso contrário, levam apenas à página da fatura ou do orçamento.",
     },
 
     invoiceNumbers: {
@@ -336,6 +454,28 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Manter os e-mails recebidos por",
       help: "O que as pessoas escrevem aos departamentos. O que está em um chamado fica nele.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logotipo",
+      help: "No alto de cada página, no lugar do nome. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logotipo em páginas escuras",
+      help: "Sem ele, o outro também aparece ali.",
+    },
+    paperLogo: {
+      label: "Logotipo em e-mails e documentos",
+      help: "PNG ou JPEG, pois programas de e-mail não mostram SVG. Sem ele, usa-se o logotipo das páginas, se for um arquivo desses.",
+    },
+    icon: {
+      label: "Ícone",
+      help: "Na aba do navegador e para quem instala as páginas como aplicativo. Um SVG quadrado ou um PNG com pelo menos 192 pixels. Sem ele, é a primeira letra da sua empresa.",
+    },
+    typeface: {
+      label: "Fonte",
+      help: "Um arquivo WOFF2 para todas as páginas, de preferência com todos os pesos. As letras que faltam nele vêm de outra fonte.",
     },
   },
 };

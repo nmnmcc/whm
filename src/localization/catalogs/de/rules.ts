@@ -58,6 +58,14 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Der Betrag muss größer als null sein.",
   attachment_refused: "Diese Datei wird nicht angenommen. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "Das sind zu viele Dateien auf einmal.",
+  documents_too_many: "Eine Datei kann höchstens 500 Rechnungen enthalten. Wählen Sie einen kürzeren Zeitraum.",
+  text_places_wrong:
+    "Ihr Text braucht dieselben Platzhalter wie der von wsctl, jeden in doppelten geschweiften Klammern, und keine anderen.",
+  picture_too_large:
+    "Die Datei ist zu groß. Mehr als ein Megabyte ist nicht möglich, da alle darauf warten, die eine Seite öffnen.",
+  picture_unreadable: "Eine Datei dieses Typs kann hier nicht verwendet werden, oder sie ist beschädigt.",
+  picture_unsafe:
+    "Diese Zeichnung enthält mehr als Formen und Text, etwa ein Skript oder etwas von einer anderen Adresse. Speichern Sie sie als einfaches SVG oder als PNG.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
@@ -147,6 +155,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "Eine Anfrage braucht mindestens eine Nachricht, die auch außerhalb des Teams sichtbar ist.",
   template_list_alone:
     "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
+  termination_before_suspension: "Dienste können erst gelöscht werden, nachdem sie gesperrt wurden.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",

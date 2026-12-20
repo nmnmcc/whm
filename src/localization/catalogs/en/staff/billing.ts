@@ -7,6 +7,7 @@ const plural = pluralOf("en");
 export const billing = {
   overdue: "Overdue",
   pdf: "Open as PDF",
+  manyAsPdf: "Many as one PDF",
   fee: "Fee",
   internalNote: "Internal note",
   onlyStaff: "Only staff see it.",

@@ -3,6 +3,7 @@ import type { Messages } from "../../Messages.ts";
 export const document: Messages["document"] = {
   // A “发票” is issued through the tax authority, which this is not.
   invoice: "账单",
+  invoices: "账单",
   quote: "报价单",
   proforma: "形式账单",
   billTo: "付款方",
@@ -49,6 +50,7 @@ export const document: Messages["document"] = {
   moved: (kind, way) => `${kind}（${way}）`,
   reference: "交易号",
   notes: "备注",
+  payTo: "收款信息",
   page: (page, pages) => `第 ${page} 页，共 ${pages} 页`,
   numbered: (kind, number) => `${kind} ${number}`,
 };

@@ -1,0 +1,116 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c010b9a2-4f59-4c54-a3d5-bf6fc385041a",
+  "prevIds": [
+    "ae2eca51-7728-4515-8d5d-d947a24a3d6f",
+    "ed700b74-ccbf-40a4-92b1-38cac49d5b75"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_groups",
+        "search_texts"
+      ],
+      "writes": [
+        "s|col|public.product_groups.search_texts",
+        "n|col|public.product_groups.search_texts",
+        "e|col|public.product_groups.search_texts"
+      ],
+      "reads": [
+        "n|tbl|public.product_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "search_texts"
+      ],
+      "writes": [
+        "s|col|public.products.search_texts",
+        "n|col|public.products.search_texts",
+        "e|col|public.products.search_texts"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "articles",
+        "search_texts"
+      ],
+      "writes": [
+        "s|col|public.articles.search_texts",
+        "n|col|public.articles.search_texts",
+        "e|col|public.articles.search_texts"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_groups",
+        "name": "search_texts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"title\":{},\"description\":{}}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "search_texts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"title\":{},\"description\":{}}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "search_texts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"title\":{},\"description\":{}}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

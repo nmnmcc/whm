@@ -8,6 +8,7 @@ import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import {
@@ -146,6 +147,7 @@ export const StaffRoute = Route.union({
   DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
+  InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
   Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
@@ -219,6 +221,14 @@ export const StaffRoute = Route.union({
     search: { reply: Schema.optionalKey(TicketReplyId) },
   }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
+  Website: Route.make("/admin/website"),
+  OwnWords: Route.make("/admin/texts", {
+    search: {
+      language: Schema.optionalKey(Language),
+      search: Schema.optionalKey(Schema.String),
+      edit: Schema.optionalKey(Schema.String),
+    },
+  }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
@@ -352,6 +362,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Whois: "services",
   DomainPart: "services",
   Invoices: "billing",
+  InvoicesFile: "billing",
   NewInvoice: "billing",
   Billables: "billing",
   NewBillable: "billing",
@@ -374,6 +385,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Ticket: "support",
   SplitTicket: "support",
   CannedReplies: "support",
+  OwnWords: "settings",
+  Website: "settings",
   MailFilters: "support",
   Departments: "settings",
   TicketStatuses: "settings",
