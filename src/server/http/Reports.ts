@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, type Stream } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -7,10 +7,19 @@ import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
 import * as Exports from "../Exports.ts";
+import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 
-const send = ({ content, name, type }: Effect.Success<ReturnType<typeof Reports.file>>) =>
+const send = <E>({
+  content,
+  name,
+  type,
+}: {
+  readonly content: Stream.Stream<Uint8Array, E>;
+  readonly name: string;
+  readonly type: string;
+}) =>
   HttpServerResponse.stream(content, {
     contentType: type,
     headers: {
@@ -34,5 +43,9 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     removeExport: ({ params }) => operation(Exports.remove(params.id)),
     exportFile: ({ params }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.file(params.id, session)), send)),
+    books: ({ query }) => inquiry(Journal.view(query)),
+    journal: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),
+    datev: ({ query }) => Effect.map(inquiry(Journal.datev(query)), send),
   }),
 );

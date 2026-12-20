@@ -6,6 +6,7 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity } from "#domain/Activity";
+import type { JournalColumn } from "#domain/Books";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
 import type { Rule } from "#domain/Errors";
@@ -183,6 +184,8 @@ export interface StatementWords {
   readonly inFavour: string;
   readonly empty: string;
   readonly change: (format: Format) => Cases<Change>;
+  /** What a payment provider kept of a payment. */
+  readonly fee: (payment: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -281,7 +284,7 @@ interface FeedWords {
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
-  readonly column: Names<ColumnName | ExportColumn>;
+  readonly column: Names<ColumnName | ExportColumn | JournalColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;

@@ -9,6 +9,7 @@ import type { Common } from "../en/common.ts";
 const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Verwenden Sie 4 bis 8 Ziffern.",
   area_with_country: "Wählen Sie ein Land für diese Region.",
   whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
@@ -37,6 +38,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  same_length: "Alle Konten brauchen gleich viele Stellen.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
   slug: "Verwenden Sie nur Buchstaben und Ziffern, dazwischen Bindestriche.",

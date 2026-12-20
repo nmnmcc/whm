@@ -16,6 +16,16 @@ export const reports: StaffTexts["reports"] = {
     Failures: "失败后等待处理的任务。",
   },
   find: "查找报表",
+  books: {
+    about: "将所选日期的分录导出给您的会计：一份会计软件可读取的日记账，以及一份 DATEV 分录批次。",
+    notSetUp: "尚未设置各类款项所记入的科目。",
+    setUp: "设置科目",
+    journal: "日记账（CSV）",
+    datev: "DATEV（CSV）",
+    datevNotSetUp: "如需 DATEV 文件，请在同一处填写顾问编号和客户编号。",
+    datevTwoYears: "一个 DATEV 文件只包含一个会计年度的日期。请选择同一会计年度内的日期。",
+    left: "DATEV 文件只包含以欧元记账的内容，不包含有两种税的账单。日记账包含全部内容。",
+  },
   exports: {
     about: "将客户、域名、账单、服务或付款按您选择的列和筛选条件导出为表格，供电子表格使用。",
     empty: "按需组合一张表格，之后随时可以再次下载。",

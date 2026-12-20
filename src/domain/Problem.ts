@@ -7,6 +7,7 @@ import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type Sche
 
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
+  account_number: "an account number of 4 to 8 digits",
   area_with_country: "a country for the area",
   cart_filled: "something to order",
   cart_small: "at most 50 items",
@@ -33,6 +34,7 @@ const shapes = {
   phone: "a telephone number that begins with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
+  same_length: "account numbers that all have the same length",
   share: "a share of at most all",
   single_line: "a single line",
   slug: "letters, digits and hyphens",

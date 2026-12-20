@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "說明、最新消息與網路",
     mails: "郵件",
     automation: "自動化",
+    books: "帳簿",
   },
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
@@ -178,6 +179,14 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模組紀錄", help: "對控制面板、註冊商及付款平台的呼叫。" },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
+    bookAccounts: {
+      label: "帳簿科目",
+      help: "日記帳和 DATEV 記錄各類款項所用的科目。與您的會計科目表一樣，所有科目位數相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的稅務顧問用來識別您的編號，以及您的會計年度開始的月份。",
+    },
   },
 };
 

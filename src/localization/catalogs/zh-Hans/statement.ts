@@ -16,6 +16,7 @@ export const statement: Messages["statement"] = {
   balance: "累计应付",
   inFavour: "累计应付为负数时，该金额是您的余额。",
   empty: "这段时间内没有变动。",
+  fee: (payment) => `付款 ${payment} 的手续费`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));

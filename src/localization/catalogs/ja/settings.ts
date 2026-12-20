@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "ヘルプ・お知らせ・ネットワーク",
     mails: "メール",
     automation: "自動処理",
+    books: "帳簿",
   },
   setting: {
     companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
@@ -252,6 +253,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "受信メールの保存期間",
       help: "部署に届いたメールです。お問い合わせの内容はそのまま残ります。",
+    },
+    bookAccounts: {
+      label: "帳簿の勘定科目",
+      help: "仕訳帳と DATEV が、お金の種類ごとに計上する勘定科目です。勘定科目表と同じく、すべて同じ桁数にします。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "税理士があなたを管理している番号と、会計年度が始まる月です。",
     },
   },
 };

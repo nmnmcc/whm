@@ -294,6 +294,7 @@ export const StaffRoute = Route.union({
   Reports: Route.make("/admin/reports"),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
   Exports: Route.make("/admin/exports"),
+  Books: Route.make("/admin/books", { search: SpanFilter.fields }),
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
@@ -422,6 +423,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Reports: "any",
   Report: "reports",
   Exports: "reports",
+  Books: "reports",
   NewExport: "reports",
   Export: "reports",
   Activities: "logs",

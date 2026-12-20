@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { BooksView } from "../Books.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ExportInput, ExportView } from "../Exports.ts";
 import { ExportId } from "../Ids.ts";
@@ -31,6 +32,11 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }),
     /** All rows of an export, in the language of whoever asks. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
+    HttpApiEndpoint.get("books", "/books", { query: SpanFilter, success: BooksView, error }),
+    /** The postings of some days, in the language of whoever asks. */
+    HttpApiEndpoint.get("journal", "/books/journal", { query: SpanFilter, success: csv, error }),
+    /** The postings of some days as a batch for DATEV, in German. */
+    HttpApiEndpoint.get("datev", "/books/datev", { query: SpanFilter, success: csv, error }),
   )
   .annotate(NeedsOfStaff, "reports")
   .middleware(StaffAccess)

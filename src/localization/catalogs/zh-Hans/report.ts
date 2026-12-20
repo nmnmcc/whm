@@ -119,6 +119,10 @@ export const report: Messages["report"] = {
     reference: "查询编号",
     amount: "金额",
     fee: "手续费",
+    description: "摘要",
+    document: "凭证",
+    debitAccount: "借方科目",
+    creditAccount: "贷方科目",
   },
   age: {
     not_due: "未到期",

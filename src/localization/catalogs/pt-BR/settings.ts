@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "Ajuda, novidades e rede",
     mails: "E-mails",
     automation: "Automação",
+    books: "Contabilidade",
   },
   setting: {
     companyName: { label: "Nome da empresa", help: "Aparece nas faturas, nos e-mails e no topo de cada página." },
@@ -279,6 +280,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Manter os e-mails recebidos por",
       help: "O que as pessoas escrevem aos departamentos. O que está em um chamado fica nele.",
+    },
+    bookAccounts: {
+      label: "Contas da contabilidade",
+      help: "Onde o diário e o DATEV lançam cada tipo de dinheiro. Todas têm o mesmo número de dígitos, como no seu plano de contas.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Os números pelos quais seu consultor tributário identifica você, e o mês em que seu exercício fiscal começa.",
     },
   },
 };

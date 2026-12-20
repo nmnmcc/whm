@@ -106,6 +106,7 @@ export const titles: StaffTexts["titles"] = {
   Exports: "Exportações",
   NewExport: "Nova exportação",
   Export: "Exportação",
+  Books: "Lançamentos",
   Activities: "Registro de atividades",
   ModuleCalls: "Chamadas de módulos",
   Mails: "E-mails enviados",

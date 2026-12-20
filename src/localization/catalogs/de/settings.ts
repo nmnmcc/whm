@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
+    books: "Buchhaltung",
   },
   setting: {
     companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
@@ -282,6 +283,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
       help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
+    },
+    bookAccounts: {
+      label: "Konten der Buchhaltung",
+      help: "Wohin das Journal und DATEV jede Art von Geld buchen. Alle haben gleich viele Stellen, wie in Ihrem Kontenrahmen.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Die Nummern, unter denen Ihr Steuerberater Sie führt, und der Monat, in dem Ihr Wirtschaftsjahr beginnt.",
     },
   },
 };

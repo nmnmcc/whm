@@ -16,6 +16,17 @@ export const reports: StaffTexts["reports"] = {
     Failures: "Tarefas que falharam e esperam por alguém.",
   },
   find: "Buscar um relatório",
+  books: {
+    about:
+      "Os lançamentos dos dias escolhidos, para o seu contador: como diário que programas de contabilidade leem, e como lote de lançamentos para o DATEV.",
+    notSetUp: "Ainda não está definida a conta de cada tipo de dinheiro.",
+    setUp: "Definir as contas",
+    journal: "Diário (CSV)",
+    datev: "DATEV (CSV)",
+    datevNotSetUp: "Para um arquivo DATEV, informe no mesmo lugar os números de consultor e de cliente.",
+    datevTwoYears: "Um arquivo DATEV contém os dias de um só exercício fiscal. Escolha dias dentro de um exercício.",
+    left: "O arquivo DATEV contém só o que foi lançado em euros, e nenhuma fatura com dois impostos. O diário contém tudo.",
+  },
   exports: {
     about:
       "Seus clientes, domínios, faturas, serviços ou pagamentos como tabela para uma planilha, com as colunas e os filtros que você escolher.",

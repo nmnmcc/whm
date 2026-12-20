@@ -58,6 +58,9 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Ce fichier n’est pas accepté. Vérifiez son type et sa taille.",
   attachments_too_many: "Il y a trop de fichiers à la fois.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  books_not_set_up: "Les comptes de la comptabilité ne sont pas encore définis.",
+  books_rate_without_account:
+    "Une facture de cette période a un taux de taxe pour lequel aucun compte de produits n’est défini.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   credit_above_maximum: "Ce montant dépasse le crédit qui peut être ajouté actuellement.",
@@ -66,6 +69,8 @@ export const rule: Messages["rule"] = {
   correction_exceeds_invoice: "C’est plus que ce qu’il reste de la facture.",
   currency_not_offered: "Cette devise n’est pas disponible.",
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
+  datev_not_set_up: "Les numéros de conseiller et de client pour DATEV ne sont pas encore définis.",
+  datev_span_in_two_years: "Un fichier DATEV ne couvre que des jours d’un même exercice.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
   due_too_early: "Choisissez aujourd’hui ou un jour ultérieur qui ne précède pas l’échéance indiquée sur la facture.",
   due_day_out_of_reach: "Choisissez un jour après la prochaine échéance, au plus une période de facturation plus tard.",

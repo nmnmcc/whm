@@ -136,6 +136,10 @@ export const report: Messages["report"] = {
     reference: "参照番号",
     amount: "金額",
     fee: "手数料",
+    description: "摘要",
+    document: "証憑",
+    debitAccount: "借方勘定",
+    creditAccount: "貸方勘定",
   },
   age: {
     not_due: "期限前",

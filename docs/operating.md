@@ -103,6 +103,38 @@ knows it. A text that a spreadsheet would take for a formula begins with an apos
 
 Saving, changing and removing an export are in the **Activity log**. Downloading it is not.
 
+## Books for your accountant
+
+**Reports → Books** writes the postings of the days that you choose as files that accountants import. **Setup → Books**
+says first which account of your chart of accounts each kind of money goes to: what customers owe and what they have paid
+in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse charge, the tax,
+where the money of each payment provider arrives, money that staff entered under another name or only noted, and the fees
+that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no account cannot be
+booked, and the file says so instead of guessing.
+
+The postings come from the same entries as the statements of account, so the two agree:
+
+- An invoice or a debit note moves what it charges to what customers owe, from its revenue, its tax, and what it does not
+  tax, on the day on which it is issued. A credit note moves it back on its own day. What an invoice sells of credit is no
+  revenue. Drafts and pro forma invoices are in no books.
+- Money moves from where it arrived to what customers owe, as far as invoices got it, to their credit, as far as it became
+  credit, and to the account of noted money for the rest. A fee moves from where the money arrived to the fees.
+- Credit that pays an invoice, or that an invoice gives back, moves between what customers owe and their credit. Credit
+  that you give or take moves between that and the account for credit given.
+
+Two files can be had:
+
+- **Journal**, a CSV file as the exports are written: day, document, description, debit account, credit account, amount and
+  currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
+- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with the
+  consultant and client numbers and the first month of your fiscal year from **Setup → Books**. Its revenue accounts take
+  the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one fiscal year,
+  only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
+  taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252, which DATEV reads
+  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+
+No other format is written.
+
 ## Backups
 
 Three things belong together:

@@ -83,7 +83,8 @@ export const movements = (whose: Whose) => sql`movements as (
   select ${transactions.id} as id, ${transactions.customerId} as customer_id, ${transactions.paidOn} as day,
     case when ${transactions.strikeOf} is not null then 'Struck'
       when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end as kind,
-    ${transactions.gateway} as gateway, ${transactions.amount} as amount, ${transactions.fee} as fee,
+    ${transactions.gateway} as gateway, ${transactions.reference} as reference, ${transactions.amount} as amount,
+    ${transactions.fee} as fee,
     coalesce(shares.allocated, 0) as allocated, coalesce(shares.invoices, '[]'::jsonb) as invoices,
     coalesce((
       select sum(${creditEntries.amount}) from ${creditEntries} where ${creditEntries.transactionId} = ${transactions.id}

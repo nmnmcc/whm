@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
+    books: "账簿",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -178,6 +179,14 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+    bookAccounts: {
+      label: "账簿科目",
+      help: "日记账和 DATEV 记录各类款项所用的科目。与您的会计科目表一样，所有科目位数相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
   },
 };
 

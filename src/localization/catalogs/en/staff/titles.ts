@@ -105,6 +105,7 @@ export const titles = {
   Exports: "Exports",
   NewExport: "New export",
   Export: "Export",
+  Books: "Books",
   Activities: "Activity log",
   ModuleCalls: "Module calls",
   Mails: "Sent mails",

@@ -106,6 +106,7 @@ export const titles: StaffTexts["titles"] = {
   Exports: "匯出",
   NewExport: "新增匯出",
   Export: "匯出",
+  Books: "分錄",
   Activities: "活動紀錄",
   ModuleCalls: "模組呼叫",
   Mails: "已寄郵件",

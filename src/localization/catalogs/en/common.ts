@@ -11,6 +11,7 @@ import { pluralOf } from "../../Plural.ts";
 const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Use 4 to 8 digits.",
   area_with_country: "Choose a country for this state or province.",
   whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
@@ -38,6 +39,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
+  same_length: "All accounts need the same number of digits.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   slug: "Use only letters and digits, with hyphens between them.",

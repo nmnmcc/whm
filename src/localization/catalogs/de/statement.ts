@@ -16,6 +16,7 @@ export const statement: Messages["statement"] = {
   balance: "Saldo",
   inFavour: "Ein negativer Saldo ist Ihr Guthaben.",
   empty: "In diesem Zeitraum hat sich nichts geändert.",
+  fee: (payment) => `Gebühr für Zahlung ${payment}`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));

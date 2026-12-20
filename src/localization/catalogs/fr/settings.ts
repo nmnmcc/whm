@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
+    books: "Comptabilité",
   },
   setting: {
     companyName: {
@@ -282,6 +283,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
+    },
+    bookAccounts: {
+      label: "Comptes de la comptabilité",
+      help: "Où le journal et DATEV inscrivent chaque sorte d’argent. Tous ont le même nombre de chiffres, comme dans votre plan comptable.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Les numéros sous lesquels votre conseiller fiscal vous connaît, et le mois où commence votre exercice.",
     },
   },
 };

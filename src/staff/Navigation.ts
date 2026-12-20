@@ -79,6 +79,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("TaxRules", StaffRoute.TaxRules, "rule"),
       place("Authorities", StaffRoute.Authorities, "account_balance"),
       rules("affiliates", "handshake"),
+      rules("books", "account_balance_wallet"),
     ],
   },
   {
@@ -189,7 +190,12 @@ const all: ReadonlyArray<Section> = [
     icon: "monitoring",
     home: StaffRoute.Reports.href,
     // Whoever sees neither of them has no use for the page that leads there.
-    entries: [entry("Report", StaffRoute.Reports), entry("Exports", StaffRoute.Exports), ...logs],
+    entries: [
+      entry("Report", StaffRoute.Reports),
+      entry("Exports", StaffRoute.Exports),
+      entry("Books", StaffRoute.Books),
+      ...logs,
+    ],
   },
 ];
 

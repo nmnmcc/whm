@@ -13,11 +13,13 @@ import { languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
+import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { networkName, ShareNetwork } from "#domain/Sharing";
 import { Restart } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
@@ -51,6 +53,22 @@ const SectionForm = Form.about(
 );
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
+type Accounts = NonNullable<Values["bookAccounts"]>;
+
+/** Accounts that nobody has entered yet. */
+const blankAccounts: Accounts = {
+  receivable: "",
+  credit: "",
+  revenue: [],
+  untaxed: "",
+  reverseCharge: "",
+  tax: "",
+  money: { banktransfer: "", paypal: "", stripe: "" },
+  elsewhere: "",
+  noted: "",
+  fees: "",
+  grants: "",
+};
 type Off = typeof Charge.Encoded;
 
 /** A fee or a commission that nobody has thought about yet. */
@@ -417,6 +435,85 @@ export const Settings = Html.component({
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
           ],
+          books: () => {
+            const ownBooks = own.books;
+            const account = (
+              accounts: Form.Cell<Accounts, Values>,
+              name: Exclude<keyof Accounts, "money" | "revenue">,
+            ) =>
+              fields.text(Form.at(accounts, name), {
+                label: ownBooks[name],
+                hint: ownBooks[`${name}Hint`],
+              });
+            return [
+              fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
+                h.div.class("stack stack-l").children(
+                  fields.group(
+                    "owed",
+                    { label: ownBooks.groups.owed },
+                    account(accounts, "receivable"),
+                    account(accounts, "credit"),
+                    account(accounts, "grants"),
+                  ),
+                  fields.group(
+                    "revenue",
+                    { label: ownBooks.groups.revenue },
+                    fields.entries(Form.at(accounts, "revenue"), {
+                      label: ownBooks.revenue,
+                      hint: ownBooks.revenueHint,
+                      add: ownBooks.addRate,
+                      blank: { rate: noNumber, account: "" },
+                      entry: (revenue) =>
+                        h.div
+                          .class("columns")
+                          .children(
+                            fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
+                            fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                          ),
+                    }),
+                    account(accounts, "untaxed"),
+                    account(accounts, "reverseCharge"),
+                    account(accounts, "tax"),
+                  ),
+                  fields.group(
+                    "money",
+                    { label: ownBooks.groups.money },
+                    ...Array.map(GatewayName.literals, (gateway) =>
+                      fields.text(Form.at(Form.at(accounts, "money"), gateway), {
+                        label: moduleName(gateway, texts.modules),
+                      }),
+                    ),
+                    account(accounts, "elsewhere"),
+                    account(accounts, "noted"),
+                    account(accounts, "fees"),
+                  ),
+                ),
+              ),
+              fields.switched(
+                cell("datev"),
+                { ...said("datev"), start: { consultant: noNumber, client: noNumber, yearBegins: 1 } },
+                (datev) =>
+                  h.div.class("stack").children(
+                    fields.integer(Form.at(datev, "consultant"), { label: ownBooks.consultant }),
+                    fields.integer(Form.at(datev, "client"), { label: ownBooks.client }),
+                    fields.select(
+                      {
+                        path: `${datev.path}.yearBegins`,
+                        value: `${datev.value.yearBegins}`,
+                        set: (month) => datev.set({ ...datev.value, yearBegins: Number(month) }),
+                      },
+                      {
+                        label: ownBooks.yearBegins,
+                        options: Array.map(Array.range(1, 12), (month) => ({
+                          value: `${month}`,
+                          label: words.format.monthName(month),
+                        })),
+                      },
+                    ),
+                  ),
+              ),
+            ];
+          },
         }[section]();
       };
 

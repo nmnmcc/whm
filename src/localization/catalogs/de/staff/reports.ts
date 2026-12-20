@@ -16,6 +16,17 @@ export const reports: StaffTexts["reports"] = {
     Failures: "Aufgaben, die fehlgeschlagen sind und auf jemanden warten.",
   },
   find: "Bericht suchen",
+  books: {
+    about:
+      "Die Buchungen der gewählten Tage für Ihre Buchhaltung: als Journal, das Buchhaltungsprogramme lesen, und als Buchungsstapel für DATEV.",
+    notSetUp: "Auf welches Konto jede Art von Geld gebucht wird, ist noch nicht festgelegt.",
+    setUp: "Konten festlegen",
+    journal: "Journal (CSV)",
+    datev: "DATEV (CSV)",
+    datevNotSetUp: "Für eine DATEV-Datei geben Sie an derselben Stelle Berater- und Mandantennummer ein.",
+    datevTwoYears: "Eine DATEV-Datei enthält die Tage eines Wirtschaftsjahres. Wählen Sie Tage innerhalb eines Jahres.",
+    left: "Die DATEV-Datei enthält nur, was in Euro gebucht ist, und keine Rechnung mit zwei Steuern. Das Journal enthält alles.",
+  },
   exports: {
     about:
       "Ihre Kunden, Domains, Rechnungen, Dienste oder Zahlungen als Tabelle für eine Tabellenkalkulation, mit den Spalten und Filtern, die Sie wählen.",

@@ -2,13 +2,14 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Effect, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Recurring } from "./Cycle.ts";
 import { Language } from "./Language.ts";
+import { GatewayName } from "./Modules.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
@@ -40,6 +41,56 @@ const noOwnDays = {
 };
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
+
+/** The number of an account in the books, as programs for accounting take it. */
+export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, expects("account_number")));
+
+/**
+ * Where the books put each kind of money. Programs for accounting tell an
+ * account of the ledger from one of a person by its length, so all have one.
+ */
+export const BookAccounts = Schema.Struct({
+  /** What customers owe. */
+  receivable: AccountNumber,
+  /** What customers have paid in advance, as credit. */
+  credit: AccountNumber,
+  /** Revenue that is taxed, by the rate of its tax. */
+  revenue: Schema.Array(Schema.Struct({ rate: Rate.Rate, account: AccountNumber })).check(Schema.isMaxLength(50)),
+  untaxed: AccountNumber,
+  reverseCharge: AccountNumber,
+  tax: AccountNumber,
+  /** Where the money of each way to pay arrives. */
+  money: Schema.Record(GatewayName, AccountNumber),
+  /** Where money arrives that came another way, as staff entered it. */
+  elsewhere: AccountNumber,
+  /** Money that staff noted without giving it to an invoice or to the credit of the customer. */
+  noted: AccountNumber,
+  /** What payment providers keep of a payment. */
+  fees: AccountNumber,
+  /** Credit that is given away, and what is written off. */
+  grants: AccountNumber,
+}).check(
+  fitting("receivable", "same_length", (accounts) =>
+    Array.every(
+      [
+        ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
+        ...Record.values(accounts.money),
+        ...Array.map(accounts.revenue, Struct.get("account")),
+      ],
+      ({ length }) => length === accounts.receivable.length,
+    ),
+  ),
+);
+export type BookAccounts = typeof BookAccounts.Type;
+
+/** What a tax consultant who uses DATEV needs to import the books. */
+export const Datev = Schema.Struct({
+  consultant: Schema.Int.check(Schema.isBetween({ minimum: 1001, maximum: 9_999_999 })),
+  client: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99_999 })),
+  /** The month in which the fiscal year begins, January being 1. */
+  yearBegins: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+});
+export type Datev = typeof Datev.Type;
 
 /** Nobody's services are deleted without a warning. */
 const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
@@ -193,6 +244,9 @@ export const Settings = Schema.Struct({
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+  /** Without them there are no books to export. */
+  bookAccounts: setting(Schema.NullOr(BookAccounts), null),
+  datev: setting(Schema.NullOr(Datev), null),
 }).check(suspendsFirst, numbersDiffer);
 export type Settings = typeof Settings.Type;
 
@@ -218,6 +272,7 @@ export const Section = Schema.Literals([
   "content",
   "mails",
   "automation",
+  "books",
 ]);
 export type Section = typeof Section.Type;
 
@@ -293,4 +348,6 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   nameservers: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
+  bookAccounts: "books",
+  datev: "books",
 };

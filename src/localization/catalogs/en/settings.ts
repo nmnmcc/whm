@@ -12,6 +12,7 @@ export const settings: Messages["settings"] = {
     content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
+    books: "Books",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -255,6 +256,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
+    },
+    bookAccounts: {
+      label: "Accounts of the books",
+      help: "Where the journal and DATEV put each kind of money. All have the same number of digits, as in your chart of accounts.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
     },
   },
 };

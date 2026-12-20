@@ -59,6 +59,9 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Diese Datei wird nicht angenommen. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "Das sind zu viele Dateien auf einmal.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  books_not_set_up: "Die Konten der Buchhaltung sind noch nicht festgelegt.",
+  books_rate_without_account:
+    "Eine Rechnung dieses Zeitraums hat einen Steuersatz, für den kein Erlöskonto festgelegt ist.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   credit_above_maximum: "So viel Guthaben kann derzeit nicht aufgeladen werden.",
@@ -67,6 +70,8 @@ export const rule: Messages["rule"] = {
   correction_exceeds_invoice: "Das ist mehr, als von der Rechnung übrig ist.",
   currency_not_offered: "Diese Währung ist nicht verfügbar.",
   cycle_not_offered: "Dieser Abrechnungszeitraum ist nicht verfügbar.",
+  datev_not_set_up: "Berater- und Mandantennummer für DATEV sind noch nicht festgelegt.",
+  datev_span_in_two_years: "Eine DATEV-Datei umfasst nur Tage eines Wirtschaftsjahres.",
   department_closed: "Diese Abteilung nimmt Ihre Anfrage nicht entgegen.",
   due_too_early: "Wählen Sie heute oder einen späteren Tag, der nicht vor dem Fälligkeitsdatum auf der Rechnung liegt.",
   due_day_out_of_reach:

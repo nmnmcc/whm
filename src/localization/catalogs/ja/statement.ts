@@ -16,6 +16,7 @@ export const statement: Messages["statement"] = {
   balance: "差引残高",
   inFavour: "差引残高がマイナスの場合、その金額はお客様の残高です。",
   empty: "この期間の取引はありません。",
+  fee: (payment) => `お支払い ${payment} の手数料`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));

@@ -81,6 +81,7 @@ export const Reports = Html.component({
               })).concat(
                 {
                   title: own.areas.files,
+                  // Both need what reports need.
                   places: visit.sees("Exports")
                     ? [
                         {
@@ -88,6 +89,13 @@ export const Reports = Html.component({
                           about: own.exports.about,
                           icon: "table_view",
                           href: StaffRoute.Exports.href(),
+                          contents: [],
+                        },
+                        {
+                          title: titles.Books,
+                          about: own.books.about,
+                          icon: "menu_book",
+                          href: StaffRoute.Books.href(),
                           contents: [],
                         },
                       ]

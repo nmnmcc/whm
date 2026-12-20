@@ -127,6 +127,9 @@ const build = (reader: Reader) => {
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
+    /** The name of a month of any year, January being 1. */
+    monthName: (month: number): string =>
+      new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(Date.UTC(2000, month - 1, 1)),
     /** The month that a day is in. Few pages need it, so that nobody else waits for its making. */
     month: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),

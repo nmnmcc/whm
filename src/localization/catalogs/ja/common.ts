@@ -6,6 +6,7 @@ import type { Cases } from "../../Messages.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "4～8 桁の数字で入力してください。",
   area_with_country: "この地域の国を選択してください。",
   whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
@@ -33,6 +34,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
+  same_length: "すべての勘定科目を同じ桁数にしてください。",
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
   slug: "文字と数字、その間のハイフンだけが使えます。",

@@ -142,6 +142,10 @@ export const report: Messages["report"] = {
     reference: "Reference",
     amount: "Amount",
     fee: "Fee",
+    description: "Description",
+    document: "Document",
+    debitAccount: "Debit account",
+    creditAccount: "Credit account",
   },
   age: {
     not_due: "Not due",

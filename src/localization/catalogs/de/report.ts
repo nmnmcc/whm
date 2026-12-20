@@ -157,6 +157,10 @@ export const report: Messages["report"] = {
     reference: "Referenz",
     amount: "Betrag",
     fee: "Gebühr",
+    description: "Buchungstext",
+    document: "Beleg",
+    debitAccount: "Sollkonto",
+    creditAccount: "Habenkonto",
   },
   age: {
     not_due: "Nicht fällig",

@@ -6,6 +6,7 @@ import type { Cases } from "../../Messages.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "請使用 4 到 8 位數字。",
   area_with_country: "請為這個省或州選擇國家或地區。",
   whole_member_state: "僅公布歐盟成員國全國統一的稅率。",
   cart_filled: "還沒有要訂購的內容。",
@@ -32,6 +33,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "請輸入以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、數字、連字號和底線。",
   readable: "包含無法識別的字元。",
+  same_length: "所有科目的位數必須相同。",
   share: "請輸入 0 到 100 之間的百分比。",
   single_line: "這裡只能填寫一行。",
   slug: "只能使用文字和數字，中間可以用連字號。",

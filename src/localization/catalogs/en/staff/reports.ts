@@ -14,6 +14,17 @@ export const reports = {
     Failures: "Work that went wrong and waits for somebody.",
   },
   find: "Find a report",
+  books: {
+    about:
+      "The postings of the days that you choose, for your accountant: as a journal that programs for accounting read, and as a batch for DATEV.",
+    notSetUp: "Which account each kind of money goes to is not set yet.",
+    setUp: "Set up the accounts",
+    journal: "Journal (CSV)",
+    datev: "DATEV (CSV)",
+    datevNotSetUp: "For a file for DATEV, enter the consultant and client numbers in the same place.",
+    datevTwoYears: "A file for DATEV has the days of one fiscal year. Choose days within one.",
+    left: "The file for DATEV has only what is booked in euros, and no invoice with two taxes. The journal has everything.",
+  },
   exports: {
     about:
       "Your customers, domains, invoices, services or payments as a table for a spreadsheet, with the columns and filters that you choose.",
