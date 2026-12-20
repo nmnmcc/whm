@@ -14,6 +14,10 @@ export const domains = {
     price: "Price",
     find: "Find a domain",
     empty: "You have no domains yet.",
+    all: "Tick all",
+    renew: "Put into the cart",
+    renewed: "The ticked domains that can be renewed today are in your cart.",
+    unrenewable: (names: string) => `Not renewable today: ${names}`,
   },
   years: (n: Count) => plural(n, { one: `${n.text} year`, other: `${n.text} years` }),
   domain: {

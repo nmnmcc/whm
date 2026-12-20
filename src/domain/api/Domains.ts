@@ -2,7 +2,16 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEntry, DomainFilter, DomainView, ExtraOffer, Renewable, RenewableFilter } from "../Domains.ts";
+import {
+  DomainEntry,
+  DomainFilter,
+  DomainView,
+  ExtraOffer,
+  ManyDomains,
+  Renewable,
+  RenewableFilter,
+  RenewalChoice,
+} from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { Page } from "../Page.ts";
@@ -22,6 +31,12 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     HttpApiEndpoint.get("renewals", "/domains/renewals", {
       query: RenewableFilter,
       success: Page(Renewable),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /** For each of these domains the shortest renewal that can be ordered today, if there is one, to put into a cart. */
+    HttpApiEndpoint.post("renewMany", "/domains/renewals", {
+      payload: Schema.Struct({ ids: ManyDomains }),
+      success: Schema.Array(RenewalChoice),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
     ...registrarEndpoints,

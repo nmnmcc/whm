@@ -19,7 +19,7 @@ import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Whois from "../Whois.ts";
 import { changeOwn, readOwn } from "./Account.ts";
-import { explained, summarized, wisher } from "./Elsewhere.ts";
+import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
 
 interface Asked {
   readonly params: { readonly id: DomainId };
@@ -72,7 +72,14 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     list: ({ query }) => readOwn(Domains.list(query)),
     get: ({ params }) => readOwn(Domains.view(params.id)),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
+    renewMany: ({ payload }) => readOwn(Renewals.shortest(payload.ids)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
+    changeMany: ({ payload }) =>
+      Effect.gen(function* () {
+        const customerId = yield* manyWisher;
+        const domains = yield* inquiry(Domains.subjectsOf(payload.ids, customerId));
+        return yield* Management.changeMany(domains, payload.change, summarized);
+      }),
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
     extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
     orderExtra: ({ params, payload }) =>
@@ -98,6 +105,10 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
     ...atRegistrar(subjectOf, explained),
+    changeMany: ({ payload }) =>
+      Effect.flatMap(inquiry(Domains.subjectsOf(payload.ids)), (domains) =>
+        Management.changeMany(domains, payload.change, explained),
+      ),
     setAutoRenew: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Domains.setAutoRenew(params.id, payload.isAutomatic))),
   }),

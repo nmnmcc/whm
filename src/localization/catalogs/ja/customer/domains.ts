@@ -12,6 +12,10 @@ export const domains: CustomerTexts["domains"] = {
     price: "料金",
     find: "ドメインを探す",
     empty: "ドメインはまだありません。",
+    all: "すべてチェック",
+    renew: "カートに入れる",
+    renewed: "チェックしたドメインのうち、本日更新できるものをカートに入れました。",
+    unrenewable: (names: string) => `本日は更新できません：${names}`,
   },
   years: (n: Count) => `${n.text} 年`,
   domain: {

@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint } from "effect/http-api";
 
-import { Delegation, Information, Verification } from "../Domains.ts";
+import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Verification } from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
@@ -21,6 +21,12 @@ const error = [Refused, NotFound];
 const params = { id: DomainId };
 
 export const registrarEndpoints = [
+  /** Does the same with each of these domains, as with each alone, and tells how it went with each. */
+  HttpApiEndpoint.post("changeMany", "/domains/many", {
+    payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
+    success: Schema.Array(DomainOutcome),
+    error,
+  }),
   /** What the registrar knows of it at this moment. */
   HttpApiEndpoint.get("information", "/domains/:id/information", { params, success: Information, error }),
   /** Leads it to these name servers, or to those of the registrar if there are none. */

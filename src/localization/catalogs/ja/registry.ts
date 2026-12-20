@@ -126,6 +126,26 @@ export const registry: RegistryWords = {
     consequence:
       "この名前のウェブサイトとメールはすぐに使えなくなり、ほかの人が登録できるようになります。お支払い済みの料金は返金されません。",
   },
+  together: {
+    title: "チェックしたドメインに対して",
+    ticked: (count: string) => `チェック済み：${count}`,
+    lock: "ロック",
+    unlock: "ロック解除",
+    unlockQuestion: "チェックしたドメインのロックを解除しますか？",
+    unlockConsequence: "解除すると、トランスファーコードで他のレジストラへ移管できるようになります。",
+    autoOn: "自動で更新する",
+    autoOff: "更新しない",
+    autoOffQuestion: "チェックしたドメインを期限切れにしますか？",
+    autoOffConsequence: "期間が終わると、他の人が登録できるようになります。",
+    nameservers: "ネームサーバー",
+    nameserversHint: "1 行に 1 つ、2 つ以上入力してください。チェックした各ドメインがこれらを使います。",
+    registrant: "登録者",
+    registrantHint:
+      "チェックした各ドメインの登録者をこの内容にします。当社がすべてのドメインを管理している場合を除き、ドメインのその他の連絡先も登録者と同じになります。",
+    done: (count: string) => `完了：${count}`,
+    notDone: "完了しなかったもの：",
+    because: (domain: string, reason: string) => `${domain}：${reason}`,
+  },
   whois: {
     link: "レジストリが公開している情報",
     title: (name: string) => `${name} の登録情報`,

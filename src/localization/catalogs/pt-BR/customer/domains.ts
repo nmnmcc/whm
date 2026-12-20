@@ -14,6 +14,10 @@ export const domains: CustomerTexts["domains"] = {
     price: "Preço",
     find: "Encontrar um domínio",
     empty: "Você ainda não tem domínios.",
+    all: "Marcar todos",
+    renew: "Colocar no carrinho",
+    renewed: "Os domínios marcados que podem ser renovados hoje estão no seu carrinho.",
+    unrenewable: (names: string) => `Não renováveis hoje: ${names}`,
   },
   years: (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} anos`, other: `${n.text} anos` }),
   domain: {

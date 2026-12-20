@@ -1,16 +1,17 @@
 /** The records of domains. The registrars are spoken to by jobs. */
 import { and, eq, ne } from "drizzle-orm";
-import { Array, BigDecimal, Effect, Predicate, Schema, String, Struct } from "effect";
+import { Array, BigDecimal, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
-import type {
-  DomainEdit,
-  DomainFilter,
-  DomainView,
-  StaffDomainEntry,
-  StaffDomainFilter,
-  StaffDomainView,
+import {
+  type DomainEdit,
+  type DomainFilter,
+  type DomainView,
+  type StaffDomainEntry,
+  type StaffDomainFilter,
+  type StaffDomainView,
+  TogetherAction,
 } from "#domain/Domains";
 import type { LateTerm } from "#domain/Extensions";
 import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
@@ -80,6 +81,21 @@ export const subjectOf = Effect.fn("Domains.subjectOf")((id: DomainId) =>
     asked(read.query.domains.findFirst({ where: { id }, columns: { id: true, customerId: true } })),
   ),
 );
+
+/** Domains by their IDs, in this order, with whose they are. One that is not there, or not of the customer, is not found. */
+export const subjectsOf = Effect.fn("Domains.subjectsOf")(function* (
+  ids: ReadonlyArray<DomainId>,
+  customerId?: CustomerId,
+) {
+  const { read } = yield* Database;
+  const found = yield* read.query.domains.findMany({
+    where: { id: { in: [...ids] }, customerId: given(customerId) },
+    columns: { id: true, name: true, customerId: true },
+  });
+  return yield* Effect.forEach(ids, (id) =>
+    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(found, (one) => one.id === id)))),
+  );
+});
 
 /** Runs an effect on the locked account of the customer whose domain it is. */
 export const withOwnerOf =
@@ -357,6 +373,7 @@ const select = Effect.fnUntraced(function* ({
     columns: {
       id: true,
       name: true,
+      kind: true,
       status: true,
       expiresOn: true,
       nextDue: true,
@@ -371,25 +388,34 @@ const select = Effect.fnUntraced(function* ({
   });
 });
 
-const entryOf = ({
-  recurringAmount,
-  customer: payer,
-  ...domain
-}: Effect.Success<ReturnType<typeof select>>[number]): StaffDomainEntry => {
-  const { customer, due } = payerFrom(payer);
-  return { ...domain, recurring: due(recurringAmount), customer };
-};
+/** An entry of the list, with what whoever may do these actions can have done with it together with other domains. */
+const entryOf =
+  (allowed: ReadonlyArray<DomainAction>) =>
+  ({ recurringAmount, customer: payer, kind, ...domain }: Effect.Success<ReturnType<typeof select>>[number]) => {
+    const { customer, due } = payerFrom(payer);
+    const together = Array.filter(
+      TogetherAction.literals,
+      (action) =>
+        Array.contains(allowed, action) &&
+        isOffered(action, domain.registrar) &&
+        isInState(action, { ...domain, kind }),
+    );
+    return { ...domain, recurring: due(recurringAmount), customer, together } satisfies StaffDomainEntry;
+  };
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf));
+  return pageOf(Array.map(yield* select(filter), entryOf(DomainAction.literals)));
 });
 
 /** The domains of the account, the newest first. */
 export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
   const { customer } = yield* Account;
+  const { settings } = yield* Office;
   const found = yield* select({ ...filter, customerId: customer.id });
-  return pageOf(Array.map(found, (domain) => Struct.omit(entryOf(domain), ["customer", "registrar"])));
+  return pageOf(
+    Array.map(found, (domain) => Struct.omit(entryOf(forCustomers(settings))(domain), ["customer", "registrar"])),
+  );
 });
 
 const details = Effect.fnUntraced(function* (

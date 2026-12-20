@@ -127,6 +127,26 @@ export const registry: RegistryWords = {
     consequence:
       "Les sites et la messagerie sous ce nom cessent aussitôt de fonctionner, et quelqu’un d’autre peut l’enregistrer. Ce qui a été payé n’est pas remboursé.",
   },
+  together: {
+    title: "Avec les domaines cochés",
+    ticked: (count: string) => `Cochés : ${count}`,
+    lock: "Verrouiller",
+    unlock: "Déverrouiller",
+    unlockQuestion: "Déverrouiller les domaines cochés ?",
+    unlockConsequence: "Avec leurs codes de transfert, ils peuvent alors passer chez un autre bureau d’enregistrement.",
+    autoOn: "Renouveler automatiquement",
+    autoOff: "Ne pas renouveler",
+    autoOffQuestion: "Laisser expirer les domaines cochés ?",
+    autoOffConsequence: "Une fois leur durée écoulée, quelqu’un d’autre peut les enregistrer.",
+    nameservers: "Serveurs de noms",
+    nameserversHint: "Un par ligne, au moins deux. Chaque domaine coché pointe alors vers eux.",
+    registrant: "Titulaire",
+    registrantHint:
+      "Chaque domaine coché reçoit ce titulaire. Les autres contacts d’un domaine deviennent aussi ce titulaire, sauf si nous nous occupons de tous les domaines.",
+    done: (count: string) => `Fait : ${count}`,
+    notDone: "Non fait :",
+    because: (domain: string, reason: string) => `${domain} : ${reason}`,
+  },
   whois: {
     link: "Ce que le registre en montre",
     title: (name: string) => `Qui détient ${name} ?`,

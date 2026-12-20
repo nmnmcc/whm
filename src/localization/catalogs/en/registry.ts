@@ -127,6 +127,26 @@ export const registry = {
     consequence:
       "Websites and mail under this name stop working at once, and someone else can register it. What was paid for it is not given back.",
   },
+  together: {
+    title: "With the ticked domains",
+    ticked: (count: string) => `Ticked: ${count}`,
+    lock: "Lock",
+    unlock: "Unlock",
+    unlockQuestion: "Unlock the ticked domains?",
+    unlockConsequence: "With their transfer codes they can then be moved to another registrar.",
+    autoOn: "Renew automatically",
+    autoOff: "Do not renew",
+    autoOffQuestion: "Let the ticked domains expire?",
+    autoOffConsequence: "When their time is over, someone else can register them.",
+    nameservers: "Name servers",
+    nameserversHint: "One per line, at least two. Each ticked domain is led to them.",
+    registrant: "Registrant",
+    registrantHint:
+      "Each ticked domain gets this registrant. Whoever else looks after a domain becomes the registrant too, unless we look after all domains.",
+    done: (count: string) => `Done: ${count}`,
+    notDone: "Not done:",
+    because: (domain: string, reason: string) => `${domain}: ${reason}`,
+  },
   whois: {
     link: "What the registry shows of it",
     title: (name: string) => `Who has ${name}?`,

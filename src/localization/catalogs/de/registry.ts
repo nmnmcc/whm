@@ -127,6 +127,26 @@ export const registry: RegistryWords = {
     consequence:
       "Websites und E-Mails unter diesem Namen funktionieren sofort nicht mehr, und jemand anderes kann ihn registrieren. Bereits Bezahltes wird nicht erstattet.",
   },
+  together: {
+    title: "Mit den angekreuzten Domains",
+    ticked: (count: string) => `Angekreuzt: ${count}`,
+    lock: "Sperren",
+    unlock: "Entsperren",
+    unlockQuestion: "Die angekreuzten Domains entsperren?",
+    unlockConsequence: "Mit ihren Transfercodes können sie dann zu einem anderen Registrar umziehen.",
+    autoOn: "Automatisch verlängern",
+    autoOff: "Nicht verlängern",
+    autoOffQuestion: "Die angekreuzten Domains auslaufen lassen?",
+    autoOffConsequence: "Wenn ihre Laufzeit endet, kann jemand anderes sie registrieren.",
+    nameservers: "Nameserver",
+    nameserversHint: "Einer pro Zeile, mindestens zwei. Jede angekreuzte Domain verweist dann auf sie.",
+    registrant: "Inhaber",
+    registrantHint:
+      "Jede angekreuzte Domain erhält diesen Inhaber. Wer sich sonst um eine Domain kümmert, wird ebenfalls der Inhaber, sofern wir uns nicht um alle Domains kümmern.",
+    done: (count: string) => `Erledigt: ${count}`,
+    notDone: "Nicht erledigt:",
+    because: (domain: string, reason: string) => `${domain}: ${reason}`,
+  },
   whois: {
     link: "Was die Registrierungsstelle über sie zeigt",
     title: (name: string) => `Wem gehört ${name}?`,

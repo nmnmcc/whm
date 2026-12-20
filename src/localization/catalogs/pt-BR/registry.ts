@@ -127,6 +127,26 @@ export const registry: RegistryWords = {
     consequence:
       "Sites e e-mails com este nome param de funcionar imediatamente, e outra pessoa pode registrá-lo. O que já foi pago não é devolvido.",
   },
+  together: {
+    title: "Com os domínios marcados",
+    ticked: (count: string) => `Marcados: ${count}`,
+    lock: "Bloquear",
+    unlock: "Desbloquear",
+    unlockQuestion: "Desbloquear os domínios marcados?",
+    unlockConsequence: "Com os códigos de transferência, eles podem então ir para outro registrador.",
+    autoOn: "Renovar automaticamente",
+    autoOff: "Não renovar",
+    autoOffQuestion: "Deixar os domínios marcados expirarem?",
+    autoOffConsequence: "Quando o prazo acabar, outra pessoa poderá registrá-los.",
+    nameservers: "Servidores de nomes",
+    nameserversHint: "Um por linha, no mínimo dois. Cada domínio marcado passa a apontar para eles.",
+    registrant: "Titular",
+    registrantHint:
+      "Cada domínio marcado recebe este titular. Os demais contatos de um domínio também passam a ser o titular, a menos que cuidemos de todos os domínios.",
+    done: (count: string) => `Feito: ${count}`,
+    notDone: "Não feito:",
+    because: (domain: string, reason: string) => `${domain}: ${reason}`,
+  },
   whois: {
     link: "O que o registro mostra sobre ele",
     title: (name: string) => `Quem tem ${name}?`,

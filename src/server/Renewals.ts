@@ -18,7 +18,7 @@ import { Database } from "./database/Database.ts";
 import { given, matching } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { Account, accountMoney, accountWording, known, Office } from "./Operation.ts";
+import { Account, accountMoney, accountWording, asked, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Services from "./Services.ts";
 import { termsOf } from "./Terms.ts";
@@ -287,6 +287,31 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: 
     entries: Array.filter(shown, ({ from, offers }) => Predicate.isNotNull(from) || offers.length > 0),
     isLast,
   };
+});
+
+/** For each of some domains of the account the shortest renewal that can be ordered today, if there is one. */
+export const shortest = Effect.fn("Renewals.shortest")(function* (ids: ReadonlyArray<DomainId>) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const buyer = yield* Pricing.buyerOf(customer);
+  const found = yield* read.query.domains.findMany({
+    where: { id: { in: [...ids] }, customerId: customer.id },
+    with: withBilled("paid"),
+  });
+  const extensionOf = yield* extensionsOf(found, buyer);
+  return yield* Effect.forEach(
+    ids,
+    Effect.fnUntraced(function* (id) {
+      const domain = yield* asked(
+        Effect.succeed(Array.findFirst(found, (one) => one.id === id).pipe(Option.getOrUndefined)),
+      );
+      const { offers } = isLiveDomain(domain.status)
+        ? offersFor(domain, yield* extensionOf(domain), buyer, today)
+        : { offers: [] };
+      return { id, name: domain.name, years: Option.getOrNull(Option.map(Array.head(offers), Struct.get("years"))) };
+    }),
+  );
 });
 
 /** What the renewals in a cart cost. Nobody renews the domains of others. */

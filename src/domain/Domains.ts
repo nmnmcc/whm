@@ -5,19 +5,44 @@ import { DomainAction } from "./Activity.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
+import { Rule } from "./Errors.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
-import { Registrant } from "./Registrant.ts";
+import { ContactsInput, Registrant } from "./Registrant.ts";
 import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
 export type Delegation = typeof Delegation.Type;
+
+/** What can be done with many domains at once, at each as if it were alone. */
+export const TogetherAction = DomainAction.pick(["nameservers", "lock", "unlock", "contacts"]);
+export type TogetherAction = typeof TogetherAction.Type;
+
+/** What is done with many domains at once. Without name servers each is led to those of its registrar. */
+export const DomainsChange = Schema.Union([
+  Schema.TaggedStruct("Nameservers", { nameservers: Schema.NullOr(Delegation) }),
+  Schema.TaggedStruct("Lock", { isLocked: Schema.Boolean }),
+  Schema.TaggedStruct("AutoRenew", { isAutomatic: Schema.Boolean }),
+  Schema.TaggedStruct("Contacts", { contacts: ContactsInput }),
+]);
+export type DomainsChange = typeof DomainsChange.Type;
+
+/** As many domains as somebody works on at once. */
+export const ManyDomains = Schema.Array(DomainId).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(100),
+  Schema.makeFilter((ids) => new Set(ids).size === ids.length, expects("unique")),
+);
+
+/** How it went with one of many domains: done, or refused for a reason. */
+export const DomainOutcome = Schema.Struct({ id: DomainId, name: HostName, refused: Schema.NullOr(Rule) });
+export type DomainOutcome = typeof DomainOutcome.Type;
 
 /** What a page of its own is about, of a domain at its registrar. */
 export const DomainPart = DomainAction.pick(["records", "forwards", "contacts", "hosts"]);
@@ -54,6 +79,10 @@ export const Renewable = Schema.Struct({
   fee: Money,
 });
 export type Renewable = typeof Renewable.Type;
+
+/** The shortest renewal of a domain that can be ordered today, or nothing if there is none. */
+export const RenewalChoice = Schema.Struct({ id: DomainId, name: HostName, years: Schema.NullOr(Years) });
+export type RenewalChoice = typeof RenewalChoice.Type;
 
 /** Which of them, by a part of their names. */
 export const RenewableFilter = Schema.Struct({ search: Schema.optionalKey(OptionalLine) });
@@ -166,12 +195,14 @@ export const DomainEntry = Schema.Struct({
   /** For how many years it is renewed, and what that costs. */
   years: Years,
   recurring: Money,
+  /** What the reader can have done with it together with other domains, as it is now. */
+  together: Schema.Array(DomainAction),
 });
 export type DomainEntry = typeof DomainEntry.Type;
 
 /** A domain as its customer sees it. */
 export const DomainView = Schema.Struct({
-  ...DomainEntry.fields,
+  ...Struct.omit(DomainEntry.fields, ["together"]),
   kind: DomainKind,
   order: Schema.NullOr(OrderName),
   registeredOn: CalendarDate,

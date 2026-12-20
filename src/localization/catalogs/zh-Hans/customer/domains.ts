@@ -12,6 +12,10 @@ export const domains: CustomerTexts["domains"] = {
     price: "价格",
     find: "查找域名",
     empty: "您还没有域名。",
+    all: "全部勾选",
+    renew: "加入购物车",
+    renewed: "已勾选的域名中今天可以续费的已加入您的购物车。",
+    unrenewable: (names: string) => `今天无法续费：${names}`,
   },
   years: (n: Count) => `${n.text} 年`,
   domain: {

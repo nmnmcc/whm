@@ -136,6 +136,11 @@ A registrar is entered in **Setup → Registrars**, and chosen for each extensio
 
 Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 
+Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
+other name servers or another registrant, or to put their renewals into the cart. Each is changed as if it were alone, one
+registrar question after the other, and the page says which were not changed and why. Up to a hundred are ticked at once, and
+staff do the same over the API.
+
 **All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
 whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
 enter it in whm as well.

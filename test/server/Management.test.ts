@@ -1,4 +1,5 @@
 import { assert, describe, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Ref } from "effect";
 
 import { Amount } from "#domain/Amount";
@@ -11,9 +12,11 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
+import { summarized } from "#server/http/Elsewhere";
 import * as Management from "#server/Management";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Registration from "#server/Registration";
+import * as Renewals from "#server/Renewals";
 
 import * as World from "../support/world.ts";
 
@@ -227,6 +230,86 @@ describe("Domains at their registrar", () => {
         );
         const { actions } = yield* inquiry(Domains.staffView(domain.id));
         assert.sameMembers([...actions], ["contacts", "nameservers"]);
+      }),
+    );
+  });
+
+  layer(World.layer, { buildPerTest: true })("many at once", (test) => {
+    /** Two domains of one customer, of which the second is about to be deleted by its registry. */
+    const two = Effect.gen(function* () {
+      const customer = yield* World.addCustomer();
+      const { invoice } = yield* World.order(customer.id, {
+        domains: [World.cartDomain("one.com"), World.cartDomain("two.com")],
+      });
+      yield* World.pay(invoice, "domains");
+      yield* World.work;
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.domains)
+            .set({ status: "redemption" })
+            .where(eq(tables.domains.name, HostName.make("two.com"))),
+        ),
+      );
+      const { read } = yield* Database;
+      const ids = Array.map(yield* read.query.domains.findMany({ orderBy: { name: "asc" } }), ({ id }) => id);
+      const asOwner = Effect.provideService(Actor, { _tag: "Customer", id: customer.id, contactId: null, ip: "" });
+      return { customer, ids, asOwner };
+    });
+
+    test.effect("are changed one by one, each as far as it can be", () =>
+      Effect.gen(function* () {
+        const { asOwner, customer, ids } = yield* two;
+        const { entries } = yield* inquiry(ofAccount(customer.id)(Domains.list({})));
+        assert.deepStrictEqual(
+          Array.map(entries, ({ name: domain, together }) => `${domain}: ${Array.join(together, " ")}`),
+          ["two.com: ", "one.com: nameservers lock unlock contacts"],
+        );
+
+        const domains = yield* inquiry(Domains.subjectsOf(ids, customer.id));
+        const outcomes = yield* Management.changeMany(domains, { _tag: "Lock", isLocked: false }, summarized).pipe(
+          asOwner,
+        );
+        assert.deepStrictEqual(
+          Array.map(outcomes, ({ name: domain, refused }) => `${domain} ${refused}`),
+          ["one.com null", "two.com domain_not_in_state"],
+        );
+        assert.isTrue(yield* heard("unlock one.com"));
+        assert.isFalse(yield* heard("unlock two.com"));
+
+        yield* Management.changeMany(domains, { _tag: "AutoRenew", isAutomatic: false }, summarized).pipe(asOwner);
+        const renewing = yield* Effect.forEach(ids, (id) =>
+          Effect.map(World.domainNow(id), ({ autoRenew }) => autoRenew),
+        );
+        assert.deepStrictEqual(renewing, [false, false]);
+      }),
+    );
+
+    test.effect("are only those of the customer", () =>
+      Effect.gen(function* () {
+        const { ids } = yield* two;
+        const other = yield* World.addCustomer("Grace Hopper");
+        assert.strictEqual(yield* ruleOf(inquiry(Domains.subjectsOf(ids, other.id))), "NotFound");
+        assert.lengthOf(yield* inquiry(Domains.subjectsOf(ids)), 2);
+      }),
+    );
+
+    test.effect("go into the cart with the shortest renewal of each that can be renewed today", () =>
+      Effect.gen(function* () {
+        const { customer, ids } = yield* two;
+        yield* operation(
+          Writer.use((writer) =>
+            writer
+              .update(tables.domains)
+              .set({ status: "cancelled" })
+              .where(eq(tables.domains.name, HostName.make("two.com"))),
+          ),
+        );
+        const choices = yield* inquiry(ofAccount(customer.id)(Renewals.shortest(ids)));
+        assert.deepStrictEqual(
+          Array.map(choices, ({ name: domain, years }) => `${domain} ${years}`),
+          ["one.com 1", "two.com null"],
+        );
       }),
     );
   });

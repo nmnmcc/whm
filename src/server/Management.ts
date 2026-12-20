@@ -2,9 +2,10 @@
  * What customers and staff manage of a domain at its registrar while it runs.
  * The registrar has the only record of most of it, and is asked each time.
  */
-import { Array, Effect, Option, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Match, Option, Predicate, Schema, Struct } from "effect";
 
-import type { Delegation } from "#domain/Domains";
+import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
+import type { Refused } from "#domain/Errors";
 import { recordKinds } from "#domain/Modules";
 import {
   apart,
@@ -14,6 +15,7 @@ import {
   onlyRegistrant,
   Registrant,
 } from "#domain/Registrant";
+import type { HostName } from "#domain/Text";
 import type { DomainExtra } from "#domain/Vocabulary";
 import {
   type ForwardsInput,
@@ -30,7 +32,8 @@ import {
 import { Actor } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
-import { inquiry, Office } from "./Operation.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
+import { inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
@@ -252,3 +255,35 @@ export const remove = (subject: Subject) =>
     ask: (registrar, name) => Effect.flatMap(offered(registrar.removal), (dismiss) => dismiss(name)),
     record: (domain) => Domains.ended(domain, "cancelled"),
   });
+
+/** Does with one domain what is done with many. */
+const changeOne = (subject: Subject, change: DomainsChange) =>
+  Match.valueTags(change, {
+    Nameservers: ({ nameservers }) => setNameservers(subject, nameservers),
+    Lock: ({ isLocked }) => Effect.asVoid(setLock(subject, isLocked)),
+    Contacts: ({ contacts: wanted }) => setContacts(subject, wanted),
+    AutoRenew: ({ isAutomatic }) =>
+      operation(withAccount(subject.customerId)(Domains.setAutoRenew(subject.id, isAutomatic))),
+  });
+
+/**
+ * Does the same with each of many domains, as with each alone, and tells how
+ * it went with each. What one registrar refuses does not keep the others from
+ * being changed.
+ */
+export const changeMany = (
+  domains: ReadonlyArray<Subject & { readonly name: HostName }>,
+  change: DomainsChange,
+  said: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
+) =>
+  Effect.forEach(
+    domains,
+    ({ name, ...subject }) =>
+      said(changeOne(subject, change)).pipe(
+        Effect.as(null),
+        Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
+        Effect.map((refused): DomainOutcome => ({ id: subject.id, name, refused })),
+      ),
+    // A registrar answers a few questions at once, and not a hundred.
+    { concurrency: 4 },
+  );
