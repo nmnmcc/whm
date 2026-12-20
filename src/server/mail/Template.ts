@@ -1,6 +1,6 @@
 /**
  * Fills in the templates of mails, which are written in Mustache. Those of
- * whm and those of the operator are the same to it. The result is plain text:
+ * wsctl and those of the operator are the same to it. The result is plain text:
  * nothing in a template or in a fact is markup.
  */
 import { Array, Effect, Option, Record, Result } from "effect";
@@ -71,6 +71,6 @@ export const checkAll = (drafts: Drafts, variables: ReadonlyArray<Variable>) =>
     { discard: true },
   );
 
-/** The template of a message: the operator's own, or else the one that whm has in every language. */
+/** The template of a message: the operator's own, or else the one that wsctl has in every language. */
 export const inUse = (name: TemplateName, own: Drafts, language: Language): Draft =>
   own[language] ?? catalogs[language].mail.draft[name];

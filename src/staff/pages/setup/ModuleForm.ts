@@ -41,7 +41,7 @@ export const withoutSecrets = <Name extends string>(values: Values<Name>): Value
   settings: Record.filter(values.settings, Predicate.not(Redacted.isRedacted)),
 });
 
-/** All that whm knows, whether or not they are in use. */
+/** All that wsctl knows, whether or not they are in use. */
 export const AccountTable = <M, Name extends string>(
   h: Html.H<M>,
   words: Wording,

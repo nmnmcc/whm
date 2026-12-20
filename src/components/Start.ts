@@ -59,5 +59,5 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
 /** Tells the server what time it is here, for whoever has not chosen a time zone. */
 export const tellTimeZone = Effect.suspend(() => {
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  return tell("whm_time_zone", timeZone);
+  return tell("wsctl_time_zone", timeZone);
 });

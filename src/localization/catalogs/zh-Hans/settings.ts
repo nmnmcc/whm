@@ -97,7 +97,7 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
-    sendMails: { label: "发送邮件", help: "关闭后，whm 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
+    sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
       help: "每封邮件也会发送到此邮箱，收件人看不到。密码以及可进入账户的链接不会包含在内。",

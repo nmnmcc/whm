@@ -1,4 +1,6 @@
-/** The words for one reader: the messages of whm, the texts of the operator, and how numbers and dates are written. */
+/**
+ * The words for one reader: the messages of wsctl, the texts of the operator, and how numbers and dates are written.
+ */
 import { DateTime, Option } from "effect";
 
 import type { Language } from "#domain/Language";

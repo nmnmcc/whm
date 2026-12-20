@@ -180,7 +180,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
           "invoice-option": "NoInvoice",
           "purchase-privacy": idProtection,
           "protect-privacy": idProtection,
-          // Renewals are ordered by whm.
+          // Renewals are ordered by wsctl.
           "auto-renew": false,
           ...own,
         }),

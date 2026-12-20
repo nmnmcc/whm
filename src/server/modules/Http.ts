@@ -11,13 +11,13 @@ import { ModuleError, unreachable } from "./ModuleError.ts";
 
 /**
  * Two clients, of which only one demands a valid certificate. The other is
- * for panels that the operator has marked so: whoever sits between whm and
+ * for panels that the operator has marked so: whoever sits between wsctl and
  * such a panel can read what it is told. They share no connection.
  */
 export class Http extends Context.Service<
   Http,
   { readonly verifying: HttpClient.HttpClient; readonly trusting: HttpClient.HttpClient }
->()("whm/server/modules/Http") {}
+>()("wsctl/server/modules/Http") {}
 
 export interface Answer {
   readonly status: number;

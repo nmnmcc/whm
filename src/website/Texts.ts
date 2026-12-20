@@ -28,7 +28,7 @@ export interface Texts {
     readonly read: string;
     readonly promise: string;
   };
-  /** What whm did in a night, as a printer would have written it down. */
+  /** What wsctl did in a night, as a printer would have written it down. */
   readonly night: {
     readonly title: (day: string) => string;
     readonly invoices: string;

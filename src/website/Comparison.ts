@@ -17,7 +17,7 @@ export const latest = Effect.gen(function* () {
   );
 });
 
-export const names: Record<SideName, string> = { whm: "whm", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
+export const names: Record<SideName, string> = { wsctl: "wsctl", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
 
 interface Bar {
   readonly side: SideName;
@@ -47,7 +47,7 @@ export const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) =>
       h.tbody(
         ...Array.map(found, ({ side, value }) =>
           h.tr
-            .class(side === "whm" ? "ours" : "")
+            .class(side === "wsctl" ? "ours" : "")
             .children(
               h.th.attr("scope", "row").children(names[side]),
               h.td.attr("aria-hidden", "true").children(h.span.style({ inlineSize: `${(100 * value) / most}%` })),
@@ -127,7 +127,7 @@ export const views = <M>(results: Results): Markdown.Islands<M> =>
         ),
         h.li(settings.rounds === 1 ? "One round." : `The median of ${settings.rounds} rounds.`),
         ...Array.map(sides, ({ database, runtime, side, version }) =>
-          h.li(`${names[side]} ${side === "whm" ? shortened(commit) : version}, on ${runtime} and ${database}.`),
+          h.li(`${names[side]} ${side === "wsctl" ? shortened(commit) : version}, on ${runtime} and ${database}.`),
         ),
       );
     },

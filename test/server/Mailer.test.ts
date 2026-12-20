@@ -59,7 +59,7 @@ describe("Mailer", () => {
       World.isWith(mail, {
         messageId: "<one@example.com>",
         subject: "您好",
-        from: { name: "Müller & Söhne", address: "whm@example.com" },
+        from: { name: "Müller & Söhne", address: "wsctl@example.com" },
         to: [{ name: "Ada, Countess <x@example.org>", address: "ada@example.net" }],
       });
       assert.include(mail.text, "第一行\n第二行\n.");
@@ -107,7 +107,7 @@ describe("Mailer", () => {
       assert.notInclude(header("to"), "archive");
       assert.isUndefined(header("bcc"));
       const said = Array.filter(yield* commands, (line) => /^(MAIL|RCPT)/.test(line));
-      assert.deepStrictEqual(said, ["MAIL FROM:<whm@example.com>", "RCPT TO:<archive@example.org>"]);
+      assert.deepStrictEqual(said, ["MAIL FROM:<wsctl@example.com>", "RCPT TO:<archive@example.org>"]);
     }),
   );
 
@@ -166,7 +166,7 @@ describe("Mailer", () => {
         greylisted: outcome({ RCPT: "451 4.7.1 Come again later" }),
         spam: outcome({ letter: "554 5.7.1 This is spam" }),
         full: outcome({ letter: "452 4.3.1 No room" }),
-        // These are about whm and not about the letter.
+        // These are about wsctl and not about the letter.
         sender: outcome({ MAIL: "550 5.7.1 Who are you?" }),
         place: outcome({ start: "554 Not from there" }),
       });

@@ -16,7 +16,7 @@ type Answer = Effect.Success<typeof api>;
 export class Backend extends Context.Service<
   Backend,
   { readonly answer: Effect.Effect<Effect.Success<Answer>, Effect.Error<Answer>, Requested> }
->()("whm/server/http/Backend") {
+>()("wsctl/server/http/Backend") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -48,7 +48,7 @@ class Visitor extends Context.Service<
     /** What the page has asked and not heard yet. */
     readonly open: Ref.Ref<Questions>;
   }
->()("whm/server/http/Visitor") {}
+>()("wsctl/server/http/Visitor") {}
 
 interface Questions {
   readonly count: number;

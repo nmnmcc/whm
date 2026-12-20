@@ -90,7 +90,7 @@ const statusSet = (status: string) =>
   "</set></webspace>";
 
 describe("Plesk", () => {
-  it.effect("lets whm in with a name and a password, at the usual port of a server with a valid certificate", () =>
+  it.effect("lets wsctl in with a name and a password, at the usual port of a server with a valid certificate", () =>
     Effect.gen(function* () {
       const gen = "<gen_info><server_name>p</server_name></gen_info>";
       const { driver, received } = yield* answering({
@@ -106,7 +106,7 @@ describe("Plesk", () => {
     }),
   );
 
-  it.effect("lets whm in with a secret key alone", () =>
+  it.effect("lets wsctl in with a secret key alone", () =>
     Effect.gen(function* () {
       const { driver, received } = yield* answering({ body: `<packet><server><get>${done()}</get></server></packet>` });
       yield* driver.test({ ...server, username: "" });
@@ -129,7 +129,7 @@ describe("Plesk", () => {
     }),
   );
 
-  it.effect("says why it does not let whm in", () =>
+  it.effect("says why it does not let wsctl in", () =>
     Effect.gen(function* () {
       const { driver } = yield* answering({
         body:
@@ -327,7 +327,7 @@ describe("An account of Plesk", () => {
     }),
   );
 
-  it.effect("is known by its domain if whm did not create it", () =>
+  it.effect("is known by its domain if wsctl did not create it", () =>
     Effect.gen(function* () {
       const { packets, panel } = yield* open({ "webspace del": done("<id>12</id>") });
       yield* panel.terminate(fresh);

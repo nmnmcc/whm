@@ -12,11 +12,11 @@ const drizzle = Drizzle.makeWithDefaults({ relations });
 /** The database behind a connection pool. */
 export const layer = Database.layer.pipe(Layer.provide(Layer.effect(Queries, drizzle)));
 
-/** The connection pool described by `WHM_DATABASE_URL`. */
+/** The connection pool described by `WSCTL_DATABASE_URL`. */
 export const layerClient = PgClient.layerConfig({
-  url: Config.Redacted("WHM_DATABASE_URL"),
-  maxConnections: Config.Int("WHM_DATABASE_CONNECTIONS").pipe(Config.withDefault(20)),
-  applicationName: Config.succeed("whm"),
+  url: Config.Redacted("WSCTL_DATABASE_URL"),
+  maxConnections: Config.Int("WSCTL_DATABASE_CONNECTIONS").pipe(Config.withDefault(20)),
+  applicationName: Config.succeed("wsctl"),
 });
 
 /** Brings the tables up to date. */
