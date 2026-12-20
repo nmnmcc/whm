@@ -25,7 +25,7 @@ export type Renewal = typeof Renewal.Type;
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
 
-/** Nothing stands for what does not fit, such as something that an earlier version of whm has kept. */
+/** Nothing stands for what does not fit, such as something that an earlier version of wsctl has kept. */
 const fittingOrNone = <A, I>(value: Schema.Codec<A, I>) =>
   Schema.NullOr(value).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
 
@@ -107,7 +107,7 @@ export const changed = (contents: Contents, change: Change): Contents =>
 
 const Message = UiSchema.TaggedEnum({ Changed: { change: Change }, CameBack: {}, Read: { contents: Contents } });
 
-const key = "whm-cart";
+const key = "wsctl-cart";
 
 /** Reads what the browser keeps, and changes it on the way. Another tab may have changed it since the last time. */
 export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {

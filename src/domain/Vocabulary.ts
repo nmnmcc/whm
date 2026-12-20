@@ -1,4 +1,4 @@
-/** The words that the records of whm use for their kinds and states. */
+/** The words that the records of wsctl use for their kinds and states. */
 import { Schema } from "effect";
 
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);

@@ -323,7 +323,7 @@ const isSame = (one: Fields, other: Fields): boolean => {
   return Equal.equals(plain(one), plain(other));
 };
 
-/** A contact in the form of whm. */
+/** A contact in the form of wsctl. */
 const personOf = (person: typeof Person.Type) => {
   const fields = fieldsIn(person);
   return recordedOf({
@@ -400,7 +400,7 @@ const hostOf = (domain: HostName, { _tag, host }: ZoneRecord): string =>
 
 const withoutDot = String.replace(/\.$/, "");
 
-/** A host as whm writes it, however the DNS service does. */
+/** A host as wsctl writes it, however the DNS service does. */
 const hostIn = (domain: HostName, host: string): string => {
   const plain = withoutDot(String.toLowerCase(host));
   if (plain === "" || plain === domain) return "@";
@@ -420,13 +420,13 @@ const keptOf = (record: ZoneRecord): ZoneRecord => {
   return record._tag === "AAAA" ? { ...record, ttl, address: inShort(record.address) } : { ...record, ttl };
 };
 
-/** A record that is there, of a kind that whm knows, and its value as it is written there. */
+/** A record that is there, of a kind that wsctl knows, and its value as it is written there. */
 interface Known {
   readonly record: ZoneRecord;
   readonly value: string;
 }
 
-/** What whm makes of a row, if it can: otherwise the row in one line. */
+/** What wsctl makes of a row, if it can: otherwise the row in one line. */
 const knownOf =
   (domain: HostName, kind: string) =>
   (row: Row): Result.Result<Known, string> => {
@@ -854,7 +854,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"resellerclu
           "invoice-option": "NoInvoice",
           "purchase-privacy": idProtection,
           "protect-privacy": idProtection,
-          // Renewals are ordered by whm.
+          // Renewals are ordered by wsctl.
           "auto-renew": false,
           ...parameters,
         });

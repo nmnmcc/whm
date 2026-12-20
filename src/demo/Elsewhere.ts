@@ -1,5 +1,5 @@
 /**
- * The other systems that whm speaks to, as the demo plays them: a panel, a
+ * The other systems that wsctl speaks to, as the demo plays them: a panel, a
  * registrar, a payment processor, mailboxes and tax authorities. They remember
  * what they were told in the same database, so that a world that was put away
  * comes back as a whole.
@@ -67,7 +67,7 @@ const make = Effect.gen(function* () {
 });
 
 /** What the other systems know. */
-export class Elsewhere extends Context.Service<Elsewhere, Effect.Success<typeof make>>()("whm/demo/Elsewhere") {
+export class Elsewhere extends Context.Service<Elsewhere, Effect.Success<typeof make>>()("wsctl/demo/Elsewhere") {
   static readonly layer = Layer.effect(this, make).pipe(Layer.provide(KeyValueStore.layerSql({ table: "elsewhere" })));
 }
 
@@ -78,7 +78,7 @@ export const pay = Effect.fnUntraced(function* (invoiceId: string) {
   return Option.map(bill, ({ returnUrl }) => returnUrl);
 });
 
-/** The pages of the other systems, which belong to the demo and not to whm. */
+/** The pages of the other systems, which belong to the demo and not to wsctl. */
 export const path = {
   panel: (username: string) => `/elsewhere/panel/${username}` as const,
   bill: (id: string) => `/elsewhere/bill/${id}` as const,
@@ -261,7 +261,7 @@ const nowhere = HttpClient.make((request) =>
   Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
 );
 
-/** Every system that whm knows how to speak to. */
+/** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
   Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),

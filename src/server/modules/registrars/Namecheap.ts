@@ -408,7 +408,7 @@ const kinds: Readonly<Record<string, RecordKind>> = {
   FRAME: "Frame",
 };
 
-/** What whm makes of a record, if it knows its kind. */
+/** What wsctl makes of a record, if it knows its kind. */
 const recordOf = ({ address, mxpref, name, ttl = "1800", type }: Row): Option.Option<ZoneRecord> =>
   Schema.decodeUnknownOption(ZoneRecord)({
     _tag: kinds[type],

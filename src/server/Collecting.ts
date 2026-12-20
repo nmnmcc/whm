@@ -1,6 +1,6 @@
 /**
  * Takes in what has arrived in the mailboxes of the departments. A mail is
- * deleted there once the database has it, and not before. If whm ends in
+ * deleted there once the database has it, and not before. If wsctl ends in
  * between, the next round only deletes it.
  */
 import { and, eq } from "drizzle-orm";
@@ -20,7 +20,7 @@ import { asked, inquiry, Office, operation } from "./Operation.ts";
 
 const { mailAccounts, takenMails } = tables;
 
-/** How long whm waits before it looks into a mailbox again. */
+/** How long wsctl waits before it looks into a mailbox again. */
 const pause = Duration.minutes(2);
 /** After a failure it waits longer each time, but never longer than this. */
 const longestPause = Duration.hours(1);
@@ -40,7 +40,7 @@ const forget = ({ id }: Account, { validity }: Mailbox, uid: number) =>
     ),
   );
 
-/** Takes in a mail. If that fails in whm, the mail stays where it is, and the others do not wait for it. */
+/** Takes in a mail. If that fails in wsctl, the mail stays where it is, and the others do not wait for it. */
 const takeIn = Effect.fnUntraced(function* (account: Account, mailbox: Mailbox, { size, uid }: Waiting) {
   const { address, departmentId, id } = account;
   if (Predicate.isNull(departmentId)) return 0;
@@ -82,7 +82,7 @@ const empty = Effect.fn("Collecting.empty")(function* (account: Account) {
     discard: true,
   });
   const failures = Number.sumAll(yield* Effect.forEach(fresh, (mail) => takeIn(account, mailbox, mail)));
-  if (failures > 0) return yield* unreachable(`${failures} mails could not be taken in. The log of whm says why.`);
+  if (failures > 0) return yield* unreachable(`${failures} mails could not be taken in. The log of wsctl says why.`);
   return mailbox.isMore;
 }, Effect.scoped);
 
@@ -122,7 +122,7 @@ export const collect = Effect.fn("Collecting.collect")(function* (id: MailAccoun
   );
 });
 
-/** Orders the reading of every mailbox whose time has come, if whm is let in. */
+/** Orders the reading of every mailbox whose time has come, if wsctl is let in. */
 export const order = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now } = yield* Office;

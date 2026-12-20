@@ -218,7 +218,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
   };
 };
 
-/** The registrars that whm knows, each played with what it can do. */
+/** The registrars that wsctl knows, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
   Registrar.Registrars.of({
     namecheap: Registrar.define("namecheap", () =>

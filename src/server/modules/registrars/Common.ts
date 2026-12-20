@@ -54,7 +54,7 @@ export const contactOf = ({ address, email, familyName, givenName, organization,
   };
 };
 
-/** A contact as `contactOf` writes it, in the form of whm and without what was only filled in. */
+/** A contact as `contactOf` writes it, in the form of wsctl and without what was only filled in. */
 export const recordedOf = (
   contact: Readonly<Record<keyof ReturnType<typeof contactOf>, string>>,
 ): RecordedContacts["registrant"] => {

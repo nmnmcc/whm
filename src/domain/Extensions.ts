@@ -126,7 +126,7 @@ export const ExtensionEdit = Schema.Struct({
   /** How many characters the names have that are registered here. Transfers bring names that exist already. */
   shortest: NameLength,
   longest: NameLength,
-  /** Where whm asks about names itself, instead of the RDAP server that IANA lists for the extension. */
+  /** Where wsctl asks about names itself, instead of the RDAP server that IANA lists for the extension. */
   lookup: Schema.NullOr(Lookup),
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
     Schema.isMaxLength(5000),

@@ -187,7 +187,7 @@ const rows = (...found: ReadonlyArray<Fields>) =>
     ...Record.fromEntries(Array.map(found, (one, index) => [`${index + 1}`, one])),
   });
 
-/** A domain that uses the DNS service, with one record of each kind and some that whm does not know. */
+/** A domain that uses the DNS service, with one record of each kind and some that wsctl does not know. */
 const zone = {
   "domains/details-by-name": details({ ns1: "ns1.dns.example", ns2: "ns2.dns.example" }),
   "NS 1": rows(
@@ -676,7 +676,7 @@ describe("ResellerClub", () => {
     }),
   );
 
-  it.effect("tells the contacts in the form of whm, and changes them once", () =>
+  it.effect("tells the contacts in the form of wsctl, and changes them once", () =>
     Effect.gen(function* () {
       const { calls, lastCall, registrar } = yield* open({
         ...nothing,

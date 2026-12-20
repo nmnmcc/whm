@@ -23,7 +23,7 @@ export type Role = typeof Role.Type;
 export const Contacts = Schema.Record(Role, Registrant);
 export type Contacts = typeof Contacts.Type;
 
-/** The contacts as the registry has them. They may lack what whm asks for, so nothing of them is checked. */
+/** The contacts as the registry has them. They may lack what wsctl asks for, so nothing of them is checked. */
 export const RecordedContacts = Schema.toEncoded(Contacts);
 export type RecordedContacts = typeof RecordedContacts.Type;
 

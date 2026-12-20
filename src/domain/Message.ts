@@ -1,5 +1,5 @@
 /**
- * The messages whm sends. Each names the records it is about, and its
+ * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
 import { Schema, Struct } from "effect";
@@ -100,7 +100,7 @@ export const Message = Schema.TaggedUnion({
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
-  /** Something that whm was to do by itself has failed for good. */
+  /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
@@ -128,7 +128,7 @@ export const noticeOf = {
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
-/** What words are for: a message of whm, or whatever staff write about a topic. */
+/** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = Exclude<MessageName, "Custom"> | Topic;
 
 export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);

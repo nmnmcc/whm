@@ -61,7 +61,7 @@ export type RecordKind = typeof RecordKind.Type;
 
 const zone = Schema.Array(ZoneRecord).check(Schema.isMaxLength(200));
 
-/** The records that a domain shall have. Those that whm does not know stay. */
+/** The records that a domain shall have. Those that wsctl does not know stay. */
 export const ZoneInput = Schema.Struct({
   records: zone.check(
     // Whoever asks for an alias is told of nothing else, so other records beside it would be lost.
@@ -81,7 +81,7 @@ export const Zone = Schema.Struct({
   isServed,
   /** Nothing if the registrar keeps none as long as the domain uses other name servers. */
   records: Schema.NullOr(Schema.Array(ZoneRecord)),
-  /** Records of kinds that whm does not change, in one line each. */
+  /** Records of kinds that wsctl does not change, in one line each. */
   others: Schema.Array(Schema.String),
 });
 export type Zone = typeof Zone.Type;

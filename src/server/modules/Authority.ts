@@ -1,4 +1,4 @@
-/** What whm asks of a tax authority. */
+/** What wsctl asks of a tax authority. */
 import { Context, Effect, Schema } from "effect";
 
 import { authorities, type AuthorityName, type AuthoritySettings } from "#domain/Modules";
@@ -39,5 +39,5 @@ export const define = <Name extends AuthorityName>(
 });
 
 export class Authorities extends Context.Service<Authorities, Readonly<Record<AuthorityName, AuthorityDriver>>>()(
-  "whm/server/modules/Authorities",
+  "wsctl/server/modules/Authorities",
 ) {}

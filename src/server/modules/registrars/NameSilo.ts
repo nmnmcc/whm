@@ -274,7 +274,7 @@ const costOf = (text = ""): Cost | null =>
 /** The name of something below a domain without the domain. */
 const before = (domain: HostName, name: string): string => String.slice(0, -domain.length - 1)(name);
 
-/** A record as NameSilo has it, and what whm makes of it if it knows its kind. */
+/** A record as NameSilo has it, and what wsctl makes of it if it knows its kind. */
 interface Kept {
   readonly id: string;
   readonly line: string;
@@ -289,7 +289,7 @@ const keptOf =
     return {
       id: record_id,
       line: `${host} ${type} ${value}`,
-      // Of records of service, for example, parts are missing here, so they are none that whm knows.
+      // Of records of service, for example, parts are missing here, so they are none that wsctl knows.
       record: Schema.decodeUnknownOption(ZoneRecord)({
         _tag: type,
         host: whole === domain ? "@" : String.endsWith(`.${domain}`)(whole) ? before(domain, whole) : "",
@@ -325,7 +325,7 @@ const parametersOf = (record: ZoneRecord): Effect.Effect<Parameters, ModuleError
     rrttl: record.ttl,
   }));
 
-/** A record that is there, of a kind that whm knows. */
+/** A record that is there, of a kind that wsctl knows. */
 interface Known {
   readonly id: string;
   readonly record: ZoneRecord;
@@ -499,7 +499,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
       run(operation, {
         domain: name,
         private: oneOrZero(idProtection),
-        // Renewals are ordered by whm.
+        // Renewals are ordered by wsctl.
         auto_renew: 0,
         ...numbered("ns", nameservers),
         ...(ids === null ? filled(fields.registrant) : { contact_id: ids.registrant }),

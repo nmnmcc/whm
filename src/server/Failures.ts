@@ -1,4 +1,4 @@
-/** What whm could not do and staff have to look at: they are told by mail, and have it done again or do without. */
+/** What wsctl could not do and staff have to look at: they are told by mail, and have it done again or do without. */
 import { Effect } from "effect";
 
 import type { Job, Trouble } from "#domain/Job";

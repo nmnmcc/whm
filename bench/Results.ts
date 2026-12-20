@@ -3,7 +3,7 @@ import { Array, pipe, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 
-export const SideName = Schema.Literals(["whm", "paymenter", "fossbilling"]);
+export const SideName = Schema.Literals(["wsctl", "paymenter", "fossbilling"]);
 export type SideName = typeof SideName.Type;
 
 /** How many cores the program has that is measured. */
@@ -65,7 +65,7 @@ export type Measurement = typeof Measurement.Type;
 
 export const Results = Schema.Struct({
   date: CalendarDate,
-  /** The commit of whm, with `-dirty` behind it if files were changed after it. */
+  /** The commit of wsctl, with `-dirty` behind it if files were changed after it. */
   commit: Schema.NonEmptyString,
   machine: Schema.Struct({
     processor: Schema.NonEmptyString,

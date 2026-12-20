@@ -296,7 +296,7 @@ const reasonOf = (trouble: Trouble, { messages }: Wording): string =>
   Trouble.match(trouble, {
     Rule: ({ rule, detail }) => Array.join([messages.rule[rule], ...(detail === null ? [] : [detail])], "\n"),
     Elsewhere: Struct.get("detail"),
-    // What follows is where in whm it happened, which the list of failures has.
+    // What follows is where in wsctl it happened, which the list of failures has.
     Fault: ({ detail }) => firstLine(detail),
   });
 

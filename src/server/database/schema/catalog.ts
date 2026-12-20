@@ -107,7 +107,7 @@ export const servers = snakeCase.table(
     port: integer(),
     /** Whether its certificate must be valid. */
     verified: boolean().notNull().default(true),
-    /** Empty if the secret is a key that lets whm in by itself. */
+    /** Empty if the secret is a key that lets wsctl in by itself. */
     username: text().notNull(),
     secret: bytes().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
@@ -345,7 +345,7 @@ export const tlds = snakeCase.table(
     /** How many characters names have before the extension, to be registered. */
     shortest: integer().notNull().default(1),
     longest: integer().notNull().default(63),
-    /** Where whm asks about names itself. Without it, IANA's list of RDAP servers says where. */
+    /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
     label: extensionLabel(),
     position: integer().notNull().default(0),

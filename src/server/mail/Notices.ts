@@ -1,7 +1,7 @@
 /**
  * Lets administrators answer tickets by mail. Anyone can put any sender on a
  * mail, so whoever answers is known by a mark in the headers of the notice,
- * which programs repeat in those of an answer. Only whm can make it, for one
+ * which programs repeat in those of an answer. Only wsctl can make it, for one
  * administrator and one ticket, so that a colleague who got the same notice
  * cannot speak for another.
  */
@@ -73,7 +73,7 @@ const orderedAt = (id: MailId) =>
     Option.flatMap((millis) => DateTime.make(millis)),
   );
 
-/** Whether whm has sent the notice with this mark to this reader, not too long ago. */
+/** Whether wsctl has sent the notice with this mark to this reader, not too long ago. */
 export const isGenuine = Effect.fnUntraced(function* (mark: Mark, reader: Email, now: DateTime.Utc) {
   const vault = yield* Vault;
   const isRecent = Option.exists(orderedAt(mark.mailId), (then) =>

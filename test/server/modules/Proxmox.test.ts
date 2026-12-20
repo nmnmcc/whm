@@ -10,7 +10,7 @@ import { failureOf, server as other, account as shop } from "../../support/panel
 
 const server: Server = { ...other, username: "root@pam!billing", secret: Redacted.make("0b6c-secret") };
 
-const tag = `whm-${shop.id}`;
+const tag = `wsctl-${shop.id}`;
 const fresh: Account = { ...shop, username: "jo" };
 const account: Account = { ...fresh, data: { vmid: "101" } };
 
@@ -133,7 +133,7 @@ const until = (received: Effect.Effect<ReadonlyArray<Received>>, count: number) 
   );
 
 describe("Proxmox", () => {
-  it.effect("lets whm in with a token, at the usual port of a server with a valid certificate", () =>
+  it.effect("lets wsctl in with a token, at the usual port of a server with a valid certificate", () =>
     Effect.gen(function* () {
       const { driver, received } = yield* converse([turn("GET /version", yes('{"version":"8.3.0","release":"8.3"}'))]);
       yield* driver.test(server);
@@ -359,7 +359,7 @@ describe("A container", () => {
     }),
   );
 
-  it.effect.each(["", "whm-019b3a5e-0000-7000-8000-000000000002"])(
+  it.effect.each(["", "wsctl-019b3a5e-0000-7000-8000-000000000002"])(
     "is left alone if it has the ID of the service, but the tag %j",
     (tags) =>
       Effect.gen(function* () {

@@ -1,8 +1,8 @@
 /**
- * Registries and websites as whm reaches them on the internet. Staff and
+ * Registries and websites as wsctl reaches them on the internet. Staff and
  * customers enter where to ask, so every connection made here goes only to
  * addresses on the internet: nobody can use these questions to look into the
- * network of whm itself.
+ * network of wsctl itself.
  */
 import { lookup as resolve, type LookupAddress } from "node:dns";
 import type { LookupFunction } from "node:net";

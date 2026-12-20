@@ -1,4 +1,4 @@
-/** How whm reads the certificates that websites show, and what it makes of them. */
+/** How wsctl reads the certificates that websites show, and what it makes of them. */
 import { Context, DateTime, type Effect, Option, String } from "effect";
 
 import type { Certificate, Unread } from "#domain/Hosted";
@@ -13,7 +13,7 @@ export class Certificates extends Context.Service<
      */
     readonly read: (name: HostName, address: string) => Effect.Effect<Certificate>;
   }
->()("whm/server/modules/Certificates") {}
+>()("wsctl/server/modules/Certificates") {}
 
 /** What fits into a record. Names and reasons are far shorter, but come from elsewhere. */
 const said = String.slice(0, 300);

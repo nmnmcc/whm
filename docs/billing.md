@@ -4,8 +4,8 @@ description: When customers are invoiced, reminded, charged and suspended, how e
 order: 5
 ---
 
-These are the rules by which whm charges your customers, and the settings that change them. The names of settings are those
-on the pages in **Setup**. Days are days in your **Time zone**.
+These are the rules by which wsctl charges your customers, and the settings that change them. The names of settings are
+those on the pages in **Setup**. Days are days in your **Time zone**.
 
 ## A renewal from invoice to suspension
 
@@ -22,14 +22,14 @@ With the settings of a new installation, this happens to a service that is paid 
 | never        | The service is deleted with all its data                                 | **Delete services (days)**: empty   |
 | any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on    |
 
-All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of the
-daily tasks**. It looks at the state of the records and not at the calendar. If whm did not run for a week, the next daily
-work does what is left, and a customer who missed several notices gets one mail.
+All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
+the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
+next daily work does what is left, and a customer who missed several notices gets one mail.
 
 ## What an invoice is
 
-An invoice begins with staff as a **Draft**, which only staff see, or whm issues it at once. When it is issued it gets its
-number, and from then on:
+An invoice begins with staff as a **Draft**, which only staff see, or wsctl issues it at once. When it is issued it gets
+its number, and from then on:
 
 - Its number never changes, and it can never be deleted. The database refuses both.
 - It keeps your name and address, those of the customer, the tax rates and the language as they were on that day.
@@ -88,17 +88,17 @@ that run. To change what one customer pays, edit the service.
 
 ## Renewals
 
-Every day whm looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with automatic
-renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
+Every day wsctl looks for what begins within **Invoice in advance (days)**: services, their add-ons, and domains with
+automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
 ## Taxes
 
-With **Charge taxes** on, whm looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer. There
-are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the area before
-one for the country before one for everywhere. As long as the address of a customer is not known, they count as someone in
-your own country.
+With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
+There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
+area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
+as someone in your own country.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -127,13 +127,13 @@ state that has none for the whole country. The rates come from TEDB, the databas
 what the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
 common tax area.
 
-Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. whm asks for the
-rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the invoices
-that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and whm goes on
-asking for some hours. Then it shows that in **Reports → Failed work**.
+Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. wsctl asks
+for the rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
+invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and
+wsctl goes on asking for some hours. Then it shows that in **Reports → Failed work**.
 
-Some regions have rates of their own that are not published in a way that whm could follow, such as Madeira and the Azores.
-Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
+Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
+Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
 
 Two reports are for what you have to declare, and take a quarter as well as a month: **Taxes by country** has the taxable
 amount and the tax for each country and rate, for the one-stop shop of the European Union, and **Reverse charge** has the
@@ -142,19 +142,19 @@ day on which it was paid, each currency by itself.
 
 ### Reverse charge
 
-A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice then has
-no tax and says why, in the words that the law wants in the language of the customer. whm does this when all of these are
-true:
+A company in another country that buys from you owes the tax there itself, if it has a valid VAT number. Its invoice
+then has no tax and says why, in the words that the law wants in the language of the customer. wsctl does this when all
+of these are true:
 
 - Taxes are charged, and your own country is in the settings.
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-whm asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered, and
-again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer sees in the
-account and at the checkout what is known about the number. If an authority does not know it, they get a mail. Nobody is
-told anything while the authority does not answer: whm tries again for some hours, then shows it in **Reports → Failed work**, and
-asks again with the next daily work.
+wsctl asks the authorities that are switched on in **Setup → Tax authorities**. It asks as soon as a number is entered,
+and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A customer
+sees in the account and at the checkout what is known about the number. If an authority does not know it, they get a
+mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it in
+**Reports → Failed work**, and asks again with the next daily work.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
 question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
@@ -164,7 +164,7 @@ What is written already stays as it is: if a number is confirmed later, an invoi
 a new one if it is not paid.
 
 Whether your service falls under the reverse charge, and what you have to report about it, is for you and your tax adviser to
-decide. With the authorities switched off, whm never applies it.
+decide. With the authorities switched off, wsctl never applies it.
 
 ## Rounding
 
@@ -199,8 +199,8 @@ staff decide for each invoice. Credit cannot buy credit.
 
 ### Stored cards
 
-Cards are stored at Stripe and never at whm, and only if **Save cards for renewals** is on there. whm charges the preferred
-one:
+Cards are stored at Stripe and never at wsctl, and only if **Save cards for renewals** is on there. wsctl charges the
+preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge in advance (days)** says,
 - and again on each day of an overdue notice.
@@ -229,7 +229,7 @@ everything due for the service is paid, it runs again, if **Reactivate after pay
 lifted by staff.
 
 **Delete services (days)** deletes the account at the panel with all its data, so many days after the **Next due date**. It
-only touches services that whm suspended for late payment and that are still not paid. It has to be later than the
+only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
 suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
@@ -264,13 +264,13 @@ take the prices over:
 
 - The **Margin** is a percentage of the cost, or an amount for each year.
 - Prices can be raised to the next one with an ending, such as 95 for 12.95. A currency without cents is raised to whole units.
-- All your currencies get a price, by their [exchange rates](#several-currencies). whm needs the currency of the registrar for that: add
-  it if you are told that it is missing.
+- All your currencies get a price, by their [exchange rates](#several-currencies). wsctl needs the currency of the
+  registrar for that: add it if you are told that it is missing.
 - Extensions that you do not sell yet come to the end of the store. New domains are registered at that registrar from then on,
   also those of extensions that were elsewhere before.
 - The prices of [customer groups](#customer-groups) stay as they are. Renewals that were agreed cost what was agreed.
 
-whm does this only when you ask for it. Look in again when your registrar tells you about new prices.
+wsctl does this only when you ask for it. Look in again when your registrar tells you about new prices.
 
 ### Several extensions at once
 
@@ -280,17 +280,17 @@ at each of them. Narrow the list down by registrar or category first, or enter t
 
 ### Names that cost more
 
-For some names, registries want more than for others, sometimes much more. whm calls them premium. Unless you sell them, they are
-shown as such, and customers are asked to write to you.
+For some names, registries want more than for others, sometimes much more. wsctl calls them premium. Unless you sell
+them, they are shown as such, and customers are asked to write to you.
 
 With **Setup → Domains → Sell premium names**, the store shows what your registrar asks for the name at that moment,
-with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin of that
-range, and all others have the last one. whm asks the registrar again when the order is placed, and refuses it if the price
-has changed, so that nobody pays less than you do.
+with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin
+of that range, and all others have the last one. wsctl asks the registrar again when the order is placed, and refuses it
+if the price has changed, so that nobody pays less than you do.
 
 - Such a name is ordered and renewed for one year at a time, also where others can be had for longer.
-- whm keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin and
-  the exchange rates of that day.
+- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
+  and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
 - The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
@@ -302,12 +302,12 @@ the top. Below them are other names that are free, with words before or after wh
 suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
 none, as their registries would have to be asked about each.
 
-Before an order is placed, whm asks the registrar once more whether its names are free. If the registrar does not answer, the
-order is taken all the same.
+Before an order is placed, wsctl asks the registrar once more whether its names are free. If the registrar does not
+answer, the order is taken all the same.
 
-**Who has it?** beside a name that is taken shows what its registry says: its registrar, when it was registered and when it
-expires, its status and its name servers. Registries show little about the people who have domains, and so does whm. The
-registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
+**Who has it?** beside a name that is taken shows what its registry says: its registrar, when it was registered and when
+it expires, its status and its name servers. Registries show little about the people who have domains, and so does
+wsctl. The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
 server](integrations.md#domains-without-a-registrar). Staff look up any name in **Sales → Look up a domain**.
 
 ## Extras of domains
@@ -320,8 +320,8 @@ price per year for each. 0 gives an extra away, and one without a price is not o
   until the domain is renewed. An extra is switched on once it is paid.
 - From then on it is invoiced with each renewal of the domain, at the price that was agreed when it was ordered.
 - A customer who cancels an extra has it until the domain is renewed the next time, and one that is free ends at once.
-- When forwarding ends, whm deletes the forwards at the registrar. Records stay as they are, so that nothing breaks, but
-  they cannot be changed any more.
+- When forwarding ends, wsctl deletes the forwards at the registrar. Records stay as they are, so that nothing breaks,
+  but they cannot be changed any more.
 
 Staff give a domain extras at a price of their own with **Edit the domain**. Nothing is invoiced for the time until the next
 renewal then.
@@ -338,8 +338,8 @@ as many years as its extension has a price for.
 - The [extras](#extras-of-domains) of the domain are renewed with it, and so is the fee if it
   [has expired](#domains-that-expire).
 - Nobody can pay for more than ten years from today.
-- Some registries only renew for a while before the expiry, such as 180 days for `.uk` and 90 days for `.au`. whm knows these,
-  and each extension can have another number in **Renewal in advance**.
+- Some registries only renew for a while before the expiry, such as 180 days for `.uk` and 90 days for `.au`. wsctl
+  knows these, and each extension can have another number in **Renewal in advance**.
 
 A renewal that was invoiced already is withdrawn when the customer orders another one, so that nothing is paid twice. When the
 order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
@@ -347,21 +347,21 @@ its invoice is charged to a [stored card](#stored-cards) like that of any renewa
 
 ## Domains that expire
 
-A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. whm knows how long
-they usually are, and each extension can have other days:
+A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. wsctl knows how
+long they usually are, and each extension can have other days:
 
-| Period       | What it means                                             | What whm charges                                         |
+| Period       | What it means                                             | What wsctl charges                                       |
 | ------------ | --------------------------------------------------------- | -------------------------------------------------------- |
 | Grace period | The domain is renewed like any other                      | The renewal, and the **Fee in the grace period**, if any |
 | Redemption   | The registry is about to delete it, and wants more for it | The renewal, and the **Fee in redemption**               |
 
 Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
 
-When a period with a fee begins, whm takes the unpaid renewal off its invoice, and writes a new one for it with the fee. Where
-there is no invoice, because the domain does not renew automatically, the customer can still [renew it](#domains-paid-ahead).
-Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the domain. When the last day is
-over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is on it, the domain is **Expired**, and
-the customer gets a mail.
+When a period with a fee begins, wsctl takes the unpaid renewal off its invoice, and writes a new one for it with the
+fee. Where there is no invoice, because the domain does not renew automatically, the customer can still [renew
+it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the
+domain. When the last day is over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is
+on it, the domain is **Expired**, and the customer gets a mail.
 
 **Setup → Domains → Expired domains can still be renewed** switches all of that off. The store shows until when and
 for which fee a domain can still be renewed beside the prices of its extension, as ICANN demands.
@@ -370,15 +370,15 @@ for which fee a domain can still be renewed beside the prices of its extension, 
 
 A payment can be paid back whole or in part, from the invoice, with **Refund**. There are three ways:
 
-| Way                          | What happens                                     |
-| ---------------------------- | ------------------------------------------------ |
-| As credit of the customer    | The amount becomes credit                        |
-| Through the payment provider | whm asks Stripe or PayPal to send the money back |
-| I have already paid it back  | whm only notes it, with your reference           |
+| Way                          | What happens                                       |
+| ---------------------------- | -------------------------------------------------- |
+| As credit of the customer    | The amount becomes credit                          |
+| Through the payment provider | wsctl asks Stripe or PayPal to send the money back |
+| I have already paid it back  | wsctl only notes it, with your reference           |
 
-No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold together.
-A refund that you make at Stripe or PayPal itself is booked as well, when they tell whm. If the customer has spent the credit
-meanwhile, the difference is noted as written off.
+No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
+together. A refund that you make at Stripe or PayPal itself is booked as well, when they tell wsctl. If the customer has
+spent the credit meanwhile, the difference is noted as written off.
 
 When nothing is left on the invoice, it is **Refunded**. **A refund ends nothing**: the service goes on until you end it.
 
@@ -453,9 +453,9 @@ empty, the group pays what everyone pays. A domain keeps the price to renew it t
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter. whm does not fetch any. They are used for two things: to propose prices that are
-missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make another
-currency the default, those and the rates are converted, and prices stay.
+The exchange rates are yours to enter. wsctl does not fetch any. They are used for two things: to propose prices that
+are missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make
+another currency the default, those and the rates are converted, and prices stay.
 
 Reports show each currency by itself.
 

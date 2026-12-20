@@ -119,9 +119,9 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
   );
 });
 
-const google: MailService = { _tag: "Google", clientId: "whm" };
+const google: MailService = { _tag: "Google", clientId: "wsctl" };
 
-/** A service at which everybody consents, and what whm has asked it for. */
+/** A service at which everybody consents, and what wsctl has asked it for. */
 const service = (answer: (form: URLSearchParams) => Reply) => simulate(({ body }) => answer(new URLSearchParams(body)));
 
 const tokens = service((form) => ({
@@ -154,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("A mail account with a consent", (tes
         const asked = Record.fromEntries(url.searchParams);
         assert.strictEqual(`${url.origin}${url.pathname}`, "https://accounts.google.com/o/oauth2/v2/auth");
         World.isWith(asked, {
-          client_id: "whm",
+          client_id: "wsctl",
           redirect_uri: "https://my.example/api/mail-accounts/consent",
           login_hint: address,
           access_type: "offline",

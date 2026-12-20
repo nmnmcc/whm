@@ -170,7 +170,7 @@ const handles = ({ departments, id }: Colleague, { assigneeId, department }: Tic
     ? id === assigneeId
     : Array.isReadonlyArrayEmpty(departments) || Array.some(departments, (own) => own.id === department.id);
 
-/** An address, if people read what arrives there. From a mailbox that whm empties, a notice would come back to it. */
+/** An address, if people read what arrives there. From a mailbox that wsctl empties, a notice would come back to it. */
 export const readByPeople = Effect.fnUntraced(function* (address: Email | null) {
   if (Predicate.isNull(address)) return null;
   const { read } = yield* Database;

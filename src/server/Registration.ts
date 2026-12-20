@@ -364,7 +364,7 @@ interface Wish {
 
 /**
  * Names that are free and come near to one that someone looks for. Registrars
- * that propose names are asked for them; whm has ideas of its own for the
+ * that propose names are asked for them; wsctl has ideas of its own for the
  * extensions of the others. There are none where nobody can tell what is free.
  */
 export const suggest = Effect.fn("Registration.suggest")(function* ({ extensions, ideas, label, most }: Wish) {

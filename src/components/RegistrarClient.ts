@@ -14,7 +14,7 @@ const below = (path: string) =>
 
 /** Has something done at the registrar of a domain, for the customer whose it is or for staff. */
 export class RegistrarClient extends Context.Service<RegistrarClient, HttpApiClient.ForApi<typeof RegistrarSide>>()(
-  "whm/components/RegistrarClient",
+  "wsctl/components/RegistrarClient",
 ) {
   static readonly forCustomers = Layer.effect(this, below("/api"));
   static readonly forStaff = Layer.effect(this, below("/api/staff"));

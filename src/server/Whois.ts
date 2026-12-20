@@ -1,7 +1,7 @@
 /**
  * What registries say of names, asked without a registrar between: whether a
  * name is free where no registrar can tell, and who has one that is taken.
- * Staff can say where to ask for each extension; otherwise whm asks the RDAP
+ * Staff can say where to ask for each extension; otherwise wsctl asks the RDAP
  * server that IANA lists for its top-level domain.
  */
 import { Array, Effect, Option, pipe, Schema, String } from "effect";

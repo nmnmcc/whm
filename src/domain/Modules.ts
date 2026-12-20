@@ -1,5 +1,5 @@
 /**
- * The outside systems whm speaks to, and what each of them has to be told.
+ * The outside systems wsctl speaks to, and what each of them has to be told.
  * Forms are drawn from these schemas, and what is stored is checked by them.
  */
 import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "effect";
@@ -128,7 +128,7 @@ export const authorities = {
   vies: connection("VIES", {}, {}),
 } as const;
 
-/** What processors notify whm of, by the names of these events there. The operator switches them on. */
+/** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
   paypal: ["PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.REFUNDED"],
   stripe: [
@@ -186,7 +186,9 @@ export const Ability = Schema.Literals([
 ]);
 export type Ability = typeof Ability.Type;
 
-/** What each registrar can do, as far as whm makes use of it. Its driver has to do just that, and pages show no more. */
+/**
+ * What each registrar can do, as far as wsctl makes use of it. Its driver has to do just that, and pages show no more.
+ */
 export const abilities = {
   namecheap: ["contacts", "records", "forwards", "idProtection", "hosts", "restore", "prices", "premium", "idn"],
   namesilo: [

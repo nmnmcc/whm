@@ -4,7 +4,7 @@ import { Multipart } from "effect/http";
 import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 
 /** Limits how much a request can bring to what the operator accepts. */
-export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit>()("whm/api/UploadLimit") {}
+export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit>()("wsctl/api/UploadLimit") {}
 
 /** A form with two fields: `input` is JSON, and `files` is there once for each file. */
 export const withFiles = <S extends Schema.Constraint>(input: S) =>

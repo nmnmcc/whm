@@ -13,7 +13,7 @@ const host = Layer.unwrap(
     const fs = yield* FileSystem.FileSystem;
     const root = yield* fs.makeTempDirectoryScoped();
     yield* Demo.make(root);
-    return Host.layer(root, "/whm/demo");
+    return Host.layer(root, "/wsctl/demo");
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
 

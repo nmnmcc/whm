@@ -402,7 +402,7 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
   return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(account);
 });
 
-/** Whether a server can be reached and lets whm in. */
+/** Whether a server can be reached and lets wsctl in. */
 export const test = Effect.fn("Provisioning.test")(function* (id: ServerId) {
   const { read } = yield* Database;
   const drivers = yield* Panel.Panels;

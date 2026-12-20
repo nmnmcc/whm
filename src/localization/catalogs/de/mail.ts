@@ -276,7 +276,7 @@ export const mail: Messages["mail"] = {
       "Diese Anfrage ist geschlossen. Bitte schreiben Sie eine neue Nachricht, ohne deren Nummer im Betreff.",
   },
   trial: {
-    subject: "Eine E-Mail von whm",
+    subject: "Eine E-Mail von wsctl",
     body: letter("diese E-Mail wurde über das E-Mail-Konto {{account}} gesendet. Es funktioniert."),
   },
   item: (description, amount) => `${description}: ${amount}`,

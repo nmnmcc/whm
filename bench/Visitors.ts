@@ -2,7 +2,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has nothing that unpacks an answer.
 import { gunzipSync } from "node:zlib";
 
-// Effect's own client needs almost twice the time for a request. The visitors would then be busy before whm is.
+// Effect's own client needs almost twice the time for a request. The visitors would then be busy before wsctl is.
 import Undici from "@effect/platform-node/Undici";
 import { Array, Clock, Effect, Number, Order } from "effect";
 

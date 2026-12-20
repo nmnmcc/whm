@@ -45,14 +45,14 @@ export class Storage extends Context.Service<
     /** The names of the files that nobody has written to since then. */
     readonly untouchedSince: (then: DateTime.Utc) => Effect.Effect<ReadonlyArray<string>>;
   }
->()("whm/server/Attachments/Storage") {
-  /** The files are in `attachments` within the directory `WHM_DATA_DIR`. Nobody else on the machine can read them. */
+>()("wsctl/server/Attachments/Storage") {
+  /** The files are in `attachments` within the directory `WSCTL_DATA_DIR`. Nobody else on the machine can read them. */
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = path.join(yield* Config.NonEmptyString("WHM_DATA_DIR"), "attachments");
+      const directory = path.join(yield* Config.NonEmptyString("WSCTL_DATA_DIR"), "attachments");
       yield* files.makeDirectory(directory, { recursive: true, mode: 0o700 });
       const pathOf = (name: string) => path.join(directory, name);
       const isOlder = (then: DateTime.Utc) => (name: string) =>

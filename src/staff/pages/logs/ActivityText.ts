@@ -9,7 +9,7 @@ export const activityText = (
   activity: Activity,
 ): string =>
   Activity.match(
-    // The log keeps the name by which whm knows a processor.
+    // The log keeps the name by which wsctl knows a processor.
     "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, texts.modules) } : activity,
     texts.activity(words.format),
   );

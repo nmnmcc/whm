@@ -1,4 +1,6 @@
-/** What an operation answers when it is not carried out. None of it is a mistake of whm's, which would be reported. */
+/**
+ * What an operation answers when it is not carried out. None of it is a mistake of wsctl's, which would be reported.
+ */
 import { ErrorReporter, Schema } from "effect";
 
 /**

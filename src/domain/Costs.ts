@@ -144,7 +144,7 @@ export type ExtensionCost = typeof ExtensionCost.Type;
 
 export const RegistrarCosts = Schema.Struct({
   currency: Currency,
-  /** Currencies that the registrar asks and whm has no rate for. Costs in them are left out. */
+  /** Currencies that the registrar asks and wsctl has no rate for. Costs in them are left out. */
   withoutRate: Schema.Array(CurrencyCode),
   extensions: Schema.Array(ExtensionCost),
 });

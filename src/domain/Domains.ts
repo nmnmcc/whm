@@ -134,7 +134,7 @@ export const Information = Schema.Struct({
 });
 export type Information = typeof Information.Type;
 
-/** What both whm and the registrar have on record of a domain. */
+/** What both wsctl and the registrar have on record of a domain. */
 export const DomainFacts = Schema.Struct({
   status: DomainStatus,
   expiresOn: Schema.NullOr(CalendarDate),

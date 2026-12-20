@@ -2,7 +2,7 @@
  * The consent with which services such as Google and Microsoft let a program
  * into a mailbox (OAuth 2 of RFC 6749, with the proof of RFC 7636). Whoever
  * the mailbox belongs to signs in at the service and comes back with a code.
- * For that whm gets a token, which soon ends, and another that renews it.
+ * For that wsctl gets a token, which soon ends, and another that renews it.
  */
 import { Array, DateTime, Duration, Effect, Match, Option, Predicate, Record, Redacted, Schema, String } from "effect";
 import { HttpClientRequest, Url } from "effect/http";
@@ -25,7 +25,7 @@ export type Grant = typeof Grant.Type;
 interface Authority {
   readonly authorizeUrl: URL;
   readonly tokenUrl: URL;
-  /** What whm asks for: to read and to send mails, also when nobody is there. */
+  /** What wsctl asks for: to read and to send mails, also when nobody is there. */
   readonly scope: string;
   /** What else the service wants to be told. */
   readonly more: Readonly<Record<string, string>>;
@@ -53,7 +53,9 @@ const authorityOf = Match.type<ByConsent>().pipe(
   }),
 );
 
-/** Where someone signs in and consents. `state` comes back with them, and `challenge` shows later that whm has asked. */
+/**
+ * Where someone signs in and consents. `state` comes back with them, and `challenge` shows later that wsctl has asked.
+ */
 export const request = (
   service: ByConsent,
   address: Email,
