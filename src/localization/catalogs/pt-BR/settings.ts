@@ -143,6 +143,14 @@ export const settings: Messages["settings"] = {
       label: "Fechar chamados respondidos (horas)",
       help: "Quantas horas após a sua resposta um chamado é fechado se o cliente não responder. Deixe em branco para manter os chamados abertos.",
     },
+    reopenByMail: {
+      label: "Um e-mail reabre um chamado encerrado",
+      help: "Caso contrário, o e-mail é recusado e o remetente é orientado a escrever um novo.",
+    },
+    copiesByMail: {
+      label: "Cópias para quem o e-mail menciona em Cc",
+      help: "Essas pessoas passam a receber todas as respostas do chamado e podem escrever nele. Ative isto apenas se o seu servidor de e-mail verifica quem enviou cada mensagem.",
+    },
     attachmentTypes: {
       label: "Tipos de arquivo permitidos",
       help: "Extensões dos arquivos que podem ser anexados a chamados, por exemplo .pdf.",
@@ -167,6 +175,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Manter o registro dos módulos (dias)",
       help: "Por quanto tempo as chamadas a painéis, registradores e serviços de pagamento ficam registradas.",
+    },
+    keepIncomingMails: {
+      label: "Manter os e-mails recebidos (dias)",
+      help: "Por quanto tempo os e-mails enviados aos departamentos ficam registrados. O que está em um chamado continua lá.",
     },
   },
 };

@@ -38,6 +38,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicket: "Nouvelle demande",
   Ticket: "Demande",
   CannedReplies: "Réponses types",
+  MailFilters: "E-mails indésirables",
   Departments: "Services d’assistance",
   Announcements: "Actualités",
   Articles: "Articles d’aide",
@@ -80,6 +81,8 @@ export const titles: StaffTexts["titles"] = {
   Activities: "Journal d’activité",
   ModuleCalls: "Appels aux modules",
   Mails: "E-mails envoyés",
+  IncomingMails: "E-mails reçus",
+  IncomingMail: "E-mail reçu",
   Mail: "E-mail",
   Failures: "Tâches en échec",
 };

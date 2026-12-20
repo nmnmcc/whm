@@ -38,6 +38,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicket: "お問い合わせの作成",
   Ticket: "お問い合わせ",
   CannedReplies: "定型文",
+  MailFilters: "迷惑メール",
   Departments: "部署",
   Announcements: "お知らせ",
   Articles: "ヘルプ記事",
@@ -80,6 +81,8 @@ export const titles: StaffTexts["titles"] = {
   Activities: "操作履歴",
   ModuleCalls: "モジュール呼び出し",
   Mails: "送信メール",
+  IncomingMails: "受信メール",
+  IncomingMail: "受信メール",
   Mail: "メール",
   Failures: "失敗した処理",
 };

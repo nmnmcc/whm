@@ -1,10 +1,10 @@
 /**
  * What happened before someone opens the demo: a hosting company has been in
  * business for some months. Customers came, most of them paid, and whm did the
- * rest. All of it went through the API, and nothing was written by hand into
- * the database.
+ * rest. All of it went through the API or came by mail, and nothing was
+ * written by hand into the database.
  */
-import { Array, DateTime, Effect, Option, Redacted } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Registration } from "#domain/Accounts";
@@ -14,6 +14,7 @@ import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { Settings } from "#domain/Settings";
 import { Slug } from "#domain/Text";
+import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 import { pay } from "./Elsewhere.ts";
@@ -306,7 +307,9 @@ const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: 
 
 /** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
 export const live = Effect.gen(function* () {
-  yield* furnish(address.href);
+  const letters = yield* furnish(address.href);
+  const encoder = new TextEncoder();
+  yield* Effect.forEach(letters, (letter) => Inbound.receive(Stream.succeed(encoder.encode(letter))));
   const office = yield* open(address.href);
   yield* signIn(office, "staff", staffEmail);
   yield* connect(office);

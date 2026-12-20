@@ -123,18 +123,21 @@ whm ignores it. The staff are told at their own addresses in any case.
 
 The exit code tells the mail server what became of the message:
 
-| Code | Meaning                                                                         |
-| ---- | ------------------------------------------------------------------------------- |
-| 0    | It is in a ticket, or was ignored because a program wrote it                    |
-| 65   | It cannot be read, is larger than 32 MiB, is empty, or does not say who sent it |
-| 67   | No department has this address                                                  |
-| 75   | Try again later, for example because the database is not there                  |
-| 77   | The department is **Only for customers**, and the sender is none                |
+| Code | Meaning                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------ |
+| 0    | It is in a ticket, or was [ignored](#what-became-of-a-mail)                                                              |
+| 65   | It cannot be read, is larger than 32 MiB, is empty, or does not say who sent it                                          |
+| 67   | No department has this address                                                                                           |
+| 75   | Try again later, for example because the database is not there                                                           |
+| 77   | The department is **Only for customers**, and the sender is none, or the ticket is closed and mails do not open it again |
 
 ### How whm reads a message
 
-- An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`. It is only added if the sender has a
-  part in that ticket. From anyone else it becomes a ticket of its own.
+- An answer is known by the number of the ticket in its subject, such as `[#TK2NJGA4]`, or else by what its headers say that it
+  answers. It is added at once if its sender has a part in that ticket. From anyone else it
+  [waits for the staff](#mails-from-others).
+- It opens a closed ticket again. Switch off **A mail opens a closed ticket again** in **Setup → Settings → Support** to have
+  it refused instead. Its sender is told to write a new message.
 - A message from the address of a customer, or of a contact who may use support, belongs to their account.
 - Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
   stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
@@ -143,6 +146,41 @@ The exit code tells the mail server what became of the message:
   to each other without end.
 - Attachments of a type or size that you do not allow are left out. The text is taken all the same.
 - A confirmation goes to the sender, for at most five tickets within an hour.
+- With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
+  ticket, up to 20 of them. They hear nothing before someone of the staff has answered.
+
+### What became of a mail
+
+**Logs → Received mails** has every mail that came in, with its whole text, and what became of it:
+
+- **New ticket** and **Answer** lead to the ticket. There, **Whole mail** leads back, for example to what was left out below
+  an answer.
+- **Waits in a ticket**: its sender [has no part there](#mails-from-others).
+- **Ignored**: a program wrote it, it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
+  written ten mails within 15 minutes already.
+- **Refused**: the mail server has told its sender why. The files of such a mail are not kept.
+
+Mails leave the log after **Keep received mails (days)**, except those that still wait. What is in a ticket stays there.
+
+### Mails from others
+
+Someone answers from another address, or a colleague to whom they have passed the mail on. whm cannot know whether they may
+write there. So it puts the mail into the ticket where only the staff see it, and tells them. On the page of the ticket you
+can
+
+- **Let in** the mail, so that everyone in the ticket sees it,
+- **Let in and send copies**, so that its sender gets the answers from now on and can write to the ticket,
+- **Dismiss** it, or **Block sender**.
+
+The same happens to a mail of a customer if your mail server notes in `Authentication-Results` that DMARC has failed, as its
+sender is probably forged.
+
+### Unwanted mail
+
+**Support → Unwanted mail** has filters: the address of a sender, everyone at `@example.com`, the beginning of a subject, such
+as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and stands in the log
+with the filter that applied. **Block sender** in a ticket adds a filter for an address. Filters are for mails only: whoever is
+blocked can still use the pages.
 
 ### Staff answer by mail
 
@@ -156,7 +194,7 @@ and one ticket, for 30 days. So an answer only counts as one of the staff if
 - the administrator can still sign in, and may see the ticket,
 - it goes to the department that the ticket is in, and is not a mail that was passed on.
 
-Anything else from that address is treated like a message from a stranger. The department needs an **E-mail address** for
+Anything else from that address is treated like a message from a stranger, so that it waits in the ticket. The department needs an **E-mail address** for
 this, as answers go there.
 
 **whm believes that a message is from whom it says.** Your mail server has to check that, with SPF, DKIM and DMARC, and to

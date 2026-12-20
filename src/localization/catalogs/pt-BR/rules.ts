@@ -28,6 +28,7 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "Já existe uma mensagem de boas-vindas com este nome.",
   categories_tree: "Uma categoria não pode ficar dentro dela mesma.",
   departments_email_taken: "Outro departamento já recebe e-mails neste endereço.",
+  mail_filters_taken: "Já existe um filtro assim.",
   domains_name_taken: "Este domínio já está em nosso sistema.",
   cancel_requests_one_open: "O cancelamento deste serviço já foi solicitado.",
   affiliates_one_per_customer: "Esta conta já participa do programa de afiliados.",

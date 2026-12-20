@@ -54,6 +54,8 @@ export const Message = Schema.TaggedUnion({
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
+  /** Someone has written to a ticket in which they have no part. */
+  StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
   /** Something that whm was to do by itself has failed for good. */
@@ -72,6 +74,7 @@ export type OpenMessage = Exclude<Message, PrivateMessage>;
 export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
+  StaffHeldMail: "tickets",
   StaffFailure: "failures",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
@@ -101,6 +104,7 @@ export const kinds: Record<MessageName, MailKind> = {
   Custom: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
+  StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffFailure: "staff",
 };

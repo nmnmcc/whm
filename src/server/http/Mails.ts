@@ -4,6 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as Incoming from "../Incoming.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import { unsubscribePage } from "../Site.ts";
@@ -42,6 +43,8 @@ export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
     get: ({ params }) => inquiry(Mails.mail(params.id)),
     ofCustomer: ({ params, query }) => inquiry(Mails.log(params.customerId, query.before)),
     getOfCustomer: ({ params }) => inquiry(Mails.mail(params.id, params.customerId)),
+    incoming: ({ query }) => inquiry(Incoming.list(query)),
+    getIncoming: ({ params }) => inquiry(Incoming.view(params.id)),
   }),
 );
 

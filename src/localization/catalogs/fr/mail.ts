@@ -177,6 +177,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} a écrit dans le ticket {{ticket}} :", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} a écrit un e-mail au sujet de la demande {{ticket}} sans y participer. Seule l’équipe voit le message tant que personne ne l’a admis :",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs(

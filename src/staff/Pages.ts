@@ -72,6 +72,9 @@ export const pages = {
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
   ),
+  MailFilters: Component.lazy("MailFilters", () =>
+    import("./pages/support/MailFilters.ts").then((file) => file.MailFilters),
+  ),
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
   ),
@@ -151,6 +154,12 @@ export const pages = {
   ),
   Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
   Mail: Component.lazy("Mail", () => import("./pages/logs/Mail.ts").then((file) => file.Mail)),
+  IncomingMails: Component.lazy("IncomingMails", () =>
+    import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
+  ),
+  IncomingMail: Component.lazy("IncomingMail", () =>
+    import("./pages/logs/IncomingMail.ts").then((file) => file.IncomingMail),
+  ),
   Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
 };
 
@@ -198,6 +207,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewTicket: (route) => pages.NewTicket(h, of(route)),
     Ticket: (route) => pages.Ticket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
+    MailFilters: (route) => pages.MailFilters(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),
@@ -241,6 +251,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),
     Mail: (route) => pages.Mail(h, of(route)),
+    IncomingMails: (route) => pages.IncomingMails(h, of(route)),
+    IncomingMail: (route) => pages.IncomingMail(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () =>
       Page(h, {

@@ -80,6 +80,14 @@ export const settings: Messages["settings"] = {
       label: "關閉已回覆的工單（小時）",
       help: "您回覆後，客戶多少小時沒有回應便關閉工單。留空則不自動關閉。",
     },
+    reopenByMail: {
+      label: "收到郵件時重新開啟已關閉的工單",
+      help: "停用此項後，郵件會被拒收，並提示寄件人另寫一封新郵件。",
+    },
+    copiesByMail: {
+      label: "向郵件副本欄中的人寄送副本",
+      help: "此後他們會收到該工單的所有回覆，並可在其中發言。僅當您的郵件伺服器會核實寄件人時才應啟用。",
+    },
     attachmentTypes: { label: "允許的檔案類型", help: "可以附加到工單的檔案副檔名，例如 .pdf。" },
     attachmentMegabytes: { label: "檔案大小上限（MB）", help: "適用於附加到工單的每個檔案。" },
 
@@ -93,6 +101,10 @@ export const settings: Messages["settings"] = {
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
     keepModuleLogs: { label: "保留模組紀錄（天）", help: "對控制面板、註冊商及付款平台的呼叫紀錄保留多久。" },
+    keepIncomingMails: {
+      label: "保留收到的郵件（天）",
+      help: "寄給各部門的郵件在紀錄中保留多久。工單中的內容不受影響。",
+    },
   },
 };
 

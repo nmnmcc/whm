@@ -60,7 +60,7 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
 **The pages** under **Logs** say what people and whm did (**Activity log**), what other systems were asked (**Module
-calls**), and which mails were sent (**Sent mails**).
+calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail) (**Received mails**).
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), whm sends traces, metrics and its log to a
 collector, over HTTP and in protobuf. These metrics are its own:

@@ -146,6 +146,14 @@ export const settings: Messages["settings"] = {
       label: "Fermer les tickets traités (heures)",
       help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
     },
+    reopenByMail: {
+      label: "Un e-mail rouvre une demande fermée",
+      help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
+    },
+    copiesByMail: {
+      label: "Copies aux personnes en Cc d’un e-mail",
+      help: "Elles reçoivent dès lors toutes les réponses de la demande et peuvent y écrire. N’activez cette option que si votre serveur de messagerie vérifie l’expéditeur des messages.",
+    },
     attachmentTypes: {
       label: "Types de fichiers autorisés",
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",
@@ -170,6 +178,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Conserver le journal des modules (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+    },
+    keepIncomingMails: {
+      label: "Conserver les e-mails reçus (jours)",
+      help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
     },
   },
 };

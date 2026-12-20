@@ -25,9 +25,12 @@ import {
   CannedReplyInput,
   DepartmentInput,
   GuestTicketInput,
+  MailFilterInput,
   ReplyInput,
   StaffReplyInput,
   TicketInput,
+  type TicketNumber,
+  ticketTag,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 
@@ -47,6 +50,29 @@ const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
     Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(schema))),
     Effect.orDie,
     Effect.map(message),
+  );
+
+/** Where people write to by mail. */
+const helpAddress = "support@example.com";
+
+/** Mails for the desk, as mail servers hand them over. The sample has no request for them, so others have to take them in. */
+const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> =>
+  Array.map(
+    [
+      ["Thandiwe Nkosi <thandiwe@example.com>", "Moving my site", "Can you move my site from my old provider?"],
+      // Jonas got the mail from Lena, and has no part in the ticket.
+      [
+        "Jonas Schmidt <jonas@example.net>",
+        `AW: ${ticketTag(ticket)} Umlaute im Domainnamen`,
+        "Und toechter.at bitte!",
+      ],
+      ["Best prices <offers@example.org>", "[SPAM] More visitors for your site", "Only today!"],
+    ] as const,
+    ([from, subject, text]) =>
+      Array.join(
+        [`From: ${from}`, `To: ${helpAddress}`, `Subject: ${subject}`, "Content-Language: en", "", text],
+        "\r\n",
+      ),
   );
 
 const inEuros = (monthly: number, setupFee = 0) =>
@@ -402,6 +428,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       endsAt: DateTime.makeUnsafe("2030-03-01T03:00:00Z"),
     }),
   });
+  yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
       name: "Ask for the address",
@@ -411,7 +438,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   return yield* desk.addDepartment({
     payload: yield* given(DepartmentInput, {
       name: { en: "Technical help", de: "Technische Hilfe", ja: "技術サポート" },
-      email: null,
+      email: helpAddress,
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
       hidden: false,
@@ -420,6 +447,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
 });
 
+/** Fills the installation at an address. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
@@ -441,7 +469,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       Effect.map(Effect.fromOption(Array.findFirst(customers.entries, (each) => each.email === email)), ({ id }) => id),
     );
   const [visitor] = visitors;
-  if (visitor === undefined) return;
+  if (visitor === undefined) return [];
 
   // Who builds sites for others orders more, and pays less.
   const { customers: accounts } = office.staff;
@@ -560,4 +588,5 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  return lettersAbout(ticket.number);
 });

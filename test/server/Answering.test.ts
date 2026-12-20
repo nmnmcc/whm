@@ -55,18 +55,15 @@ const answering = ({ id, references }: Letter) => [
 
 const repliesOf = (ticketId: TicketId) =>
   Database.use(({ read }) =>
-    read.query.ticketReplies.findMany({ where: { ticketId }, orderBy: { id: "asc" }, offset: 1 }),
+    read.query.ticketReplies.findMany({ where: { ticketId, held: false }, orderBy: { id: "asc" }, offset: 1 }),
   );
 
-/** What was added to a ticket, and by whom. */
+/** What was added to a ticket that both sides see, and by whom. */
 const added = (ticketId: TicketId) =>
   Effect.map(
     repliesOf(ticketId),
     Array.map(({ adminId, author, message }) => [author, adminId, message]),
   );
-
-const openedBy = (email: string) =>
-  Database.use(({ read }) => read.query.tickets.findMany({ where: { guestEmail: Email.make(email) } }));
 
 const updateAdmin = (id: AdminId, values: Partial<typeof tables.admins.$inferInsert>) =>
   operation(Writer.use((writer) => writer.update(tables.admins).set(values).where(eq(tables.admins.id, id))));
@@ -186,7 +183,6 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       yield* receive({ from: "bo@example.net", subject: "Thanks", body, headers: thread });
       yield* receive({ from: "eve@example.org", subject: "Thanks", headers: thread });
       assert.deepStrictEqual(yield* added(id), [["guest", null, "Thank you"]]);
-      assert.lengthOf(yield* openedBy("eve@example.org"), 1);
     }),
   );
 });

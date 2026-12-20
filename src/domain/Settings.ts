@@ -78,6 +78,10 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** Otherwise a mail to a closed ticket is refused. */
+  reopenByMail: setting(Schema.Boolean, true),
+  /** Whether those who are named in a mail besides get copies of the ticket from then on. */
+  copiesByMail: setting(Schema.Boolean, false),
   attachmentTypes: setting(Schema.Array(FileExtension), [
     ".jpg",
     ".jpeg",
@@ -97,6 +101,8 @@ export const Settings = Schema.Struct({
   nameservers: setting(Nameservers, []),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
+  /** The same for the mails that came in. What became a ticket stays there. */
+  keepIncomingMails: setting(Days, 90),
 }).check(suspendsFirst);
 export type Settings = typeof Settings.Type;
 
@@ -160,10 +166,13 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   closeTicketsAfter: "support",
+  reopenByMail: "support",
+  copiesByMail: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
   dailyHour: "automation",
   syncDomainsEvery: "automation",
   nameservers: "automation",
   keepModuleLogs: "automation",
+  keepIncomingMails: "automation",
 };

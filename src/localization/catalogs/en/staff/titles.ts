@@ -37,6 +37,7 @@ export const titles = {
   NewTicket: "New ticket",
   Ticket: "Ticket",
   CannedReplies: "Canned replies",
+  MailFilters: "Unwanted mail",
   Departments: "Departments",
   Announcements: "News",
   Articles: "Help articles",
@@ -79,6 +80,8 @@ export const titles = {
   Activities: "Activity log",
   ModuleCalls: "Module calls",
   Mails: "Sent mails",
+  IncomingMails: "Received mails",
+  IncomingMail: "Received mail",
   Mail: "Mail",
   Failures: "Failed work",
 };

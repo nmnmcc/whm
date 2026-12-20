@@ -158,6 +158,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 在工單 {{ticket}} 中寫道：", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} 就工單 {{ticket}} 寄來郵件，但並非該工單的參與者。在有人將其加入工單之前，只有員工能看到這則訊息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),

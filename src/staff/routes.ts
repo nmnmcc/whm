@@ -22,6 +22,7 @@ import {
   DepartmentId,
   DomainId,
   EmailLogId,
+  IncomingMailId,
   InvoiceId,
   NetworkIssueId,
   OptionGroupId,
@@ -39,6 +40,7 @@ import {
   TransactionId,
   WelcomeTemplateId,
 } from "#domain/Ids";
+import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
@@ -140,6 +142,7 @@ export const StaffRoute = Route.union({
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Ticket: Route.make("/admin/tickets/:id", { params: { id: TicketId } }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
+  MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
   Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
 
   Announcements: Route.make("/admin/announcements", {
@@ -201,6 +204,8 @@ export const StaffRoute = Route.union({
   ModuleCalls: Route.make("/admin/module-calls", { search: ModuleLogFilter.fields }),
   Mails: Route.make("/admin/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/admin/mails/:id", { params: { id: EmailLogId } }),
+  IncomingMails: Route.make("/admin/incoming-mails", { search: IncomingFilter.fields }),
+  IncomingMail: Route.make("/admin/incoming-mails/:id", { params: { id: IncomingMailId } }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
 
   NotFound: Route.make("/admin/*"),
@@ -247,6 +252,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   NewTicket: "support",
   Ticket: "support",
   CannedReplies: "support",
+  MailFilters: "support",
   Departments: "settings",
   Announcements: "content",
   Articles: "content",
@@ -290,6 +296,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ModuleCalls: "logs",
   Mails: "logs",
   Mail: "logs",
+  IncomingMails: "logs",
+  IncomingMail: "logs",
   Failures: "logs",
   NotFound: "any",
 };

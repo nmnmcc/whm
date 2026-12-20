@@ -203,6 +203,8 @@ export const Settings = Html.component({
           ],
           support: () => [
             fields.optionalInteger(cell("closeTicketsAfter"), { ...said("closeTicketsAfter"), none: setup.never }),
+            fields.checkbox(cell("reopenByMail"), said("reopenByMail")),
+            fields.checkbox(cell("copiesByMail"), said("copiesByMail")),
             fields.series(
               cell("attachmentTypes"),
               // Some write the extension without its dot.
@@ -232,6 +234,7 @@ export const Settings = Html.component({
             fields.integer(cell("syncDomainsEvery"), said("syncDomainsEvery")),
             fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             fields.integer(cell("keepModuleLogs"), said("keepModuleLogs")),
+            fields.integer(cell("keepIncomingMails"), said("keepIncomingMails")),
           ],
         }[section]();
       };

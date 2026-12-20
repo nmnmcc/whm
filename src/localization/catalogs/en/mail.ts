@@ -174,6 +174,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} wrote in ticket {{ticket}}:", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} wrote a mail to ticket {{ticket}}, but has no part in it. Only the staff see the message until someone lets it in:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs(

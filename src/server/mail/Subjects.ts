@@ -145,7 +145,7 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
-/** A message in a ticket. Notes among staff are not for anybody else. */
+/** A message in a ticket. Notes among staff are not for anybody else, and mails that they have not let in only for them. */
 const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
   const { read } = yield* Database;
   const { ticket, ...reply } = yield* asked(
@@ -293,11 +293,12 @@ const abouts = {
     return { facts: (wording) => ({ ...factsOf(wording), link }) };
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
+  StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffAssignment: Effect.fnUntraced(function* ({ ticketId }) {
     const { read } = yield* Database;
     const { id } = yield* asked(
       read.query.ticketReplies.findFirst({
-        where: { ticketId, internal: false, author: { ne: "staff" } },
+        where: { ticketId, internal: false, held: false, author: { ne: "staff" } },
         orderBy: { id: "desc" },
         columns: { id: true },
       }),

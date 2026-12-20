@@ -173,6 +173,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("{{customer}} 様がお問い合わせ {{ticket}} に投稿しました。", "{{message}}", "{{link}}"),
     },
+    StaffHeldMail: {
+      subject: "{{subject}}",
+      body: paragraphs(
+        "{{customer}} からお問い合わせ {{ticket}} 宛てにメールが届きましたが、このお問い合わせの関係者ではありません。スタッフが追加するまで、メッセージはスタッフだけに表示されます。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffAssignment: {
       subject: "{{subject}}",
       body: paragraphs(

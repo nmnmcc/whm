@@ -52,6 +52,7 @@ does not exist for a customer, and that is also what the API says.
 | Orders, and attempts to pay          | 30 each in an hour for a customer                                                   |
 | Search for domains                   | 30 in a minute for a visitor                                                        |
 | Tickets of people without an account | 10 in an hour for a visitor                                                         |
+| Mails to the departments             | 10 in 15 minutes for an address                                                     |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. Each process of whm counts for itself, and a restart
 begins anew. The address is right only if [`WHM_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
@@ -126,6 +127,6 @@ If a customer asks for their data or for its deletion, you have to know this:
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
 - The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log
-  (days)**.
+  (days)**, and the log of the mails that came in after **Keep received mails (days)**.
 
 Which law applies to you, and what your privacy notice has to say, whm does not know.

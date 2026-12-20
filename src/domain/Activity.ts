@@ -51,6 +51,7 @@ export const RecordKind = Schema.Literals([
   "customerGroup",
   "department",
   "gateway",
+  "mailFilter",
   "networkIssue",
   "optionGroup",
   "product",
@@ -131,6 +132,9 @@ export const Activity = Schema.TaggedUnion({
   TicketReplied: Ticket,
   /** Staff wrote something that only staff see. */
   TicketNoted: Ticket,
+  /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
+  TicketMailAdmitted: { ...Ticket, sender: Text },
+  TicketMailDismissed: { ...Ticket, sender: Text },
   TicketEdited: Ticket,
   TicketClosed: Ticket,
 

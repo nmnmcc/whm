@@ -53,15 +53,24 @@ const draftFor = Effect.fnUntraced(function* (message: Message, { drafts }: Subj
 });
 
 /**
+ * Whether an answer by mail gets to the side that wrote. That of a mail which
+ * waits in a ticket has no part there, so it would get to somebody else.
+ */
+const isAnswerable = ({ message }: Mail, { ticket }: Subject): boolean =>
+  ticket !== undefined && ticket.department.email !== null && message._tag !== "StaffHeldMail";
+
+/**
  * The ID of a mail, and the conversation that it belongs to. An answer of
  * staff is known by the ID, which is among the references as well: some mail
  * servers give a mail an ID of their own.
  */
-const namesOf = Effect.fnUntraced(function* ({ id, message }: Mail, { ticket }: Subject, { address }: Reader) {
+const namesOf = Effect.fnUntraced(function* (mail: Mail, subject: Subject, { address }: Reader) {
+  const { id, message } = mail;
+  const { ticket } = subject;
   const usual = `${id}.${Base64Url.encode(address)}`;
   if (ticket === undefined) return { id: usual, references: [] };
   const thread = Notices.threadOf(ticket.id);
-  if (kinds[message._tag] !== "staff") return { id: usual, references: [thread] };
+  if (kinds[message._tag] !== "staff" || !isAnswerable(mail, subject)) return { id: usual, references: [thread] };
   const own = yield* Notices.idOf(ticket.id, id, address);
   return { id: own, references: [thread, `answer.${own}`] };
 });
@@ -84,7 +93,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (mail: Mail, subject: Subje
       facts: subject.facts(wording, reader),
       reader: reader.name,
       ticket: ticket?.number,
-      isAnswerable: ticket !== undefined && ticket.department.email !== null,
+      isAnswerable: isAnswerable(mail, subject),
       unsubscribe: unsubscribe.page?.href ?? null,
     },
     wording,

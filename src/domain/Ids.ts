@@ -63,11 +63,17 @@ export type EmailLogId = typeof EmailLogId.Type;
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
 
+export const IncomingMailId = id.pipe(Schema.brand("IncomingMailId"));
+export type IncomingMailId = typeof IncomingMailId.Type;
+
 export const InvoiceId = id.pipe(Schema.brand("InvoiceId"));
 export type InvoiceId = typeof InvoiceId.Type;
 
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
+
+export const MailFilterId = id.pipe(Schema.brand("MailFilterId"));
+export type MailFilterId = typeof MailFilterId.Type;
 
 /** A mail as it was ordered, for however many recipients. */
 export const MailId = id.pipe(Schema.brand("MailId"));

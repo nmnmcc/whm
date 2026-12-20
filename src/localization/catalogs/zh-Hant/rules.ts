@@ -27,6 +27,7 @@ export const rule: Messages["rule"] = {
   welcome_templates_name_taken: "已有同名的開通通知。",
   categories_tree: "分類不能位於其自身之內。",
   departments_email_taken: "其他部門已使用此地址接收郵件。",
+  mail_filters_taken: "已有相同的篩選條件。",
   domains_name_taken: "此網域已在我們的系統中。",
   cancel_requests_one_open: "此服務已提出過取消申請。",
   affiliates_one_per_customer: "此帳戶已加入推廣計畫。",

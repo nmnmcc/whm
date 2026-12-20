@@ -38,6 +38,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicket: "新建工单",
   Ticket: "工单",
   CannedReplies: "预设回复",
+  MailFilters: "不想收到的邮件",
   Departments: "部门",
   Announcements: "新闻",
   Articles: "帮助文章",
@@ -80,6 +81,8 @@ export const titles: StaffTexts["titles"] = {
   Activities: "活动日志",
   ModuleCalls: "模块调用",
   Mails: "已发邮件",
+  IncomingMails: "收到的邮件",
+  IncomingMail: "收到的邮件",
   Mail: "邮件",
   Failures: "失败的任务",
 };

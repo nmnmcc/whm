@@ -6,45 +6,65 @@
  * mail server to check, before it passes a message on. For an administrator
  * that is not enough, whose answer goes to the customer: see `Notices`.
  */
-import { Array, Cause, Effect, Option, pipe, Predicate, Runtime, Schema, Stream, String, Struct } from "effect";
+import {
+  Array,
+  Cause,
+  Data,
+  Effect,
+  Option,
+  pipe,
+  Predicate,
+  Ref,
+  Runtime,
+  Schema,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
 import { grants } from "#domain/Access";
-import type { ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import { maxAttachments, taggedNumber, type TicketNumber, withoutTags } from "#domain/Support";
 import { Email } from "#domain/Text";
+import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { accepted, languageFor } from "#localization/Negotiation";
 
 import { Actor } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import { Database } from "./database/Database.ts";
+import * as Incoming from "./Incoming.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
 import * as Support from "./Support.ts";
 
-/** Why a message can never be accepted, what its sender is told, and the exit code for the mail server (`sysexits.h`). */
-const reasons = {
+/** What the sender of a message is told that is never accepted, and the exit code for the mail server (`sysexits.h`). */
+const refusals: Readonly<Record<RefusedMail, { readonly exitCode: number; readonly text: string }>> = {
   unreadable: { exitCode: 65, text: "This message cannot be read." },
-  tooLarge: { exitCode: 65, text: "This message is too large." },
-  noSender: { exitCode: 65, text: "This message does not say who sent it." },
+  too_large: { exitCode: 65, text: "This message is too large." },
+  no_sender: { exitCode: 65, text: "This message does not say who sent it." },
   empty: { exitCode: 65, text: "This message is empty." },
-  noDepartment: { exitCode: 67, text: "Nobody here has this address." },
-  customersOnly: { exitCode: 77, text: "This address only takes messages from customers." },
+  no_department: { exitCode: 67, text: "Nobody here has this address." },
+  customers_only: { exitCode: 77, text: "This address only takes messages from customers." },
+  ticket_closed: {
+    exitCode: 77,
+    text: "This ticket is closed. Please write a new message, without its number in the subject.",
+  },
 };
 
 /** The message is not accepted, however often it comes. The mail server gives it back to its sender. */
 export class Undeliverable extends Schema.TaggedError<Undeliverable, { readonly brand: unique symbol }>()(
   "Undeliverable",
-  { reason: Schema.Literals(Struct.keys(reasons)) },
+  { reason: RefusedMail },
 ) {
-  override readonly [Runtime.errorExitCode] = reasons[this.reason].exitCode;
+  override readonly [Runtime.errorExitCode] = refusals[this.reason].exitCode;
   /** It stands in the mail that the sender gets back. */
-  override readonly [CliError.userMessage] = reasons[this.reason].text;
+  override readonly [CliError.userMessage] = refusals[this.reason].text;
 }
 
 /** Something is broken here and not in the message. The mail server keeps it and tries again later. */
@@ -53,14 +73,20 @@ export class Postponed extends Schema.TaggedError<Postponed, { readonly brand: u
   override readonly [CliError.userMessage] = "This message could not be taken in for now.";
 }
 
-/** The message is of no use here, and nobody waits for an answer to it. */
-class Ignored extends Schema.TaggedError<Ignored, { readonly brand: unique symbol }>()("Ignored", {
-  reason: Schema.String,
-}) {}
+/** The message does not become part of a ticket, so that everything is undone but its entry in the log. */
+class Unfiled extends Data.TaggedError("Unfiled")<{
+  readonly verdict: Extract<Incoming.Verdict, { readonly outcome: "ignored" | "refused" }>;
+}> {}
+
+const ignore = (reason: IgnoredMail, filter: string | null = null) =>
+  new Unfiled({ verdict: { outcome: "ignored", reason, filter } });
+
+const refuse = (reason: RefusedMail, ticketId: TicketId | null = null) =>
+  new Unfiled({ verdict: { outcome: "refused", reason, ticketId } });
 
 const largestMessage = "32 MiB";
-
-const refuse = (reason: Undeliverable["reason"]) => new Undeliverable({ reason });
+/** How much is read of a larger one, to say what it was. */
+const beginning = 64 * 1024;
 
 const parse = (bytes: Uint8Array | string) =>
   Effect.tryPromise({ try: () => PostalMime.parse(bytes), catch: () => refuse("unreadable") });
@@ -165,12 +191,37 @@ const uploadsOf = ({ attachments }: Mail, settings: Settings): ReadonlyArray<Upl
     Array.map(({ bytes, name }) => ({ name, content: Stream.succeed(bytes) })),
   );
 
+/** Where a message was delivered to first, and then to whom it was written. */
+const recipientsOf = (mail: Mail): ReadonlyArray<Email> =>
+  Array.flatMap(["delivered-to", "x-original-to", "envelope-to", "to", "cc"], (name) => addressesIn(mail, name));
+
+type Department = { readonly id: DepartmentId; readonly email: Email | null; readonly customersOnly: boolean };
+
+const departmentOf = (mail: Mail, departments: ReadonlyArray<Department>) =>
+  Array.findFirst(recipientsOf(mail), (address) => Array.findFirst(departments, ({ email }) => email === address));
+
+/** What a message says of itself, as far as it says anything. */
+const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Option<Department>) {
+  const plain = inLines(mail.text ?? "");
+  const recipient = Option.orElse(
+    Option.flatMap(department, ({ email }) => Option.fromNullOr(email)),
+    () => Array.head(recipientsOf(mail)),
+  );
+  return {
+    sender: Option.getOrNull(Option.flatMap(Option.fromNullishOr(mail.from?.address), isEmail)),
+    senderName: inOneLine(mail.from?.name ?? ""),
+    recipient: Option.getOrNull(recipient),
+    subject: inOneLine(mail.subject ?? ""),
+    message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
+  } satisfies Incoming.Arrival;
+});
+
 /** What a message says, as far as it matters for a ticket. */
 interface Letter {
   readonly from: Email;
   readonly name: string;
-  /** Where it was delivered to first, and then to whom it was written. */
-  readonly to: ReadonlyArray<Email>;
+  /** Whether a mail server says that the sender is forged. */
+  readonly isDoubtful: boolean;
   readonly number: Option.Option<TicketNumber>;
   /** The ticket that its headers name. They stay when someone writes another subject. */
   readonly thread: Option.Option<TicketId>;
@@ -180,32 +231,37 @@ interface Letter {
   readonly message: string;
   /** What its sender has written or enclosed, if it is more than a quotation. */
   readonly answer: Option.Option<string>;
+  /** Who else was written to, apart from whm itself. */
+  readonly others: ReadonlyArray<Email>;
   /** The languages that its sender reads or writes. */
   readonly languages: ReadonlyArray<string>;
 }
 
 const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, String.isNonEmpty);
 
+/** Mail servers note what they have found out about a sender. That one has proved it can be forged as well. */
+const isDoubtful = (mail: Mail): boolean =>
+  Array.some(headersOf(mail, "authentication-results"), (value) => /\bdmarc\s*=\s*fail\b/u.test(value));
+
 const letterOf = Effect.fnUntraced(function* (
   mail: Mail,
+  { message: text, sender: from, senderName, subject: given }: Incoming.Arrival,
   files: ReadonlyArray<Upload>,
-  /** The names and addresses under which people know whm. */
-  own: ReadonlyArray<string>,
+  own: Own,
 ) {
-  const from = Option.flatMap(Option.fromNullishOr(mail.from?.address), isEmail);
-  if (Option.isNone(from)) return yield* refuse("noSender");
-  const plain = inLines(mail.text ?? "");
-  const text = plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain;
+  if (Predicate.isNull(from)) return yield* refuse("no_sender");
   const names = inOneLine(
     Array.join(
       Array.map(files, ({ name }) => cleanName(name)),
       ", ",
     ),
   );
-  const given = inOneLine(mail.subject ?? "");
   const asked = withoutTags(given);
   const isPassedOn = isForward(given);
-  const answer = firstWithText([isPassedOn ? text : Option.getOrElse(answerIn(text, own), () => ""), names]);
+  const answer = firstWithText([
+    isPassedOn ? text : Option.getOrElse(answerIn(text, [own.name, ...own.addresses]), () => ""),
+    names,
+  ]);
   const relatives = Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
   // What is missing is taken from the rest, which speaks the language of the sender.
   const texts = Option.all({
@@ -214,20 +270,27 @@ const letterOf = Effect.fnUntraced(function* (
   });
   if (Option.isNone(texts)) return yield* refuse("empty");
   return {
-    from: from.value,
-    name: Option.getOrElse(firstWithText([inOneLine(mail.from?.name ?? "")]), () => from.value),
-    to: Array.flatMap(["delivered-to", "x-original-to", "envelope-to", "to", "cc"], (name) => addressesIn(mail, name)),
+    from,
+    name: senderName === "" ? from : senderName,
+    isDoubtful: isDoubtful(mail),
     number: taggedNumber(given),
     thread: Notices.threadIn(relatives),
     // Whoever passes a notice on does not write to the customer.
     marks: isPassedOn ? [] : Notices.marksIn(relatives),
     ...texts.value,
     answer,
+    others: Array.difference(addressesIn(mail, "cc"), [from, ...own.addresses]),
     languages: Array.flatMap(["accept-language", "content-language"], (name) =>
       Array.flatMap(headersOf(mail, name), accepted),
     ),
   } satisfies Letter;
 });
+
+/** Under what people know whm: the name of the company, and the addresses from which it and the departments write. */
+interface Own {
+  readonly name: string;
+  readonly addresses: ReadonlyArray<Email>;
+}
 
 interface Sender {
   readonly customerId: CustomerId;
@@ -254,31 +317,30 @@ const senderOf = Effect.fnUntraced(function* (email: Email) {
     : Option.none<Sender>();
 });
 
-/**
- * The ticket that a message answers, and who its sender is in it. Whoever has
- * no part in the ticket cannot add to it, even if they know its number.
- */
-const answered = Effect.fnUntraced(function* ({ from, number, thread }: Letter, sender: Option.Option<Sender>) {
+/** The ticket that a message answers. */
+const ticketOf = Effect.fnUntraced(function* ({ number, thread }: Letter) {
   const named = Option.orElse(
     Option.map(number, (value) => ({ number: value })),
     () => Option.map(thread, (id) => ({ id })),
   );
   if (Option.isNone(named)) return Option.none();
   const { read } = yield* Database;
-  const ticket = yield* read.query.tickets.findFirst({ where: named.value });
-  if (ticket === undefined) return Option.none();
-  const authorIn = (author: Support.Author) => Option.some({ ticket, author });
-  if (Option.isSome(sender) && sender.value.customerId === ticket.customerId) {
-    return authorIn({ author: "customer", contactId: sender.value.contactId });
-  }
-  if (ticket.guestEmail === from) return authorIn({ author: "guest", sender: null });
-  return Array.contains(ticket.copies, from) ? authorIn({ author: "guest", sender: from }) : Option.none();
+  return Option.fromUndefinedOr(yield* read.query.tickets.findFirst({ where: named.value }));
 });
 
-type Department = { readonly id: DepartmentId; readonly email: Email | null; readonly customersOnly: boolean };
-
-const departmentOf = ({ to }: Letter, departments: ReadonlyArray<Department>) =>
-  Array.findFirst(to, (address) => Array.findFirst(departments, ({ email }) => email === address));
+/** Who the sender of a message is in a ticket, if they have a part in it. */
+const partIn = (
+  { copies, customerId, guestEmail }: Support.Ticket,
+  { from, isDoubtful: isForged }: Letter,
+  sender: Option.Option<Sender>,
+): Option.Option<Support.Author> => {
+  if (isForged) return Option.none();
+  if (Option.isSome(sender) && sender.value.customerId === customerId) {
+    return Option.some({ author: "customer", contactId: sender.value.contactId });
+  }
+  if (guestEmail === from) return Option.some({ author: "guest", sender: null });
+  return Array.contains(copies, from) ? Option.some({ author: "guest", sender: from }) : Option.none();
+};
 
 /**
  * The administrator who answers a notice, and the ticket that it was about. It
@@ -311,77 +373,127 @@ const colleagueOf = Effect.fnUntraced(function* (
   );
 });
 
+/** Puts what an administrator has written into the ticket, unless somebody else works on it by now, whose work they do not see. */
+const answerAs = (adminId: AdminId, ticketId: TicketId, message: string, files: ReadonlyArray<StoredFile>) =>
+  Support.answer(ticketId, { message }, files).pipe(
+    Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "" }),
+    Effect.map((replyId) => Option.some({ outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict)),
+    Effect.catchTag("NotFound", () => Effect.succeedNone),
+  );
+
+const inAccount = (customerId: CustomerId | null) =>
+  Predicate.isNull(customerId) ? <A, E, R>(effect: Effect.Effect<A, E, R>) => effect : withAccount(customerId);
+
 /** Puts a letter into the ticket that it answers, or into a new one. */
 const file = Effect.fnUntraced(function* (
+  arrival: Incoming.Arrival,
   letter: Letter,
-  departments: ReadonlyArray<Department>,
-  /** The addresses from which whm and the departments write. */
-  own: ReadonlyArray<Email | null>,
+  department: Option.Option<Department>,
+  own: Own,
   files: ReadonlyArray<StoredFile>,
 ) {
   const { settings } = yield* Office;
   const { from, languages, message, name, subject } = letter;
-  const department = departmentOf(letter, departments);
   const colleague = yield* colleagueOf(letter, department);
   if (Option.isSome(colleague)) {
-    const { adminId: id, ticketId } = colleague.value;
+    const { adminId, ticketId } = colleague.value;
     // Nothing but the notice would go to the customer.
-    if (Option.isNone(letter.answer)) return yield* refuse("empty");
-    const isFiled = yield* Support.answer(ticketId, { message: letter.answer.value }, files).pipe(
-      Effect.provideService(Actor, { _tag: "Admin", id, ip: "" }),
-      Effect.as(true),
-      // It is given to somebody else by now, whose work they do not see.
-      Effect.catchTag("NotFound", () => Effect.succeed(false)),
+    if (Option.isNone(letter.answer)) return yield* refuse("empty", ticketId);
+    const answer = yield* answerAs(adminId, ticketId, letter.answer.value, files);
+    if (Option.isSome(answer)) return answer.value;
+  }
+  if (Array.contains(own.addresses, from)) return yield* ignore("own");
+  const filter = yield* Incoming.filterFor({ ...arrival, sender: from });
+  if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
+  if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
+  const sender = letter.isDoubtful ? Option.none<Sender>() : yield* senderOf(from);
+  const copies = settings.copiesByMail ? letter.others : [];
+  const ticket = yield* ticketOf(letter);
+  if (Option.isSome(ticket)) {
+    const { customerId, id: ticketId, status } = ticket.value;
+    const author = partIn(ticket.value, letter, sender);
+    if (Option.isNone(author)) {
+      const replyId = yield* Support.hold(ticketId, from, { message }, files);
+      return { outcome: "held", ticketId, replyId } satisfies Incoming.Verdict;
+    }
+    if (status === "closed" && !settings.reopenByMail) return yield* refuse("ticket_closed", ticketId);
+    const replyId = yield* inAccount(customerId)(
+      Support.receive(ticket.value, author.value, { message }, files, copies),
     );
-    if (isFiled) return undefined;
+    return { outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict;
   }
-  if (Array.contains(own, from)) return yield* new Ignored({ reason: "It comes from here." });
-  const sender = yield* senderOf(from);
-  const answer = yield* answered(letter, sender);
-  if (Option.isSome(answer)) {
-    const { author, ticket } = answer.value;
-    const adding = Support.receive(ticket, author, { message }, files);
-    return yield* Predicate.isNull(ticket.customerId) ? adding : withAccount(ticket.customerId)(adding);
-  }
-  if (Option.isNone(department)) return yield* refuse("noDepartment");
+  if (Option.isNone(department)) return yield* refuse("no_department");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
-  if (Option.isSome(sender)) {
-    const { contactId, customerId } = sender.value;
-    return yield* withAccount(customerId)(
-      Support.begin(sender.value, { author: "customer", contactId }, question, files),
-    );
-  }
-  if (department.value.customersOnly) return yield* refuse("customersOnly");
-  const guest = { guestName: name, guestEmail: from, language: languageFor(languages, settings.language) };
-  return yield* Support.begin(guest, { author: "guest", sender: null }, question, files);
+  if (Option.isNone(sender) && department.value.customersOnly) return yield* refuse("customers_only");
+  const opened = yield* Option.match(sender, {
+    onNone: () =>
+      Support.begin(
+        { guestName: name, guestEmail: from, language: languageFor(languages, settings.language) },
+        { author: "guest", sender: null },
+        question,
+        files,
+        copies,
+      ),
+    onSome: (who) =>
+      withAccount(who.customerId)(
+        Support.begin(who, { author: "customer", contactId: who.contactId }, question, files, copies),
+      ),
+  });
+  return { outcome: "opened", ticketId: opened.id, replyId: opened.replyId } satisfies Incoming.Verdict;
 });
 
-/** Reads a message and files it, unless a program wrote it. */
-const read = Effect.fnUntraced(function* (bytes: Uint8Array) {
-  const mail = yield* parse(bytes);
-  if (isAutomatic(mail)) return yield* new Ignored({ reason: "A program wrote it." });
+/** Enters a message in the log that has no other place. */
+const enter = (arrival: Incoming.Arrival, { verdict }: Unfiled) =>
+  Effect.as(operation(Incoming.record(arrival, verdict)), verdict);
+
+const nothing: Incoming.Arrival = { sender: null, senderName: "", recipient: null, subject: "", message: "" };
+
+/** Reads a message and files it, unless it is of no use. The log has it in any case. */
+const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean) {
   const { settings } = yield* office;
-  const database = yield* Database;
-  const uploads = uploadsOf(mail, settings);
-  const departments = yield* database.read.query.departments.findMany({
+  const { read } = yield* Database;
+  const departments = yield* read.query.departments.findMany({
     where: { email: { isNotNull: true } },
     columns: { id: true, email: true, customersOnly: true },
   });
   // What whm sends to a department comes back if the department has no other mailbox.
-  const own = [settings.companyEmail, ...Array.map(departments, ({ email }) => email)];
-  const letter = yield* letterOf(mail, uploads, [settings.companyName, ...Array.filter(own, Predicate.isNotNull)]);
-  return yield* Effect.asVoid(withFiles(uploads, (files) => operation(file(letter, departments, own, files))));
+  const own: Own = {
+    name: settings.companyName,
+    addresses: Array.flatMap([settings.companyEmail, ...Array.map(departments, ({ email }) => email)], (address) =>
+      Array.fromNullishOr(address),
+    ),
+  };
+  const parsed = yield* Effect.option(parse(bytes));
+  if (Option.isNone(parsed)) return yield* enter(nothing, refuse("unreadable"));
+  const mail = parsed.value;
+  const department = departmentOf(mail, departments);
+  const arrival = yield* arrivalOf(mail, department);
+  const filing = Effect.gen(function* () {
+    if (!isWhole) return yield* refuse("too_large");
+    if (isAutomatic(mail)) return yield* ignore("automatic");
+    const uploads = uploadsOf(mail, settings);
+    const letter = yield* letterOf(mail, arrival, uploads, own);
+    return yield* withFiles(uploads, (files) =>
+      operation(
+        Effect.tap(file(arrival, letter, department, own, files), (verdict) => Incoming.record(arrival, verdict)),
+      ),
+    );
+  });
+  return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled));
 });
 
 /** Takes in a message of RFC 5322 for the departments. */
-export const receive = Effect.fn("Inbound.receive")(<E, R>(content: Stream.Stream<Uint8Array, E, R>) =>
-  content.pipe(
-    (stream) => Stream.limitBytes<E | Undeliverable, R>(stream, largestMessage, () => Stream.fail(refuse("tooLarge"))),
-    Stream.mkUint8Array,
-    Effect.flatMap(read),
-    Effect.catchIf(Schema.is(Ignored), ({ reason }) => Effect.logInfo("A mail was ignored.", { reason })),
-    Effect.provideService(Actor, { _tag: "Mail" }),
-  ),
+export const receive = Effect.fn("Inbound.receive")(
+  <E, R>(content: Stream.Stream<Uint8Array, E, R>) =>
+    Effect.gen(function* () {
+      const isCut = yield* Ref.make(false);
+      const bytes = yield* Stream.mkUint8Array(
+        Stream.limitBytes(content, largestMessage, () => Stream.fromEffectDrain(Ref.set(isCut, true))),
+      );
+      const verdict = yield* (yield* Ref.get(isCut)) ? take(bytes.subarray(0, beginning), false) : take(bytes, true);
+      return verdict.outcome === "refused" ? yield* new Undeliverable({ reason: verdict.reason }) : undefined;
+    }),
+  Effect.provideService(Actor, { _tag: "Mail" }),
 );
 
 /** Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. */

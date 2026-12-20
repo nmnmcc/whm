@@ -3,7 +3,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { CustomerId, EmailLogId, WelcomeTemplateId } from "../Ids.ts";
+import { CustomerId, EmailLogId, IncomingMailId, WelcomeTemplateId } from "../Ids.ts";
+import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailView } from "../Mail.ts";
 import { Mailed, Mailing } from "../Mailings.ts";
@@ -95,6 +96,17 @@ export class MailLogApi extends HttpApiGroup.make("mailLog")
       success: StaffMailView,
       error,
     }).annotate(NeedsOfStaff, "customers"),
+    /** The mails that people have sent to the departments. */
+    HttpApiEndpoint.get("incoming", "/incoming-mails", {
+      query: IncomingFilter,
+      success: Page(IncomingEntry),
+      error,
+    }),
+    HttpApiEndpoint.get("getIncoming", "/incoming-mails/:id", {
+      params: { id: IncomingMailId },
+      success: IncomingView,
+      error,
+    }),
   )
   .annotate(NeedsOfStaff, "logs")
   .middleware(StaffAccess)

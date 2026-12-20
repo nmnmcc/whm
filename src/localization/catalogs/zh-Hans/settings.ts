@@ -80,6 +80,14 @@ export const settings: Messages["settings"] = {
       label: "关闭已回复的工单（小时）",
       help: "您回复后，客户多少小时未回应则关闭工单。留空则不自动关闭。",
     },
+    reopenByMail: {
+      label: "收到邮件时重新打开已关闭的工单",
+      help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
+    },
+    copiesByMail: {
+      label: "向邮件抄送栏中的人发送副本",
+      help: "此后他们会收到该工单的所有回复，并可在其中发言。仅当您的邮件服务器会核实发件人时才应启用。",
+    },
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限（MB）", help: "适用于附加到工单的每个文件。" },
 
@@ -93,6 +101,10 @@ export const settings: Messages["settings"] = {
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
     keepModuleLogs: { label: "保留模块日志（天）", help: "对控制面板、注册商和支付平台的调用记录保留多久。" },
+    keepIncomingMails: {
+      label: "保留收到的邮件（天）",
+      help: "发给各部门的邮件在日志中保留多久。工单中的内容不受影响。",
+    },
   },
 };
 

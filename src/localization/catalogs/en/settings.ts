@@ -125,6 +125,14 @@ export const settings: Messages["settings"] = {
       label: "Close answered tickets (hours)",
       help: "How many hours after your answer a ticket is closed if the customer does not reply. Leave it empty to keep tickets open.",
     },
+    reopenByMail: {
+      label: "A mail opens a closed ticket again",
+      help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
+    },
+    copiesByMail: {
+      label: "Copies to those whom a mail names in Cc",
+      help: "They get all answers in the ticket from then on, and can write to it. Switch this on only if your mail server checks who a message is from.",
+    },
     attachmentTypes: {
       label: "Allowed file types",
       help: "Extensions of files that can be attached to tickets, such as .pdf.",
@@ -146,6 +154,10 @@ export const settings: Messages["settings"] = {
     keepModuleLogs: {
       label: "Keep the module log (days)",
       help: "How long calls to panels, registrars and payment providers stay in the log.",
+    },
+    keepIncomingMails: {
+      label: "Keep received mails (days)",
+      help: "How long the log keeps the mails that people write to the departments. What is in a ticket stays there.",
     },
   },
 };
