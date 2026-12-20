@@ -1,5 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Layer, Number, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -10,11 +11,20 @@ import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { enclosures, invoicePdf, ownInvoicePdf, ownQuotePdf, quotePdf } from "#server/documents/Documents";
+import {
+  enclosures,
+  invoicePdf,
+  invoicesInFile,
+  invoicesPdf,
+  ownInvoicePdf,
+  ownQuotePdf,
+  quotePdf,
+  samplePdf,
+} from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
 import { type Block, paginate } from "#server/documents/Pages";
 import { Printer } from "#server/documents/Printer";
-import type { Sheet } from "#server/documents/Sheet";
+import type { Printable, Sheet } from "#server/documents/Sheet";
 import * as Thread from "#server/documents/Thread";
 import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
@@ -34,10 +44,13 @@ const address = (code: string) => ({
   lines: ["1 Street"],
 });
 
-const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R>) =>
+const printedBy = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R>) =>
   Effect.flatMap(inquiry(pdf), ({ content }) =>
-    Effect.orDie(Schema.decodeEffect(World.PrintedSheet)(new TextDecoder().decode(content))),
+    Effect.orDie(Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content))),
   );
+
+const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R>) =>
+  Effect.map(printedBy(pdf), ({ sheets }) => sheets[0]);
 
 const line = (description: string, amount: number, taxable = true) => ({
   kind: "manual" as const,
@@ -256,6 +269,52 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         yield* enclosuresOf({ _tag: "VerifyEmail", link: "" }),
       ];
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 0]);
+      yield* World.setRules({ mailsCarryDocuments: false });
+      assert.deepStrictEqual(yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }), []);
+    }),
+  );
+
+  test.effect("the operator looks as it was set up", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        companyName: "Beispiel GmbH",
+        documentPaper: "Letter",
+        documentHeader: { en: "Since 1999", de: "Seit 1999" },
+        documentFooter: { en: "Town court 12" },
+        payTo: { en: "DE00 1234" },
+        documentFileName: "{{company}} {{date}}/{{number}}",
+      });
+      const { id } = yield* World.addCustomer("Ada", { address: address("DE"), language: "de" });
+      const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin }));
+      const sheet = yield* sheetOf(invoicePdf(invoice.id));
+      World.isWith(sheet, {
+        paper: "LETTER",
+        header: "Seit 1999",
+        footer: "Town court 12",
+        payTo: { title: "Zahlbar an", text: "DE00 1234" },
+      });
+      const { name } = yield* inquiry(invoicePdf(invoice.id));
+      assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
+      World.isWith(yield* sheetOf(samplePdf("en")), { paper: "LETTER", header: "Since 1999" });
+    }),
+  );
+
+  test.effect("many invoices is one file with those that are wanted", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const raise = (due: CalendarDate) => World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due }));
+      const [first, second] = [yield* raise(World.begin), yield* raise(World.begin)];
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.invoices).set({ gateway: "banktransfer" }).where(eq(tables.invoices.id, second.id)),
+        ),
+      );
+      const { sheets } = yield* printedBy(invoicesPdf({}));
+      assert.deepStrictEqual(Array.map(sheets, Struct.get("number")), [first.number, second.number]);
+      assert.strictEqual((yield* sheetOf(invoicesPdf({ gateway: "banktransfer" }))).number, second.number);
+      assert.strictEqual(yield* inquiry(invoicesInFile({ status: "unpaid", from: World.begin })), 2);
+      assert.strictEqual(yield* inquiry(invoicesInFile({ status: "paid" })), 0);
+      yield* missing(inquiry(invoicesPdf({ gateway: "stripe" })));
     }),
   );
 });
@@ -264,6 +323,8 @@ const sample: Sheet = {
   language: "en",
   han: "sc",
   paper: "A4",
+  header: "",
+  footer: "",
   day: CalendarDate.make("2025-01-15"),
   title: "Invoice",
   number: "INV-1",
@@ -282,9 +343,16 @@ const sample: Sheet = {
     rows: [["Hosting", "$10.00"]],
   },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
+  payTo: null,
   payments: null,
   notes: null,
 };
+
+const alone = (sheet: Sheet): Printable => ({ stationery: { accent: "#0a6549", logo: null }, sheets: [sheet] });
+
+/** A picture of one pixel. */
+const pixel =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 
 const withRows = (rows: Sheet["items"]["rows"]): Sheet => ({ ...sample, items: { ...sample.items, rows } });
 
@@ -306,9 +374,9 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
     Effect.gen(function* () {
       const { print } = yield* Printer;
       const [one, other, changed] = yield* Effect.all([
-        print(sample),
-        print(sample),
-        print({ ...sample, number: "2" }),
+        print(alone(sample)),
+        print(alone(sample)),
+        print(alone({ ...sample, number: "2" })),
       ]);
       assert.deepStrictEqual(one, other);
       assert.notDeepEqual(one, changed);
@@ -319,7 +387,9 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
   test.effect("prints long tables on several pages", () =>
     Effect.gen(function* () {
       const { print } = yield* Printer;
-      const pdf = yield* print(withRows(Array.makeBy(120, (index) => [`Line ${index}\n· with a detail`, "$1.00"])));
+      const pdf = yield* print(
+        alone(withRows(Array.makeBy(120, (index) => [`Line ${index}\n· with a detail`, "$1.00"]))),
+      );
       assert.isAbove(pagesOf(pdf), 3);
     }),
   );
@@ -329,16 +399,43 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
       const { print } = yield* Printer;
       const long = String.repeat(3000)("W");
       const strange = ["", " ", "\u0000\u202E\t", long, "😀👩‍👩‍👧", "กรุงเทพมหานคร", "שלום (עולם) 12", "\uD800", "\uE000"];
-      yield* print(withRows(Array.map(strange, (each) => [each, long])));
-      yield* print({
-        ...withRows([]),
-        sums: [],
-        status: null,
-        title: "",
-        number: "",
-        buyer: { han: "kr", name: long, lines: strange },
-        notes: { title: long, text: Array.join(strange, "\n") },
-      });
+      yield* print(alone(withRows(Array.map(strange, (each) => [each, long]))));
+      yield* print(
+        alone({
+          ...withRows([]),
+          sums: [],
+          status: null,
+          title: "",
+          number: "",
+          header: long,
+          footer: Array.join(
+            Array.makeBy(50, () => long),
+            "\n",
+          ),
+          buyer: { han: "kr", name: long, lines: strange },
+          payTo: { title: "", text: long },
+          notes: { title: long, text: Array.join(strange, "\n") },
+        }),
+      );
+    }),
+  );
+
+  test.effect("prints many sheets into one file, with one picture and each on its own paper", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const logo = { picture: pixel, width: 40, height: 40 };
+      const sheets = Array.makeBy(3, (index): Sheet => ({
+        ...sample,
+        number: `INV-${index}`,
+        paper: index === 1 ? "LETTER" : "A4",
+        footer: "Town\nBank",
+        payTo: { title: "Pay to", text: "DE00 0000" },
+      }));
+      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets });
+      const text = new TextDecoder("latin1").decode(pdf);
+      assert.strictEqual(pagesOf(pdf), 3);
+      assert.lengthOf(Array.fromIterable(String.matchAll(/\/Subtype \/Image/g)(text)), 1);
+      assert.lengthOf(Array.fromIterable(String.matchAll(/\/MediaBox \[0 0 612 792\]/g)(text)), 1);
     }),
   );
 });

@@ -1,8 +1,11 @@
 /** Invoices, what corrects them, and quotes as files to keep or to print. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { InvoicesInFile } from "../Documents.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CorrectionId, InvoiceId, QuoteId } from "../Ids.ts";
+import { Language } from "../Language.ts";
 import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -26,7 +29,21 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
   .middleware(CustomerAccess) {}
 
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
-  .add(ofInvoice, ofCorrection, ofQuote)
+  .add(
+    ofInvoice,
+    ofCorrection,
+    ofQuote,
+    /** Many invoices in one file. */
+    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success, error }),
+    /** How many that would be. One more than a file can have if there are too many. */
+    HttpApiEndpoint.get("invoicesInFile", "/documents/invoices/count", {
+      query: InvoicesInFile,
+      success: Schema.Int,
+      error,
+    }),
+    /** A made-up invoice, which shows how documents look. */
+    HttpApiEndpoint.get("sample", "/documents/sample", { query: { language: Language }, success, error }),
+  )
   .annotate(NeedsOfStaff, "billing")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)

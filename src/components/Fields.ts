@@ -448,12 +448,15 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       add,
       blank,
       entry,
+      isOrdered,
       ...options
     }: Labelled & {
       /** What the button says that adds one. */
       readonly add: string;
       readonly blank: A;
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
+      /** Whether it matters which of them comes first. */
+      readonly isOrdered?: boolean;
     },
   ) =>
     group(
@@ -465,7 +468,20 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           .class("entry")
           .children(
             h.div.class("entry-fields").children(entry(each)),
-            changesBeside("delete", common.remove, Form.removed(cell, index)),
+            h.div
+              .class("entry-changes")
+              .children(
+                isOrdered === true && [
+                  changesBeside("arrow_upward", common.moveUp, Form.moved(cell, index, -1), index > 0),
+                  changesBeside(
+                    "arrow_downward",
+                    common.moveDown,
+                    Form.moved(cell, index, 1),
+                    index < cell.value.length - 1,
+                  ),
+                ],
+                changesBeside("delete", common.remove, Form.removed(cell, index)),
+              ),
           ),
       ),
       h.div(changes(add, Form.added(cell, blank), "add")),

@@ -83,6 +83,7 @@ describe("The contract", () => {
       "guestTickets.close",
       "guestTickets.judge",
       "guestTickets.download",
+      "content.start",
       "content.announcements",
       "content.announcementMonths",
       "content.newsFeed",

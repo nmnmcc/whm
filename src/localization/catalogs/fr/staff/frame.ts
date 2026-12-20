@@ -13,4 +13,5 @@ export const frame: StaffTexts["frame"] = {
   /** The button that leads to whatever staff make every day. */
   create: "Nouveau",
   waiting: (count) => `En attente : ${count}`,
+  closed: "Les pages des clients sont fermées.",
 };

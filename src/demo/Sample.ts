@@ -24,7 +24,7 @@ import { ProductInput } from "#domain/Products";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
-import { Settings } from "#domain/Settings";
+import { SettingsChange } from "#domain/Settings";
 import {
   CannedReplyInput,
   DepartmentInput,
@@ -153,20 +153,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
-  const settings = yield* setup.settings();
   yield* setup.saveSettings({
-    payload: {
-      ...settings,
-      ...(yield* given(Settings, {
-        ...(yield* Effect.orDie(Schema.encodeEffect(Settings)(settings))),
-        shareOn: ["facebook", "linkedin", "line"],
-        companyEmail: "hello@example.com",
-        companyAddress: "千代田区丸の内1-1-1",
-        affiliates: true,
-        taxes: true,
-        nameservers: ["ns1.example.net", "ns2.example.net"],
-      })),
-    },
+    payload: yield* given(SettingsChange, {
+      shareOn: ["facebook", "linkedin", "line"],
+      companyEmail: "hello@example.com",
+      companyAddress: "千代田区丸の内1-1-1",
+      affiliates: true,
+      taxes: true,
+      nameservers: ["ns1.example.net", "ns2.example.net"],
+    }),
   });
   yield* Effect.forEach(
     [

@@ -13,10 +13,11 @@ import type { Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { HoldKind } from "#domain/Hold";
 import type { Task } from "#domain/Job";
+import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
-import type { Section, Settings } from "#domain/Settings";
+import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
@@ -106,6 +107,8 @@ export interface InvoiceWords {
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
+  /** Several of them, as the name of their file. */
+  readonly invoices: string;
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
@@ -162,6 +165,8 @@ export interface DocumentWords {
   readonly moved: (kind: string, way: string) => string;
   readonly reference: string;
   readonly notes: string;
+  /** Stands above the account to which the money goes. */
+  readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
   /** A document by its kind and number. */
   readonly numbered: (kind: string, number: string) => string;
@@ -313,7 +318,9 @@ export interface Messages {
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;
-    readonly setting: Readonly<Record<keyof Settings, Explained>>;
+    readonly setting: Readonly<Record<RuleName, Explained>>;
+    /** The files that make the look. */
+    readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */

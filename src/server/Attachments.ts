@@ -19,6 +19,7 @@ import {
   Option,
   Path,
   pipe,
+  Record,
   Stream,
   String,
 } from "effect";
@@ -206,6 +207,7 @@ export const enclosed = Effect.fn("Attachments.enclosed")(function* ({ name, sto
 export const sweep = Effect.gen(function* () {
   const { read } = yield* Database;
   const storage = yield* Storage;
+  const { settings } = yield* office;
   const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
   const { attachments, downloads, pictures, templateFiles } = tables;
   yield* Effect.forEach(Array.chunksOf(yield* storage.untouchedSince(then), 1000), (names) =>
@@ -222,7 +224,10 @@ export const sweep = Effect.gen(function* () {
           .from(templateFiles)
           .where(inArray(templateFiles.storedAs, names)),
       );
-      const used = HashSet.fromIterable(Array.map(rows, (row) => row.storedAs));
+      const used = HashSet.fromIterable([
+        ...Array.map(rows, (row) => row.storedAs),
+        ...Array.flatMap(Record.values(settings.lookFiles), (file) => (file === null ? [] : [file.storedAs])),
+      ]);
       yield* Effect.forEach(names, (name) => (HashSet.has(used, name) ? Effect.void : storage.remove(name)));
     }),
   );

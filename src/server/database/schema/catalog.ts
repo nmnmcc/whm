@@ -39,6 +39,7 @@ import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -85,6 +86,8 @@ export const productGroups = snakeCase.table(
     name: json(TranslatedLine).notNull(),
     slug: text().$type<Slug>().notNull(),
     headline: json(TranslatedNotes).notNull().default({}),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     hidden: boolean().notNull().default(false),
     position: integer().notNull().default(0),
   },
@@ -170,6 +173,8 @@ export const products = snakeCase.table(
     name: json(TranslatedLine).notNull(),
     slug: text().$type<Slug>().notNull(),
     description: json(TranslatedNotes).notNull().default({}),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
     /** What sets it up. Without one there is nothing to set up, or staff do. */
     module: text().$type<PanelName>(),

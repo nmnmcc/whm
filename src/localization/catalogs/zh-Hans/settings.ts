@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "公司",
+    look: "外观",
+    front: "首页",
+    frame: "菜单与页脚",
+    web: "搜索、统计与脚本",
+    documents: "单据",
+    maintenance: "维护",
     invoices: "账单",
     services: "订单与服务",
     taxes: "税费",
@@ -24,6 +30,118 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
+    privacyUrl: {
+      label: "隐私政策的网址",
+      help: "显示在每个页面的底部，以及征求访客同意的地方。",
+    },
+    brandColor: {
+      label: "颜色",
+      help: "页面和邮件的其他颜色都由它推导而来，因此白天和夜间都清晰易读。",
+    },
+    brandPalette: {
+      label: "色调",
+      help: "如何由它生成其他颜色。",
+    },
+    brandCorners: {
+      label: "边角",
+      help: "按钮、卡片和输入框的边角。",
+    },
+    ownStyles: {
+      label: "自定义样式表",
+      help: "用于客户页面的 CSS，优先级最高。员工的页面不会使用它，因此即使出错也不会把任何人挡在外面。",
+    },
+    startHeadline: {
+      label: "标题",
+      help: "留空时，以贵公司的名义欢迎访客。",
+    },
+    startText: {
+      label: "正文",
+      help: "您最想先说的话。",
+    },
+    startParts: {
+      label: "页面内容",
+      help: "从上到下排列。",
+    },
+    startPanels: {
+      label: "您的板块",
+      help: "例如选择您的理由，每个板块都可以带一个链接。",
+    },
+    menu: {
+      label: "菜单",
+      help: "所有人在页面顶部看到的内容，按此顺序排列。",
+    },
+    socialAccounts: {
+      label: "您的社交账号",
+      help: "每个账号以图标形式显示在页面底部。",
+    },
+    pageHeader: {
+      label: "每页上方的文字",
+      help: "客户和访客都能看到，例如优惠通知。",
+    },
+    pageFooter: {
+      label: "每页下方的文字",
+      help: "位于页脚链接之上。",
+    },
+    indexed: {
+      label: "允许搜索引擎收录页面",
+      help: "仅限所有人都能阅读的页面。wsctl 会为搜索引擎生成站点地图。",
+    },
+    statistics: {
+      label: "访问统计",
+      help: "统计访问量的服务。wsctl 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
+    },
+    statisticsAsks: {
+      label: "先征得访客同意",
+      help: "只统计同意的访客。除非在您的客户所在地使用该服务无需征得同意，否则请保持开启。",
+    },
+    ownScript: {
+      label: "其他厂商的脚本",
+      help: "例如在线聊天的脚本。它只在面向客户的页面上运行，绝不会在员工页面上运行。",
+    },
+    websites: {
+      label: "您的网站",
+      help: "例如 https://example.com，每行一个。这些网站的页面可以显示商店中的价格。",
+    },
+    maintenance: {
+      label: "关闭客户页面",
+      help: "已登录的员工仍可看到。API、邮件、任务和付款照常进行。",
+    },
+    maintenanceText: {
+      label: "关闭期间显示的内容",
+      help: "留空时，wsctl 会请访客稍后再来。",
+    },
+    maintenanceUrl: {
+      label: "将所有人转到其他网址",
+      help: "例如您的状态页网址。填写后不再显示上面的文字。",
+    },
+    documentPaper: {
+      label: "纸张",
+      help: "PDF 账单和报价单的纸张大小。",
+    },
+    documentLogoWidth: {
+      label: "徽标宽度",
+      help: "单位为毫米，10 到 120。高度会超过 30 的徽标会相应变窄。",
+    },
+    documentHeader: {
+      label: "页首文字",
+      help: "位于首页的徽标旁边。",
+    },
+    documentFooter: {
+      label: "页脚文字",
+      help: "每一页都有，最多八行。例如法律要求公司信函注明的内容。",
+    },
+    payTo: {
+      label: "收款信息",
+      help: "例如您的银行账户。显示在尚未付款的账单上。",
+    },
+    documentFileName: {
+      label: "文件名",
+      help: "必须包含 {{number}}，还可以使用 {{title}}、{{date}} 和 {{company}}。",
+    },
+    mailsCarryDocuments: {
+      label: "邮件附上 PDF",
+      help: "否则邮件只包含通往账单或报价单页面的链接。",
+    },
 
     invoiceNumbers: { label: "账单编号", help: "{NUMBER} 代表连续递增的编号，{YEAR}、{MONTH} 和 {DAY} 代表账单日期。" },
     proformaNumbers: {
@@ -186,6 +304,28 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "徽标",
+      help: "显示在每个页面顶部，代替公司名称。支持 SVG、PNG 或 JPEG。",
+    },
+    darkLogo: {
+      label: "深色页面的徽标",
+      help: "如未提供，则同样使用普通徽标。",
+    },
+    paperLogo: {
+      label: "邮件和单据中的徽标",
+      help: "请使用 PNG 或 JPEG，因为邮件程序不显示 SVG。如未提供，且页面徽标属于这类格式，则使用页面徽标。",
+    },
+    icon: {
+      label: "图标",
+      help: "显示在浏览器标签页中，以及将页面安装为应用时。请使用正方形的 SVG，或至少 192 像素的 PNG。如未提供，则显示公司名称的第一个字。",
+    },
+    typeface: {
+      label: "字体",
+      help: "用于所有页面的 WOFF2 文件，最好包含所有字重。其中缺少的文字使用其他字体显示。",
     },
   },
 };

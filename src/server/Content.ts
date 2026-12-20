@@ -23,7 +23,7 @@ import type { AnnouncementId, ArticleId, CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { Tag } from "#domain/Text";
-import type { Translated } from "#domain/Translated";
+import { find, type Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -237,7 +237,7 @@ export const articleRecords = Effect.fn("Content.articleRecords")(function* ({ b
     ...newest,
     where: { ...where, ...(before === undefined ? {} : { id: { lt: before } }) },
     orderBy: { id: "desc" },
-    columns: { body: false, searchable: false },
+    columns: { body: false, searchable: false, searchTexts: false },
   });
   return pageOf(found);
 });
@@ -402,6 +402,27 @@ const relatedTo = Effect.fnUntraced(function* (
   return Array.map(found, yield* entryOf(reader.language));
 });
 
+/** Everything that visitors can read by itself, for whoever makes a map of the pages. */
+export const readable = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const visitor: Reader = { language: settings.language, customer: null };
+  const shown = Array.map(yield* shownSections(visitor), Struct.get("id"));
+  return {
+    sections: shown,
+    articles: yield* read.query.articles.findMany({
+      columns: { id: true, updatedAt: true },
+      where: { readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
+      orderBy: { id: "asc" },
+    }),
+    announcements: yield* read.query.announcements.findMany({
+      columns: { id: true, publishedAt: true },
+      where: yield* announced,
+      orderBy: { id: "asc" },
+    }),
+  };
+});
+
 /** An article that a reader can see, and its section. */
 const shownArticle = Effect.fnUntraced(function* (id: ArticleId, reader: Reader) {
   const { read } = yield* Database;
@@ -412,11 +433,15 @@ const shownArticle = Effect.fnUntraced(function* (id: ArticleId, reader: Reader)
 
 export const article = Effect.fn("Content.article")(function* (id: ArticleId, reader: Reader) {
   const inLanguage = yield* reading(reader.language);
+  const { settings } = yield* Office;
   const found = yield* shownArticle(id, reader);
+  const { searchTexts } = found;
+  const written = (text: Translated) => find(text, [reader.language, settings.language])?.text ?? null;
   return {
     ...Struct.pick(found, ["id", "tags", "updatedAt"]),
     title: inLanguage(found.title),
     body: inLanguage(found.body),
+    searchTexts: { title: written(searchTexts.title), description: written(searchTexts.description) },
     path: Array.map(found.path, (category) => ({ id: category.id, name: inLanguage(category.name) })),
     related: yield* relatedTo(found, reader),
     votes: { all: found.useful + found.useless, useful: found.useful },

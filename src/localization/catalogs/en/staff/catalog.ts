@@ -16,6 +16,12 @@ export const catalog = {
   forProducts: "For these products",
   address: "Page address",
   addressHint: "The last part of the address in the store.",
+  searchTexts: {
+    about: "In search results",
+    hint: "Without these, the name and the beginning of the text stand there.",
+    title: "Title",
+    description: "Description",
+  },
   view: "View in the store",
   question: (name: string) => `Remove “${name}”?`,
   consequence: "This cannot be taken back.",

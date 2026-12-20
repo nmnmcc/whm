@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("fr");
 
@@ -8,6 +9,7 @@ export const setup: StaffTexts["setup"] = {
     find: "Rechercher un paramètre",
     groups: {
       company: "Entreprise et équipe",
+      look: "Apparence et textes",
       money: "Argent et taxes",
       delivery: "Mise en service",
       contact: "E-mails et assistance",
@@ -18,6 +20,14 @@ export const setup: StaffTexts["setup"] = {
       Admins: "Qui travaille ici et quels e-mails chacun reçoit.",
       Roles: "Ce que chacun peut voir et faire.",
       ApiKeys: "L’accès des programmes et ce qu’ils peuvent faire.",
+      look: "Votre couleur, votre logo et l’icône des pages.",
+      front: "Ce que les visiteurs trouvent d’abord, et dans quel ordre.",
+      frame: "Où mène le menu, les liens du pied de page et vos comptes sur les réseaux.",
+      OwnWords: "Ce que disent à vos clients les boutons, les titres et les indications.",
+      Website: "Prix, recherche de domaines et connexion sur votre propre site.",
+      web: "Qui trouve vos pages, qui compte les visites, et les scripts d’autres éditeurs.",
+      maintenance: "Fermer les pages des clients pendant que vous travaillez.",
+      documents: "L’aspect des factures et des devis sur papier, et s’ils sont joints aux e-mails.",
       invoices: "Numéros, échéances, rappels et frais de retard.",
       Numbers: "La numérotation des factures et de ce qui les corrige, et le prochain numéro.",
       taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
@@ -53,6 +63,28 @@ export const setup: StaffTexts["setup"] = {
   isOn: "Activé",
   isOff: "Désactivé",
   settings: {
+    others: {
+      none: "Aucune",
+      measurementId: "ID de mesure",
+      url: "Adresse du service",
+      urlHint: "Celle où il est joignable, par exemple https://stats.example.com ou https://plausible.io.",
+      site: "ID du site",
+      domain: "Domaine du site",
+      scriptName: "Nom",
+      scriptNameHint: "Ce sur quoi les visiteurs sont interrogés, par exemple « Chat d’Example ».",
+      code: "Code",
+      codeHint: "Ce que l’éditeur vous fournit, sans <script> ni </script>.",
+      hosts: "Hôtes",
+      hostsHint:
+        "Un par ligne, par exemple widget.example.com ou *.example.com. Les pages ne chargent rien d’ailleurs.",
+      asks: "Demander d’abord aux visiteurs",
+      styles: "Il écrit des styles dans la page",
+      stylesHint:
+        "C’est le cas de nombreux chats. Sinon, laissez cette option désactivée : les pages sont plus sûres sans.",
+      identifies: "Lui dire qui est connecté",
+      identifiesHint:
+        "Son code trouve le nom dans document.currentScript.dataset.wsctlName et l’adresse e-mail du compte dans dataset.wsctlEmail. Jamais quand l’équipe agit pour un client.",
+    },
     share: "Un pourcentage",
     fixed: "Un montant fixe",
     kind: "Combien",
@@ -68,6 +100,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texte",
     linkUrl: "Adresse",
     addLink: "Ajouter un lien",
+    addEntry: "Ajouter une entrée",
+    leadsTo: "Mène à",
+    ownLink: "Une adresse à vous",
+    addAccount: "Ajouter un compte",
+    network: "Réseau",
     groups: {
       numbers: "Numéros",
       identity: "Votre entreprise",
@@ -91,6 +128,16 @@ export const setup: StaffTexts["setup"] = {
       logs: "Journaux",
       signUp: "Inscription",
       payout: "Versement",
+      colors: "Couleurs et angles",
+      sheet: "Au-delà des couleurs et des angles",
+      top: "En haut",
+      frameTexts: "Au-dessus et au-dessous de chaque page",
+      meanwhile: "Ce qui s’affiche entre-temps",
+      found: "Moteurs de recherche",
+      others: "Statistiques et scripts d’autres éditeurs",
+      websites: "Vos propres sites web",
+      paper: "Papier et logo",
+      documentTexts: "Ce que disent les documents",
       published: "Ce qui est publié",
       downloads: "Téléchargements",
     },
@@ -184,6 +231,94 @@ export const setup: StaffTexts["setup"] = {
       line: "Un article de vos tarifs",
       total: "Total",
     },
+  },
+  look: {
+    files: "Logos et icône",
+    choose: "Choisir un fichier",
+    replace: "Remplacer",
+    palette: {
+      tonalSpot: "Calmes",
+      fidelity: "Proches de la couleur",
+      vibrant: "Vives",
+      neutral: "Presque grises",
+    },
+    corners: {
+      round: "Arrondis",
+      soft: "Légèrement arrondis",
+      sharp: "Droits",
+    },
+    sampleText: "Voici à quoi ressembleront vos pages.",
+    sampleLink: "Un lien",
+    sampleButton: "Commander",
+    sampleOther: "En savoir plus",
+  },
+  front: {
+    addPart: "Ajouter une partie",
+    part: "Partie",
+    parts: {
+      panels: "Vos encadrés",
+      domains: "Recherche de domaine",
+      products: "Votre offre",
+      news: "Actualités",
+      help: "Où trouver de l’aide",
+    },
+    addPanel: "Ajouter un encadré",
+    panelTitle: "Titre",
+    panelText: "Texte",
+    panelUrl: "Mène à",
+  },
+  website: {
+    intro:
+      "Votre propre site peut afficher les prix de la boutique et y mener. Placez le script une fois dans chaque page, et les éléments là où ils doivent figurer. Il n’y écrit que du texte, dans la langue de la page.",
+    websites: "Seuls vos sites obtiennent les prix de la boutique. Indiquez-les sous :",
+    script: "Le script",
+    scriptHint: "Une fois dans chaque page, de préférence dans son en-tête.",
+    prices: "Prix des produits",
+    pricesHint:
+      'Chacun affiche le prix pour la période la plus courte. data-wsctl-cycle="annually" en affiche une autre, data-wsctl-currency="USD" une autre devise. Avec data-wsctl-name ou data-wsctl-description à la place de data-wsctl-price, il affiche le nom ou la description.',
+    extensions: "Prix des domaines",
+    extensionsHint:
+      "Le script ajoute une ligne par extension : enregistrement, transfert et renouvellement pour un an.",
+    search: "Recherche de domaines",
+    links: "Connexion et inscription",
+    extension: "Extension",
+    register: "Enregistrement",
+    transfer: "Transfert",
+    renew: "Renouvellement",
+    domain: "Nom de domaine",
+    find: "Rechercher",
+    signIn: "Se connecter",
+    signUp: "Créer un compte",
+  },
+  ownWords: {
+    intro:
+      "Tout texte que vos clients lisent sur les pages et les factures peut être le vôtre. Là où vous n’écrivez rien, wsctl garde le sien.",
+    search: "Rechercher dans les textes",
+    edit: "Formuler autrement",
+    usually: "wsctl écrit :",
+    text: "Votre texte",
+    textHint:
+      "Ce qui est entre doubles accolades, comme {{1}}, doit rester : wsctl y insère quelque chose. Un champ vide rétablit le texte de wsctl.",
+    usual: "Texte de wsctl",
+    yours: "Votre texte",
+    key: "Où",
+    more: (count) => `Autres textes correspondants : ${count}. Cherchez ce que dit celui que vous voulez.`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
+  },
+  documents: {
+    paper: {
+      reader: "Selon le pays du destinataire",
+      A4: "A4",
+      Letter: "Letter (US)",
+    },
+    sample: "Voir un exemple",
+    sampleHint: "Montre ce qui a été enregistré en dernier.",
   },
   numbers: {
     intro: "Chaque document reçoit le prochain numéro lorsqu’il est émis. Les formats se trouvent dans les paramètres.",

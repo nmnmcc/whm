@@ -8,6 +8,7 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Badge, Day, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -78,7 +79,17 @@ export const Invoices = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             search.customerId === undefined
-              ? page.title(h.h1)
+              ? Head(h, {
+                  title: page.title(h.h1),
+                  actions: [
+                    LinkButton(h, {
+                      label: billing.manyAsPdf,
+                      icon: "picture_as_pdf",
+                      color: "outlined",
+                      href: StaffRoute.InvoicesFile.href({ search: Struct.pick(search, ["status"]) }),
+                    }),
+                  ],
+                })
               : Heading(h, page.title(h.h1), {
                   label: titles.NewInvoice,
                   href: StaffRoute.NewInvoice.href({ params: { id: search.customerId } }),

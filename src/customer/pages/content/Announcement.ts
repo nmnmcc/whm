@@ -8,8 +8,10 @@ import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
-import { networkName, shareAddress } from "#domain/Sharing";
+import { nameOfNetwork } from "#domain/Networks";
+import { shareAddress } from "#domain/Sharing";
 
+import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -44,7 +46,11 @@ export const Announcement = Html.component({
       const here = new URL(CustomerRoute.Announcement.href({ params: h.props.route.params }), url).href;
       return LoadedPage(h, words, h.queries.announcement, ({ body, publishedAt, title }) =>
         Page(h, {
-          props: { title: title.text, description: beginningOf(body.text) },
+          props: {
+            title: title.text,
+            description: beginningOf(body.text),
+            about: About.reading("NewsArticle", visit.site, { title, body, at: publishedAt }),
+          },
           view: (page) =>
             h.article.class("stack").children(
               h.header.children(
@@ -63,7 +69,7 @@ export const Announcement = Html.component({
                         rel: "external nofollow noopener",
                         target: "_blank",
                       })
-                      .children(networkName(network)),
+                      .children(nameOfNetwork(network)),
                   ),
                 ),
               h.p.children(h.a.attr("href", CustomerRoute.News.href()).children(own.all)),

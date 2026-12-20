@@ -13,4 +13,5 @@ export const frame = {
   create: "New",
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
+  closed: "The pages for customers are closed.",
 };

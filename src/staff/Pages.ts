@@ -57,6 +57,9 @@ export const pages = {
   Upgrades: Component.lazy("Upgrades", () => import("./pages/sales/Upgrades.ts").then((file) => file.Upgrades)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
+  InvoicesFile: Component.lazy("InvoicesFile", () =>
+    import("./pages/billing/InvoicesFile.ts").then((file) => file.InvoicesFile),
+  ),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   NewInvoice: Component.lazy("NewInvoice", () =>
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
@@ -102,6 +105,8 @@ export const pages = {
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
   ),
+  OwnWords: Component.lazy("OwnWords", () => import("./pages/setup/OwnWords.ts").then((file) => file.OwnWords)),
+  Website: Component.lazy("Website", () => import("./pages/setup/Website.ts").then((file) => file.Website)),
   MailFilters: Component.lazy("MailFilters", () =>
     import("./pages/support/MailFilters.ts").then((file) => file.MailFilters),
   ),
@@ -262,6 +267,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Domains: (route) => pages.Domains(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
+    InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
     Billables: (route) => pages.Billables(h, of(route)),
     NewBillable: (route) => pages.NewBillable(h, of(route)),
@@ -284,6 +290,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Ticket: (route) => pages.Ticket(h, of(route)),
     SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
+    OwnWords: (route) => pages.OwnWords(h, of(route)),
+    Website: (route) => pages.Website(h, of(route)),
     MailFilters: (route) => pages.MailFilters(h, of(route)),
     Departments: (route) => pages.Departments(h, of(route)),
     TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),

@@ -1,6 +1,7 @@
 import { Array } from "effect";
 
 import type { RecordKind, TicketChange } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -230,6 +231,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
+  TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加了 ${format.number(rules)} 条税务规则`,
   TaxRateChanged: ({ before, country, rate }) =>

@@ -11,6 +11,8 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "仅公布欧盟成员国全国统一的税率。",
   cart_filled: "还没有要订购的内容。",
   cart_small: "超过了一份订单的上限，请分开下单。",
+  color: "请输入颜色，例如 #0a6549。",
+  document_name: "名称中必须有 {{number}}，此外只能使用 {{title}}、{{date}} 和 {{company}}。",
   country: "请选择国家或地区。",
   currency: "请输入三个字母的货币代码，例如 EUR 或 JPY。",
   date: "请输入日期。",
@@ -50,6 +52,9 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "请输入一个词，不含空格和逗号。",
   number_pattern: "请使用大写字母、数字和连字符，并包含 {{number}} 或 {{code}}。编号最长 20 个字符。",
   web_address: "请输入网址，例如 https://example.com。",
+  one_file: "请只选择一个文件。",
+  measurement_id: "请输入衡量 ID，例如 G-ABC123DEF4。",
+  script: "请只输入代码，不要包含 <script> 和 </script>。",
   zone: "请选择时区。",
 };
 
@@ -73,6 +78,8 @@ export const common: Common = {
   add: "添加",
   edit: "编辑",
   remove: "移除",
+  moveUp: "上移",
+  moveDown: "下移",
   copy: "复制",
   copied: "已复制。",
   notCopied: "请手动选中并复制。",

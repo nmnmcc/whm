@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Company",
+    look: "Look",
+    front: "Start page",
+    frame: "Menu and foot",
+    web: "Search, statistics, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Invoices",
     services: "Orders and services",
     taxes: "Taxes",
@@ -36,6 +42,118 @@ export const settings: Messages["settings"] = {
     },
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
+    privacyUrl: {
+      label: "Address of your privacy policy",
+      help: "Stands at the foot of every page, and wherever visitors are asked for their consent.",
+    },
+    brandColor: {
+      label: "Colour",
+      help: "All other colours of pages and mails follow from it, so that everything can be read by day and by night.",
+    },
+    brandPalette: {
+      label: "Shades",
+      help: "How the other colours are made from it.",
+    },
+    brandCorners: {
+      label: "Corners",
+      help: "Of buttons, cards and fields.",
+    },
+    ownStyles: {
+      label: "Style sheet of your own",
+      help: "CSS for the pages for customers, which has the last word. Staff never get it, so a mistake locks nobody out.",
+    },
+    startHeadline: {
+      label: "Headline",
+      help: "Without one, visitors are welcomed by the name of your company.",
+    },
+    startText: {
+      label: "Text",
+      help: "What you want to say first.",
+    },
+    startParts: {
+      label: "What the page has",
+      help: "From top to bottom.",
+    },
+    startPanels: {
+      label: "Your panels",
+      help: "Why one should come to you, for example, each with a link if you like.",
+    },
+    menu: {
+      label: "Menu",
+      help: "What everyone sees at the top of the pages, in this order.",
+    },
+    socialAccounts: {
+      label: "Your accounts elsewhere",
+      help: "Each stands as a sign at the foot of every page.",
+    },
+    pageHeader: {
+      label: "Text above every page",
+      help: "For customers and visitors, such as news about an offer.",
+    },
+    pageFooter: {
+      label: "Text below every page",
+      help: "Above the links at the foot.",
+    },
+    indexed: {
+      label: "Search engines may list the pages",
+      help: "Only those that everyone can read. wsctl makes a map of them for search engines.",
+    },
+    statistics: {
+      label: "Statistics",
+      help: "A service that counts visits. wsctl writes its script, and tells it of each paid order without saying who ordered.",
+    },
+    statisticsAsks: {
+      label: "Ask visitors first",
+      help: "Only those who agree are counted. Leave it on unless the service needs no consent where your customers live.",
+    },
+    ownScript: {
+      label: "A script of another maker",
+      help: "Such as that of a chat. It runs on the pages for customers, never on those of staff.",
+    },
+    websites: {
+      label: "Your websites",
+      help: "Such as https://example.com, one per line. Their pages may show prices from the store.",
+    },
+    maintenance: {
+      label: "Close the pages for customers",
+      help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",
+    },
+    maintenanceText: {
+      label: "What the pages say then",
+      help: "Without a text, wsctl asks everyone to come back later.",
+    },
+    maintenanceUrl: {
+      label: "Send everyone elsewhere",
+      help: "An address such as that of your status page. Then nobody sees the text.",
+    },
+    documentPaper: {
+      label: "Paper",
+      help: "Of invoices and quotes as PDF.",
+    },
+    documentLogoWidth: {
+      label: "Width of the logo",
+      help: "In millimetres, from 10 to 120. A logo that would be higher than 30 becomes narrower.",
+    },
+    documentHeader: {
+      label: "Text at the top",
+      help: "Beside the logo, on the first page.",
+    },
+    documentFooter: {
+      label: "Text at the foot",
+      help: "On every page, at most eight lines. Such as what the law wants on letters of your company.",
+    },
+    payTo: {
+      label: "Pay to",
+      help: "Your bank account, for example. Stands on invoices that are not paid yet.",
+    },
+    documentFileName: {
+      label: "Name of the file",
+      help: "{{number}} must be in it. It can also have {{title}}, {{date}} and {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Mails carry the PDF",
+      help: "Otherwise they only lead to the page with the invoice or the quote.",
+    },
 
     invoiceNumbers: {
       label: "Invoice numbers",
@@ -264,6 +382,28 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "At the top of every page, in the place of the name. SVG, PNG or JPEG.",
+    },
+    darkLogo: {
+      label: "Logo on dark pages",
+      help: "Without one, the other stands there as well.",
+    },
+    paperLogo: {
+      label: "Logo in mails and documents",
+      help: "PNG or JPEG, as mail programs show no SVG. Without one, the logo of the pages is used if it is such a file.",
+    },
+    icon: {
+      label: "Icon",
+      help: "In the tab of the browser, and for whoever keeps the pages as an app. A square SVG, or a PNG with at least 192 pixels. Without one, it is the first letter of your company.",
+    },
+    typeface: {
+      label: "Typeface",
+      help: "A file in WOFF2 for all pages, best one with all weights. Letters that it lacks come from another.",
     },
   },
 };

@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "会社",
+    look: "外観",
+    front: "トップページ",
+    frame: "メニューとフッター",
+    web: "検索・統計・スクリプト",
+    documents: "書類",
+    maintenance: "メンテナンス",
     invoices: "請求書",
     services: "注文とサービス",
     taxes: "税金",
@@ -30,6 +36,118 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
+    privacyUrl: {
+      label: "プライバシーポリシーのアドレス",
+      help: "各ページの下部と、訪問者に同意を求める場所に表示されます。",
+    },
+    brandColor: {
+      label: "色",
+      help: "ページとメールのほかの色はすべてこの色から作られるため、昼も夜も読みやすくなります。",
+    },
+    brandPalette: {
+      label: "色合い",
+      help: "ほかの色をどのように作るか。",
+    },
+    brandCorners: {
+      label: "角",
+      help: "ボタン、カード、入力欄の角の形。",
+    },
+    ownStyles: {
+      label: "独自のスタイルシート",
+      help: "顧客向けページに最後に適用される CSS です。スタッフのページには適用されないので、誤りがあっても操作できなくなることはありません。",
+    },
+    startHeadline: {
+      label: "見出し",
+      help: "空欄の場合は、会社名での歓迎の言葉が表示されます。",
+    },
+    startText: {
+      label: "本文",
+      help: "最初に伝えたいことを書きます。",
+    },
+    startParts: {
+      label: "ページの構成",
+      help: "上から順に表示されます。",
+    },
+    startPanels: {
+      label: "独自のパネル",
+      help: "選ばれる理由などを書けます。それぞれにリンクも付けられます。",
+    },
+    menu: {
+      label: "メニュー",
+      help: "ページの上部に、この順番で表示されます。",
+    },
+    socialAccounts: {
+      label: "SNS のアカウント",
+      help: "それぞれ、各ページの下部にアイコンで表示されます。",
+    },
+    pageHeader: {
+      label: "各ページの上のテキスト",
+      help: "顧客と訪問者に表示されます。キャンペーンのお知らせなどに使えます。",
+    },
+    pageFooter: {
+      label: "各ページの下のテキスト",
+      help: "フッターのリンクの上に表示されます。",
+    },
+    indexed: {
+      label: "検索エンジンへの掲載を許可する",
+      help: "誰でも読めるページだけが対象です。wsctl が検索エンジン用のサイトマップを作ります。",
+    },
+    statistics: {
+      label: "アクセス解析",
+      help: "訪問数を数えるサービスです。スクリプトは wsctl が作成し、支払い済みの注文を、注文者を伏せて伝えます。",
+    },
+    statisticsAsks: {
+      label: "先に訪問者の同意を得る",
+      help: "同意した人だけが数えられます。顧客の居住地でこのサービスに同意が不要な場合を除き、オンのままにしてください。",
+    },
+    ownScript: {
+      label: "外部サービスのスクリプト",
+      help: "チャットのスクリプトなど。顧客向けのページでのみ動作し、スタッフのページでは動作しません。",
+    },
+    websites: {
+      label: "自社のウェブサイト",
+      help: "https://example.com のように 1 行に 1 つずつ入力します。これらのサイトのページにストアの価格を表示できます。",
+    },
+    maintenance: {
+      label: "顧客向けページを閉じる",
+      help: "ログイン中のスタッフには引き続き表示されます。API、メール、ジョブ、支払いは止まりません。",
+    },
+    maintenanceText: {
+      label: "その間に表示する文章",
+      help: "空欄の場合は、後でもう一度アクセスするよう案内します。",
+    },
+    maintenanceUrl: {
+      label: "別のアドレスに転送する",
+      help: "ステータスページなどのアドレスです。入力すると、上の文章は表示されません。",
+    },
+    documentPaper: {
+      label: "用紙",
+      help: "PDF の請求書と見積書の用紙サイズです。",
+    },
+    documentLogoWidth: {
+      label: "ロゴの幅",
+      help: "10～120 ミリメートル。高さが 30 を超えるロゴは、幅が狭くなります。",
+    },
+    documentHeader: {
+      label: "上部のテキスト",
+      help: "1 ページ目のロゴの横に表示されます。",
+    },
+    documentFooter: {
+      label: "下部のテキスト",
+      help: "各ページに最大 8 行。法令で必要な会社情報などを書けます。",
+    },
+    payTo: {
+      label: "お支払い先",
+      help: "銀行口座など。まだ支払われていない請求書に表示されます。",
+    },
+    documentFileName: {
+      label: "ファイル名",
+      help: "{{number}} は必須です。{{title}}、{{date}}、{{company}} も使えます。",
+    },
+    mailsCarryDocuments: {
+      label: "メールに PDF を添付する",
+      help: "オフの場合は、請求書や見積書のページへのリンクだけを送ります。",
+    },
 
     invoiceNumbers: {
       label: "請求書番号",
@@ -261,6 +379,28 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "税理士があなたを管理している番号と、会計年度が始まる月です。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "ロゴ",
+      help: "各ページの上部に、会社名の代わりに表示されます。SVG、PNG、JPEG。",
+    },
+    darkLogo: {
+      label: "暗い画面用のロゴ",
+      help: "ない場合は、もう一方のロゴが表示されます。",
+    },
+    paperLogo: {
+      label: "メールと書類のロゴ",
+      help: "メールソフトは SVG を表示しないため、PNG か JPEG を使います。ない場合、ページのロゴがこの形式であればそれを使います。",
+    },
+    icon: {
+      label: "アイコン",
+      help: "ブラウザーのタブと、アプリとして追加したときに表示されます。正方形の SVG、または 192 ピクセル以上の PNG。ない場合は会社名の最初の文字になります。",
+    },
+    typeface: {
+      label: "書体",
+      help: "すべてのページで使う WOFF2 ファイル。すべての太さを含むものが最適です。含まれない文字は別の書体で表示されます。",
     },
   },
 };

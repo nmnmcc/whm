@@ -2,6 +2,7 @@
 import { Array, Option } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import type { MenuPage } from "#domain/Front";
 import type { SiteView } from "#domain/Site";
 import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -43,17 +44,18 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   ],
 };
 
-/** The pages for which nobody needs to sign in, unless the operator wants it. */
-const open: ReadonlyArray<Entry> = [
-  { tag: "Store", icon: "storefront", href: CustomerRoute.Store.href, needs: "any" },
-  { tag: "DomainSearch", icon: "travel_explore", href: CustomerRoute.DomainSearch.href, needs: "any" },
-  { tag: "Help", icon: "help", href: CustomerRoute.Help.href, needs: "any" },
-  { tag: "News", icon: "campaign", href: CustomerRoute.News.href, needs: "any" },
-  { tag: "Status", icon: "network_check", href: CustomerRoute.Status.href, needs: "any" },
-];
+/** The pages that everyone may see, unless the operator wants it otherwise. The menu of the operator leads to them. */
+export const open: Readonly<Record<MenuPage, { readonly icon: string; readonly href: () => string }>> = {
+  Store: { icon: "storefront", href: CustomerRoute.Store.href },
+  DomainSearch: { icon: "travel_explore", href: CustomerRoute.DomainSearch.href },
+  Help: { icon: "help", href: CustomerRoute.Help.href },
+  News: { icon: "campaign", href: CustomerRoute.News.href },
+  Status: { icon: "network_check", href: CustomerRoute.Status.href },
+};
 
-export const openFor = (session: CustomerSession | null, site: SiteView): ReadonlyArray<Entry> =>
-  Array.filter(open, ({ tag }) => tag !== "Status" || mayRead(site.networkReaders, session !== null));
+/** Whether a page is there for whoever visits. */
+export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
+  page !== "Status" || mayRead(site.networkReaders, session !== null);
 
 /** The area of each page that is in one. */
 const areaOf: Partial<Record<Tag, Area>> = {

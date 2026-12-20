@@ -11,6 +11,8 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
   cart_small: "一度に注文できる数を超えています。分けてご注文ください。",
+  color: "#0a6549 のような色を入力してください。",
+  document_name: "{{number}} を含めてください。ほかに使えるのは {{title}}、{{date}}、{{company}} だけです。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
   date: "日付を入力してください。",
@@ -51,6 +53,9 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "スペースや読点を含まない 1 語を入力してください。",
   number_pattern: "英大文字、数字、ハイフンと、{{number}} または {{code}} を使用してください。番号は 20 文字までです。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
+  one_file: "ファイルを 1 つだけ選んでください。",
+  measurement_id: "G-ABC123DEF4 のような測定 ID を入力してください。",
+  script: "<script> と </script> を除いたコードだけを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };
 
@@ -74,6 +79,8 @@ export const common: Common = {
   add: "追加",
   edit: "編集",
   remove: "削除",
+  moveUp: "上へ",
+  moveDown: "下へ",
   copy: "コピー",
   copied: "コピーしました。",
   notCopied: "選択してコピーしてください。",

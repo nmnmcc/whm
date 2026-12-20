@@ -239,7 +239,9 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       assert.strictEqual(yield* World.mailsOf("Statement"), 1);
       const enclosed = yield* Effect.flatMap(Enclosures, (of) => of({ _tag: "Statement", customerId: id, span }));
       const { content } = Option.getOrThrow(Array.head(enclosed));
-      const sheet = yield* Effect.orDie(Schema.decodeEffect(World.PrintedSheet)(new TextDecoder().decode(content)));
+      const {
+        sheets: [sheet],
+      } = yield* Effect.orDie(Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content)));
       World.isWith(sheet, { title: "Kontoauszug", language: "de" });
       assert.deepStrictEqual(
         Array.map(sheet.items.rows, (row) => Array.map(row, String.replace(/\u00A0/g, " "))),

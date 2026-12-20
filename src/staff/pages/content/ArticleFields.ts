@@ -8,6 +8,7 @@ import type { PictureView } from "#domain/Pictures";
 import { Readers } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { searchFields } from "../../SearchFields.ts";
 import { picturesIn } from "./PictureForm.ts";
 import { choicesOf, placesOf } from "./Sections.ts";
 
@@ -40,6 +41,7 @@ export const articleFields = <M>(
       rows: 12,
       markdown: picturesIn(texts, words, pictures),
     }),
+    searchFields(fields, texts.catalog, fields.cell("searchTexts")),
     fields.select(fields.cell("readers"), { label: own.readers, options: readersIn(words) }),
     fields.series(
       fields.cell("tags"),

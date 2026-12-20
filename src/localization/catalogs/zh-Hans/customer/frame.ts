@@ -9,6 +9,20 @@ export const frame: CustomerTexts["frame"] = {
     account: "账户",
   },
   terms: "服务条款",
+  privacy: "隐私政策",
+  others: {
+    title: "其他厂商的服务",
+    text: (company: string, names: string) =>
+      `${company} 希望在这些页面上使用 ${names}。这些服务可能会存储 Cookie，并了解您访问了哪些页面。`,
+    allow: "允许",
+    decline: "拒绝",
+    choose: "隐私选项",
+  },
+  closed: {
+    title: "我们很快回来",
+    text: "页面正在维护，暂时关闭。请您稍后再来。",
+    toOthers: "目前只有员工能看到此页面。客户页面已关闭。",
+  },
   unverified: "请通过我们发送给您的链接确认您的电子邮箱。",
   sendAgain: "重新发送链接",
   sent: "链接已发送。",

@@ -3,6 +3,12 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Unternehmen",
+    look: "Aussehen",
+    front: "Startseite",
+    frame: "Menü und Fuß",
+    web: "Suche, Statistik, Skripte",
+    documents: "Dokumente",
+    maintenance: "Wartung",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
     taxes: "Steuern",
@@ -44,6 +50,118 @@ export const settings: Messages["settings"] = {
     termsUrl: {
       label: "Geschäftsbedingungen",
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
+    },
+    privacyUrl: {
+      label: "Adresse Ihrer Datenschutzerklärung",
+      help: "Steht am Fuß jeder Seite und überall, wo Besuchende um ihre Einwilligung gebeten werden.",
+    },
+    brandColor: {
+      label: "Farbe",
+      help: "Alle anderen Farben der Seiten und E-Mails ergeben sich daraus, sodass alles bei Tag und bei Nacht lesbar ist.",
+    },
+    brandPalette: {
+      label: "Farbtöne",
+      help: "Wie die anderen Farben daraus entstehen.",
+    },
+    brandCorners: {
+      label: "Ecken",
+      help: "Von Knöpfen, Karten und Feldern.",
+    },
+    ownStyles: {
+      label: "Eigenes Stylesheet",
+      help: "CSS für die Seiten der Kundschaft, das das letzte Wort hat. Das Team bekommt es nie, ein Fehler sperrt also niemanden aus.",
+    },
+    startHeadline: {
+      label: "Überschrift",
+      help: "Ohne sie werden Besuchende im Namen Ihres Unternehmens begrüßt.",
+    },
+    startText: {
+      label: "Text",
+      help: "Was Sie als Erstes sagen möchten.",
+    },
+    startParts: {
+      label: "Was die Seite enthält",
+      help: "Von oben nach unten.",
+    },
+    startPanels: {
+      label: "Ihre Kästen",
+      help: "Etwa warum man zu Ihnen kommen sollte, auf Wunsch jeweils mit einem Link.",
+    },
+    menu: {
+      label: "Menü",
+      help: "Was alle oben auf den Seiten sehen, in dieser Reihenfolge.",
+    },
+    socialAccounts: {
+      label: "Ihre Konten in Netzwerken",
+      help: "Jedes steht als Zeichen am Fuß jeder Seite.",
+    },
+    pageHeader: {
+      label: "Text über jeder Seite",
+      help: "Für Kundschaft und Besuchende, etwa ein Hinweis auf ein Angebot.",
+    },
+    pageFooter: {
+      label: "Text unter jeder Seite",
+      help: "Über den Links am Fuß.",
+    },
+    indexed: {
+      label: "Suchmaschinen dürfen die Seiten aufnehmen",
+      help: "Nur die, die jeder lesen kann. wsctl erstellt dafür eine Übersicht für Suchmaschinen.",
+    },
+    statistics: {
+      label: "Statistik",
+      help: "Ein Dienst, der Besuche zählt. wsctl schreibt das Skript dafür und meldet jede bezahlte Bestellung, ohne zu sagen, wer bestellt hat.",
+    },
+    statisticsAsks: {
+      label: "Besucher zuerst fragen",
+      help: "Gezählt wird nur, wer zustimmt. Lassen Sie es eingeschaltet, sofern der Dienst dort, wo Ihre Kunden leben, keine Einwilligung braucht.",
+    },
+    ownScript: {
+      label: "Ein Skript eines anderen Anbieters",
+      help: "Zum Beispiel das eines Chats. Es läuft auf den Seiten für Kunden, nie auf denen des Teams.",
+    },
+    websites: {
+      label: "Ihre Websites",
+      help: "Zum Beispiel https://example.com, eine pro Zeile. Ihre Seiten dürfen Preise aus dem Shop zeigen.",
+    },
+    maintenance: {
+      label: "Seiten für die Kundschaft schließen",
+      help: "Wer als Teammitglied angemeldet ist, sieht sie weiter. API, Mails, Aufgaben und Zahlungen laufen weiter.",
+    },
+    maintenanceText: {
+      label: "Was die Seiten dann sagen",
+      help: "Ohne Text bittet wsctl, später wiederzukommen.",
+    },
+    maintenanceUrl: {
+      label: "Alle woandershin schicken",
+      help: "Eine Adresse, etwa die Ihrer Statusseite. Den Text sieht dann niemand.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Für Rechnungen und Angebote als PDF.",
+    },
+    documentLogoWidth: {
+      label: "Breite des Logos",
+      help: "In Millimetern, von 10 bis 120. Ein Logo, das höher als 30 würde, wird schmaler.",
+    },
+    documentHeader: {
+      label: "Text oben",
+      help: "Neben dem Logo, auf der ersten Seite.",
+    },
+    documentFooter: {
+      label: "Text unten",
+      help: "Auf jeder Seite, höchstens acht Zeilen. Etwa die gesetzlichen Angaben auf Geschäftsbriefen.",
+    },
+    payTo: {
+      label: "Zahlbar an",
+      help: "Zum Beispiel Ihre Bankverbindung. Steht auf Rechnungen, die noch nicht bezahlt sind.",
+    },
+    documentFileName: {
+      label: "Name der Datei",
+      help: "{{number}} muss vorkommen. Möglich sind auch {{title}}, {{date}} und {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "E-Mails enthalten das PDF",
+      help: "Sonst führen sie nur zur Seite mit der Rechnung oder dem Angebot.",
     },
 
     invoiceNumbers: {
@@ -291,6 +409,28 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "Die Nummern, unter denen Ihr Steuerberater Sie führt, und der Monat, in dem Ihr Wirtschaftsjahr beginnt.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "Oben auf jeder Seite anstelle des Namens. SVG, PNG oder JPEG.",
+    },
+    darkLogo: {
+      label: "Logo auf dunklen Seiten",
+      help: "Ohne dieses steht auch dort das andere.",
+    },
+    paperLogo: {
+      label: "Logo in E-Mails und Dokumenten",
+      help: "PNG oder JPEG, denn E-Mail-Programme zeigen kein SVG. Ohne dieses wird das Logo der Seiten verwendet, falls es eine solche Datei ist.",
+    },
+    icon: {
+      label: "Symbol",
+      help: "Im Tab des Browsers und für alle, die die Seiten als App installieren. Ein quadratisches SVG oder ein PNG mit mindestens 192 Pixeln. Ohne dieses ist es der erste Buchstabe Ihres Unternehmens.",
+    },
+    typeface: {
+      label: "Schrift",
+      help: "Eine Datei in WOFF2 für alle Seiten, am besten mit allen Schriftstärken. Fehlende Zeichen kommen aus einer anderen Schrift.",
     },
   },
 };

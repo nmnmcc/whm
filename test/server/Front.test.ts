@@ -1,0 +1,267 @@
+import { assert, layer } from "@effect/vitest";
+import { Effect, Layer, Redacted } from "effect";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+
+import { staffCookie } from "#domain/api/Access";
+import { Slug } from "#domain/Text";
+import * as Front from "#server/Front";
+import { Assets } from "#server/http/Assets";
+import { Backend } from "#server/http/Backend";
+import * as Look from "#server/http/Look";
+import * as Others from "#server/http/Others";
+import * as Pages from "#server/http/Pages";
+import * as Robots from "#server/http/Robots";
+import * as Websites from "#server/http/Websites";
+import { inquiry, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
+import * as OwnWords from "#server/OwnWords";
+import * as Sessions from "#server/Sessions";
+
+import { addAdmin } from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+/** Nothing is built here, and no browser asks for scripts. */
+const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, tags: () => "" })).pipe(
+  Layer.provideMerge(HttpServer.layerServices),
+  Layer.provideMerge(World.layer),
+);
+
+/** An answer of the store, which is the same for everyone. */
+const store = HttpRouter.add("GET", "/api/store/extensions", HttpServerResponse.text("{}"));
+
+const answered = (path: string, headers: Readonly<Record<string, string>> = {}) =>
+  Effect.gen(function* () {
+    const answer = yield* HttpRouter.toHttpEffect(
+      Layer.mergeAll(Pages.layer, Look.layer, Others.layer, Robots.layer, Websites.layer, store).pipe(
+        Layer.provide(Websites.shared),
+      ),
+    );
+    const request = new Request(`https://my.example.com${path}`, { headers: { "accept-language": "en", ...headers } });
+    const response = HttpServerResponse.toWeb(
+      yield* Effect.provideService(answer, HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
+    );
+    return { headers: response.headers, status: response.status, text: yield* Effect.promise(() => response.text()) };
+  }).pipe(Effect.scoped);
+
+const asked = (path: string, language = "en") =>
+  Effect.map(answered(path, { "accept-language": language }), ({ text }) => text);
+
+/** The cookie of an administrator who is signed in. */
+const asStaff = Effect.gen(function* () {
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
+  return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
+});
+
+/** Whom the browser may give an answer of the store to. */
+const sharedWith = (origin: string) =>
+  Effect.map(answered("/api/store/extensions", { origin }), ({ headers }) =>
+    headers.get("access-control-allow-origin"),
+  );
+
+const save = (id: string, text: string) => operation(OwnWords.save({ language: "en", id, text }));
+const found = (search: string) => inquiry(OwnWords.list({ language: "en", search }));
+
+layer(services)("What visitors find", (test) => {
+  test.effect("is what the operator has written, in the language of whoever reads it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        startHeadline: { en: "Hosting that stays up", de: "Hosting, das läuft" },
+        startText: { en: "Since 2009" },
+        startParts: ["panels"],
+        startPanels: [{ title: { en: "Moved for free" }, text: {}, url: "https://one.example/move" }],
+      });
+      assert.deepStrictEqual(yield* inquiry(Front.start("de")), {
+        headline: { text: "Hosting, das läuft", language: "de" },
+        text: { text: "Since 2009", language: "en" },
+        parts: ["panels"],
+        panels: [{ title: { text: "Moved for free", language: "en" }, text: null, url: "https://one.example/move" }],
+      });
+      const page = yield* asked("/", "de");
+      assert.include(page, "Hosting, das läuft</h1>");
+      assert.include(page, '<a href="https://one.example/move">Moved for free</a>');
+      assert.notInclude(page, "/admin");
+    }),
+  );
+
+  test.effect("has the menu, the foot and the texts of the operator around it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        menu: [
+          { _tag: "Link", label: { en: "Blog" }, url: "https://blog.example/" },
+          { _tag: "Page", page: "Help" },
+        ],
+        footerLinks: [{ label: { en: "Legal notice" }, url: "https://one.example/legal" }],
+        socialAccounts: [{ network: "mastodon", url: "https://social.example/@one" }],
+        pageHeader: { en: "<b>Half price</b> at https://one.example/sale" },
+        privacyUrl: "https://one.example/privacy",
+      });
+      const page = yield* asked("/help");
+      assert.match(page, /href="https:\/\/blog.example\/".*href="\/help"/s);
+      assert.notInclude(page, 'href="/status"');
+      assert.include(page, 'href="https://one.example/legal"');
+      assert.include(page, 'href="https://one.example/privacy"');
+      assert.include(page, 'aria-label="Mastodon"');
+      assert.include(page, "&lt;b&gt;Half price&lt;/b&gt;");
+      assert.include(page, '<a href="https://one.example/sale"');
+    }),
+  );
+
+  test.effect("has the style sheet of the operator, which staff never get", () =>
+    Effect.gen(function* () {
+      const sheet = "h1 { color: rebeccapurple }";
+      yield* World.setRules({ ownStyles: sheet });
+      assert.include(yield* asked("/"), "/look/own.css?v=");
+      assert.include(yield* asked("/login"), "/look/own.css?v=");
+      assert.notInclude(yield* asked("/admin/login"), "/look/own.css");
+      assert.strictEqual(yield* asked("/look/own.css"), sheet);
+    }),
+  );
+
+  test.effect("says what the operator says, if it has what the text of wsctl has", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({});
+      yield* save("pages.titles.Store", "Our offers");
+      assert.include(yield* asked("/store"), "Our offers</h1>");
+      assert.notInclude(yield* asked("/store", "de"), "Our offers");
+      assert.deepStrictEqual((yield* found("our OFFERS")).texts, [
+        { id: "pages.titles.Store", usual: "Store", own: "Our offers" },
+      ]);
+
+      const welcome = "pages.home.welcome";
+      World.isWith(yield* Effect.flip(save(welcome, "Welcome")), { rule: "text_places_wrong", detail: "{{1}}" });
+      World.isWith(yield* Effect.flip(save(welcome, "Welcome {{1}} {{2}}")), {
+        rule: "text_places_wrong",
+        detail: "{{1}}",
+      });
+      yield* save(welcome, "{{1}} says hello");
+      assert.include(yield* asked("/"), " says hello</h1>");
+
+      yield* save("pages.titles.Store", "");
+      assert.notInclude(yield* asked("/store"), "Our offers");
+      assert.strictEqual((yield* Effect.flip(save("pages.titles.Nowhere", "Here")))._tag, "NotFound");
+    }),
+  );
+
+  test.effect("is closed to everyone but staff during maintenance", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ maintenance: true, maintenanceText: { en: "New discs", de: "Neue Platten" } });
+      const closed = yield* answered("/store", { "accept-language": "de" });
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "3600");
+      assert.include(closed.text, "Neue Platten");
+      assert.notInclude(closed.text, 'href="/store"');
+      assert.strictEqual((yield* answered("/login")).status, 503);
+      assert.strictEqual((yield* answered("/admin/login")).status, 200);
+
+      const staff = yield* asStaff;
+      const open = yield* answered("/store", staff);
+      assert.strictEqual(open.status, 200);
+      assert.include(open.text, "Only staff see this page");
+      assert.include((yield* answered("/admin", staff)).text, "/admin/settings/maintenance");
+
+      yield* World.setRules({ maintenance: true, maintenanceUrl: "https://status.example/" });
+      const sent = yield* answered("/store");
+      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
+      assert.strictEqual((yield* answered("/store", staff)).status, 200);
+    }),
+  );
+
+  test.effect("are found by search engines with what the operator has written for them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      yield* World.addProduct({
+        prices: { monthly: 500, annually: 5000 },
+        values: { searchTexts: { title: { en: "Cheap hosting" }, description: { en: "Fast discs" } } },
+      });
+      const page = yield* asked("/store/hosting/plan-1?language=de&currency=USD");
+      assert.include(page, "<title data-eui>Cheap hosting · One Hosting</title>");
+      assert.include(page, 'content="Fast discs"');
+      assert.include(page, '<link rel="canonical" href="https://my.example/store/hosting/plan-1?language=de">');
+      assert.include(page, 'hreflang="x-default" href="https://my.example/store/hosting/plan-1">');
+      assert.include(page, '"@type":"Product"');
+      assert.include(page, '"highPrice":"50.00","lowPrice":"5.00"');
+
+      const map = yield* answered("/sitemap.xml");
+      assert.strictEqual(map.headers.get("content-type"), "application/xml; charset=utf-8");
+      assert.include(map.text, "<loc>https://my.example/store/hosting/plan-1</loc>");
+      assert.notInclude(map.text, "/cart");
+      const robots = yield* asked("/robots.txt");
+      assert.include(robots, "Disallow: /admin");
+      assert.include(robots, "Sitemap: https://my.example/sitemap.xml");
+
+      yield* World.setRules({ indexed: false });
+      assert.strictEqual((yield* answered("/sitemap.xml")).status, 404);
+      assert.strictEqual((yield* answered("/store")).headers.get("x-robots-tag"), "noindex");
+      assert.notInclude(yield* asked("/robots.txt"), "Sitemap");
+    }),
+  );
+
+  test.effect("run what other makers have written, with nothing else from their hosts, and never for staff", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        statistics: { _tag: "Matomo", url: "https://stats.example/matomo", site: 3 },
+        ownScript: {
+          name: "Chat",
+          code: "window.chat = 1;",
+          hosts: ["*.chat.example"],
+          asks: true,
+          styles: true,
+          identifies: true,
+        },
+      });
+      const page = yield* answered("/store");
+      const policy = page.headers.get("content-security-policy") ?? "";
+      assert.include(policy, "script-src 'self' https://stats.example https://*.chat.example;");
+      assert.include(policy, "style-src 'self' 'unsafe-inline' https://stats.example https://*.chat.example;");
+      assert.include(page.text, "/look/statistics.js?v=");
+      assert.include(page.text, "/look/own.js?v=");
+      // Only the script of the operator learns who is signed in, and only if the operator says so.
+      assert.include(page.text, '"identifies":true');
+      assert.include(page.text, '"identifies":false');
+      assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
+      assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
+      const forStaff = yield* answered("/admin/login");
+      assert.isNull(forStaff.headers.get("content-security-policy"));
+      assert.notInclude(forStaff.text, "/look/own.js");
+    }),
+  );
+
+  test.effect("tell statistics of each paid order once, and not who ordered", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({});
+      const { id: customer } = yield* World.addCustomer();
+      const product = yield* World.addProduct({
+        prices: { monthly: 1000 },
+        values: { slug: Slug.make("pro"), name: { en: "Pro" } },
+      });
+      const before = yield* World.order(customer, { products: [World.cartProduct(product)] });
+      yield* World.pay(before.invoice, "before");
+      yield* World.setRules({ statistics: { _tag: "Google", measurementId: "G-ABC123" } });
+      const { invoice, order } = yield* World.order(customer, { products: [World.cartProduct(product)] });
+      assert.deepStrictEqual(yield* World.onAccount(customer, Orders.tellPaid), []);
+      yield* World.pay(invoice, "after");
+      const told = yield* World.onAccount(customer, Orders.tellPaid);
+      assert.deepStrictEqual(told, [
+        {
+          number: order.number,
+          value: "10.00",
+          currency: "USD",
+          items: [{ id: "pro", name: "Pro", category: "hosting", price: "10.00" }],
+        },
+      ]);
+      assert.deepStrictEqual(yield* World.onAccount(customer, Orders.tellPaid), []);
+    }),
+  );
+
+  test.effect("give prices to the websites of the operator, and to no others", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites: ["https://www.one.example"] });
+      assert.strictEqual(yield* sharedWith("https://www.one.example"), "https://www.one.example");
+      assert.isNull(yield* sharedWith("https://other.example"));
+      const script = yield* asked("/embed.js");
+      assert.include(script, '"store":"https://my.example/api/store/"');
+      assert.include(script, "textContent");
+      assert.notInclude(script, "innerHTML");
+    }),
+  );
+});

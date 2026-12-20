@@ -107,7 +107,10 @@ const strike = (id: InvoiceId) =>
 
 const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R>) =>
   Effect.flatMap(inquiry(pdf), ({ content }) =>
-    Effect.orDie(Schema.decodeEffect(World.PrintedSheet)(new TextDecoder().decode(content))),
+    Effect.map(
+      Effect.orDie(Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content))),
+      ({ sheets }) => sheets[0],
+    ),
   );
 
 /** Whether the database lets something be written. */

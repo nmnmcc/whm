@@ -11,6 +11,7 @@ import { withFiles } from "../Attachments.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Feeds from "../Feeds.ts";
+import * as Front from "../Front.ts";
 import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
@@ -32,6 +33,7 @@ const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
 
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
+    start: ({ query }) => inquiry(Front.start(query.language)),
     announcements: ({ query }) => inquiry(Content.announcementList(query.language, query)),
     announcementMonths: () => inquiry(Content.announcementMonths),
     newsFeed: ({ query }) => inquiry(Feeds.news(query.language)),

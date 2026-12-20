@@ -53,6 +53,12 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "0 より大きい金額を入力してください。",
   attachment_refused: "このファイルは受け付けられません。形式とサイズをご確認ください。",
   attachments_too_many: "一度に送信できるファイルの数を超えています。",
+  documents_too_many: "1 つのファイルに入れられる請求書は 500 件までです。期間を短くしてください。",
+  text_places_wrong: "wsctl の文言と同じ {{ }} をすべて残し、それ以外は追加しないでください。",
+  picture_too_large: "ファイルが大きすぎます。ページを開くたびに読み込まれるため、1 MB までです。",
+  picture_unreadable: "この形式のファイルはここでは使えないか、ファイルが壊れています。",
+  picture_unsafe:
+    "この画像には、スクリプトや外部のアドレスへの参照など、図形と文字以外のものが含まれています。プレーン SVG または PNG で保存し直してください。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
   books_not_set_up: "帳簿の勘定科目がまだ設定されていません。",
   books_rate_without_account: "この期間の請求書に、売上勘定が設定されていない税率があります。",
@@ -131,6 +137,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "お問い合わせには、問い合わせ元に表示されるメッセージが少なくとも 1 件必要です。",
   template_list_alone:
     "テンプレートで一覧が単独の値として使われています。各項目の文面を {{#lines}} と {{/lines}} のような 2 つのタグで囲んでください。",
+  termination_before_suspension: "サービスは停止した後でなければ削除できません。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
   totp_already_on: "2 段階認証はすでに有効です。",

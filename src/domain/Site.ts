@@ -3,11 +3,15 @@ import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
 import { FileLimits } from "./Files.ts";
+import { FrameView } from "./Front.ts";
 import { Language } from "./Language.ts";
+import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
+import { OthersView } from "./Others.ts";
+import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { FoundText } from "./Translated.ts";
 import { Readers } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
@@ -30,12 +34,17 @@ export const SiteView = Schema.Struct({
   url: Schema.String,
   companyName: Schema.String,
   companyCountry: Schema.NullOr(CountryCode),
+  corners: Corners,
+  /** Without one, the name of the company stands in its place. One for dark pages is only there besides the other. */
+  logo: Schema.NullOr(Schema.Struct({ light: Shown, dark: Schema.NullOr(Shown) })),
   /** For what the operator has not written in the language of the reader. */
   language: Language,
   timeZone: Schema.TimeZoneNamedFromString,
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
+  /** Whether only staff see the pages for customers at the moment. */
+  isClosed: Schema.Boolean,
   /** Which files are accepted, by what they are for. */
   files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
   /** Who sees the state of the network. */
@@ -44,7 +53,6 @@ export const SiteView = Schema.Struct({
   shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
-  footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
   /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */
   registration: Schema.Boolean,
   affiliates: Schema.Boolean,
@@ -67,7 +75,15 @@ const visit = {
 };
 
 /** Someone looks at a page for customers, whether they are signed in or not. */
-export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
+export const CustomerVisit = Schema.Struct({
+  ...visit,
+  frame: FrameView,
+  words: OwnWords,
+  session: Schema.NullOr(CustomerSession),
+  others: OthersView,
+  /** What someone reads who finds the pages closed. */
+  closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
+});
 export type CustomerVisit = typeof CustomerVisit.Type;
 
 const office = {

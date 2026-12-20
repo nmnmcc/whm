@@ -17,6 +17,12 @@ export const catalog: StaffTexts["catalog"] = {
   forProducts: "Für diese Produkte",
   address: "Seitenadresse",
   addressHint: "Der letzte Teil der Adresse im Shop.",
+  searchTexts: {
+    about: "In Suchergebnissen",
+    hint: "Ohne diese Angaben stehen dort der Name und der Anfang des Textes.",
+    title: "Titel",
+    description: "Beschreibung",
+  },
   view: "Im Shop ansehen",
   question: (name: string) => `„${name}“ entfernen?`,
   consequence: "Das lässt sich nicht rückgängig machen.",

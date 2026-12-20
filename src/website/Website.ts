@@ -4,7 +4,7 @@ import { OpenApi } from "effect/http-api";
 
 import * as Demo from "#demo/Demo";
 import { Api } from "#domain/api/Api";
-import { drawn } from "#server/http/Icon";
+import { drawn } from "#server/look/Monogram";
 import { sheetOf, usual } from "#style/Colors";
 
 import * as Colours from "./Colours.ts";

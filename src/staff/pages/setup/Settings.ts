@@ -1,12 +1,13 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
-import { Component, UiHttpApi, type View } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { PlaceForm } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages, OwnZoneField } from "#components/Profile";
@@ -15,9 +16,10 @@ import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
+import { nameOfNetwork } from "#domain/Networks";
 import { noNumber } from "#domain/Problem";
-import { Renewed, Section, sectionOf, Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
-import { networkName, ShareNetwork } from "#domain/Sharing";
+import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import { ShareNetwork } from "#domain/Sharing";
 import { Restart } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { countries } from "#localization/Names";
@@ -28,7 +30,12 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
+import { documentFields, SampleDocument } from "./DocumentFields.ts";
+import { frameFields, frontFields } from "./FrontFields.ts";
+import { lookFields } from "./LookFields.ts";
+import { LookFiles } from "./LookFiles.ts";
 import { GetSettings } from "./Parts.ts";
+import { webFields } from "./WebFields.ts";
 
 class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveSettings", {
   ...commands,
@@ -38,19 +45,11 @@ class SaveSettings extends UiHttpApi.CommandService<SaveSettings>()("staff/SaveS
 
 const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) => sectionOf[key] === section);
 
-const SectionForm = Form.about(
-  "SectionForm",
-  Schema.Struct({
-    section: Section,
-    /** All rules as they are now. Those of the other sections may have changed since this one was opened. */
-    now: Rules,
-  }),
-  {
-    input: SettingsForm,
-    command: SaveSettings,
-    args: (payload, { now, section }) => ({ payload: { ...now, ...Struct.pick(payload, keysOf(section)) } }),
-  },
-);
+const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }), {
+  input: SettingsForm,
+  command: SaveSettings,
+  args: (payload, { section }) => ({ payload: Struct.pick(payload, keysOf(section)) }),
+});
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
 type Accounts = NonNullable<Values["bookAccounts"]>;
@@ -77,17 +76,22 @@ const blank: Readonly<Record<Off["_tag"], Off>> = {
   Fixed: { _tag: "Fixed", amount: noNumber },
 };
 
+const Message = UiSchema.TaggedEnum({ ChangedLook: {} });
+
 export const Settings = Html.component({
   name: "Settings",
   props: Schema.Struct({ route: StaffRoute.subset(["Settings"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { settings: { query: GetSettings, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      // The page is still drawn with the style sheet from before.
+      ChangedLook: ($) => $.run(Leave.make({ to: StaffRoute.print($.props.route) }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
@@ -102,10 +106,8 @@ export const Settings = Html.component({
           label: labels.setting[name].label,
           hint: labels.setting[name].help,
         });
-        const group = <C extends View.Children<typeof Schema.Never.Type>>(
-          name: keyof typeof own.groups,
-          ...children: C
-        ) => fields.group(name, { label: own.groups[name] }, ...children);
+        const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
+          fields.group(name, { label: own.groups[name] }, ...children);
         const { affiliates, taxes } = form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
@@ -205,20 +207,22 @@ export const Settings = Html.component({
             group(
               "pages",
               fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
-              fields.entries(cell("footerLinks"), {
-                ...said("footerLinks"),
-                add: own.addLink,
-                blank: { label: {}, url: "" },
-                entry: (link) =>
-                  h.div
-                    .class("stack")
-                    .children(
-                      fields.translated(Form.at(link, "label"), { label: own.linkText }),
-                      fields.text(Form.at(link, "url"), { label: own.linkUrl, type: "url" }),
-                    ),
-              }),
+              fields.optionalText(cell("privacyUrl"), { ...said("privacyUrl"), type: "url" }),
             ),
           ],
+          look: () => lookFields(h, texts, fields, form, said),
+          front: () => frontFields(h, texts, fields, said),
+          frame: () => frameFields(h, texts, fields, said),
+          maintenance: () => [
+            fields.checkbox(cell("maintenance"), said("maintenance")),
+            group(
+              "meanwhile",
+              fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
+              fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
+            ),
+          ],
+          web: () => webFields(texts, fields, said),
+          documents: () => documentFields(texts, fields, said),
           invoices: () => [
             group(
               "numbers",
@@ -384,7 +388,7 @@ export const Settings = Html.component({
               fields.select(cell("networkReaders"), { ...said("networkReaders"), options: readersIn(words) }),
               fields.checks(cell("shareOn"), {
                 ...said("shareOn"),
-                options: Array.map(ShareNetwork.literals, (value) => ({ value, label: networkName(value) })),
+                options: Array.map(ShareNetwork.literals, (value) => ({ value, label: nameOfNetwork(value) })),
               }),
             ),
             group(
@@ -518,7 +522,7 @@ export const Settings = Html.component({
       };
 
       /** What the rules lead to, beside them. */
-      const besides = (values: Values, { companyCountry }: Rules, currency: Currency) =>
+      const besides = (values: Values, { companyCountry }: Pick<Rules, "companyCountry">, currency: Currency) =>
         Match.value(section).pipe(
           Match.when("company", () => Letterhead(h, texts, values)),
           Match.when("invoices", () => DueDates(h, words, texts, values, "services")),
@@ -560,14 +564,14 @@ export const Settings = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1), about: setup.hub.about[section] }),
             Loaded(h, words, h.queries.settings, (now) =>
-              h.div.children(
+              h.div.class("stack stack-l").children(
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
                   onSome: (currency) =>
                     SectionForm(h, {
                       key: section,
-                      props: { subject: { now, section }, initial: filled(now) },
+                      props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
                         const aside = besides(form.whole.value, now, currency);
@@ -578,8 +582,11 @@ export const Settings = Html.component({
                             fields.sheet(...groupsOf(form, currency), fields.submit(words.messages.common.save)),
                           );
                       },
+                      ...(section === "look" ? { onEmit: { Sent: () => Message.ChangedLook() } } : {}),
                     }),
                 }),
+                section === "look" && LookFiles(h, {}),
+                section === "documents" && SampleDocument(h, texts, visit.site, words.language),
               ),
             ),
           ),
