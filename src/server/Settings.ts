@@ -7,6 +7,7 @@ import { Settings } from "#domain/Settings";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { audit, decodeSettings, Office, officeWording, settingsKey } from "./Operation.ts";
+import * as PanelLinks from "./PanelLinks.ts";
 
 const encode = Schema.encodeEffect(Settings);
 
@@ -39,4 +40,5 @@ export const save = Effect.fn("Settings.save")(function* (settings: Settings) {
   if (changed.length === 0) return;
   const names = Array.map(changed, (key) => messages.settings.setting[key].label);
   yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });
+  if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
 });

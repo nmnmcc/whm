@@ -12,6 +12,7 @@ import { languages, OwnZoneField } from "#components/Profile";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import type { Currency } from "#domain/Money";
+import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import { Section, sectionOf, Settings as Rules, SettingsForm } from "#domain/Settings";
 import { ConsentBox, LockableField, ProfileField, RegistrationMode } from "#domain/Vocabulary";
@@ -167,6 +168,22 @@ export const Settings = Html.component({
             fields.optionalInteger(cell("terminateAfter"), { ...said("terminateAfter"), none: setup.never }),
             fields.checkbox(cell("cancellation"), said("cancellation")),
             fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+            fields.entries(cell("panelLinks"), {
+              ...said("panelLinks"),
+              add: own.addPanelLink,
+              blank: { page: "invoices", name: {} },
+              entry: (link) =>
+                h.div.class("stack").children(
+                  fields.select(Form.at(link, "page"), {
+                    label: own.panelPage,
+                    options: Array.map(PanelPage.literals, (value) => ({
+                      value,
+                      label: words.messages.vocabulary.panelPage[value],
+                    })),
+                  }),
+                  fields.translated(Form.at(link, "name"), { label: own.panelName, hint: own.panelNameHint }),
+                ),
+            }),
           ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),

@@ -362,7 +362,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Any number of entries that have the same fields. */
+  /** Any number of entries that have the same fields, in an order that can be changed. */
   const entries = <A, C extends View.Content<M, any>>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     {
@@ -379,15 +379,24 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
   ) =>
     h.fieldset.class("field").children(
       h.legend(options.label),
-      ...Array.map(Form.entriesOf(cell), (each, index) =>
-        h.div
+      ...Array.map(Form.entriesOf(cell), (each, index) => {
+        const moving = (label: string, by: -1 | 1) =>
+          cell.value[index + by] !== undefined &&
+          form.changes(h.button.class("button button-plain"), Form.moved(cell, index, by)).children(label);
+        return h.div
           .key(`${index}`)
           .class("entry")
           .children(
             entry(each),
-            form.changes(h.button.class("button button-plain"), Form.removed(cell, index)).children(common.remove),
-          ),
-      ),
+            h.div
+              .class("row")
+              .children(
+                moving(common.moveUp, -1),
+                moving(common.moveDown, 1),
+                form.changes(h.button.class("button button-plain"), Form.removed(cell, index)).children(common.remove),
+              ),
+          );
+      }),
       h.div(form.changes(h.button.class("button"), Form.added(cell, blank)).children(add)),
       ...notes(cell.path, options, form.ownProblem),
     );

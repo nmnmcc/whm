@@ -99,6 +99,10 @@ export const settings: Messages["settings"] = {
       label: "Cancelamento pelos clientes",
       help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",
     },
+    panelLinks: {
+      label: "Links nos painéis dos serviços",
+      help: "O cPanel os mostra em cada conta, nesta ordem, e eles levam a estas páginas daqui. Se os links que fazem o login de clientes estiverem permitidos, eles fazem o login do titular da conta.",
+    },
 
     taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
     taxInclusive: {

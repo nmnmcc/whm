@@ -18,6 +18,10 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texte",
     linkUrl: "Adresse",
     addLink: "Ajouter un lien",
+    addPanelLink: "Ajouter un lien",
+    panelPage: "Page",
+    panelName: "Nom dans le panneau",
+    panelNameHint: "Laissez une langue vide pour garder le nom habituel.",
   },
   servers: {
     empty: "Sans serveur, votre équipe met en place chaque service elle-même.",

@@ -14,6 +14,7 @@ import type { Rule } from "#domain/Errors";
 import type { Task } from "#domain/Job";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Section, Settings } from "#domain/Settings";
 import type { Suspension } from "#domain/Suspension";
@@ -133,6 +134,7 @@ export interface Vocabulary {
   readonly captchaKind: Names<CaptchaKind>;
   readonly captchaPlace: Names<CaptchaPlace>;
   readonly scope: Names<Scope>;
+  readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;

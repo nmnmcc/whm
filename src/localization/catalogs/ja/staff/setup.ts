@@ -18,6 +18,10 @@ export const setup: StaffTexts["setup"] = {
     linkText: "表示する文字",
     linkUrl: "アドレス",
     addLink: "リンクを追加",
+    addPanelLink: "リンクを追加",
+    panelPage: "ページ",
+    panelName: "コントロールパネルでの名前",
+    panelNameHint: "通常の名前を使う言語は空欄のままにしてください。",
   },
   servers: {
     empty: "サーバーがない場合、すべてのサービスをスタッフが設定します。",

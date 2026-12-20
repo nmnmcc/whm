@@ -18,6 +18,10 @@ export const setup: StaffTexts["setup"] = {
     linkText: "文字",
     linkUrl: "網址",
     addLink: "新增連結",
+    addPanelLink: "新增連結",
+    panelPage: "頁面",
+    panelName: "在控制面板中的名稱",
+    panelNameHint: "某種語言留空時使用預設名稱。",
   },
   servers: {
     empty: "沒有伺服器時，所有服務都由員工自行開通。",

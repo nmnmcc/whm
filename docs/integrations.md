@@ -48,6 +48,7 @@ welcome mail.
 | Change the password                 | yes                | yes                            | yes               | machines with cloud-init, from the next start  |
 | Show what is used                   | disk               | disk and traffic               | no                | disk of containers                             |
 | Sign the customer in                | yes                | no                             | no                | no                                             |
+| Links back to whm                   | yes                | no                             | no                | no                                             |
 | Needs a domain                      | yes                | yes                            | yes               | no                                             |
 
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between whm and
@@ -60,6 +61,20 @@ rest is done by hand.
 
 Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts and to
 create user sessions. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
+
+#### Links back to whm
+
+cPanel can show links to pages of whm in each account, such as to the invoices or to contact support. Choose them under
+**Links in the panels of services** in the settings of services, in the order in which cPanel shows them. Each has the usual
+name in the language of the owner of the account, unless you give it another one in that language. When you save, whm puts
+them into every account that runs, and into each new one when it is set up.
+
+Each link has a token of its own, which changes whenever the links are put into the account again. When somebody follows
+one, cPanel asks whm with the token at `/panel/entrance` where to send them. If **Links that sign customers in** is switched
+on and the customer has not refused them, they come in as the owner of the account, without a password and without a second
+step, and the log has an entry for that. Otherwise they come to the page and sign in themselves. So whoever can sign in to
+the account at cPanel can then do in whm what its owner can: switch those links on only if that is what you want. The links
+of other programs in cPanel stay as they are. The API token needs the right to manage integration links.
 
 ### DirectAdmin
 

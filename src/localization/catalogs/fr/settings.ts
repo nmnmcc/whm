@@ -105,6 +105,10 @@ export const settings: Messages["settings"] = {
       label: "Résiliation par les clients",
       help: "Les clients peuvent demander la fin d’un service, immédiatement ou à la fin de la période payée.",
     },
+    panelLinks: {
+      label: "Liens dans les panneaux des services",
+      help: "cPanel les affiche dans chaque compte, dans cet ordre, et ils mènent à ces pages d’ici. Si les liens qui connectent les clients sont autorisés, ils connectent le titulaire du compte.",
+    },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
     taxInclusive: { label: "Prix taxes comprises", help: "Sinon, les taxes s’ajoutent aux prix." },

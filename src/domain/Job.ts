@@ -22,6 +22,7 @@ export const ServiceJob = Schema.Literals([
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 

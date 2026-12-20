@@ -58,6 +58,8 @@ export const common: Common = {
   add: "添加",
   edit: "编辑",
   remove: "移除",
+  moveUp: "上移",
+  moveDown: "下移",
   copy: "复制",
   copied: "已复制。",
   notCopied: "请手动选中并复制。",

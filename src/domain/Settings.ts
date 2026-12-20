@@ -9,6 +9,7 @@ import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
+import { PanelLinks } from "./PanelLinks.ts";
 import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
@@ -82,6 +83,8 @@ export const Settings = Schema.Struct({
   consentText: setting(inEach(Line), {}),
   chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
+  panelLinks: setting(PanelLinks, []),
 
   /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
   staffSecondStep: setting(Schema.Boolean, false),
@@ -181,6 +184,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   creditDowngrades: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
+  panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",

@@ -68,6 +68,12 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** Any page for customers. */
+export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.print(page));
+
+/** Where a panel asks where someone goes who follows one of the links in it. */
+export const panelEntrance = call("/panel/entrance");
+
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */

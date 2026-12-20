@@ -93,6 +93,10 @@ export const settings: Messages["settings"] = {
       label: "Customers can cancel services",
       help: "Customers can request the end of a service, either immediately or at the end of the paid period.",
     },
+    panelLinks: {
+      label: "Links in the panels of services",
+      help: "cPanel shows them in each account, in this order, and they lead to these pages here. If links that sign customers in are allowed, they sign in the owner of the account.",
+    },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
     taxInclusive: { label: "Prices include taxes", help: "Otherwise, taxes are added to the prices." },

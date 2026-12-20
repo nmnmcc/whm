@@ -16,6 +16,10 @@ export const setup = {
     linkText: "Text",
     linkUrl: "Address",
     addLink: "Add a link",
+    addPanelLink: "Add a link",
+    panelPage: "Page",
+    panelName: "Name in the panel",
+    panelNameHint: "Leave a language empty for the usual name.",
   },
   servers: {
     empty: "Without a server, staff set up every service themselves.",

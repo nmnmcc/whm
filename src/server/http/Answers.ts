@@ -8,6 +8,7 @@ import * as Blocking from "./Blocking.ts";
 import * as Icon from "./Icon.ts";
 import * as Keeping from "./Keeping.ts";
 import * as Pages from "./Pages.ts";
+import * as Panels from "./Panels.ts";
 import * as Provider from "./Provider.ts";
 
 /** The API is one effect, which also answers the pages while they are rendered. */
@@ -17,7 +18,7 @@ const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => r
 export const layer = Layer.mergeAll(
   Layer.merge(api, Pages.layer).pipe(Layer.provide(Keeping.layer), Layer.provide(Blocking.layer)),
   // What programs are told about people is never kept for others.
-  Provider.layer.pipe(Layer.provide(Blocking.layer)),
+  Layer.merge(Provider.layer, Panels.layer).pipe(Layer.provide(Blocking.layer)),
   Icon.layer,
 );
 

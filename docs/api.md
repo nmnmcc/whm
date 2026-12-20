@@ -188,4 +188,5 @@ contacts `userId` names, and leads to the page in `to`, which can be any page fo
 `/services/…`. It works once, for five minutes.
 
 Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
+The [links in cPanel](integrations.md#links-back-to-whm) ask for such links by themselves.
 Customers can refuse such links on the page of their account, and for an account that is closed there are none.

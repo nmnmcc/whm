@@ -102,6 +102,10 @@ export const settings: Messages["settings"] = {
       label: "Kündigung im Kundenkonto",
       help: "Dienste lassen sich im Kundenkonto kündigen, sofort oder zum Ende des bezahlten Zeitraums.",
     },
+    panelLinks: {
+      label: "Links in den Panels der Dienste",
+      help: "cPanel zeigt sie in jedem Konto in dieser Reihenfolge an, und sie führen zu diesen Seiten hier. Wenn Links erlaubt sind, die Kunden anmelden, melden sie den Inhaber des Kontos an.",
+    },
 
     taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln." },
     taxInclusive: { label: "Preise enthalten Steuern", help: "Andernfalls kommen Steuern zu den Preisen hinzu." },

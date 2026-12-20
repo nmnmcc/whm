@@ -63,6 +63,10 @@ export const settings: Messages["settings"] = {
       label: "客户可以取消服务",
       help: "客户可以自行申请终止服务，可选择立即终止或在已付费的周期结束时终止。",
     },
+    panelLinks: {
+      label: "服务控制面板中的链接",
+      help: "cPanel 会按此顺序在每个账户中显示它们，并链接到此处的这些页面。如果允许让客户登录的链接，它们会以账户所有者的身份登录。",
+    },
 
     taxes: { label: "收取税费", help: "按照税务规则计算。" },
     taxInclusive: { label: "价格含税", help: "关闭后，税费会另外加到价格上。" },

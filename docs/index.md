@@ -44,6 +44,7 @@ If you come from another billing system, look here first.
   or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
 - **As a provider of identities it is small.** Your [other applications](security.md#in-your-other-applications) can let
   customers sign in with OpenID Connect, but get no refresh tokens and no logout, and need a secret of their own.
+- **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of whm](integrations.md#links-back-to-whm).
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
   those of EN 16931, or the tax return of any country, and it does not check tax numbers with an authority.
 

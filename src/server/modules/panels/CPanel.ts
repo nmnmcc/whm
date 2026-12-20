@@ -3,7 +3,7 @@
  * the body, so that no password is part of an address. An answer tells in
  * `metadata` whether WHM did what it was asked to, and if not, why.
  */
-import { Array, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation } from "effect";
+import { Array, Effect, Option, Predicate, Redacted, Schema, SchemaTransformation, String } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { exchange, Http, json } from "../Http.ts";
@@ -62,6 +62,11 @@ const Session = Schema.Struct({
     ),
   }),
 });
+
+/** The beginning of the names of the links of whm, which tells them from those of other programs. */
+const ours = "billing_";
+
+const Links = Schema.Struct({ data: Schema.Struct({ links: Schema.Array(Schema.Struct({ app: Schema.String })) }) });
 
 const connect = (http: Http["Service"], server: Server) => {
   const { base, client } = endpoint(http, server, usualPort);
@@ -158,6 +163,34 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               trafficLimit: null,
             };
           }),
+        links: Effect.fn("CPanel.links")(function* ({ id, username }, links) {
+          const { data } = yield* ask("list_integration_links", { user: username }, Links);
+          const wanted = Array.map(links, ({ name }) => `${ours}${name}`);
+          const stale = Array.filter(
+            Array.map(data.links, ({ app }) => app),
+            (app) => String.startsWith(ours)(app) && !Array.contains(wanted, app),
+          );
+          yield* Effect.forEach(stale, (app) => run("remove_integration_link", { user: username, app }), {
+            discard: true,
+          });
+          // Made again, a link takes the place of the one before, with its new name and token.
+          yield* Effect.forEach(
+            links,
+            ({ entrance, kind, label, name, page, token }, index) =>
+              run("create_integration_link", {
+                user: username,
+                app: `${ours}${name}`,
+                implements: kind,
+                label,
+                order: index + 1,
+                url: page.href,
+                autologin_token_url: entrance.href,
+                token: Redacted.value(token),
+                subscriber_unique_id: id,
+              }),
+            { discard: true },
+          );
+        }),
         login: ({ username }) =>
           Effect.map(
             ask("create_user_session", { user: username, service: "cpaneld" }, Session),

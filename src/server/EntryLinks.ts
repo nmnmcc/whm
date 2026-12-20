@@ -41,19 +41,24 @@ const seatOf = Effect.fnUntraced(function* (userId: UserId, customerId: Customer
 
 /** Makes a link into the account for one of those who get into it. */
 export const make = Effect.fn("EntryLinks.make")(function* ({ to, userId }: EntryRequest) {
+  const page = to === undefined ? Option.some(CustomerRoute.Home()) : yield* pageAt(to);
+  return Option.isNone(page) ? yield* new NotFound() : yield* into(page.value, userId);
+});
+
+/** Makes a link to a page of the account, for its owner unless someone else is named. */
+export const into = Effect.fn("EntryLinks.into")(function* (page: CustomerRoute, userId?: UserId) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { now } = yield* Office;
   yield* requireAllowed;
   const id = userId ?? customer.ownerId;
-  const page = to === undefined ? Option.some(CustomerRoute.Home()) : yield* pageAt(to);
-  if (Option.isNone(page) || Option.isNone(yield* seatOf(id, customer.id))) return yield* new NotFound();
+  if (Option.isNone(yield* seatOf(id, customer.id))) return yield* new NotFound();
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, validFor);
   yield* writer.insert(tokens).values({ digest, purpose: "enter", userId: id, customerId: customer.id, expiresAt });
   const person = yield* writer.query.users.findFirst({ where: { id }, columns: { name: true } });
   yield* auditAccount({ _tag: "EntryLinkMade", name: person?.name ?? "" });
-  return { url: yield* entryPage(token, page.value), expiresAt };
+  return { url: yield* entryPage(token, page), expiresAt };
 });
 
 /** Signs in whoever has the link. Answers the token of the session. */

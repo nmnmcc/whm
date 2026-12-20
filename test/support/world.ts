@@ -88,6 +88,7 @@ interface PanelAccount {
   readonly package: string;
   readonly password: string;
   readonly isSuspended: boolean;
+  readonly links: ReadonlyArray<Panel.Link>;
 }
 
 interface RegisteredDomain {
@@ -174,6 +175,7 @@ const panel = (outside: Outer) =>
             package: account.options["package"] ?? plan,
             password: Redacted.value(account.password),
             isSuspended: false,
+            links: [],
           });
           return { username: account.username, data: { home: `/home/${account.username}` } };
         }),
@@ -187,6 +189,7 @@ const panel = (outside: Outer) =>
       change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
       setPassword: (account) =>
         changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+      links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
   });
 
