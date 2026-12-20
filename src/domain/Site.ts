@@ -40,6 +40,10 @@ export const SiteView = Schema.Struct({
   cancellation: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
+  /** How long a password has to be that someone chooses. */
+  passwordLength: Schema.Int,
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

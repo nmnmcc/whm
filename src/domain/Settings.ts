@@ -9,6 +9,7 @@ import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
+import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
@@ -76,6 +77,14 @@ export const Settings = Schema.Struct({
   /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
   staffSecondStep: setting(Schema.Boolean, false),
   customerSecondStep: setting(Schema.Boolean, false),
+
+  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
+  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
+  askForLeaks: setting(Schema.Boolean, false),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: setting(Schema.Boolean, true),
 
   /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
   blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
@@ -169,6 +178,10 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   verifyEmail: "accounts",
   staffSecondStep: "security",
   customerSecondStep: "security",
+  passwordLength: "security",
+  passwordHistory: "security",
+  askForLeaks: "security",
+  staffReset: "security",
   blockStaffAfter: "security",
   blockStaffFor: "security",
   trustedNetworks: "security",

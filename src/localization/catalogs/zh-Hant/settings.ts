@@ -76,6 +76,22 @@ export const settings: Messages["settings"] = {
       label: "要求客戶使用兩步驟驗證",
       help: "所有在客戶頁面登入的使用者都必須先完成設定，才能進入帳戶。",
     },
+    passwordLength: {
+      label: "密碼的最少字元數",
+      help: "12 至 64 個字元。適用於今後設定的密碼。",
+    },
+    passwordHistory: {
+      label: "不得重複使用的舊密碼數量",
+      help: "一律包括目前的密碼，以及在它之前的這麼多個。whm 只保存其雜湊值。",
+    },
+    askForLeaks: {
+      label: "向 Have I Been Pwned 查詢外洩的密碼",
+      help: "它收錄的數量遠多於 whm 內建的清單。它只會收到雜湊值的前五個字元（許多密碼都相同），絕不會收到密碼。如果沒有回應，whm 將只使用內建的清單。",
+    },
+    staffReset: {
+      label: "員工可以申請重設密碼的連結",
+      help: "關閉後，僅能讀取信箱的人無法藉此登入。同事仍可傳送連結，也可以透過命令列產生。",
+    },
     blockStaffAfter: {
       label: "員工登入失敗多少次後暫停",
       help: "同一網路在一次暫停的時長內失敗達到該次數，即暫停登入。留空則不暫停。",

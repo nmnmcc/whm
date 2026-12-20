@@ -52,6 +52,8 @@ const siteOf = (settings: Settings) =>
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
+    passwordLength: settings.passwordLength,
+    staffReset: settings.staffReset,
   }));
 
 interface Visit {

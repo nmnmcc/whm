@@ -87,6 +87,11 @@ export const rule: Messages["rule"] = {
   passkey_missing: "No passkey was used. Please try again, or use another device or browser.",
   passkey_refused: "This passkey was not accepted. It may have been removed, or you took too long.",
   password_wrong: "The password is wrong.",
+  password_short: "This password is too short for this installation. Please choose a longer one.",
+  password_leaked:
+    "This password is known from a leak elsewhere, so attackers try it first. Please choose another one.",
+  password_used: "You have used this password before. Please choose a new one.",
+  reset_closed: "Staff cannot ask for such a link here. A colleague who manages the administrators can send you one.",
   payment_currency_wrong: "The payment is not in the currency of the invoice.",
   payment_declined: "The payment was declined.",
   payout_below_minimum: "The balance has not reached the minimum for a payout.",

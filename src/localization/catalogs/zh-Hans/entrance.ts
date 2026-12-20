@@ -24,6 +24,12 @@ export const entrance: Entrance = {
     title: "设置密码",
     password: "新密码",
     hint: (least: string) => `至少 ${least} 个字符。几个只有您才会组合在一起的词语，容易记住又难以猜到。`,
+    strength: {
+      weak: "强度：弱",
+      fair: "强度：一般",
+      good: "强度：良好",
+      strong: "强度：强",
+    },
     save: "设置密码",
     done: "新密码已设置，您现在可以使用它登录。",
   },

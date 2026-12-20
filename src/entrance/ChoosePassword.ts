@@ -10,7 +10,6 @@ import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { PasswordReset } from "#domain/Credentials";
-import { minimumLength } from "#domain/Password";
 
 class ResetPassword extends UiHttpApi.CommandService<ResetPassword>()("entrance/ResetPassword", {
   ...shared,
@@ -59,11 +58,7 @@ export const ChoosePassword = Html.component({
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
                     return fields.form(
-                      fields.password(fields.cell("password"), {
-                        label: texts.password,
-                        hint: texts.hint(words.format.number(minimumLength)),
-                        autocomplete: "new-password",
-                      }),
+                      fields.newPassword(fields.cell("password"), texts.password),
                       fields.submit(texts.save),
                     );
                   },

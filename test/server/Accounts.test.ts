@@ -179,6 +179,36 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     }),
   );
 
+  test.effect("choose passwords that are long enough, not known from a leak, and not their former ones", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ passwordLength: 16, passwordHistory: 1 });
+      assert.strictEqual(yield* answer(register({ password: Redacted.make("fifteen letters") })), "password_short");
+      assert.strictEqual(
+        yield* answer(register({ password: Redacted.make("QwertyUiop1234567890") })),
+        "password_leaked",
+      );
+      const token = yield* register();
+      const ownself = yield* owner;
+      const change = (current: Redacted.Redacted, next: Redacted.Redacted) =>
+        answer(Credentials.changePassword(ownself, { current, next }, token).pipe(fromHere));
+      const third = Redacted.make("horse correct staple");
+      assert.strictEqual(yield* change(password, password), "password_used");
+      assert.strictEqual(yield* change(password, other), "done");
+      assert.strictEqual(yield* change(other, password), "password_used");
+
+      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
+      const link = yield* lastLink;
+      const reset = (next: Redacted.Redacted) =>
+        answer(Credentials.resetPassword({ token: link, password: next }).pipe(fromHere));
+      // The link still works for whoever has to think of another one.
+      assert.strictEqual(yield* reset(password), "password_used");
+      assert.strictEqual(yield* reset(third), "done");
+      // Only as many are kept as the rules of the operator say.
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.formerPasswords)), 1);
+      assert.strictEqual(yield* change(third, password), "done");
+    }),
+  );
+
   test.effect("verify the address, and again when it changes", () =>
     Effect.gen(function* () {
       yield* World.setRules({ verifyEmail: true });

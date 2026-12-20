@@ -24,6 +24,13 @@ export const entrance = {
     password: "New password",
     hint: (least: string) =>
       `At least ${least} characters. A few words that only you would put together are easy to remember and hard to guess.`,
+    /** How hard a password is to guess. */
+    strength: {
+      weak: "Strength: weak",
+      fair: "Strength: fair",
+      good: "Strength: good",
+      strong: "Strength: strong",
+    },
     save: "Set the password",
     done: "Your new password is set. You can sign in with it now.",
   },

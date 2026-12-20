@@ -93,6 +93,12 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
+  password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
+  password_leaked:
+    "Dieses Passwort ist aus einem Datenleck an anderer Stelle bekannt. Solche Passwörter probieren Angreifer zuerst. Bitte wählen Sie ein anderes.",
+  password_used: "Dieses Passwort haben Sie schon einmal benutzt. Bitte wählen Sie ein neues.",
+  reset_closed:
+    "Das Team kann hier keinen solchen Link anfordern. Wer die Administrationskonten verwaltet, kann Ihnen einen schicken.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",

@@ -37,6 +37,7 @@ import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import * as Program from "#server/Program";
+import { Leaks } from "#server/security/Leaks";
 import { Passwords } from "#server/security/Passwords";
 
 import * as Counter from "./Counter.ts";
@@ -52,6 +53,12 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
+
+/** Whoever plays with the demo signs in as someone who was there before, so it has no list to show around. */
+const leaks = Layer.succeed(
+  Leaks,
+  Leaks.of({ isKnown: () => Effect.succeed(false), isReported: () => Effect.succeed(false) }),
+);
 
 /** Keeps files for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
@@ -150,7 +157,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Elsewhere.layer),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, storage, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

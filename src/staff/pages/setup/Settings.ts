@@ -182,6 +182,10 @@ export const Settings = Html.component({
           security: () => [
             fields.checkbox(cell("staffSecondStep"), said("staffSecondStep")),
             fields.checkbox(cell("customerSecondStep"), said("customerSecondStep")),
+            fields.integer(cell("passwordLength"), said("passwordLength")),
+            fields.integer(cell("passwordHistory"), said("passwordHistory")),
+            fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
+            fields.checkbox(cell("staffReset"), said("staffReset")),
             fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
             fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
             fields.lines(cell("trustedNetworks"), said("trustedNetworks")),

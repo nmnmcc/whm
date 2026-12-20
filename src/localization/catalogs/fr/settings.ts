@@ -133,6 +133,22 @@ export const settings: Messages["settings"] = {
       label: "Exiger la connexion en deux étapes des clients",
       help: "Toute personne qui se connecte du côté des clients doit la configurer avant d’accéder à un compte.",
     },
+    passwordLength: {
+      label: "Longueur minimale d’un mot de passe",
+      help: "De 12 à 64 caractères. Cela vaut pour les mots de passe choisis à partir de maintenant.",
+    },
+    passwordHistory: {
+      label: "Anciens mots de passe interdits de réemploi",
+      help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. whm n’en garde que les empreintes.",
+    },
+    askForLeaks: {
+      label: "Interroger Have I Been Pwned sur les mots de passe divulgués",
+      help: "Ce service en connaît bien plus que la liste fournie avec whm. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, whm s’en tient à sa propre liste.",
+    },
+    staffReset: {
+      label: "L’équipe peut se faire envoyer un lien pour choisir un nouveau mot de passe",
+      help: "Sans cela, lire une boîte aux lettres ne suffit pas pour entrer. Un collègue ou la ligne de commande peut toujours produire un lien.",
+    },
     blockStaffAfter: {
       label: "Échecs de connexion de l’équipe avant une pause",
       help: "Ce nombre d’échecs depuis un même réseau, pendant la durée d’une pause, est de trop. Laissez vide pour ne pas faire de pause.",

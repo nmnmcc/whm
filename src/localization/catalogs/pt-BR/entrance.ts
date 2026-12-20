@@ -25,6 +25,12 @@ export const entrance: Entrance = {
     password: "Nova senha",
     hint: (least: string) =>
       `Pelo menos ${least} caracteres. Algumas palavras que só você juntaria são fáceis de lembrar e difíceis de adivinhar.`,
+    strength: {
+      weak: "Força: fraca",
+      fair: "Força: razoável",
+      good: "Força: boa",
+      strong: "Força: forte",
+    },
     save: "Definir a senha",
     done: "Sua nova senha foi definida. Você já pode entrar com ela.",
   },

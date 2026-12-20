@@ -26,6 +26,12 @@ export const entrance: Entrance = {
     password: "Neues Passwort",
     hint: (least: string) =>
       `Mindestens ${least} Zeichen. Einige Wörter, die nur Sie so zusammenstellen würden, sind leicht zu merken und schwer zu erraten.`,
+    strength: {
+      weak: "Stärke: schwach",
+      fair: "Stärke: mittel",
+      good: "Stärke: gut",
+      strong: "Stärke: stark",
+    },
     save: "Passwort speichern",
     done: "Ihr neues Passwort ist gespeichert. Sie können sich jetzt damit anmelden.",
   },

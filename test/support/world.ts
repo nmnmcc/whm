@@ -66,6 +66,7 @@ import * as Registrar from "#server/modules/Registrar";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Postman } from "#server/Postman";
+import { Leaks } from "#server/security/Leaks";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
@@ -73,6 +74,7 @@ import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
+import { simulate } from "./http.ts";
 
 export const usd = CurrencyCode.make("USD");
 export const dollars = (cents: number): Money => ({
@@ -441,6 +443,14 @@ const printer = Layer.succeed(
   }),
 );
 
+/** The list that comes with whm. The service that knows more does not answer. */
+const leaks = Layer.unwrap(
+  Effect.map(
+    simulate(() => ({ status: 503, body: "" })),
+    ({ http }) => Layer.provide(Leaks.layer, http),
+  ),
+).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
+
 /** Hashes that are cheap to make. */
 const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parallelism: 1 }));
 
@@ -452,6 +462,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       Vault.layer,
       Site.layer,
       passwords,
+      leaks,
       limits,
       storage,
       printer,

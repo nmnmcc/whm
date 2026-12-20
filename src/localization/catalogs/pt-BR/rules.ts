@@ -88,6 +88,12 @@ export const rule: Messages["rule"] = {
   passkey_missing: "Nenhuma chave de acesso foi usada. Tente de novo ou use outro dispositivo ou navegador.",
   passkey_refused: "Esta chave de acesso não foi aceita. Talvez tenha sido removida, ou a operação demorou demais.",
   password_wrong: "A senha está incorreta.",
+  password_short: "Esta senha é curta demais para esta instalação. Escolha uma mais longa.",
+  password_leaked:
+    "Esta senha apareceu em um vazamento em outro lugar, e é das primeiras que os invasores tentam. Escolha outra.",
+  password_used: "Você já usou esta senha. Escolha uma nova.",
+  reset_closed:
+    "A equipe não pode pedir esse link aqui. Quem cuida das contas de administrador pode enviar um para você.",
   payment_currency_wrong: "O pagamento não está na moeda da fatura.",
   payment_declined: "O pagamento foi recusado.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",

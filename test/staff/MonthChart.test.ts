@@ -16,6 +16,7 @@ const words: Wording = {
   ...Reader.make({ language: "en", region: null, timeZone: null }, { language: "en", timeZone: utc }, shared),
   openedAt,
   today: CalendarDate.ofInstant(DateTime.setZone(openedAt, utc)),
+  passwordLength: 12,
 };
 
 const valueOf = (month: string, value: number) => ({

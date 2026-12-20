@@ -26,6 +26,7 @@ import type {
   CustomerId,
   EmailLogId,
   MailId,
+  FormerPasswordId,
   PasskeyId,
   PayMethodId,
   UserId,
@@ -238,6 +239,29 @@ export const recoveryCodes = snakeCase.table(
     index().on(t.adminId),
     index().on(t.userId),
     check("recovery_codes_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
+  ],
+);
+
+/** A password that someone does not have any more, as a hash, so that they choose a new one and not this one again. */
+export const formerPasswords = snakeCase.table(
+  "former_passwords",
+  {
+    id: id<FormerPasswordId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    passwordHash: text().notNull(),
+    replacedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.adminId, t.replacedAt),
+    index().on(t.userId, t.replacedAt),
+    check("former_passwords_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );
 

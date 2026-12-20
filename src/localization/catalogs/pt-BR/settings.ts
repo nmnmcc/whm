@@ -130,6 +130,22 @@ export const settings: Messages["settings"] = {
       label: "Exigir acesso em duas etapas dos clientes",
       help: "Todas as pessoas que entram no lado dos clientes precisam configurá-lo antes de acessar uma conta.",
     },
+    passwordLength: {
+      label: "Tamanho mínimo de uma senha",
+      help: "De 12 a 64 caracteres. Vale para as senhas escolhidas a partir de agora.",
+    },
+    passwordHistory: {
+      label: "Senhas anteriores que não podem voltar",
+      help: "A atual sempre conta, e mais tantas antes dela. O whm guarda só os hashes.",
+    },
+    askForLeaks: {
+      label: "Consultar o Have I Been Pwned sobre senhas vazadas",
+      help: "Ele conhece muito mais do que a lista que vem com o whm. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio whm.",
+    },
+    staffReset: {
+      label: "A equipe pode pedir um link para escolher uma nova senha",
+      help: "Sem isso, ler uma caixa de correio não basta para entrar. Um colega ou a linha de comando ainda pode gerar um link.",
+    },
     blockStaffAfter: {
       label: "Tentativas de acesso da equipe antes de uma pausa",
       help: "Tantas tentativas sem sucesso da mesma rede, dentro do tempo de uma pausa, são demais. Deixe em branco para não haver pausa.",

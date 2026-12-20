@@ -51,7 +51,8 @@ export const SignIn = Html.component({
     realm: Realm,
     /** Where they wanted to go. */
     next: Schema.String,
-    forgotten: Schema.String,
+    /** Where they can have a link sent to choose another password, if they can. */
+    forgotten: Schema.NullOr(Schema.String),
     /** Where strangers make an account, if they can. */
     register: Schema.NullOr(Schema.String),
   }),
@@ -154,7 +155,7 @@ export const SignIn = Html.component({
               },
             }),
             passkeyButton(texts.withPasskey, Message.PasskeyAlone()),
-            h.p(h.a.attr("href", forgotten).children(texts.forgotten)),
+            forgotten !== null && h.p(h.a.attr("href", forgotten).children(texts.forgotten)),
             register !== null && h.p(h.a.attr("href", register).children(texts.register)),
           );
 

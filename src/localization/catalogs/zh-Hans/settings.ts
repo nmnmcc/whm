@@ -76,6 +76,22 @@ export const settings: Messages["settings"] = {
       label: "要求客户使用两步验证",
       help: "所有在客户页面登录的用户都必须先完成设置，才能进入账户。",
     },
+    passwordLength: {
+      label: "密码的最少字符数",
+      help: "12 至 64 个字符。适用于今后设置的密码。",
+    },
+    passwordHistory: {
+      label: "不得重复使用的旧密码数量",
+      help: "始终包括当前密码，以及在它之前的这么多个。whm 只保存其哈希值。",
+    },
+    askForLeaks: {
+      label: "向 Have I Been Pwned 查询泄露的密码",
+      help: "它收录的数量远多于 whm 自带的列表。它只会收到哈希值的前五个字符（许多密码都相同），绝不会收到密码。如果没有响应，whm 将只使用自带的列表。",
+    },
+    staffReset: {
+      label: "员工可以申请重置密码的链接",
+      help: "关闭后，仅能读取邮箱的人无法借此登录。同事仍可发送链接，也可以通过命令行生成。",
+    },
     blockStaffAfter: {
       label: "员工登录失败多少次后暂停",
       help: "同一网络在一次暂停的时长内失败达到该次数，即暂停登录。留空则不暂停。",

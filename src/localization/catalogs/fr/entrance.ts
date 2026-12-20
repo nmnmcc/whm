@@ -26,6 +26,12 @@ export const entrance: Entrance = {
     password: "Nouveau mot de passe",
     hint: (least: string) =>
       `Au moins ${least} caractères. Quelques mots que vous seriez seul·e à assembler se retiennent facilement et se devinent difficilement.`,
+    strength: {
+      weak: "Solidité : faible",
+      fair: "Solidité : moyenne",
+      good: "Solidité : bonne",
+      strong: "Solidité : excellente",
+    },
     save: "Enregistrer le mot de passe",
     done: "Votre nouveau mot de passe est enregistré. Vous pouvez maintenant vous connecter.",
   },

@@ -22,7 +22,8 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
-import { audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
+import * as NewPasswords from "./NewPasswords.ts";
+import { audit, auditPerson, first, inquiry, Office, office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -135,12 +136,11 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
   { current, next }: PasswordChange,
   here: Redacted.Redacted,
 ) {
-  const passwords = yield* Passwords;
   const login = yield* Logins.confirm(person, current);
-  const passwordHash = yield* passwords.hash(next);
+  const passwordHash = yield* NewPasswords.hash(next, Option.some(login));
   return yield* operation(
     Effect.gen(function* () {
-      if (!(yield* Logins.change(login, { passwordHash }))) return yield* refuse("password_wrong");
+      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("password_wrong");
       yield* voidLinks(person);
       yield* Sessions.endAll(person, here);
       yield* auditPerson(person, { _tag: "PasswordChanged" });
@@ -209,9 +209,11 @@ export const sendReset = Effect.fn("Credentials.sendReset")(function* (person: P
 /** Sends a link to whoever has forgotten the password. The answer does not tell whether there is an account. */
 export const requestReset = Effect.fn("Credentials.requestReset")(function* (realm: Realm, email: Email) {
   const { ip } = columns(yield* Actor);
+  const { settings } = yield* office;
+  if (realm === "staff" && !settings.staffReset) return yield* refuse("reset_closed");
   yield* Limits.allow(["reset", Limits.visitorOf(ip)], visits);
   yield* Limits.allow(["reset", realm, email], requests);
-  yield* operation(
+  return yield* operation(
     Effect.gen(function* () {
       const found = yield* Logins.byEmail(realm, email);
       if (Option.isSome(found) && found.value.isOpen) yield* sendReset(found.value.person);
@@ -224,26 +226,29 @@ type Token = typeof tokens.$inferSelect;
 const isValid = (digest: Uint8Array, purpose: Token["purpose"], now: DateTime.Utc) =>
   and(eq(tokens.digest, digest), eq(tokens.purpose, purpose), gt(tokens.expiresAt, now));
 
+/** Whose a link is. */
+const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "userId"> | undefined) {
+  const found =
+    token === undefined
+      ? Option.none()
+      : Predicate.isNotNull(token.adminId)
+        ? yield* Logins.adminBy({ id: token.adminId })
+        : Predicate.isNotNull(token.userId)
+          ? yield* Logins.userBy({ id: token.userId })
+          : Option.none();
+  return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
+});
+
 /** Uses up the token of a link. Answers whose it is. */
 const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "reset" | "verify") {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
-  const taken = yield* first(
-    writer
-      .delete(tokens)
-      .where(isValid(digest, purpose, now))
-      .returning(),
-  );
-  const found =
-    taken === undefined
-      ? Option.none()
-      : Predicate.isNotNull(taken.adminId)
-        ? yield* Logins.adminBy({ id: taken.adminId })
-        : Predicate.isNotNull(taken.userId)
-          ? yield* Logins.userBy({ id: taken.userId })
-          : Option.none();
-  return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
+  const taken = writer
+    .delete(tokens)
+    .where(isValid(digest, purpose, now))
+    .returning();
+  return yield* holderOf(yield* first(taken));
 });
 
 const markVerified = Effect.fnUntraced(function* (person: Person) {
@@ -258,19 +263,29 @@ const markVerified = Effect.fnUntraced(function* (person: Person) {
 
 /** Sets the password of whoever got the link. Answers where they can sign in with it. */
 export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({ password, token }: PasswordReset) {
-  const passwords = yield* Passwords;
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const digest = yield* Tokens.digestOf(token);
   // Strangers do not make whm hash passwords without a link.
-  const isKnown = yield* inquiry(Office.use(({ now }) => read.$count(tokens, isValid(digest, "reset", now))));
-  if (isKnown === 0) return yield* refuse("link_expired");
-  const passwordHash = yield* passwords.hash(password);
+  const holder = yield* inquiry(
+    Effect.gen(function* () {
+      const { now } = yield* Office;
+      return yield* holderOf(
+        yield* first(
+          read
+            .select()
+            .from(tokens)
+            .where(isValid(digest, "reset", now)),
+        ),
+      );
+    }),
+  );
+  const passwordHash = yield* NewPasswords.hash(password, Option.some(holder));
   return yield* operation(
     Effect.gen(function* () {
       const login = yield* take(token, "reset");
       const { person } = login;
-      if (!(yield* Logins.change(login, { passwordHash }))) return yield* refuse("link_expired");
+      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("link_expired");
       // The link has reached the mailbox.
       yield* markVerified(person);
       yield* shutOut(person);

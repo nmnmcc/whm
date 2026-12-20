@@ -1,6 +1,6 @@
 /** The accounts of customers, and the contacts who may use them. */
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
 import type {
@@ -29,10 +29,10 @@ import { mail, mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isTwoStep } from "./Logins.ts";
+import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
-import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Support from "./Support.ts";
 import * as Users from "./Users.ts";
@@ -57,10 +57,9 @@ const registrations: Limits.Limit = { limit: 10, window: "1 hour" };
 
 /** Makes an account for a visitor and signs them in. Answers the token of the session. */
 export const register = Effect.fn("Accounts.register")(function* ({ password, ...values }: Registration) {
-  const passwords = yield* Passwords;
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["register", Limits.visitorOf(ip)], registrations);
-  const passwordHash = yield* passwords.hash(password);
+  const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
       const { settings } = yield* Office;

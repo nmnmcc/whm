@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import * as Amount from "#domain/Amount";
 import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
+import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import { maxAttachments } from "#domain/Support";
@@ -429,6 +430,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       ),
     );
 
+  /** A password that someone chooses for themselves, with how hard it is to guess. */
+  const newPassword = (cell: Form.Cell<Redacted.Redacted, Whole>, label: string) => {
+    const { hint, strength } = messages.entrance.choose;
+    const typed = Redacted.value(cell.value);
+    return h.div.class("stack").children(
+      password(cell, { label, hint: hint(format.number(words.passwordLength)), autocomplete: "new-password" }),
+      h.p
+        .class("field-hint")
+        .attr("role", "status")
+        .children(typed.length >= words.passwordLength && strength[strengthOf(typed)]),
+    );
+  };
+
   /** A secret of the operator at another system. One that is stored is never shown, and stays if none is typed. */
   const secret = (
     { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
@@ -613,6 +627,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       moment(cell, true, (typed) => Option.getOrElse(format.parseLocalTime(typed), () => cell.value), options),
     optionalMoment: (cell: Form.Cell<DateTime.Utc | null, Whole>, options: Labelled) =>
       moment<DateTime.Utc | null>(cell, false, (typed) => Option.getOrNull(format.parseLocalTime(typed)), options),
+    newPassword,
     password,
     secret,
     series,

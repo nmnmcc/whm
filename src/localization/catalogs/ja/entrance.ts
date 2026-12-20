@@ -25,6 +25,12 @@ export const entrance: Entrance = {
     password: "新しいパスワード",
     hint: (least: string) =>
       `${least}文字以上で設定してください。ご自身だけが思いつくいくつかの言葉の組み合わせは、覚えやすく推測されにくくなります。`,
+    strength: {
+      weak: "強度：弱い",
+      fair: "強度：普通",
+      good: "強度：十分",
+      strong: "強度：強い",
+    },
     save: "パスワードを設定する",
     done: "新しいパスワードを設定しました。このパスワードでログインできます。",
   },

@@ -11,7 +11,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Words } from "#components/Words";
-import { minimumLength } from "#domain/Password";
 import { InvitationAnswer } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
@@ -72,7 +71,7 @@ export const Invitation = Html.component({
       const { person, site } = visit;
       const { token } = h.props.route.params;
       const own = entrance.invitation;
-      const { choose, signIn } = words.messages.entrance;
+      const { signIn } = words.messages.entrance;
       return Page(h, {
         props: { title: titles.Invitation, isPrivate: true },
         view: (page) =>
@@ -116,11 +115,7 @@ export const Invitation = Html.component({
                               type: "email",
                               autocomplete: "username",
                             }),
-                            fields.password(fields.cell("password"), {
-                              label: signIn.password,
-                              hint: choose.hint(words.format.number(minimumLength)),
-                              autocomplete: "new-password",
-                            }),
+                            fields.newPassword(fields.cell("password"), signIn.password),
                             fields.select(fields.cell("language"), {
                               label: account.profile.language,
                               hint: account.person.languageHint,

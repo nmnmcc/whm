@@ -130,6 +130,22 @@ export const settings: Messages["settings"] = {
       label: "Von der Kundschaft die Anmeldung in zwei Schritten verlangen",
       help: "Alle, die sich auf der Kundenseite anmelden, müssen sie einrichten, bevor sie in ein Konto kommen.",
     },
+    passwordLength: {
+      label: "Mindestlänge eines Passworts",
+      help: "Von 12 bis 64 Zeichen. Das gilt für Passwörter, die ab jetzt gewählt werden.",
+    },
+    passwordHistory: {
+      label: "Frühere Passwörter, die nicht wiederkehren dürfen",
+      help: "Das jetzige zählt immer, dazu so viele davor. whm bewahrt nur ihre Hashes auf.",
+    },
+    askForLeaks: {
+      label: "Bei Have I Been Pwned nach geleakten Passwörtern fragen",
+      help: "Dort sind weit mehr bekannt als in der Liste, die whm mitbringt. Übermittelt werden nur die ersten fünf Zeichen eines Hashes, die sich viele Passwörter teilen, nie das Passwort. Kommt keine Antwort, gilt die eigene Liste.",
+    },
+    staffReset: {
+      label: "Das Team kann sich einen Link für ein neues Passwort schicken lassen",
+      help: "Ohne das kommt niemand allein dadurch hinein, dass er ein Postfach lesen kann. Aus dem Team heraus oder auf der Kommandozeile lässt sich weiterhin ein Link erzeugen.",
+    },
     blockStaffAfter: {
       label: "Fehlversuche des Teams bis zu einer Pause",
       help: "So viele Fehlversuche aus einem Netz innerhalb der Dauer einer Pause sind zu viele. Ohne Angabe gibt es keine Pause.",

@@ -42,10 +42,28 @@ did, and which accounts they get into. There they also send links for a new pass
 has lost what it asks for. Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
 after 90 days.
 
-## Signing in
+## Passwords
 
-**Passwords** have at least ten characters. There are no rules about which characters, as length counts more. whm keeps only
-a hash of them, made with argon2id.
+whm keeps only a hash of a password, made with argon2id. What makes one good is its length, so there are no rules about which
+characters it has. It has **twelve** of them at least, or as many more as you say in **Setup → Settings → Sign-in and
+security**. Below the field it says how hard a password is to guess while somebody types it.
+
+Nobody can choose
+
+- a password that **leaked** elsewhere. whm comes with the 46 000 most common ones that are long enough, and compares without
+  a network. With **Ask Have I Been Pwned about leaked passwords** it also asks that service, which knows hundreds of millions.
+  The service gets the first five characters of a hash, which hundreds of leaked passwords have in common, and never the
+  password, a name or an address. If it does not answer within three seconds, the own list decides,
+- the password that they have, nor one of the **four before it**. You can keep up to ten of them, or none. Only their hashes are
+  kept.
+
+This counts for customers, their contacts and staff. Passwords that were chosen before stay as they are.
+
+**Staff can have a link sent to choose a new password**, as customers can. Switch that off if reading a mailbox must not be
+enough to get in: then a colleague sends the link from **Setup → Administrators**, or you use the
+[command line](operating.md#locked-out).
+
+## Signing in
 
 **Two-step sign-in** asks for something else besides the password. Staff and customers set it up for themselves in **Sign-in
 and security**, where they can choose, and have more than one:

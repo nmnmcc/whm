@@ -136,6 +136,8 @@ export type ServiceId = typeof ServiceId.Type;
 export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
+export const FormerPasswordId = id.pipe(Schema.brand("FormerPasswordId"));
+export type FormerPasswordId = typeof FormerPasswordId.Type;
 export const PasskeyId = id.pipe(Schema.brand("PasskeyId"));
 export type PasskeyId = typeof PasskeyId.Type;
 

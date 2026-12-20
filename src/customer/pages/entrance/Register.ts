@@ -11,7 +11,6 @@ import { blankAddress } from "#components/Profile";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
-import { minimumLength } from "#domain/Password";
 
 import { AccountFields, likelyCurrency } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -52,7 +51,7 @@ export const Register = Html.component({
         words,
       } = h.reads;
       const texts = entrance.register;
-      const { choose, signIn } = words.messages.entrance;
+      const { signIn } = words.messages.entrance;
       return Page(h, {
         props: { title: titles.Register },
         view: (page) =>
@@ -88,11 +87,7 @@ export const Register = Html.component({
                       autocomplete: "name",
                     }),
                     fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
-                    fields.password(fields.cell("password"), {
-                      label: signIn.password,
-                      hint: choose.hint(words.format.number(minimumLength)),
-                      autocomplete: "new-password",
-                    }),
+                    fields.newPassword(fields.cell("password"), signIn.password),
                     AccountFields(h, words, h.reads.texts, site, fields, {
                       address: fields.cell("address"),
                       company: fields.cell("company"),

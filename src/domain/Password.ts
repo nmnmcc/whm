@@ -1,10 +1,11 @@
 /** A password someone chooses. Length beats rules about characters (NIST SP 800-63B). */
-import { Schema } from "effect";
+import { Array, pipe, Result, Schema, String } from "effect";
 
 import { expects, secretly } from "./Problem.ts";
 import { Code } from "./Text.ts";
 
-export const minimumLength = 10;
+/** What every installation demands. The operator can demand more. */
+export const minimumLength = 12;
 export const maximumLength = 256;
 
 const short = secretly((text) => text.length <= maximumLength, {
@@ -35,3 +36,37 @@ export const SecondCode = Schema.Redacted(Code).check(
 
 /** Codes for the day on which somebody has lost everything else. Each works once, and they are told only once. */
 export const RecoveryCodes = Schema.Array(Schema.Redacted(Schema.String));
+
+/** How hard a password is to guess. */
+export const Strength = Schema.Literals(["weak", "fair", "good", "strong"]);
+export type Strength = typeof Strength.Type;
+
+/** How many characters there are of each kind that someone who guesses has to try. */
+const kinds = [
+  { of: /[a-z]/, size: 26 },
+  { of: /[A-Z]/, size: 26 },
+  { of: /[0-9]/, size: 10 },
+  { of: /[^A-Za-z0-9]/, size: 33 },
+];
+
+/**
+ * Judges a password from afar, by the bits that a guess has to get right. A
+ * character that goes on from the one before, as in "aaa", "abc" or "321",
+ * adds next to nothing, and letters in a word a good deal less than letters at
+ * random.
+ */
+export const strengthOf = (password: string): Strength => {
+  const codes = Array.filterMap(Array.fromIterable(password), (character) =>
+    Result.fromOption(String.codePointAt(0)(character), () => undefined),
+  );
+  const steps = Array.zipWith(Array.drop(codes, 1), codes, (next, before) => next - before);
+  const goesOn = Array.filter(steps, (step, index) => Math.abs(step) <= 1 && step === steps[index - 1]).length;
+  const isWord = /^[\p{L}\s]*$/u.test(password);
+  const size = pipe(
+    kinds,
+    Array.filter(({ of }) => of.test(password)),
+    Array.reduce(0, (sum, kind) => sum + kind.size),
+  );
+  const bits = (codes.length - goesOn) * (isWord ? 2.6 : Math.log2(Math.max(size, 2)) * 0.8);
+  return bits < 35 ? "weak" : bits < 50 ? "fair" : bits < 65 ? "good" : "strong";
+};

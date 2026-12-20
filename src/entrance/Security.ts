@@ -13,7 +13,7 @@ import { type Wording, Words } from "#components/Words";
 import { Confirmation, PasswordChange, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
 import { PasskeyInput, PasskeyRemoval } from "#domain/Passkeys";
-import { minimumLength, RecoveryCodes } from "#domain/Password";
+import { RecoveryCodes } from "#domain/Password";
 
 interface Confirmed {
   readonly payload: typeof Confirmation.Type;
@@ -169,11 +169,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                   label: password.current,
                   autocomplete: "current-password",
                 }),
-                fields.password(fields.cell("next"), {
-                  label: password.next,
-                  hint: entrance.choose.hint(words.format.number(minimumLength)),
-                  autocomplete: "new-password",
-                }),
+                fields.newPassword(fields.cell("next"), password.next),
                 fields.submit(password.save, password.done),
               );
             },

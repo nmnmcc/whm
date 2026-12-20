@@ -20,8 +20,8 @@ import { after, containing } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
+import * as NewPasswords from "./NewPasswords.ts";
 import { asked, audit, auditPerson, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
-import { Passwords } from "./security/Passwords.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 
@@ -118,12 +118,11 @@ const answers: Limits.Limit = { limit: 20, window: "1 hour" };
  * the invitation was sent to, and then have to show that it is theirs.
  */
 export const answer = Effect.fn("Users.answer")(function* ({ password, token, ...profile }: InvitationAnswer) {
-  const passwords = yield* Passwords;
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["invitation", Limits.visitorOf(ip)], answers);
   // Strangers do not make whm hash passwords without a link.
   const { contact } = yield* inquiry(validInvitation(token));
-  const passwordHash = yield* passwords.hash(password);
+  const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
       const { now, settings } = yield* Office;

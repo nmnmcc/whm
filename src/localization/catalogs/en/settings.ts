@@ -112,6 +112,22 @@ export const settings: Messages["settings"] = {
       label: "Require two-step sign-in of customers",
       help: "Everyone who signs in on the side of customers has to set it up before they get into an account.",
     },
+    passwordLength: {
+      label: "Characters that a password needs",
+      help: "From 12 to 64. It counts for passwords that are chosen from now on.",
+    },
+    passwordHistory: {
+      label: "Earlier passwords that nobody may use again",
+      help: "The present one always counts, and so many before it. whm keeps only their hashes.",
+    },
+    askForLeaks: {
+      label: "Ask Have I Been Pwned about leaked passwords",
+      help: "It knows far more than the list that comes with whm. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, whm goes by its own list.",
+    },
+    staffReset: {
+      label: "Staff can have a link sent to choose a new password",
+      help: "Without it, whoever reads a mailbox does not get in by that alone. A colleague can still send a link, and so can the command line.",
+    },
     blockStaffAfter: {
       label: "Failed sign-ins of staff before a pause",
       help: "So many failed attempts from one network within the time of a pause are too many. Leave it empty for no pause.",

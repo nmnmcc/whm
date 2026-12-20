@@ -85,7 +85,7 @@ sudo -u whm bash -c 'set -a; . /etc/whm/whm.env; cd /opt/whm; exec node src/main
 Every answer can be given on the command line as well. Then nothing is asked:
 
 ```bash
-export WHM_ADMIN_PASSWORD='at least ten characters'
+export WHM_ADMIN_PASSWORD='at least twelve characters'
 node src/main.ts install \
   --company 'Example Hosting' --country DE --language en --time-zone Europe/Berlin --currency EUR \
   --name 'Ada Example' --email ada@example.com

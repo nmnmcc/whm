@@ -25,6 +25,7 @@ const words: Wording = {
   ...Reader.make({ language: "de", region: null, timeZone: null }, { language: "en", timeZone: berlin }, shared),
   openedAt,
   today: CalendarDate.ofInstant(DateTime.setZone(openedAt, berlin)),
+  passwordLength: 12,
 };
 
 const Fee = Schema.Struct({ name: Line, price: Amount.Positive, aliases: Schema.Array(Line) });
