@@ -33,7 +33,8 @@ administrator for all that is done that way. It ends when they sign out as staff
 ## Roles
 
 A role is a list of permissions, and each administrator has one role. A permission lets its owner see and change a part of
-wsctl. Three are separate because more depends on them: **Refunds**, **Close accounts** and **Administrators**.
+wsctl. Some are separate because more depends on them, such as **Refunds**, **Close accounts**, **Sign in to the panels of
+servers** and **Administrators**.
 
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.
