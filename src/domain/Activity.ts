@@ -110,6 +110,8 @@ export const Activity = Schema.TaggedUnion({
   CancellationDismissed: Service,
   UpgradeApplied: Service,
   ServiceEntered: Service,
+  /** How many services or domains of one customer got another price at once. */
+  PricesChanged: { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int },
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },

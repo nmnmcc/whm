@@ -102,6 +102,7 @@ export const StaffRoute = Route.union({
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
+  PriceChange: Route.make("/admin/price-change"),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
   Domain: Route.make("/admin/domains/:id", {
@@ -231,6 +232,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Service: "services",
   CancelRequests: "services",
   ServiceChange: "services",
+  PriceChange: "services",
   Upgrades: "services",
   Domains: "services",
   Domain: "services",

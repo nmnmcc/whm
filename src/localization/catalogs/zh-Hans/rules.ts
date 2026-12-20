@@ -83,6 +83,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "金额超过了可支付的佣金。",
   permission_not_yours: "您只能授予自己拥有的权限。",
   price_changed: "价格已发生变化。请核对后重新下单。",
+  price_change_outdated: "检查之后情况有变。请重新检查哪些内容会调价。",
   product_not_available: "该产品不可用。",
   promotion_not_valid: "该优惠码不存在、已过期或不适用于您的订单。",
   renewal_not_offered: "该服务现在无法续费。续费时间未到，或者它还有未支付的账单。",

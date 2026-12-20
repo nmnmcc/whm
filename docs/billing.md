@@ -87,6 +87,19 @@ their registration.
 The regular price of a service is agreed when it is ordered. Raising the price of a product later does not touch the services
 that run. To change what one customer pays, edit the service.
 
+### New prices for what runs
+
+**Change prices** does that for many services, add-ons or domains at once: you choose them by product or extension, billing
+cycle or years, status, currency and present price, and raise or lower their prices by a percentage or an amount, or set them
+to one. The page first shows how many services of how many customers that are, and what becomes of each price. If anything
+has changed until you press the button, whm does nothing and asks you to check again.
+
+- The new price counts from the next invoice on. Invoices that were written already stay.
+- It is the price before the discount of a customer's group, with the options and the quantity of the service in it.
+- What is free stays free, unless you give 0 as the present price.
+- whm does not keep the old prices, and it does not tell the customers. Often you have to, and some time ahead: write to them
+  [a message](mail.md#write-to-customers) first.
+
 ### Renewals ahead of time
 
 With **Customers can renew early**, which is off at first, customers can pay for the next period of a service before they get

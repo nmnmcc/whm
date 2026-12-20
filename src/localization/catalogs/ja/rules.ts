@@ -86,6 +86,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
+  price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",
   product_not_available: "この商品は利用できません。",
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
   renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",

@@ -116,6 +116,7 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
   ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
+  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}的价格`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({

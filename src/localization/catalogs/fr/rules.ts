@@ -90,6 +90,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
+  price_change_outdated: "Quelque chose a changé depuis la vérification. Vérifiez à nouveau ce qui changerait de prix.",
   product_not_available: "Ce produit n’est pas disponible.",
   promotion_not_valid: "Ce code promotionnel n’existe pas, a expiré ou ne s’applique pas à votre commande.",
   renewal_not_offered:

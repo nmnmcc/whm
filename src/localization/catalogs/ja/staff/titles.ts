@@ -24,6 +24,7 @@ export const titles: StaffTexts["titles"] = {
   ServiceChange: "サービスの変更",
   CancelRequests: "解約申請",
   Upgrades: "サービス変更",
+  PriceChange: "料金の一括変更",
   Domains: "ドメイン",
   Domain: "ドメイン",
   Invoices: "請求書",
