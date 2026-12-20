@@ -91,6 +91,10 @@ export const settings: Messages["settings"] = {
       label: "核取方塊旁的文字",
       help: "請說明寄送的內容與頻率。留空則使用 whm 的文字。客戶記錄中會保留當時顯示的文字。",
     },
+    chooseMails: {
+      label: "客戶自行選擇接收哪些郵件",
+      help: "帳戶擁有者決定是否接收有關帳單、服務等的郵件。有關網域的郵件必須有人接收。有關密碼和登入的郵件一律寄送。",
+    },
     staffSecondStep: {
       label: "要求員工使用兩步驟驗證",
       help: "尚未設定的人（包括您自己）在設定之前無法進行其他操作。API 金鑰不受影響。",

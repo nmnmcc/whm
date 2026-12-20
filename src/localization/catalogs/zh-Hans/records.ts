@@ -155,6 +155,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出账户",
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
+  PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
+  MailsChosen: () => "选择了要接收的邮件",
   ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
   ConsentWithdrawn: () => "不再接收新闻与优惠",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,

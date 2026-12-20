@@ -1,6 +1,6 @@
 /** The accounts of customers, and the contacts who may use them. */
 import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
 import {
@@ -25,6 +25,7 @@ import type { CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
 import {
+  AccountMailKind,
   ContactPermission,
   type ContactState,
   LiveDomainStatus,
@@ -255,6 +256,21 @@ const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Conta
   return isCovered ? undefined : yield* refuse("permission_not_yours");
 });
 
+/** Changes which mails go to the address of the account. */
+export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (mailKinds: ReadonlyArray<AccountMailKind>) {
+  yield* update({ mailKinds });
+  yield* auditAccount({ _tag: "MailsChosen" });
+});
+
+/** What stands on invoices customers do not change by way of a contact either, if only staff may change it in the account. */
+const requireUnlocked = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { _tag } = yield* Actor;
+  const isLocked = _tag === "User" && Array.some(lockedOf(customer, settings), (field) => field !== "phone");
+  return isLocked ? yield* refuse("profile_locked") : undefined;
+});
+
 /** A contact with no more permissions than whoever acts has. */
 const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
@@ -282,7 +298,12 @@ export const addContact = Effect.fn("Accounts.addContact")(function* (input: Con
 export const editContact = Effect.fn("Accounts.editContact")(function* (id: ContactId, input: ContactInput) {
   const writer = yield* Writer;
   const before = yield* managed(id);
+  const { customer } = yield* Account;
   yield* requireOwn(input.permissions);
+  if (customer.payerId === id) {
+    if (Predicate.isNull(input.address)) return yield* refuse("payer_without_address");
+    if (!Equal.equals(written(before), written(input))) yield* requireUnlocked;
+  }
   yield* writer
     .update(contacts)
     .set(input.canSignIn ? input : { ...input, userId: null })
@@ -291,7 +312,18 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
   if (!input.canSignIn) yield* Credentials.withdrawInvitation(id);
   // Whoever has not come yet needs an invitation that reaches them.
   const isNew = !before.canSignIn || input.email !== before.email;
-  if (input.canSignIn && Predicate.isNull(before.userId) && isNew) yield* Credentials.inviteContact(before);
+  return input.canSignIn && Predicate.isNull(before.userId) && isNew
+    ? yield* Credentials.inviteContact(before)
+    : undefined;
+});
+
+/** Has invoices written to a contact from now on, or to the customer again. */
+export const choosePayer = Effect.fn("Accounts.choosePayer")(function* (id: ContactId | null) {
+  const payer = Predicate.isNull(id) ? null : yield* contactOf(id);
+  if (payer?.address === null) return yield* refuse("payer_without_address");
+  yield* requireUnlocked;
+  yield* update({ payerId: id });
+  return yield* auditAccount({ _tag: "PayerChanged", payer: payer?.name ?? null });
 });
 
 /** Invites a contact again who has not come yet. The link before works no more. */
@@ -304,7 +336,9 @@ export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: Cont
 
 export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: ContactId) {
   const writer = yield* Writer;
+  const { customer } = yield* Account;
   const { name } = yield* managed(id);
+  if (customer.payerId === id) yield* requireUnlocked;
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
 });
@@ -373,6 +407,7 @@ export const view = Effect.gen(function* () {
     postal: postalOf(customer),
     locked: lockedOf(customer, settings),
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
+    mailKinds: settings.chooseMails ? customer.mailKinds : null,
   };
 });
 
@@ -380,7 +415,8 @@ export const view = Effect.gen(function* () {
 export const staffView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { ownerId, ...shown } = customer;
+  const { settings } = yield* Office;
+  const { mailKinds, ownerId, payerId, ...shown } = customer;
   const owner = yield* known(
     read.query.users.findFirst({ where: { id: ownerId }, columns: { id: true, name: true, email: true } }),
   );
@@ -394,6 +430,10 @@ export const staffView = Effect.gen(function* () {
     credit: yield* accountMoney(customer.credit),
     unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
     owner,
+    payer: Predicate.isNull(payerId)
+      ? null
+      : yield* known(read.query.contacts.findFirst({ where: { id: payerId }, columns: { id: true, name: true } })),
+    unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
 
@@ -419,6 +459,7 @@ export const contactList = Effect.gen(function* () {
   return Array.map(found, ({ invitation, user, ...contact }) => ({
     ...contact,
     state: stateOf(contact, invitation !== null && DateTime.isGreaterThan(invitation.expiresAt, now)),
+    isPayer: contact.id === customer.payerId,
     isTwoStep: Predicate.isNotNullish(user) && isTwoStep(user),
   }));
 }).pipe(Effect.withSpan("Accounts.contactList"));

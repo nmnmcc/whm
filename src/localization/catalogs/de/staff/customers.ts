@@ -35,6 +35,8 @@ export const customers: StaffTexts["customers"] = {
     gateway: "Bevorzugte Zahlungsart",
     gatewayHint:
       "Steht bei allen offenen und neuen Rechnungen an erster Stelle, sofern bei der Bestellung nichts anderes gewählt wurde.",
+    payer: "Rechnungen gehen an",
+    unwanted: "Möchte keine E-Mails zu",
     notes: "Notizen",
     notesHint: "Nur das Team sieht sie.",
     credit: "Guthaben",
@@ -139,6 +141,9 @@ export const customers: StaffTexts["customers"] = {
     state: "Anmeldung",
     person: "Person anzeigen",
     inviteAgain: "Erneut einladen",
+    isPayer: "Rechnungen gehen auf diesen Namen",
+    makePayer: "Rechnungen auf diesen Namen",
+    endPayer: "Rechnungen wieder auf das Konto",
     handOver: "Konto übergeben",
     handOverQuestion: (name: string) => `Das Konto an ${name} übergeben?`,
     handOverConsequence:

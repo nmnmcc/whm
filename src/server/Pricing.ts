@@ -24,7 +24,7 @@ import { type CurrencyCode, type Extension, extensionOf, type HostName, type Slu
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { type Content, taxPolicy } from "./Invoices.ts";
+import { type Content, payerOf, taxPolicy } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
 import { standing } from "./Promotions.ts";
@@ -53,7 +53,7 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
     wording: wordingFor({ ...customer, region: customer.address?.country ?? null }, settings),
     groupId: customer.groupId,
     discount,
-    address: customer.address,
+    address: (yield* payerOf(customer)).address,
     taxExempt: customer.taxExempt,
   } satisfies Buyer;
 });

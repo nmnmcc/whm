@@ -145,6 +145,10 @@ export const settings: Messages["settings"] = {
       label: "Texte à côté de la case",
       help: "Dites ce que vous envoyez et à quelle fréquence. Sans texte, whm pose la question à sa façon. L’historique du client conserve les mots affichés.",
     },
+    chooseMails: {
+      label: "Les clients choisissent leurs e-mails",
+      help: "Le propriétaire d’un compte décide de ce qui est envoyé sur les factures, les services et le reste. Les e-mails sur les domaines ont toujours un destinataire. Ceux sur les mots de passe et la connexion sont toujours envoyés.",
+    },
     staffSecondStep: {
       label: "Exiger la connexion en deux étapes de l’équipe",
       help: "Les personnes qui ne l’ont pas encore configurée, vous y compris, ne peuvent rien faire d’autre avant. Les clés d’API restent valables.",

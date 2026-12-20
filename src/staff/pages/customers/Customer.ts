@@ -180,6 +180,13 @@ export const Customer = Html.component({
           [labels.taxId, taxId],
           [labels.language, endonyms[language]],
           [labels.group, group],
+          [labels.payer, found.payer?.name ?? null],
+          [
+            labels.unwanted,
+            Array.isReadonlyArrayEmpty(found.unwanted)
+              ? null
+              : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
+          ],
           [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],

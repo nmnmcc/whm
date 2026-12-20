@@ -156,6 +156,9 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "アカウントから退出",
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  PayerChanged: ({ payer }) =>
+    payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
+  MailsChosen: () => "受け取るメールを選びました",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,

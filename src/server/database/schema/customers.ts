@@ -1,6 +1,7 @@
 /** Customers, the people who sign in for them, and what is on record about them. */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -37,7 +38,14 @@ import type { GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Phone } from "#domain/Phone";
 import type { CurrencyCode, Email } from "#domain/Text";
-import { ActorKind, ContactMailKind, ContactPermission, CustomerStatus, TokenPurpose } from "#domain/Vocabulary";
+import {
+  AccountMailKind,
+  ActorKind,
+  ContactMailKind,
+  ContactPermission,
+  CustomerStatus,
+  TokenPurpose,
+} from "#domain/Vocabulary";
 
 import { bytes, id, instant, json } from "../columns.ts";
 import { currencies, customerGroups } from "./catalog.ts";
@@ -118,6 +126,12 @@ export const customers = snakeCase.table(
     staysActive: boolean().notNull().default(false),
     /** What is proposed first for paying, unless an order has asked for something else. */
     gateway: text().$type<GatewayName>(),
+    /** The contact to whom invoices are written, if that is not the customer. */
+    payerId: uuid()
+      .$type<ContactId>()
+      .references((): AnyPgColumn => contacts.id, { onDelete: "set null" }),
+    /** The kinds of mail that go to the address of the account, as far as the operator lets customers choose. */
+    mailKinds: json(Schema.Array(AccountMailKind)).notNull().default(AccountMailKind.literals),
     /** Whether the operator's programs may have links that sign in here. */
     entryLinks: boolean().notNull().default(true),
     marketing: boolean().notNull().default(false),
@@ -132,6 +146,7 @@ export const customers = snakeCase.table(
     index().on(t.ownerId),
     index().on(t.email),
     index().on(t.groupId),
+    index().on(t.payerId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
   ],
@@ -154,7 +169,10 @@ export const contacts = snakeCase.table(
       .$type<UserId>()
       .references(() => users.id),
     name: text().notNull(),
+    company: text().notNull().default(""),
+    address: json(Address),
     phone: text().$type<Phone>(),
+    taxId: text().notNull().default(""),
     language: text().$type<Language>().notNull(),
     permissions: json(Schema.Array(ContactPermission)).notNull(),
     /** The kinds of mail copied to them. */

@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "Alterar endereço",
     done: "O endereço foi alterado. Avisamos também no endereço anterior.",
   },
+  mailKinds: {
+    title: "O que enviamos para lá",
+    intro:
+      "Os contatos recebem o que você escolher para cada um. Os e-mails sobre domínios continuam chegando aqui se nenhum contato os receber. Os que tratam de senhas e de acesso sempre vão para a própria pessoa.",
+    kinds: "E-mails sobre",
+  },
   entryLinks: {
     title: "Links que conectam você",
     intro: (company: string) =>
@@ -84,6 +90,9 @@ export const account: CustomerTexts["account"] = {
     copies: "Recebe cópias dos e-mails sobre",
     state: "Acesso",
     inviteAgain: "Convidar novamente",
+    isPayer: "As faturas saem neste nome",
+    makePayer: "Faturar neste nome",
+    endPayer: "Voltar a faturar no nome da conta",
     lastLogin: "Último acesso",
     never: "Nunca",
     question: (name: string) => `Remover ${name}?`,

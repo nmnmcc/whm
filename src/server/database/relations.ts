@@ -73,7 +73,7 @@ export const relations = defineRelations(schema, (r) => ({
     owner: r.one.users({ from: r.customers.ownerId, to: r.users.id, optional: false }),
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
-    contacts: r.many.contacts(),
+    contacts: r.many.contacts({ from: r.customers.id, to: r.contacts.customerId }),
     payMethods: r.many.payMethods(),
     services: r.many.services(),
     domains: r.many.domains(),

@@ -142,6 +142,10 @@ export const settings: Messages["settings"] = {
       label: "Text neben dem Kästchen",
       help: "Schreiben Sie, was Sie schicken und wie oft. Ohne Angabe fragt whm mit eigenen Worten. Im Verlauf steht, welchem Text jemand zugestimmt hat.",
     },
+    chooseMails: {
+      label: "Kundinnen und Kunden wählen ihre E-Mails",
+      help: "Wem ein Konto gehört, entscheidet, was zu Rechnungen, Diensten und allem Weiteren geschickt wird. Die E-Mails zu Domains bekommt immer jemand. Was Passwörter und die Anmeldung betrifft, geht immer hinaus.",
+    },
     staffSecondStep: {
       label: "Vom Team die Anmeldung in zwei Schritten verlangen",
       help: "Wer sie noch nicht eingerichtet hat, auch Sie selbst, kann vorher nichts anderes tun. API-Schlüssel gelten weiter.",

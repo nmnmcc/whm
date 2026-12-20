@@ -33,6 +33,8 @@ export const customers = {
     entryLinksHint: "Only if they are allowed in the settings.",
     gateway: "Preferred way to pay",
     gatewayHint: "Proposed first on all open and new invoices, unless the customer chose another in the order.",
+    payer: "Invoices are written to",
+    unwanted: "Wants no mails about",
     notes: "Notes",
     notesHint: "Only staff see them.",
     credit: "Credit",
@@ -135,6 +137,9 @@ export const customers = {
     state: "Sign-in",
     person: "Show person",
     inviteAgain: "Invite again",
+    isPayer: "Invoices are written to this contact",
+    makePayer: "Write invoices to them",
+    endPayer: "Write invoices to the account again",
     handOver: "Make owner",
     handOverQuestion: (name: string) => `Hand the account over to ${name}?`,
     handOverConsequence:

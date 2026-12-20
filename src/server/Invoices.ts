@@ -6,7 +6,16 @@ import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Period } from "#domain/Cycle";
-import type { DomainId, InvoiceId, InvoiceItemId, OrderId, ServiceAddonId, ServiceId, UpgradeId } from "#domain/Ids";
+import type {
+  ContactId,
+  DomainId,
+  InvoiceId,
+  InvoiceItemId,
+  OrderId,
+  ServiceAddonId,
+  ServiceId,
+  UpgradeId,
+} from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
@@ -14,7 +23,7 @@ import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 
 import * as Currencies from "./Currencies.ts";
-import { Database, Writer } from "./database/Database.ts";
+import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -149,12 +158,7 @@ export const sellerOf = (settings: Settings): Party => ({
 });
 
 /** Whoever buys, as a document names them now. */
-export const buyerOf = ({
-  address,
-  company,
-  name,
-  taxId,
-}: Pick<Prospect, "address" | "company" | "name" | "taxId">): Party => ({
+export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
   name,
   company,
   taxId,
@@ -162,10 +166,30 @@ export const buyerOf = ({
   address: Predicate.isNull(address) ? [] : addressLines(address),
 });
 
+type Payer = Pick<Prospect, "address" | "company" | "name" | "taxId">;
+
+/** Who pays for an account, and owes the taxes of their place: its customer, or the contact to whom invoices are written. */
+export const payerOf = Effect.fn("Invoices.payerOf")(function* ({
+  address,
+  company,
+  name,
+  payerId,
+  taxId,
+}: Payer & { readonly payerId: ContactId | null }): Effect.fn.Return<Payer, Failure, Database> {
+  if (Predicate.isNull(payerId)) return { address, company, name, taxId };
+  const { read } = yield* Database;
+  return yield* known(
+    read.query.contacts.findFirst({
+      where: { id: payerId },
+      columns: { address: true, company: true, name: true, taxId: true },
+    }),
+  );
+});
+
 const parties = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return { seller: sellerOf(settings), buyer: buyerOf(customer) };
+  return { seller: sellerOf(settings), buyer: buyerOf(yield* payerOf(customer)) };
 });
 
 /** Raises an invoice. One that costs nothing is paid at once. */
@@ -174,7 +198,8 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const { customer } = yield* Account;
   const { today } = yield* Office;
   const wording = yield* accountWording;
-  const policy = yield* taxPolicy(customer, wording);
+  const { address } = yield* payerOf(customer);
+  const policy = yield* taxPolicy({ address, taxExempt: customer.taxExempt }, wording);
   const draft = bill.draft === true;
   const { id } = yield* known(
     first(

@@ -37,6 +37,10 @@ for. whm does not sign mails itself.
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails about signing in go to the person alone.
 
+With **Customers choose their mails** in the settings, the owner of an account says in it which kinds go to its address. What
+staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
+them, as a domain can be lost if nobody reads them.
+
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, failed tasks, and
 [too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.

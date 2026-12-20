@@ -53,6 +53,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Ce fichier ne peut pas être joint. Vérifiez son type et sa taille.",
   attachments_too_many: "Un message ne peut pas comporter plus de dix pièces jointes.",
   contact_not_member: "Seul un contact qui a accepté l’invitation peut devenir titulaire.",
+  payer_without_address: "Une facture doit comporter une adresse. Indiquez d’abord celle du contact.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
   block_own_address: "Votre propre adresse fait partie de ce réseau : vous vous bloqueriez vous-même.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",

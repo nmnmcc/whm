@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "アドレスを変更する",
     done: "アドレスを変更しました。以前のアドレスにもお知らせをお送りしました。",
   },
+  mailKinds: {
+    title: "お送りするメール",
+    intro:
+      "担当者に送る内容は、担当者ごとに選べます。ドメインに関するメールは、受け取る担当者がいない場合は引き続きこちらに届きます。パスワードとログインに関するメールは、常にログインする本人に送られます。",
+    kinds: "メールの種類",
+  },
   entryLinks: {
     title: "自動でログインするリンク",
     intro: (company: string) =>
@@ -83,6 +89,9 @@ export const account: CustomerTexts["account"] = {
     copies: "控えを受け取るメール",
     state: "ログイン",
     inviteAgain: "再び招待する",
+    isPayer: "請求書の宛名",
+    makePayer: "請求書の宛名にする",
+    endPayer: "宛名をアカウントに戻す",
     lastLogin: "最終ログイン",
     never: "なし",
     question: (name: string) => `${name} 様を削除しますか？`,

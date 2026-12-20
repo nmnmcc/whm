@@ -11,9 +11,9 @@ import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { type AccountView, Handover, Profile } from "#domain/Accounts";
+import { type AccountView, Handover, MailChoice, Profile } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
-import type { LockableField } from "#domain/Vocabulary";
+import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { demands, OwnAddress } from "../../Opening.ts";
@@ -47,6 +47,17 @@ class HandOver extends UiHttpApi.CommandService<HandOver>()("customer/HandOver",
   group: "ownership",
   endpoint: "handOver",
 }) {}
+
+class ChooseMails extends UiHttpApi.CommandService<ChooseMails>()("customer/ChooseMails", {
+  ...commands,
+  group: "ownership",
+  endpoint: "chooseMails",
+}) {}
+const MailsForm = Form.make("MailsForm", {
+  input: MailChoice,
+  command: ChooseMails,
+  args: (payload) => ({ payload }),
+});
 
 class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
   ...commands,
@@ -208,6 +219,26 @@ export const Account = Html.component({
           }),
         );
 
+      const mails = (kinds: ReadonlyArray<AccountMailKind>) =>
+        h.section.class("stack").children(
+          h.h2(texts.account.mailKinds.title),
+          h.p(texts.account.mailKinds.intro),
+          MailsForm(h, {
+            props: { subject: null, initial: { kinds } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              const { mailKind } = words.messages.vocabulary;
+              return fields.form(
+                fields.checks(fields.cell("kinds"), {
+                  label: texts.account.mailKinds.kinds,
+                  options: Array.map(AccountMailKind.literals, (value) => ({ value, label: mailKind[value] })),
+                }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+
       const entryLinks = (allowed: boolean) =>
         h.section.class("stack").children(
           h.h2(texts.account.entryLinks.title),
@@ -267,6 +298,7 @@ export const Account = Html.component({
                 .children(
                   profileSection(account),
                   isOwner && addressSection(account.email),
+                  isOwner && account.mailKinds !== null && mails(account.mailKinds),
                   isOwner && account.entryLinks !== null && entryLinks(account.entryLinks),
                 ),
             ),
@@ -281,6 +313,7 @@ export const Account = Html.component({
       EditAccount.layer,
       ListHeirs.layer,
       ChangeAddress.layer,
+      ChooseMails.layer,
       AllowEntryLinks.layer,
       HandOver.layer,
     ]),

@@ -64,6 +64,7 @@ export const ProgramRule = Schema.Literals([
   "block_own_address",
   "cancellation_not_offered",
   "contact_not_member",
+  "payer_without_address",
   "credentials_wrong",
   "currency_not_offered",
   "cycle_not_offered",

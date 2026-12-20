@@ -128,6 +128,10 @@ export type Hue = typeof Hue.Type;
 export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
 export type MailKind = typeof MailKind.Type;
 
+/** The kinds of mail about an account. Those about how someone signs in always go to that person. */
+export const AccountMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "affiliate"]);
+export type AccountMailKind = typeof AccountMailKind.Type;
+
 export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 

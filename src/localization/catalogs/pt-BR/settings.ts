@@ -142,6 +142,10 @@ export const settings: Messages["settings"] = {
       label: "Texto ao lado da caixa",
       help: "Diga o que você envia e com que frequência. Sem texto, o whm pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
     },
+    chooseMails: {
+      label: "Os clientes escolhem seus e-mails",
+      help: "O proprietário da conta decide o que é enviado sobre faturas, serviços e o restante. Os e-mails sobre domínios sempre vão para alguém. Os que tratam de senhas e de acesso sempre são enviados.",
+    },
     staffSecondStep: {
       label: "Exigir acesso em duas etapas da equipe",
       help: "Quem ainda não configurou, inclusive você, não pode fazer mais nada antes disso. As chaves de API continuam funcionando.",

@@ -9,7 +9,7 @@ import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
-import type { StaffNotice } from "#domain/Vocabulary";
+import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -80,8 +80,20 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const copied = Array.filter(contacts, ({ copies }) => Array.some(copies, (kind) => kind === kinds[message._tag]));
-  return [ownerOf(customer), ...Array.map(copied, (contact) => contactOf(contact, customer))];
+  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[message._tag]);
+  const { settings } = yield* Office;
+  const copied = Array.filter(contacts, ({ copies }) => isAbout(copies));
+  const isWanted =
+    !settings.chooseMails ||
+    isAbout(customer.mailKinds) ||
+    // What staff write to somebody by hand is for them, whatever they have chosen.
+    message._tag === "Custom" ||
+    // A domain can be lost for good if nobody reads what is sent about it.
+    (kinds[message._tag] === "domain" && Array.isReadonlyArrayEmpty(copied));
+  return [
+    ...(isWanted ? [ownerOf(customer)] : nobody),
+    ...Array.map(copied, (contact) => contactOf(contact, customer)),
+  ];
 });
 
 /** One person alone, unless they cannot sign in any more. */

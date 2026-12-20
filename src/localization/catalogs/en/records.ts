@@ -137,6 +137,9 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  PayerChanged: ({ payer }) =>
+    payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
+  MailsChosen: () => "Chose which mails to get",
   ConsentGiven: ({ words }) => (words === null ? "Wants news and offers" : `Wants news and offers: “${words}”`),
   ConsentWithdrawn: () => "Wants no more news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,

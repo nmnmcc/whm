@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AccountView, ContactInput, ContactView, Handover, Profile } from "../Accounts.ts";
+import { AccountView, ContactInput, ContactView, Handover, MailChoice, PayerChoice, Profile } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
@@ -21,6 +21,8 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.delete("removeContact", "/account/contacts/:id", { params, error }),
     /** Sends the contact another invitation. The one before works no more. */
     HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error }),
+    /** Says to whom invoices are written from now on. Their mails still go to the account. */
+    HttpApiEndpoint.put("choosePayer", "/account/payer", { payload: PayerChoice, error }),
   )
   .annotate(NeedsOfCustomer, "contacts")
   .middleware(CustomerAccess) {}
@@ -32,6 +34,8 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }),
     /** Gives the account to a contact. The one who had it becomes a contact. */
     HttpApiEndpoint.put("handOver", "/account/owner", { payload: Handover, error }),
+    /** Says which mails go to the address of the account, if the operator leaves that to customers. */
+    HttpApiEndpoint.put("chooseMails", "/account/mail-kinds", { payload: MailChoice, error }),
     /** Says whether programs of the operator may have links that sign in here. */
     HttpApiEndpoint.put("allowEntryLinks", "/account/entry-links", {
       payload: Schema.Struct({ allowed: Schema.Boolean }),

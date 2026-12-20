@@ -35,6 +35,8 @@ export const customers: StaffTexts["customers"] = {
     gateway: "Mode de paiement préféré",
     gatewayHint:
       "Proposé en premier sur toutes les factures ouvertes et nouvelles, sauf si le client en a choisi un autre lors de la commande.",
+    payer: "Factures établies au nom de",
+    unwanted: "Ne souhaite pas d’e-mails sur",
     notes: "Notes",
     notesHint: "Seule l’équipe les voit.",
     credit: "Crédit",
@@ -138,6 +140,9 @@ export const customers: StaffTexts["customers"] = {
     state: "Connexion",
     person: "Voir la personne",
     inviteAgain: "Inviter à nouveau",
+    isPayer: "Les factures sont établies à ce nom",
+    makePayer: "Facturer à ce nom",
+    endPayer: "Facturer de nouveau au nom du compte",
     handOver: "Désigner comme titulaire",
     handOverQuestion: (name: string) => `Céder le compte à ${name} ?`,
     handOverConsequence:

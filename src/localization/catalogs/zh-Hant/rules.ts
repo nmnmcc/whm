@@ -50,6 +50,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "無法附加此檔案，請檢查檔案類型與大小。",
   attachments_too_many: "每則訊息最多可附加十個檔案。",
   contact_not_member: "只有已接受邀請的聯絡人才能成為擁有者。",
+  payer_without_address: "帳單需要地址。請先填寫該聯絡人的地址。",
   auth_code_required: "轉入此網域需要提供轉移碼。",
   block_own_address: "您自己的位址就在這個網路中，封鎖後您也將無法存取。",
   cancellation_not_offered: "此處無法取消服務，請與我們聯絡。",

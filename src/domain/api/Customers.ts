@@ -12,6 +12,7 @@ import {
   GroupInput,
   GroupView,
   NewCustomer,
+  PayerChoice,
   StaffContactView,
 } from "../Accounts.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -62,6 +63,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: Schema.Array(ActivityEntry),
       error,
     }),
+    /** Says to whom invoices are written from now on. Their mails still go to the account. */
+    HttpApiEndpoint.put("choosePayer", "/customers/:id/payer", { params, payload: PayerChoice, error }),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),

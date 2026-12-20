@@ -53,6 +53,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Diese Datei kann nicht angehängt werden. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "An eine Nachricht können höchstens zehn Dateien angehängt werden.",
   contact_not_member: "Das Konto kann nur ein Kontakt übernehmen, der die Einladung angenommen hat.",
+  payer_without_address: "Rechnungen brauchen eine Adresse. Bitte geben Sie zuerst die des Kontakts ein.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
   block_own_address: "Ihre eigene Adresse liegt in diesem Netz. Sie würden sich selbst aussperren.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",

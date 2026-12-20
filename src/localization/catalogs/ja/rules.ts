@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "このファイルは添付できません。形式とサイズをご確認ください。",
   attachments_too_many: "1 件のメッセージに添付できるファイルは 10 個までです。",
   contact_not_member: "所有者にできるのは、招待を承諾した担当者のみです。",
+  payer_without_address: "請求書には住所が必要です。先に担当者の住所を入力してください。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
   block_own_address:
     "ご自身のアドレスがこのネットワークに含まれています。ブロックすると、ご自身がアクセスできなくなります。",

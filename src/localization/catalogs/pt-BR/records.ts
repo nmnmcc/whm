@@ -168,6 +168,9 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Saída da conta",
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
   ProfileChanged: () => "Dados da conta alterados",
+  PayerChanged: ({ payer }) =>
+    payer === null ? "Faturas voltam a sair em nome do cliente" : `Faturas passam a sair em nome de ${payer}`,
+  MailsChosen: () => "Escolheu quais e-mails receber",
   ConsentGiven: ({ words }) =>
     words === null ? "Quer receber novidades e ofertas" : `Quer receber novidades e ofertas: “${words}”`,
   ConsentWithdrawn: () => "Não quer mais receber novidades e ofertas",

@@ -139,6 +139,31 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("go where the customer wants them, and somebody always reads those about domains", () =>
+    Effect.gen(function* () {
+      const { email: owner, id } = yield* World.addCustomer("Asha Rao", { mailKinds: ["general"] });
+      const { invoice } = yield* bill(id);
+      yield* World.order(id, { domains: [World.cartDomain("example.com")] });
+      const { id: domainId } = yield* World.onlyDomain;
+      const readersOf = Effect.fnUntraced(function* (message: Message) {
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), message);
+        return [...(yield* Post.addressesWritten)];
+      });
+      const aboutInvoice = readersOf({ _tag: "InvoiceCreated", invoiceId: invoice.id });
+      const aboutDomain = readersOf({ _tag: "DomainRenewed", domainId });
+      assert.deepStrictEqual(yield* aboutInvoice, [owner], "as long as the operator decides");
+
+      yield* World.setRules({ chooseMails: true });
+      assert.deepStrictEqual(yield* aboutInvoice, []);
+      assert.deepStrictEqual(yield* aboutDomain, [owner]);
+      assert.deepStrictEqual(yield* readersOf(custom("Your website", "Please call us.")), [owner]);
+
+      yield* Desk.addContact(id, { email: email("technik@example.com"), copies: ["domain"] });
+      assert.deepStrictEqual(yield* aboutDomain, ["technik@example.com"]);
+    }),
+  );
+
   test.effect("with a link that lets someone in go to one person alone, and the log does not have the link", () =>
     Effect.gen(function* () {
       const customer = yield* World.addCustomer("Ada", { language: "fr" });

@@ -80,6 +80,7 @@ export const Settings = Schema.Struct({
   consentBox: setting(ConsentBox, "unticked"),
   /** What stands beside the box, if the words of whm are not enough. */
   consentText: setting(inEach(Line), {}),
+  chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
 
   /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
@@ -190,6 +191,7 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   lockedFields: "accounts",
   consentBox: "accounts",
   consentText: "accounts",
+  chooseMails: "accounts",
   staffSecondStep: "security",
   customerSecondStep: "security",
   passwordLength: "security",

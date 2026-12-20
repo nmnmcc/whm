@@ -245,6 +245,14 @@ When the time comes, the account is deleted at the panel with everything in it.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
 
+## Who pays
+
+An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else pays, such as
+the parent company or the client of an agency, add them in **Contacts** with their address and choose **Write invoices to
+them**. Customers do this themselves, or staff do it for them. From then on new invoices have the name and the address of that contact, and
+the taxes of their place. Those that were issued stay as they are. The mails still go to the account, and to the contact if
+they get copies of those about invoices. If the contact is deleted, invoices are written to the account again.
+
 ## Customer groups
 
 A group in **Customers → Customer groups** says what holds for all customers in it:

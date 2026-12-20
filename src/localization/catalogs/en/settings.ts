@@ -127,6 +127,10 @@ export const settings: Messages["settings"] = {
       label: "Words beside the box",
       help: "Say what you send and how often. Without any, whm asks in its own words. The history of a customer keeps the words that were there.",
     },
+    chooseMails: {
+      label: "Customers choose their mails",
+      help: "Owners of an account decide what is sent about invoices, services and the rest. Somebody always gets the mails about domains. Mails about passwords and sign-in always go.",
+    },
     staffSecondStep: {
       label: "Require two-step sign-in of staff",
       help: "Whoever has not set it up yet, you included, can do nothing else before. API keys keep working.",

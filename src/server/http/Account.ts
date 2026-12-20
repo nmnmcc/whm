@@ -29,6 +29,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     editContact: ({ params, payload }) => changeOwn(Accounts.editContact(params.id, payload)),
     removeContact: ({ params }) => changeOwn(Accounts.removeContact(params.id)),
     inviteContact: ({ params }) => changeOwn(Accounts.inviteAgain(params.id)),
+    choosePayer: ({ payload }) => changeOwn(Accounts.choosePayer(payload.contactId)),
   }),
 );
 
@@ -46,6 +47,7 @@ export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =
         yield* Logins.confirm(person, password);
         yield* changeOwn(Accounts.handOver(contactId));
       }),
+    chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload.kinds)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),
 );

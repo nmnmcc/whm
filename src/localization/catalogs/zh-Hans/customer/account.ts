@@ -33,6 +33,12 @@ export const account: CustomerTexts["account"] = {
     save: "更改地址",
     done: "地址已更改，我们也已通知原来的地址。",
   },
+  mailKinds: {
+    title: "发送到该地址的邮件",
+    intro:
+      "每位联系人接收您为其选择的内容。如果没有联系人接收有关域名的邮件，这些邮件仍会发送到此地址。有关密码和登录的邮件始终发送给登录者本人。",
+    kinds: "邮件类别",
+  },
   entryLinks: {
     title: "直接登录的链接",
     intro: (company: string) => `${company} 的其他网站（例如门户）可以打开此账户，无需再次输入密码。`,
@@ -80,6 +86,9 @@ export const account: CustomerTexts["account"] = {
     copies: "接收以下邮件的副本",
     state: "登录",
     inviteAgain: "重新邀请",
+    isPayer: "账单抬头",
+    makePayer: "设为账单抬头",
+    endPayer: "账单抬头改回账户",
     lastLogin: "上次登录",
     never: "从未",
     question: (name: string) => `移除 ${name}？`,

@@ -31,6 +31,12 @@ export const account = {
     save: "Change address",
     done: "The address is changed. We told whoever reads the old one.",
   },
+  mailKinds: {
+    title: "What we send there",
+    intro:
+      "Contacts get what you choose for each of them. Mails about domains still come here if no contact gets them. Those about passwords and sign-in always go to the person who signs in.",
+    kinds: "Mails about",
+  },
   entryLinks: {
     title: "Links that sign you in",
     intro: (company: string) =>
@@ -83,6 +89,9 @@ export const account = {
     copies: "Gets copies of mails about",
     state: "Sign-in",
     inviteAgain: "Invite again",
+    isPayer: "Invoices are written to this contact",
+    makePayer: "Write invoices to them",
+    endPayer: "Write invoices to the account again",
     lastLogin: "Last sign-in",
     never: "Never",
     question: (name: string) => `Remove ${name}?`,

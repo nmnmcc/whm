@@ -214,6 +214,7 @@ export const Settings = Html.component({
               options: Array.map(ConsentBox.literals, (value) => ({ value, label: setup.consentBox[value] })),
             }),
             fields.translated(cell("consentText"), said("consentText")),
+            fields.checkbox(cell("chooseMails"), said("chooseMails")),
             h.p(h.a.attr("href", StaffRoute.MailDomains.href()).children(titles.MailDomains)),
           ],
           affiliates: () => [

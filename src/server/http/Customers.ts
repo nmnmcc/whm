@@ -44,6 +44,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
       }),
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
+    choosePayer: (request) => change(Accounts.choosePayer(request.payload.contactId))(request),
     contacts: read(Accounts.contactList),
     addContact: (request) => change(Accounts.addContact(request.payload))(request),
     editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),

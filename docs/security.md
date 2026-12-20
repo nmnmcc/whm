@@ -53,7 +53,8 @@ everything below those domains. It counts how often somebody has tried. It holds
 with, and for those who are invited and want to use another address than the one that was invited. Staff are not bound by it.
 
 In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
-themselves** once it is there, such as the name. They can still fill in what is empty. Staff can change everything, and can have
+themselves** once it is there, such as the name. They can still fill in what is empty. If the name, the company, the address
+or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Details that customers
 change** in **Your profile**.
 

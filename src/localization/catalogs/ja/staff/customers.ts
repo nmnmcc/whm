@@ -34,6 +34,8 @@ export const customers: StaffTexts["customers"] = {
     entryLinksHint: "設定で有効にしている場合だけ使えます。",
     gateway: "優先する支払い方法",
     gatewayHint: "未払いと今後の請求書で最初に表示されます。注文時に別の方法が選ばれている場合はそちらが優先されます。",
+    payer: "請求書の宛名",
+    unwanted: "受け取らないメール",
     notes: "メモ",
     notesHint: "スタッフだけに表示されます。",
     credit: "残高",
@@ -135,6 +137,9 @@ export const customers: StaffTexts["customers"] = {
     state: "ログイン",
     person: "ユーザーを表示する",
     inviteAgain: "再び招待する",
+    isPayer: "請求書の宛名",
+    makePayer: "請求書の宛名にする",
+    endPayer: "宛名をアカウントに戻す",
     handOver: "所有者にする",
     handOverQuestion: (name: string) => `アカウントを ${name} 様に譲渡しますか？`,
     handOverConsequence:

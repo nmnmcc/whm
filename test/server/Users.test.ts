@@ -6,13 +6,14 @@ import { TestClock } from "effect/testing";
 import type { ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { Rate } from "#domain/Rate";
+import { CountryCode, Email } from "#domain/Text";
 import type { AccountOpening, EntryRequest, InvitationAnswer } from "#domain/Users";
 import type { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -41,8 +42,11 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
 
 const contact: ContactInput = {
   name: "Charles Babbage",
+  company: "",
   email: charles,
   phone: null,
+  address: null,
+  taxId: "",
   language: "fr",
   canSignIn: true,
   permissions: ["billing"],
@@ -254,6 +258,55 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* World.onAccount(own, Accounts.close());
       assert.isNull(yield* place(token));
       assert.deepStrictEqual(yield* accountsOf(id), []);
+    }),
+  );
+
+  test.effect("pay for an account as a contact, with the taxes of their place", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .insert(tables.taxRules)
+            .values({ name: { en: "VAT" }, level: 1, rate: Rate.make(20_000), country: CountryCode.make("GB") }),
+        ),
+      );
+      const address = { ...World.registrant.address, country: CountryCode.make("GB") };
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, ownerId } = yield* World.addCustomer();
+      const payer = yield* World.onAccount(id, Accounts.addContact({ ...contact, canSignIn: false }));
+      const choose = (contactId: ContactId | null) => World.onAccount(id, Accounts.choosePayer(contactId));
+      const edit = (values: Partial<ContactInput>) =>
+        World.onAccount(id, Accounts.editContact(payer, { ...contact, canSignIn: false, ...values }));
+      const invoiced = Effect.map(
+        World.order(id, { products: [World.cartProduct(product)] }),
+        ({ invoice }) => invoice,
+      );
+
+      assert.strictEqual(yield* outcome(choose(payer)), "payer_without_address");
+      yield* edit({ company: "Engines Ltd", taxId: "GB 1", address });
+      yield* choose(payer);
+      const theirs = yield* invoiced;
+      World.isWith(theirs, { total: 1200 });
+      World.isWith(theirs.buyer, { name: "Charles Babbage", company: "Engines Ltd", taxId: "GB 1", country: "GB" });
+      assert.strictEqual(yield* outcome(edit({ address: null })), "payer_without_address");
+
+      yield* choose(null);
+      const own = yield* invoiced;
+      World.isWith(own, { total: 1000 });
+      World.isWith(own.buyer, { name: "Ada Lovelace" });
+
+      yield* choose(payer);
+      yield* World.setRules({ taxes: true, lockedFields: ["name"] });
+      const mine = <A, E extends { readonly _tag: string }, R>(change: Effect.Effect<A, E, R>) =>
+        outcome(asUser(ownerId)(change));
+      assert.strictEqual(yield* mine(choose(null)), "profile_locked");
+      assert.strictEqual(yield* mine(edit({ address })), "profile_locked");
+      assert.strictEqual(yield* mine(World.onAccount(id, Accounts.removeContact(payer))), "profile_locked");
+
+      // Without the contact the account pays for itself again.
+      yield* World.onAccount(id, Accounts.removeContact(payer));
+      World.isWith((yield* invoiced).buyer, { name: "Ada Lovelace" });
     }),
   );
 

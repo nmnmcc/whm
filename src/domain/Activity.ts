@@ -152,6 +152,9 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Invoices are written to a contact from now on, or to the customer again. */
+  PayerChanged: { payer: Schema.NullOr(Text) },
+  MailsChosen: {},
   /** They want news and offers, as these words of the operator asked them, or those of whm. */
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},

@@ -50,6 +50,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "无法附加该文件，请检查文件类型和大小。",
   attachments_too_many: "每条消息最多可附加十个文件。",
   contact_not_member: "只有已接受邀请的联系人才能成为所有者。",
+  payer_without_address: "账单需要地址。请先填写该联系人的地址。",
   auth_code_required: "转入该域名需要提供转移码。",
   block_own_address: "您自己的地址就在这个网络中，屏蔽后您也将无法访问。",
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",

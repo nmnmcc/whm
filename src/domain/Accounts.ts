@@ -14,6 +14,7 @@ import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import {
+  AccountMailKind,
   ContactMailKind,
   ContactPermission,
   ContactState,
@@ -104,6 +105,8 @@ export const AccountView = Schema.Struct({
   credit: Amount,
   /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
   entryLinks: Schema.NullOr(Schema.Boolean),
+  /** The kinds of mail that go to the address, or nothing if the customer has no choice. */
+  mailKinds: Schema.NullOr(Schema.Array(AccountMailKind)),
   createdAt: Schema.DateTimeUtc,
 });
 
@@ -118,6 +121,10 @@ export const CustomerView = Schema.Struct({
   /** What is still to be paid for the invoices that were issued. */
   unpaid: Money,
   owner: Schema.Struct({ id: UserId, name: Schema.String, email: Email }),
+  /** To whom invoices are written, if that is not the customer. */
+  payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),
+  /** The kinds of mail that the customer does not want at the address of the account. */
+  unwanted: Schema.Array(AccountMailKind),
   createdAt: Schema.DateTimeUtc,
   /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -157,8 +164,11 @@ export type CustomerFilter = typeof CustomerFilter.Type;
 
 export const ContactInput = Schema.Struct({
   name: Line,
+  company: OptionalLine,
   email: Email,
   phone: Schema.NullOr(Phone),
+  address: Schema.NullOr(Address),
+  taxId: OptionalCode,
   language: Language,
   /** The contact is invited to sign in. */
   canSignIn: Schema.Boolean,
@@ -172,11 +182,19 @@ export const ContactView = Schema.Struct({
   ...ContactInput.fields,
   id: ContactId,
   state: ContactState,
+  /** Whether invoices are written to the contact instead of the customer. */
+  isPayer: Schema.Boolean,
   /** Whether they show more than the password to sign in. */
   isTwoStep: Schema.Boolean,
   /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/** The contact to whom invoices are written from now on, or nobody if it is the customer again. */
+export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) });
+
+/** The kinds of mail that a customer wants to get at the address of the account. */
+export const MailChoice = Schema.Struct({ kinds: Schema.Array(AccountMailKind) });
 
 /** To which contact the owner gives the account, who shows the password for that. */
 export const Handover = Schema.Struct({ contactId: ContactId, password: Password });

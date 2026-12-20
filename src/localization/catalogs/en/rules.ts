@@ -51,6 +51,7 @@ export const rule: Messages["rule"] = {
   attachment_refused: "This file cannot be attached. Check its type and size.",
   attachments_too_many: "At most ten files can be attached to a message.",
   contact_not_member: "Only a contact who has accepted the invitation can become the owner.",
+  payer_without_address: "Invoices need an address. Please enter that of the contact first.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
   block_own_address: "Your own address is in this network, so you would lock yourself out.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
