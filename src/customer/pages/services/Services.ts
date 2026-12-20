@@ -58,10 +58,8 @@ export const Services = Html.component({
               ),
             Filter(
               h,
-              words,
-              CustomerRoute.Services.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: own.status,
                 name: "status",
                 value: search.status,

@@ -8,7 +8,15 @@ export const account: CustomerTexts["account"] = {
     phone: "Telefon",
     phoneHint: "Mit + und der Ländervorwahl.",
     taxId: "Steuernummer oder USt-IdNr.",
-    taxIdHint: "Die Nummer, unter der Ihr Unternehmen Umsatzsteuer abführt, falls es eine hat.",
+    taxIdHint:
+      "Die Nummer, unter der Ihr Unternehmen Umsatzsteuer abführt, falls es eine hat. Eine USt-IdNr. beginnt mit ihrem Land, etwa DE oder GB.",
+    taxIdState: {
+      awaited:
+        "Wir fragen die Steuerbehörde nach dieser Nummer. Bis sie bestätigt ist, berechnen wir Steuern wie bei allen, die keine haben.",
+      confirmed: "Die Steuerbehörde hat diese Nummer bestätigt.",
+      unknown:
+        "Die Steuerbehörde kennt diese Nummer nicht. Bitte prüfen Sie sie. Solange sie nicht bestätigt ist, berechnen wir Steuern wie bei allen, die keine haben.",
+    },
     language: "Sprache",
     languageHint: "Für diese Seiten und für die E-Mails, die wir Ihnen schicken.",
     timeZone: "Zeitzone",

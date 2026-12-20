@@ -18,7 +18,7 @@ one process, one database, and a directory for attachments. This page is the map
 | `src/localization`               | Languages, formats and all texts                                                               |
 | `src/server`                     | What whm does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`                |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
-| `src/server/modules`             | The drivers for panels, registrars and payment providers                                       |
+| `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |

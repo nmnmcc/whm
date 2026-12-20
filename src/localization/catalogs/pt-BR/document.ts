@@ -34,6 +34,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} sobre ${base})`,
   gross: "Total",
   taxIncluded: (name, rate, base) => `Inclui ${name} (${rate} sobre ${base})`,
+  valueAddedTax: "IVA",
+  reverseCharge: "Autoliquidação do IVA (reverse charge)",
   total: "Total",
   deposit: (share) => `Entrada de ${share}, ao aceitar`,
   rest: (days) =>

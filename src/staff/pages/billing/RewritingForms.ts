@@ -15,6 +15,7 @@ import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 
 class ReplaceInvoice extends UiHttpApi.CommandService<ReplaceInvoice>()("staff/ReplaceInvoice", {
@@ -49,13 +50,13 @@ export const RewritingForms = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Written: ($, { id }) => $.emit(Events.Written({ id })) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, today } = words;
       const { corrections, invoice: own } = texts.billing;
       const { invoice, open } = h.props;
@@ -88,7 +89,7 @@ export const RewritingForms = Html.component({
               h.p(own.replaceHint),
               InvoiceFields(
                 h,
-                { texts, words },
+                { texts, visit, words },
                 form,
                 {
                   due: fields.cell("due"),

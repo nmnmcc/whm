@@ -52,6 +52,7 @@ export const ChoosePassword = Html.component({
             realm === null
               ? PasswordForm(h, {
                   props: {
+                    success: null,
                     subject: null,
                     initial: { token: Redacted.make(token), password: Redacted.make("") },
                   },

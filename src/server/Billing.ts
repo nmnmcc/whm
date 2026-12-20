@@ -36,6 +36,7 @@ import type {
 import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
+import { resolve, type Translated } from "#domain/Translated";
 
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
@@ -193,12 +194,14 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const { settings } = yield* Office;
   const items = Array.filter(invoice.items, own);
   const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
+  // The names of the taxes are in the language of the invoice, as they are in print.
+  const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   return {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(Invoices.shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
-    taxes: Tax.charges(Corrections.policyOf(invoice), items),
+    taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,

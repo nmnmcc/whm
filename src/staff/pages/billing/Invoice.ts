@@ -295,13 +295,21 @@ export const Invoice = Html.component({
                     page.title(h.h1),
                     InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
                   ),
-                h.a
-                  .class("button")
-                  .attrs({
-                    href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
-                    rel: "external",
-                  })
-                  .children(billing.pdf),
+                h.div.class("row").children(
+                  status !== "draft" &&
+                    visit.sees("Mailings") &&
+                    h.a
+                      .class("button")
+                      .attr("href", StaffRoute.Mailings.href({ search: { invoice: id } }))
+                      .children(texts.customers.customer.write),
+                  h.a
+                    .class("button")
+                    .attrs({
+                      href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
+                      rel: "external",
+                    })
+                    .children(billing.pdf),
+                ),
               ),
               ...(open === undefined
                 ? details(invoice)

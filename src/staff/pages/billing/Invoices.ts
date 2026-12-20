@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterDay, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
@@ -70,10 +70,8 @@ export const Invoices = Html.component({
               ),
             Filter(
               h,
-              words,
-              StaffRoute.Invoices.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: sales.state,
                 name: "status",
                 value: search.status,
@@ -82,14 +80,13 @@ export const Invoices = Html.component({
                   label: vocabulary.invoiceStatus[value],
                 })),
               }),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.hold,
                 name: "hold",
                 value: search.hold,
                 options: Array.map(HoldKind.literals, (value) => ({ value, label: vocabulary.hold[value] })),
               }),
-              FilterDay(h, { label: own.dueBefore, name: "dueBefore", value: search.dueBefore }),
-              FilterKept(h, "customerId", search.customerId),
+              FilterDay({ label: own.dueBefore, name: "dueBefore", value: search.dueBefore }),
             ),
             Selection(h, texts, [search.customerId], StaffRoute.Invoices.href()),
             Loaded(h, words, h.queries.invoices, (invoices) =>

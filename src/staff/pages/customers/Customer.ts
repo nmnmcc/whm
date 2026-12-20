@@ -26,6 +26,7 @@ import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
 import { Standing } from "./Standing.ts";
+import { TaxIdBadge } from "./TaxIdBadge.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   ...commands,
@@ -149,7 +150,7 @@ export const Customer = Html.component({
         );
 
       const about = (found: Found) => {
-        const { address, company, email, groupId, isVerified, language, phone, postal, taxId } = found;
+        const { address, company, email, groupId, isVerified, language, phone, postal, taxId, taxIdState } = found;
         const exempt = Array.filter(
           [
             found.taxExempt && labels.taxExempt,
@@ -184,7 +185,17 @@ export const Customer = Html.component({
                   ),
                 ),
           ],
-          [labels.taxId, taxId],
+          [
+            labels.taxId,
+            taxIdState === null
+              ? taxId
+              : h.div
+                  .class("row")
+                  .children(
+                    h.a.attr("href", StaffRoute.CustomerTaxId.href({ params })).children(taxId),
+                    TaxIdBadge(h, texts, taxIdState),
+                  ),
+          ],
           [labels.language, endonyms[language]],
           [labels.group, group],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],

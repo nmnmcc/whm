@@ -62,7 +62,7 @@ export const NewQuote = Html.component({
                   subject: "",
                   validUntil: CalendarDate.addDays(words.today, usualDays),
                   introduction: "",
-                  lines: [blankLine],
+                  lines: [blankLine(visit.taxWrittenLines)],
                   deposit: null,
                   notes: "",
                   staffNotes: "",

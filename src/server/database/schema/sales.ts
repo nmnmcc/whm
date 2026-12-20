@@ -59,7 +59,7 @@ import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
 import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
-import { TranslatedLine } from "#domain/Translated";
+import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   CancelKind,
   type CorrectionKind,
@@ -177,14 +177,18 @@ export const invoices = snakeCase.table(
       .$type<Amount.Amount>()
       .notNull()
       .generatedAlwaysAs(sql`total + adjusted`),
-    tax1Name: text().notNull(),
-    tax2Name: text().notNull(),
+    /** In every language that the operator wrote them in. The invoice shows one of them, and a report adds up all. */
+    tax1Name: json(TranslatedNotes).notNull(),
+    tax2Name: json(TranslatedNotes).notNull(),
     tax1Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     tax2Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
     /** Whether its readers see lines that are alike as one. */
     groupsLines: boolean().notNull(),
+    taxPerLine: boolean().notNull(),
+    /** The buyer owes the tax. */
+    reverseCharge: boolean().notNull(),
     /** Money received less what was paid back. */
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */
@@ -213,6 +217,10 @@ export const invoices = snakeCase.table(
       .where(sql`${t.status} = 'unpaid'`),
     check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
     check("invoices_credited", sql`${t.adjusted} = 0 or (${t.isFinal} and ${t.payable} >= 0)`),
+    check(
+      "invoices_reverse_charge",
+      sql`not ${t.reverseCharge} or (${t.tax1Rate} = 0 and ${t.tax2Rate} = 0 and ${t.tax1} = 0 and ${t.tax2} = 0)`,
+    ),
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
     check("invoices_paid_final", sql`${t.isFinal} or ${t.status} not in ('paid', 'refunded')`),

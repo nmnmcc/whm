@@ -86,7 +86,7 @@ export const Credit = Html.component({
                     h.h2(own.buy),
                     refusal(credit) === undefined
                       ? CreditForm(h, {
-                          props: { subject: null, initial: { amount: Number.NaN } },
+                          props: { success: null, subject: null, initial: { amount: Number.NaN } },
                           onEmit: { Sent: ({ result }) => Message.Bought({ invoice: result }) },
                           view: (form) => {
                             const fields = Fields.of(h, words, form);

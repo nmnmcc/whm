@@ -4,18 +4,20 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { ServerId, TaxRuleId } from "../Ids.ts";
-import { GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
+import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
+import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
+import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { Settings } from "../Settings.ts";
-import { TaxRuleInput, TaxRuleView } from "../TaxRules.ts";
+import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const server = { id: ServerId };
+const mailAccount = { id: MailAccountId };
 const currency = { code: CurrencyCode };
 const taxRule = { id: TaxRuleId };
 
@@ -41,11 +43,37 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** Finds out whether the panel can be reached and lets whm in. */
     HttpApiEndpoint.post("testServer", "/servers/:id/tests", { params: server, error }),
 
-    /** All processors and registrars that there are, whether or not they are in use. Their secrets are only named. */
+    /** The accounts at mail servers. One is only saved if it works, unless somebody has to consent first. */
+    HttpApiEndpoint.get("mailAccounts", "/mail-accounts", { success: Schema.Array(MailAccountView), error }),
+    HttpApiEndpoint.post("addMailAccount", "/mail-accounts", {
+      payload: MailAccountInput,
+      success: MailAccountId,
+      error,
+    }),
+    HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
+    HttpApiEndpoint.put("editMailAccount", "/mail-accounts/:id", {
+      params: mailAccount,
+      payload: MailAccountEdit,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }),
+    /** Where whoever the mailbox belongs to lets whm in. They come back to whm from there. */
+    HttpApiEndpoint.post("askConsent", "/mail-accounts/:id/consent", {
+      params: mailAccount,
+      success: Schema.URLFromString,
+      error,
+    }).middleware(StaffInPerson),
+    /** Signs in once more, and sends a mail to whoever asks if whm sends from there. */
+    HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
+
+    /** All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets are only named. */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
     HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }),
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),
     HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error }),
+
+    HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
+    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error }),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(
@@ -62,6 +90,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),
     HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }),
     HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }),
+    /** The member states of the European Union for which there is no rule yet, and a name for them in every language. */
+    HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
+    /** Adds a rule for each of them with the rate that it publishes, which it follows from then on. */
+    HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

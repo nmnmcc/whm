@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Pager } from "#components/Show";
@@ -54,14 +54,7 @@ export const Transactions = Html.component({
                   .attr("href", StaffRoute.NewTransaction.href({ params: { id: search.customerId } }))
                   .children(titles.NewTransaction),
             ),
-            Filter(
-              h,
-              words,
-              StaffRoute.Transactions.href(),
-              FilterText(h, { label: billing.transactions.search, name: "search", value: search.search }),
-              FilterKept(h, "customerId", search.customerId),
-              FilterKept(h, "invoiceId", search.invoiceId),
-            ),
+            Filter(h, FilterText({ label: billing.transactions.search, name: "search", value: search.search })),
             Selection(h, texts, [search.customerId, search.invoiceId], StaffRoute.Transactions.href()),
             Loaded(h, words, h.queries.transactions, (transactions) =>
               h.div.class("stack").children(

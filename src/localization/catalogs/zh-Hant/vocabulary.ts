@@ -168,7 +168,11 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "續約網域",
     sync: "查詢網域狀態",
     charge: "自動扣款",
+    taxId: "核驗稅號",
+    taxIds: "重新核驗稅號",
+    taxRates: "同步已公布的稅率",
     mail: "寄送郵件",
+    mailbox: "讀取信箱",
     daily: "每日工作",
   },
 };

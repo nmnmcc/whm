@@ -5,7 +5,7 @@ import type * as Amount from "#domain/Amount";
 import { costOf } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
-import { agree, type Agreed, due } from "#domain/Discount";
+import { agree, type Agreed, due, type Taxable } from "#domain/Discount";
 import type { DomainId, ServiceAddonId, ServiceId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
 import type { Money } from "#domain/Money";
@@ -121,7 +121,7 @@ const kept = Effect.gen(function* () {
   return {
     services: yield* read.query.services.findMany({
       where: { customerId: customer.id, ...goesOn },
-      with: { product: ofProduct },
+      with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
       orderBy: { id: "asc" },
     }),
     addons: yield* read.query.serviceAddons.findMany({
@@ -158,7 +158,7 @@ const serviceLines = Effect.fnUntraced(function* (
       kind: "service",
       serviceId: service.id,
       description: Pricing.during(wording, name, period),
-      amount: due(agreed, buyer.discount),
+      amount: due(agreed, buyer.terms, product),
       taxable: product.taxable,
       period,
     })),
@@ -177,7 +177,7 @@ const addonLines = Effect.fnUntraced(function* (
     kind: "addon",
     serviceAddonId: id,
     description: Pricing.during(wording, Pricing.named(wording, wording.translate(name), service.domain), period),
-    amount: due(recurringAmount, buyer.discount),
+    amount: due(recurringAmount, buyer.terms, { taxable }),
     taxable,
     period,
   }));
@@ -190,14 +190,15 @@ const domainLines = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const { format, messages } = yield* accountWording;
+  const taxed = { taxable: settings.taxDomains };
   yield* Domains.update(id, { nextInvoice: Array.lastNonEmpty(periods).end });
   const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, periods);
   return Array.map(open, (period): Invoices.Line => ({
     kind: "domain_renew",
     domainId: id,
     description: messages.invoice.renewal(format.host(name), format.count(years)),
-    amount: due(recurringAmount, buyer.discount),
-    taxable: settings.taxDomains,
+    amount: due(recurringAmount, buyer.terms, taxed),
+    ...taxed,
     period,
   }));
 });
@@ -307,13 +308,13 @@ export const moveDueDay = Effect.fn("Renewals.moveDueDay")(function* (id: Servic
   const wording = yield* accountWording;
   const service = yield* Services.serviceOf(id);
   yield* Upgrades.requireChangeable(service);
-  const { discount } = yield* Pricing.buyerOf(customer);
+  const { terms } = yield* Pricing.buyerOf(customer);
+  const product = yield* known(Pricing.findProduct(service.productId, customer.currency));
   const days = Option.flatMap(Option.fromNullishOr(service.nextDue), (nextDue) =>
-    Proration.until(due(service.recurringAmount, discount), service.cycle, nextDue, service.anchorDay, day),
+    Proration.until(due(service.recurringAmount, terms, product), service.cycle, nextDue, service.anchorDay, day),
   );
   if (Option.isNone(days)) return yield* Ledger.refuse("due_day_out_of_reach");
   const { amount, period } = days.value;
-  const product = yield* known(Pricing.findProduct(service.productId, customer.currency));
   yield* Upgrades.withdraw(id);
   yield* Services.update(id, { nextInvoice: day });
   const raised = yield* Invoices.raise({
@@ -344,7 +345,8 @@ export const moveDueDay = Effect.fn("Renewals.moveDueDay")(function* (id: Servic
 export const upcoming = Effect.gen(function* () {
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
-  const { discount } = yield* Pricing.buyerOf(customer);
+  const { settings } = yield* Office;
+  const { terms } = yield* Pricing.buyerOf(customer);
   const money = (amount: Amount.Amount): Money => ({ amount, currency: Struct.pick(currency, ["code", "decimals"]) });
   const { addons, domains, services } = yield* kept;
   const owed = yield* read.query.invoiceItems.findMany({
@@ -364,23 +366,24 @@ export const upcoming = Effect.gen(function* () {
     id: DomainId | ServiceAddonId | ServiceId,
     begins: CalendarDate.CalendarDate,
     recurringAmount: Agreed,
-  ) => ({ begins, price: money(due(recurringAmount, discount)), isOwed: isOwed(id) });
+    what: Taxable,
+  ) => ({ begins, price: money(due(recurringAmount, terms, what)), isOwed: isOwed(id) });
   return {
     services: Array.flatMap(services, ({ cycle, domain, id, nextInvoice, product, recurringAmount }) =>
       Predicate.isNull(nextInvoice) || !Cycle.isRecurring(cycle)
         ? []
-        : [{ id, domain, product: product.name, cycle, ...next(id, nextInvoice, recurringAmount) }],
+        : [{ id, domain, product: product.name, cycle, ...next(id, nextInvoice, recurringAmount, product) }],
     ),
-    addons: Array.flatMap(addons, ({ cycle, id, name, nextInvoice, recurringAmount, service: { domain } }) =>
+    addons: Array.flatMap(addons, ({ cycle, id, name, nextInvoice, recurringAmount, service: { domain }, taxable }) =>
       Predicate.isNull(nextInvoice) || !Cycle.isRecurring(cycle)
         ? []
-        : [{ id, name, domain, cycle, ...next(id, nextInvoice, recurringAmount) }],
+        : [{ id, name, domain, cycle, ...next(id, nextInvoice, recurringAmount, { taxable }) }],
     ),
     domains: Array.map(domains, ({ id, name, nextInvoice, recurringAmount, years }) => ({
       id,
       name,
       years,
-      ...next(id, nextInvoice, recurringAmount),
+      ...next(id, nextInvoice, recurringAmount, { taxable: settings.taxDomains }),
     })),
     billables: Array.map(billables, ({ description, id, worth }) => ({ id, description, cost: money(costOf(worth)) })),
   } satisfies UpcomingRenewals;

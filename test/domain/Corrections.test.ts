@@ -19,10 +19,12 @@ const Policy = Schema.Struct({
 const Parts = Schema.Array(between(1, 99)).check(Schema.isMinLength(1), Schema.isMaxLength(8));
 
 const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.Policy => ({
-  tax1: { name: "VAT", rate: tax1 },
-  tax2: { name: "City", rate: tax2 },
+  tax1: { name: { en: "VAT" }, rate: tax1 },
+  tax2: { name: { en: "City" }, rate: tax2 },
   compound,
   inclusive,
+  perLine: false,
+  reverseCharge: false,
 });
 
 const note = (totals: Tax.Totals) => ({ ...totals, kind: "credit_note" as const });

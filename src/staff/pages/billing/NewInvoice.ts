@@ -12,7 +12,6 @@ import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { InvoiceEdit, usualDays } from "#domain/Invoices";
-import { noNumber } from "#domain/Problem";
 
 import { commands } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
@@ -21,7 +20,7 @@ import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { InvoiceFields } from "./InvoiceFields.ts";
+import { blankLine, InvoiceFields } from "./InvoiceFields.ts";
 
 class AddInvoice extends UiHttpApi.CommandService<AddInvoice>()("staff/AddInvoice", {
   ...commands,
@@ -73,7 +72,7 @@ export const NewInvoice = Html.component({
                       initial: {
                         due,
                         notes: "",
-                        lines: [{ description: "", amount: noNumber, taxable: true }],
+                        lines: [blankLine(visit.taxWrittenLines)],
                       },
                     },
                     onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
@@ -82,7 +81,7 @@ export const NewInvoice = Html.component({
                       return fields.form(
                         InvoiceFields(
                           h,
-                          { texts, words },
+                          { texts, visit, words },
                           form,
                           {
                             due: fields.cell("due"),

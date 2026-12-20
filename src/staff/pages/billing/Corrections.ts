@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
@@ -51,10 +51,8 @@ export const Corrections = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              words,
-              StaffRoute.Corrections.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: setup.numbers.document,
                 name: "kind",
                 value: search.kind,
@@ -63,7 +61,6 @@ export const Corrections = Html.component({
                   label: vocabulary.documentKind[value],
                 })),
               }),
-              FilterKept(h, "customerId", search.customerId),
             ),
             Selection(h, texts, [search.customerId], StaffRoute.Corrections.href()),
             Loaded(h, words, h.queries.corrections, (corrections) =>

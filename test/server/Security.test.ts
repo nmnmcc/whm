@@ -46,6 +46,22 @@ describe("Vault", () => {
       assert.isFalse(Equal.equals(sealed, yield* after.seal("totp", Redacted.make("secret"))));
     }),
   );
+
+  it.effect("knows its own marks again, for what they were made and as long as it has the key", () =>
+    Effect.gen(function* () {
+      const before = yield* yield* build(oldKey);
+      const after = yield* yield* build(`${newKey},${oldKey}`);
+      const others = yield* yield* build(newKey);
+      const mark = yield* before.mark("answer", "a text");
+      assert.deepStrictEqual(mark, yield* before.mark("answer", "a text"));
+      assert.isTrue(yield* after.isMark("answer", "a text", mark));
+      assert.isFalse(yield* after.isMark("answer", "another text", mark));
+      assert.isFalse(yield* after.isMark("unsubscribe", "a text", mark));
+      assert.isFalse(yield* after.isMark("answer", "a text", mark.slice(1)));
+      assert.isFalse(yield* after.isMark("answer", "a text", new Uint8Array()));
+      assert.isFalse(yield* others.isMark("answer", "a text", mark));
+    }),
+  );
 });
 
 layer(Passwords.layer.pipe(Layer.provideMerge(NodeCrypto.layer)))("Credentials", (test) => {

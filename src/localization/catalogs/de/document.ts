@@ -34,6 +34,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} auf ${base})`,
   gross: "Bruttobetrag",
   taxIncluded: (name, rate, base) => `Enthaltene ${name} (${rate} auf ${base})`,
+  valueAddedTax: "USt.",
+  reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
   total: "Gesamtbetrag",
   deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
   rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,

@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Badge, Day, Pager } from "#components/Show";
@@ -55,16 +55,13 @@ export const Quotes = Html.component({
             }),
             Filter(
               h,
-              words,
-              StaffRoute.Quotes.href(),
-              FilterText(h, { label: own.search, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              FilterChoice({
                 label: sales.state,
                 name: "stage",
                 value: search.stage,
                 options: Array.map(QuoteStage.literals, (value) => ({ value, label: vocabulary.quoteStage[value] })),
               }),
-              FilterKept(h, "customerId", customerId),
             ),
             Selection(h, texts, [customerId], StaffRoute.Quotes.href()),
             Loaded(h, words, h.queries.quotes, (quotes) =>

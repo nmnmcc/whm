@@ -10,6 +10,7 @@ import { NewPassword } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
+import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { ContactMailKind, ContactPermission, CustomerStatus, Hue } from "./Vocabulary.ts";
 
@@ -66,6 +67,7 @@ export type CustomerEdit = typeof CustomerEdit.Type;
 /** The account as its customer sees it. */
 export const AccountView = Schema.Struct({
   ...profile,
+  taxIdState: Schema.NullOr(TaxIdState),
   email: Email,
   isVerified: Schema.Boolean,
   currency: CurrencyCode,
@@ -86,6 +88,8 @@ export const CustomerView = Schema.Struct({
   credit: Money,
   /** What is still to be paid for the invoices that were issued. */
   unpaid: Money,
+  /** Nothing if nobody is asked about such a number. */
+  taxIdState: Schema.NullOr(TaxIdState),
   isVerified: Schema.Boolean,
   hasPassword: Schema.Boolean,
   hasTotp: Schema.Boolean,

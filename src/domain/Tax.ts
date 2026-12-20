@@ -3,12 +3,14 @@ import { Array, pipe, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
+import { type Translated, TranslatedNotes } from "./Translated.ts";
 
 const Level = Schema.Struct({
-  /** Empty if there is no such tax. One of nothing at all has a name, such as the reason for it. */
-  name: Schema.String,
+  /** In no language if there is no such tax. One of nothing at all has a name, such as the reason for it. */
+  name: TranslatedNotes,
   rate: Rate.Rate,
 });
+export type Level = typeof Level.Type;
 
 export const Policy = Schema.Struct({
   tax1: Level,
@@ -17,8 +19,15 @@ export const Policy = Schema.Struct({
   compound: Schema.Boolean,
   /** Whether prices contain the taxes. */
   inclusive: Schema.Boolean,
+  /** Whether each tax is rounded for each line and then added up, and not once for the sum. */
+  perLine: Schema.Boolean,
+  /** Whether no tax is charged because the buyer, a company in another country, owes it there. */
+  reverseCharge: Schema.Boolean,
 });
 export type Policy = typeof Policy.Type;
+
+/** Whether nothing is charged. */
+export const isFree = ({ tax1, tax2 }: Pick<Policy, "tax1" | "tax2">): boolean => tax1.rate === 0 && tax2.rate === 0;
 
 export interface Line {
   readonly amount: Amount.Amount;
@@ -36,50 +45,80 @@ export type Totals = typeof Totals.Type;
 const amountOf: (lines: ReadonlyArray<Line>) => Amount.Amount = (lines) =>
   Amount.sumAll(Array.map(lines, Struct.get("amount")));
 
-/**
- * Taxes the sum of the taxable lines, not each line: the tax is the same
- * however the lines are split, and each tax is rounded once. A sum that is
- * not positive is not taxed.
- */
-export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals => {
-  const subtotal = amountOf(lines);
-  const taxable = pipe(lines, Array.filter(Struct.get("taxable")), amountOf);
-  const [rate1, rate2] = [policy.tax1.rate, policy.tax2.rate];
-  if (taxable <= 0) return { subtotal, tax1: Amount.zero, tax2: Amount.zero, total: subtotal };
+const taxed: (lines: ReadonlyArray<Line>) => ReadonlyArray<Line> = Array.filter(Struct.get("taxable"));
 
+/** What is left of a price when the taxes that it contains are taken off. */
+export const net = (
+  { compound, tax1, tax2 }: Pick<Policy, "compound" | "tax1" | "tax2">,
+  gross: Amount.Amount,
+): Amount.Amount =>
+  compound ? Rate.net(Rate.net(gross, tax1.rate), tax2.rate) : Rate.net(gross, Rate.Rate.make(tax1.rate + tax2.rate));
+
+/** Both taxes on an amount. */
+const taxesOn = (policy: Policy, taxable: Amount.Amount): readonly [tax1: Amount.Amount, tax2: Amount.Amount] => {
+  const [rate1, rate2] = [policy.tax1.rate, policy.tax2.rate];
   if (!policy.inclusive) {
     const tax1 = Rate.of(taxable, rate1);
-    const tax2 = Rate.of(policy.compound ? Amount.sum(taxable, tax1) : taxable, rate2);
-    return { subtotal, tax1, tax2, total: Amount.sumAll([subtotal, tax1, tax2]) };
+    return [tax1, Rate.of(policy.compound ? Amount.sum(taxable, tax1) : taxable, rate2)];
   }
-
   // The net amount is rounded once, and what is left is divided exactly, so
   // that the net amount and the taxes always add up to the price.
-  const net = policy.compound
-    ? Rate.net(Rate.net(taxable, rate1), rate2)
-    : Rate.net(taxable, Rate.Rate.make(rate1 + rate2));
   const weights = policy.compound ? [rate1 * Rate.whole, rate2 * (Rate.whole + rate1)] : [rate1, rate2];
-  const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.allocate(Amount.subtract(taxable, net), weights);
-  return { subtotal: Amount.subtract(subtotal, Amount.sum(tax1, tax2)), tax1, tax2, total: subtotal };
+  const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.allocate(
+    Amount.subtract(taxable, net(policy, taxable)),
+    weights,
+  );
+  return [tax1, tax2];
+};
+
+/**
+ * Taxes the sum of the taxable lines, and not each line, unless the policy
+ * wants that: so the tax is the same however the lines are split, and each tax
+ * is rounded once. A sum that is not positive is not taxed.
+ */
+export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals => {
+  const sum = amountOf(lines);
+  const taxable = amountOf(taxed(lines));
+  const parts = taxable <= 0 ? [] : policy.perLine ? Array.map(taxed(lines), Struct.get("amount")) : [taxable];
+  const all = Array.map(parts, (part) => taxesOn(policy, part));
+  // Lines that nearly cancel each other out may leave less than nothing after rounding.
+  const [tax1, tax2] = [
+    Amount.max(Amount.zero, Amount.sumAll(Array.map(all, ([first]) => first))),
+    Amount.max(Amount.zero, Amount.sumAll(Array.map(all, ([, second]) => second))),
+  ];
+  const taxes = Amount.sum(tax1, tax2);
+  return policy.inclusive
+    ? { subtotal: Amount.subtract(sum, taxes), tax1, tax2, total: sum }
+    : { subtotal: sum, tax1, tax2, total: Amount.sum(sum, taxes) };
 };
 
 /** A tax as a document shows it, with the amount that it is charged on. */
-export const Charged = Schema.Struct({ ...Level.fields, base: Amount.Amount, amount: Amount.Amount });
+export const Charged = Schema.Struct({
+  name: Schema.String,
+  rate: Rate.Rate,
+  base: Amount.Amount,
+  amount: Amount.Amount,
+});
 export type Charged = typeof Charged.Type;
 
-/** The taxes on some lines, one by one. Those of a credit note may differ from what the lines alone come to. */
+/**
+ * The taxes on some lines, one by one, with their names for the reader. Those
+ * of a credit note may differ from what the lines alone come to.
+ */
 export const charges = (
   policy: Policy,
   lines: ReadonlyArray<Line>,
+  translate: (name: Translated) => string,
   { tax1, tax2 }: Pick<Totals, "tax1" | "tax2"> = compute(policy, lines),
 ): ReadonlyArray<Charged> => {
-  const taxable = pipe(lines, Array.filter(Struct.get("taxable")), amountOf);
-  const net = policy.inclusive ? Amount.subtract(taxable, Amount.sum(tax1, tax2)) : taxable;
-  return Array.filter(
+  const taxable = amountOf(taxed(lines));
+  const base = policy.inclusive ? Amount.subtract(taxable, Amount.sum(tax1, tax2)) : taxable;
+  return pipe(
     [
-      { ...policy.tax1, base: net, amount: tax1 },
-      { ...policy.tax2, base: policy.compound ? Amount.sum(net, tax1) : net, amount: tax2 },
+      { ...policy.tax1, base, amount: tax1 },
+      { ...policy.tax2, base: policy.compound ? Amount.sum(base, tax1) : base, amount: tax2 },
     ],
-    ({ base, name }) => name !== "" && base > 0,
+    Array.map((charged) => ({ ...charged, name: translate(charged.name) })),
+    Array.filter((charged) => charged.name !== "" && charged.base > 0),
   );
 };

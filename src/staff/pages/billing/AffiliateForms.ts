@@ -141,9 +141,7 @@ export const AffiliateForms = Html.component({
           },
         });
 
-      return h.section
-        .class("card stack")
-        .children(open === "edit" ? h.h2(own.edit) : h.h2(own.settleTitle), open === "edit" ? editing() : settling());
+      return open === "edit" ? editing() : settling();
     },
   })
   .pipe(Component.provide([EditAffiliate.layer, SettleAffiliate.layer]));

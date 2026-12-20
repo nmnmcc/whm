@@ -11,6 +11,7 @@ import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } fro
 import { CurrencyInput } from "#domain/Currencies";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
+import { MailAccountInput } from "#domain/MailAccounts";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -25,11 +26,15 @@ import {
   CannedReplyInput,
   DepartmentInput,
   GuestTicketInput,
+  MailFilterInput,
   ReplyInput,
   StaffReplyInput,
   TicketInput,
+  type TicketNumber,
+  ticketTag,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
+import { OwnTemplateInput } from "#domain/Templates";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
@@ -47,6 +52,29 @@ const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
     Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(schema))),
     Effect.orDie,
     Effect.map(message),
+  );
+
+/** Where people write to by mail. */
+const helpAddress = "support@example.com";
+
+/** Mails for the desk, as mail servers hand them over. The sample has no request for them, so others have to take them in. */
+const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> =>
+  Array.map(
+    [
+      ["Thandiwe Nkosi <thandiwe@example.com>", "Moving my site", "Can you move my site from my old provider?"],
+      // Jonas got the mail from Lena, and has no part in the ticket.
+      [
+        "Jonas Schmidt <jonas@example.net>",
+        `AW: ${ticketTag(ticket)} Umlaute im Domainnamen`,
+        "Und toechter.at bitte!",
+      ],
+      ["Best prices <offers@example.org>", "[SPAM] More visitors for your site", "Only today!"],
+    ] as const,
+    ([from, subject, text]) =>
+      Array.join(
+        [`From: ${from}`, `To: ${helpAddress}`, `Subject: ${subject}`, "Content-Language: en", "", text],
+        "\r\n",
+      ),
   );
 
 const inEuros = (monthly: number, setupFee = 0) =>
@@ -118,7 +146,7 @@ export const people = [
 ] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
-  const { catalog, setup } = staff;
+  const { catalog, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   const settings = yield* setup.settings();
@@ -141,7 +169,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       { country: "DE", rate: 19_000, name: { en: "VAT", de: "USt." } },
     ],
     (rule) =>
-      Effect.flatMap(given(TaxRuleInput, { level: 1, area: null, ...rule }), (payload) =>
+      Effect.flatMap(given(TaxRuleInput, { level: 1, area: null, follows: false, ...rule }), (payload) =>
         setup.addTaxRule({ payload }),
       ),
   );
@@ -172,6 +200,44 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       groupName: "shared",
       module: "cpanel",
       secret: Redacted.make("not a token"),
+    }),
+  });
+  // It waits until somebody signs in at Google, which nobody does here.
+  yield* setup.addMailAccount({
+    payload: yield* given(MailAccountInput, {
+      address: "hello@example.com",
+      service: { _tag: "Google", clientId: "aoi-hosting.apps.googleusercontent.com" },
+      departmentId: null,
+      sends: false,
+      secret: Redacted.make("not a secret"),
+    }),
+  });
+  yield* mailTemplates.add({
+    payload: yield* given(OwnTemplateInput, {
+      name: "Move to another server",
+      topic: "Service",
+      drafts: {
+        en: {
+          subject: "{{product}}{{#domain}} for {{domain}}{{/domain}} moves to a faster server",
+          body: "{{greeting}}\n\nOn Sunday night we move your service to a faster server. It may be out of reach for a few minutes. You do not have to do anything.\n\n{{signature}}",
+        },
+        de: {
+          subject: "{{product}}{{#domain}} für {{domain}}{{/domain}} zieht auf einen schnelleren Server um",
+          body: "{{greeting}}\n\nin der Nacht auf Montag ziehen wir Ihren Dienst auf einen schnelleren Server um. Er kann einige Minuten lang nicht erreichbar sein. Sie müssen nichts tun.\n\n{{signature}}",
+        },
+      },
+    }),
+  });
+  yield* mailTemplates.add({
+    payload: yield* given(OwnTemplateInput, {
+      name: "What you have with us",
+      topic: "Customer",
+      drafts: {
+        en: {
+          subject: "What you have with us",
+          body: "{{greeting}}\n\nThese services are running for you:\n\n{{#services}}\n- {{product}}{{#domain}} for {{domain}}{{/domain}}\n{{/services}}\n\n{{#domains}}\n- {{domain}}, registered until {{expiresOn}}\n{{/domains}}\n\nStill to be paid: {{unpaid}}\n\n{{signature}}",
+        },
+      },
     }),
   });
 
@@ -402,6 +468,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       endsAt: DateTime.makeUnsafe("2030-03-01T03:00:00Z"),
     }),
   });
+  yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
       name: "Ask for the address",
@@ -411,7 +478,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   return yield* desk.addDepartment({
     payload: yield* given(DepartmentInput, {
       name: { en: "Technical help", de: "Technische Hilfe", ja: "技術サポート" },
-      email: null,
+      email: helpAddress,
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
       hidden: false,
@@ -420,6 +487,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
 });
 
+/** Fills the installation at an address. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
@@ -441,7 +509,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       Effect.map(Effect.fromOption(Array.findFirst(customers.entries, (each) => each.email === email)), ({ id }) => id),
     );
   const [visitor] = visitors;
-  if (visitor === undefined) return;
+  if (visitor === undefined) return [];
 
   // Who builds sites for others orders more, and pays less.
   const { customers: accounts } = office.staff;
@@ -575,4 +643,5 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  return lettersAbout(ticket.number);
 });

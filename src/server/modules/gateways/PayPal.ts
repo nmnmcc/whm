@@ -5,7 +5,7 @@
  *
  * PayPal signs notifications in a way that it verifies for us.
  */
-import { Array, Cache, Clock, Duration, Effect, Exit, Option, pipe, Record, Schema, String } from "effect";
+import { Array, Clock, Effect, Option, pipe, Record, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
@@ -15,6 +15,7 @@ import type { GatewaySettings } from "#domain/Modules";
 import { inDecimals, type Money } from "#domain/Money";
 import { CurrencyCode } from "#domain/Text";
 
+import { Access, authorized } from "../Access.ts";
 import { define, type Event, type GatewayDriver, type Notification } from "../Gateway.ts";
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
@@ -40,11 +41,6 @@ const locales: Record<Language, string> = {
 const Name = Schema.String.check(Schema.isPattern(/^[\w-]{1,64}$/));
 
 const Sum = Schema.Struct({ currency_code: CurrencyCode, value: Schema.String });
-
-const Access = Schema.Struct({
-  access_token: Schema.RedactedFromValue(Schema.NonEmptyString),
-  expires_in: Schema.Finite,
-});
 
 const Failure = Schema.Struct({
   message: Schema.optionalKey(Schema.String),
@@ -180,23 +176,14 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       Effect.orDie,
     );
 
-  /** PayPal wants a token to be used for as long as it is valid. A minute before that a new one is fetched. */
-  const tokens = yield* Cache.makeWith(
-    (settings: Settings) =>
-      exchange(
-        client,
-        HttpClientRequest.post(`${baseOf(settings)}/v1/oauth2/token`).pipe(
-          HttpClientRequest.basicAuth(settings.clientId, settings.secret),
-          HttpClientRequest.bodyUrlParams({ grant_type: "client_credentials" }),
-        ),
-      ).pipe(Effect.flatMap((answer) => understand(Access, answer))),
-    {
-      capacity: 10,
-      timeToLive: Exit.match({
-        onFailure: () => Duration.zero,
-        onSuccess: ({ expires_in: seconds }) => Duration.seconds(Math.max(0, seconds - 60)),
-      }),
-    },
+  const send = yield* authorized(client, (settings: Settings) =>
+    exchange(
+      client,
+      HttpClientRequest.post(`${baseOf(settings)}/v1/oauth2/token`).pipe(
+        HttpClientRequest.basicAuth(settings.clientId, settings.secret),
+        HttpClientRequest.bodyUrlParams({ grant_type: "client_credentials" }),
+      ),
+    ).pipe(Effect.flatMap((answer) => understand(Access, answer))),
   );
 
   return define("paypal", (settings) => {
@@ -206,23 +193,9 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       schema: S,
       request: HttpClientRequest.HttpClientRequest,
     ) {
-      const send = Effect.flatMap(Cache.get(tokens, settings), ({ access_token: token }) =>
-        exchange(
-          client,
-          // Without being asked, PayPal tells little more than that it is done.
-          request.pipe(
-            HttpClientRequest.bearerToken(token),
-            HttpClientRequest.setHeader("Prefer", "return=representation"),
-          ),
-        ),
-      );
-      const answer = yield* send;
-      // A token can end before its time, for example with the secret.
-      const isOutdated = answer.status === 401;
-      return yield* understand(
-        schema,
-        isOutdated ? yield* Effect.andThen(Cache.invalidate(tokens, settings), send) : answer,
-      );
+      // Without being asked, PayPal tells little more than that it is done.
+      const answer = yield* send(settings, HttpClientRequest.setHeader(request, "Prefer", "return=representation"));
+      return yield* understand(schema, answer);
     });
 
     const verify = Effect.fn("PayPal.verify")(function* ({ body, headers }: Notification) {

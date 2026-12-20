@@ -9,6 +9,8 @@ import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as TaxIds from "../TaxIds.ts";
+import { explained } from "./Elsewhere.ts";
 import { keep } from "./Entrance.ts";
 
 interface Request {
@@ -50,6 +52,8 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
     removeContactTotp: (request) =>
       change(Effect.flatMap(Accounts.contactPerson(request.params.contactId), Credentials.removeTotp))(request),
+    taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
+    checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),
     card: read(Accounts.card),
     groups: () => inquiry(Accounts.groups),

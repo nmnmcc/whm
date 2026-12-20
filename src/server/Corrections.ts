@@ -23,12 +23,17 @@ type Item = Invoice["items"][number];
 
 /** The taxes as they were when the invoice was raised. */
 export const policyOf = (
-  invoice: Pick<Invoice, "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive">,
+  invoice: Pick<
+    Invoice,
+    "reverseCharge" | "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive" | "taxPerLine"
+  >,
 ): Tax.Policy => ({
   tax1: { name: invoice.tax1Name, rate: invoice.tax1Rate },
   tax2: { name: invoice.tax2Name, rate: invoice.tax2Rate },
   compound: invoice.taxCompound,
   inclusive: invoice.taxInclusive,
+  perLine: invoice.taxPerLine,
+  reverseCharge: invoice.reverseCharge,
 });
 
 /** The lines that are still billed. */

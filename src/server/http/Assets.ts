@@ -4,8 +4,28 @@
  * source became which file. While whm is developed they come from Vite, whose
  * address is in `WHM_VITE_URL`.
  */
-import { Array, Config, Context, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, Schema } from "effect";
-import { HttpStaticServer } from "effect/http";
+import {
+  Array,
+  Config,
+  Context,
+  Effect,
+  FileSystem,
+  HashSet,
+  Layer,
+  Option,
+  Path,
+  pipe,
+  Record,
+  Schema,
+  String,
+} from "effect";
+import {
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerRespondable,
+  HttpServerResponse,
+  HttpStaticServer,
+} from "effect/http";
 
 import { Site } from "../Site.ts";
 
@@ -93,17 +113,43 @@ export class Assets extends Context.Service<
   );
 }
 
-/** Answers with the files of the build. A name never stands for another content, so browsers need not ask twice. */
+/** Whether who asks can read Brotli, as every browser can over a secure connection. */
+const takesBrotli = (accepted = ""): boolean =>
+  Array.some(
+    String.split(",")(accepted),
+    (coding) => /^\s*br\s*(;|$)/i.test(coding) && !/;\s*q=0(\.0*)?\s*$/i.test(coding),
+  );
+
+/**
+ * Answers with the files of the build, and with those that it has compressed
+ * for whoever takes them. A name never stands for another content, so browsers
+ * need not ask twice.
+ */
 export const files = Layer.unwrap(
   Effect.gen(function* () {
     const { vite } = yield* Assets;
     if (vite !== null) return Layer.empty;
     const path = yield* Path.Path;
-    return HttpStaticServer.layer({
-      root: path.join(yield* directory, "assets"),
-      prefix: "/assets",
-      index: undefined,
-      cacheControl: "public, max-age=31536000, immutable",
-    });
+    const from = (folder: string) =>
+      Effect.flatMap(directory, (build) =>
+        HttpStaticServer.make({
+          root: path.join(build, folder),
+          index: undefined,
+          cacheControl: "public, max-age=31536000, immutable",
+        }),
+      );
+    const whole = yield* from("assets");
+    const compressed = yield* from("br/assets");
+    const answer = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+      takesBrotli(headers["accept-encoding"])
+        ? compressed.pipe(
+            Effect.map(HttpServerResponse.setHeaders({ "content-encoding": "br", vary: "Accept-Encoding" })),
+            Effect.catchTag("HttpServerError", () => whole),
+          )
+        : whole,
+    );
+    return HttpRouter.use((router) =>
+      router.prefixed("/assets").add("GET", "/*", Effect.catch(answer, HttpServerRespondable.toResponse)),
+    );
   }),
 );

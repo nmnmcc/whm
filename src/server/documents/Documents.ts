@@ -173,7 +173,7 @@ export const invoicePdf = Effect.fn("Documents.invoicePdf")(function* (id: Invoi
         {
           ...Struct.pick(invoice, ["subtotal", "total"]),
           currency,
-          taxes: Tax.charges(policy, items),
+          taxes: Tax.charges(policy, items, wording.translate),
           taxInclusive: policy.inclusive,
         },
         wording,
@@ -258,7 +258,7 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
       {
         ...Struct.pick(correction, ["subtotal", "total"]),
         currency,
-        taxes: Tax.charges(policy, lines, correction),
+        taxes: Tax.charges(policy, lines, wording.translate, correction),
         taxInclusive: policy.inclusive,
       },
       wording,

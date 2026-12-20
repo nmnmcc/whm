@@ -41,12 +41,20 @@ export const wide = { width: 1280, height: 900 };
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
   const { violations } = yield* asked(() => new AxeBuilder({ page }).analyze());
+  // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
+  const words = yield* asked(() =>
+    page
+      .locator(".md-icon")
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
+  );
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
     ...Array.flatMap(violations, ({ help, nodes }) =>
       Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
     ),
+    ...Array.map(words, (name) => `has no picture for the icon ${name}`),
     ...(overflow === true ? ["does not fit on a small screen"] : []),
   ];
 });

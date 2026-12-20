@@ -51,9 +51,7 @@ export const Orders = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              words,
-              CustomerRoute.Orders.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: list.status,
                 name: "status",
                 value: search.status,

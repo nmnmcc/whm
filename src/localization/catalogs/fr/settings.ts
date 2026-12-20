@@ -9,6 +9,7 @@ export const settings: Messages["settings"] = {
     accounts: "Comptes",
     affiliates: "Affiliation",
     support: "Assistance",
+    mails: "E-mails",
     automation: "Automatisation",
   },
   setting: {
@@ -150,10 +151,17 @@ export const settings: Messages["settings"] = {
     },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
-    taxInclusive: { label: "Prix taxes comprises", help: "Sinon, les taxes s’ajoutent aux prix." },
+    taxInclusive: {
+      label: "Prix taxes comprises",
+      help: "Les clients qui ne paient pas de taxes paient le prix sans la taxe de votre pays. Si l’option est désactivée, les taxes s’ajoutent aux prix.",
+    },
     taxCompound: {
       label: "Appliquer la seconde taxe à la première",
       help: "La seconde taxe est calculée sur le montant qui comprend déjà la première.",
+    },
+    taxPerLine: {
+      label: "Arrondir les taxes ligne par ligne",
+      help: "Chaque taxe est arrondie pour chaque ligne, puis additionnée. Sinon, elle est arrondie une seule fois pour toute la facture.",
     },
     taxDomains: {
       label: "Taxer les domaines",
@@ -162,6 +170,10 @@ export const settings: Messages["settings"] = {
     taxLateFees: {
       label: "Taxer les frais de retard",
       help: "Cette obligation dépend du droit qui s’applique à votre entreprise.",
+    },
+    taxWrittenLines: {
+      label: "Taxer les lignes saisies à la main",
+      help: "Indique si une ligne que vous saisissez dans une facture ou un devis est d’abord soumise à la taxe. Vous pouvez le changer pour chaque ligne.",
     },
 
     registration: {
@@ -194,6 +206,14 @@ export const settings: Messages["settings"] = {
       label: "Fermer les tickets traités (heures)",
       help: "Nombre d’heures après votre réponse où un ticket est fermé si le client ne réagit pas. Laissez ce champ vide pour garder les tickets ouverts.",
     },
+    reopenByMail: {
+      label: "Un e-mail rouvre une demande fermée",
+      help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
+    },
+    copiesByMail: {
+      label: "Copies aux personnes en Cc d’un e-mail",
+      help: "Elles reçoivent dès lors toutes les réponses de la demande et peuvent y écrire. N’activez cette option que si votre serveur de messagerie vérifie l’expéditeur des messages.",
+    },
     attachmentTypes: {
       label: "Types de fichiers autorisés",
       help: "Extensions des fichiers qui peuvent être joints aux tickets, par exemple .pdf.",
@@ -203,6 +223,30 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à un ticket.",
     },
 
+    sendMails: {
+      label: "Envoyer les e-mails",
+      help: "Sinon, whm les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
+    },
+    copyOfAll: {
+      label: "Copie de tous les e-mails",
+      help: "Chaque e-mail est aussi envoyé à cette adresse, sans que les destinataires le voient. Les mots de passe et les liens qui donnent accès à un compte n’y figurent pas.",
+    },
+    staffSender: {
+      label: "Expéditeur des e-mails à l’équipe",
+      help: "Sinon, ils portent le nom de votre entreprise.",
+    },
+    mailHeader: {
+      label: "En haut de chaque e-mail",
+      help: "Figure au-dessus du texte de chaque e-mail aux clients. Les adresses de pages deviennent des liens.",
+    },
+    mailSignature: {
+      label: "Signature",
+      help: "Remplace {{signature}} dans tous les e-mails. Sans texte, c’est une courte formule de politesse avec le nom de votre entreprise.",
+    },
+    mailFooter: {
+      label: "En bas de chaque e-mail",
+      help: "Figure en bas de chaque e-mail aux clients, après le nom et l’adresse de votre entreprise, par exemple les mentions obligatoires des courriers commerciaux.",
+    },
     dailyHour: {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
@@ -219,6 +263,10 @@ export const settings: Messages["settings"] = {
       label: "Conserver le journal des modules (jours)",
       help: "Durée de conservation des appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
     },
+    keepIncomingMails: {
+      label: "Conserver les e-mails reçus (jours)",
+      help: "Durée de conservation dans le journal des e-mails adressés aux services d’assistance. Ce qui figure dans une demande y reste.",
+    },
   },
 };
 
@@ -230,6 +278,7 @@ export const modules: Messages["modules"] = {
     apiUser: "Utilisateur de l’API",
     bridge: "Pont réseau",
     clientId: "Identifiant client",
+    clientSecret: "Secret client",
     clientIp: "Adresse IP de ce serveur",
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
@@ -264,6 +313,9 @@ export const modules: Messages["modules"] = {
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "hmrc.clientId":
+      "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
+    "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
     "namecheap.account":
       "Le compte dans lequel les domaines sont enregistrés. Laissez ce champ vide s’il s’agit de celui de l’utilisateur de l’API.",
     "namecheap.apiKey": "Dans votre compte Namecheap, sous Profile > Tools > API Access.",

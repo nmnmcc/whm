@@ -1,12 +1,12 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
-import { and, desc, eq, getColumns, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
+import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { Array, Effect, Function, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
-import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import type { Period } from "#domain/Cycle";
+import { charged } from "#domain/Discount";
 import type {
   BillableId,
   CorrectionId,
@@ -19,6 +19,7 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
+import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import type { Standing } from "#domain/Vocabulary";
 
@@ -30,6 +31,7 @@ import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
 import type { Wording } from "./Wording.ts";
 
@@ -69,49 +71,6 @@ export interface Bill {
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
 }
-
-/** What decides which taxes someone pays. */
-interface Taxed {
-  readonly address: Pick<Address, "area" | "country"> | null;
-  readonly taxExempt: boolean;
-}
-
-/** The taxes someone pays: on each level those of the most specific rule for their place. */
-export const taxPolicy = Effect.fn("Invoices.taxPolicy")(function* (
-  { address, taxExempt }: Taxed,
-  { translate }: Wording,
-) {
-  const { settings } = yield* Office;
-  const { read } = yield* Database;
-  const rules = tables.taxRules;
-  const found =
-    settings.taxes && !taxExempt
-      ? yield* read
-          .selectDistinctOn([rules.level], getColumns(rules))
-          .from(rules)
-          .where(
-            and(
-              or(isNull(rules.country), sql`${rules.country} = ${address?.country ?? null}`),
-              or(isNull(rules.area), sql`lower(${rules.area}) = lower(${address?.area ?? null})`),
-            ),
-          )
-          .orderBy(rules.level, sql`${rules.area} is null`, sql`${rules.country} is null`, desc(rules.id))
-      : [];
-  const level = (number: number) =>
-    pipe(
-      Array.findFirst(found, (rule) => rule.level === number),
-      Option.match({
-        onNone: () => ({ name: "", rate: Rate.zero }),
-        onSome: ({ name, rate }) => ({ name: translate(name), rate }),
-      }),
-    );
-  return {
-    tax1: level(1),
-    tax2: level(2),
-    compound: settings.taxCompound,
-    inclusive: settings.taxInclusive,
-  } satisfies Tax.Policy;
-});
 
 interface Shown {
   readonly description: string;
@@ -198,8 +157,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const { separateLines } = yield* termsOf(customer);
-  const wording = yield* accountWording;
-  const policy = yield* taxPolicy(customer, wording);
+  const { taxes: policy } = yield* Taxes.of(customer);
   const { id } = yield* known(
     first(
       writer
@@ -218,6 +176,8 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           groupsLines: settings.groupLines && !separateLines,
+          taxPerLine: policy.perLine,
+          reverseCharge: policy.reverseCharge,
           gateway: bill.gateway ?? null,
           language: customer.language,
           ...(yield* Issuing.parties),
@@ -414,20 +374,34 @@ export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArr
   );
 });
 
+/**
+ * The fee for paying an invoice late. A share is one of what the customer pays,
+ * and at least the minimum. A fixed one is a price as in the list, and may
+ * contain a tax that the customer does not pay.
+ */
+const lateFeeOf = Effect.fnUntraced(function* (
+  { fee, minimum }: NonNullable<Settings["lateFee"]>,
+  invoice: Ledger.Invoice,
+) {
+  const { currency } = yield* Account;
+  const { settings } = yield* Office;
+  const amount = yield* Currencies.charge(fee, invoice.payable, currency);
+  if (fee._tag === "Share") return Amount.max(amount, yield* Currencies.local(minimum ?? Amount.zero, currency));
+  const { reliefFor } = yield* Taxes.now;
+  const terms = { discount: Rate.zero, relief: reliefFor(Corrections.policyOf(invoice)) };
+  return charged(amount, terms, { taxable: settings.taxLateFees });
+});
+
 /** Adds the fee for paying late to what is unpaid, once. */
 export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: InvoiceId) {
-  const { customer, currency } = yield* Account;
+  const { customer } = yield* Account;
   const { settings } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isPursued = invoice.status === "unpaid" && Predicate.isNull(invoice.hold);
   if (Predicate.isNull(settings.lateFee) || !isPursued || invoice.lateFeeAdded) return;
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ lateFeeAdded: true }).where(eq(tables.invoices.id, id));
-  const { fee, minimum } = settings.lateFee;
-  const amount = Amount.max(
-    yield* Currencies.charge(fee, invoice.payable, currency),
-    yield* Currencies.local(minimum ?? Amount.zero, currency),
-  );
+  const amount = yield* lateFeeOf(settings.lateFee, invoice);
   if (amount <= 0 || customer.lateFeeExempt) return;
   const { messages } = yield* accountWording;
   const line = {

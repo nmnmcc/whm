@@ -10,10 +10,17 @@ import type { InvoiceEdit } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
+import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ProductField } from "../../ProductField.ts";
+
+export interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+  readonly visit: Pick<StaffVisit, "taxWrittenLines">;
+}
 
 type Written = typeof InvoiceEdit.Encoded;
 
@@ -22,7 +29,9 @@ export interface WrittenLine {
   readonly amount: number;
   readonly taxable: boolean;
 }
-export const blank: WrittenLine = { description: "", amount: noNumber, taxable: true };
+
+/** A line as it is before anything is written. Whether it is taxed at first is for the operator to say. */
+export const blankLine = (taxable: boolean): WrittenLine => ({ description: "", amount: noNumber, taxable });
 
 /** Lines whose amount is not written yet, or cannot be read, do not count. */
 const sumOf = (lines: ReadonlyArray<WrittenLine>) =>
@@ -31,7 +40,7 @@ const sumOf = (lines: ReadonlyArray<WrittenLine>) =>
 /** The lines of an invoice or of what is added to one, with what they come to. */
 export const LineFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  { texts, visit, words }: Reads,
   form: Fields.Parts<Whole>,
   lines: Form.Cell<ReadonlyArray<WrittenLine>, Whole>,
   {
@@ -52,7 +61,7 @@ export const LineFields = <M, Whole extends object>(
     fields.entries(lines, {
       label: own.title,
       add: own.add,
-      blank,
+      blank: blankLine(visit.taxWrittenLines),
       hint,
       entry: (line) =>
         h.div
@@ -80,7 +89,7 @@ export const LineFields = <M, Whole extends object>(
 
 export const InvoiceFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  reads: Reads,
   form: Fields.Parts<Whole>,
   { due, lines, notes }: { readonly [K in keyof Written]: Form.Cell<Written[K], Whole> },
   {
@@ -94,13 +103,14 @@ export const InvoiceFields = <M, Whole extends object>(
     readonly linesHint?: string;
   },
 ) => {
+  const { texts, words } = reads;
   const { document } = words.messages;
   const fields = Fields.of(h, words, form);
   return h.div
     .class("stack")
     .children(
       fields.day(due, { label: document.dueOn }),
-      LineFields(h, { texts, words }, form, lines, { currency, hint: linesHint, language }),
+      LineFields(h, reads, form, lines, { currency, hint: linesHint, language }),
       fields.area(notes, { label: document.notes, hint: texts.billing.invoice.notesHint }),
     );
 };

@@ -25,6 +25,16 @@ export const report: Messages["report"] = {
       about:
         "Taxes sur les factures payées, selon la date du paiement. Ce qui corrige une facture payée compte à sa propre date.",
     },
+    tax_by_country: {
+      title: "Taxes par pays",
+      about:
+        "Taxes sur les factures payées pendant la période, par pays de l’acheteur et par taux, comme le demande le guichet unique (OSS) de l’Union européenne. L’autoliquidation a son propre rapport. Ce qui corrige une facture payée compte à sa propre date.",
+    },
+    reverse_charge: {
+      title: "Autoliquidation",
+      about:
+        "Ce que des entreprises d’autres pays ont payé pendant la période et dont elles doivent elles-mêmes la taxe, par numéro de TVA, comme le demande l’état récapitulatif. Ce qui corrige une facture payée compte à sa propre date.",
+    },
     aging: { title: "Factures impayées", about: "Ce qu’il reste à payer, selon l’ancienneté du retard." },
     customers: {
       title: "Nouveaux clients et commandes",
@@ -67,6 +77,8 @@ export const report: Messages["report"] = {
     active: "Actifs",
     monthly: "Par mois",
     tax: "Taxe",
+    country: "Pays",
+    vatNumber: "Numéro de TVA",
     rate: "Taux",
     invoices: "Factures",
     base: "Base taxable",

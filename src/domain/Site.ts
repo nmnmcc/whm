@@ -8,6 +8,10 @@ import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
+/** Whether the pages are light or dark, or as the device of the reader is. */
+export const Mode = Schema.Literals(["system", "light", "dark"]);
+export type Mode = typeof Mode.Type;
+
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
   language: Language,
@@ -15,6 +19,7 @@ export const Reading = Schema.Struct({
   timeZone: Schema.String,
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
+  mode: Mode,
 });
 export type Reading = typeof Reading.Type;
 
@@ -59,6 +64,14 @@ const visit = {
 export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
 export type CustomerVisit = typeof CustomerVisit.Type;
 
+const office = {
+  /** Whether a line that they write by hand is taxed at first. */
+  taxWrittenLines: Schema.Boolean,
+};
+
 /** Someone looks at a page for staff. */
-export const StaffVisit = Schema.Struct({ ...visit, session: Schema.NullOr(StaffSession) });
+export const StaffVisit = Schema.Struct({ ...visit, ...office, session: Schema.NullOr(StaffSession) });
 export type StaffVisit = typeof StaffVisit.Type;
+
+/** What staff can change while they look at a page that shows it: the installation, and what they may do themselves. */
+export const Surroundings = Schema.Struct({ ...office, site: SiteView, session: StaffSession });

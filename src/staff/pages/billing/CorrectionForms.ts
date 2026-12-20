@@ -15,7 +15,8 @@ import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { blank, LineFields } from "./InvoiceFields.ts";
+import { Visit } from "../../Visit.ts";
+import { blankLine, LineFields } from "./InvoiceFields.ts";
 import { TimeField } from "./TimeField.ts";
 
 class AddCreditNote extends UiHttpApi.CommandService<AddCreditNote>()("staff/AddCreditNote", {
@@ -49,13 +50,13 @@ export const CorrectionForms = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
       const { document } = messages;
       const own = texts.billing.corrections;
@@ -138,14 +139,22 @@ export const CorrectionForms = Html.component({
         DebitForm(h, {
           props: {
             subject: id,
-            initial: { lines: [blank], reason: "", due: max(invoice.dueOn, addDays(today, usualDays)), notify: true },
+            initial: {
+              lines: [blankLine(visit.taxWrittenLines)],
+              reason: "",
+              due: max(invoice.dueOn, addDays(today, usualDays)),
+              notify: true,
+            },
           },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.debitHint),
-              LineFields(h, { texts, words }, form, fields.cell("lines"), { currency, language: invoice.language }),
+              LineFields(h, { texts, visit, words }, form, fields.cell("lines"), {
+                currency,
+                language: invoice.language,
+              }),
               fields.text(fields.cell("reason"), reason),
               fields.day(fields.cell("due"), { label: document.dueOn }),
               fields.checkbox(fields.cell("notify"), { label: own.notify }),

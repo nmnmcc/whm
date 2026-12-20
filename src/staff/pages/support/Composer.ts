@@ -100,6 +100,7 @@ export const Composer = Html.component({
 
       return AnswerForm(h, {
         props: {
+          success: own.sent,
           subject: ticketId,
           initial: {
             message: "",
@@ -174,7 +175,7 @@ export const Composer = Html.component({
                 isExpected: true,
                 options: Array.map(outcomes, (value) => ({ value, label: vocabulary.ticketStatus[value] })),
               }),
-              fields.submit(isNote ? own.saveNote : own.send, own.sent),
+              fields.submit(isNote ? own.saveNote : own.send),
             ),
           );
         },

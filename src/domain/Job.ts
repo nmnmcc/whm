@@ -3,8 +3,9 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerId, DomainId, InvoiceId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, MailAccountId, MailId, QuoteId, ServiceId } from "./Ids.ts";
 import { Message } from "./Message.ts";
+import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
 import { Email } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
@@ -48,12 +49,30 @@ export const Job = Schema.TaggedUnion({
   Charge: { invoiceId: InvoiceId },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
+  /** Asks an authority about a number that a customer has entered. */
+  TaxId: { customerId: CustomerId, number: Schema.String },
+  /** Asks an authority about all numbers for which it has no answer, or an old one. */
+  TaxIds: { authority: AuthorityName },
+  /** Asks for the published tax rates, and has the rules follow them. */
+  TaxRates: {},
+  /** Takes in what has arrived in a mailbox. */
+  Mailbox: { accountId: MailAccountId },
   Daily: { day: CalendarDate },
 });
 export type Job = typeof Job.Type;
 
 /** Every kind of work, by the name under which people read about it. */
-export const Task = Schema.Literals([...ServiceJob.literals, ...DomainJob.literals, "charge", "mail", "daily"]);
+export const Task = Schema.Literals([
+  ...ServiceJob.literals,
+  ...DomainJob.literals,
+  "charge",
+  "mail",
+  "taxId",
+  "taxIds",
+  "taxRates",
+  "mailbox",
+  "daily",
+]);
 export type Task = typeof Task.Type;
 
 export const taskOf = Job.match({
@@ -61,6 +80,10 @@ export const taskOf = Job.match({
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
   Mail: (): Task => "mail",
+  TaxId: (): Task => "taxId",
+  TaxIds: (): Task => "taxIds",
+  TaxRates: (): Task => "taxRates",
+  Mailbox: (): Task => "mailbox",
   Daily: (): Task => "daily",
 });
 

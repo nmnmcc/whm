@@ -116,13 +116,16 @@ export const Service = Html.component({
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
-            h.div
-              .class("row")
-              .children(
-                opening("edit", common.edit),
-                status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
-                isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
-              ),
+            h.div.class("row").children(
+              opening("edit", common.edit),
+              status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
+              isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
+              visit.sees("Mailings") &&
+                h.a
+                  .class("button")
+                  .attr("href", StaffRoute.Mailings.href({ search: { service: id } }))
+                  .children(texts.customers.customer.write),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),

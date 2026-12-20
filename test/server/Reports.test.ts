@@ -10,6 +10,7 @@ import { ReportName, reports } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import { cellText } from "#localization/Cells";
 import * as Corrections from "#server/Corrections";
 import { Database, Writer } from "#server/database/Database";
@@ -27,11 +28,21 @@ const reader = { language: "en", timeZone: null } as const;
 
 const party = { name: "", company: "", taxId: "", country: null, address: [] };
 const untaxed: Tax.Policy = {
-  tax1: { name: "", rate: Rate.zero },
-  tax2: { name: "", rate: Rate.zero },
+  tax1: { name: {}, rate: Rate.zero },
+  tax2: { name: {}, rate: Rate.zero },
   compound: false,
   inclusive: false,
+  perLine: false,
+  reverseCharge: false,
 };
+
+const buyerIn = (country: string, taxId = "", company = "") => ({
+  ...party,
+  name: "Ada",
+  company,
+  taxId,
+  country: CountryCode.make(country),
+});
 
 const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
 
@@ -48,10 +59,16 @@ const invoiced = (
   customerId: CustomerId,
   lines: ReadonlyArray<Tax.Line>,
   {
+    buyer = party,
     dueOn = World.begin,
     paidOn,
     policy = untaxed,
-  }: { readonly dueOn?: CalendarDate; readonly paidOn?: CalendarDate; readonly policy?: Tax.Policy } = {},
+  }: {
+    readonly buyer?: typeof tables.invoices.$inferInsert.buyer;
+    readonly dueOn?: CalendarDate;
+    readonly paidOn?: CalendarDate;
+    readonly policy?: Tax.Policy;
+  } = {},
 ) =>
   operation(
     Effect.gen(function* () {
@@ -70,7 +87,7 @@ const invoiced = (
               dueOn,
               language: "en",
               seller: party,
-              buyer: party,
+              buyer,
               ...totals,
               tax1Name: policy.tax1.name,
               tax2Name: policy.tax2.name,
@@ -79,6 +96,8 @@ const invoiced = (
               taxCompound: policy.compound,
               taxInclusive: policy.inclusive,
               groupsLines: true,
+              taxPerLine: policy.perLine,
+              reverseCharge: policy.reverseCharge,
             })
             .returning(),
         ),
@@ -233,10 +252,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const { id } = yield* World.addCustomer();
       const paidOn = CalendarDate.make("2025-01-10");
       const policy = {
-        tax1: { name: "GST", rate: Rate.Rate.make(5000) },
-        tax2: { name: "PST", rate: Rate.Rate.make(10_000) },
+        tax1: { name: { en: "GST" }, rate: Rate.Rate.make(5000) },
+        tax2: { name: { en: "PST" }, rate: Rate.Rate.make(10_000) },
         compound: false,
         inclusive: false,
+        perLine: false,
+        reverseCharge: false,
       };
       yield* invoiced(id, [line(1000), line(400, false)], { paidOn, policy: { ...policy, compound: true } });
       yield* invoiced(id, [line(1150)], { paidOn, policy: { ...policy, inclusive: true } });
@@ -252,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
   test.effect("count what corrects an invoice on its own day, and leave the months before as they were", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const policy = { ...untaxed, tax1: { name: "VAT", rate: Rate.Rate.make(20_000) } };
+      const policy = { ...untaxed, tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(20_000) } };
       const paidOn = CalendarDate.make("2025-01-10");
       const paid = yield* invoiced(id, [line(1000), line(500, false)], { paidOn, policy });
       const unpaid = yield* invoiced(id, [line(3000)], { policy });
@@ -312,6 +333,55 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       );
       const [row = ""] = yield* tableOf("products");
       assert.match(row, /\| \$6\.00$/);
+    }),
+  );
+
+  test.effect("know one tax by all the names that it had", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const paidOn = CalendarDate.make("2025-01-10");
+      const named = (name: Translated) => ({
+        paidOn,
+        policy: { ...untaxed, tax1: { name, rate: Rate.Rate.make(19_000) } },
+      });
+      yield* invoiced(id, [line(1000)], named({ en: "VAT", de: "MwSt." }));
+      yield* invoiced(id, [line(1000)], named({ en: "VAT", de: "USt.", ja: "付加価値税" }));
+      assert.deepStrictEqual(yield* tableOf("taxes"), ["January 2025 | VAT | 19% | USD | 2 | $20.00 | $3.80"]);
+      assert.include(yield* fileOf("taxes", { language: "de", timeZone: null }), "USt.;19%;USD;2;20,00;3,80");
+    }),
+  );
+
+  test.effect("say what was charged for each country, and who owes the tax themselves", () =>
+    Effect.gen(function* () {
+      const paidOn = CalendarDate.make("2025-01-10");
+      const { id: ada } = yield* World.addCustomer();
+      const { id: grace } = yield* World.addCustomer("Grace");
+      const vat = (rate: number) => ({ ...untaxed, tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(rate) } });
+      const reversed = { ...untaxed, tax1: { name: { en: "Reverse charge" }, rate: Rate.zero }, reverseCharge: true };
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: vat(20_000), buyer: buyerIn("AT") });
+      yield* invoiced(grace, [line(2000), line(700, false)], { paidOn, policy: vat(20_000), buyer: buyerIn("AT") });
+      yield* invoiced(grace, [line(1000)], { paidOn, policy: vat(10_000), buyer: buyerIn("AT") });
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: vat(21_000), buyer: buyerIn("ES") });
+      yield* invoiced(ada, [line(500)], { paidOn, buyer: buyerIn("US") });
+      yield* invoiced(ada, [line(1000)], { policy: vat(21_000), buyer: buyerIn("ES") });
+      yield* invoiced(ada, [line(3000)], {
+        paidOn,
+        policy: reversed,
+        buyer: buyerIn("AT", "ATU 123 456 78", "Ada OG"),
+      });
+      yield* invoiced(ada, [line(1000)], { paidOn, policy: reversed, buyer: buyerIn("AT", "atu12345678", "Ada GmbH") });
+      yield* invoiced(grace, [line(50)], { paidOn, policy: reversed, buyer: buyerIn("FR", "FR00123456789") });
+      assert.deepStrictEqual(yield* tableOf("tax_by_country"), [
+        "Austria | 20% | USD | 2 | $30.00 | $6.00",
+        "Austria | 10% | USD | 1 | $10.00 | $1.00",
+        "Spain | 21% | USD | 1 | $10.00 | $2.10",
+      ]);
+      assert.deepStrictEqual(yield* tableOf("reverse_charge"), [
+        "Ada GmbH | ATU12345678 | Austria | USD | 2 | $40.00",
+        "Ada | FR00123456789 | France | USD | 1 | $0.50",
+      ]);
+      const later = { from: CalendarDate.make("2025-01-11"), until: CalendarDate.make("2025-01-31") };
+      assert.deepStrictEqual(yield* tableOf("tax_by_country", later), []);
     }),
   );
 

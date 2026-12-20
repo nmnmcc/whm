@@ -24,6 +24,16 @@ export const report: Messages["report"] = {
       about:
         "Impostos sobre faturas pagas, pela data do pagamento. O que corrige uma fatura paga conta na sua própria data.",
     },
+    tax_by_country: {
+      title: "Impostos por país",
+      about:
+        "Impostos sobre faturas pagas no período, por país do comprador e alíquota, como pede o balcão único (OSS) da União Europeia. A autoliquidação tem um relatório próprio. O que corrige uma fatura paga conta na sua própria data.",
+    },
+    reverse_charge: {
+      title: "Autoliquidação do IVA",
+      about:
+        "O que empresas de outros países pagaram no período e cujo imposto elas mesmas devem, por número de IVA, como pede a declaração recapitulativa. O que corrige uma fatura paga conta na sua própria data.",
+    },
     aging: { title: "Faturas em aberto", about: "O que ainda falta pagar, conforme o tempo de atraso." },
     customers: {
       title: "Novos clientes e pedidos",
@@ -63,6 +73,8 @@ export const report: Messages["report"] = {
     active: "Ativos",
     monthly: "Por mês",
     tax: "Imposto",
+    country: "País",
+    vatNumber: "Número de IVA",
     rate: "Alíquota",
     invoices: "Faturas",
     base: "Base de cálculo",

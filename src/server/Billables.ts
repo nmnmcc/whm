@@ -19,6 +19,7 @@ import {
 import * as CalendarDate from "#domain/CalendarDate";
 import type { BillableId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import type { Taxation } from "#domain/TaxRules";
 import type { CurrencyCode } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -27,6 +28,7 @@ import { after, given, matching } from "./database/Search.ts";
 import type * as Invoices from "./Invoices.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { ofInvoice, ofPayer, type Payer, payerFrom } from "./Reference.ts";
+import * as Taxes from "./Taxes.ts";
 
 export type Billable = typeof tables.billables.$inferSelect;
 
@@ -171,11 +173,14 @@ export const withOwnerOf =
       ({ customerId }) => withAccount(customerId)(effect),
     );
 
-const entryOf = ({
-  customer: payer,
-  ...billable
-}: Pick<Billable, "description" | "id" | "plan" | "worth"> & { readonly customer: Payer }): BillableEntry => {
-  const { customer, money } = payerFrom(payer);
+const entryOf = (
+  {
+    customer: payer,
+    ...billable
+  }: Pick<Billable, "description" | "id" | "plan" | "worth"> & { readonly customer: Payer },
+  taxation: Taxation,
+): BillableEntry => {
+  const { customer, money } = payerFrom(payer, taxation);
   return { ...Struct.pick(billable, ["id", "description", "plan"]), cost: money(costOf(billable.worth)), customer };
 };
 
@@ -199,7 +204,8 @@ export const list = Effect.fn("Billables.list")(function* ({ before, customerId,
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(Array.map(found, entryOf));
+  const taxation = yield* Taxes.now;
+  return pageOf(Array.map(found, (billable) => entryOf(billable, taxation)));
 });
 
 export const view = Effect.fn("Billables.view")(function* (id: BillableId) {
@@ -215,7 +221,7 @@ export const view = Effect.fn("Billables.view")(function* (id: BillableId) {
   );
   const invoices = Array.map(found.lines, Struct.get("invoice"));
   return {
-    ...entryOf(found),
+    ...entryOf(found, yield* Taxes.now),
     ...Struct.pick(found, ["worth", "taxable"]),
     language: found.customer.language,
     invoices: pipe(

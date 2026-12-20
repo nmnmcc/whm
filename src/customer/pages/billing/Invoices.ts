@@ -48,9 +48,7 @@ export const Invoices = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              words,
-              CustomerRoute.Invoices.href(),
-              FilterChoice(h, words, {
+              FilterChoice({
                 label: own.status,
                 name: "status",
                 value: search.status,

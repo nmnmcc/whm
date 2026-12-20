@@ -33,6 +33,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate}，應稅金額 ${base}）`,
   gross: "合計（含稅）",
   taxIncluded: (name, rate, base) => `其中${name}（${rate}，應稅金額 ${base}）`,
+  valueAddedTax: "增值稅",
+  reverseCharge: "反向徵收（Reverse charge）",
   total: "合計",
   deposit: (share) => `預付款 ${share}，接受報價時支付`,
   rest: ({ text }) => `餘款，${text} 天後支付`,

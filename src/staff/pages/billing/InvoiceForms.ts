@@ -16,6 +16,7 @@ import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 import { MoneyFields } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
@@ -94,13 +95,13 @@ export const InvoiceForms = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Finished: ($, { isBooked }) => $.emit(Events.Finished({ isBooked })) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { messages, today } = words;
       const { common } = messages;
       const { billing } = texts;
@@ -133,7 +134,7 @@ export const InvoiceForms = Html.component({
             return fields.form(
               InvoiceFields(
                 h,
-                { texts, words },
+                { texts, visit, words },
                 form,
                 {
                   due: fields.cell("due"),

@@ -34,6 +34,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} on ${base})`,
   gross: "Total",
   taxIncluded: (name, rate, base) => `Includes ${name} (${rate} on ${base})`,
+  valueAddedTax: "VAT",
+  reverseCharge: "Reverse charge",
   total: "Total",
   deposit: (share) => `Deposit of ${share}, due on acceptance`,
   rest: (days) => `Rest, due ${plural(days, { one: `${days.text} day`, other: `${days.text} days` })} later`,

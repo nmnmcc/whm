@@ -1,10 +1,11 @@
 /** The templates of the mails, in which operators replace the words of whm by their own. */
 import { Schema, Struct } from "effect";
 
-import { WelcomeTemplateId } from "./Ids.ts";
+import { TemplateFileId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, type MessageName, TranslatedDraft } from "./Message.ts";
-import { Line } from "./Text.ts";
+import { Draft, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import { maxAttachments } from "./Support.ts";
+import { Email, Line } from "./Text.ts";
 import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
@@ -13,14 +14,18 @@ export const Variable = Schema.Literals([
   "balance",
   "company",
   "customer",
+  "description",
   "domain",
+  "domains",
   "dueOn",
   "email",
   "expiresOn",
   "greeting",
   "invoice",
+  "invoices",
   "ip",
   "items",
+  "lines",
   "link",
   "message",
   "name",
@@ -32,11 +37,14 @@ export const Variable = Schema.Literals([
   "quote",
   "reason",
   "server",
+  "services",
   "signature",
   "subject",
   "task",
+  "taxId",
   "ticket",
   "total",
+  "unpaid",
   "username",
   "validUntil",
 ]);
@@ -46,18 +54,33 @@ export type Variable = typeof Variable.Type;
 export const common = ["company", "greeting", "name", "signature"] as const satisfies ReadonlyArray<Variable>;
 
 /**
- * What the template of each message can say besides. What a message may lack,
- * such as the domain of a service, is empty then. `Custom` has no template,
- * because it is written for the occasion.
+ * The variables that are lists, and what there is to say about each entry.
+ * That stands between `{{#lines}}` and `{{/lines}}`, for example.
  */
-export const facts = {
+export const lists = {
+  domains: ["domain", "expiresOn", "link"],
+  invoices: ["invoice", "balance", "dueOn", "link"],
+  lines: ["description", "amount"],
+  services: ["product", "domain", "link"],
+} as const satisfies Partial<Record<Variable, ReadonlyArray<Variable>>>;
+export type List = keyof typeof lists;
+
+const ofService = ["product", "domain", "server", "ip", "nameservers", "username", "password", "link"] as const;
+const ofDomain = ["domain", "expiresOn", "link"] as const;
+const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "link"] as const;
+
+/**
+ * What the template of each message can say besides. What a message may lack,
+ * such as the domain of a service, is empty then.
+ */
+const ofMessages = {
   Welcome: ["email", "link"],
   VerifyEmail: ["link"],
   ResetPassword: ["link"],
   Invitation: ["email", "link"],
   EmailChanged: ["email"],
-  OrderConfirmation: ["order", "items", "total", "link"],
-  InvoiceCreated: ["invoice", "items", "total", "balance", "dueOn", "link"],
+  OrderConfirmation: ["order", "items", "lines", "total", "link"],
+  InvoiceCreated: ofInvoice,
   InvoiceReminder: ["invoice", "balance", "dueOn", "link"],
   InvoiceOverdue: ["invoice", "balance", "dueOn", "link"],
   InvoicePaid: ["invoice", "total", "link"],
@@ -67,32 +90,78 @@ export const facts = {
   PaymentCredited: ["invoice", "amount", "link"],
   CreditNoteIssued: ["note", "invoice", "reason", "total", "link"],
   DebitNoteIssued: ["note", "invoice", "reason", "total", "balance", "dueOn", "link"],
-  ServiceWelcome: ["product", "domain", "server", "ip", "nameservers", "username", "password", "link"],
+  ServiceWelcome: ofService,
   ServiceSuspended: ["product", "domain", "reason", "link"],
   ServiceUnsuspended: ["product", "domain", "link"],
-  DomainRegistered: ["domain", "expiresOn", "link"],
-  DomainTransferred: ["domain", "expiresOn", "link"],
-  DomainRenewed: ["domain", "expiresOn", "link"],
+  DomainRegistered: ofDomain,
+  DomainTransferred: ofDomain,
+  DomainRenewed: ofDomain,
   TicketOpened: ["ticket", "subject", "link"],
   TicketReplied: ["ticket", "subject", "message", "link"],
-  QuoteDelivered: ["quote", "subject", "items", "total", "validUntil", "link"],
+  MailRefused: ["subject", "reason"],
+  QuoteDelivered: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
   CommissionPaid: ["amount"],
-  StaffNewOrder: ["order", "customer", "items", "total", "link"],
+  TaxIdUnknown: ["taxId", "link"],
+  StaffNewOrder: ["order", "customer", "items", "lines", "total", "link"],
   StaffTicket: ["ticket", "customer", "subject", "message", "link"],
+  StaffHeldMail: ["ticket", "customer", "subject", "message", "link"],
   StaffAssignment: ["ticket", "customer", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /** A message that has a template. */
-export const TemplateName = Schema.Literals(Struct.keys(facts));
+export const TemplateName = Schema.Literals(Struct.keys(ofMessages));
 export type TemplateName = typeof TemplateName.Type;
 
-/** The variables that a message has besides the common ones. */
-export type VariableOf<Name extends TemplateName> = (typeof facts)[Name][number];
+/** What words can say besides, by what they are for. */
+export const facts = {
+  ...ofMessages,
+  Customer: ["email", "unpaid", "invoices", "services", "domains", "link"],
+  Service: ofService,
+  Domain: ofDomain,
+  Invoice: ofInvoice,
+} as const satisfies Record<Purpose, ReadonlyArray<Variable>>;
 
-/** Everything that the text of a message can refer to. */
-export const variablesOf = (name: MessageName): ReadonlyArray<Variable> =>
-  name === "Custom" ? common : [...common, ...facts[name]];
+/** The variables that words for a purpose have besides the common ones. */
+export type VariableOf<Name extends Purpose> = (typeof facts)[Name][number];
+
+/** Everything that words for a purpose can refer to. */
+export const variablesOf = (purpose: Purpose): ReadonlyArray<Variable> => [...common, ...facts[purpose]];
+
+const Addresses = Schema.Array(Email).check(Schema.isMaxLength(10), Schema.isUnique());
+
+/** Who sends the mails of a template, and who gets them besides. */
+export const Delivery = Schema.Struct({
+  /** Otherwise it is the company. */
+  senderName: Schema.NullOr(Line),
+  /** Otherwise it is the address of the mail account. The mail server has to accept it. */
+  senderAddress: Schema.NullOr(Email),
+  /** Everyone who gets the mail sees these. */
+  copies: Addresses,
+  /** Nobody sees these. */
+  blindCopies: Addresses,
+});
+export type Delivery = typeof Delivery.Type;
+
+export const usualDelivery: Delivery = { senderName: null, senderAddress: null, copies: [], blindCopies: [] };
+
+/** A file that goes along with every mail of a template. */
+export const TemplateFile = Schema.Struct({ id: TemplateFileId, name: Schema.String, size: Schema.Int });
+export type TemplateFile = typeof TemplateFile.Type;
+
+/** The same in a form. Files that are to go along besides come with it. */
+export const DeliveryInput = Schema.Struct({
+  ...Delivery.fields,
+  /** Those of the files that stay. */
+  files: Schema.Array(TemplateFileId).check(Schema.isMaxLength(maxAttachments)),
+});
+export type DeliveryInput = typeof DeliveryInput.Type;
+
+const equipment = { delivery: Delivery, files: Schema.Array(TemplateFile) };
+
+/** A message of whm, or a template of the operator's own. */
+export const TemplateKey = Schema.Union([TemplateName, TemplateId]);
+export type TemplateKey = typeof TemplateKey.Type;
 
 /** A template in the list of them. */
 export const TemplateEntry = Schema.Struct({
@@ -110,22 +179,39 @@ export const TemplateView = Schema.Struct({
   ...TemplateEntry.fields,
   variables: Schema.Array(Variable),
   drafts: Schema.Record(Language, Draft),
+  ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
 
 /** Whether a message is sent at all. */
 export const TemplateState = TemplateView.mapFields(Struct.pick(["disabled"]));
 
-/** Words to look at before they are used. */
-export const Attempt = Schema.Struct({ language: Language, draft: Draft });
+/** Words to look at before they are used, and what they are for. */
+export const Attempt = Schema.Struct({
+  purpose: Schema.Literals([...TemplateName.literals, ...Topic.literals]),
+  language: Language,
+  draft: Draft,
+});
 export type Attempt = typeof Attempt.Type;
 
-/** A welcome of its own for some products. */
-export const WelcomeTemplateInput = Schema.Struct({ name: Line, drafts: TranslatedDraft });
-export type WelcomeTemplateInput = typeof WelcomeTemplateInput.Type;
+/**
+ * A template of the operator's own, for mails that staff write by hand. One
+ * about a service can welcome the customers of a product as well.
+ */
+export const OwnTemplateInput = Schema.Struct({
+  /** Only staff see it. */
+  name: Line,
+  topic: Topic,
+  drafts: TranslatedDraft,
+});
+export type OwnTemplateInput = typeof OwnTemplateInput.Type;
 
-export const WelcomeTemplateView = Schema.Struct({ ...WelcomeTemplateInput.fields, id: WelcomeTemplateId });
-export type WelcomeTemplateView = typeof WelcomeTemplateView.Type;
+/** What it is about stays, as its text depends on that. */
+export const OwnTemplateEdit = OwnTemplateInput.mapFields(Struct.omit(["topic"]));
+export type OwnTemplateEdit = typeof OwnTemplateEdit.Type;
+
+export const OwnTemplateView = Schema.Struct({ ...OwnTemplateInput.fields, id: TemplateId, ...equipment });
+export type OwnTemplateView = typeof OwnTemplateView.Type;
 
 /** A mail as it arrives. The text and the HTML say the same. */
 export const Rendition = Schema.Struct({ subject: Schema.String, text: Schema.String, html: Schema.String });

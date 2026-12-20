@@ -5,9 +5,7 @@ const plural = pluralOf("en");
 export const sales = {
   customerField: {
     hint: "A part of the name, the company or the e-mail address.",
-    found: "Matching customers",
     nobody: "No customer matches this.",
-    again: "Choose another",
   },
   selection: {
     text: "This list shows only a selection.",

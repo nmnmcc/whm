@@ -10,7 +10,7 @@ import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
-import { HostName } from "#domain/Text";
+import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, DocumentKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
@@ -24,7 +24,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   addon: ["Backups"],
   amount: [money],
+  before: [24_000],
   by: ["INV-2049"],
+  country: ["FI"],
   customers: [1, 1200],
   document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
@@ -45,10 +47,13 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   order: ["ORD-17"],
   payment: ["pi_1"],
   quote: ["QUO-3"],
+  rate: [25_500],
   reason: ["insufficient funds"],
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
+  rules: [1, 31],
+  sender: ["bo@example.net"],
   service: ["example.org"],
   subject: ["Maintenance"],
   task: Task.literals,
@@ -93,11 +98,13 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
         ? [format.money(value)]
         : field === "domain" && Schema.is(HostName)(value)
           ? [format.host(value)]
-          : Schema.is(CalendarDate)(value)
-            ? [format.day(value)]
-            : Predicate.isString(value)
-              ? [value]
-              : [],
+          : field === "country" && Schema.is(CountryCode)(value)
+            ? [format.country(value)]
+            : Schema.is(CalendarDate)(value)
+              ? [format.day(value)]
+              : Predicate.isString(value)
+                ? [value]
+                : [],
     ),
   );
 

@@ -503,7 +503,12 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
       const answers = yield* Effect.all(
         Array.map(
           [{ _tag: "Gateway" }, { _tag: "External", reference: "transfer-1" }, { _tag: "Credit" }] as const,
-          (way) => Effect.map(answerOf(refund(id, 700, way)), (answer) => ({ way: way._tag, answer })),
+          // Whoever comes while another refund is under way is told so, and asks again.
+          (way) =>
+            answerOf(refund(id, 700, way)).pipe(
+              Effect.repeat({ while: (answer) => answer === "action_in_progress" }),
+              Effect.map((answer) => ({ way: way._tag, answer })),
+            ),
         ),
         { concurrency: "unbounded" },
       );

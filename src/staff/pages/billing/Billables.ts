@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterKept, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Show";
@@ -57,16 +57,13 @@ export const Billables = Html.component({
             h.p(own.hint),
             Filter(
               h,
-              words,
-              StaffRoute.Billables.href(),
-              FilterText(h, { label: words.messages.document.description, name: "search", value: search.search }),
-              FilterChoice(h, words, {
+              FilterText({ label: words.messages.document.description, name: "search", value: search.search }),
+              FilterChoice({
                 label: sales.state,
                 name: "state",
                 value: search.state,
                 options: Array.map(BillableState.literals, (value) => ({ value, label: own.states[value] })),
               }),
-              FilterKept(h, "customerId", customerId),
             ),
             Selection(h, texts, [customerId], StaffRoute.Billables.href()),
             Loaded(h, words, h.queries.billables, (billables) =>

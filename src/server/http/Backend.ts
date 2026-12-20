@@ -5,11 +5,12 @@ import { Headers, HttpClient, HttpClientRequest, HttpRouter, HttpServerRequest, 
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Gateways from "./Gateways.ts";
+import * as MailConsent from "./MailConsent.ts";
 
 /** What comes with each request. */
 type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
 
-const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, Gateways.layer));
+const api = HttpRouter.toHttpEffect(Layer.mergeAll(Api.layer, Gateways.layer, MailConsent.layer));
 type Answer = Effect.Success<typeof api>;
 
 export class Backend extends Context.Service<

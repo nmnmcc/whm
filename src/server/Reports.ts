@@ -22,13 +22,14 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
 import { queries, type Question } from "./ReportQueries.ts";
+import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 /**
  * The period that a report is about: without another wish a year that ends now
  * and begins with a month. Two days enclose one, whichever is named first.
  */
-const questionOf = Effect.fnUntraced(function* (filter: ReportFilter) {
+const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
   const { settings, today } = yield* Office;
   const until = filter.until ?? today;
   const from = filter.from ?? CalendarDate.addMonths(until, -11, 1);
@@ -37,6 +38,9 @@ const questionOf = Effect.fnUntraced(function* (filter: ReportFilter) {
     until: CalendarDate.max(from, until),
     today,
     zone: DateTime.zoneToString(settings.timeZone),
+    language: settings.language,
+    areDomainsTaxed: settings.taxDomains,
+    relieved: name === "recurring" ? yield* Taxes.relieved : Taxes.nobody,
   } satisfies Question;
 });
 
@@ -67,7 +71,7 @@ const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question
 
 /** A report with as many rows as a page can show. */
 export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: ReportFilter) {
-  const question = yield* questionOf(filter);
+  const question = yield* questionOf(name, filter);
   const rows = yield* Stream.runCollect(Stream.take(yield* rowsOf(name, question), mostRows + 1));
   return {
     name,
@@ -84,7 +88,7 @@ export const file = Effect.fn("Reports.file")(function* (
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
-  const question = yield* questionOf(filter);
+  const question = yield* questionOf(name, filter);
   const wording = wordingFor({ language, timeZone, region: settings.companyCountry }, settings);
   const titles = Array.map(Struct.keys(reports[name].columns), (column) => wording.messages.report.column[column]);
   return {
