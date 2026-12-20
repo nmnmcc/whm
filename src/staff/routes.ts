@@ -158,6 +158,13 @@ export const StaffRoute = Route.union({
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Ticket: Route.make("/admin/tickets/:id", { params: { id: TicketId } }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
+  OwnWords: Route.make("/admin/texts", {
+    search: {
+      language: Schema.optionalKey(Language),
+      search: Schema.optionalKey(Schema.String),
+      edit: Schema.optionalKey(Schema.String),
+    },
+  }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
   Departments: Route.make("/admin/departments", { search: { edit: editing(DepartmentId) } }),
 
@@ -276,6 +283,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   NewTicket: "support",
   Ticket: "support",
   CannedReplies: "support",
+  OwnWords: "settings",
   MailFilters: "support",
   Departments: "settings",
   Announcements: "content",

@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -17,6 +18,9 @@ export const setup: StaffTexts["setup"] = {
       Roles: "誰が何を見て、何をできるか。",
       ApiKeys: "プログラムからのアクセスと、許可する操作。",
       look: "会社の色、ロゴ、ページのアイコン。",
+      front: "訪問者が最初に見る内容とその順番。",
+      frame: "メニューのリンク先、フッターのリンク、SNS のアカウント。",
+      OwnWords: "ボタンや見出し、案内文など、顧客に表示される文言。",
       documents: "請求書と見積書の印刷時の見た目と、メールに添付するかどうか。",
       invoices: "番号、支払期限、督促、延滞料。",
       taxes: "価格に税金を含めるかどうかと、端数の扱い。",
@@ -55,6 +59,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "表示する文字",
     linkUrl: "アドレス",
     addLink: "リンクを追加",
+    addEntry: "項目を追加",
+    leadsTo: "リンク先",
+    ownLink: "独自のアドレス",
+    addAccount: "アカウントを追加",
+    network: "サービス",
   },
   look: {
     files: "ロゴとアイコン",
@@ -75,6 +84,41 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "リンク",
     sampleButton: "注文する",
     sampleOther: "詳しく",
+  },
+  front: {
+    addPart: "項目を追加",
+    part: "項目",
+    parts: {
+      panels: "独自のパネル",
+      domains: "ドメイン検索",
+      products: "商品の一覧",
+      news: "お知らせ",
+      help: "お問い合わせ先",
+    },
+    addPanel: "パネルを追加",
+    panelTitle: "タイトル",
+    panelText: "本文",
+    panelUrl: "リンク先",
+  },
+  ownWords: {
+    intro: "ページと請求書で顧客が読む文言は、すべて変更できます。何も書かなければ、whm の文言が表示されます。",
+    search: "文言を検索",
+    edit: "文言を変更",
+    usually: "whm の文言：",
+    text: "独自の文言",
+    textHint:
+      "{{1}} のような二重の波かっこは残してください。whm がそこに値を入れます。空欄にすると whm の文言に戻ります。",
+    usual: "whm の文言",
+    yours: "独自の文言",
+    key: "場所",
+    more: (count) => `ほかに該当する文言：${count} 件。目的の文言に含まれる言葉で検索してください。`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

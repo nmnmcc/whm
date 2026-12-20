@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -17,6 +18,9 @@ export const setup: StaffTexts["setup"] = {
       Roles: "Was wer sehen und tun darf.",
       ApiKeys: "Zugang für Programme und was sie dürfen.",
       look: "Ihre Farbe, Ihr Logo und das Symbol der Seiten.",
+      front: "Was Besuchende zuerst finden und in welcher Reihenfolge.",
+      frame: "Wohin das Menü führt, die Links am Fuß und Ihre Konten in Netzwerken.",
+      OwnWords: "Was Schaltflächen, Titel und Hinweise Ihrer Kundschaft sagen.",
       documents: "Wie Rechnungen und Angebote auf Papier aussehen und ob E-Mails sie enthalten.",
       invoices: "Nummern, Fälligkeit, Erinnerungen und Mahngebühren.",
       taxes: "Ob Preise Steuern enthalten und wie gerundet wird.",
@@ -56,6 +60,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Text",
     linkUrl: "Adresse",
     addLink: "Link hinzufügen",
+    addEntry: "Eintrag hinzufügen",
+    leadsTo: "Führt zu",
+    ownLink: "Einer eigenen Adresse",
+    addAccount: "Konto hinzufügen",
+    network: "Netzwerk",
   },
   look: {
     files: "Logos und Symbol",
@@ -76,6 +85,42 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "Ein Link",
     sampleButton: "Bestellen",
     sampleOther: "Mehr",
+  },
+  front: {
+    addPart: "Teil hinzufügen",
+    part: "Teil",
+    parts: {
+      panels: "Ihre Kästen",
+      domains: "Domain-Suche",
+      products: "Ihr Angebot",
+      news: "Neuigkeiten",
+      help: "Wo es Hilfe gibt",
+    },
+    addPanel: "Kasten hinzufügen",
+    panelTitle: "Titel",
+    panelText: "Text",
+    panelUrl: "Führt zu",
+  },
+  ownWords: {
+    intro:
+      "Jeder Text, den Ihre Kundschaft auf den Seiten und auf Rechnungen liest, kann Ihrer sein. Wo Sie nichts schreiben, steht der Text von whm.",
+    search: "In den Texten suchen",
+    edit: "Anders formulieren",
+    usually: "whm schreibt:",
+    text: "Ihr Text",
+    textHint:
+      "Was in doppelten geschweiften Klammern steht, etwa {{1}}, muss bleiben: Dort setzt whm etwas ein. Ein leeres Feld bringt den Text von whm zurück.",
+    usual: "Text von whm",
+    yours: "Ihr Text",
+    key: "Wo",
+    more: (count) => `Weitere passende Texte: ${count}. Suchen Sie nach dem, was in dem gewünschten steht.`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

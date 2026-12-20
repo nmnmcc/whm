@@ -1,3 +1,5 @@
+import { titles } from "../customer/titles.ts";
+
 export const setup = {
   hub: {
     find: "Find a setting",
@@ -15,6 +17,9 @@ export const setup = {
       Roles: "What each of them may see and do.",
       ApiKeys: "Access for programs, and what they may do.",
       look: "Your colour, your logo, and the icon of the pages.",
+      front: "What visitors find first, and in which order.",
+      frame: "What the menu leads to, the links at the foot, and your accounts in networks.",
+      OwnWords: "What buttons, titles and notes say to your customers.",
       documents: "How invoices and quotes look on paper, and whether mails carry them.",
       invoices: "Numbers, due dates, reminders and late fees.",
       taxes: "Whether prices contain taxes, and how they are rounded.",
@@ -54,6 +59,11 @@ export const setup = {
     linkText: "Text",
     linkUrl: "Address",
     addLink: "Add a link",
+    addEntry: "Add an entry",
+    leadsTo: "Leads to",
+    ownLink: "An address of your own",
+    addAccount: "Add an account",
+    network: "Network",
   },
   look: {
     files: "Logos and icon",
@@ -74,6 +84,42 @@ export const setup = {
     sampleLink: "A link",
     sampleButton: "Order",
     sampleOther: "More",
+  },
+  front: {
+    addPart: "Add a part",
+    part: "Part",
+    parts: {
+      panels: "Your panels",
+      domains: "Search for a domain",
+      products: "What you offer",
+      news: "News",
+      help: "Where to get help",
+    },
+    addPanel: "Add a panel",
+    panelTitle: "Title",
+    panelText: "Text",
+    panelUrl: "Leads to",
+  },
+  ownWords: {
+    intro:
+      "Every text that customers read on the pages and on invoices can be yours. Where you write nothing, whm says what it always does.",
+    search: "Search in the texts",
+    edit: "Say it differently",
+    usually: "whm says:",
+    text: "Your text",
+    textHint:
+      "What stands in double braces, such as {{1}}, has to stay: whm puts something there. Empty brings back the text of whm.",
+    usual: "Text of whm",
+    yours: "Your text",
+    key: "Where",
+    more: (count: string) => `Further texts that fit: ${count}. Search for what the one you want says.`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

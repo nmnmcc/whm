@@ -37,8 +37,8 @@ If you come from another billing system, look here first.
   that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or
   [through the API](api.md). Invoices of the past cannot.
 - **There are no plugins, templates or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. Your [colour, your logo](customizing.md) and the texts of mails are
-  chosen on the pages. The order of what is on a page cannot be changed.
+  the source. [Contributing](contributing.md) says how. The [look, the words, the menu and the start page](customizing.md) are
+  set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.

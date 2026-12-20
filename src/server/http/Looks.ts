@@ -5,6 +5,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Look from "../Look.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnWords from "../OwnWords.ts";
 
 export const LookLive = HttpApiBuilder.group(Api, "look", (handlers) =>
   handlers.handleAll({
@@ -13,6 +14,8 @@ export const LookLive = HttpApiBuilder.group(Api, "look", (handlers) =>
       Effect.flatMap(FileSystem.FileSystem, ({ stream }) =>
         Look.save(params.kind, Stream.orDie(stream(payload.file.path))),
       ),
+    texts: ({ query }) => inquiry(OwnWords.list(query)),
+    saveText: ({ payload }) => operation(OwnWords.save(payload)),
     removeFile: ({ params }) => operation(Look.remove(params.kind)),
   }),
 );

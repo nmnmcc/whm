@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
     look: "Apparence",
+    front: "Page d’accueil",
+    frame: "Menu et pied de page",
     documents: "Documents",
     invoices: "Factures",
     services: "Commandes et services",
@@ -45,6 +47,10 @@ export const settings: Messages["settings"] = {
       label: "Conditions générales",
       help: "Adresse de la page que les clients acceptent en passant commande.",
     },
+    privacyUrl: {
+      label: "Adresse de votre politique de confidentialité",
+      help: "Figure au pied de chaque page, et partout où le consentement des visiteurs est demandé.",
+    },
     brandColor: {
       label: "Couleur",
       help: "Toutes les autres couleurs des pages et des e-mails en découlent, pour que tout reste lisible de jour comme de nuit.",
@@ -56,6 +62,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Angles",
       help: "Des boutons, des cartes et des champs.",
+    },
+    ownStyles: {
+      label: "Votre feuille de style",
+      help: "CSS pour les pages des clients, qui a le dernier mot. L’équipe ne le reçoit jamais : une erreur n’enferme donc personne dehors.",
+    },
+    startHeadline: {
+      label: "Titre",
+      help: "Sans titre, les visiteurs sont accueillis au nom de votre entreprise.",
+    },
+    startText: {
+      label: "Texte",
+      help: "Ce que vous souhaitez dire en premier.",
+    },
+    startParts: {
+      label: "Ce que contient la page",
+      help: "De haut en bas.",
+    },
+    startPanels: {
+      label: "Vos encadrés",
+      help: "Par exemple pourquoi venir chez vous, chacun avec un lien si vous le souhaitez.",
+    },
+    menu: {
+      label: "Menu",
+      help: "Ce que tout le monde voit en haut des pages, dans cet ordre.",
+    },
+    socialAccounts: {
+      label: "Vos comptes sur les réseaux",
+      help: "Chacun figure sous forme d’icône au pied de chaque page.",
+    },
+    pageHeader: {
+      label: "Texte au-dessus de chaque page",
+      help: "Pour les clients et les visiteurs, par exemple l’annonce d’une offre.",
+    },
+    pageFooter: {
+      label: "Texte au-dessous de chaque page",
+      help: "Au-dessus des liens du pied de page.",
     },
     documentPaper: {
       label: "Papier",

@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "账户",
   },
   terms: "服务条款",
+  privacy: "隐私政策",
   unverified: "请通过我们发送给您的链接确认您的电子邮箱。",
   sendAgain: "重新发送链接",
   sent: "链接已发送。",

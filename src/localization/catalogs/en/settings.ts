@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Company",
     look: "Look",
+    front: "Start page",
+    frame: "Menu and foot",
     documents: "Documents",
     invoices: "Invoices",
     services: "Orders and services",
@@ -36,6 +38,10 @@ export const settings: Messages["settings"] = {
     },
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
+    privacyUrl: {
+      label: "Address of your privacy policy",
+      help: "Stands at the foot of every page, and wherever visitors are asked for their consent.",
+    },
     brandColor: {
       label: "Colour",
       help: "All other colours of pages and mails follow from it, so that everything can be read by day and by night.",
@@ -47,6 +53,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Corners",
       help: "Of buttons, cards and fields.",
+    },
+    ownStyles: {
+      label: "Style sheet of your own",
+      help: "CSS for the pages for customers, which has the last word. Staff never get it, so a mistake locks nobody out.",
+    },
+    startHeadline: {
+      label: "Headline",
+      help: "Without one, visitors are welcomed by the name of your company.",
+    },
+    startText: {
+      label: "Text",
+      help: "What you want to say first.",
+    },
+    startParts: {
+      label: "What the page has",
+      help: "From top to bottom.",
+    },
+    startPanels: {
+      label: "Your panels",
+      help: "Why one should come to you, for example, each with a link if you like.",
+    },
+    menu: {
+      label: "Menu",
+      help: "What everyone sees at the top of the pages, in this order.",
+    },
+    socialAccounts: {
+      label: "Your accounts elsewhere",
+      help: "Each stands as a sign at the foot of every page.",
+    },
+    pageHeader: {
+      label: "Text above every page",
+      help: "For customers and visitors, such as news about an offer.",
+    },
+    pageFooter: {
+      label: "Text below every page",
+      help: "Above the links at the foot.",
     },
     documentPaper: {
       label: "Paper",

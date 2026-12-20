@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "公司",
     look: "外觀",
+    front: "首頁",
+    frame: "選單與頁尾",
     documents: "單據",
     invoices: "帳單",
     services: "訂單與服務",
@@ -24,6 +26,10 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "頁面底部的連結", help: "例如法律要求公布的經營者資料。" },
     timeZone: { label: "時區", help: "決定一天何時開始，以及何時到期。" },
     termsUrl: { label: "服務條款", help: "客戶下單時所同意的頁面的網址。" },
+    privacyUrl: {
+      label: "隱私權政策的網址",
+      help: "顯示在每個頁面的底部，以及徵求訪客同意的地方。",
+    },
     brandColor: {
       label: "顏色",
       help: "頁面與郵件的其他顏色都由它推導而來，因此白天和夜間都清晰易讀。",
@@ -35,6 +41,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "邊角",
       help: "按鈕、卡片和輸入欄的邊角。",
+    },
+    ownStyles: {
+      label: "自訂樣式表",
+      help: "用於客戶頁面的 CSS，優先順序最高。員工的頁面不會使用它，因此即使出錯也不會把任何人擋在外面。",
+    },
+    startHeadline: {
+      label: "標題",
+      help: "留空時，以貴公司的名義歡迎訪客。",
+    },
+    startText: {
+      label: "內文",
+      help: "您最想先說的話。",
+    },
+    startParts: {
+      label: "頁面內容",
+      help: "由上到下排列。",
+    },
+    startPanels: {
+      label: "您的區塊",
+      help: "例如選擇您的理由，每個區塊都可以附上一個連結。",
+    },
+    menu: {
+      label: "選單",
+      help: "所有人在頁面頂部看到的內容，依此順序排列。",
+    },
+    socialAccounts: {
+      label: "您的社群帳號",
+      help: "每個帳號以圖示形式顯示在頁面底部。",
+    },
+    pageHeader: {
+      label: "每頁上方的文字",
+      help: "客戶和訪客都能看到，例如優惠通知。",
+    },
+    pageFooter: {
+      label: "每頁下方的文字",
+      help: "位於頁尾連結之上。",
     },
     documentPaper: {
       label: "紙張",

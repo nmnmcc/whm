@@ -40,6 +40,7 @@ export const titles = {
   Ticket: "Ticket",
   CannedReplies: "Canned replies",
   MailFilters: "Unwanted mail",
+  OwnWords: "Texts of the pages",
   Departments: "Departments",
   Announcements: "News",
   Articles: "Help articles",

@@ -31,7 +31,6 @@ const site: SiteView = {
   termsUrl: null,
   attachments: { types: [], megabytes: 1 },
   sourceUrl: "https://example.com/source",
-  footerLinks: [],
   registration: true,
   affiliates: true,
   cancellation: true,

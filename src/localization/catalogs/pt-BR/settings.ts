@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Empresa",
     look: "Aparência",
+    front: "Página inicial",
+    frame: "Menu e rodapé",
     documents: "Documentos",
     invoices: "Faturas",
     services: "Pedidos e serviços",
@@ -39,6 +41,10 @@ export const settings: Messages["settings"] = {
       label: "Termos de serviço",
       help: "Endereço da página com a qual os clientes concordam ao fazer um pedido.",
     },
+    privacyUrl: {
+      label: "Endereço da sua política de privacidade",
+      help: "Aparece no rodapé de cada página e onde se pede o consentimento dos visitantes.",
+    },
     brandColor: {
       label: "Cor",
       help: "Todas as outras cores das páginas e dos e-mails vêm dela, para que tudo possa ser lido de dia e de noite.",
@@ -50,6 +56,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Cantos",
       help: "De botões, cartões e campos.",
+    },
+    ownStyles: {
+      label: "Sua folha de estilos",
+      help: "CSS para as páginas dos clientes, que tem a última palavra. A equipe nunca o recebe, então um erro não deixa ninguém de fora.",
+    },
+    startHeadline: {
+      label: "Título",
+      help: "Sem ele, os visitantes são recebidos em nome da sua empresa.",
+    },
+    startText: {
+      label: "Texto",
+      help: "O que você quer dizer primeiro.",
+    },
+    startParts: {
+      label: "O que a página tem",
+      help: "De cima para baixo.",
+    },
+    startPanels: {
+      label: "Seus painéis",
+      help: "Por exemplo, por que escolher você, cada um com um link se quiser.",
+    },
+    menu: {
+      label: "Menu",
+      help: "O que todos veem no topo das páginas, nesta ordem.",
+    },
+    socialAccounts: {
+      label: "Suas contas nas redes",
+      help: "Cada uma aparece como um ícone no rodapé de cada página.",
+    },
+    pageHeader: {
+      label: "Texto acima de cada página",
+      help: "Para clientes e visitantes, como o aviso de uma oferta.",
+    },
+    pageFooter: {
+      label: "Texto abaixo de cada página",
+      help: "Acima dos links do rodapé.",
     },
     documentPaper: {
       label: "Papel",

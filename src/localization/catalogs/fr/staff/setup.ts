@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -17,6 +18,9 @@ export const setup: StaffTexts["setup"] = {
       Roles: "Ce que chacun peut voir et faire.",
       ApiKeys: "L’accès des programmes et ce qu’ils peuvent faire.",
       look: "Votre couleur, votre logo et l’icône des pages.",
+      front: "Ce que les visiteurs trouvent d’abord, et dans quel ordre.",
+      frame: "Où mène le menu, les liens du pied de page et vos comptes sur les réseaux.",
+      OwnWords: "Ce que disent à vos clients les boutons, les titres et les indications.",
       documents: "L’aspect des factures et des devis sur papier, et s’ils sont joints aux e-mails.",
       invoices: "Numéros, échéances, rappels et frais de retard.",
       taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
@@ -56,6 +60,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texte",
     linkUrl: "Adresse",
     addLink: "Ajouter un lien",
+    addEntry: "Ajouter une entrée",
+    leadsTo: "Mène à",
+    ownLink: "Une adresse à vous",
+    addAccount: "Ajouter un compte",
+    network: "Réseau",
   },
   look: {
     files: "Logos et icône",
@@ -76,6 +85,42 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "Un lien",
     sampleButton: "Commander",
     sampleOther: "En savoir plus",
+  },
+  front: {
+    addPart: "Ajouter une partie",
+    part: "Partie",
+    parts: {
+      panels: "Vos encadrés",
+      domains: "Recherche de domaine",
+      products: "Votre offre",
+      news: "Actualités",
+      help: "Où trouver de l’aide",
+    },
+    addPanel: "Ajouter un encadré",
+    panelTitle: "Titre",
+    panelText: "Texte",
+    panelUrl: "Mène à",
+  },
+  ownWords: {
+    intro:
+      "Tout texte que vos clients lisent sur les pages et les factures peut être le vôtre. Là où vous n’écrivez rien, whm garde le sien.",
+    search: "Rechercher dans les textes",
+    edit: "Formuler autrement",
+    usually: "whm écrit :",
+    text: "Votre texte",
+    textHint:
+      "Ce qui est entre doubles accolades, comme {{1}}, doit rester : whm y insère quelque chose. Un champ vide rétablit le texte de whm.",
+    usual: "Texte de whm",
+    yours: "Votre texte",
+    key: "Où",
+    more: (count) => `Autres textes correspondants : ${count}. Cherchez ce que dit celui que vous voulez.`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

@@ -89,5 +89,6 @@ export const lookFields = <M>(
       options: Array.map(Corners.literals, (corners) => ({ value: corners, label: look.corners[corners] })),
     }),
     Sample(h, texts, form.whole.value.companyName, form.whole.value),
+    h.div.class("code").children(fields.area(fields.cell("ownStyles"), { ...said("ownStyles"), rows: 8 })),
   ];
 };

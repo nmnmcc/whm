@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { forEachFile, LookFileKind, Shown } from "../Look.ts";
+import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -24,6 +25,13 @@ export class LookApi extends HttpApiGroup.make("look")
     /** A form with the field `file`. What it is follows from what is in it, not from its name. */
     HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }),
     HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }),
+    /** The texts of whm in one language, with what is said instead. */
+    HttpApiEndpoint.get("texts", "/look/texts", {
+      query: TextSearch,
+      success: Schema.Struct({ texts: Schema.Array(UsualText), count: Schema.Int }),
+      error,
+    }),
+    HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

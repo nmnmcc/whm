@@ -65,6 +65,8 @@ export const common: Common = {
   add: "追加",
   edit: "編集",
   remove: "削除",
+  moveUp: "上へ",
+  moveDown: "下へ",
   copy: "コピー",
   copied: "コピーしました。",
   notCopied: "選択してコピーしてください。",

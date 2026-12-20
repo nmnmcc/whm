@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "アカウント",
   },
   terms: "利用規約",
+  privacy: "プライバシーポリシー",
   unverified: "お送りしたメールのリンクから、メールアドレスの確認をお願いします。",
   sendAgain: "リンクを再送する",
   sent: "リンクを送信しました。",

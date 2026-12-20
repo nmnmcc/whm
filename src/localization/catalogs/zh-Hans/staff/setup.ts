@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -17,6 +18,9 @@ export const setup: StaffTexts["setup"] = {
       Roles: "每个人可以看到和执行什么。",
       ApiKeys: "程序的访问权限及其可以执行的操作。",
       look: "您的颜色、徽标和页面图标。",
+      front: "访客最先看到的内容及其顺序。",
+      frame: "菜单通往何处、页脚的链接以及您的社交账号。",
+      OwnWords: "按钮、标题和提示向客户显示的文字。",
       documents: "账单和报价单打印出来的样子，以及邮件是否附上它们。",
       invoices: "编号、到期日、催款提醒和逾期费用。",
       taxes: "价格是否含税，以及税额如何取整。",
@@ -55,6 +59,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "文字",
     linkUrl: "网址",
     addLink: "添加链接",
+    addEntry: "添加菜单项",
+    leadsTo: "通往",
+    ownLink: "自定义网址",
+    addAccount: "添加账号",
+    network: "平台",
   },
   look: {
     files: "徽标与图标",
@@ -75,6 +84,40 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "链接",
     sampleButton: "订购",
     sampleOther: "更多",
+  },
+  front: {
+    addPart: "添加内容",
+    part: "内容",
+    parts: {
+      panels: "您的板块",
+      domains: "域名搜索",
+      products: "您的产品",
+      news: "新闻",
+      help: "如何获得帮助",
+    },
+    addPanel: "添加板块",
+    panelTitle: "标题",
+    panelText: "正文",
+    panelUrl: "通往",
+  },
+  ownWords: {
+    intro: "客户在页面和账单上看到的每一段文字都可以由您来写。您未填写的地方使用 whm 的文字。",
+    search: "搜索文字",
+    edit: "更改文字",
+    usually: "whm 的文字：",
+    text: "您的文字",
+    textHint: "双花括号中的内容（例如 {{1}}）必须保留，whm 会在那里填入内容。留空则恢复 whm 的文字。",
+    usual: "whm 的文字",
+    yours: "您的文字",
+    key: "位置",
+    more: (count) => `其他符合的文字：${count} 条。请搜索您要更改的文字内容。`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

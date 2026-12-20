@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "公司",
     look: "外观",
+    front: "首页",
+    frame: "菜单与页脚",
     documents: "单据",
     invoices: "账单",
     services: "订单与服务",
@@ -24,6 +26,10 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
+    privacyUrl: {
+      label: "隐私政策的网址",
+      help: "显示在每个页面的底部，以及征求访客同意的地方。",
+    },
     brandColor: {
       label: "颜色",
       help: "页面和邮件的其他颜色都由它推导而来，因此白天和夜间都清晰易读。",
@@ -35,6 +41,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "边角",
       help: "按钮、卡片和输入框的边角。",
+    },
+    ownStyles: {
+      label: "自定义样式表",
+      help: "用于客户页面的 CSS，优先级最高。员工的页面不会使用它，因此即使出错也不会把任何人挡在外面。",
+    },
+    startHeadline: {
+      label: "标题",
+      help: "留空时，以贵公司的名义欢迎访客。",
+    },
+    startText: {
+      label: "正文",
+      help: "您最想先说的话。",
+    },
+    startParts: {
+      label: "页面内容",
+      help: "从上到下排列。",
+    },
+    startPanels: {
+      label: "您的板块",
+      help: "例如选择您的理由，每个板块都可以带一个链接。",
+    },
+    menu: {
+      label: "菜单",
+      help: "所有人在页面顶部看到的内容，按此顺序排列。",
+    },
+    socialAccounts: {
+      label: "您的社交账号",
+      help: "每个账号以图标形式显示在页面底部。",
+    },
+    pageHeader: {
+      label: "每页上方的文字",
+      help: "客户和访客都能看到，例如优惠通知。",
+    },
+    pageFooter: {
+      label: "每页下方的文字",
+      help: "位于页脚链接之上。",
     },
     documentPaper: {
       label: "纸张",

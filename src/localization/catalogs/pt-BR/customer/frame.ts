@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "Conta",
   },
   terms: "Termos de serviço",
+  privacy: "Política de privacidade",
   unverified: "Confirme seu endereço de e-mail pelo link que enviamos a você.",
   sendAgain: "Enviar o link novamente",
   sent: "O link foi enviado.",

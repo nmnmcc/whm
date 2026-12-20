@@ -31,7 +31,6 @@ export const siteView = (settings: Settings) =>
     termsUrl: settings.termsUrl?.href ?? null,
     attachments: { types: settings.attachmentTypes, megabytes: settings.attachmentMegabytes },
     sourceUrl: source.href,
-    footerLinks: Array.map(settings.footerLinks, ({ label, url }) => ({ label, url: url.href })),
     registration: settings.registration,
     affiliates: settings.affiliates,
     cancellation: settings.cancellation,

@@ -16,7 +16,7 @@ import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { StaffSession } from "#domain/Access";
+import type { CustomerSession, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -27,6 +27,7 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
+import { frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
@@ -176,6 +177,7 @@ const answerOf = <Session extends Preferences, Clients, R>(
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
       isOpen && isKnown ? alternates(new URL(here, url)) : "",
       Look.tags(url, settings),
+      side.folder === "customer" ? Look.ownSheet(url, settings) : "",
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
       status: model === undefined ? 500 : isKnown ? status : 404,
@@ -225,19 +227,26 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     signIn: (next) => CustomerRoute.SignIn.href({ search: { next } }),
     home: CustomerRoute.Home.href(),
     folder: "customer",
-    render: (visit: CustomerVisit) =>
-      Effect.all({
+    render: (seen: Visit<CustomerSession>, settings) => {
+      const { language } = seen.reading;
+      const visit: CustomerVisit = {
+        ...seen,
+        frame: frameOf(settings, language),
+        words: settings.ownWords[language] ?? {},
+      };
+      return Effect.all({
         rendered: HtmlServer.renderToHtml(
           App,
           Effect.map(Router.props(CustomerRoute), ({ route }) => ({
             route,
             visit,
-            ...catalogs[visit.reading.language],
+            ...CustomerTexts.reworded(visit, catalogs[language]),
           })),
           whole,
         ),
         visit: Effect.orDie(encodeCustomerVisit(visit)),
-      }),
+      });
+    },
   }),
 );
 

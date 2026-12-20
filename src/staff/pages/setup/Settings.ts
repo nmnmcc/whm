@@ -22,6 +22,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
+import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { GetSettings } from "./Parts.ts";
@@ -117,20 +118,11 @@ export const Settings = Html.component({
             fields.select(cell("language"), { ...said("language"), options: languages }),
             OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
             fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
-            fields.entries(cell("footerLinks"), {
-              ...said("footerLinks"),
-              add: own.addLink,
-              blank: { label: {}, url: "" },
-              entry: (link) =>
-                h.div
-                  .class("stack")
-                  .children(
-                    fields.translated(Form.at(link, "label"), { label: own.linkText }),
-                    fields.text(Form.at(link, "url"), { label: own.linkUrl, type: "url" }),
-                  ),
-            }),
+            fields.optionalText(cell("privacyUrl"), { ...said("privacyUrl"), type: "url" }),
           ],
           look: () => lookFields(h, texts, fields, form, said),
+          front: () => frontFields(h, texts, fields, said),
+          frame: () => frameFields(h, texts, fields, said),
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
             fields.text(cell("invoicePrefix"), said("invoicePrefix")),

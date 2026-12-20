@@ -41,6 +41,7 @@ export const titles: StaffTexts["titles"] = {
   Ticket: "工单",
   CannedReplies: "预设回复",
   MailFilters: "不想收到的邮件",
+  OwnWords: "页面文字",
   Departments: "部门",
   Announcements: "新闻",
   Articles: "帮助文章",

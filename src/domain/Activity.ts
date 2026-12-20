@@ -6,6 +6,7 @@ import { Schema } from "effect";
 
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode, HostName } from "./Text.ts";
@@ -162,6 +163,8 @@ export const Activity = Schema.TaggedUnion({
   ActingBegun: {},
 
   RecordSaved: { record: RecordKind, name: Text },
+  /** The text is the one of whm for which the operator has words, or had some. */
+  TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
   /** Rules for the member states of the European Union that had none. */

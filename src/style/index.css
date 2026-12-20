@@ -474,6 +474,23 @@
     display: grid;
     gap: var(--gap-m);
   }
+  .entry-changes {
+    display: flex;
+  }
+  /* Where there is little room, several buttons stand below the fields. */
+  @media (width < 600px) {
+    .entry:has(> .entry-changes > :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline-end: var(--gap-m);
+    }
+    .entry-changes:has(> :nth-child(2)) {
+      justify-content: end;
+    }
+  }
+  /* A field for what machines read. */
+  .code textarea {
+    font-family: var(--mono);
+  }
   .translated {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1891,6 +1908,70 @@
   .look-dark {
     background: #111;
     color: #ddd;
+  }
+
+  /* What the operator has above and below every page. */
+  .around {
+    inline-size: 100%;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding: var(--gap-s) var(--margin);
+  }
+  .foot > .around {
+    padding: 0;
+  }
+  /* The page fills what is left, and not the text above it. */
+  .app:has(> .around) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .office-page:has(> .around) {
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+  .office-page > .around {
+    grid-row: 3;
+  }
+  .office-page > .around ~ .content {
+    grid-row: 4;
+  }
+  .office-page > .around ~ .foot {
+    grid-row: 5;
+  }
+  .accounts {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .account {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+  .account svg {
+    inline-size: 1.5rem;
+    fill: currentColor;
+  }
+  /* The parts of the first page, two in a row. Those that need the room have one of their own. */
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(24rem, 40%), 1fr));
+    gap: var(--gap-l);
+    align-items: start;
+  }
+  .part:has(> .wide) {
+    grid-column: 1 / -1;
+  }
+  .part:empty {
+    display: none;
+  }
+  @media (width < 600px) {
+    .parts {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 

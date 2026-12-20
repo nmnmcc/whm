@@ -8,6 +8,7 @@ export const frame = {
     account: "Account",
   },
   terms: "Terms of service",
+  privacy: "Privacy policy",
   unverified: "Please confirm your e-mail address with the link that we sent you.",
   sendAgain: "Send the link again",
   sent: "The link is on its way.",

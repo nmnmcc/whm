@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "Unternehmen",
     look: "Aussehen",
+    front: "Startseite",
+    frame: "Menü und Fuß",
     documents: "Dokumente",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
@@ -45,6 +47,10 @@ export const settings: Messages["settings"] = {
       label: "Geschäftsbedingungen",
       help: "Adresse der Seite, deren Inhalt bei einer Bestellung zugestimmt wird.",
     },
+    privacyUrl: {
+      label: "Adresse Ihrer Datenschutzerklärung",
+      help: "Steht am Fuß jeder Seite und überall, wo Besuchende um ihre Einwilligung gebeten werden.",
+    },
     brandColor: {
       label: "Farbe",
       help: "Alle anderen Farben der Seiten und E-Mails ergeben sich daraus, sodass alles bei Tag und bei Nacht lesbar ist.",
@@ -56,6 +62,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "Ecken",
       help: "Von Knöpfen, Karten und Feldern.",
+    },
+    ownStyles: {
+      label: "Eigenes Stylesheet",
+      help: "CSS für die Seiten der Kundschaft, das das letzte Wort hat. Das Team bekommt es nie, ein Fehler sperrt also niemanden aus.",
+    },
+    startHeadline: {
+      label: "Überschrift",
+      help: "Ohne sie werden Besuchende im Namen Ihres Unternehmens begrüßt.",
+    },
+    startText: {
+      label: "Text",
+      help: "Was Sie als Erstes sagen möchten.",
+    },
+    startParts: {
+      label: "Was die Seite enthält",
+      help: "Von oben nach unten.",
+    },
+    startPanels: {
+      label: "Ihre Kästen",
+      help: "Etwa warum man zu Ihnen kommen sollte, auf Wunsch jeweils mit einem Link.",
+    },
+    menu: {
+      label: "Menü",
+      help: "Was alle oben auf den Seiten sehen, in dieser Reihenfolge.",
+    },
+    socialAccounts: {
+      label: "Ihre Konten in Netzwerken",
+      help: "Jedes steht als Zeichen am Fuß jeder Seite.",
+    },
+    pageHeader: {
+      label: "Text über jeder Seite",
+      help: "Für Kundschaft und Besuchende, etwa ein Hinweis auf ein Angebot.",
+    },
+    pageFooter: {
+      label: "Text unter jeder Seite",
+      help: "Über den Links am Fuß.",
     },
     documentPaper: {
       label: "Papier",

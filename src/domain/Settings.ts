@@ -8,12 +8,14 @@ import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { inEach, TranslatedNotes } from "./Translated.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -43,19 +45,39 @@ const rules = {
   companyCountry: setting(Schema.NullOr(CountryCode), null),
   /** For visitors whose language whm does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
-  /** Links at the foot of each page, such as a legal notice where the law demands one. */
-  footerLinks: setting(
-    Schema.Array(Schema.Struct({ label: TranslatedLine, url: WebAddress })).check(Schema.isMaxLength(20)),
-    [],
-  ),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(WebAddress), null),
+  privacyUrl: setting(Schema.NullOr(WebAddress), null),
 
   /** The colour of the company, from which all others follow. */
   brandColor: setting(Color, usualColor),
   brandPalette: setting(Palette, "tonalSpot"),
   brandCorners: setting(Corners, "round"),
+
+  /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
+  ownStyles: setting(Notes, ""),
+
+  /** What visitors read first. Without a text of the operator, there is one of whm. */
+  startHeadline: setting(MaybeLine, {}),
+  startText: setting(TranslatedNotes, {}),
+  /** What is on the first page, from top to bottom. */
+  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "news", "help"]),
+  startPanels: setting(Schema.Array(StartPanel).check(Schema.isMaxLength(24)), []),
+
+  menu: setting(Menu, [
+    { _tag: "Page", page: "Store" },
+    { _tag: "Page", page: "DomainSearch" },
+    { _tag: "Page", page: "Help" },
+    { _tag: "Page", page: "News" },
+    { _tag: "Page", page: "Status" },
+  ]),
+  /** Links at the foot of each page, such as a legal notice where the law demands one. */
+  footerLinks: setting(Schema.Array(OwnLink).check(Schema.isMaxLength(20)), []),
+  socialAccounts: setting(Schema.Array(SocialAccount).check(Schema.isMaxLength(24)), []),
+  /** Texts above and below every page for customers. */
+  pageHeader: setting(TranslatedNotes, {}),
+  pageFooter: setting(TranslatedNotes, {}),
 
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
@@ -146,6 +168,9 @@ export type RuleName = keyof typeof rules;
 export const Settings = Schema.Struct({
   ...rules,
   /** The files that make the look. They are sent one by one, so that no form has them. */
+  /** What is said in place of the texts of whm. */
+  ownWords: setting(inEach(OwnWords), {}),
+
   lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
     logo: null,
     darkLogo: null,
@@ -174,6 +199,8 @@ export type SettingsChange = typeof SettingsChange.Type;
 export const Section = Schema.Literals([
   "company",
   "look",
+  "front",
+  "frame",
   "documents",
   "invoices",
   "services",
@@ -194,12 +221,22 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   companyTaxId: "company",
   companyCountry: "company",
   language: "company",
-  footerLinks: "company",
   timeZone: "company",
   termsUrl: "company",
+  privacyUrl: "company",
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
+  ownStyles: "look",
+  startHeadline: "front",
+  startText: "front",
+  startParts: "front",
+  startPanels: "front",
+  menu: "frame",
+  footerLinks: "frame",
+  socialAccounts: "frame",
+  pageHeader: "frame",
+  pageFooter: "frame",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",

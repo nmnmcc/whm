@@ -30,6 +30,7 @@ const paths = {
   colors: "/look/colors.css",
   app: "/look/app.webmanifest",
   icon: "/look/icon",
+  own: "/look/own.css",
 } as const;
 
 /** What the colours of the pages are made from. */
@@ -65,6 +66,12 @@ export const tags = (url: URL, settings: Settings): string => {
   );
 };
 
+/** The style sheet of the operator. It comes last, and the rules of the pages are in layers, so it has the last word. */
+export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
+  String.isNonEmpty(ownStyles)
+    ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`
+    : "";
+
 /** Something that is asked for with its version stays as it is. Without one, it is what is in use at the moment. */
 const lasting = Effect.map(HttpServerRequest.HttpServerRequest, ({ url }) =>
   String.includes("?v=")(url) ? "public, max-age=31536000, immutable" : "public, max-age=300",
@@ -91,6 +98,8 @@ const colors = Effect.gen(function* () {
   });
   return yield* answer(sheet, "text/css; charset=utf-8");
 });
+
+const own = Effect.flatMap(office, ({ settings }) => answer(settings.ownStyles, "text/css; charset=utf-8"));
 
 /** One of the files, or the sign that whm draws where the operator has no icon. */
 const file = Effect.gen(function* () {
@@ -142,6 +151,7 @@ const app = Effect.gen(function* () {
 
 export const layer = HttpRouter.addAll([
   HttpRouter.route("GET", paths.colors, colors),
+  HttpRouter.route("GET", paths.own, own),
   HttpRouter.route("GET", paths.app, app),
   HttpRouter.route("GET", "/look/:name", file),
 ]);

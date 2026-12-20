@@ -4,6 +4,8 @@ export const settings: Messages["settings"] = {
   section: {
     company: "会社",
     look: "外観",
+    front: "トップページ",
+    frame: "メニューとフッター",
     documents: "書類",
     invoices: "請求書",
     services: "注文とサービス",
@@ -30,6 +32,10 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "各ページ下部のリンク", help: "法律で必要とされる事業者の表示などに使います。" },
     timeZone: { label: "タイムゾーン", help: "一日の始まりと期限の基準になります。" },
     termsUrl: { label: "利用規約", help: "顧客が注文時に同意するページのアドレスです。" },
+    privacyUrl: {
+      label: "プライバシーポリシーのアドレス",
+      help: "各ページの下部と、訪問者に同意を求める場所に表示されます。",
+    },
     brandColor: {
       label: "色",
       help: "ページとメールのほかの色はすべてこの色から作られるため、昼も夜も読みやすくなります。",
@@ -41,6 +47,42 @@ export const settings: Messages["settings"] = {
     brandCorners: {
       label: "角",
       help: "ボタン、カード、入力欄の角の形。",
+    },
+    ownStyles: {
+      label: "独自のスタイルシート",
+      help: "顧客向けページに最後に適用される CSS です。スタッフのページには適用されないので、誤りがあっても操作できなくなることはありません。",
+    },
+    startHeadline: {
+      label: "見出し",
+      help: "空欄の場合は、会社名での歓迎の言葉が表示されます。",
+    },
+    startText: {
+      label: "本文",
+      help: "最初に伝えたいことを書きます。",
+    },
+    startParts: {
+      label: "ページの構成",
+      help: "上から順に表示されます。",
+    },
+    startPanels: {
+      label: "独自のパネル",
+      help: "選ばれる理由などを書けます。それぞれにリンクも付けられます。",
+    },
+    menu: {
+      label: "メニュー",
+      help: "ページの上部に、この順番で表示されます。",
+    },
+    socialAccounts: {
+      label: "SNS のアカウント",
+      help: "それぞれ、各ページの下部にアイコンで表示されます。",
+    },
+    pageHeader: {
+      label: "各ページの上のテキスト",
+      help: "顧客と訪問者に表示されます。キャンペーンのお知らせなどに使えます。",
+    },
+    pageFooter: {
+      label: "各ページの下のテキスト",
+      help: "フッターのリンクの上に表示されます。",
     },
     documentPaper: {
       label: "用紙",

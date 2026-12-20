@@ -1,4 +1,5 @@
 import type { RecordKind } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
@@ -146,6 +147,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
+  TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
   UnionRulesAdded: ({ rules }) =>
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,

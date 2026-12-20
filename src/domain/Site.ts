@@ -2,12 +2,13 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession } from "./Access.ts";
+import { FrameView } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
+import { OwnWords } from "./OwnWords.ts";
 import { AttachmentLimits } from "./Support.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -42,7 +43,6 @@ export const SiteView = Schema.Struct({
   attachments: AttachmentLimits,
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
-  footerLinks: Schema.Array(Schema.Struct({ label: TranslatedLine, url: Schema.String })),
   /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */
   registration: Schema.Boolean,
   affiliates: Schema.Boolean,
@@ -63,7 +63,12 @@ const visit = {
 };
 
 /** Someone looks at a page for customers, whether they are signed in or not. */
-export const CustomerVisit = Schema.Struct({ ...visit, session: Schema.NullOr(CustomerSession) });
+export const CustomerVisit = Schema.Struct({
+  ...visit,
+  frame: FrameView,
+  words: OwnWords,
+  session: Schema.NullOr(CustomerSession),
+});
 export type CustomerVisit = typeof CustomerVisit.Type;
 
 const office = {

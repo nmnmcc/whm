@@ -49,6 +49,8 @@ export const rule: Messages["rule"] = {
   attachment_refused: "Este arquivo não pode ser anexado. Verifique o tipo e o tamanho.",
   attachments_too_many: "Uma mensagem pode ter no máximo dez anexos.",
   documents_too_many: "Um arquivo pode ter no máximo 500 faturas. Escolha um período mais curto.",
+  text_places_wrong:
+    "Seu texto precisa ter os mesmos espaços que o do whm, cada um entre chaves duplas, e nenhum outro.",
   picture_too_large: "O arquivo é grande demais. O limite é de um megabyte, pois quem abre uma página espera por ele.",
   picture_unreadable: "Este tipo de arquivo não pode ser usado aqui, ou o arquivo está danificado.",
   picture_unsafe:

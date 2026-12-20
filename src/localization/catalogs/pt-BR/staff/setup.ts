@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { titles } from "../customer/titles.ts";
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -17,6 +18,9 @@ export const setup: StaffTexts["setup"] = {
       Roles: "O que cada um pode ver e fazer.",
       ApiKeys: "Acesso para programas e o que eles podem fazer.",
       look: "A sua cor, o seu logotipo e o ícone das páginas.",
+      front: "O que os visitantes encontram primeiro, e em que ordem.",
+      frame: "Para onde o menu leva, os links do rodapé e suas contas nas redes.",
+      OwnWords: "O que botões, títulos e avisos dizem aos seus clientes.",
       documents: "Como faturas e orçamentos ficam no papel, e se os e-mails os levam.",
       invoices: "Números, vencimentos, lembretes e multas por atraso.",
       taxes: "Se os preços incluem impostos e como eles são arredondados.",
@@ -56,6 +60,11 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texto",
     linkUrl: "Endereço",
     addLink: "Adicionar um link",
+    addEntry: "Adicionar um item",
+    leadsTo: "Leva a",
+    ownLink: "Um endereço seu",
+    addAccount: "Adicionar uma conta",
+    network: "Rede",
   },
   look: {
     files: "Logotipos e ícone",
@@ -76,6 +85,42 @@ export const setup: StaffTexts["setup"] = {
     sampleLink: "Um link",
     sampleButton: "Pedir",
     sampleOther: "Mais",
+  },
+  front: {
+    addPart: "Adicionar uma parte",
+    part: "Parte",
+    parts: {
+      panels: "Seus painéis",
+      domains: "Busca de domínio",
+      products: "O que você oferece",
+      news: "Novidades",
+      help: "Onde obter ajuda",
+    },
+    addPanel: "Adicionar um painel",
+    panelTitle: "Título",
+    panelText: "Texto",
+    panelUrl: "Leva a",
+  },
+  ownWords: {
+    intro:
+      "Todo texto que os clientes leem nas páginas e nas faturas pode ser seu. Onde você não escrever nada, fica o texto do whm.",
+    search: "Buscar nos textos",
+    edit: "Dizer de outro jeito",
+    usually: "O whm diz:",
+    text: "Seu texto",
+    textHint:
+      "O que está entre chaves duplas, como {{1}}, precisa ficar: o whm coloca algo ali. Vazio traz de volta o texto do whm.",
+    usual: "Texto do whm",
+    yours: "Seu texto",
+    key: "Onde",
+    more: (count) => `Outros textos encontrados: ${count}. Busque pelo que diz o texto que você quer.`,
+  },
+  pages: {
+    Store: titles.Store,
+    DomainSearch: titles.DomainSearch,
+    Help: titles.Help,
+    News: titles.News,
+    Status: titles.Status,
   },
   documents: {
     paper: {

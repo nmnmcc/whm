@@ -1,6 +1,6 @@
 ---
 title: Your look and your words
-description: How pages, mails, invoices and quotes get your colour, your logo and your texts.
+description: How pages, mails, invoices and quotes get your colour, your logo, your order and your words.
 order: 7.5
 ---
 
@@ -21,7 +21,7 @@ form you see what comes out, in the light and in the dark, before you save it.
 | ------------------------------- | ---------------------------------------------------------------------- | -------------- |
 | **Logo**                        | At the top of the pages, in the place of your name                     | SVG, PNG, JPEG |
 | **Logo on dark pages**          | The same place, for whoever reads light text on a dark page            | SVG, PNG, JPEG |
-| **Logo in mails and documents** | At the top of mails                                                    | PNG, JPEG      |
+| **Logo in mails and documents** | At the top of mails, invoices and quotes                               | PNG, JPEG      |
 | **Icon**                        | In the tab of the browser, and on the telephone of who keeps the pages | SVG, PNG       |
 | **Typeface**                    | All pages                                                              | WOFF2          |
 
@@ -32,6 +32,47 @@ whm looks into each file and does not trust its name. An SVG may only have shape
 it fetches from elsewhere, it is turned down.
 
 The files are in the [directory for attachments](configuration.md), and belong into your backup like the others there.
+
+## A style sheet of your own
+
+If that is not enough, **Style sheet of your own** takes CSS. It is served by your installation as a file of its own, and comes after
+everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
+`--md-sys-color-primary`, which you can read and set. The names of the classes are no promise: an update may
+change them, so look at your pages after one.
+
+It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes
+wrong, the way back is always open. Pictures and fonts from other addresses do not load.
+
+## The start page
+
+Visitors who are not signed in see the start page first. Under **Setup → Start page** you write its **Headline** and **Text**, and
+say **What the page has**, from top to bottom: the search for a domain, your products, the news, where to get help, and panels
+of your own. Such a panel has a title, a text, and a link if it should lead somewhere. Each text can be written in several
+languages. A visitor reads theirs, or else the language of your company.
+
+## Menu and foot
+
+**Setup → Menu and foot** has what stands around every page for customers:
+
+- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order.
+- **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by themselves once
+  you enter their addresses under **Setup → Company**.
+- **Your accounts elsewhere**: each shows as the sign of its network.
+- **Text above every page** and **Text below every page**. Such a text is prose: an address in it becomes a link, and markup stays
+  what it is, letters.
+
+## Say it in your words
+
+Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a field. Under
+**Setup → Texts of the pages**, choose the language, search for the text, and write your own. It shows at once, and the language
+keeps the text of whm wherever you have none. Clear the field to go back.
+
+Some texts have places like `{{1}}`, where whm puts a name, a number or an amount. Yours needs the same ones, in any order, and
+whm turns it down otherwise. A text that depends on a number is there once for each form that the language has, such as
+"1 year" and "2 years".
+
+What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
+[Mail](mail.md#change-a-text) describes.
 
 ## Mails
 

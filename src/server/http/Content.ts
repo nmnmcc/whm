@@ -3,10 +3,12 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Content from "../Content.ts";
+import * as Front from "../Front.ts";
 import { inquiry, operation } from "../Operation.ts";
 
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
+    start: ({ query }) => inquiry(Front.start(query.language)),
     announcements: ({ query }) => inquiry(Content.announcementList(query.language, query.before)),
     announcement: ({ params, query }) => inquiry(Content.announcement(params.id, query.language)),
     sections: ({ query }) => inquiry(Content.knowledgeBase(query.language)),
