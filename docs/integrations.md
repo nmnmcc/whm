@@ -114,19 +114,21 @@ and by its domain at Plesk. Guests of Proxmox VE that whm did not make cannot be
 
 A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
 
-| What whm does there                                              | Namecheap               | NameSilo                            | ResellerClub                        |
-| ---------------------------------------------------------------- | ----------------------- | ----------------------------------- | ----------------------------------- |
-| Look up, register, transfer, renew                               | yes                     | yes                                 | yes                                 |
-| Name servers, transfer lock                                      | yes                     | yes                                 | yes                                 |
-| Contacts                                                         | yes                     | yes                                 | yes                                 |
-| Confirmation of the registrant’s address                         | no                      | yes                                 | yes                                 |
-| Hiding the registrant ([an extra](billing.md#extras-of-domains)) | yes                     | yes                                 | yes                                 |
-| Getting a domain back from redemption                            | yes                     | yes, but not names that are premium | yes, but not names that are premium |
-| Name servers of its own below a domain                           | one IPv4 address each   | yes                                 | yes                                 |
-| Handing over domains of the UK                                   | no                      | no                                  | yes                                 |
-| Deleting a domain                                                | no                      | no                                  | yes                                 |
-| Transfer code                                                    | only on its own website | mailed to the registrant            | shown in whm                        |
-| Test environment                                                 | an account of its own   | a key of its own                    | a demo account                      |
+| What whm does there                                              | Namecheap                                     | NameSilo                            | ResellerClub                        |
+| ---------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | ----------------------------------- |
+| Look up, register, transfer, renew                               | yes                                           | yes                                 | yes                                 |
+| Name servers, transfer lock                                      | yes                                           | yes                                 | yes                                 |
+| Contacts                                                         | yes                                           | yes                                 | yes                                 |
+| Confirmation of the registrant’s address                         | no                                            | yes                                 | yes                                 |
+| Hiding the registrant ([an extra](billing.md#extras-of-domains)) | yes                                           | yes                                 | yes                                 |
+| Getting a domain back from redemption                            | yes                                           | yes, but not names that are premium | yes, but not names that are premium |
+| DNS records ([an extra](billing.md#extras-of-domains))           | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV        |
+| E-mail forwarding ([an extra](billing.md#extras-of-domains))     | yes                                           | up to 5 targets per address         | no                                  |
+| Name servers of its own below a domain                           | one IPv4 address each                         | yes                                 | yes                                 |
+| Handing over domains of the UK                                   | no                                            | no                                  | yes                                 |
+| Deleting a domain                                                | no                                            | no                                  | yes                                 |
+| Transfer code                                                    | only on its own website                       | mailed to the registrant            | shown in whm                        |
+| Test environment                                                 | an account of its own                         | a key of its own                    | a demo account                      |
 
 Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 
@@ -181,6 +183,21 @@ The notices go to the customer, to the contacts who get copies about domains, an
 Each is written down with who got it and when: at the domain, and for all domains in **Reports → Notices of expiry**, which
 you can download as a file if a registry asks for proof. There is no exception for domains that cost nothing, as the duty has
 none. If you switch off one of the messages in **Setup → Mail templates**, it is not sent and not written down.
+
+### DNS records and e-mail forwarding
+
+A domain that is not hosted with you needs somewhere that says where it leads. With the extra **DNS records**, customers keep
+the records of their domain at your registrar, and with **E-mail forwarding** they have the mail for `info@` and other names
+sent on. Both are on pages of their own at the domain, for staff as well.
+
+They only have an effect while the domain uses the name servers of the registrar. If it uses others, the pages say so and
+offer to switch. At Namecheap nothing can be prepared before that.
+
+whm shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are. It keeps no
+copy: what somebody changes at the registrar itself is on the page the next time.
+
+- **Namecheap** forwards mail only for domains that have no MX records.
+- **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.
 
 ### Domains without a registrar
 

@@ -573,8 +573,8 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
       "issuccess",
     );
 
-  /** Namecheap may refuse to tell what it keeps for a domain that uses other name servers. Nothing of it has an effect. */
-  const unlessElsewhere = <A>(name: HostName, asked: Effect.Effect<A, ModuleError>, otherwise: A) =>
+  /** Namecheap keeps nothing for a domain that uses other name servers, and may refuse to say so. */
+  const unlessElsewhere = <A, B>(name: HostName, asked: Effect.Effect<A, ModuleError>, otherwise: B) =>
     Effect.catchIf(asked, isRefusal, (refusal) =>
       Effect.flatMap(
         ask("domains.dns.getList", inParts(name), ["DomainDNSGetListResult"], Delegation),
@@ -582,19 +582,15 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
       ),
     );
 
-  const forwardsOf = (name: HostName): Effect.Effect<ReadonlyArray<Forward>, ModuleError> =>
-    unlessElsewhere(
-      name,
-      Effect.map(
-        ask(
-          "domains.dns.getEmailForwarding",
-          { DomainName: name },
-          ["DomainDNSGetEmailForwardingResult", "Forward"],
-          Schema.Array(Schema.Struct({ mailbox: Schema.Unknown, text: Schema.Unknown })),
-        ),
-        (found) => sound(Forward)(Array.map(found, ({ mailbox, text }) => ({ mailbox, target: text }))),
+  const forwardsOf = (name: HostName) =>
+    Effect.map(
+      ask(
+        "domains.dns.getEmailForwarding",
+        { DomainName: name },
+        ["DomainDNSGetEmailForwardingResult", "Forward"],
+        Schema.Array(Schema.Struct({ mailbox: Schema.Unknown, text: Schema.Unknown })),
       ),
-      [],
+      (found) => sound(Forward)(Array.map(found, ({ mailbox, text }) => ({ mailbox, target: text }))),
     );
 
   /**
@@ -817,13 +813,13 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
             name,
             Effect.map(hostsOf(name), ({ isServed, rows }) => ({
               isServed,
-              records: Array.getSomes(Array.map(rows, recordOf)),
+              records: isServed ? Array.getSomes(Array.map(rows, recordOf)) : null,
               others: pipe(
                 Array.filter(rows, (row) => Option.isNone(recordOf(row))),
                 Array.map(lineOf),
               ),
             })),
-            { isServed: false, records: [], others: [] },
+            { isServed: false, records: null, others: [] },
           ),
         set: Effect.fn("Namecheap.records.set")(function* (name, records: ReadonlyArray<ZoneRecord>) {
           const wanted = Array.dedupe(yield* Effect.forEach(records, rowOf));
@@ -837,10 +833,19 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
         }),
       },
       forwards: {
-        get: forwardsOf,
+        get: (name) =>
+          account.unlessElsewhere(
+            name,
+            Effect.map(Effect.all([hostsOf(name), forwardsOf(name)]), ([{ isServed }, forwards]) => ({
+              isServed,
+              forwards: isServed ? forwards : null,
+            })),
+            { isServed: false, forwards: null },
+          ),
         set: Effect.fn("Namecheap.forwards.set")(function* (name, forwards: ReadonlyArray<Forward>) {
           if (Array.isReadonlyArrayNonEmpty(forwards)) yield* account.leadToForwards(name);
-          if (haveSame(forwards, yield* forwardsOf(name))) return;
+          const present = yield* account.unlessElsewhere(name, forwardsOf(name), []);
+          if (haveSame(forwards, present)) return;
           yield* order(
             "domains.dns.setEmailForwarding",
             {

@@ -591,11 +591,11 @@ describe("Namecheap", () => {
 
   it.effect("has no records or forwards of a domain that is served elsewhere", () =>
     Effect.gen(function* () {
-      const nothingHere = { isServed: false, records: [], others: [] };
+      const nothingHere = { isServed: false, records: null, others: [] };
       const refusals = { "dns.getHosts": elsewhere, "dns.getEmailForwarding": elsewhere };
       const { registrar } = yield* open({ ...refusals, "dns.getList": delegated(false) });
       assert.deepStrictEqual(yield* extra(registrar.records).get(name), nothingHere);
-      assert.deepStrictEqual(yield* extra(registrar.forwards).get(name), []);
+      assert.deepStrictEqual(yield* extra(registrar.forwards).get(name), { isServed: false, forwards: null });
       assert.strictEqual((yield* failureOf(extra(registrar.records).set(name, [web]))).reason, "Refused");
       assert.strictEqual((yield* failureOf(extra(registrar.forwards).set(name, [toAda]))).reason, "Refused");
       // It may be refused for other reasons.
@@ -719,10 +719,17 @@ describe("Namecheap", () => {
   it.effect("tells the forwards that make sense", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({
+        "dns.getHosts": zone("FWD"),
         "dns.getEmailForwarding": forwarding(toldToAda, toldToGrace, '<Forward mailbox="odd">nobody</Forward>'),
       });
-      assert.deepStrictEqual(yield* extra(registrar.forwards).get(name), [toAda, toGrace]);
-      assert.deepStrictEqual(yield* calls, [["dns.getEmailForwarding", { DomainName: name }]]);
+      assert.deepStrictEqual(yield* extra(registrar.forwards).get(name), {
+        isServed: true,
+        forwards: [toAda, toGrace],
+      });
+      assert.deepStrictEqual(yield* calls, [
+        ["dns.getHosts", inParts],
+        ["dns.getEmailForwarding", { DomainName: name }],
+      ]);
     }),
   );
 

@@ -783,7 +783,7 @@ describe("ResellerClub", () => {
       });
       const { records } = yield* extra(registrar.records).get(name);
       assert.deepStrictEqual(
-        Array.flatMap(records, (record) => (record._tag === "TXT" ? [record.text] : [])),
+        Array.flatMap(records ?? [], (record) => (record._tag === "TXT" ? [record.text] : [])),
         ["one", "two"],
       );
       assert.notInclude(
@@ -803,7 +803,7 @@ describe("ResellerClub", () => {
           return authorities();
         },
       });
-      assert.lengthOf((yield* extra(registrar.records).get(name)).records, 6);
+      assert.lengthOf((yield* extra(registrar.records).get(name)).records ?? [], 6);
       assert.deepStrictEqual(changesIn(yield* calls), [["dns/activate", { "order-id": "62000001" }]]);
     }),
   );

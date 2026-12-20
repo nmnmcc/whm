@@ -59,6 +59,9 @@ const priceList = [
   [".shop", "2.90", "31.00", "31.00", "80.00"],
 ] as const;
 
+const isServedBy = (nameservers: ReadonlyArray<HostName>) =>
+  Array.every(nameservers, (server) => Array.contains(ownNameservers, server));
+
 /** Names that the registry wants more for than for others. */
 const isPremium = (name: HostName) => String.startsWith("premium")(name);
 
@@ -144,14 +147,15 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
     records: {
       get: (name: HostName) =>
         Effect.map(find(name), ({ nameservers, records }) => ({
-          isServed: Array.every(nameservers, (server) => Array.contains(ownNameservers, server)),
+          isServed: isServedBy(nameservers),
           records,
           others: [],
         })),
       set: (name: HostName, records: ReadonlyArray<ZoneRecord>) => change("records", name, { records }),
     },
     forwards: {
-      get: (name: HostName) => Effect.map(find(name), Struct.get("forwards")),
+      get: (name: HostName) =>
+        Effect.map(find(name), ({ forwards, nameservers }) => ({ isServed: isServedBy(nameservers), forwards })),
       set: (name: HostName, forwards: ReadonlyArray<Forward>) => change("forwards", name, { forwards }),
     },
     idProtection: (name: HostName, idProtection: boolean) =>

@@ -736,8 +736,10 @@ describe("NameSilo", () => {
 
   it.effect("tells every target of a mailbox", () =>
     Effect.gen(function* () {
-      const { registrar } = yield* open({ listEmailForwards: forwards });
-      assert.deepStrictEqual(yield* extra(registrar.forwards).get(name), [
+      const { registrar } = yield* open({ getDomainInfo: info({ nameservers: own }), listEmailForwards: forwards });
+      const { forwards: known, isServed } = yield* extra(registrar.forwards).get(name);
+      assert.isTrue(isServed);
+      assert.deepStrictEqual(known, [
         forward("info", "ada@example.org"),
         forward("info", "grace@example.net"),
         forward("old", "ada@example.org"),

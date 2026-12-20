@@ -64,6 +64,9 @@ const ownNameservers = [
 ];
 /** All of its name servers are below these, also those that it has had before or sells. */
 const ownDomains = [".dnsowl.com", ".namesilo.com"];
+const isServedBy = (nameservers: ReadonlyArray<HostName>) =>
+  Array.isReadonlyArrayNonEmpty(nameservers) &&
+  Array.every(nameservers, (host) => Array.some(ownDomains, (own) => String.endsWith(own)(host)));
 
 const usDollar = CurrencyCode.make("USD");
 
@@ -687,9 +690,7 @@ export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(
           const { nameservers } = yield* details(domain);
           const kept = yield* recordsOf(domain);
           return {
-            isServed:
-              Array.isReadonlyArrayNonEmpty(nameservers) &&
-              Array.every(nameservers, (host) => Array.some(ownDomains, (own) => String.endsWith(own)(host))),
+            isServed: isServedBy(nameservers),
             records: Array.getSomes(Array.map(kept, Struct.get("record"))),
             others: pipe(
               Array.filter(kept, ({ record }) => Option.isNone(record)),
@@ -715,7 +716,11 @@ export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(
         }),
       },
       forwards: {
-        get: forwardsOf,
+        get: (domain) =>
+          Effect.map(Effect.all([details(domain), forwardsOf(domain)]), ([{ nameservers }, forwards]) => ({
+            isServed: isServedBy(nameservers),
+            forwards,
+          })),
         set: Effect.fn("NameSilo.forwards.set")(function* (domain, forwards) {
           const wanted = mailboxesOf(forwards);
           yield* Effect.forEach(wanted, (mailbox) =>

@@ -6,7 +6,7 @@ import type { Delegation } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { ContactsInput } from "#domain/Registrant";
-import type { HostInput, HostLabel, RegistryTag } from "#domain/Zone";
+import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from "#domain/Zone";
 
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
@@ -44,6 +44,12 @@ const atRegistrar = <E2, R2>(
       at(id, (subject) => Management.setContacts(subject, payload)),
     verification: ({ params: { id } }: Asked) => at(id, Management.verification),
     resendVerification: ({ params: { id } }: Asked) => at(id, Management.resendVerification),
+    records: ({ params: { id } }: Asked) => at(id, Management.records),
+    setRecords: ({ params: { id }, payload }: Told<ZoneInput>) =>
+      at(id, (subject) => Management.setRecords(subject, payload)),
+    forwards: ({ params: { id } }: Asked) => at(id, Management.forwards),
+    setForwards: ({ params: { id }, payload }: Told<ForwardsInput>) =>
+      at(id, (subject) => Management.setForwards(subject, payload)),
     hosts: ({ params: { id } }: Asked) => at(id, Management.hosts),
     setHost: ({ params: { id }, payload }: Told<HostInput>) =>
       at(id, (subject) => Management.setHost(subject, payload)),

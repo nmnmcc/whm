@@ -6,7 +6,16 @@ import { Delegation, Information, Verification } from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
-import { HostInput, HostLabel, OwnHosts, RegistryTag } from "../Zone.ts";
+import {
+  Forwarding,
+  ForwardsInput,
+  HostInput,
+  HostLabel,
+  OwnHosts,
+  RegistryTag,
+  ZoneInput,
+  ZoneView,
+} from "../Zone.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -44,6 +53,14 @@ export const registrarEndpoints = [
   /** Whether the registrant has confirmed their e-mail address, as ICANN demands. */
   HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
+  /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
+  HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),
+  /** Makes these the records of the domain. Others of the same kinds are gone then. */
+  HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
+  /** To whom the mail of the domain goes on. An extra of the domain. */
+  HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
+  /** Makes these the forwards of the domain. Others are gone then. */
+  HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }),
   /** The name servers below the domain, whose addresses the registry tells. */
   HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
   /** Registers one, or gives it other addresses. */

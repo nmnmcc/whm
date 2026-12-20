@@ -7,7 +7,8 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { DomainExtraView, type ExtraOffer } from "#domain/Domains";
+import { DomainAction } from "#domain/Activity";
+import { DomainExtraView, DomainPart, type ExtraOffer } from "#domain/Domains";
 import { DomainId, InvoiceId } from "#domain/Ids";
 import { DomainExtra } from "#domain/Vocabulary";
 
@@ -52,6 +53,7 @@ export const Extras = Html.component({
   props: Schema.Struct({
     id: DomainId,
     extras: Schema.Array(DomainExtraView),
+    actions: Schema.Array(DomainAction),
     /** Whether the reader may order something for the account. */
     mayOrder: Schema.Boolean,
   }),
@@ -76,7 +78,15 @@ export const Extras = Html.component({
       const { format } = words;
       const { common, vocabulary } = words.messages;
       const { extras: own } = texts.domains;
-      const { extras, id, mayOrder } = h.props;
+      const { actions, extras, id, mayOrder } = h.props;
+
+      /** An extra by its name, which leads to what it is for if that is a page of its own. */
+      const named = (extra: DomainExtra) =>
+        Schema.is(DomainPart)(extra) && Array.contains(actions, extra)
+          ? h.a
+              .attr("href", CustomerRoute.DomainPart.href({ params: { id, part: extra } }))
+              .children(vocabulary.domainExtra[extra])
+          : vocabulary.domainExtra[extra];
 
       const offered = (offers: ReadonlyArray<ExtraOffer>) =>
         h.div.class("stack").children(
@@ -124,7 +134,7 @@ export const Extras = Html.component({
             rows: extras,
             key: ({ extra }) => extra,
             columns: [
-              { name: own.extra, cell: ({ extra }) => vocabulary.domainExtra[extra] },
+              { name: own.extra, cell: ({ extra }) => named(extra) },
               {
                 name: texts.domains.list.status,
                 cell: ({ endsOn, status }) =>

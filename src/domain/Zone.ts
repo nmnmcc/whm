@@ -1,5 +1,5 @@
 /** Where the names below a domain lead, as far as its registrar answers for them. */
-import { Array, Option, Schema, SchemaTransformation, String } from "effect";
+import { Array, Option, Schema, SchemaTransformation, String, Struct } from "effect";
 
 import { expects } from "./Problem.ts";
 import { Email, HostName, Line, WebAddress } from "./Text.ts";
@@ -55,7 +55,9 @@ export const ZoneRecord = Schema.TaggedUnion({
   Frame: { ...ofAll, url: WebAddress },
 });
 export type ZoneRecord = typeof ZoneRecord.Type;
-export type RecordKind = ZoneRecord["_tag"];
+
+export const RecordKind = Schema.Literals(Struct.keys(ZoneRecord.cases));
+export type RecordKind = typeof RecordKind.Type;
 
 const zone = Schema.Array(ZoneRecord).check(Schema.isMaxLength(200));
 
@@ -71,15 +73,22 @@ export const ZoneInput = Schema.Struct({
 });
 export type ZoneInput = typeof ZoneInput.Type;
 
+/** Whether the domain uses the name servers of the registrar. Elsewhere nothing has an effect that the registrar keeps for it. */
+const isServed = Schema.Boolean;
+
 /** What the registrar says of a domain whose names it answers for. */
 export const Zone = Schema.Struct({
-  /** Whether the domain uses the name servers of the registrar. Elsewhere its records have no effect. */
-  isServed: Schema.Boolean,
-  records: Schema.Array(ZoneRecord),
+  isServed,
+  /** Nothing if the registrar keeps none as long as the domain uses other name servers. */
+  records: Schema.NullOr(Schema.Array(ZoneRecord)),
   /** Records of kinds that whm does not change, in one line each. */
   others: Schema.Array(Schema.String),
 });
 export type Zone = typeof Zone.Type;
+
+/** The same for whoever edits it, with the kinds of records that the registrar keeps. */
+export const ZoneView = Schema.Struct({ ...Zone.fields, kinds: Schema.Array(RecordKind) });
+export type ZoneView = typeof ZoneView.Type;
 
 /** Sends the mail for an address of the domain to another. `*` stands for all that have no other target. */
 export const Forward = Schema.Struct({
@@ -101,6 +110,14 @@ export const ForwardsInput = Schema.Struct({
   ),
 });
 export type ForwardsInput = typeof ForwardsInput.Type;
+
+/** What the registrar says of the mail of a domain. */
+export const Forwarding = Schema.Struct({
+  isServed,
+  /** Nothing if the registrar keeps none as long as the domain uses other name servers. */
+  forwards: Schema.NullOr(Schema.Array(Forward)),
+});
+export type Forwarding = typeof Forwarding.Type;
 
 const addresses = Schema.Array(Schema.Union([Ipv4, Ipv6])).check(Schema.isMinLength(1), Schema.isMaxLength(10));
 

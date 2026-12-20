@@ -5,6 +5,7 @@
 import { Array, Effect, Option, Predicate, Schema, Struct } from "effect";
 
 import type { Delegation } from "#domain/Domains";
+import { recordKinds } from "#domain/Modules";
 import {
   apart,
   type ContactsInput,
@@ -13,10 +14,22 @@ import {
   onlyRegistrant,
   Registrant,
 } from "#domain/Registrant";
-import { hostBelow, type HostInput, type HostLabel, labelOf, type OwnHosts, type RegistryTag } from "#domain/Zone";
+import type { DomainExtra } from "#domain/Vocabulary";
+import {
+  type ForwardsInput,
+  hostBelow,
+  type HostInput,
+  type HostLabel,
+  labelOf,
+  type OwnHosts,
+  type RegistryTag,
+  type ZoneInput,
+  type ZoneView,
+} from "#domain/Zone";
 
 import { Actor } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
+import { refuse } from "./Ledger.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
@@ -112,6 +125,45 @@ export const setContacts = Effect.fn("Management.setContacts")(function* (subjec
     ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))
     : applyContacts(subject, input);
 });
+
+/** Refuses an extra of a domain that does not have it. */
+const owned = (extra: DomainExtra) => (domain: Domains.Domain) =>
+  Domains.has(domain, extra) ? Effect.void : refuse("domain_extra_missing");
+
+const allowOwned = (extra: Exclude<DomainExtra, "idProtection">) => (domain: Domains.Domain) =>
+  Effect.andThen(allow(extra)(domain), owned(extra)(domain));
+
+/** Where the names below a domain lead, as far as its registrar answers for them. */
+export const records = (subject: Subject) =>
+  consult(subject, allowOwned("records"), (registrar, { name, registrar: module }) =>
+    Effect.flatMap(offered(registrar.records), ({ get }) =>
+      Effect.map(get(name), (zone): ZoneView => ({ ...zone, kinds: module === null ? [] : recordKinds[module] })),
+    ),
+  );
+
+/** Has the registrar keep these records for a domain, and no others of their kinds. */
+export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
+  perform(subject, {
+    name: "records",
+    begin: (domain) => Effect.as(owned("records")(domain), domain.name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.records), ({ set }) => set(name, wanted)),
+    record: () => Effect.void,
+  });
+
+/** To whom the mail of a domain goes on. */
+export const forwards = (subject: Subject) =>
+  consult(subject, allowOwned("forwards"), (registrar, { name }) =>
+    Effect.flatMap(offered(registrar.forwards), ({ get }) => get(name)),
+  );
+
+/** Has the registrar send the mail of a domain to these addresses, and to no others. */
+export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>
+  perform(subject, {
+    name: "forwards",
+    begin: (domain) => Effect.as(owned("forwards")(domain), domain.name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.forwards), ({ set }) => set(name, wanted)),
+    record: () => Effect.void,
+  });
 
 /** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
 export const applyProtection = (subject: Subject) =>

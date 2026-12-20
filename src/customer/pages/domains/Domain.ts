@@ -17,18 +17,14 @@ import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Extras } from "./Extras.ts";
+import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
-class GetDomain extends UiHttpApi.QueryService<GetDomain>()("customer/GetDomain", {
-  ...queries,
-  group: "domains",
-  endpoint: "get",
-}) {}
 class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("customer/SetAutoRenew", {
   ...commands,
   group: "domains",
@@ -143,7 +139,9 @@ export const Domain = Html.component({
                 ],
               ]),
               isLiveDomain(status) && renewing(domain),
-              Extras(h, { props: { id, extras: domain.extras, mayOrder: may("orders") && isLiveDomain(status) } }),
+              Extras(h, {
+                props: { actions, id, extras: domain.extras, mayOrder: may("orders") && isLiveDomain(status) },
+              }),
               Array.isReadonlyArrayNonEmpty(actions) &&
                 Registrar(h, {
                   props: Struct.pick(domain, ["actions", "id", "name", "nameservers", "registrant"]),

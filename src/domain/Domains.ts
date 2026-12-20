@@ -20,7 +20,7 @@ export const Delegation = Nameservers.check(Schema.isMinLength(2));
 export type Delegation = typeof Delegation.Type;
 
 /** What a page of its own is about, of a domain at its registrar. */
-export const DomainPart = DomainAction.pick(["contacts", "hosts"]);
+export const DomainPart = DomainAction.pick(["records", "forwards", "contacts", "hosts"]);
 export type DomainPart = typeof DomainPart.Type;
 
 /** Something that a domain has beside its name. */

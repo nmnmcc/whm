@@ -12,11 +12,15 @@ export const registry = {
   },
   /** The pages about one part of a domain, as links to them say it, and as their titles do. */
   part: {
+    records: "DNS records",
+    forwards: "E-mail forwarding",
     contacts: "Change the contacts",
     hosts: "Own name servers",
   },
   back: (domain: string) => `Back to ${domain}`,
   title: {
+    records: (domain: string) => `DNS records of ${domain}`,
+    forwards: (domain: string) => `E-mail forwarding for ${domain}`,
     contacts: (domain: string) => `Contacts of ${domain}`,
     hosts: (domain: string) => `Name servers below ${domain}`,
   },
@@ -41,6 +45,54 @@ export const registry = {
     changing: "A change of the registrant waits for the consent of the old or the new one. Both got a mail about it.",
     resend: "Send the mail again",
     sent: "The mail is on its way.",
+  },
+  ownServers: {
+    missing:
+      "This domain uses other name servers, so nothing has an effect that is set here. What counts are the records at those name servers.",
+    use: "Use the name servers of the registrar",
+    question: (domain: string) => `Lead ${domain} to the name servers of the registrar?`,
+    consequence:
+      "From then on the records here say where the website and the mail are. It can take a day until that has arrived everywhere.",
+  },
+  records: {
+    label: "Records",
+    hostHint: (domain: string) =>
+      `They say where the website, the mail and everything else under ${domain} is. The name is what stands before .${domain}, @ is the domain itself, and * is every name without a record of its own.`,
+    kind: "Type",
+    kinds: {
+      A: "A (IPv4 address)",
+      AAAA: "AAAA (IPv6 address)",
+      CNAME: "CNAME (other name for a host)",
+      MX: "MX (mail server)",
+      TXT: "TXT (text)",
+      SRV: "SRV (server of a service)",
+      Redirect: "Redirect to a web address",
+      Frame: "Show a web address in a frame",
+    },
+    host: "Name",
+    address: "IP address",
+    target: { CNAME: "Real name", MX: "Mail server", SRV: "Server" },
+    priority: "Priority",
+    priorityHint: "The lowest number comes first.",
+    weight: "Weight",
+    port: "Port",
+    text: "Text",
+    url: "Web address",
+    isPermanent: "It has moved there for good",
+    isPermanentHint: "Browsers and search engines remember that.",
+    ttl: "Validity in seconds",
+    add: "Add a record",
+    others: "The registrar has these records as well. They stay as they are:",
+    saved: "The records are saved. Some hours may pass until that has arrived everywhere.",
+  },
+  forwards: {
+    hint: "Mail that arrives at one of these addresses goes on to another one. There is no mailbox behind them, and no mail can be sent from them.",
+    label: "Addresses",
+    mailbox: (domain: string) => `Name before @${domain}`,
+    mailboxHint: "* stands for every name that is not in the list. A name can be in it more than once.",
+    target: "Goes on to",
+    add: "Add an address",
+    saved: "The mail is forwarded like this from now on.",
   },
   hosts: {
     hint: (example: string) =>

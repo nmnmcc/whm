@@ -1,22 +1,18 @@
 /** One part of what a registrar does for a domain, on a page of its own. */
 import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Contacts } from "#components/domain/Contacts";
+import { Forwards } from "#components/domain/Forwards";
 import { Hosts } from "#components/domain/Hosts";
+import { Records } from "#components/domain/Records";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 
-import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
-
-class GetDomain extends UiHttpApi.QueryService<GetDomain>()("staff/GetDomain", {
-  ...queries,
-  group: "staffDomains",
-  endpoint: "get",
-}) {}
+import { GetDomain } from "./GetDomain.ts";
 
 export const DomainPart = Html.component({
   name: "DomainPart",
@@ -46,6 +42,8 @@ export const DomainPart = Html.component({
               ),
               {
                 contacts: () => Contacts(h, { key: part, props: { id } }),
+                records: () => Records(h, { key: part, props: { id, name } }),
+                forwards: () => Forwards(h, { key: part, props: { id, name } }),
                 hosts: () => Hosts(h, { key: part, props: { id, name } }),
               }[part](),
             ),

@@ -8,7 +8,9 @@ import { Array, DateTime, Effect, Option, Redacted } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Registration } from "#domain/Accounts";
+import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Agreed } from "#domain/Discount";
 import { GatewayInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -202,7 +204,8 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     Effect.gen(function* () {
       const params = { extension };
       const before = yield* catalog.extension({ params });
-      yield* catalog.editExtension({ params, payload: { ...before, registrar: "namesilo" } });
+      const fees = Array.map(before.fees, (each) => ({ ...each, records: Amount.make(0), forwards: Amount.make(100) }));
+      yield* catalog.editExtension({ params, payload: { ...before, fees, registrar: "namesilo" } });
     }),
   );
   const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
@@ -225,7 +228,8 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
       Effect.gen(function* () {
         const params = { id };
         const domain = yield* staffDomains.get({ params });
-        yield* staffDomains.edit({ params, payload: { ...domain, registrar: "namesilo" } });
+        const agreedExtras = [{ extra: "records", agreed: Agreed.make(0) } as const];
+        yield* staffDomains.edit({ params, payload: { ...domain, agreedExtras, registrar: "namesilo" } });
       }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });

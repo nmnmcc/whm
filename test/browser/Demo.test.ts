@@ -65,4 +65,30 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("has a registrar that keeps the records of a domain", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter.de").click());
+      yield* asked(() => link("DNS records").click());
+      const back = { name: "Use the name servers of the registrar" };
+      yield* asked(() => shop.getByRole("button", back).click());
+      yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
+      yield* asked(() => shop.getByText("This domain uses other name servers").waitFor({ state: "detached" }));
+      yield* asked(() => shop.getByRole("button", { name: "Add a record" }).click());
+      yield* asked(() => shop.getByLabel("Type").selectOption("CNAME"));
+      yield* asked(() => shop.getByLabel("Name", { exact: true }).fill("www"));
+      yield* asked(() => shop.getByLabel("Real name").fill("host.example.org"));
+      yield* asked(() => shop.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => shop.getByText("The records are saved.").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
 });

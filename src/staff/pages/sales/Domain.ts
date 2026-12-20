@@ -18,20 +18,16 @@ import { nameOf } from "#domain/Registrant";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
+import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
-class GetDomain extends UiHttpApi.QueryService<GetDomain>()("staff/GetDomain", {
-  ...queries,
-  group: "staffDomains",
-  endpoint: "get",
-}) {}
 class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAutoRenew", {
   ...commands,
   group: "staffDomains",

@@ -6,7 +6,7 @@ import type { Information, Verification } from "#domain/Domains";
 import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
 import type { Contacts, RecordedContacts } from "#domain/Registrant";
 import type { CurrencyCode, Extension, HostName } from "#domain/Text";
-import type { Forward, Host, Zone, ZoneRecord } from "#domain/Zone";
+import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
 import type { ModuleError } from "./ModuleError.ts";
 import { refused } from "./ModuleError.ts";
@@ -103,7 +103,7 @@ interface Extras {
     readonly set: (name: HostName, records: ReadonlyArray<ZoneRecord>) => Effect.Effect<void, ModuleError>;
   };
   readonly forwards: {
-    readonly get: (name: HostName) => Effect.Effect<ReadonlyArray<Forward>, ModuleError>;
+    readonly get: (name: HostName) => Effect.Effect<Forwarding, ModuleError>;
     /** Makes these the forwards of the domain. */
     readonly set: (name: HostName, forwards: ReadonlyArray<Forward>) => Effect.Effect<void, ModuleError>;
   };
