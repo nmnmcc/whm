@@ -149,6 +149,7 @@ export const panels = {
   directadmin: {
     label: "DirectAdmin",
     lists: true,
+    signsIn: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: [
@@ -212,6 +213,7 @@ export const panels = {
   plesk: {
     label: "Plesk",
     lists: true,
+    signsIn: true,
     keyAlone: true,
     plan: "plan",
     settings: Schema.Struct({ plan: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),

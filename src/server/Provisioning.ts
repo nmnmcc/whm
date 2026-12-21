@@ -40,7 +40,7 @@ import {
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
-import { Actor } from "./Actor.ts";
+import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as HandWork from "./HandWork.ts";
@@ -760,7 +760,7 @@ export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
   const { module, name } = yield* inquiry(
     Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
   );
-  const url = yield* driver.signIn(server).pipe(logged(module, "login", name));
+  const url = yield* driver.signIn(server, columns(yield* Actor).ip).pipe(logged(module, "login", name));
   yield* operation(audit({ _tag: "ServerEntered", name }));
   return url;
 });

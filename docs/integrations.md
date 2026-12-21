@@ -135,6 +135,11 @@ the server, and the product has no IP address.
 - What a reseller uses is what it and its users use together, of the limits of the reseller. DirectAdmin tells this only
   through its newer interface, under `/api`.
 
+Staff whose role has **Sign in to the panels of servers** go from the page of the server to DirectAdmin with **Sign in to
+the panel**, as the user of the login key, without its password. DirectAdmin makes a login URL for this, which it keeps
+among the login keys of that user, so login keys have to be allowed for it. The URL is bound to no address, as the one
+that wsctl sees need not be the one that DirectAdmin sees. The log says who signed in.
+
 ### HestiaCP
 
 Make an access key as the first administrator of HestiaCP, under **Access Keys** with all permissions, or on the server
@@ -194,6 +199,11 @@ so wsctl has to sign in as the administrator, or with a key of theirs.
 - To suspend a reseller disables it, and to delete one removes it with all its settings. Plesk's documentation does not
   say what becomes of the reseller's customers and their subscriptions when it is suspended or deleted. Try both with a
   reseller that has a customer of no value before you sell resellers.
+
+Staff whose role has **Sign in to the panels of servers** go from the page of the server to Plesk with **Sign in to the
+panel**, as the user that wsctl signs in as, or as the owner of its secret key, without a password. Plesk makes a session
+for this, for the address from which they asked, but holds the session to that address only if **Allow IP address
+changes during a single session** is switched off in its settings. The log says who signed in.
 
 ### Proxmox VE
 
