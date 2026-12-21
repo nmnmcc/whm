@@ -237,8 +237,11 @@ layer(services, { buildPerTest: true })("The way to a processor that wants a for
           "base-uri 'none'; frame-ancestors 'none'",
       );
       assert.strictEqual(answer.headers.get("cache-control"), "no-store");
-      // A note that wsctl did not seal leads nowhere.
-      const changed = String.replace(/.$/, String.endsWith("A")(url.href) ? "B" : "A")(url.href);
+      // A note that wsctl did not seal leads nowhere. The last letter of the note may hold nothing but padding, so the
+      // one that changes is further in.
+      const middle = url.href.length - 10;
+      const letter = url.href[middle] === "A" ? "B" : "A";
+      const changed = `${String.slice(0, middle)(url.href)}${letter}${String.slice(middle + 1)(url.href)}`;
       assert.strictEqual((yield* ask(changed)).status, 410);
       assert.strictEqual((yield* ask("/api/forward")).status, 404);
       yield* TestClock.adjust("15 minutes");

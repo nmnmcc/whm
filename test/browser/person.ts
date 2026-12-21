@@ -46,8 +46,28 @@ export const wide = { width: 1280, height: 900 };
 /** Axe takes everything in a disabled group for disabled, though a region in it gets the focus all the same. */
 const isFocusable = String.includes('tabindex="0"');
 
+/** Notes in the page when it last changed. */
+const watchChanges = `window.wsctlChanged = performance.now();
+new MutationObserver(() => { window.wsctlChanged = performance.now(); })
+  .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });`;
+
+/**
+ * Whether the page has stayed as it is for a while, and nothing moves in time but what moves for ever, such as a sign
+ * that something is loading. What moves with the scrolling waits for someone to scroll. A dialog begins to fade in only
+ * after the page has been idle for a moment.
+ */
+const isStill = `performance.now() - window.wsctlChanged > 300 && document.getAnimations().every((animation) =>
+  animation.playState !== "running" || animation.timeline !== document.timeline
+    || animation.effect?.getTiming().iterations === Infinity)`;
+
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
+  // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
+  yield* asked(() => page.evaluate(watchChanges));
+  // A page that never stops changing is looked at as it is after a while.
+  yield* asked(() => page.evaluate(isStill)).pipe(
+    Effect.repeat({ while: (still) => still !== true, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  );
   // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
   const { violations } = yield* asked(() => new AxeBuilder({ page }).options({ iframes: false }).analyze());
   // The name of an icon that the font lacks is drawn as a word, which is wider than any icon.
