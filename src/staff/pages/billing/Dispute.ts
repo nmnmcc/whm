@@ -133,7 +133,7 @@ export const Dispute = Html.component({
                 ? h.div(...Array.map(invoices, (invoice) => h.div(InvoiceLink(h, words, visit, invoice))))
                 : null,
             ],
-            [document.method, moduleName(gateway, messages)],
+            [billing.money.processor, moduleName(gateway, messages)],
             [document.reference, reference],
             [own.reason, dispute.reason],
             [own.dueBy, dispute.dueBy === null ? null : Moment(h, words, dispute.dueBy)],
