@@ -618,6 +618,8 @@ export const stripe = Gateway.make({
     return {
       // The form of Stripe is one that wsctl knows, and lets in what it loads.
       ...(isEmbedded ? { element: "Stripe" } : {}),
+      // Keys of the test mode say so, secret ones and restricted ones alike.
+      isTest: /^[rs]k_test_/.test(Redacted.value(secretKey)),
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
       balance: Effect.map(get(Holding, "/balance"), balancesOf),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {

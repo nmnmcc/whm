@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hant");
 
 export const logs: StaffTexts["logs"] = {
   when: "時間",
@@ -98,6 +101,7 @@ export const logs: StaffTexts["logs"] = {
       authority: "這是稅務機關的回應。在稅號確認之前，將按無稅號計稅。",
       rates: "歐盟資料庫沒有回應。稅率維持不變，明天會再次查詢。",
       mail: "這是郵件伺服器的回應。請檢查收件地址，以及 wsctl 用於傳送的帳戶。",
+      hook: "這是 Webhook 目標位址的回應。請檢查該位址，以及對方是否仍接收 wsctl 傳送的內容。每次嘗試都列在該 Webhook 的頁面上。",
       mailbox: "這是郵件伺服器的回應。郵件會留在伺服器上，直到 wsctl 能夠讀取。請檢查帳戶。",
       wsctl: "部分每日工作未能完成，詳情見程式記錄。已完成的不會重複執行。",
       store: "這是物件儲存的回應。請檢查儲存桶及其金鑰。在能夠移轉之前，檔案會留在原處。",
@@ -105,10 +109,27 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   daily: {
-    title: "每日工作",
+    days: "按日紀錄",
+    none: "每日工作尚未執行過。",
+    choose: "選擇一天，查看當天完成的工作。",
+    day: "日期",
+    ended: "完成時間",
+    done: "已完成",
+    failed: "失敗",
+    under: "進行中或已中斷",
+    what: "事項",
+    subject: "對象",
+    trouble: "失敗原因",
+    now: "目前狀態",
+    nothing: "當天沒有要做的事。",
+    doneCount: (count: Count) => plural(count, { other: `完成 ${count.text} 項` }),
+    failedCount: (count: Count) => plural(count, { other: `失敗 ${count.text} 項` }),
+    onlyFailed: "僅失敗項目",
+    late: "每日工作未按時執行。wsctl 是否一直在執行？在此之前，不會開立帳單、傳送提醒或暫停服務。",
+    see: "檢視完成的事項",
     about: "帳單、提醒、暫停和續約每天處理一次，您也可以讓它立即執行。不會重複處理。",
     order: "立即執行",
-    ordered: "正在執行。失敗的工作會出現在上面的清單中。",
+    ordered: "即將開始。請稍後重新開啟此頁面檢視結果。",
   },
   today: "今天",
   yesterday: "昨天",

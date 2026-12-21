@@ -2,6 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   areas: {
+    overview: "Visão geral",
     customers: "Clientes",
     sales: "Vendas",
     billing: "Cobrança",

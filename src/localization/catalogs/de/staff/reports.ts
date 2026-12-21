@@ -9,6 +9,8 @@ export const reports: StaffTexts["reports"] = {
     files: "Dateien",
   },
   logs: {
+    Health: "Was Aufmerksamkeit braucht, und worauf wsctl läuft.",
+    DailyWork: "Was die täglichen Arbeiten an jedem Tag erledigt haben, und ob sie pünktlich liefen.",
     Activities: "Wer wann was getan hat.",
     ModuleCalls: "Was mit Panels, Registraren und Zahlungsanbietern ausgetauscht wurde.",
     Mails: "Jede versendete E-Mail und ob sie angekommen ist.",

@@ -58,6 +58,16 @@ With `starttls`, wsctl does not send over a connection that the server cannot en
 You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) that is entered on the pages. Such
 an account takes precedence.
 
+## Where notifications may lead
+
+| Variable              | Without it | Meaning                                                                                              |
+| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) may go to as well, such as `10.0.5.0/24` |
+
+Whoever may edit notifications chooses where they go. Without this variable they go to the internet only, and only with
+`https://`. For the networks that you list here, `http://` is allowed too. List no more than the machine that has to be reached,
+as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications.
+
 ## Documents and the source
 
 | Variable           | Without it              | Meaning                                                                                      |
@@ -105,6 +115,7 @@ else reads it.
 
 - what wsctl signs in with at panels, registrars, payment providers, mail accounts and buckets, and its key for the SFTP
   server of the [backups](operating.md#backups-by-wsctl),
+- where notifications lead, and the secrets that they are signed with,
 - the passwords of services at their panels,
 - transfer codes of domains,
 - the secrets of authenticators for two-step sign-in,
@@ -122,9 +133,9 @@ node src/main.ts keygen
 ```
 
 **If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars, payment providers,
-mail accounts and buckets anew, make a new key for the backups, set new passwords for services, and remove two-step sign-in from everyone who has an authenticator.
-Invoices and everything else, passkeys too, are not affected. Keep the key apart from the backups of the database: whoever has
-both has everything.
+mail accounts and buckets and the destinations of notifications anew, make a new key for the backups, set new passwords
+for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and everything else, passkeys
+too, are not affected. Keep the key apart from the backups of the database: whoever has both has everything.
 
 ### Replace the key
 
@@ -137,8 +148,8 @@ WSCTL_SECRET_KEY="new key,old key"
 After a restart, wsctl seals with the first key and opens with all of them. What was sealed before stays as it is until
 it is saved anew: the secret of a server or a mail account when you enter it again in its form, the settings of a
 registrar or a payment provider when you save them, the secret key of a bucket when you enter it again, the key for the
-backups when you make a new one, the password of a service when it is changed, an authenticator when someone sets it up
-again. No command does this for everything at once.
+backups when you make a new one, a notification when you send it elsewhere and make a new secret, the password of a
+service when it is changed, an authenticator when someone sets it up again. No command does this for everything at once.
 
 So keep the old key in the list for as long as anything is sealed with it. Without it, links to unsubscribe in old mails stop
 working too. This query counts what each key has sealed, apart from the settings of registrars and payment providers:
@@ -150,6 +161,8 @@ from (
   union all select secret from mail_accounts
   union all select "grant" from mail_accounts
   union all select password from services
+  union all select destination from hooks
+  union all select secret from hooks
   union all select auth_code from domains
   union all select totp_secret from admins
   union all select totp_secret from users

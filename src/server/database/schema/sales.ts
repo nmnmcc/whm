@@ -92,6 +92,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins, documentKind } from "./system.ts";
@@ -153,6 +154,7 @@ export const orders = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("orders_searchable").using("gin", sql`${searchable.order(t)} gin_trgm_ops`),
     unique().on(t.number),
     // The status of the operator is one for the status that the order has.
     foreignKey({
@@ -256,6 +258,7 @@ export const invoices = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("invoices_searchable").using("gin", sql`${searchable.invoice(t)} gin_trgm_ops`),
     unique("invoices_number_taken").on(t.number),
     unique().on(t.proforma),
     index().on(t.customerId, t.id),
@@ -367,6 +370,7 @@ export const services = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("services_searchable").using("gin", sql`${searchable.service(t)} gin_trgm_ops`),
     unique("services_owner").on(t.id, t.customerId),
     // So an add-on moves to another customer together with its service.
     foreignKey({ name: "services_parent", columns: [t.parentId, t.customerId], foreignColumns: [t.id, t.customerId] })
@@ -532,11 +536,16 @@ export const domains = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("domains_searchable").using("gin", sql`${searchable.domain(t)} gin_trgm_ops`),
     index().on(t.customerId),
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
       .on(t.name)
       .where(sql`${t.status} not in ('expired', 'cancelled', 'transferred_away', 'fraud')`),
+    // The domains that are live, for the calendar.
+    index("domains_next_due")
+      .on(t.nextDue)
+      .where(sql`${t.status} in ('active', 'grace', 'redemption')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'grace')`),
@@ -732,7 +741,10 @@ export const billables = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.customerId)],
+  (t) => [
+    index().on(t.customerId),
+    index("billables_searchable").using("gin", sql`${searchable.billable(t)} gin_trgm_ops`),
+  ],
 );
 
 export const invoiceItems = snakeCase.table(
@@ -855,6 +867,7 @@ export const transactions = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("transactions_searchable").using("gin", sql`${searchable.transaction(t)} gin_trgm_ops`),
     check(
       "transactions_taken",
       sql`(${t.takenAmount} is null) = (${t.takenCurrency} is null) and (${t.takenAmount} is null) = (${t.rate} is null)
@@ -1086,6 +1099,7 @@ export const quotes = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("quotes_searchable").using("gin", sql`${searchable.quote(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId),
     index().on(t.invoiceId),

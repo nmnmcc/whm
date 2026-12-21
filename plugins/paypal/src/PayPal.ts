@@ -400,6 +400,7 @@ export const paypal = Gateway.make({
     });
 
     return {
+      isTest: settings.sandbox,
       disputesPage: new URL(
         settings.sandbox ? "https://www.sandbox.paypal.com/disputes" : "https://www.paypal.com/disputes",
       ),

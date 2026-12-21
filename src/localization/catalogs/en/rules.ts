@@ -44,6 +44,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Another account already reads this mailbox.",
   mail_filters_taken: "There already is such a filter.",
   domains_name_taken: "This domain is already in our system.",
+  hooks_name_taken: "There is already a notification with this name.",
   cancel_requests_one_open: "The cancellation of this service has already been requested.",
   affiliates_one_per_customer: "This account already takes part in the affiliate programme.",
   invoice_items_funds: "Credit that is sold must cost something and is not taxed.",
@@ -94,6 +95,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "This drawing contains more than shapes and text, such as a script or something from another address. Save it as a plain SVG, or as a PNG.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
+  campaign_not_in_state: "The state of the campaign does not allow this.",
   block_own_address: "Your own address is in this network, so you would lock yourself out.",
   books_not_set_up: "The accounts of the books are not set yet.",
   books_rate_without_account: "An invoice of this time has a tax rate for which no revenue account is set.",
@@ -165,6 +167,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
+  hook_not_encrypted: "The address must begin with https://.",
   network_blocked:
     "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   only_staff: "Only we can do this for you. Please write to us.",
@@ -200,6 +203,7 @@ export const rule: Messages["rule"] = {
   payment_under_way: "A payment for this invoice is already under way.",
   payout_below_minimum: "The balance has not reached the minimum for a payout.",
   payout_exceeds_commission: "There is less commission than that to pay out.",
+  note_not_yours: "You may read this note, but not change it.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
   price_change_outdated:

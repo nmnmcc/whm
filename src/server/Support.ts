@@ -84,7 +84,8 @@ import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing } from "./database/Search.ts";
+import { containing, given, matching, searchable } from "./database/Search.ts";
+import * as Named from "./hooks/Named.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -603,7 +604,7 @@ export const asGuest = (key: Redacted.Redacted) =>
     Requester,
     Effect.gen(function* () {
       const { read } = yield* Database;
-      const given = encoder.encode(Redacted.value(key));
+      const shown = encoder.encode(Redacted.value(key));
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
@@ -618,7 +619,7 @@ export const asGuest = (key: Redacted.Redacted) =>
               ({ accessKey, aliases }) =>
                 Array.some(
                   Array.filter([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], Predicate.isNotNull),
-                  (each) => Mac.timingSafeEqual(encoder.encode(each), given),
+                  (each) => Mac.timingSafeEqual(encoder.encode(each), shown),
                 ),
               () => new NotFound(),
             ),
@@ -672,6 +673,21 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
   if (closersOf(ticket, department) === "staff") return yield* refuse("ticket_closed_by_staff");
   yield* update(ticket.id, { status: "closed" });
   return yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, ticket);
+});
+
+/** Closes a ticket that nobody has written in since it was answered. */
+export const closeAnswered = Effect.fn("Support.closeAnswered")(function* (id: TicketId) {
+  const writer = yield* Writer;
+  const { customerId, ...ticket } = yield* asked(
+    first(
+      writer
+        .update(tickets)
+        .set({ status: "closed" })
+        .where(and(eq(tickets.id, id), eq(tickets.status, "answered")))
+        .returning({ id: tickets.id, number: tickets.number, customerId: tickets.customerId }),
+    ),
+  );
+  yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, customerId);
 });
 
 /** Says how good an answer in one's own ticket was. */
@@ -834,11 +850,11 @@ export const judge = Effect.fn("Support.judge")(function* (number: TicketNumber,
   const { find } = yield* Requester;
   const ticket = yield* find(number);
   const wanted = wantedOpinion(yield* load(ticket.id, "for the requester"));
-  const given = Array.flatMap(scores, ({ adminId, score }) =>
+  const scored = Array.flatMap(scores, ({ adminId, score }) =>
     Predicate.isNull(score) ? [] : [{ ticketId: ticket.id, adminId, score }],
   );
   const helpers = Array.map(wanted?.scores ?? [], Struct.get("adminId"));
-  if (Predicate.isNull(wanted) || !Array.every(given, ({ adminId }) => Array.contains(helpers, adminId))) {
+  if (Predicate.isNull(wanted) || !Array.every(scored, ({ adminId }) => Array.contains(helpers, adminId))) {
     return yield* new NotFound();
   }
   const opinion = { comment: String.trim(comment), createdAt: now };
@@ -847,7 +863,7 @@ export const judge = Effect.fn("Support.judge")(function* (number: TicketNumber,
     .values({ ticketId: ticket.id, ...opinion })
     .onConflictDoUpdate({ target: ticketOpinions.ticketId, set: opinion });
   yield* writer.delete(ticketScores).where(eq(ticketScores.ticketId, ticket.id));
-  if (Array.isReadonlyArrayNonEmpty(given)) yield* writer.insert(ticketScores).values(given);
+  if (Array.isReadonlyArrayNonEmpty(scored)) yield* writer.insert(ticketScores).values(scored);
   return yield* record(ticket, { _tag: "TicketJudged", ...referenceOf(ticket) }, ticket);
 });
 
@@ -936,6 +952,13 @@ export const seenBy = ({ adminId, departmentIds }: Colleague) =>
   Array.isReadonlyArrayEmpty(departmentIds)
     ? {}
     : { OR: [{ departmentId: { in: departmentIds } }, { assigneeId: adminId }] };
+
+/** The same as a condition on the table of tickets. Nothing is said if all of them are seen. */
+export const isSeen = Effect.map(colleague, ({ adminId, departmentIds }) =>
+  Array.isReadonlyArrayEmpty(departmentIds)
+    ? undefined
+    : or(inArray(tickets.departmentId, departmentIds), eq(tickets.assigneeId, adminId)),
+);
 
 /** Whether an entry of the log is about one of these tickets. */
 const about = (activity: SQLWrapper, ids: ReadonlyArray<TicketId>) =>
@@ -1157,19 +1180,18 @@ const requesterOf = ({
         Effect.map((guest) => ({ _tag: "Guest", ...guest })),
       );
 
-const searched = (text: string) => {
-  const like = { ilike: containing(text) };
-  return {
-    OR: [
-      { number: like },
-      { aliases: { number: like } },
-      { subject: like },
-      { guestName: like },
-      { guestEmail: like },
-      { customer: { OR: [{ name: like }, { email: like }] } },
-    ],
-  };
-};
+const searched = (text: string) => ({
+  OR: [
+    { RAW: (ticket: Parameters<typeof searchable.ticket>[0]) => given(matching(text, searchable.ticket(ticket))) },
+    { aliases: { number: { ilike: containing(text) } } },
+    {
+      customer: {
+        RAW: (customer: Parameters<typeof searchable.customer>[0]) =>
+          given(matching(text, searchable.customer(customer))),
+      },
+    },
+  ],
+});
 
 const having = (status: NonNullable<TicketFilter["status"]>) =>
   status === "pending"
@@ -1404,8 +1426,8 @@ export const editDepartment = Effect.fn("Support.editDepartment")(function* (id:
 
 /**
  * Removes a department. Another one takes its place wherever it is named: at
- * its tickets, in the rules, and in what is planned. Without one, nothing may
- * name it any more.
+ * its tickets, in the rules, in what is planned, and in the conditions of
+ * hooks. Without one, nothing may name it any more.
  */
 export const removeDepartment = Effect.fn("Support.removeDepartment")(function* (
   id: DepartmentId,
@@ -1429,6 +1451,7 @@ export const removeDepartment = Effect.fn("Support.removeDepartment")(function* 
         .values(Array.map(bound, ({ ruleId }) => ({ ruleId, ...instead })))
         .onConflictDoNothing();
     }
+    yield* Named.replace("departments", id, successor);
   }
   const { name } = yield* asked(
     first(writer.delete(departments).where(eq(departments.id, id)).returning({ name: departments.name })),

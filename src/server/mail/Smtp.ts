@@ -140,6 +140,7 @@ export const layer = Layer.effect(
       );
     }
     return Mailer.of({
+      isReal: usual !== null,
       send: Effect.fn("Mailer.send")((route, letter) => {
         const taken = route ?? usual;
         return taken === null ? toLog(letter) : sendOn(taken, letter);

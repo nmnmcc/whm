@@ -401,6 +401,31 @@ export const registrar = Effect.fn("Modules.registrar")(function* (name: Registr
 
 const settingsInUse = (key: Key) => Effect.map(settingsOf(key), Option.filter(Struct.get("enabled")));
 
+/**
+ * The payment providers and registrars that are in use but do nothing real.
+ * A provider says so itself. One that cannot be opened takes no payments at
+ * all, which its first payment shows.
+ */
+export const inTestMode = Effect.gen(function* () {
+  const providers = yield* Effect.filter(Array.fromIterable((yield* Gateways).keys()), (name) =>
+    Effect.flatMap(isOfferedGateway(name), (isInUse) =>
+      isInUse
+        ? gateway(name).pipe(
+            Effect.map(({ isTest }) => isTest === true),
+            Effect.orElseSucceed(() => false),
+          )
+        : Effect.succeed(false),
+    ),
+  );
+  const sandboxes = yield* Effect.filter(RegistrarName.literals, (name) =>
+    Effect.map(
+      settingsInUse(`registrar:${name}`),
+      Option.exists(({ settings }) => settings["sandbox"] === true),
+    ),
+  );
+  return [...providers, ...sandboxes];
+}).pipe(Effect.withSpan("Modules.inTestMode"));
+
 /** The tax authority that knows the numbers with a prefix, such as `GB`, if a plugin brings one. */
 export const authorityFor = Effect.fn("Modules.authorityFor")(function* (prefix: string) {
   return Option.map(

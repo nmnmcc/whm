@@ -8,6 +8,7 @@ import {
   ContactId,
   CustomerId,
   DeliveryId,
+  HookDeliveryId,
   DomainId,
   InvoiceId,
   MailAccountId,
@@ -94,6 +95,8 @@ export const Job = Schema.TaggedUnion({
   Charge: { invoiceId: InvoiceId },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
+  /** Sends what happened to where a hook leads. */
+  Tell: { deliveryId: HookDeliveryId },
   /** Asks an authority about a number that a customer has entered. */
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
@@ -122,6 +125,7 @@ export const Task = Schema.Literals([
   ...DomainJob.literals,
   "charge",
   "mail",
+  "tell",
   "taxId",
   "taxIds",
   "taxRates",
@@ -140,6 +144,7 @@ export const taskOf = Job.match({
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
   Mail: (): Task => "mail",
+  Tell: (): Task => "tell",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",

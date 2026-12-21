@@ -84,6 +84,7 @@ export const perform = <P, A, E1, R1, E2, R2>(
       Domains.withOwnerOf(id)(
         Effect.gen(function* () {
           yield* record(yield* Domains.domainFrom(id), answer);
+          yield* Domains.settle(id);
           if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });
         }),
       ),

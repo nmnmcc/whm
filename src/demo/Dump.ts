@@ -19,6 +19,7 @@ import * as Installed from "#server/plugins/Installed";
 import * as Tables from "#server/plugins/Tables";
 
 import { given, password } from "./Browser.ts";
+import { extensions } from "./Database.ts";
 import { staffEmail } from "./Sample.ts";
 import * as Story from "./Story.ts";
 import * as Time from "./Time.ts";
@@ -26,7 +27,7 @@ import * as World from "./World.ts";
 
 /** Nobody looks at the pages yet, and nobody reads the mails and their documents. */
 const unseen = Layer.mergeAll(
-  Layer.succeed(Mailer, Mailer.of({ send: () => Effect.void, check: () => Effect.void })),
+  Layer.succeed(Mailer, Mailer.of({ isReal: false, send: () => Effect.void, check: () => Effect.void })),
   Layer.succeed(Printer, Printer.of({ print: () => Effect.succeed(new Uint8Array()) })),
   Layer.succeed(Assets, Assets.of({ vite: null, tags: () => "" })),
 );
@@ -71,7 +72,7 @@ const past = Layer.effectDiscard(
 export const empty = World.layer(Story.address).pipe(
   Layer.provide(unseen),
   Layer.provideMerge(Layer.effectDiscard(migrated)),
-  Layer.provideMerge(Layer.unwrap(Effect.as(Layer.build(past), PgliteClient.layer({})))),
+  Layer.provideMerge(Layer.unwrap(Effect.as(Layer.build(past), PgliteClient.layer({ extensions })))),
   Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
 );
 

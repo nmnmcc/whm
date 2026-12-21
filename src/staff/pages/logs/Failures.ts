@@ -1,4 +1,4 @@
-/** Work that wsctl gave up, and the daily work, which staff can order at any time. */
+/** Work that wsctl gave up. */
 import { Icon } from "@nmnmcc/material/Icon";
 import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -8,7 +8,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head, Part } from "#components/Record";
+import { Head } from "#components/Record";
 import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -43,11 +43,6 @@ class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/D
   group,
   endpoint: "dismiss",
 }) {}
-class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDaily", {
-  ...commands,
-  group,
-  endpoint: "orderDaily",
-}) {}
 
 const RetryButton = Action.make("RetryButton", FailureId, {
   command: RetryFailure,
@@ -60,16 +55,12 @@ const DismissButton = Action.make("DismissButton", FailureId, {
   needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
-const DailyButton = Action.make("DailyButton", Schema.Null, {
-  command: OrderDaily,
-  needs: "settings.change",
-  args: () => ({}),
-});
 
 type Outside =
   | "accessPoint"
   | "authority"
   | "backup"
+  | "hook"
   | "mail"
   | "mailbox"
   | "panel"
@@ -105,6 +96,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   charge: "processor",
   deliver: "accessPoint",
   mail: "mail",
+  tell: "hook",
   taxId: "authority",
   taxIds: "authority",
   taxRates: "rates",
@@ -123,6 +115,7 @@ interface Place {
     | "Backups"
     | "Files"
     | "Gateways"
+    | "Hooks"
     | "MailAccounts"
     | "Registrars"
     | "Servers";
@@ -137,6 +130,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
   accessPoint: { tag: "AccessPoints", href: StaffRoute.AccessPoints.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
+  hook: { tag: "Hooks", href: StaffRoute.Hooks.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
@@ -167,7 +161,7 @@ export const Failures = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, rule: rules, vocabulary } = words.messages;
-      const { daily, failures: own } = texts.logs;
+      const { failures: own } = texts.logs;
       const mayChange = visit.may("settings.change");
 
       /** What was said, and what to do about it. */
@@ -258,23 +252,8 @@ export const Failures = Html.component({
                 ),
               ),
             ),
-            mayChange &&
-              Part(
-                h,
-                { title: daily.title },
-                h.p(daily.about),
-                h.div(DailyButton(h, { props: { subject: null, label: daily.order, success: daily.ordered } })),
-              ),
           ),
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListFailures.layer,
-      RetryFailure.layer,
-      RetryAllFailures.layer,
-      DismissFailure.layer,
-      OrderDaily.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListFailures.layer, RetryFailure.layer, RetryAllFailures.layer, DismissFailure.layer]));

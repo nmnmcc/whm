@@ -3,6 +3,7 @@ import { Clock, Duration, Effect, MutableRef, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Automation from "#server/Automation";
+import * as Campaigns from "#server/Campaigns";
 import * as Registration from "#server/Registration";
 import * as Worker from "#server/Worker";
 
@@ -39,5 +40,6 @@ export const passDay = Effect.gen(function* () {
   yield* Automation.run;
   yield* Worker.orderDaily;
   yield* Registration.orderSyncs;
+  yield* Campaigns.advance;
   yield* settled;
 });

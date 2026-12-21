@@ -237,6 +237,7 @@ export const alipay = Gateway.make({
 
     return {
       currencies: [yuan],
+      isTest: sandbox,
 
       // A trade that does not exist, told with a valid signature, proves both keys.
       trial: Effect.flatMap(random.randomBytes(16), (bytes) =>

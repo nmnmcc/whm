@@ -19,7 +19,7 @@ import type { DeliveryState, DeliveryView } from "#domain/Peppol";
 import { Database, Writer } from "./database/Database.ts";
 import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { ubl } from "./documents/Ubl.ts";
-import { deliver as offer } from "./Jobs.ts";
+import { deliver as offer, mailStaff } from "./Jobs.ts";
 import * as Modules from "./Modules.ts";
 import type { Route } from "./modules/AccessPoint.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
@@ -76,6 +76,8 @@ const change = (delivery: Found, state: DeliveryState, detail: string | null) =>
         },
         invoice.customerId,
       );
+      if (state === "delivered" || state === "failed")
+        yield* mailStaff({ _tag: "StaffDelivery", deliveryId: delivery.id, state });
     }),
   );
 

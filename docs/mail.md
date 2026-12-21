@@ -47,12 +47,16 @@ sent later. The links to reset a password are held back as well.
 | Quote                                                                     | Staff sent it                                                                                                                |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
+| To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
+| To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
+| To staff: summary of the daily work                                       | The first daily work of a day has ended                                                                                      |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
 | To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                                                            |
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
+| To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails about signing in go to the person alone.
@@ -61,8 +65,9 @@ With **Customers choose their mails** in the settings, the owner of an account s
 staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
 them, as a domain can be lost if nobody reads them.
 
-**Staff** choose in their profile what they get mails about: messages in tickets, new orders, failed tasks, and
-[too many failed sign-ins](security.md#blocked-networks). Everybody reads
+**Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
+details of customers, failed tasks, work on domains that is left to them, a summary of the daily work, differences at
+registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the
@@ -139,6 +144,8 @@ your pages, are always below.
   it, as the mails of wsctl do.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
   works on one server. Before you send it, the page says how many get it, and who some of them are.
+- **Customers → Campaigns** is for many, chosen by conditions, sent in portions that you can stop.
+- **Customers → Follow-ups** go out by themselves, some days before or after something.
 - **Write to their customers** in the list of orders is for those who placed the orders that you chose there.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
@@ -170,7 +177,59 @@ the place of **Service ready**, as its farewell the one of **Service ended**.
 ### News and offers
 
 Mark the mail with **This is news or an offer** if it is one. Then only those get it who have said that they want such mails,
-and each has a link to unsubscribe. The law of many countries demands both.
+and each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
+
+Each customer gets the text in their language, and where that is missing, the first one. **Send it to me** sends you the text
+of one language with your own name in it.
+
+### Conditions
+
+Campaigns and follow-ups say whom they mean in the same way. What you leave empty makes no difference, and of several ticks in
+one list one has to apply:
+
+- the status of the account, its group, the country of its address, its language, and the days between which it was
+  registered,
+- services: of which products, with which running add-ons, on which servers, in which billing cycles and statuses, and how
+  many of them, at least and at most; zero for both means those who have none,
+- domains: with which extensions, in which statuses, and how many.
+
+Every condition must apply. To mean those who have Starter and no Business, add two conditions on services. Below the
+conditions stands how many customers they mean at the moment.
+
+A group, a product, an add-on or a server that a condition names cannot be deleted while a follow-up or a campaign that has not
+begun names it.
+
+### Campaigns
+
+A campaign is a draft until you press **Begin**, now or at a time that you enter. Until then you can change everything.
+When it begins, wsctl settles who gets it: those whom the conditions mean at that moment. Who becomes a customer
+afterwards does not get it, and who closes the account or does not want news any more before it is their turn is left
+out.
+
+It then goes out in portions: **Customers at once**, and after **Minutes until the next ones** the next. The page of the
+campaign says how many are waiting, on their way, sent, failed and left out, and for each customer what became of the mail
+and why it failed. You can **Pause** and **Go on**, or **End early**, after which nobody else gets it. **Send the failed ones
+again** offers the same mail once more to those who did not get it, and nobody gets it twice. **Make a copy** starts a new
+draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
+
+### Follow-ups
+
+A follow-up goes out with the [daily work](operating.md#the-daily-work), a number of days
+
+- after somebody has registered,
+- after an order with services that you name was accepted,
+- before a service that you name is renewed, or
+- after a service that you name has ended, whether it was deleted or cancelled.
+
+Each customer gets it once for each such event: once per order, once per renewal, once per service that ended. It applies
+from the day on which you turn it on; what happened before is not made up for, also when you turn it off and on again. If
+the daily work did not run for some days, the next one sends what was due on them.
+
+A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
+have no other, add a condition on active services with zero for both.
+
+To keep a list of addresses at a service for newsletters instead, let wsctl [tell a
+program](notifications.md#what-is-sent-and-what-never-is) when an account is made, changed or closed.
 
 ## Mail accounts
 

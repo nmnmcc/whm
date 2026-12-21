@@ -214,7 +214,8 @@ export const alipayGlobal = Gateway.make({
     const antoms = yield* Signing.publicKey(antomPublicKey, "Antom's public key");
     const currency = Domain.CurrencyCode.make(settlementCurrency);
     // Client IDs of the test mode say so, and only their path differs.
-    const base = String.startsWith("SANDBOX_")(clientId) ? "/ams/sandbox/api" : "/ams/api";
+    const isTest = String.startsWith("SANDBOX_")(clientId);
+    const base = isTest ? "/ams/sandbox/api" : "/ams/api";
     const fresh = Effect.map(random.randomBytes(16), Hex.encode);
 
     /** Asks Antom, and gives what it answered once its signature is verified, whether it failed or not. */
@@ -449,6 +450,7 @@ export const alipayGlobal = Gateway.make({
     return {
       ...(keepAccounts ? keeping : {}),
       currencies: [currency],
+      isTest,
 
       // A request that does not exist, told with a valid signature, proves both keys.
       trial: Effect.flatMap(fresh, inquiry).pipe(

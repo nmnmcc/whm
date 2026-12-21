@@ -21,11 +21,15 @@ export const profile: StaffTexts["profile"] = {
     notice: {
       tickets: "工單的新訊息",
       orders: "新訂單",
+      cancellations: "客戶的取消申請",
+      todos: "需要人工處理的網域操作",
+      summary: "每日工作摘要",
       customers: "客戶變更資料",
       failures: "失敗的工作",
       security: "員工登入失敗次數過多",
       domains: "與註冊商的差異",
       disputes: "有爭議的付款",
+      einvoices: "透過 Peppol 送達或傳送失敗的電子帳單",
     },
   },
   keys: {

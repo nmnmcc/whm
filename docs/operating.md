@@ -11,33 +11,50 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
    of the European Central Bank every day** in **Setup → Automation** is on,
-3. issues the invoices for renewals,
-4. charges kept cards, tells whose card ends this month, and removes those that have ended,
-5. sends reminders and overdue notices,
-6. adds late fees,
-7. ends the services whose cancellation is due,
-8. suspends services,
-9. deletes services, if you have set that,
-10. cancels unpaid orders, if you have set that,
-11. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-12. sends the notices about domains that expire or have expired,
-13. orders renewals of domains again that were paid and did not happen,
-14. tells staff where registrars knew something else of domains,
-15. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-16. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
+3. brings the prices of premium names of domains up to date,
+4. issues the invoices for renewals,
+5. stops waiting for payments that were promised and did not come,
+6. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
+7. sends reminders and overdue notices,
+8. adds late fees,
+9. cancels invoices on which nothing was paid for long, if you have set that,
+10. ends the services whose cancellation is due,
+11. ends the services whose [last day](billing.md#a-last-day) has come,
+12. suspends services,
+13. deletes services, if you have set that,
+14. cancels unpaid orders, if you have set that,
+15. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+16. sends the notices about domains that expire or have expired,
+17. orders renewals of domains again that were paid and did not happen,
+18. tells staff where registrars knew something else of domains,
+19. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
     **Look at hosted domains every day** in **Setup → Automation** is off,
-17. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
-    [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped,
-18. makes a [backup](#backups-by-wsctl), if you have set where they go.
+20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in
+    **Setup → Automation** is on,
+23. sends the [follow-ups](mail.md#follow-ups) that are due,
+24. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+    ago, what you have set an age for, and files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+25. takes up moves of files that stopped,
+26. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
 was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the first
 daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Failed work** has the button **Do
-it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The
-trouble of one customer does not stop the others. The whole is tried again then, and does only what is missing.
+The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Daily work** has the button
+**Do it now**. The trouble of one customer does not stop the others. The whole is tried again then, and does only what is
+missing.
+
+**Reports → Daily work** also keeps what was done on each day. A day opens beside the list: which invoices were issued and
+reminded of, which cards were charged, which services were suspended or deleted, and what could not be done and why, with
+links to all of them. The days stay for as long as **Keep the module log for** says. Who chooses **A summary of the daily
+work** in their profile gets the numbers by mail every day.
+
+If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
+whether wsctl was running.
 
 [Billing](billing.md) has the rules for each step.
 
@@ -62,7 +79,54 @@ answer. Then
 
 An entry that is not touched stays for as many days as **Keep the module log for** says.
 
+## The first page
+
+**Overview** shows what waits for someone, your own to-dos, orders and income by days, months or years, what your
+payment providers hold for you, the last daily work, whether wsctl is well, the latest activity, who is online, and how full the servers are. Everyone sees only the
+parts that their role allows. A click on the name of a part folds it, and **Arrange this page** puts the parts in
+another order or hides them. That holds for you alone.
+
+Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to
+about five minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange
+rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on
+[**Billing → Balances**](integrations.md#what-the-providers-hold).
+
+## Finding things
+
+The field **Search everything** stands in the bar at the top of every page of the staff, and in a narrow window it is the
+magnifying glass there. The key `/` opens it, and so does Ctrl+K, or ⌘K on a Mac. It shows what it finds while you type,
+the arrows choose, and Enter opens. It knows
+
+- customers and their contacts by name, company, e-mail address, phone or tax number,
+- services by domain, user name or IP address, and domains by name,
+- invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
+- payments by the number that the payment provider gave them, and stored cards by their last four digits,
+- and the pages of the staff by their names.
+
+Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
+only of their departments. If you press Enter before something is chosen, or have no scripts, a page with more results comes.
+
+## What the staff plan
+
+The tabs of **Overview** after the first page are for the staff themselves. Everyone who can sign in as staff has them:
+
+- **Calendar** shows a month, a week or a day: the events that you write down, the to-dos with a day, and the services, add-ons
+  and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
+  with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
+  shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
+- **To-do** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
+  cannot do about a domain, and takes it off the list once the domain says that it is done.
+- **Board** has notes for everyone, or for the roles that you choose.
+- **Notebook** belongs to one person. Those who may do everything can read it too, in **Setup → Administrators**.
+
 ## Watching it
+
+**Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: the daily
+work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
+payment provider does not answer, a notification does not arrive, something is in test mode, or somebody who may do
+everything signs in with a password alone. It also has the versions of wsctl and PostgreSQL, and how large the database
+and the attachments are. wsctl cannot know whether your [backups](#backups) are made, nor does it ask anybody whether
+there is a newer version.
 
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
 whether mails leave or panels answer.
@@ -79,6 +143,9 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 **The pages** under **Reports** say what people and wsctl did (**Activity log**), what other systems were asked
 (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
+
+**[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
+know of at once.
 
 **OpenTelemetry**: with the [variables for it](configuration.md#watching-it), wsctl sends traces, metrics and its log to
 a collector, over HTTP and in protobuf. These metrics are its own:
@@ -241,7 +308,7 @@ recovery to a point in time.
    From a backup by hand:
 
    ```bash
-   sudo -u postgres createdb --owner=wsctl wsctl
+   sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
    sudo -u postgres pg_restore --dbname=wsctl /var/backups/wsctl.dump
    tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
    ```

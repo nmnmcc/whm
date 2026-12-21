@@ -1,12 +1,12 @@
 /**
  * The other systems that wsctl speaks to, as the demo plays them: a panel, a
- * registrar, a payment processor, mailboxes, tax authorities and an access
- * point to Peppol. They remember
- * what they were told in the same database, so that a world that was put away
- * comes back as a whole. Payment providers and tax authorities are those of
- * the plugins that come with wsctl, as an installation has them. Alipay and
- * WeChat Pay are the fakes of their plugins, which remember only while the
- * world is open: what waits to be scanned then is gone.
+ * registrar, a payment processor, mailboxes, tax authorities, an access point
+ * to Peppol, and programs that are told of events. They remember what they
+ * were told in the same database, so that a world that was put away comes
+ * back as a whole. Payment providers and tax authorities are those of the
+ * plugins that come with wsctl, as an installation has them. Alipay and WeChat
+ * Pay are the fakes of their plugins, which remember only while the world is
+ * open: what waits to be scanned then is gone.
  */
 import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
 import * as WeChatPay from "@nmnmcc/wsctl-wechat-pay/fake";
@@ -51,6 +51,7 @@ import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
+import { Reach } from "#server/security/Reach";
 import { panelPassword } from "#server/security/Tokens";
 import { Site } from "#server/Site";
 
@@ -532,7 +533,13 @@ const hosts: ReadonlyMap<string, Channel> = new Map([
 const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
   body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
 
-/** The channels are reached as their plugins reach them, and whatever else is not played here is out of reach. */
+/** Programs and chats, which take everything that they are told. */
+const listening = HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, new Response("ok"))));
+
+/**
+ * The channels are reached as their plugins reach them, programs and chats
+ * take what they are told, and whatever else is not played here is out of reach.
+ */
 const http = Layer.effect(
   Http,
   Effect.map(Channels, (played) => {
@@ -550,6 +557,7 @@ const http = Layer.effect(
               headers: request.headers,
               body: bodyOf(request),
               isVerified,
+              isGuarded: false,
               pinned,
             };
             return Effect.map(played[channel].answer(received), ({ body, headers = {}, status = 200 }) =>
@@ -558,7 +566,11 @@ const http = Layer.effect(
           },
         }),
       );
-    return Http.of({ verifying: clientOf(true, null), pinned: (certificate) => clientOf(false, certificate) });
+    return Http.of({
+      verifying: clientOf(true, null),
+      pinned: (certificate) => clientOf(false, certificate),
+      outward: listening,
+    });
   }),
 );
 
@@ -566,6 +578,7 @@ const http = Layer.effect(
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
   http,
+  Reach.layer,
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
     Registrar.Registrars,

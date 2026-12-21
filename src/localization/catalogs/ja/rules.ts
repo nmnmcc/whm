@@ -43,6 +43,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "このメールボックスは、別のアカウントですでに読み込まれています。",
   mail_filters_taken: "同じフィルターがすでにあります。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
+  hooks_name_taken: "同じ名前の通知がすでにあります。",
   cancel_requests_one_open: "このサービスの解約はすでに申請されています。",
   affiliates_one_per_customer: "このアカウントはすでにアフィリエイトプログラムに参加しています。",
   invoice_items_funds: "残高のチャージは 0 より大きい金額とし、課税対象にはできません。",
@@ -93,6 +94,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "この画像には、スクリプトや外部のアドレスへの参照など、図形と文字以外のものが含まれています。プレーン SVG または PNG で保存し直してください。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
+  campaign_not_in_state: "キャンペーンの現在の状態では、この操作はできません。",
   block_own_address:
     "ご自身のアドレスがこのネットワークに含まれています。ブロックすると、ご自身がアクセスできなくなります。",
   books_not_set_up: "帳簿の勘定科目がまだ設定されていません。",
@@ -165,6 +167,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません。しばらくしてからもう一度お試しください。",
+  hook_not_encrypted: "アドレスは https:// で始まる必要があります。",
   network_blocked:
     "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   only_staff: "この操作は当社でのみ承ります。お問い合わせください。",
@@ -201,6 +204,7 @@ export const rule: Messages["rule"] = {
   payment_under_way: "この請求書のお支払いはすでに処理中です。",
   payout_below_minimum: "報酬が最低支払額に達していません。",
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
+  note_not_yours: "このメモは閲覧できますが、変更はできません。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
   price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",

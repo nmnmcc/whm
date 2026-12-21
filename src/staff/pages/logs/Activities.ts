@@ -16,6 +16,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListAdmins } from "../setup/Parts.ts";
 import { activityText } from "./ActivityText.ts";
 import { Days, LogLine, NoEntries } from "./Log.ts";
 
@@ -24,13 +25,9 @@ class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/Lis
   group: "logs",
   endpoint: "activities",
 }) {}
-class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {
-  ...queries,
-  group: "admins",
-  endpoint: "list",
-}) {}
 
-const icons: Readonly<Record<ActorKind, string>> = {
+/** Who did something, at a glance. */
+export const icons: Readonly<Record<ActorKind, string>> = {
   system: "schedule",
   admin: "badge",
   customer: "person",
@@ -46,7 +43,7 @@ export const Activities = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     activities: { query: ListActivities, args: ({ props }) => ({ query: props.route.search }) },
-    admins: { query: ListColleagues, args: ({ reads: { visit } }) => (visit.sees("Admins") ? {} : undefined) },
+    admins: { query: ListAdmins, args: ({ reads: { visit } }) => (visit.sees("Admins") ? {} : undefined) },
   },
 })
   .make({
@@ -108,7 +105,7 @@ export const Activities = Html.component({
                               StaffRoute.User.href({ params: { id: person.id } });
                         return LogLine(h, words, {
                           id,
-                          title: activityText(h.reads, activity),
+                          title: activityText({ texts, words }, activity),
                           about: [
                             name ?? vocabulary.actorKind[actor],
                             program === null ? "" : own.withKey(program),
@@ -132,4 +129,4 @@ export const Activities = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListActivities.layer, ListColleagues.layer]));
+  .pipe(Component.provide([ListActivities.layer, ListAdmins.layer]));

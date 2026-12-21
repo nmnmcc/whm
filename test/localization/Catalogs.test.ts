@@ -3,6 +3,7 @@ import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, Stri
 
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
+import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
@@ -54,6 +55,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   from: ["Lena Brandt"],
   gateway: ["Stripe"],
   hold: HoldKind.literals,
+  hook: ["Bookkeeping"],
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
@@ -95,7 +97,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   shared: [true, false],
   size: [52_428_800],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
-  status: CustomerStatus.literals,
+  status: [...CustomerStatus.literals, ...CampaignStatus.literals],
   sticky: [true, false],
   store: [null, "Copies"],
   // Some states are of several kinds, and each is given once.
@@ -139,6 +141,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
 const inWords = HashSet.make(
   "_tag",
   "action",
+  "day",
   "document",
   "extra",
   "fileKind",

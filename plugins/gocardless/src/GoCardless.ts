@@ -370,6 +370,7 @@ export const gocardless = Gateway.make({
 
     return {
       currencies,
+      isTest: settings.sandbox,
 
       trial: Effect.asVoid(get(Schema.Struct({ events: Schema.Array(Schema.Struct({})) }), "/events")).pipe(
         Effect.withSpan("GoCardless.trial"),

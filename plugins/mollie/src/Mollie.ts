@@ -329,6 +329,7 @@ export const mollie = Gateway.make({
       : {};
 
     return {
+      isTest: String.startsWith("test_")(Redacted.value(apiKey)),
       trial: Effect.asVoid(get(Schema.Struct({}), "/methods")).pipe(Effect.withSpan("Mollie.trial")),
 
       checkout: Effect.fn("Mollie.checkout")(function* (payable) {

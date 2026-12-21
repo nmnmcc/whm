@@ -19,12 +19,13 @@ import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
-import { isInternational, toAscii } from "#domain/Text";
+import { isInternational } from "#domain/Text";
+import { HandWork } from "#domain/Todos";
 import { type DomainExtra, isComingDomain, isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -34,6 +35,7 @@ import { addressLines, verifyArea } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
+import * as Todos from "./Todos.ts";
 
 /** What a domain has beside its name. Those that have ended are left out. */
 export type Extra = typeof tables.domainExtras.$inferSelect;
@@ -72,6 +74,15 @@ export const yearsOwed = (expiresOn: CalendarDate.CalendarDate, nextDue: Calenda
 /** Whether years are paid for that the registrar has not been asked for yet. */
 export const awaitsRenewal = ({ status, expiresOn, nextDue }: Pick<Domain, "expiresOn" | "nextDue" | "status">) =>
   (isLiveDomain(status) || status === "expired") && Predicate.isNotNull(expiresOn) && yearsOwed(expiresOn, nextDue) > 0;
+
+/** Takes off the list of the staff what is not to be done about a domain any more. */
+export const settle = Effect.fnUntraced(function* (id: DomainId) {
+  const domain = yield* domainFrom(id);
+  yield* Todos.finish(
+    id,
+    Array.filter(HandWork.literals, (work) => !isInState(work, domain)),
+  );
+});
 
 /** Whether a domain has something beside its name that is paid for. */
 export const has = (
@@ -353,6 +364,7 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
 /** Changes the record of a domain because staff want that, and nothing at its registrar. */
 export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, values: Values) {
   yield* update(domain.id, values);
+  yield* settle(domain.id);
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
 });
 
@@ -404,7 +416,7 @@ const select = Effect.fnUntraced(function* ({
               { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } },
             ],
       ),
-      RAW: (domains) => given(matching(search === undefined ? undefined : toAscii(search), [domains.name])),
+      RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
     columns: {
       id: true,

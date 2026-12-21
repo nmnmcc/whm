@@ -17,18 +17,20 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                                                                                                                                                          |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                                                                                              |
-| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
-| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl               |
-| Panels        | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                    |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                      |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                  |
-| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                                                                                     |
-| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                       |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                                                                                           |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                                                                                             |
+| Area                              | What there is                                                                                                                                                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store                             | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                                                                                              |
+| Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
+| Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl               |
+| Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                    |
+| Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                      |
+| Support                           | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                  |
+| Taxes                             | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                                                                                     |
+| [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, and mails some days before or after something                                                                                                                                                              |
+| People                            | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                       |
+| Languages                         | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                                                                                           |
+| [API](api.md)                     | What staff can do on the pages, a program can do over HTTP                                                                                                                                                                                                             |
+| [Notifications](notifications.md) | Signed web hooks, Slack, Discord, Microsoft Teams, Telegram and mail, for what you choose under your conditions                                                                                                                                                        |
 
 ## What it does not do
 
@@ -39,15 +41,12 @@ If you come from another billing system, look here first.
   from WHMCS or any other system. Services that run already can be entered
   [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md). Invoices of the past
   cannot.
-- **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates or hooks. A
-  panel or a registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and
-  [Writing a plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
+- **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates. A panel or a
+  registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and [Writing a
+  plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
   page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
-- **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
-- **There is no console for virtual machines.** Staff and customers can start, shut down, restart and reinstall them, but
-  they reach a machine itself by its own means, such as SSH.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps

@@ -8,19 +8,19 @@
  * which makes changes to one account happen one after the other. A change
  * requires `Account`, and only `withAccount` provides it.
  */
-import { eq } from "drizzle-orm";
-import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
+import { and, eq, or, sql } from "drizzle-orm";
+import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId } from "#domain/Ids";
+import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import { Settings } from "#domain/Settings";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -59,10 +59,39 @@ const rules = remembering<Settings>()(
 /** The rules and the day for someone who only reads. */
 export const office = Effect.flatMap(rules, officeOf);
 
+/** Something that the log got, with the hooks that wait for such events. */
+export interface News {
+  readonly id: ActivityId;
+  readonly activity: Activity;
+  readonly customerId: CustomerId | null;
+  /** The person it concerns, who signs in. */
+  readonly userId: UserId | null;
+  readonly actor: ActorKind;
+  readonly hooks: Array.NonEmptyReadonlyArray<HookId>;
+}
+
+/** What an operation has done so far that somebody waits for. */
+export class Newsdesk extends Context.Service<Newsdesk, Ref.Ref<ReadonlyArray<News>>>()("wsctl/server/Newsdesk") {}
+
+/** Has others told of what happened, in the same transaction. */
+export class Herald extends Context.Service<
+  Herald,
+  { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
+>()("wsctl/server/Herald") {}
+
+/** Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. */
 export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const { transaction } = yield* Database;
-    return yield* transaction(Effect.provideService(effect, Office, yield* office));
+    const { tell } = yield* Herald;
+    return yield* transaction(
+      Effect.gen(function* () {
+        const desk = yield* Ref.make<ReadonlyArray<News>>([]);
+        const result = yield* Effect.provideService(effect, Newsdesk, desk);
+        yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
+        return result;
+      }).pipe(Effect.provideService(Office, yield* office)),
+    );
   });
 
 /** Runs an effect that only reads, with the rules of the operator as they are now. */
@@ -130,16 +159,45 @@ export const ofAccount =
       return yield* Effect.provideServiceEffect(effect, Account, account);
     });
 
+const HookIds = Schema.Array(HookId);
+
 type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "userId">;
 
-const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned) {
+/**
+ * Writes into the log what the operation does, and whom it concerns. The
+ * hooks that wait for that get to know of it, and `hook` whatever it waits for.
+ */
+const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
   const writer = yield* Writer;
   const actor = yield* Actor;
-  yield* writer.insert(tables.activities).values({ ...columns(actor), ...concerned, activity });
+  const { activities, hooks } = tables;
+  const waiting = writer
+    .select({ ids: sql`coalesce(jsonb_agg(${hooks.id}), '[]')` })
+    .from(hooks)
+    .where(
+      or(
+        and(hooks.enabled, sql`${hooks.events} ? ${activity._tag}`),
+        hook === undefined ? undefined : eq(hooks.id, hook),
+      ),
+    );
+  const { id, ids } = yield* known(
+    first(
+      writer
+        .insert(activities)
+        .values({ ...columns(actor), ...concerned, activity })
+        .returning({ id: activities.id, ids: sql`(${waiting})` }),
+    ),
+  );
+  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(HookIds)(ids));
+  if (!Array.isReadonlyArrayNonEmpty(found)) return;
+  const desk = yield* Newsdesk;
+  const { customerId = null, userId = null } = concerned;
+  yield* Ref.update(desk, Array.append({ id, activity, customerId, userId, actor, hooks: found }));
 });
 
-/** Writes into the log what the operation does, and whose account it concerns. */
-export const audit = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
+/** Writes into the log what the operation does, and whose account it concerns. A hook that is named is told of it. */
+export const audit = (activity: Activity, customerId: CustomerId | null = null, hook?: HookId) =>
+  note(activity, { customerId }, hook);
 
 /** Writes into the log what the operation does about someone who signs in, and in which account they are. */
 export const auditPerson = (person: Person, activity: Activity, customerId: CustomerId | null = null) =>

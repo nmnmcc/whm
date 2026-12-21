@@ -613,7 +613,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",
-      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern.",
+      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben, gesendete Benachrichtigungen und die Tage der täglichen Arbeiten.",
+    },
+    deleteActivitiesAfter: {
+      label: "Aktivitätsprotokoll löschen nach",
+      help: "Mindestens 30 Tage. Was Kundschaft und Team davor getan haben, lässt sich nicht mehr nachsehen.",
+    },
+    deleteMailsAfter: {
+      label: "Gesendete E-Mails löschen nach",
+      help: "Mindestens 30 Tage. Sie verschwinden aus dem Protokoll und aus dem Kundenkonto.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Anhänge löschen nach",
+      help: "Mindestens 30 Tage, gezählt ab der letzten Nachricht einer geschlossenen Anfrage. Die Nachrichten bleiben.",
+    },
+    deleteTicketsAfter: {
+      label: "Geschlossene Anfragen löschen nach",
+      help: "Mindestens 30 Tage, gezählt ab der letzten Nachricht. Nachrichten, Notizen und Anhänge werden mit gelöscht.",
     },
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",

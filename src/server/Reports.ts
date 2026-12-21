@@ -19,6 +19,7 @@ import { type SpanFilter, spanOf } from "#domain/Spans";
 
 import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
+import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
@@ -122,6 +123,7 @@ export const overview = Effect.gen(function* () {
       activeServices: read.$count(services, eq(services.status, "active")),
       activeDomains: read.$count(domains, eq(domains.status, "active")),
       activeCustomers: read.$count(customers, eq(customers.status, "active")),
+      daily: DailyHistory.state,
     } satisfies Record<keyof Overview, unknown>,
     { concurrency: 3 },
   );

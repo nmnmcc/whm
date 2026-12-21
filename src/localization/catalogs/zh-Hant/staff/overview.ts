@@ -1,7 +1,6 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
-  waiting: "待處理",
   quiet: "沒有待處理的事項，可以歇一歇了。",
   orders: "待審核的訂單",
   tickets: "待回覆的工單",
@@ -9,13 +8,52 @@ export const overview: StaffTexts["overview"] = {
   services: "尚未開通的服務",
   failures: "失敗的工作",
   invoices: "逾期帳單",
-  running: "運作概況",
   activeServices: "使用中的服務",
   activeDomains: "使用中的網域",
   activeCustomers: "活躍客戶",
-  income: "收入",
   today: "今天",
   month: "本月",
+  parts: {
+    waiting: "待處理",
+    todos: "您的待辦事項",
+    trend: "訂單與收入",
+    income: "收入",
+    running: "運作概況",
+    activity: "最近活動",
+    customersOnline: "線上客戶",
+    staffOnline: "線上員工",
+  },
+  arrange: "調整此頁面",
+  about: "順序和顯示內容只對您自己生效。摺疊的部分只顯示名稱。",
+  show: "顯示方式",
+  look: {
+    open: "展開",
+    folded: "摺疊",
+    hidden: "隱藏",
+  },
+  steps: {
+    day: "日",
+    month: "月",
+    year: "年",
+  },
+  ordersPer: {
+    day: "每日訂單數",
+    month: "每月訂單數",
+    year: "每年訂單數",
+  },
+  incomePer: {
+    day: (c) => `每日收入（${c}）`,
+    month: (c) => `每月收入（${c}）`,
+    year: (c) => `每年收入（${c}）`,
+  },
+  allTodos: "全部待辦事項",
+  allActivity: "完整紀錄",
+  noTodos: "您沒有待辦事項。",
+  nobody: "最近 15 分鐘沒有客戶在線上。",
+  lastMinutes: (c) => `最近 15 分鐘：${c}`,
+  seen: "最近存取",
+  noServers: "還沒有伺服器。",
+  undrawn: "尚無可繪製的資料。",
   newRelease: {
     title: (version: string) => `wsctl ${version} 已發布`,
     about: (running: string, day: string) =>

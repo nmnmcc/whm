@@ -8,17 +8,24 @@ import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Ac
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
+import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
+import { CampaignInput } from "#domain/Campaigns";
+import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { FollowUpInput } from "#domain/FollowUps";
+import { NewHook, unconditional } from "#domain/Hooks";
+import type { ProductId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
 import { ModuleInput } from "#domain/Modules";
+import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -43,6 +50,7 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import { TodoInput } from "#domain/Todos";
 import type { ExtensionLabel } from "#domain/Vocabulary";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
@@ -214,6 +222,59 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
     }),
   });
+  yield* staff.planning.addTodo({
+    payload: yield* given(TodoInput, {
+      title: "Renew the contract with the data centre",
+      text: "The prices for power go up in spring.",
+      dueOn: null,
+      assigneeId: null,
+      status: "pending",
+    }),
+  });
+  const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* staff.planning.addEvent({
+    payload: yield* given(CalendarEventInput, {
+      title: "Team meeting",
+      text: "What went wrong, and what comes next week.",
+      startsOn: meetsOn,
+      endsOn: meetsOn,
+      startsAt: "10:00",
+      endsAt: "10:45",
+      repeats: "weekly",
+      until: null,
+    }),
+  });
+  yield* staff.planning.addNote({
+    payload: yield* given(BoardNoteInput, {
+      title: "Telephone",
+      text: "From ten to six, Monday to Friday. Whoever is in first switches it on.",
+      hue: "yellow",
+      readers: [],
+      editors: [],
+    }),
+  });
+  yield* Effect.forEach(
+    [
+      {
+        name: "Orders and tickets",
+        enabled: true,
+        events: ["OrderPlaced", "TicketOpened"],
+        destination: { _tag: "Mail", to: ["office@example.com"] },
+      },
+      {
+        name: "Bookkeeping",
+        // Its address is only an example, which nobody shall be asked for.
+        enabled: false,
+        events: ["InvoiceIssued", "InvoicePaid", "PaymentRefunded"],
+        destination: { _tag: "Program", url: "https://books.example/wsctl" },
+      },
+    ] as const,
+    (hook) =>
+      Effect.flatMap(
+        given(NewHook, { conditions: unconditional, withContact: false, language: "en", ...hook }),
+        (payload) => staff.hooks.add({ payload }),
+      ),
+  );
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
       name: "Tokyo 1",
@@ -654,12 +715,67 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
 });
 
+/** A campaign that is ready to go, and mails that go out by themselves. */
+const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, starter: ProductId) {
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Tips after the first week",
+      enabled: true,
+      conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
+      draft: {
+        en: {
+          subject: "Your first week with us",
+          body: "{{greeting}}\n\nThree things that our customers find useful: daily backups, the status page and the help articles.\n\n{{signature}}",
+        },
+        de: {
+          subject: "Ihre erste Woche bei uns",
+          body: "{{greeting}}\n\nDrei Dinge, die unsere Kundschaft nützlich findet: tägliche Sicherungen, die Statusseite und die Hilfeartikel.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+    }),
+  });
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Starter is renewed soon",
+      enabled: true,
+      conditions: {
+        moment: { _tag: "Renewal", days: 14, of: { ...anyService, products: [starter] } },
+        customers: anyCustomer,
+      },
+      draft: {
+        en: {
+          subject: "Starter is renewed in two weeks",
+          body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
+        },
+      },
+      isMarketing: true,
+    }),
+  });
+  yield* staff.campaigns.add({
+    payload: yield* given(CampaignInput, {
+      name: "New data centre",
+      conditions: { ...anyCustomer, services: [{ ...anyService, statuses: ["active"], atLeast: 1, atMost: null }] },
+      draft: {
+        en: {
+          subject: "Your site moves to a faster data centre",
+          body: "{{greeting}}\n\nOn the first Sunday of next month, between two and four in the morning, your site moves. You need not do anything.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+      portion: 50,
+      minutes: 5,
+    }),
+  });
+});
+
 /** Fills the installation at an address. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
   const { machine, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(office);
+  yield* mailings(office, starter);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {
@@ -987,5 +1103,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
+  yield* office.staff.logs.orderDaily();
   return lettersAbout(ticket.number);
 });

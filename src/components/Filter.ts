@@ -22,7 +22,12 @@ const Part = Schema.TaggedUnion({
   Text: about,
   /** A field for a day never stays empty if it is known which one counts without a choice. */
   Day: { ...about, usual: Schema.UndefinedOr(Schema.String) },
-  Choice: { ...about, options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })) },
+  Choice: {
+    ...about,
+    options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+    /** What is shown without a choice, if that is not everything. */
+    none: Schema.UndefinedOr(Schema.String),
+  },
 });
 type Part = typeof Part.Type;
 
@@ -40,9 +45,13 @@ export const FilterDay = ({ usual, ...named }: Named<string> & { readonly usual?
   ...named,
 });
 
-export const FilterChoice = <A extends string>(
-  choice: Named<A> & { readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }> },
-): Part => ({ _tag: "Choice", ...choice });
+export const FilterChoice = <A extends string>({
+  none,
+  ...choice
+}: Named<A> & {
+  readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
+  readonly none?: string;
+}): Part => ({ _tag: "Choice", none, ...choice });
 
 const Message = UiSchema.TaggedEnum({
   Typed: { name: Schema.String, text: Schema.String },
@@ -134,9 +143,9 @@ const Bar = Html.component({
                 .value(value ?? usual ?? "")
                 .on("change", (picked) => Message.Chosen({ name, value: given(picked.value) })),
             ),
-        Choice: ({ label, name, options, value }) => {
+        Choice: ({ label, name, none, options, value }) => {
           const chosen = Array.findFirst(options, (option) => option.value === value);
-          const all = [{ value: anything, label: common.any }, ...options];
+          const all = [{ value: anything, label: none ?? common.any }, ...options];
           return Menu(h, {
             key: name,
             props: {

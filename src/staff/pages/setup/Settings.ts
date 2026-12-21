@@ -193,6 +193,10 @@ export const Settings = Html.component({
             | "cancelInvoicesAfter"
             | "cancelOrdersAfter"
             | "closeTicketsAfter"
+            | "deleteActivitiesAfter"
+            | "deleteAttachmentsAfter"
+            | "deleteMailsAfter"
+            | "deleteTicketsAfter"
             | "remindDaysBefore"
             | "suspendAfter"
             | "terminateAfter",
@@ -740,6 +744,13 @@ export const Settings = Html.component({
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
+            ),
+            group(
+              "deleting",
+              possibly("deleteActivitiesAfter", 365, "days"),
+              possibly("deleteMailsAfter", 365, "days"),
+              possibly("deleteAttachmentsAfter", 365, "days"),
+              possibly("deleteTicketsAfter", 365, "days"),
             ),
             group(
               "outside",

@@ -30,6 +30,7 @@ import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
 import * as Browser from "./Browser.ts";
+import { extensions } from "./Database.ts";
 import { Channels, scan } from "./Elsewhere.ts";
 import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";
@@ -81,7 +82,7 @@ const stored = Layer.unwrap(
       { concurrency: "unbounded" },
     );
     yield* next("database");
-    return PgliteClient.layer({ loadDataDir, fsBundle });
+    return PgliteClient.layer({ extensions, loadDataDir, fsBundle });
   }),
 );
 
@@ -119,6 +120,7 @@ const mailer = Layer.effect(
   Mailer,
   Effect.map(Mailbox, (mailbox) =>
     Mailer.of({
+      isReal: true,
       send: (_, letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
       check: () => Effect.void,
     }),

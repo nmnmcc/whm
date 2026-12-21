@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const logs: StaffTexts["logs"] = {
   when: "Quando",
@@ -106,6 +109,7 @@ export const logs: StaffTexts["logs"] = {
       rates:
         "O banco de dados da União Europeia não respondeu. As alíquotas ficam como estão. Ele será consultado de novo amanhã.",
       mail: "É a resposta do servidor de e-mail. Verifique o endereço e a conta pela qual o wsctl envia.",
+      hook: "É a resposta do destino do webhook. Verifique o endereço e se ele ainda aceita o que o wsctl envia. Cada tentativa aparece na página do webhook.",
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
@@ -116,11 +120,38 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   daily: {
-    title: "Tarefas diárias",
+    days: "Dias",
+    none: "As tarefas diárias ainda não foram executadas.",
+    choose: "Escolha um dia para ver o que foi feito nele.",
+    day: "Dia",
+    ended: "Concluídas",
+    done: "Feito",
+    failed: "Com falha",
+    under: "Em andamento ou interrompidas",
+    what: "O quê",
+    subject: "Para",
+    trouble: "Por que falhou",
+    now: "Agora",
+    nothing: "Não havia nada a fazer.",
+    doneCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tarefa concluída`,
+        many: `${count.text} de tarefas concluídas`,
+        other: `${count.text} tarefas concluídas`,
+      }),
+    failedCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tarefa com falha`,
+        many: `${count.text} de tarefas com falha`,
+        other: `${count.text} tarefas com falha`,
+      }),
+    onlyFailed: "Só o que falhou",
+    late: "As tarefas diárias não foram executadas quando deveriam. O wsctl está sempre em execução? Até lá, nada é faturado, lembrado ou suspenso.",
+    see: "Ver o que foi feito",
     about:
       "Faturas, lembretes, suspensões e renovações são tratados uma vez por dia. Você também pode mandar fazer isso agora. Nada é feito duas vezes.",
     order: "Fazer agora",
-    ordered: "Está sendo feito agora. O que falhar aparecerá na lista acima.",
+    ordered: "Começa em instantes. Abra esta página de novo para ver o que foi feito.",
   },
   today: "Hoje",
   yesterday: "Ontem",

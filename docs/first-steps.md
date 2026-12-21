@@ -9,6 +9,9 @@ page goes through the rest in an order in which each step finds what it needs. N
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
 
+**Setup → First steps** has the same way as a list, with what is done already and what customers cannot come without.
+Until everything is done, the steps that are left stand at the top of **Setup**, and the **Overview** reminds you of them.
+
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 

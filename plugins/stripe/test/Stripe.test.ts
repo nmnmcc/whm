@@ -307,6 +307,15 @@ layer(database())("Stripe", (it) => {
     }),
   );
 
+  it.effect("is for tests if its key is one of the test mode", () =>
+    Effect.gen(function* () {
+      const { offered, open } = yield* play(stripe, settings, {});
+      assert.isTrue(offered.isTest);
+      assert.isTrue((yield* open({ ...settings, secretKey: "rk_test_123" })).isTest);
+      assert.isFalse((yield* open({ ...settings, secretKey: "sk_live_123" })).isTest);
+    }),
+  );
+
   it.effect("says why Stripe refuses, and never with the key", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* checkoutInVain(refusal(400, "Invalid currency: xts")), {

@@ -501,6 +501,7 @@ export const authorizenet = Gateway.make({
 
     return {
       currencies: [currency],
+      isTest: settings.sandbox,
 
       trial: Effect.asVoid(done(Schema.Struct({}), "authenticateTestRequest", {})).pipe(
         Effect.withSpan("AuthorizeNet.trial"),

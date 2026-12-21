@@ -244,6 +244,8 @@ export interface Gateway {
   readonly element?: Element["_tag"];
   /** What the account takes, if not any currency. What is owed in another is converted as the way says. */
   readonly currencies?: ReadonlyArray<CurrencyCode>;
+  /** Whether the account is one for tests, which moves no real money. Staff are reminded of it. */
+  readonly isTest?: boolean;
   /** Finds out whether the account works, by asking for something that changes nothing. */
   readonly trial?: Effect.Effect<void, ModuleError>;
   readonly checkout: (payable: Payable, visitor: Visitor) => Effect.Effect<Checkout, ModuleError>;

@@ -239,6 +239,7 @@ export const make = (authorities: Authorities) =>
 
       return {
         currencies: [yuan],
+        isTest: sandbox,
 
         // UnionPay says that an order does not exist only to a merchant whose signature it accepts.
         trial: Effect.gen(function* () {

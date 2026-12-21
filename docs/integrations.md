@@ -634,11 +634,15 @@ the registry itself: at the RDAP server that IANA lists for the extension, or at
 name, such as `No match for`. If the registry does not answer, or answers neither that the name is free nor with a
 record of it, the name is shown as one that staff check, and the order is taken all the same.
 
-wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked.
+wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
+an address that a server redirects to there.
 
-When such a domain is paid, **Reports → Failed work** has an entry that says that the registrar cannot do this, and the staff
-get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
-the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
+When such a domain is paid, wsctl writes what is to be done into **Overview → To-do**, and who chooses **Work on domains
+that wsctl leaves to you** in their profile gets a mail. Register the domain, then choose **Edit the domain** and enter
+the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every day
+until the new day is entered.
+
+What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
 Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the
 entry that staff get is for them to have it done.

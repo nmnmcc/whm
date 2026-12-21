@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Number, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -25,6 +25,7 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { taskOf, Trouble } from "#domain/Job";
+import type { Language } from "#domain/Language";
 import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
@@ -48,9 +49,11 @@ import { shown } from "#localization/Sums";
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
+import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
+import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
 import * as Modules from "../Modules.ts";
@@ -58,7 +61,7 @@ import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
-import { itemName, itemTaxable, ofPayer, payerFrom } from "../Reference.ts";
+import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
@@ -77,7 +80,6 @@ export interface Ticket {
   readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
   readonly guest: { readonly name: string; readonly email: string } | null;
-  readonly language: typeof tables.tickets.$inferSelect.language;
 }
 
 /** What a mail is made of: its words, who sends it to whom besides, and what goes along. */
@@ -90,6 +92,8 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
+  /** What those read whom wsctl does not know, if not the language of the operator. */
+  readonly language?: Language;
 }
 export type Subject = About<Facts>;
 
@@ -384,6 +388,7 @@ const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId
   const linkFor = yield* linksTo(ticket);
   return {
     ticket: subject,
+    language: ticket.language,
     facts: (_: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
@@ -685,6 +690,37 @@ const abouts = {
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
+  StaffDelivery: Effect.fnUntraced(function* ({ deliveryId: id, state }) {
+    const { read } = yield* Database;
+    const { correction, invoice, invoiceId, steps } = yield* asked(
+      read.query.deliveries.findFirst({
+        where: { id },
+        with: {
+          invoice: { columns: { number: true }, with: { customer: { columns: { name: true } } } },
+          correction: { columns: { kind: true, number: true } },
+          steps: { columns: { detail: true }, where: { state }, orderBy: { at: "desc", id: "desc" }, limit: 1 },
+        },
+      }),
+    );
+    const { href: link } = yield* Site.staffInvoicePage(invoiceId);
+    const activity = Activity.cases.DeliveryChanged.make({
+      invoiceId,
+      invoice: invoice.number ?? "",
+      correction,
+      state,
+    });
+    return {
+      facts: ({ format, messages }) => ({
+        customer: invoice.customer.name,
+        event: Activity.match(activity, messages.activity(format)),
+        reason: Array.head(steps).pipe(
+          Option.flatMapNullishOr(({ detail }) => detail),
+          Option.getOrElse(() => ""),
+        ),
+        link,
+      }),
+    };
+  }),
   StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
     const { read } = yield* Database;
     const dispute = yield* asked(
@@ -815,6 +851,54 @@ const abouts = {
       },
     };
   }),
+  StaffCancellation: Effect.fnUntraced(function* ({ serviceId }) {
+    const { read } = yield* Database;
+    const { kind, reason, service } = yield* asked(
+      read.query.cancelRequests.findFirst({
+        where: { serviceId },
+        orderBy: { id: "desc" },
+        with: { service: { with: { product: ofProduct, customer: ofName } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffServicePage(serviceId);
+    return {
+      facts: ({ format, messages, translate }) => ({
+        customer: service.customer.name,
+        product: translate(itemName(service)),
+        domain: service.domain === null ? "" : format.host(service.domain),
+        end: messages.vocabulary.cancelKind[kind],
+        reason,
+        link,
+      }),
+    };
+  }),
+  StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
+    const { read } = yield* Database;
+    const { dueOn, text, title } = yield* asked(read.query.todos.findFirst({ where: { id, status: { ne: "done" } } }));
+    const { href: link } = yield* Site.staffTodoPage(id);
+    return {
+      facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),
+    };
+  }),
+  StaffSummary: Effect.fnUntraced(function* ({ day }) {
+    const { counts } = yield* DailyHistory.summary(day);
+    const { href: link } = yield* Site.staffDailyDayPage(day);
+    const failures = Number.sumAll(Array.map(counts, ({ failed }) => failed));
+    return {
+      facts: ({ format, messages }) => ({
+        day: format.day(day),
+        details: Array.join(
+          Array.map(
+            Array.filter(counts, ({ done }) => done > 0),
+            ({ done, task }) => `${messages.vocabulary.dailyTask[task]}: ${format.number(done)}`,
+          ),
+          "\n",
+        ),
+        failures: failures === 0 ? "" : format.number(failures),
+        link,
+      }),
+    };
+  }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;
     const { job, subject, trouble } = yield* asked(read.query.failures.findFirst({ where: { id } }));
@@ -826,6 +910,18 @@ const abouts = {
         reason: reasonOf(trouble, wording),
         link,
       }),
+    };
+  }),
+  StaffEvent: Effect.fnUntraced(function* ({ deliveryId: id }) {
+    const { read } = yield* Database;
+    const { event, hook } = yield* asked(read.query.hookDeliveries.findFirst({ where: { id }, with: { hook: true } }));
+    const modules = yield* Modules.named;
+    return {
+      language: hook.language,
+      facts: (wording) => {
+        const telling = tellingOf(event, wording, modules);
+        return { event: telling.title, details: linesOf(telling), link: event.link ?? "" };
+      },
     };
   }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {

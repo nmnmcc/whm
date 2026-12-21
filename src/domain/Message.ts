@@ -7,19 +7,21 @@ import { Array, Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
+  CancelRequestId,
   ContactId,
   CorrectionId,
-  CancelRequestId,
   CustomerFileId,
   CustomerId,
   CustomerNoteId,
+  DeliveryId,
   DisputeId,
   DomainId,
   FailureId,
+  HookDeliveryId,
   InvoiceId,
   OrderId,
-  PayMethodId,
   PayableId,
+  PayMethodId,
   ProjectId,
   ProjectMessageId,
   QuoteId,
@@ -28,8 +30,10 @@ import {
   TemplateId,
   TicketId,
   TicketReplyId,
+  TodoId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { DeliveryState } from "./Peppol.ts";
 import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
@@ -142,6 +146,8 @@ export const Message = Schema.TaggedUnion({
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
+  /** A customer wants a service to end. */
+  StaffCancellation: { serviceId: ServiceId },
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
@@ -165,7 +171,15 @@ export const Message = Schema.TaggedUnion({
   StaffNoteMention: { noteId: CustomerNoteId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Somebody has to do something. */
+  StaffTodo: { todoId: TodoId },
+  /** What the daily work has done on a day. */
+  StaffSummary: { day: CalendarDate },
+  /** Goes to the addresses that a hook leads to. */
+  StaffEvent: { deliveryId: HookDeliveryId },
   StaffDispute: { disputeId: DisputeId },
+  /** An e-invoice, or one of its credit and debit notes, was delivered through Peppol, or could not be. */
+  StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
@@ -188,10 +202,14 @@ export type OpenMessage = Exclude<Message, PrivateMessage>;
 export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
+  StaffCancellation: "cancellations",
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
+  StaffTodo: "todos",
+  StaffSummary: "summary",
   StaffDispute: "disputes",
+  StaffDelivery: "einvoices",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
@@ -257,6 +275,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffTicket: "staff",
   StaffHeldMail: "staff",
   StaffAssignment: "staff",
+  StaffCancellation: "staff",
   StaffProfileChanged: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
@@ -265,7 +284,11 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffProjectMention: "staff",
   StaffNoteMention: "staff",
   StaffFailure: "staff",
+  StaffTodo: "staff",
+  StaffSummary: "staff",
+  StaffEvent: "staff",
   StaffDispute: "staff",
+  StaffDelivery: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
 };

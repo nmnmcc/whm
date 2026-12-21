@@ -34,6 +34,7 @@ import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import { Reach } from "#server/security/Reach";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
@@ -46,7 +47,7 @@ const core = Program.core.pipe(
     Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
   ),
   Layer.provideMerge(Undici.layer),
-  Layer.provideMerge(Postgres.layerClient),
+  Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),
 );
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */

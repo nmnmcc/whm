@@ -68,6 +68,7 @@ const checkedOut = Effect.fnUntraced(function* ({ fake, gateway }: World, visito
     headers: {},
     body: new URLSearchParams(checkout.fields).toString(),
     isVerified: true,
+    isGuarded: false,
     pinned: null,
   });
   assert.include(body, "respCode=00");
