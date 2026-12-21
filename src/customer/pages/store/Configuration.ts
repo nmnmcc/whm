@@ -43,7 +43,7 @@ export const Subject = Schema.Struct({
 export type Subject = typeof Subject.Type;
 
 /** The product as it is offered at first: in its shortest cycle, with as little as possible. */
-export const usual = ({ addons, offers, options, requireDomain }: StoreProduct): Written => ({
+export const usual = ({ addons, naming, offers, options }: StoreProduct): Written => ({
   quantity: 1,
   cycle: offers[0].cycle,
   options: Record.fromEntries(
@@ -53,7 +53,18 @@ export const usual = ({ addons, offers, options, requireDomain }: StoreProduct):
     ]),
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
-  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [], language: null } : null,
+  domain:
+    naming === null
+      ? null
+      : {
+          // The host name of a server is under a domain that is there already.
+          source: naming === "hostname" ? "own" : "register",
+          name: "",
+          years: 1,
+          authCode: null,
+          extras: [],
+          language: null,
+        },
 });
 
 const productOf = (

@@ -1,7 +1,17 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Record, Redacted, Result, Schema, String } from "effect";
 
-import { answersOf, FieldInput, FieldKey, Pattern, type Question, Questions } from "#domain/CustomFields";
+import {
+  answersOf,
+  type AskedField,
+  FieldInput,
+  FieldKey,
+  givenTo,
+  Pattern,
+  type Question,
+  Questions,
+  type Shape,
+} from "#domain/CustomFields";
 import * as Problem from "#domain/Problem";
 
 const key = (text: string) => FieldKey.make(text);
@@ -14,6 +24,14 @@ const line = (value: string, pattern: string | null = null): Text => ({
   required: "always",
   shape: { _tag: "Line", most: 10, pattern },
   value,
+});
+
+const asked = (name: string, shape: Shape): AskedField => ({
+  key: key(name),
+  name: { en: name },
+  description: {},
+  shape,
+  required: "never",
 });
 
 const problemsOf = (questions: ReadonlyArray<Question>) =>
@@ -123,5 +141,22 @@ describe("Custom fields", () => {
     ]);
     assert.deepStrictEqual(Record.keys(problems).length, 2);
     assert.isBelow(performance.now() - started, 1000);
+  });
+
+  it("take what the address of a page gives, but never a password from there", () => {
+    const fields = [
+      asked("tax_office", { _tag: "Line", most: 40, pattern: null }),
+      asked("newsletter", { _tag: "Tick" }),
+      asked("old_panel", { _tag: "Password", pattern: null }),
+    ];
+    const answersTo = (...given: ReadonlyArray<string>) =>
+      Record.map(answersOf(givenTo(fields, given)), (answer) =>
+        Redacted.isRedacted(answer) ? Redacted.value(answer) : answer,
+      );
+    assert.deepStrictEqual(answersTo("tax_office:Berlin: Mitte", "newsletter:1", "old_panel:hunter2", "other:x"), {
+      tax_office: "Berlin: Mitte",
+      newsletter: true,
+    });
+    assert.deepStrictEqual(answersTo(), { tax_office: "", newsletter: false });
   });
 });

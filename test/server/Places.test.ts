@@ -1,7 +1,7 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { Array, Effect, Struct } from "effect";
 
-import { CustomerEdit, Profile } from "#domain/Accounts";
+import { CustomerFacts, Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -143,7 +143,7 @@ layer(World.layer, { buildPerTest: true })("An address in an area that its count
         yield* answerOf(
           World.onAccount(
             customer.id,
-            Accounts.edit({ ...Struct.pick(customer, Struct.keys(CustomerEdit.fields)), address }),
+            Accounts.edit({ ...Struct.pick(customer, Struct.keys(CustomerFacts.fields)), address }),
           ),
         ),
         yield* answerOf(World.onAccount(customer.id, Accounts.addContact({ ...contact, address }))),

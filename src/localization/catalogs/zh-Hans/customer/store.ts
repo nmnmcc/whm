@@ -45,6 +45,8 @@ export const store: CustomerTexts["store"] = {
     },
     name: "域名",
     nameHint: "例如 example.com，也可以使用中文等各种文字。",
+    hostname: "主机名",
+    hostnameHint: "您的服务器的名称，例如 server1.example.com。",
     wanted: "您想要哪个名称？",
     found: "查询结果",
     states: {
@@ -120,6 +122,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "更改购物车",
+    rootPassword: "root 密码",
+    rootPasswordHint: "留空则由我们设定，您可以在服务页面查看。",
     strangers: "请登录或创建账户以下单。购物车会保留。",
     strangersOnly: "请登录以下单。购物车会保留。",
     notAllowed: "您没有为此账户下单的权限。账户所有者可以授予您该权限。",

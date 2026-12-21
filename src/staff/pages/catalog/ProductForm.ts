@@ -436,7 +436,12 @@ export const ProductInputs = <M>(
       }),
       place === null
         ? fields.checkbox(fields.cell("suspendsParent"), { label: own.suspendsParent, hint: own.suspendsParentHint })
-        : fields.checkbox(fields.cell("requireDomain"), { label: own.requireDomain, hint: own.requireDomainHint }),
+        : fields.checkbox(
+            fields.cell("requireDomain"),
+            fields.cell("kind").value === "server"
+              ? { label: own.requireHostname, hint: own.requireHostnameHint }
+              : { label: own.requireDomain, hint: own.requireDomainHint },
+          ),
       fields.optionalInteger(fields.cell("termDays"), {
         label: own.termDays,
         hint: own.termDaysHint,

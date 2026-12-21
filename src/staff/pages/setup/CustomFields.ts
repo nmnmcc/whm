@@ -127,11 +127,20 @@ const fieldInputs =
     const shape = form.cell("shape");
     const isAddon = whose === "addon";
     const isSeen = !form.cell("staffOnly").value && !isAddon;
+    const isShown = shape.value._tag !== "Password";
     return form.form(
       form.translated(form.cell("name"), { label: own.name }),
       form.text(form.cell("key"), { label: own.key, hint: own.keyHint }),
       form.select(
-        { path: "shape._tag", value: shape.value._tag, set: (kind) => shape.set(reshaped(kind, shape.value)) },
+        {
+          path: "shape._tag",
+          value: shape.value._tag,
+          set: (kind) => {
+            const next = { ...parts.whole.value, shape: reshaped(kind, shape.value) };
+            // A password is neither printed nor counted, so what asks for that is gone from the form.
+            return parts.whole.set(kind === "Password" ? { ...next, onInvoice: false, origin: false } : next);
+          },
+        },
         { label: own.kind, options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })) },
       ),
       ...shapeInputs(h, words, own, form, shape),
@@ -145,11 +154,14 @@ const fieldInputs =
         whose === "product" &&
         form.checkbox(form.cell("asked"), { label: own.askedAtOrder, hint: own.askedAtOrderHint }),
       whose !== "department" &&
+        isShown &&
         form.checkbox(form.cell("onInvoice"), {
           label: own.onInvoice,
           hint: whose === "customers" ? own.onInvoiceOfCustomers : own.onInvoiceOfServices,
         }),
-      whose === "customers" && form.checkbox(form.cell("origin"), { label: own.origin, hint: own.originHint }),
+      whose === "customers" &&
+        isShown &&
+        form.checkbox(form.cell("origin"), { label: own.origin, hint: own.originHint }),
       form.integer(form.cell("position"), { label: own.position, hint: own.positionHint }),
       form.finish(words.messages.common.save, back),
     );

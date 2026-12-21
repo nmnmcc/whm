@@ -289,6 +289,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
   MailsChosen: () => "Chose which mails to get",
@@ -445,6 +446,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   tld: "domain extension",
   todo: "to-do",
   user: "person",
+};
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Prefix of the first name server",
+  secondPrefix: "Prefix of the second name server",
+  prefixHint: "Such as ns1, which makes ns1.example.com of the host name server1.example.com.",
 };
 
 export const installation: Messages["installation"] = {

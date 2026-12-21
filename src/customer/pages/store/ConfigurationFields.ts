@@ -211,7 +211,13 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
       h.fieldset
         .class("stack")
         .children(h.legend(texts.addons), ...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
-    domain.value !== null && DomainFields(h, context, form, fields, { ...domain, value: domain.value }),
+    domain.value !== null &&
+      (product.naming === "hostname"
+        ? fields.text(Form.at({ ...domain, value: domain.value }, "name"), {
+            label: texts.domain.hostname,
+            hint: texts.domain.hostnameHint,
+          })
+        : DomainFields(h, context, form, fields, { ...domain, value: domain.value })),
     Option.match(pricedOf(written, product.id), {
       onNone: () => null,
       onSome: (cart) => Price(h, { props: { cart, look } }),

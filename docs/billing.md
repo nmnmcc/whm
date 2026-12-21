@@ -59,8 +59,8 @@ under **Numbers**:
 
 ### Custom fields on invoices
 
-A custom field with **On invoices** in **Setup → Custom fields** is printed: one of customers below their address, one of
-a product below each line that is for a service of it. Setup fees, discounts and add-ons do not repeat the fields of
+A [custom field](fields.md) that you mark as **On invoices** is printed: one of customers below their address, one of a
+product below each line that is for a service of it. Setup fees, discounts and add-ons do not repeat the fields of
 their service. Values are written as people read them, in the language of the invoice: the text of a choice, the name of a
 country, “Yes” for a box that is ticked. What is empty or not ticked is left out, and passwords cannot be printed at all.
 
@@ -1070,8 +1070,8 @@ Some reports look ahead or compare:
 - **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
   for how many months those that ended lived, on average and as the median. Add-ons have lines of their own, and domains
   are listed by their extension and the years for which they are registered. A service lives from its registration until
-  the day on which it was terminated, a domain until it expired, or until the day before on which it was deleted or moved
-  away. What never ran, such as an order that was cancelled before it was paid, is not in it.
+  the day on which it was terminated, a domain until it expired, or until it was deleted or moved away if that came
+  earlier. What never ran, such as an order that was cancelled before it was paid, is not in it.
 
 ## Quotes
 

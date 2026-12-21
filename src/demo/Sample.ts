@@ -4,7 +4,7 @@
  */
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -818,7 +818,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const account = yield* accounts.get({ params: { id } });
   yield* accounts.edit({
     params: { id },
-    payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+    payload: { ...Struct.pick(account, Struct.keys(CustomerFacts.fields)), groupId },
   });
 
   // One of the family does the books, and the accountant only wants to have the invoices.

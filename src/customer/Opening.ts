@@ -3,11 +3,13 @@ import { Array, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { AddressFields, OptionalAddressFields } from "#components/Address";
+import { QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
 import { blankAddress, currencies } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import type { Address } from "#domain/Address";
+import { givenTo, type Question } from "#domain/CustomFields";
 import type { CustomerVisit, SiteView } from "#domain/Site";
 import type { ProfileField } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -26,8 +28,8 @@ export const demands = ({ requiredFields }: SiteView, field: ProfileField): bool
 
 const likelyAddress = ({ reading, site }: CustomerVisit) => blankAddress(reading.region ?? site.companyCountry);
 
-/** What such a form begins with. */
-export const beginningOf = (visit: CustomerVisit) => ({
+/** What such a form begins with, and the values of custom fields that the address of the page gives. */
+export const beginningOf = (visit: CustomerVisit, given: ReadonlyArray<string>) => ({
   company: "",
   address: demands(visit.site, "address") ? likelyAddress(visit) : null,
   phone: null,
@@ -36,6 +38,7 @@ export const beginningOf = (visit: CustomerVisit) => ({
   timeZone: null,
   marketing: visit.site.consent.box === "ticked",
   currency: likelyCurrency(visit),
+  questions: givenTo(visit.site.signUpFields, given),
 });
 
 /** Where a customer is, whether they have to say it or may. */
@@ -60,6 +63,7 @@ interface Cells<Whole> {
   readonly taxId: Cell<string, Whole>;
   readonly currency: Cell<string, Whole>;
   readonly marketing: Cell<boolean, Whole>;
+  readonly questions: Cell<ReadonlyArray<typeof Question.Encoded>, Whole>;
 }
 
 export const AccountFields = <M, Whole extends object>(
@@ -68,7 +72,7 @@ export const AccountFields = <M, Whole extends object>(
   texts: CustomerTexts,
   visit: CustomerVisit,
   fields: Fields<M, Whole>,
-  { address, company, currency, marketing, phone, taxId }: Cells<Whole>,
+  { address, company, currency, marketing, phone, questions, taxId }: Cells<Whole>,
 ) => {
   const {
     account: { profile },
@@ -92,6 +96,7 @@ export const AccountFields = <M, Whole extends object>(
         isExpected: true,
       }),
     fields.text(taxId, { label: profile.taxId, hint: profile.taxIdHint, isExpected: demands(site, "taxId") }),
+    ...QuestionFields(h, words, fields, questions, site.signUpFields),
     site.currencies.length > 1 &&
       fields.select(currency, {
         label: register.currency,

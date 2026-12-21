@@ -106,6 +106,8 @@ Calls that have nothing to tell answer with status 204 and no body.
 - **Texts in several languages** are objects with a field for each language, such as
   `{ "en": "Web hosting", "de": "Webhosting" }`.
 - A field that can be empty has to be there all the same, as `""` or `null`.
+- **Custom fields** are in `answers`, by their key: `{ "tax_office": "Berlin", "newsletter": true }`. Those that you leave out
+  stay as they are. `GET /api/staff/customer-fields/asked` tells which there are.
 
 ## Lists
 

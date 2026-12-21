@@ -45,6 +45,8 @@ export const store: CustomerTexts["store"] = {
     },
     name: "ドメイン名",
     nameHint: "例：example.com。日本語などの文字も使えます。",
+    hostname: "ホスト名",
+    hostnameHint: "サーバーの名前です。例：server1.example.com。",
     wanted: "ご希望の名前",
     found: "検索結果",
     states: {
@@ -122,6 +124,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "カートを変更する",
+    rootPassword: "root パスワード",
+    rootPasswordHint: "空のままにすると、こちらで決めます。サービスのページで確認できます。",
     strangers: "ご注文にはログインまたはアカウントの作成が必要です。カートの内容は保持されます。",
     strangersOnly: "ご注文にはログインが必要です。カートの内容は保持されます。",
     notAllowed: "このアカウントで注文する権限がありません。アカウントの所有者に権限の追加をご依頼ください。",

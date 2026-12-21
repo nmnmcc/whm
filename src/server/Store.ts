@@ -39,6 +39,7 @@ import { type Extension, extensionOf, HostName, isInternational, type Slug } fro
 import type { Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
@@ -288,7 +289,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     currency,
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
-    requireDomain: found.requireDomain,
+    naming: found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null,
     options: pipe(
       Array.flatMap(found.optionGroups, Struct.get("options")),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),
@@ -536,14 +537,19 @@ export const quoteOf = Effect.fnUntraced(function* (
   buyer: Pricing.Buyer,
   currency: Currency,
 ) {
+  const questions = yield* Effect.forEach(products, (item) =>
+    CustomFields.askedFields({ _tag: "Product", productId: item.product.id }, "first"),
+  );
   return {
     currency,
-    products: Array.map(products, (item) => ({
+    products: Array.map(Array.zip(products, questions), ([item, fields]) => ({
       productId: item.product.id,
       cycle: item.cycle,
       lines: Array.map(Pricing.linesOf(item), shownLine),
       period: item.period ?? null,
       renewal: renewalOf(item, buyer),
+      fields,
+      hasRoot: item.product.kind === "server",
     })),
     domains: Array.map(domains, ({ extras, item, line, premium, recurringAmount }) => ({
       name: item.name,

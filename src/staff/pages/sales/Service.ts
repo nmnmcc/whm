@@ -4,6 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { keptFactsWith } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -13,6 +14,7 @@ import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { FieldKey } from "#domain/CustomFields";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
@@ -38,6 +40,12 @@ class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowP
   group: "staffServices",
   endpoint: "showPassword",
 }) {}
+class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
+  ...commands,
+  invalidates: () => [],
+  group: "staffServices",
+  endpoint: "showAnswer",
+}) {}
 class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
   ...commands,
   group: "staffServices",
@@ -53,6 +61,12 @@ const StoredPassword = Revealed.make("StoredPassword", ServiceId, {
   command: ShowPassword,
   needs: "services.passwords",
   args: (id) => ({ params: { id } }),
+  secretOf: ({ password }) => password,
+});
+const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
+  command: ShowAnswer,
+  needs: "services.passwords",
+  args: (params) => ({ params }),
   secretOf: ({ password }) => password,
 });
 const DismissButton = Action.make("DismissButton", ServiceId, {
@@ -97,7 +111,7 @@ export const Service = Html.component({
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
         const linked = (label: string, href: string) => Opening(h, { key: href, props: { label, href } });
-        const opening = (which: "cancel" | "edit" | "handover" | "move", label: string) =>
+        const opening = (which: "cancel" | "edit" | "fields" | "handover" | "move", label: string) =>
           linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }));
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
@@ -185,6 +199,19 @@ export const Service = Html.component({
                 ),
               ),
             ),
+          Array.isReadonlyArrayNonEmpty(service.fields) &&
+            h.section.class("stack").children(
+              h.h2(titles.CustomFields),
+              Facts(
+                h,
+                keptFactsWith(words, service.fields, (key) =>
+                  FieldPassword(h, {
+                    props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
+                  }),
+                ),
+              ),
+              h.div.class("row").children(opening("fields", common.edit)),
+            ),
           Array.isReadonlyArrayNonEmpty(addons) &&
             h.section.class("stack").children(
               h.h2(titles.Addons),
@@ -248,4 +275,12 @@ export const Service = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetService.layer, ShowPassword.layer, DismissCancellation.layer, RemoveService.layer]));
+  .pipe(
+    Component.provide([
+      GetService.layer,
+      ShowPassword.layer,
+      ShowAnswer.layer,
+      DismissCancellation.layer,
+      RemoveService.layer,
+    ]),
+  );

@@ -2,12 +2,13 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { Answers, FieldKey } from "../CustomFields.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { NewPassword } from "../Password.ts";
+import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
 import {
@@ -39,6 +40,14 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
+    /** Fills in custom fields of its product. Those that are not named stay as they are. */
+    HttpApiEndpoint.put("answer", "/services/:id/fields", { params, payload: Answers, error }),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showAnswer", "/services/:id/fields/:key/password", {
+      params: { ...params, key: FieldKey },
+      success: ShownPassword,
+      error,
+    }).annotate(NeedsOfStaff, "services.passwords"),
     /** Gives it to another customer, with its add-ons and the time that is paid for. */
     HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
@@ -80,7 +89,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,
-      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      success: ShownPassword,
       error,
     }).annotate(NeedsOfStaff, "services.passwords"),
 

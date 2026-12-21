@@ -38,7 +38,8 @@ export class FieldsApi extends HttpApiGroup.make("fields")
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
-  .annotate(NeedsOfStaff, "settings") {}
+  .annotate(NeedsOfStaff, "settings")
+  .prefix("/staff") {}
 
 /** The fields of products belong to the catalog, which other staff may change than the settings. */
 export class ProductFieldsApi extends HttpApiGroup.make("productFields")
@@ -59,4 +60,5 @@ export class ProductFieldsApi extends HttpApiGroup.make("productFields")
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
-  .annotate(NeedsOfStaff, "catalog") {}
+  .annotate(NeedsOfStaff, "catalog")
+  .prefix("/staff") {}

@@ -154,7 +154,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   if (Predicate.isNotNull(promotion)) yield* Pricing.lockPromotion(promotion);
   const priced = yield* Renewals.cart({ products, domains, renewals: [], renewedServices: [], promotion }, buyer);
   const isPaid = invoicing === "none";
-  const booked = yield* Orders.book(priced, { ...sale, isPaid });
+  const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid
