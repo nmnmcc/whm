@@ -21,6 +21,7 @@ import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
 import { DomainsLive, HostedLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
+import { FieldsLive, ProductFieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
 import { HoldingsLive } from "./Holdings.ts";
 import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
@@ -71,6 +72,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     GuestTicketsLive,
     StaffTicketsLive,
     DeskLive,
+    FieldsLive,
+    ProductFieldsLive,
     ContentLive,
     StaffContentLive,
     BillingLive,

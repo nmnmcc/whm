@@ -98,6 +98,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "部門",
   domain: "網域",
   extensionCategory: "後綴分類",
+  field: "自訂欄位",
   download: "下載檔案",
   export: "匯出",
   gateway: "付款方式",

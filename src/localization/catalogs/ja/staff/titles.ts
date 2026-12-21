@@ -78,6 +78,8 @@ export const titles: StaffTexts["titles"] = {
   OwnWords: "ページの文言",
   Website: "自社サイト用のパーツ",
   Departments: "部署",
+  CustomFields: "カスタム項目",
+  ProductFields: "商品のカスタム項目",
   Announcements: "お知らせ",
   Articles: "ヘルプ記事",
   NewArticle: "ヘルプ記事の作成",

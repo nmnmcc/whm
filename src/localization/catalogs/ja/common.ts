@@ -23,6 +23,11 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "終了は開始より後にしてください。",
   one_day: "1 件の記録は 1 日以内にしてください。",
   extension: "ドメインの拡張子を入力してください（例：.com、.jp）。",
+  choice: "選択肢から選んでください。",
+  field_key: "英小文字・数字・アンダースコアを使い、英字で始めてください（例：tax_office）。",
+  field_pattern: "項目の説明にある形式と一致しません。",
+  pattern: "RE2 の構文で正規表現を入力してください。後方参照と先読み・後読みは使えません。",
+  seen_by_customers: "必須にできるのは顧客に表示される項目だけです。入力を求められるのは顧客だけだからです。",
   bucket: "バケット名を入力してください（英数字、ピリオド、ハイフン、アンダースコア）。",
   host_key: "ssh-keygen -l が表示する、SHA256: で始まるフィンガープリントを入力してください。",
   certificate_fingerprint:

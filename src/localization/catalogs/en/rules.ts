@@ -223,6 +223,12 @@ export const rule: Messages["rule"] = {
   template_unreadable: "The template cannot be read: one of its tags is not closed, or closes what was not opened.",
   mail_templates_name_taken: "There is already a template with this name.",
   template_variable_unknown: "The template uses a variable that this message does not have.",
+  field_answer: "A field is not filled in as it has to be.",
+  field_kind_kept: "Values are kept for this field, so its kind cannot change. Add a new field instead.",
+  field_unknown: "A field was filled in that is not asked here.",
+  fields_key_taken: "Another field has this name already.",
+  fields_origin: "Only a field of customers can ask how they found you.",
+  fields_on_invoice: "A field of tickets cannot be printed on invoices.",
   ticket_changed:
     "Somebody has changed or answered this ticket in the meantime. Please look at what is new, and then send again.",
   ticket_closed_by_staff: "Only our staff can close this ticket.",

@@ -25,6 +25,11 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "O fim precisa vir depois do início.",
   one_day: "Um registro pode ter no máximo um dia.",
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
+  choice: "Escolha uma das opções.",
+  field_key: "Use letras minúsculas, dígitos e sublinhados, começando por uma letra, como tax_office.",
+  field_pattern: "O valor não está no formato que a descrição do campo pede.",
+  pattern: "Digite uma expressão regular na sintaxe do RE2. Referências anteriores e lookarounds não são possíveis.",
+  seen_by_customers: "Só um campo que os clientes veem pode ser obrigatório, pois só eles precisam preenchê-lo.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
   host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
   certificate_fingerprint:

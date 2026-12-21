@@ -532,15 +532,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** A secret of the operator at another system. One that is stored is never shown, and stays if none is typed. */
+  /** A secret at another system. One that is stored is never shown, and stays if none is typed. */
   const secret = (
-    { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
+    cell: Form.Cell<Redacted.Redacted | undefined, Whole>,
     { isStored, ...options }: Labelled & { readonly isStored: boolean },
   ) =>
     hidden(
-      { path, value: value ?? nothing, set: (next) => set(Redacted.value(next) === "" ? undefined : next) },
+      {
+        path: cell.path,
+        value: cell.value ?? nothing,
+        set: (next) => cell.set(Redacted.value(next) === "" ? undefined : next),
+      },
       { ...options, hint: options.hint ?? (isStored ? common.stored : undefined) },
-      !isStored,
+      !isStored && form.isRequired(cell, undefined),
       { autocomplete: "off" },
     );
 

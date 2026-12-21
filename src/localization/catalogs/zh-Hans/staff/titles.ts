@@ -78,6 +78,8 @@ export const titles: StaffTexts["titles"] = {
   OwnWords: "页面文字",
   Website: "网站组件",
   Departments: "部门",
+  CustomFields: "自定义字段",
+  ProductFields: "产品的自定义字段",
   Announcements: "新闻",
   Articles: "帮助文章",
   NewArticle: "新建帮助文章",

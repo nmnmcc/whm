@@ -1,0 +1,363 @@
+/**
+ * Custom fields: what staff define for customers, products and departments,
+ * and what customers and staff fill in. What is filled in is checked by the
+ * rules of its field, the same ones that its form follows, and a password is
+ * sealed at once and never shown again.
+ */
+import { and, asc, eq, ne, type SQL } from "drizzle-orm";
+import {
+  Array,
+  Effect,
+  Match,
+  Option,
+  pipe,
+  Predicate,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
+
+import {
+  type AskedField,
+  type Answers,
+  type FieldInput,
+  type FieldOwner,
+  type FieldView,
+  type FilledField,
+  type Kept,
+  type Question,
+  questionOf,
+  Questions,
+} from "#domain/CustomFields";
+import { Refused } from "#domain/Errors";
+import type { CustomerId, DepartmentId, FieldId, ProductId, ServiceId, TicketId } from "#domain/Ids";
+import * as Problem from "#domain/Problem";
+
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { asked, audit, first, known, officeWording } from "./Operation.ts";
+import { Vault } from "./security/Vault.ts";
+
+const { fieldValues, fields } = tables;
+
+type Row = typeof fields.$inferSelect;
+
+/** The fields of one owner. */
+const ofOwner = (owner: FieldOwner): SQL | undefined =>
+  Match.valueTags(owner, {
+    Customers: (): SQL | undefined => eq(fields.of, "customers"),
+    Product: ({ productId }) => and(eq(fields.of, "product"), eq(fields.productId, productId)),
+    Department: ({ departmentId }) => and(eq(fields.of, "department"), eq(fields.departmentId, departmentId)),
+  });
+
+const ownerOf = ({ departmentId, of, productId }: Row): FieldOwner =>
+  of === "product" && productId !== null
+    ? { _tag: "Product", productId }
+    : of === "department" && departmentId !== null
+      ? { _tag: "Department", departmentId }
+      : { _tag: "Customers" };
+
+const viewOf = (row: Row): FieldView => ({
+  ...Struct.omit(row, ["of", "productId", "departmentId"]),
+  owner: ownerOf(row),
+});
+
+const order = [asc(fields.position), asc(fields.key)];
+
+/** The fields of an owner, in the order in which they are asked. */
+export const list = Effect.fn("CustomFields.list")(function* (owner: FieldOwner) {
+  const { read } = yield* Database;
+  const rows = yield* read
+    .select()
+    .from(fields)
+    .where(ofOwner(owner))
+    .orderBy(...order);
+  return Array.map(rows, viewOf);
+});
+
+const kinds = { Customers: "customers", Product: "product", Department: "department" } as const;
+
+const columnsOf = (owner: FieldOwner, input: FieldInput) => ({
+  ...input,
+  of: kinds[owner._tag],
+  productId: owner._tag === "Product" ? owner.productId : null,
+  departmentId: owner._tag === "Department" ? owner.departmentId : null,
+  // A department asks all of its fields with every ticket.
+  asked: owner._tag === "Department" || input.asked,
+});
+
+const saved = Effect.fnUntraced(function* ({ name }: Pick<FieldInput, "name">) {
+  const { translate } = yield* officeWording;
+  yield* audit({ _tag: "RecordSaved", record: "field", name: translate(name) });
+});
+
+/** Only one field asks customers where they have come from: the one that was marked last. */
+const forgetOrigin = Effect.fnUntraced(function* ({ origin }: FieldInput, id?: FieldId) {
+  if (!origin) return;
+  const writer = yield* Writer;
+  yield* writer
+    .update(fields)
+    .set({ origin: false })
+    .where(and(eq(fields.origin, true), id === undefined ? undefined : ne(fields.id, id)));
+});
+
+/** A product or a department that fields are added to has to be there. */
+const present = Effect.fnUntraced(function* (owner: FieldOwner) {
+  const writer = yield* Writer;
+  if (owner._tag === "Product") {
+    yield* asked(writer.query.products.findFirst({ where: { id: owner.productId }, columns: { id: true } }));
+  }
+  if (owner._tag === "Department") {
+    yield* asked(writer.query.departments.findFirst({ where: { id: owner.departmentId }, columns: { id: true } }));
+  }
+});
+
+export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, input: FieldInput) {
+  const writer = yield* Writer;
+  yield* present(owner);
+  yield* forgetOrigin(input);
+  const { id } = yield* known(
+    first(writer.insert(fields).values(columnsOf(owner, input)).returning({ id: fields.id })),
+  );
+  yield* saved(input);
+  return id;
+});
+
+/** One field of an owner, for someone who asked for it by its ID. */
+const own = (owner: FieldOwner, id: FieldId) => and(eq(fields.id, id), ofOwner(owner));
+
+/** Changes a field. What was filled in stays, so it keeps its kind of value as long as it has any. */
+export const edit = Effect.fn("CustomFields.edit")(function* (owner: FieldOwner, id: FieldId, input: FieldInput) {
+  const writer = yield* Writer;
+  const field = yield* asked(first(writer.select().from(fields).where(own(owner, id)).for("update")));
+  const kept = yield* first(
+    writer.select({ id: fieldValues.fieldId }).from(fieldValues).where(eq(fieldValues.fieldId, id)).limit(1),
+  );
+  if (field.shape._tag !== input.shape._tag && kept !== undefined) {
+    return yield* new Refused({ rule: "field_kind_kept" });
+  }
+  yield* forgetOrigin(input, id);
+  yield* writer.update(fields).set(columnsOf(owner, input)).where(eq(fields.id, id));
+  return yield* saved(input);
+});
+
+/** Removes a field with everything that was filled in for it. */
+export const remove = Effect.fn("CustomFields.remove")(function* (owner: FieldOwner, id: FieldId) {
+  const writer = yield* Writer;
+  const { name } = yield* asked(first(writer.delete(fields).where(own(owner, id)).returning({ name: fields.name })));
+  const { translate } = yield* officeWording;
+  yield* audit({ _tag: "RecordDeleted", record: "field", name: translate(name) });
+});
+
+/**
+ * Who fills fields in, and when: staff see all of them and may leave any
+ * empty; customers see theirs, and have to fill in what is required; when they
+ * sign up or order, they are asked only what is asked then.
+ */
+export type Asking = "staff" | "customer" | "first";
+
+const isAsked = (asking: Asking) => (field: Row) =>
+  asking === "staff" || (!field.staffOnly && (asking === "customer" || field.asked));
+
+const askedOf =
+  (asking: Asking) =>
+  (field: Row): AskedField => ({
+    key: field.key,
+    name: field.name,
+    description: field.description,
+    shape: field.shape,
+    required: asking !== "staff" && field.required ? "always" : "never",
+  });
+
+/** The fields that an owner asks, as a form shows them. */
+export const askedFields = Effect.fn("CustomFields.askedFields")(function* (owner: FieldOwner, asking: Asking) {
+  const { read } = yield* Database;
+  const rows = yield* read
+    .select()
+    .from(fields)
+    .where(ofOwner(owner))
+    .orderBy(...order);
+  return Array.map(Array.filter(rows, isAsked(asking)), askedOf(asking));
+});
+
+/** Whose values they are, with whose fields those are. */
+export type Whose =
+  | { readonly _tag: "Customer"; readonly customerId: CustomerId }
+  | { readonly _tag: "Service"; readonly serviceId: ServiceId; readonly productId: ProductId | null }
+  | { readonly _tag: "Ticket"; readonly ticketId: TicketId; readonly departmentId: DepartmentId };
+
+const valuesOf = (whose: Whose): SQL =>
+  Match.valueTags(whose, {
+    Customer: ({ customerId }) => eq(fieldValues.customerId, customerId),
+    Service: ({ serviceId }) => eq(fieldValues.serviceId, serviceId),
+    Ticket: ({ ticketId }) => eq(fieldValues.ticketId, ticketId),
+  });
+
+/** Who has a value, as its row says. */
+const holder = (whose: Whose) => ({
+  customerId: whose._tag === "Customer" ? whose.customerId : null,
+  serviceId: whose._tag === "Service" ? whose.serviceId : null,
+  ticketId: whose._tag === "Ticket" ? whose.ticketId : null,
+});
+
+/** The owner of the fields of a customer, a service or a ticket. A service without a product has none. */
+const ownerFor = (whose: Whose): Option.Option<FieldOwner> =>
+  Match.valueTags(whose, {
+    Customer: () => Option.some<FieldOwner>({ _tag: "Customers" }),
+    Service: ({ productId }) =>
+      Option.map(Option.fromNullOr(productId), (id): FieldOwner => ({ _tag: "Product", productId: id })),
+    Ticket: ({ departmentId }) => Option.some<FieldOwner>({ _tag: "Department", departmentId }),
+  });
+
+type Stored = Pick<typeof fieldValues.$inferSelect, "fieldId" | "value" | "secret">;
+
+const keptOf = (field: Row, stored: Stored | undefined): Kept =>
+  field.shape._tag === "Password"
+    ? { isStored: stored?.secret !== null && stored !== undefined }
+    : (stored?.value ?? (field.shape._tag === "Tick" ? false : ""));
+
+/** The fields of a customer, a service or a ticket with what was filled in, as a page shows them. */
+export const filledFields = Effect.fn("CustomFields.filledFields")(function* (whose: Whose, asking: Asking) {
+  const { read } = yield* Database;
+  const owner = ownerFor(whose);
+  if (Option.isNone(owner)) return [];
+  const rows = yield* read
+    .select()
+    .from(fields)
+    .where(ofOwner(owner.value))
+    .orderBy(...order);
+  const stored = yield* read
+    .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
+    .from(fieldValues)
+    .where(valuesOf(whose));
+  return Array.map(Array.filter(rows, isAsked(asking)), (field): FilledField => ({
+    ...askedOf(asking)(field),
+    value: keptOf(field, Array.findFirst(stored, ({ fieldId }) => fieldId === field.id).pipe(Option.getOrUndefined)),
+  }));
+});
+
+const wrongAnswer = (key: string) => new Refused({ rule: "field_answer", detail: key, part: `fields.${key}` });
+
+/** Puts an answer into a question. One of the wrong kind is refused. */
+const answered = (question: Question, answer: boolean | Redacted.Redacted): Result.Result<Question, Refused> =>
+  Match.valueTags(question, {
+    Tick: (tick): Result.Result<Question, Refused> =>
+      Predicate.isBoolean(answer) ? Result.succeed({ ...tick, value: answer }) : Result.fail(wrongAnswer(tick.key)),
+    Secret: (secret) =>
+      Predicate.isBoolean(answer) ? Result.fail(wrongAnswer(secret.key)) : Result.succeed({ ...secret, value: answer }),
+    Text: (text) =>
+      Predicate.isBoolean(answer)
+        ? Result.fail(wrongAnswer(text.key))
+        : Result.succeed({ ...text, value: Redacted.value(answer) }),
+  });
+
+/**
+ * Takes what was filled in for a customer, a service or a ticket. What is not
+ * answered stays as it is, and has to be right all the same: a field that is
+ * required cannot be passed over. Answers to fields that are not asked are
+ * refused. Answers the names of the fields that changed.
+ */
+export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, answers: Answers, asking: Asking) {
+  const writer = yield* Writer;
+  const owner = ownerFor(whose);
+  const rows = Option.isNone(owner)
+    ? []
+    : yield* writer
+        .select()
+        .from(fields)
+        .where(ofOwner(owner.value))
+        .orderBy(...order);
+  const fieldsAsked = Array.filter(rows, isAsked(asking));
+  const unknown = Array.findFirst(
+    Record.keys(answers),
+    (key) => !Array.some(fieldsAsked, (field) => field.key === key),
+  );
+  if (Option.isSome(unknown)) {
+    return yield* new Refused({ rule: "field_unknown", detail: unknown.value, part: `fields.${unknown.value}` });
+  }
+  const stored = yield* writer
+    .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
+    .from(fieldValues)
+    .where(valuesOf(whose))
+    .for("update");
+  const keptFor = (field: Row) =>
+    keptOf(field, Array.findFirst(stored, ({ fieldId }) => fieldId === field.id).pipe(Option.getOrUndefined));
+  const questions = yield* Effect.forEach(fieldsAsked, (field) => {
+    const question = questionOf(askedOf(asking)(field), keptFor(field));
+    const given = answers[field.key];
+    return Effect.fromResult(given === undefined ? Result.succeed(question) : answered(question, given));
+  });
+  yield* Schema.decodeEffect(Questions)(questions).pipe(
+    Effect.mapError(({ issue }) =>
+      wrongAnswer(
+        pipe(
+          Array.head(Array.fromIterable(Problem.ofIssue(issue).keys())),
+          Option.flatMap((path) => Option.fromUndefinedOr(questions[Number(String.split(".")(path)[0])])),
+          Option.match({ onNone: () => "", onSome: ({ key }) => key }),
+        ),
+      ),
+    ),
+  );
+  const vault = yield* Vault;
+  const changed = yield* Effect.forEach(
+    Array.zip(fieldsAsked, questions),
+    Effect.fnUntraced(function* ([field, question]) {
+      if (answers[field.key] === undefined) return Option.none();
+      const where = and(eq(fieldValues.fieldId, field.id), valuesOf(whose));
+      const kept = { fieldId: field.id, of: field.of, ...holder(whose) };
+      const stays = keptFor(field);
+      if (question._tag === "Secret") {
+        // A password that is not typed stays as it is.
+        if (Redacted.value(question.value) === "") return Option.none();
+        const secret = yield* vault.seal("field", question.value);
+        yield* writer.delete(fieldValues).where(where);
+        yield* writer.insert(fieldValues).values({ ...kept, value: null, secret });
+        return Option.some(field.name);
+      }
+      if (question.value === stays) return Option.none();
+      yield* writer.delete(fieldValues).where(where);
+      if (question.value !== false && question.value !== "") {
+        yield* writer.insert(fieldValues).values({ ...kept, value: question.value, secret: null });
+      }
+      return Option.some(field.name);
+    }),
+  );
+  return Array.getSomes(changed);
+});
+
+/** A value as text, as placeholders and modules read it. A field that is ticked says so in the words of modules. */
+const textOf = (value: string | boolean): string => (value === true ? "on" : value === false ? "" : value);
+
+/** The values of a customer, a service or a ticket by the keys of their fields, without passwords. */
+export const textsOf = Effect.fn("CustomFields.textsOf")(function* (whose: Whose) {
+  const { read } = yield* Database;
+  const rows = yield* read
+    .select({ key: fields.key, value: fieldValues.value })
+    .from(fieldValues)
+    .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
+    .where(valuesOf(whose));
+  return Record.fromEntries(
+    Array.flatMap(rows, ({ key, value }) => (value === null ? [] : [[key, textOf(value)] as const])),
+  );
+});
+
+/** Every value of a service by the keys of its fields, with its passwords, for the module that sets it up. */
+export const secretsOf = Effect.fn("CustomFields.secretsOf")(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  const vault = yield* Vault;
+  const rows = yield* read
+    .select({ key: fields.key, value: fieldValues.value, secret: fieldValues.secret })
+    .from(fieldValues)
+    .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
+    .where(eq(fieldValues.serviceId, serviceId));
+  return Record.fromEntries(
+    yield* Effect.forEach(rows, ({ key, secret, value }) =>
+      secret === null
+        ? Effect.succeed([key, Redacted.make(textOf(value ?? ""))] as const)
+        : Effect.map(vault.open("field", secret), (opened) => [key, opened] as const),
+    ),
+  );
+});

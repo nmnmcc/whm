@@ -282,5 +282,6 @@ export const support: StaffTexts["support"] = {
     staff: "Team",
     state: "Status",
     public: "Für alle",
+    fieldsOf: (name: string) => `Zusatzfelder von ${name}`,
   },
 };

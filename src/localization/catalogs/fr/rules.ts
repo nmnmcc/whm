@@ -246,6 +246,13 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
+  field_answer: "Un champ n’est pas rempli comme il le faut.",
+  field_kind_kept:
+    "Des valeurs sont enregistrées pour ce champ : son type ne peut donc pas changer. Ajoutez plutôt un nouveau champ.",
+  field_unknown: "Un champ a été rempli alors qu’il n’est pas demandé ici.",
+  fields_key_taken: "Un autre champ porte déjà ce nom.",
+  fields_origin: "Seul un champ des clients peut demander comment ils vous ont connu.",
+  fields_on_invoice: "Un champ des demandes ne peut pas figurer sur les factures.",
   ticket_changed:
     "Quelqu’un a modifié cette demande ou y a répondu entre-temps. Regardez ce qui est nouveau, puis envoyez à nouveau.",
   ticket_closed_by_staff: "Seule notre équipe peut fermer cette demande.",

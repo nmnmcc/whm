@@ -227,6 +227,13 @@ export const rule: Messages["rule"] = {
   template_unreadable: "Não foi possível ler o modelo: uma marcação não foi fechada ou fecha algo que não foi aberto.",
   mail_templates_name_taken: "Já existe um modelo com este nome.",
   template_variable_unknown: "O modelo usa uma variável que não existe nesta mensagem.",
+  field_answer: "Um campo não está preenchido como deveria.",
+  field_kind_kept:
+    "Há valores salvos para este campo, por isso o tipo dele não pode mudar. Adicione um novo campo em vez disso.",
+  field_unknown: "Foi preenchido um campo que não é pedido aqui.",
+  fields_key_taken: "Outro campo já tem este nome.",
+  fields_origin: "Só um campo dos clientes pode perguntar como eles conheceram você.",
+  fields_on_invoice: "Um campo de chamados não pode aparecer nas faturas.",
   ticket_changed: "Alguém alterou ou respondeu este chamado nesse meio-tempo. Veja o que há de novo e envie outra vez.",
   ticket_closed_by_staff: "Somente a nossa equipe pode encerrar este chamado.",
   ticket_without_message: "Um chamado precisa de pelo menos uma mensagem visível para quem o abriu.",

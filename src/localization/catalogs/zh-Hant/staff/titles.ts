@@ -78,6 +78,8 @@ export const titles: StaffTexts["titles"] = {
   OwnWords: "頁面文字",
   Website: "網站元件",
   Departments: "部門",
+  CustomFields: "自訂欄位",
+  ProductFields: "產品的自訂欄位",
   Announcements: "最新消息",
   Articles: "說明文章",
   NewArticle: "新增說明文章",

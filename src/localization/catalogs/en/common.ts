@@ -27,6 +27,11 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "The end must come after the beginning.",
   one_day: "An entry can be at most a day long.",
   extension: "Enter a domain extension, such as .com or .jp.",
+  choice: "Choose one of the choices.",
+  field_key: "Use small letters, digits and underscores, beginning with a letter, such as tax_office.",
+  field_pattern: "This is not in the form that the description of the field asks for.",
+  pattern: "Enter a regular expression in the syntax of RE2. Back-references and look-around are not possible.",
+  seen_by_customers: "Only a field that customers see can be required, as only customers are held to it.",
   bucket: "Enter the name of a bucket: letters, digits, dots, hyphens and underscores.",
   host_key: "Enter a fingerprint that begins with SHA256:, as ssh-keygen -l shows it.",
   certificate_fingerprint:

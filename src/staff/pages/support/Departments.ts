@@ -195,12 +195,20 @@ export const Departments = Html.component({
                     {
                       name: null,
                       cell: ({ id, name }) =>
-                        h.a
-                          .attrs({
-                            href: StaffRoute.Departments.href({ search: { remove: id } }),
-                            "aria-label": texts.support.succession.remove(words.translate(name)),
-                          })
-                          .children(common.remove),
+                        h.span.class("row").children(
+                          h.a
+                            .attrs({
+                              href: StaffRoute.CustomFields.href({ search: { department: id } }),
+                              "aria-label": own.fieldsOf(words.translate(name)),
+                            })
+                            .children(texts.titles.CustomFields),
+                          h.a
+                            .attrs({
+                              href: StaffRoute.Departments.href({ search: { remove: id } }),
+                              "aria-label": texts.support.succession.remove(words.translate(name)),
+                            })
+                            .children(common.remove),
+                        ),
                     },
                   ],
                 }),

@@ -1,5 +1,6 @@
 export * from "./catalog.ts";
 export * from "./customers.ts";
+export * from "./fields.ts";
 export * from "./peppol.ts";
 export * from "./post.ts";
 export * from "./projects.ts";

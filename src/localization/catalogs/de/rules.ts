@@ -252,6 +252,13 @@ export const rule: Messages["rule"] = {
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
   template_variable_unknown: "Die Vorlage verwendet eine Variable, die es in dieser Nachricht nicht gibt.",
+  field_answer: "Ein Feld ist nicht so ausgefüllt, wie es sein muss.",
+  field_kind_kept:
+    "Für dieses Feld sind Werte gespeichert, daher kann sich seine Art nicht ändern. Legen Sie stattdessen ein neues Feld an.",
+  field_unknown: "Es wurde ein Feld ausgefüllt, nach dem hier nicht gefragt wird.",
+  fields_key_taken: "Ein anderes Feld trägt diesen Namen bereits.",
+  fields_origin: "Nur ein Feld der Kundschaft kann fragen, wie sie auf Sie aufmerksam wurde.",
+  fields_on_invoice: "Ein Feld von Anfragen kann nicht auf Rechnungen stehen.",
   ticket_changed:
     "Jemand hat diese Anfrage inzwischen geändert oder beantwortet. Bitte sehen Sie sich an, was neu ist, und senden Sie dann noch einmal.",
   ticket_closed_by_staff: "Nur unser Team kann diese Anfrage schließen.",

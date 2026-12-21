@@ -276,5 +276,6 @@ export const support: StaffTexts["support"] = {
     staff: "スタッフ",
     state: "状態",
     public: "全員",
+    fieldsOf: (name: string) => `${name}のカスタム項目`,
   },
 };

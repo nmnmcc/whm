@@ -267,5 +267,6 @@ export const support: StaffTexts["support"] = {
     staff: "员工",
     state: "状态",
     public: "对所有人开放",
+    fieldsOf: (name: string) => `${name}的自定义字段`,
   },
 };

@@ -282,5 +282,6 @@ export const support: StaffTexts["support"] = {
     staff: "Équipe",
     state: "État",
     public: "Pour tout le monde",
+    fieldsOf: (name: string) => `Champs personnalisés de ${name}`,
   },
 };

@@ -98,6 +98,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "部署",
   domain: "ドメイン",
   extensionCategory: "拡張子のカテゴリ",
+  field: "カスタム項目",
   download: "ダウンロード",
   export: "エクスポート",
   gateway: "お支払い方法",

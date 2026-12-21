@@ -102,6 +102,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "Abteilung",
   domain: "Domain",
   extensionCategory: "Kategorie von Endungen",
+  field: "Zusatzfeld",
   download: "Datei zum Herunterladen",
   export: "Export",
   gateway: "Zahlungsart",

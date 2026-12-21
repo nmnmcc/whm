@@ -1,0 +1,1081 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1edb8657-202c-426d-a37d-ed915d11fde7",
+  "prevIds": [
+    "628bee58-fa80-44a4-bf61-dac67649ff5f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "field_owner"
+      ],
+      "writes": [
+        "s|enum|public.field_owner",
+        "n|enum|public.field_owner",
+        "e|enum|public.field_owner",
+        "n|type|public.field_owner"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "field_values"
+      ],
+      "writes": [
+        "s|tbl|public.field_values",
+        "n|tbl|public.field_values",
+        "e|tbl|public.field_values",
+        "n|rel|public.field_values",
+        "n|type|public.field_values",
+        "n|rel|public.field_values_once"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.field_owner"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "fields"
+      ],
+      "writes": [
+        "s|tbl|public.fields",
+        "n|tbl|public.fields",
+        "e|tbl|public.fields",
+        "n|rel|public.fields",
+        "n|type|public.fields",
+        "n|rel|public.fields_pkey",
+        "n|rel|public.fields_key_taken",
+        "n|rel|public.fields_owner"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.field_owner"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "field_values",
+        "field_values_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.field_values_customer_id_index",
+        "n|idx|public.field_values_customer_id_index",
+        "e|idx|public.field_values_customer_id_index",
+        "n|rel|public.field_values_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|col|public.field_values.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "field_values",
+        "field_values_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.field_values_service_id_index",
+        "n|idx|public.field_values_service_id_index",
+        "e|idx|public.field_values_service_id_index",
+        "n|rel|public.field_values_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|col|public.field_values.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "field_values",
+        "field_values_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.field_values_ticket_id_index",
+        "n|idx|public.field_values_ticket_id_index",
+        "e|idx|public.field_values_ticket_id_index",
+        "n|rel|public.field_values_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|col|public.field_values.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fields",
+        "fields_one_origin"
+      ],
+      "writes": [
+        "s|idx|public.fields_one_origin",
+        "n|idx|public.fields_one_origin",
+        "e|idx|public.fields_one_origin",
+        "n|rel|public.fields_one_origin"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|col|public.fields.origin"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fields",
+        "fields_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.fields_product_id_index",
+        "n|idx|public.fields_product_id_index",
+        "e|idx|public.fields_product_id_index",
+        "n|rel|public.fields_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|col|public.fields.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "fields",
+        "fields_department_id_index"
+      ],
+      "writes": [
+        "s|idx|public.fields_department_id_index",
+        "n|idx|public.fields_department_id_index",
+        "e|idx|public.fields_department_id_index",
+        "n|rel|public.fields_department_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|col|public.fields.department_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "field_values"
+      ],
+      "writes": [
+        "s|fk|public.field_values.field_values_customer_id_customers_id_fkey",
+        "n|fk|public.field_values.field_values_customer_id_customers_id_fkey",
+        "e|fk|public.field_values.field_values_customer_id_customers_id_fkey",
+        "n|con|public.field_values.field_values_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.field_values.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "field_values"
+      ],
+      "writes": [
+        "s|fk|public.field_values.field_values_service_id_services_id_fkey",
+        "n|fk|public.field_values.field_values_service_id_services_id_fkey",
+        "e|fk|public.field_values.field_values_service_id_services_id_fkey",
+        "n|con|public.field_values.field_values_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.field_values.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "field_values"
+      ],
+      "writes": [
+        "s|fk|public.field_values.field_values_ticket_id_tickets_id_fkey",
+        "n|fk|public.field_values.field_values_ticket_id_tickets_id_fkey",
+        "e|fk|public.field_values.field_values_ticket_id_tickets_id_fkey",
+        "n|con|public.field_values.field_values_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.field_values.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "field_values"
+      ],
+      "writes": [
+        "s|fk|public.field_values.field_values_field",
+        "n|fk|public.field_values.field_values_field",
+        "e|fk|public.field_values.field_values_field",
+        "n|con|public.field_values.field_values_field"
+      ],
+      "reads": [
+        "n|tbl|public.field_values",
+        "n|sch|public",
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|col|public.field_values.field_id",
+        "n|col|public.field_values.of",
+        "n|col|public.fields.id",
+        "n|col|public.fields.of",
+        "e|uniqueness|public.fields.id.of"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fields"
+      ],
+      "writes": [
+        "s|fk|public.fields.fields_product_id_products_id_fkey",
+        "n|fk|public.fields.fields_product_id_products_id_fkey",
+        "e|fk|public.fields.fields_product_id_products_id_fkey",
+        "n|con|public.fields.fields_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.fields.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fields"
+      ],
+      "writes": [
+        "s|fk|public.fields.fields_department_id_departments_id_fkey",
+        "n|fk|public.fields.fields_department_id_departments_id_fkey",
+        "e|fk|public.fields.fields_department_id_departments_id_fkey",
+        "n|con|public.fields.fields_department_id_departments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.fields.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "field_values",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fields",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "field_owner",
+        "values": [
+          "customers",
+          "product",
+          "department"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "of",
+        "type": "field_owner",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "value",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "secret",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "of",
+        "type": "field_owner",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "name",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "description",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "shape",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "staff_only",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "required",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "asked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "on_invoice",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "origin",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_one_origin",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "origin",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"origin\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_department_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_field",
+        "nameExplicit": true,
+        "columns": [
+          "field_id",
+          "of"
+        ],
+        "schemaTo": "public",
+        "tableTo": "fields",
+        "columnsTo": [
+          "id",
+          "of"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_department_id_departments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_once",
+        "nameExplicit": true,
+        "columns": [
+          "field_id",
+          "customer_id",
+          "service_id",
+          "ticket_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_key_taken",
+        "nameExplicit": true,
+        "columns": [
+          "of",
+          "product_id",
+          "department_id",
+          "key"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_owner",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "of"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_whose",
+        "value": "(\"of\" = 'customers') = (\"customer_id\" is not null) and (\"of\" = 'product') = (\"service_id\" is not null) and (\"of\" = 'department') = (\"ticket_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "field_values",
+        "name": "field_values_one",
+        "value": "num_nonnulls(\"value\", \"secret\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_of",
+        "value": "(\"of\" = 'product') = (\"product_id\" is not null) and (\"of\" = 'department') = (\"department_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_required_seen",
+        "value": "not (\"required\" and \"staff_only\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_origin",
+        "value": "not \"origin\" or \"of\" = 'customers'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "fields_on_invoice",
+        "value": "not \"on_invoice\" or \"of\" <> 'department'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

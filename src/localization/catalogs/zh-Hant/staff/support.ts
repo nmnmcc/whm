@@ -267,5 +267,6 @@ export const support: StaffTexts["support"] = {
     staff: "員工",
     state: "狀態",
     public: "對所有人開放",
+    fieldsOf: (name: string) => `${name}的自訂欄位`,
   },
 };

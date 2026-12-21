@@ -1,0 +1,106 @@
+import { assert, describe, it } from "@effect/vitest";
+import { Record, Redacted, Result, Schema, String } from "effect";
+
+import { answersOf, FieldKey, Pattern, type Question, Questions } from "#domain/CustomFields";
+import * as Problem from "#domain/Problem";
+
+const key = (text: string) => FieldKey.make(text);
+
+type Text = Extract<Question, { readonly _tag: "Text" }>;
+
+const line = (value: string, pattern: string | null = null): Text => ({
+  _tag: "Text",
+  key: key("customer_number"),
+  required: "always",
+  shape: { _tag: "Line", most: 10, pattern },
+  value,
+});
+
+const problemsOf = (questions: ReadonlyArray<Question>) =>
+  // As forms do, which tell every problem with what was typed.
+  Result.match(Schema.decodeResult(Questions)(questions, { errors: "all", reportInput: true }), {
+    onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
+    onSuccess: () => ({}),
+  });
+
+const legal = (value: string): ReadonlyArray<Question> => [
+  {
+    _tag: "Text",
+    key: key("legal_form"),
+    required: "always",
+    shape: {
+      _tag: "Choice",
+      choices: [
+        { value: "person", text: {} },
+        { value: "company", text: { en: "Company" } },
+      ],
+    },
+    value,
+  },
+  {
+    _tag: "Text",
+    key: key("company_number"),
+    required: { when: key("legal_form"), is: ["company"] },
+    shape: { _tag: "Line", most: 30, pattern: null },
+    value: "",
+  },
+];
+
+const secret = (typed: string, isStored: boolean): Question => ({
+  _tag: "Secret",
+  key: key("panel_password"),
+  required: "always",
+  shape: { _tag: "Password", pattern: null },
+  value: Redacted.make(typed),
+  isStored,
+});
+
+describe("Custom fields", () => {
+  it("are checked each at its own place, by the rules of their field", () => {
+    assert.deepStrictEqual(problemsOf([line("AB-12", "[A-Z]{2}-[0-9]+")]), {});
+    assert.deepStrictEqual(problemsOf([line("")]), { "0.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(problemsOf([line("ab-12", "[A-Z]{2}-[0-9]+")]), {
+      "0.value": { _tag: "Misshapen", shape: "field_pattern" },
+    });
+    assert.deepStrictEqual(problemsOf([line("ABCDEFGHIJK")]), { "0.value": { _tag: "TooLong", most: 10 } });
+  });
+
+  it("match a pattern with the whole value, not with a part", () => {
+    assert.deepStrictEqual(problemsOf([line("XAB-12", "[A-Z]{2}-[0-9]+")]), {
+      "0.value": { _tag: "Misshapen", shape: "field_pattern" },
+    });
+  });
+
+  it("can be required as soon as another field has some value", () => {
+    assert.deepStrictEqual(problemsOf(legal("person")), {});
+    assert.deepStrictEqual(problemsOf(legal("company")), { "1.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(problemsOf(legal("partner")), { "0.value": { _tag: "Misshapen", shape: "choice" } });
+  });
+
+  it("keep a password that is stored when none is typed, and send none then", () => {
+    assert.deepStrictEqual(problemsOf([secret("", true)]), {});
+    assert.deepStrictEqual(problemsOf([secret("", false)]), { "0.value": { _tag: "Missing" } });
+    assert.deepStrictEqual(answersOf([secret("", true)]), {});
+    const [sent] = Record.values(answersOf([secret("hunter2", true)]));
+    assert.isTrue(Redacted.isRedacted(sent));
+  });
+
+  it("refuse patterns that RE2 cannot read, such as back-references", () => {
+    const isPattern = Schema.is(Pattern);
+    assert.isTrue(isPattern("[A-Z]{2}[0-9]{6}"));
+    assert.isFalse(isPattern("(a)\\1"));
+    assert.isFalse(isPattern("(?=a)a"));
+    assert.isFalse(isPattern(""));
+  });
+
+  it("take time in proportion to the text, whatever the pattern", () => {
+    const started = performance.now();
+    const typed = `${String.repeat(20_000)("a")}!`;
+    const problems = problemsOf([
+      { ...line("", "(a+)+$"), shape: { _tag: "Lines", pattern: "(a+)+$" }, value: typed },
+      { ...line("", "(a|aa)*b"), key: key("other"), shape: { _tag: "Lines", pattern: "(a|aa)*b" }, value: typed },
+    ]);
+    assert.deepStrictEqual(Record.keys(problems).length, 2);
+    assert.isBelow(performance.now() - started, 1000);
+  });
+});

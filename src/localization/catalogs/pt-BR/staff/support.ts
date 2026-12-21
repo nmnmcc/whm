@@ -277,5 +277,6 @@ export const support: StaffTexts["support"] = {
     staff: "Equipe",
     state: "Situação",
     public: "Para todos",
+    fieldsOf: (name: string) => `Campos personalizados de ${name}`,
   },
 };

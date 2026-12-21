@@ -274,5 +274,6 @@ export const support = {
     staff: "Staff",
     state: "State",
     public: "For everyone",
+    fieldsOf: (name: string) => `Custom fields of ${name}`,
   },
 };
