@@ -245,6 +245,8 @@ export const rule: Messages["rule"] = {
   einvoice_untaxed_mixed: "On an e-invoice, lines that are not subject to VAT cannot stand beside other lines.",
   einvoice_undelivered:
     "The access point could not deliver the e-invoice through Peppol. Check the Peppol ID of the account, then try again.",
+  einvoice_no_access_point:
+    "No Peppol access point is in use. Set one up in Setup → Peppol access points, then try again.",
   einvoice_tax_mismatch: "The tax of this document does not match its rate closely enough for an e-invoice.",
   einvoice_seller_contact: "XRechnung needs a contact at the seller with name, telephone number and e-mail address.",
   einvoice_buyer_reference:

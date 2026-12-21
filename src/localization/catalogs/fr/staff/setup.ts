@@ -737,7 +737,7 @@ export const setup: StaffTexts["setup"] = {
       "Chaque document est transmis dès son émission. On demande ensuite s’il est arrivé, jusqu’à ce qu’il le soit. Celui qui n’a pas pu être remis figure dans Tâches en échec, d’où il peut être renvoyé.",
     about: {
       einvoicebe:
-        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y reçoit chaque document par e-mail au lieu de passer par Peppol.",
+        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y envoie chaque document à sa propre adresse e-mail au lieu de passer par Peppol.",
     },
   },
   registration: {

@@ -184,7 +184,7 @@ export const common: Common = {
     peppol: "通过 Peppol 接收",
     peppolScheme: "方案",
     peppolValue: "Peppol 标识",
-    peppolHint: "按接收方的接入点登记的内容填写。",
+    peppolHint: "填写该账户在其接入点登记的 Peppol 标识。",
     ubl: "XML（UBL）",
     cii: "XML（CII）",
     change: "更改",

@@ -34,7 +34,7 @@ export const PeppolIdFields = <M, Whole extends object>(
       .class("stack")
       .children(
         fields.select(Form.at(id, "scheme"), { label: einvoice.peppolScheme, options: schemeOptions }),
-        fields.text(Form.at(id, "value"), { label: einvoice.peppolValue, hint: einvoice.peppolHint }),
+        fields.text(Form.at(id, "value"), { label: einvoice.peppolValue }),
       ),
   );
 };
@@ -60,7 +60,7 @@ export const ReceivingFields = <M, Whole extends object>(
     }),
     fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId, hint: einvoice.leitwegIdHint }),
     fields.text(Form.at(cell, "reference"), { label: einvoice.reference, hint: einvoice.referenceHint }),
-    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol }),
+    PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol, hint: einvoice.peppolHint }),
   );
 };
 

@@ -647,7 +647,8 @@ export const setup: StaffTexts["setup"] = {
     useHint:
       "每份单据在开具时即被移交。之后会一直查询是否已送达，直到送达为止。未能送达的单据列在“失败的任务”中，可从那里重新发送。",
     about: {
-      einvoicebe: "位于比利时、API 有公开文档的接入点。那里的沙盒公司通过电子邮件而非 Peppol 收到每份单据。",
+      einvoicebe:
+        "位于比利时、API 有公开文档的接入点。那里的沙盒公司会把每份单据发送到自己的电子邮件地址，而不是通过 Peppol 发送。",
     },
   },
   registration: {

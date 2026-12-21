@@ -487,7 +487,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
       const { read: reading } = yield* Database;
       const [waiting] = yield* reading.query.failures.findMany();
-      World.isWith(waiting?.trouble, { _tag: "Rule", rule: "module_unavailable" });
+      World.isWith(waiting?.trouble, { _tag: "Rule", rule: "einvoice_no_access_point" });
 
       yield* accessPoint;
       yield* World.Outside.use(({ trouble }) =>

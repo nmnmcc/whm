@@ -247,6 +247,8 @@ export const rule: Messages["rule"] = {
   einvoice_untaxed_mixed: "電子請求書では、VAT の対象外の明細をほかの明細と並べて記載できません。",
   einvoice_undelivered:
     "アクセスポイントが Peppol で電子請求書を配信できませんでした。アカウントの Peppol ID を確認してから、もう一度お試しください。",
+  einvoice_no_access_point:
+    "使用中の Peppol アクセスポイントがありません。［設定］→［Peppol アクセスポイント］で設定してから、もう一度お試しください。",
   einvoice_tax_mismatch: "この書類の税額は税率と十分に一致しないため、電子請求書にできません。",
   einvoice_seller_contact: "XRechnung には、名前・電話番号・メールアドレスのそろった売り手の担当者が必要です。",
   einvoice_buyer_reference:

@@ -190,7 +190,7 @@ export const common: Common = {
     peppol: "Peppol で受け取る",
     peppolScheme: "スキーム",
     peppolValue: "Peppol ID",
-    peppolHint: "受信者のアクセスポイントが登録したとおりに入力します。",
+    peppolHint: "アカウントがアクセスポイントに登録している Peppol ID を入力します。",
     ubl: "XML（UBL）",
     cii: "XML（CII）",
     change: "変更",

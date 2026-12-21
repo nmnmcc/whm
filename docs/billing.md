@@ -870,8 +870,8 @@ Peppol access points**. It sends from your **Peppol ID**, which it has to have r
 
 Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
 or **Failed**, with what the access point said. A delivery that failed is in **Reports → Failed work**, and the staff get
-a mail. Check the Peppol ID of the account, then press **Try again**: the same document is sent again, and never twice
-once it is on its way.
+a mail, as for one that waits because no access point is in use. Check the Peppol ID of the account, then press **Try
+again**: the same document is sent again, and never twice once it is on its way.
 
 ## Changing a plan
 

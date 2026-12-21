@@ -250,6 +250,8 @@ export const rule: Messages["rule"] = {
     "Em uma fatura eletrônica, linhas fora do campo do IVA não podem ficar ao lado de outras linhas.",
   einvoice_undelivered:
     "O ponto de acesso não conseguiu entregar a fatura eletrônica pelo Peppol. Confira o identificador Peppol da conta e tente de novo.",
+  einvoice_no_access_point:
+    "Nenhum ponto de acesso Peppol está em uso. Configure um em Configuração → Pontos de acesso Peppol e tente de novo.",
   einvoice_tax_mismatch:
     "O imposto deste documento não corresponde à sua alíquota com a exatidão que uma fatura eletrônica exige.",
   einvoice_seller_contact: "A XRechnung precisa de um contato do vendedor com nome, telefone e endereço de e-mail.",

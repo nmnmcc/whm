@@ -731,7 +731,7 @@ export const setup: StaffTexts["setup"] = {
       "Cada documento é repassado assim que é emitido. Depois se pergunta se ele chegou, até que tenha chegado. O que não pôde ser entregue fica em Tarefas com falha, de onde pode ser enviado de novo.",
     about: {
       einvoicebe:
-        "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox recebe lá cada documento por e-mail em vez de pelo Peppol.",
+        "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox de lá envia cada documento ao próprio endereço de e-mail em vez de pelo Peppol.",
     },
   },
   registration: {

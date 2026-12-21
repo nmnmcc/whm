@@ -283,7 +283,7 @@ export const accessPoint = Effect.gen(function* () {
     ),
   );
   const used = Array.getSomes(found);
-  if (!Array.isReadonlyArrayNonEmpty(used)) return yield* refuse("module_unavailable");
+  if (!Array.isReadonlyArrayNonEmpty(used)) return yield* refuse("einvoice_no_access_point");
   const { name, settings } = Array.headNonEmpty(used);
   return { name, accessPoint: yield* drivers[name].open(settings) };
 }).pipe(Effect.withSpan("Modules.accessPoint"));

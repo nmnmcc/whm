@@ -685,7 +685,7 @@ export const setup: StaffTexts["setup"] = {
       "Jedes Dokument wird übergeben, sobald es ausgestellt ist. Ob es angekommen ist, wird erfragt, bis es so weit ist. Eines, das nicht zugestellt werden konnte, steht unter Fehlgeschlagene Aufgaben, von wo es erneut gesendet werden kann.",
     about: {
       einvoicebe:
-        "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen erhält dort jedes Dokument per E-Mail statt über Peppol.",
+        "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen sendet dort jedes Dokument an seine eigene E-Mail-Adresse statt über Peppol.",
     },
   },
   registration: {

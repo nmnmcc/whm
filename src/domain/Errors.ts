@@ -229,6 +229,7 @@ export const ProgramRule = Schema.Literals([
   "einvoice_buyer_peppol",
   "einvoice_buyer_reference",
   "einvoice_currency",
+  "einvoice_no_access_point",
   "einvoice_payment",
   "einvoice_second_tax",
   "einvoice_seller_address",

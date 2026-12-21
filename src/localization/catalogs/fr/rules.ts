@@ -271,6 +271,8 @@ export const rule: Messages["rule"] = {
     "Sur une facture électronique, les lignes hors du champ de la TVA ne peuvent pas côtoyer d’autres lignes.",
   einvoice_undelivered:
     "Le point d’accès n’a pas pu remettre la facture électronique par Peppol. Vérifiez l’identifiant Peppol du compte, puis réessayez.",
+  einvoice_no_access_point:
+    "Aucun point d’accès Peppol n’est utilisé. Configurez-en un dans Configuration → Points d’accès Peppol, puis réessayez.",
   einvoice_tax_mismatch:
     "La taxe de ce document ne correspond pas assez exactement à son taux pour une facture électronique.",
   einvoice_seller_contact:

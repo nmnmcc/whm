@@ -226,6 +226,7 @@ export const rule: Messages["rule"] = {
   einvoice_seller_tax_id: "含税的电子账单需要卖方的增值税号或税号。",
   einvoice_untaxed_mixed: "在电子账单中，不属于增值税征收范围的明细不能与其他明细并列。",
   einvoice_undelivered: "接入点未能通过 Peppol 送达电子账单。请检查该账户的 Peppol 标识，然后重试。",
+  einvoice_no_access_point: "没有正在使用的 Peppol 接入点。请在“配置”→“Peppol 接入点”中设置一个，然后重试。",
   einvoice_tax_mismatch: "此单据的税额与税率不够相符，无法作为电子账单。",
   einvoice_seller_contact: "XRechnung 需要卖方联系人的姓名、电话号码和电子邮件地址。",
   einvoice_buyer_reference: "此账户的电子账单需要买方参考号；德国公共采购方则需要 Leitweg-ID。",

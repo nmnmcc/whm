@@ -273,6 +273,8 @@ export const rule: Messages["rule"] = {
   einvoice_untaxed_mixed: "Auf einer E-Rechnung können nicht steuerbare Positionen nicht neben anderen stehen.",
   einvoice_undelivered:
     "Der Zugangspunkt konnte die E-Rechnung nicht über Peppol zustellen. Prüfen Sie die Peppol-ID des Kontos und versuchen Sie es dann erneut.",
+  einvoice_no_access_point:
+    "Kein Peppol-Zugangspunkt ist in Gebrauch. Richten Sie einen unter Einrichtung → Peppol-Zugangspunkte ein und versuchen Sie es dann erneut.",
   einvoice_tax_mismatch:
     "Die Steuer dieses Dokuments entspricht nicht genau genug ihrem Satz, wie es E-Rechnungen verlangen.",
   einvoice_seller_contact:

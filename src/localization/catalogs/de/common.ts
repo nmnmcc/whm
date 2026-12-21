@@ -197,7 +197,7 @@ export const common: Common = {
     peppol: "Empfängt über Peppol",
     peppolScheme: "Schema",
     peppolValue: "Peppol-ID",
-    peppolHint: "So, wie der Access Point des Empfängers sie registriert hat.",
+    peppolHint: "Mit der Peppol-ID, unter der das Konto bei seinem Zugangspunkt registriert ist.",
     ubl: "XML (UBL)",
     cii: "XML (CII)",
     change: "Ändern",

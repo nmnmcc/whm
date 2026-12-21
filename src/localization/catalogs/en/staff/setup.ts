@@ -674,7 +674,7 @@ export const setup = {
       "Each document is handed over when it is issued. Whether it arrived is asked until it has. One that could not be delivered is in Failed work, from where it can be sent again.",
     about: {
       einvoicebe:
-        "An access point in Belgium with a documented API. A sandbox company there receives every document by e-mail instead of through Peppol.",
+        "An access point in Belgium with a documented API. A sandbox company there sends every document to its own e-mail address instead of through Peppol.",
     },
   },
   /** Who can make an account. */

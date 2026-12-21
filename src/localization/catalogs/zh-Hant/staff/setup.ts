@@ -648,7 +648,8 @@ export const setup: StaffTexts["setup"] = {
     useHint:
       "每份單據在開立時即被移交。之後會一直查詢是否已送達，直到送達為止。未能送達的單據列在「失敗的工作」中，可從那裡重新傳送。",
     about: {
-      einvoicebe: "位於比利時、API 有公開文件的存取點。那裡的沙箱公司透過電子郵件而非 Peppol 收到每份單據。",
+      einvoicebe:
+        "位於比利時、API 有公開文件的存取點。那裡的沙箱公司會把每份單據傳送到自己的電子郵件地址，而不是透過 Peppol 傳送。",
     },
   },
   registration: {
