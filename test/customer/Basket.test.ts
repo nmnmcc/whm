@@ -45,6 +45,7 @@ const domain = (name: string, years = 1): CartDomain => ({
   extras: [],
   nameservers: [],
   language: null,
+  answers: {},
 });
 
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], renewals: [] });

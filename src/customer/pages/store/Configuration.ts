@@ -75,7 +75,7 @@ const productOf = (
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
   if (domain === null || domain.source === "own") return [];
   const { source: kind, ...terms } = domain;
-  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
+  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language), answers: {} }];
 };
 
 export const wantedOf = (configuration: Configuration, { name: called, productId, shelf }: Subject): Wanted => ({

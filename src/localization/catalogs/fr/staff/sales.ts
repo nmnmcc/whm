@@ -395,6 +395,12 @@ export const sales: StaffTexts["sales"] = {
     language: "Langue du nom",
     languageHint: "Elle est indiquée au registre lors de l’enregistrement. Certains la demandent.",
     noLanguage: "Non indiquée",
+    registry: {
+      edit: "Modifier les informations pour le registre",
+      hint: "Si le nom de domaine est enregistré, le bureau d’enregistrement est informé aussitôt.",
+      fixed: (names: string) =>
+        `Le registre n’accepte pas de modification de ces informations : ${names}. Pour un nom de domaine enregistré, elles sont seulement notées ici.`,
+    },
     years: "Années par renouvellement",
   },
 };

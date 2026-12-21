@@ -19,6 +19,7 @@ import {
   play,
   registration,
   transfer,
+  valuesOf,
 } from "../../support/registrars.ts";
 
 const key = "s3cr3t-key";
@@ -399,6 +400,72 @@ describe("ResellerClub", () => {
     }),
   );
 
+  it.effect("tells the registry of .us what it asks, with a contact that nobody has yet", () =>
+    Effect.gen(function* () {
+      const american = HostName.make("example.us");
+      const fields = valuesOf({ us_nexus: "C21", us_purpose: "P1" });
+      const attributes = {
+        "attr-name1": "category",
+        "attr-value1": "C21",
+        "attr-name2": "purpose",
+        "attr-value2": "P1",
+      };
+      const { calls, registrar } = yield* open({ ...nothing, "domains/register": done });
+      yield* registrar.register({ ...registration, contacts: everyRole(ada), name: american, fields });
+      const [, added, registering] = yield* calls;
+      assert.deepStrictEqual(added, ["contacts/add", { ...contact, ...attributes }]);
+      assert.strictEqual(registering?.[1]["reg-contact-id"], "58471234");
+      const running = yield* open({
+        "domains/details-by-name": withPeople,
+        "contacts/add": told(58471299),
+        "domains/modify-contact": done,
+      });
+      // The contact that is there may be known to the registry for something else, which ResellerClub does not tell.
+      yield* extra(running.registrar.contacts).set(american, everyRole(ada), fields);
+      const [, another, modified] = yield* running.calls;
+      assert.deepStrictEqual(another, ["contacts/add", { ...contact, ...attributes }]);
+      assert.strictEqual(modified?.[1]["reg-contact-id"], "58471299");
+    }),
+  );
+
+  it.effect("tells the registry of .au what it asks with the registration, and nothing with a transfer", () =>
+    Effect.gen(function* () {
+      const australian = HostName.make("example.com.au");
+      const fields = valuesOf({
+        au_id_type: "TM",
+        au_id: "1234567",
+        au_eligibility_type: "Trademark Owner",
+        au_eligibility_name: "Analytical Engines Ltd",
+        au_registrant_name: "Ada Lovelace",
+        au_policy_reason: "1",
+        au_warranty: true,
+      });
+      const { lastCall, registrar } = yield* open({
+        ...nothing,
+        "domains/register": done,
+        "domains/transfer": done,
+      });
+      const contacts = everyRole(ada);
+      yield* registrar.register({ ...registration, contacts, name: australian, fields });
+      const [, parameters] = yield* lastCall;
+      const attributes = Array.map(Array.range(1, 7), (index) => [
+        parameters[`attr-name${index}`],
+        parameters[`attr-value${index}`],
+      ]);
+      assert.sameDeepMembers(attributes, [
+        ["id-type", "TM"],
+        ["id", "1234567"],
+        ["eligibilityType", "Trademark Owner"],
+        ["eligibilityName", "Analytical Engines Ltd"],
+        ["registrantName", "Ada Lovelace"],
+        ["policyReason", "1"],
+        ["isAUWarranty", "true"],
+      ]);
+      yield* registrar.transfer({ ...transfer, contacts, name: australian, fields });
+      assert.notProperty((yield* lastCall)[1], "attr-name1");
+    }),
+  );
+
   it.effect("tells the language of a name as its registry calls it", () =>
     Effect.gen(function* () {
       const { lastCall, registrar } = yield* open({ ...nothing, "domains/register": done });
@@ -689,9 +756,9 @@ describe("ResellerClub", () => {
       assert.deepStrictEqual(recorded.registrant, { ...ada, email: "Ada@Example.org" });
       assert.deepStrictEqual(recorded.tech, { ...grace });
       assert.deepStrictEqual(recorded.billing, recorded.registrant);
-      yield* contacts.set(name, registration.contacts);
+      yield* contacts.set(name, registration.contacts, {});
       assert.deepStrictEqual(yield* calls, [lookup, lookup]);
-      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } });
+      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } }, {});
       assert.deepStrictEqual(yield* lastCall, [
         "domains/modify-contact",
         {
@@ -716,7 +783,7 @@ describe("ResellerClub", () => {
       const contacts = extra(registrar.contacts);
       const recorded = yield* contacts.get(name);
       assert.deepStrictEqual(recorded.admin, recorded.registrant);
-      yield* contacts.set(name, everyRole(grace));
+      yield* contacts.set(name, everyRole(grace), {});
       assert.deepStrictEqual((yield* lastCall)[1], {
         "order-id": "62000001",
         "reg-contact-id": "58471299",

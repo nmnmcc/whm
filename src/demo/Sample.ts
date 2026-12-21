@@ -886,6 +886,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           extras: [],
           nameservers: [],
           language: null,
+          answers: {},
         })),
         renewals: [],
         renewedServices: [],

@@ -2,6 +2,7 @@
 import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
+import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { DomainId, ProductId, ServiceId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -60,6 +61,8 @@ export const CartDomain = Schema.Struct({
    * registrar is told none.
    */
   language: Schema.NullOr(NameLanguage),
+  /** What the registry of the extension asks, by the keys of its fields. Nothing is in it until somebody is asked. */
+  answers: Answers,
 }).check(
   fitting("language", "idn_language", ({ kind, language, name }) => language === null || hasLanguage(kind, name)),
 );

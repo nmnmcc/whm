@@ -534,6 +534,7 @@ A registrar is entered in **Setup → Registrars**, and chosen for each extensio
 | Deleting a domain                                                              | no                                            | no                                  | yes                                               |
 | Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
 | [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                           | no                                  | yes                                               |
+| [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others  | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
 | Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
@@ -555,8 +556,6 @@ enter it in wsctl as well.
   without it.
 - Registrars ask for things that not everybody has. What is missing is filled with what comes nearest: `00000` for a missing
   postcode, the city for a missing province, the only name for a missing family name.
-- **ResellerClub** wants to know more about the registrant for some extensions of countries than wsctl asks for.
-  Register those domains by hand.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
 
@@ -589,6 +588,33 @@ the registrant. Staff can still enter someone else for a single domain.
 
 Registries of generic domains want registrants to confirm their e-mail address, and take a domain out of service if they do
 not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
+
+### What registries ask
+
+Some registries give out a domain only if they learn more than its contacts: why somebody may have a name of `.us`, the legal
+form behind one of `.ca`, `.uk` or `.es`, the number that entitles to one of `.com.au`. The registrar of the extension says what
+that is, so there is nothing to set up. Customers are asked at the checkout, and staff when they order for a customer. A field
+that an earlier answer makes necessary, such as the number of a company once a company is chosen, has to be filled in
+then, and an order that lacks something is refused. What was answered stays with the domain, and goes to the registrar when it
+is registered or transferred.
+
+Both sides see the answers at the domain. Staff change them there with **Edit**. If the domain is registered, the registrar is
+told at once, together with the contacts that the registry has. The page names what a registry does not let anybody change: that
+is only noted in wsctl. If you give a domain another registrar, that one may ask other fields. A domain that waits to be
+registered and lacks one of them is in **Reports → Failed work** until staff have filled it in.
+
+| Registrar    | Extensions                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Namecheap    | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
+| NameSilo     | `.us`                                                                                                                                            |
+| ResellerClub | `.us`, `.com.au`, `.net.au`                                                                                                                      |
+
+- **Namecheap** takes no answers with a transfer. wsctl asks for them all the same, and tells them with the next change of the
+  contacts or of the answers.
+- **NameSilo** also asks for more with `.ca` and `.eu`, and **ResellerClub** with `.ca`, `.es`, `.fr`, `.asia`, `.br`, `.cn`,
+  `.jobs`, `.nl`, `.ru`, `.tel` and others. wsctl does not know these questions: register such domains by hand, or at a
+  registrar for which they are in the table.
+- The language of [a name in another script](billing.md#names-in-other-scripts) is asked for every extension, not only for these.
 
 ### Leaving
 

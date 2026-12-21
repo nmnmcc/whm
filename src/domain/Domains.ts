@@ -14,6 +14,7 @@ import { Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
+import { FilledRegistryField } from "./RegistryFields.ts";
 import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
@@ -233,6 +234,8 @@ export const DomainView = Schema.Struct({
   /** The address of the registrant, line by line as it is written there, without the country. */
   postal: Schema.Array(Schema.String),
   nameservers: Nameservers,
+  /** What its registry asks beside the registrant, with what it was told. */
+  registryFields: Schema.Array(FilledRegistryField),
   extras: Schema.Array(DomainExtraView),
   /** Whether the registry wants more for this name than for others. It is renewed year by year. */
   isPremium: Schema.Boolean,

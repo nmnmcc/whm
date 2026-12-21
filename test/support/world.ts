@@ -1015,6 +1015,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   nameservers: [],
   isLocked: true,
   contacts: inRoles(onlyRegistrant(registrant), null),
+  fields: {},
   isVerified: true,
   idProtection: false,
   records: [],
@@ -1041,6 +1042,7 @@ export const cartDomain = (name: string, values: Partial<CartDomain> = {}): Cart
   extras: [],
   nameservers: [],
   language: null,
+  answers: {},
   ...values,
 });
 

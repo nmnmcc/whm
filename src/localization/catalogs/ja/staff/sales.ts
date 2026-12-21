@@ -377,6 +377,12 @@ export const sales: StaffTexts["sales"] = {
     language: "名前の言語",
     languageHint: "登録時にレジストリへ伝えられます。一部のレジストリが必要とします。",
     noLanguage: "指定しない",
+    registry: {
+      edit: "レジストリに伝える情報を変更",
+      hint: "登録済みのドメインの場合、変更はすぐにレジストラに送られます。",
+      fixed: (names: string) =>
+        `次の情報はレジストリで変更できません：${names}。登録済みのドメインの場合は、ここに記録されるだけです。`,
+    },
     years: "更新 1 回あたりの年数",
   },
 };

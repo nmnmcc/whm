@@ -329,4 +329,5 @@ export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
   extras: [],
   nameservers: [],
   language: languageFor(kind, name, null),
+  answers: {},
 });

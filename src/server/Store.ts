@@ -45,6 +45,7 @@ import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts"
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -545,16 +546,19 @@ export const quoteOf = Effect.fnUntraced(function* (
       period: item.period ?? null,
       renewal: renewalOf(item, buyer),
     })),
-    domains: Array.map(domains, ({ extras, item, line, premium, recurringAmount }) => ({
-      name: item.name,
-      kind: item.kind,
-      premium: Predicate.isNotNull(premium),
-      lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
-      renewal: sumAll([
-        due(recurringAmount, buyer.terms, line),
-        ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
-      ]),
-    })),
+    domains: yield* Effect.forEach(domains, ({ extras, item, line, premium, recurringAmount, tld }) =>
+      Effect.map(RegistryFields.askedAt({ registrar: tld.registrar, extension: tld.tld }), (fields) => ({
+        asked: Array.map(fields, RegistryFields.readBy(buyer.wording)),
+        name: item.name,
+        kind: item.kind,
+        premium: Predicate.isNotNull(premium),
+        lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
+        renewal: sumAll([
+          due(recurringAmount, buyer.terms, line),
+          ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
+        ]),
+      })),
+    ),
     renewals: Array.map(renewals, ({ domain, lines }) => ({ domainId: domain.id, lines: Array.map(lines, shownLine) })),
     renewedServices: Array.map(renewedServices, ({ line, service }) => ({
       serviceId: service.id,

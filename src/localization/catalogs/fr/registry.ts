@@ -127,6 +127,12 @@ export const registry: RegistryWords = {
     consequence:
       "Les sites et la messagerie sous ce nom cessent aussitôt de fonctionner, et quelqu’un d’autre peut l’enregistrer. Ce qui a été payé n’est pas remboursé.",
   },
+  asked: {
+    title: "Informations pour le registre",
+    forDomain: (domain: string) => `Informations pour le registre de ${domain}`,
+    hint: "Le registre n’attribue le nom de domaine qu’avec ces informations, et peut les publier.",
+    none: "Non renseigné",
+  },
   together: {
     title: "Avec les domaines cochés",
     ticked: (count: string) => `Cochés : ${count}`,

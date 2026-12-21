@@ -127,6 +127,12 @@ export const registry: RegistryWords = {
     consequence:
       "Sites e e-mails com este nome param de funcionar imediatamente, e outra pessoa pode registrá-lo. O que já foi pago não é devolvido.",
   },
+  asked: {
+    title: "Dados para o registro",
+    forDomain: (domain: string) => `Dados para o registro de ${domain}`,
+    hint: "O registro só concede o domínio com estes dados e pode publicá-los.",
+    none: "Não informado",
+  },
   together: {
     title: "Com os domínios marcados",
     ticked: (count: string) => `Marcados: ${count}`,

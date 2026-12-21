@@ -357,6 +357,11 @@ export const sales: StaffTexts["sales"] = {
     language: "名稱的語言",
     languageHint: "註冊時會告知註冊局。部分註冊局需要此資訊。",
     noLanguage: "不指定",
+    registry: {
+      edit: "變更註冊局要求的資訊",
+      hint: "如果網域已註冊，變更會立即傳送給註冊商。",
+      fixed: (names: string) => `註冊局不接受變更以下資訊：${names}。對於已註冊的網域，這些資訊只會記錄在這裡。`,
+    },
     years: "每次續費年數",
   },
 };

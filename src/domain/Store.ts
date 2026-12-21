@@ -5,6 +5,7 @@
 import { pipe, Schema, SchemaTransformation, String } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
+import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
@@ -204,6 +205,8 @@ export const CartQuote = Schema.Struct({
       renewal: Amount,
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
+      /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
+      asked: Schema.Array(AskedField),
     }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),

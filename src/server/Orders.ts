@@ -41,6 +41,7 @@ import * as Payments from "./Payments.ts";
 import { verifyArea } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -155,6 +156,8 @@ const addDomain = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
+  const { registrar, tld: extension } = tld;
+  const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers);
   const { id } = yield* known(
     first(
       writer
@@ -163,7 +166,7 @@ const addDomain = Effect.fnUntraced(function* (
           ...record,
           customerId: customer.id,
           name: item.name,
-          registrar: tld.registrar,
+          registrar,
           kind: item.kind,
           years: item.years,
           firstAmount,
@@ -174,6 +177,7 @@ const addDomain = Effect.fnUntraced(function* (
           authCode: yield* sealed(item),
           premium,
           registrant,
+          registryValues: values,
           nameservers: item.nameservers,
           language: item.language,
         })
@@ -194,7 +198,9 @@ const addDomains = Effect.fnUntraced(function* (
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
   yield* verifyArea(registrant.address);
-  return yield* Effect.forEach(domains, (domain) => addDomain(ordered, domain, registrant));
+  return yield* Effect.forEach(domains, (domain, index) =>
+    addDomain(ordered, domain, registrant).pipe(Pricing.about(`domains.${index}`)),
+  );
 });
 
 /** How an order is recorded, whoever places it. */
