@@ -2,15 +2,23 @@
 import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
+import { ApplicationsApi } from "./Applications.ts";
+import { BackupsApi } from "./Backups.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
+import { CustomerDataApi } from "./CustomerData.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { HooksApi } from "./Hooks.ts";
+import { StaffHostedApi } from "./Hosted.ts";
+import { IdentityProvidersApi } from "./Identities.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
+import { LookApi } from "./Look.ts";
 import { PlacesApi } from "./Places.ts";
 import { PlanningApi } from "./Planning.ts";
+import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
+import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
 import { SetupApi } from "./Setup.ts";
 import { AdminsApi, StaffSelfApi, StaffSignInApi } from "./Staff.ts";
@@ -23,6 +31,9 @@ import { StaffOrdersApi } from "./StaffOrders.ts";
 import { StaffQuotesApi } from "./StaffQuotes.ts";
 import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
+import { StaffStatementsApi } from "./Statements.ts";
+import { StoresApi } from "./Stores.ts";
+import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
 export const openapiPath = "/api/openapi.json";
@@ -38,6 +49,7 @@ export class StaffSide extends HttpApi.make("staff")
     StaffSignInApi,
     AdminsApi,
     CustomersApi,
+    UsersApi,
     MailTemplatesApi,
     MailingsApi,
     CampaignsApi,
@@ -48,7 +60,9 @@ export class StaffSide extends HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, PlanningApi)
-  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, CatalogApi, SetupApi)
+  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi)
+  .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
+  .add(ProjectsApi, ProjectSetupApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

@@ -8,6 +8,7 @@ import { assert } from "@effect/vitest";
 import { sql } from "drizzle-orm";
 import {
   Array,
+  Config,
   ConfigProvider,
   Context,
   DateTime,
@@ -23,35 +24,52 @@ import {
   Schema,
 } from "effect";
 import { Kdf } from "effect/crypto";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Headers, HttpClient, HttpClientResponse } from "effect/http";
 import { RateLimiter } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
+import * as Internet from "#demo/Internet";
+import type { Websites } from "#demo/Internet";
+import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
+import type { Realm } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import type { SignIn } from "#domain/Credentials";
 import type { Recurring } from "#domain/Cycle";
-import type { Information } from "#domain/Domains";
-import { type AddonId, type CustomerId, type DomainId, InvoiceId, type ProductId, type ServiceId } from "#domain/Ids";
+import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
+import {
+  type AddonId,
+  type CustomerId,
+  type DomainId,
+  type InvoiceId,
+  PayableId,
+  type ProductId,
+  type ServiceId,
+} from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { Money } from "#domain/Money";
+import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
-import type { Registrant } from "#domain/Registrant";
+import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Storage } from "#server/Attachments";
+import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
-import { Sheet } from "#server/documents/Sheet";
+import { Printable } from "#server/documents/Sheet";
+import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
 import * as Herald from "#server/hooks/Herald";
+import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
@@ -64,17 +82,28 @@ import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
+import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
+import * as Registration from "#server/Registration";
+import { Releases } from "#server/Releases";
+import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
+import { Storage } from "#server/stores/Storage";
+import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
+import { simulate } from "./http.ts";
+import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
 export const dollars = (cents: number): Money => ({
@@ -87,13 +116,7 @@ interface PanelAccount {
   readonly package: string;
   readonly password: string;
   readonly isSuspended: boolean;
-}
-
-interface RegisteredDomain {
-  readonly expiresOn: CalendarDate;
-  readonly nameservers: ReadonlyArray<HostName>;
-  readonly isLocked: boolean;
-  readonly status: Information["status"];
+  readonly links: ReadonlyArray<Panel.Link>;
 }
 
 interface Waiting {
@@ -138,6 +161,8 @@ export class Outside extends Context.Service<
     readonly routes: Ref.Ref<ReadonlyArray<Route | null>>;
     /** What the mail server answers to letters for some addresses. */
     readonly returned: Ref.Ref<HashMap.HashMap<string, ModuleError>>;
+    /** Websites other than those on the server of the world. */
+    readonly websites: Ref.Ref<Websites>;
     readonly mailbox: Ref.Ref<MailboxContent>;
   }
 >()("wsctl/test/Outside") {
@@ -156,6 +181,7 @@ export class Outside extends Context.Service<
       letters: Ref.make<ReadonlyArray<Letter>>([]),
       routes: Ref.make<ReadonlyArray<Route | null>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
+      websites: Ref.make<Websites>({}),
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
     }),
   );
@@ -200,6 +226,7 @@ const panel = (outside: Outer) =>
             package: account.options["package"] ?? plan,
             password: Redacted.value(account.password),
             isSuspended: false,
+            links: [],
           });
           return { username: account.username, data: { home: `/home/${account.username}` } };
         }),
@@ -213,66 +240,21 @@ const panel = (outside: Outer) =>
       change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
       setPassword: (account) =>
         changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+      links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
   });
 
-const inYears = (day: CalendarDate, years: number) =>
-  CalendarDates.addMonths(day, 12 * years, CalendarDates.dayOfMonth(day));
-
-const putDomain = ({ domains }: Outer, name: HostName, domain: RegisteredDomain) =>
-  Ref.update(domains, HashMap.set(name, domain));
-
-const findDomain = ({ domains }: Outer, name: HostName) =>
-  Effect.flatMap(Ref.get(domains), (all) =>
-    Option.match(HashMap.get(all, name), {
-      onNone: () => refused("There is no such domain."),
-      onSome: Effect.succeed,
-    }),
-  );
-
-const changeDomain = Effect.fnUntraced(function* (
-  outside: Outer,
-  call: string,
-  name: HostName,
-  values: Partial<RegisteredDomain>,
-) {
-  yield* called(outside, `${call} ${name}`);
-  yield* putDomain(outside, name, { ...(yield* findDomain(outside, name)), ...values });
+const registry = (outside: Outer) => ({
+  get: (name: HostName) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
+  put: (name: HostName, domain: RegisteredDomain) => Ref.update(outside.domains, HashMap.set(name, domain)),
+  heard: (call: string) => called(outside, call),
+  journey: null,
+  isTaken: () => false,
 });
 
-const beginDomain = Effect.fnUntraced(function* (
-  outside: Outer,
-  call: string,
-  { name, nameservers, years }: Registrar.Registration,
-  status: RegisteredDomain["status"],
-) {
-  yield* called(outside, `${call} ${name}`);
-  const now = yield* DateTime.now;
-  const today = CalendarDates.ofInstant(DateTime.setZone(now, DateTime.zoneMakeNamedUnsafe("UTC")));
-  yield* putDomain(outside, name, { expiresOn: inYears(today, years), nameservers, isLocked: true, status });
-});
-
-const registrar = (outside: Outer) =>
-  Registrar.define("namesilo", () => ({
-    check: (names) =>
-      Effect.gen(function* () {
-        yield* called(outside, "check");
-        const all = yield* Ref.get(outside.domains);
-        return Array.map(names, (name) => ({ name, isAvailable: !HashMap.has(all, name), isPremium: false }));
-      }),
-    register: (registration) => beginDomain(outside, "register", registration, "active"),
-    transfer: (registration) => beginDomain(outside, "transfer", registration, "pending_transfer"),
-    renew: (name, years, expiresOn) =>
-      changeDomain(outside, `renew ${years}`, name, { expiresOn: inYears(expiresOn, years) }),
-    find: (name) => findDomain(outside, name),
-    setNameservers: (name, nameservers) => changeDomain(outside, "nameservers", name, { nameservers }),
-    setLock: (name, isLocked) => changeDomain(outside, "lock", name, { isLocked }),
-    authCode: (name) => Effect.as(findDomain(outside, name), Redacted.make("secret")),
-  }));
-
-const paidAt = ({ invoiceId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
+const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
   _tag: "Paid",
-  invoiceId,
+  payableId,
   reference,
   amount,
   fee: null,
@@ -284,12 +266,14 @@ export const Reported = Schema.fromJsonString(
   Schema.Array(
     Schema.Union([
       Schema.TaggedStruct("Paid", {
-        invoiceId: InvoiceId,
+        payableId: PayableId,
         reference: Schema.String,
         amount: Money,
         fee: Schema.NullOr(Money),
         kept: Schema.Null,
       }),
+      Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
+      Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
     ]),
   ),
@@ -310,8 +294,13 @@ const gateway = (outside: Outer) =>
       headers["signature"] === "right"
         ? Effect.orDie(Schema.decodeEffect(Reported)(body))
         : refused("The signature is wrong."),
-    charge: (payable) =>
-      Effect.as(called(outside, `charge ${payable.number}`), [paidAt(payable, `charge-${payable.number}`)]),
+    // A bank takes some days for what it is asked.
+    charge: (payable, token) =>
+      Effect.as(called(outside, `charge ${payable.number}`), [
+        Redacted.value(token) === "bank"
+          ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
+          : paidAt(payable, `charge-${payable.number}`),
+      ]),
     refund: (payment, amount, key) =>
       Effect.as(called(outside, `refund ${payment}`), [
         { _tag: "Refunded", payment, reference: `back-${key}`, amount },
@@ -400,8 +389,10 @@ const listening = ({ told, trouble }: Outer) =>
     }),
   );
 
-/** Tests that need another system play it with `simulate`. */
-const unplayed = HttpClient.make(() => Effect.die("Nothing outside has a part in the test."));
+/** Other systems do not answer. Tests that need one play it with `simulate`. */
+const silent = HttpClient.make((request) =>
+  Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 503 }))),
+);
 
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
@@ -415,7 +406,11 @@ const outer = Layer.mergeAll(
   ),
   Layer.effect(
     Registrar.Registrars,
-    Effect.map(Outside, (outside) => ({ namesilo: registrar(outside), namecheap: absent, resellerclub: absent })),
+    Effect.map(Outside, (outside) => registrarsOf(play(registry(outside)))),
+  ),
+  Layer.effect(
+    Registries,
+    Effect.map(Outside, (outside) => registriesOf(registry(outside))),
   ),
   Layer.effect(
     Gateway.Gateways,
@@ -425,6 +420,7 @@ const outer = Layer.mergeAll(
       banktransfer: transfer,
     })),
   ),
+  Layer.unwrap(Effect.map(Outside, ({ websites }) => Internet.layer(Ref.get(websites)))),
   Layer.effect(
     Authority.Authorities,
     Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
@@ -440,7 +436,7 @@ const outer = Layer.mergeAll(
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
   Layer.effect(
     Http,
-    Effect.map(Outside, (outside) => Http.of({ verifying: unplayed, trusting: unplayed, outward: listening(outside) })),
+    Effect.map(Outside, (outside) => Http.of({ verifying: silent, trusting: silent, outward: listening(outside) })),
   ),
   Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
@@ -477,6 +473,46 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
     ),
   );
 
+/** An extension as a form has it, with what is said of it. */
+export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
+  registrar: null,
+  authCodeRequired: true,
+  acceptanceRequired: false,
+  label: null,
+  categories: [],
+  graceDays: null,
+  redemptionDays: null,
+  renewDaysBefore: null,
+  shortest: 1,
+  longest: 63,
+  lookup: null,
+  prices: [],
+  fees: [],
+  ...values,
+});
+
+/** An extension whose domains cost 12.00 a year. */
+export const addExtension = Effect.fnUntraced(function* (
+  extension: string,
+  values: Omit<typeof tables.tlds.$inferInsert, "tld">,
+) {
+  const writer = yield* Writer;
+  const tld = Extension.make(extension);
+  const price = Amount.Amount.make(1200);
+  yield* writer.insert(tables.tlds).values({ ...values, tld });
+  yield* writer
+    .insert(tables.tldPrices)
+    .values({ tld, currency: usd, years: 1, register: price, transfer: price, renew: price });
+});
+
+/** What is charged for domains that end in .com beside their years. */
+export const charge = (fees: Partial<DomainFees>) =>
+  operation(
+    Writer.use((writer) =>
+      writer.insert(tables.tldFees).values({ ...fees, tld: Extension.make(".com"), currency: usd }),
+    ),
+  );
+
 const furnish = Effect.gen(function* () {
   yield* setDay(begin);
   const vault = yield* Vault;
@@ -496,16 +532,7 @@ const furnish = Effect.gen(function* () {
         secret: yield* vault.seal("server", Redacted.make("token")),
         nameservers: [],
       });
-      yield* writer.insert(tables.tlds).values({ tld: Extension.make(".com"), registrar: "namesilo" });
-      const price = Amount.Amount.make(1200);
-      yield* writer.insert(tables.tldPrices).values({
-        tld: Extension.make(".com"),
-        currency: usd,
-        years: 1,
-        register: price,
-        transfer: price,
-        renew: price,
-      });
+      yield* addExtension(".com", { registrar: "namesilo" });
     }),
   );
   yield* Modules.saveGateway({
@@ -518,7 +545,12 @@ const furnish = Effect.gen(function* () {
     enabled: true,
     settings: { apiKey: Redacted.make("key"), sandbox: false },
   });
-  // Both were tried, which is no concern of any test.
+  yield* Modules.saveRegistrar({
+    name: "resellerclub",
+    enabled: true,
+    settings: { resellerId: "1", customerId: "2", apiKey: Redacted.make("key"), sandbox: false },
+  });
+  // They were all tried, which is no concern of any test.
   yield* Outside.use(({ calls }) => Ref.set(calls, []));
 });
 
@@ -532,25 +564,51 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own. */
+/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
+    const s3 = yield* S3.client;
+    return Layer.provide(
+      Storage.layer,
+      Layer.merge(
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
+        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3, outward: s3 })),
+      ),
+    );
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
-export const PrintedSheet = Schema.fromJsonString(Sheet);
+/** Dumps the database of the test, as the server dumps its own. */
+const dumper = Layer.unwrap(
+  Effect.gen(function* () {
+    const client = yield* SqlClient.SqlClient;
+    const [current] = yield* Effect.orDie(client<{ readonly name: string }>`SELECT current_database() AS name`);
+    const url = new URL(Redacted.value(yield* Config.Redacted("WSCTL_TEST_DATABASE_URL")));
+    url.pathname = `/${current?.name ?? ""}`;
+    return Dumper.layerOf(Redacted.make(url.href));
+  }),
+).pipe(Layer.provide(NodeServices.layer));
 
-/** Leaves a sheet as it is, so that a test can read what would be on the paper. */
+export const Printed = Schema.fromJsonString(Printable);
+
+/** Leaves sheets as they are, so that a test can read what would be on the paper. */
 const printer = Layer.succeed(
   Printer,
   Printer.of({
-    print: (sheet) =>
-      Effect.map(Effect.orDie(Schema.encodeEffect(PrintedSheet)(sheet)), (json) => new TextEncoder().encode(json)),
+    print: (printable) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (json) => new TextEncoder().encode(json)),
   }),
 );
+
+/** The list that comes with wsctl. Other services, which know more or say who somebody is, do not answer. */
+const leaks = Layer.unwrap(
+  Effect.map(
+    simulate(() => ({ status: 503, body: "" })),
+    ({ http }) => Layer.provide(Layer.merge(Leaks.layer, OpenId.layer), http),
+  ),
+).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
 /** Hashes that are cheap to make. */
 const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parallelism: 1 }));
@@ -562,14 +620,25 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       Herald.layer,
       Vault.layer,
       passwords,
+      leaks,
       limits,
       storage,
+      Ssh.layer,
+      Releases.none,
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
       Layer.provideMerge(Layer.merge(outer, Site.layer)),
       Layer.provide(config),
-      Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer)),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Outside.layer,
+          S3.ObjectStore.layer,
+          database,
+          Layer.provide(dumper, database),
+          NodeCrypto.layer,
+        ),
+      ),
     ),
   ),
 );
@@ -578,22 +647,27 @@ export const layer = Layer.effectDiscard(furnish).pipe(
 export const onAccount = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R>) =>
   operation(withAccount(id)(effect));
 
+/** Who owns an account. */
+export const ownerOf = (id: CustomerId) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }));
+    return { _tag: "User", id: ownerId } as const;
+  });
+
 export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables.customers.$inferInsert> = {}) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const count = yield* writer.$count(tables.customers);
+      const email = values.email ?? Email.make(`customer${count}@example.com`);
+      const language = values.language ?? "en";
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
       return yield* known(
         first(
           writer
             .insert(tables.customers)
-            .values({
-              email: Email.make(`customer${count}@example.com`),
-              name,
-              currency: usd,
-              language: "en",
-              ...values,
-            })
+            .values({ name, currency: usd, ...values, email, language, ownerId })
             .returning(),
         ),
       );
@@ -687,6 +761,22 @@ export const registrant: Registrant = {
   },
 };
 
+/** A domain as the registrar knows it, such as one that somebody else has. */
+export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDomain => ({
+  status: "active",
+  arrivesOn: null,
+  expiresOn: begin,
+  nameservers: [],
+  isLocked: true,
+  contacts: inRoles(onlyRegistrant(registrant), null),
+  isVerified: true,
+  idProtection: false,
+  records: [],
+  forwards: [],
+  hosts: [],
+  ...values,
+});
+
 export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"): CartProduct => ({
   productId,
   cycle,
@@ -700,8 +790,9 @@ export const cartDomain = (name: string, values: Partial<CartDomain> = {}): Cart
   kind: "register",
   years: 1,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
+  language: null,
   ...values,
 });
 
@@ -710,7 +801,7 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], promotion: null, ...cart },
+      cart: { products: [], domains: [], renewals: [], promotion: null, ...cart },
       registrant,
       gateway: null,
       notes: "",
@@ -732,6 +823,12 @@ export const pay = (invoice: Pick<Ledger.Invoice, "customerId" | "id">, referenc
     }),
   );
 
+/** What the processor says in a notification. */
+export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type) {
+  const body = yield* Schema.encodeEffect(Reported)(events);
+  yield* Payments.notified("stripe", { headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
+});
+
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));
 
@@ -739,7 +836,7 @@ export const serviceNow = (id: ServiceId) =>
   Database.use(({ read }) => known(read.query.services.findFirst({ where: { id } })));
 
 export const domainNow = (id: DomainId) =>
-  Database.use(({ read }) => known(read.query.domains.findFirst({ where: { id } })));
+  Database.use(({ read }) => known(read.query.domains.findFirst({ where: { id }, with: Domains.withExtras })));
 
 export const creditOf = (id: CustomerId) =>
   Database.use(({ read }) =>
@@ -782,6 +879,7 @@ export const liveThrough = (day: string) =>
   Effect.gen(function* () {
     yield* setDay(day);
     assert.strictEqual(yield* Daily.run, 0);
+    yield* Registration.orderSyncs;
     yield* work;
   });
 
@@ -826,17 +924,41 @@ export const addAddon = (productId: ProductId, price: number, setupFee: number, 
     }),
   );
 
-export const addPayMethod = (customerId: CustomerId) =>
+export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
     Writer.use((writer) =>
-      writer
-        .insert(tables.payMethods)
-        .values({ customerId, gateway: "stripe", token: "card", label: "4242", isDefault: true }),
+      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
     ),
   );
 
 /** The domain of a test that has one. */
-export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst()));
+export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst({ with: Domains.withExtras })));
+
+/** A customer with the domain example.com, or another one, that is paid for and runs, or whose transfer has begun. */
+export const holding = Effect.fnUntraced(function* (
+  { name = "example.com", ...cart }: Partial<Omit<CartDomain, "name">> & { readonly name?: string } = {},
+  extension: Partial<typeof tables.tlds.$inferInsert> = {},
+) {
+  yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ graceDays: 30, ...extension })));
+  const customer = yield* addCustomer();
+  const { invoice } = yield* order(customer.id, { domains: [cartDomain(name, { authCode: "code", ...cart })] });
+  yield* pay(invoice, "domain");
+  yield* work;
+  return { customer, domain: yield* onlyDomain };
+});
+
+/** Changes what the registrar knows of a domain. */
+export const atRegistrar = (name: HostName, values: Partial<RegisteredDomain>) =>
+  Outside.use(({ domains }) =>
+    Ref.update(
+      domains,
+      HashMap.modify(name, (domain) => ({ ...domain, ...values })),
+    ),
+  );
+
+/** What the registrar knows of a domain. */
+export const knownAt = (name: HostName) =>
+  Outside.use(({ domains }) => Effect.map(Ref.get(domains), (all) => Option.getOrThrow(HashMap.get(all, name))));
 
 export const unreachable = new ModuleError({ reason: "Unreachable", detail: "No answer." });
 
@@ -849,4 +971,26 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
         .values({ subject, holder: sql`uuidv7()`, until: sql`now() + make_interval(mins => ${20 - minutesAgo})` })
         .onConflictDoUpdate({ target: tables.leases.subject, set: { until: sql`excluded.until` } }),
     ),
+  );
+
+/** Makes the installation ready with its first administrator, who may do everything. */
+export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
+  Effect.gen(function* () {
+    yield* Installations.install({
+      companyName: "Analytical Hosting",
+      companyCountry: null,
+      language: "en",
+      timeZone: "Europe/London",
+      currency: usd,
+      admin,
+    });
+    const { read } = yield* Database;
+    const { id } = yield* known(read.query.admins.findFirst({ where: { email: admin.email } }));
+    return { _tag: "Admin", id } satisfies Person;
+  });
+
+/** Signs someone in who has nothing to show but the password. Answers the token of the session. */
+export const entered = (realm: Realm, credentials: SignIn) =>
+  Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
+    answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
   );

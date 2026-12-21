@@ -1,18 +1,25 @@
 /** The states of things, each in the colour that says whether someone has to care. */
 import type { Html } from "effect/ui/html";
 
+import type { HoldKind } from "#domain/Hold";
+import type { CertificateState, Leading } from "#domain/Hosted";
+import type { ProjectStatus } from "#domain/Projects";
+import type { TicketStatus } from "#domain/TicketStatus";
 import type {
+  ContactState,
   CustomerStatus,
   DomainStatus,
   InvoiceStatus,
   IssueStatus,
   OrderStatus,
+  ProjectMeaning,
   QuoteStage,
   ServiceStatus,
-  TicketStatus,
+  TicketMeaning,
 } from "#domain/Vocabulary";
+import { projectStatusName, statusName } from "#localization/Statuses";
 
-import { Badge, type Mood } from "./Show.ts";
+import { Badge, type Mood, Tag } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 type Vocabulary = Wording["messages"]["vocabulary"];
@@ -31,6 +38,13 @@ export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStat
   closed: "quiet",
 });
 
+export const ContactBadge = badge<ContactState>((names) => names.contactState, {
+  member: "good",
+  invited: "warn",
+  missed: "bad",
+  copies: "quiet",
+});
+
 export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {
   draft: "quiet",
   unpaid: "warn",
@@ -39,11 +53,15 @@ export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus,
   refunded: "quiet",
 });
 
+export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quiet", Collections: "bad" });
+
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",
   delivered: "warn",
+  on_hold: "quiet",
   accepted: "good",
   lost: "quiet",
+  withdrawn: "quiet",
 });
 
 export const OrderBadge = badge<OrderStatus>((names) => names.orderStatus, {
@@ -64,27 +82,57 @@ export const ServiceBadge = badge<ServiceStatus>((names) => names.serviceStatus,
 
 export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   pending: "warn",
+  pending_registration: "warn",
   pending_transfer: "warn",
   active: "good",
   grace: "bad",
+  redemption: "bad",
   expired: "bad",
   cancelled: "quiet",
   transferred_away: "quiet",
   fraud: "bad",
 });
 
-export const TicketBadge = badge<TicketStatus>((names) => names.ticketStatus, {
-  open: "warn",
-  answered: "good",
-  customer_reply: "warn",
-  on_hold: "quiet",
-  in_progress: "quiet",
-  closed: "quiet",
-});
+const moodOf: Readonly<Record<TicketMeaning, Mood>> = {
+  waiting: "warn",
+  held: "quiet",
+  resting: "good",
+  done: "quiet",
+};
+
+/** The status of a ticket, in the colour that the operator chose, or else the one of its meaning. */
+export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
+  status.hue === null
+    ? Badge(h, moodOf[status.meaning], statusName(words, status))
+    : Tag(h, status.hue, statusName(words, status));
 
 /** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
-export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, state: TicketStatus) =>
-  TicketBadge(h, words, state === "customer_reply" ? "open" : state);
+export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
+  TicketBadge(h, words, status.id === "customer_reply" ? { ...status, id: "open" } : status);
+
+/** A project that is done needs nobody any more. */
+const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", done: "quiet" };
+
+/** The status of a project, in the colour that the operator chose, or else the one of its meaning. */
+export const ProjectBadge = <M>(h: Html.H<M>, words: Wording, status: ProjectStatus) =>
+  status.hue === null
+    ? Badge(h, projectMoods[status.meaning], projectStatusName(words, status))
+    : Tag(h, status.hue, projectStatusName(words, status));
+
+/** A domain that leads elsewhere may do so on purpose, as its websites are elsewhere. */
+export const LeadingBadge = badge<Leading>((names) => names.leading, {
+  here: "good",
+  elsewhere: "warn",
+  nowhere: "bad",
+  unknown: "quiet",
+});
+
+export const CertificateBadge = badge<CertificateState>((names) => names.certificateState, {
+  valid: "good",
+  expiring: "warn",
+  invalid: "bad",
+  missing: "bad",
+});
 
 export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
   reported: "bad",

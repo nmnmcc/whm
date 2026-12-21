@@ -12,6 +12,7 @@ import {
   Channel,
   Destination,
   type DeliveryStatus,
+  EventArea,
   EventName,
   type HookChoices,
   type HookConditions,
@@ -25,16 +26,10 @@ import {
 } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
-import {
-  DomainStatus,
-  InvoiceStatus,
-  OrderStatus,
-  Permission,
-  Priority,
-  ServiceStatus,
-  TicketStatus,
-} from "#domain/Vocabulary";
+import type { Permission } from "#domain/Permission";
+import { DomainStatus, InvoiceStatus, OrderStatus, Priority, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { statusName } from "#localization/Statuses";
 
 import { commands, queries } from "../../Client.ts";
 
@@ -140,9 +135,9 @@ export const DestinationInputs = <M, Whole extends object>(
   ] as const;
 };
 
-/** The events that someone may see with a permission. */
-const eventsWith = (permission: Permission): ReadonlyArray<EventName> =>
-  Array.filter(EventName.literals, (name) => needsOfEvent[name] === permission);
+/** The events of a part of wsctl. */
+const eventsWith = (area: EventArea): ReadonlyArray<EventName> =>
+  Array.filter(EventName.literals, (name) => needsOfEvent[name] === area);
 
 const literal = <A extends string>(values: ReadonlyArray<A>, labels: Readonly<Record<A, string>>) =>
   Array.map(values, (value) => ({ value, label: labels[value] }));
@@ -151,12 +146,12 @@ const literal = <A extends string>(values: ReadonlyArray<A>, labels: Readonly<Re
 export const HookInputs = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
-  { hooks: own, setup }: StaffTexts,
+  { hooks: own, permissions: { areas }, setup }: StaffTexts,
   fields: Fields.Fields<M, Whole>,
   hook: Form.Cell<Values, Whole>,
   {
     channel,
-    choices: { currency, departments, groups, products },
+    choices: { currency, departments, groups, products, ticketStatuses },
     may,
   }: {
     readonly channel: Channel;
@@ -196,22 +191,19 @@ export const HookInputs = <M, Whole extends object>(
     fields.group(
       events.path,
       { label: own.events },
-      ...Array.map(
-        Array.filter(Permission.literals, (needed) => Array.isReadonlyArrayNonEmpty(eventsWith(needed)) && may(needed)),
-        (needed) => {
-          const names = eventsWith(needed);
-          const count = Array.intersection(names, events.value).length;
-          return h.details
-            .key(needed)
-            .children(
-              h.summary(vocabulary.permission[needed], count > 0 && ` · ${format.count(count).text}`),
-              fields.checks(
-                { ...events, path: `${events.path}.${needed}` },
-                { label: vocabulary.permission[needed], options: literal(names, own.name) },
-              ),
-            );
-        },
-      ),
+      ...Array.map(Array.filter(EventArea.literals, may), (area) => {
+        const names = eventsWith(area);
+        const count = Array.intersection(names, events.value).length;
+        return h.details
+          .key(area)
+          .children(
+            h.summary(areas[area], count > 0 && ` · ${format.count(count).text}`),
+            fields.checks(
+              { ...events, path: `${events.path}.${area}` },
+              { label: areas[area], options: literal(names, own.name) },
+            ),
+          );
+      }),
     ),
     fields.group(
       conditions.path,
@@ -223,7 +215,11 @@ export const HookInputs = <M, Whole extends object>(
       ),
       any("departments", concerns("ticket"), translated(departments)),
       any("priorities", concerns("ticket"), literal(Priority.literals, vocabulary.priority)),
-      any("ticketStatuses", concerns("ticket"), literal(TicketStatus.literals, vocabulary.ticketStatus)),
+      any(
+        "ticketStatuses",
+        concerns("ticket"),
+        Array.map(ticketStatuses, (status) => ({ value: status.id, label: statusName(words, status) })),
+      ),
       any("products", concerns("service") || concerns("order"), translated(products)),
       any("orderStatuses", concerns("order"), literal(OrderStatus.literals, vocabulary.orderStatus)),
       any("invoiceStatuses", concerns("invoice"), literal(InvoiceStatus.literals, vocabulary.invoiceStatus)),

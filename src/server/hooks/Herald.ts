@@ -11,6 +11,7 @@ import type * as Amount from "#domain/Amount";
 import { amountOf, type Event, fits } from "#domain/Hooks";
 import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import { convert, type Currency, type Money } from "#domain/Money";
+import { statusName } from "#localization/Statuses";
 
 import { ActorKind, columns } from "../Actor.ts";
 import * as Currencies from "../Currencies.ts";
@@ -24,15 +25,10 @@ import { type Site, staffPage } from "../Site.ts";
 const ofMoney = { money: { columns: { code: true, decimals: true } } } as const;
 const money = (amount: Amount.Amount, currency: Currency): Money => ({ amount, currency });
 
-/** The name of whoever did it, if it was a person with an account. */
+/** The name of whoever did it, if it was someone who signs in. */
 const nameOf = ActorKind.match({
   Admin: ({ id }) => Writer.use((writer) => writer.query.admins.findFirst({ where: { id }, columns: { name: true } })),
-  Customer: ({ contactId, id }) =>
-    Writer.use((writer) =>
-      Predicate.isNull(contactId)
-        ? writer.query.customers.findFirst({ where: { id }, columns: { name: true } })
-        : writer.query.contacts.findFirst({ where: { id: contactId }, columns: { name: true } }),
-    ),
+  User: ({ id }) => Writer.use((writer) => writer.query.users.findFirst({ where: { id }, columns: { name: true } })),
   System: () => Effect.undefined,
   Guest: () => Effect.undefined,
   Gateway: () => Effect.undefined,
@@ -45,7 +41,8 @@ const named = <Id extends string, A, E, R>(id: Id | false, find: (id: Id) => Eff
 /** The records that an event names, as they are now. One that is gone is left out. */
 const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
   const writer = yield* Writer;
-  const { translate } = yield* officeWording;
+  const wording = yield* officeWording;
+  const { translate } = wording;
   const order = yield* named("orderId" in activity && activity.orderId, (id: OrderId) =>
     writer.query.orders.findFirst({
       where: { id },
@@ -59,7 +56,16 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
   const invoice = yield* named("invoiceId" in activity && activity.invoiceId, (id: InvoiceId) =>
     writer.query.invoices.findFirst({
       where: { id },
-      columns: { id: true, number: true, status: true, dueOn: true, total: true, paid: true, credit: true },
+      columns: {
+        id: true,
+        number: true,
+        status: true,
+        dueOn: true,
+        total: true,
+        payable: true,
+        paid: true,
+        credit: true,
+      },
       with: { customer: { columns: {}, with: ofMoney } },
     }),
   );
@@ -85,8 +91,12 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
   const ticket = yield* named("ticketId" in activity && activity.ticketId, (id: TicketId) =>
     writer.query.tickets.findFirst({
       where: { id },
-      columns: { id: true, number: true, subject: true, status: true, priority: true },
-      with: { department: { columns: { id: true, name: true } }, assignee: { columns: { name: true } } },
+      columns: { id: true, number: true, subject: true, priority: true },
+      with: {
+        state: { columns: { id: true, name: true, meaning: true } },
+        department: { columns: { id: true, name: true } },
+        assignee: { columns: { name: true } },
+      },
     }),
   );
 
@@ -122,7 +132,13 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
     ...(domain && { domain }),
     ...(ticket && {
       ticket: {
-        ...ticket,
+        id: ticket.id,
+        number: ticket.number,
+        subject: ticket.subject,
+        status: ticket.state.id,
+        statusName: statusName(wording, ticket.state),
+        meaning: ticket.state.meaning,
+        priority: ticket.priority,
         department: { id: ticket.department.id, name: translate(ticket.department.name) },
         assignee: ticket.assignee?.name ?? null,
       },

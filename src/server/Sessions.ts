@@ -3,29 +3,36 @@
  * keeps in a cookie and of which only the digest is stored. It ends by itself
  * when it has not been used for a while, and after a fixed time in any case.
  *
+ * A session of a person says which account they have chosen, and nothing about
+ * what they may do there. That is looked up each time, so that whoever is let
+ * out of an account is out at once.
+ *
  * An administrator who acts for a customer has a session of that customer
  * besides their own. It names the administrator, and so does the log.
  */
-import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
-import { DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import { and, asc, eq, gt, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { type CustomerSession, grants, type StaffSession } from "#domain/Access";
+import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
+import type { CustomerId, UserId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
+import type { Membership } from "#domain/Users";
 import { ContactPermission } from "#domain/Vocabulary";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, asThemselves, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, auditAccount, first, Office } from "./Operation.ts";
+import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, contacts, customers, roles, sessions } = tables;
+const { admins, contacts, customers, passkeys, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
-type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "contactId" | "customerId">;
+type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "userId">;
 
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
@@ -46,14 +53,81 @@ const start = Effect.fnUntraced(function* (seat: Seat) {
   return token;
 });
 
-const seatOf = Person.match({
-  Admin: ({ id }): Seat => ({ adminId: id }),
-  Customer: ({ id }): Seat => ({ customerId: id }),
-  Contact: ({ id, customerId }): Seat => ({ customerId, contactId: id }),
+/** The open accounts that someone gets into: their own, and those in which they are a contact. */
+const isIn = (userId: UserId | typeof users.id): SQL | undefined =>
+  and(
+    ne(customers.status, "closed"),
+    or(
+      eq(customers.ownerId, userId),
+      sql`exists (select from ${contacts} where ${contacts.customerId} = ${customers.id} and ${contacts.userId} = ${userId})`,
+    ),
+  );
+
+/** The accounts that someone can choose from, in the order of their names. */
+export const memberships = Effect.fn("Sessions.memberships")(function* (userId: UserId) {
+  const { read } = yield* Database;
+  const found = yield* read
+    .select({ id: customers.id, name: customers.name, company: customers.company, ownerId: customers.ownerId })
+    .from(customers)
+    .where(isIn(userId))
+    .orderBy(asc(customers.name), asc(customers.id));
+  return Array.map(found, ({ ownerId, ...account }): Membership => ({ ...account, isOwner: ownerId === userId }));
 });
 
-/** Signs someone in. Answers the token of the session. */
-export const begin = (person: Person) => start(seatOf(person)).pipe(Effect.withSpan("Sessions.begin"));
+/** Notes that someone comes into an account. */
+const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId) {
+  const writer = yield* Writer;
+  const { now: lastLoginAt } = yield* Office;
+  yield* writer.update(customers).set({ lastLoginAt }).where(eq(customers.id, customerId));
+  yield* writer
+    .update(contacts)
+    .set({ lastLoginAt })
+    .where(and(eq(contacts.customerId, customerId), eq(contacts.userId, userId)));
+});
+
+/**
+ * Signs someone in. Who has one account only is in it at once, and so is who
+ * comes for a certain one. Answers the token of the session.
+ */
+export const begin = Effect.fn("Sessions.begin")(function* (person: Person, into?: CustomerId) {
+  const writer = yield* Writer;
+  const { now: lastLoginAt } = yield* Office;
+  const { ip: lastLoginIp } = columns(yield* Actor);
+  if (person._tag === "Admin") {
+    yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
+    yield* auditPerson(person, { _tag: "SignedIn" }).pipe(asThemselves(person, lastLoginIp));
+    return yield* start({ adminId: person.id });
+  }
+  yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, person.id));
+  const [only, ...others] = yield* memberships(person.id);
+  const customerId = into ?? (only === undefined || Array.isReadonlyArrayNonEmpty(others) ? null : only.id);
+  if (Predicate.isNotNull(customerId)) yield* come(person.id, customerId);
+  yield* auditPerson(person, { _tag: "SignedIn" }, customerId).pipe(asThemselves(person, lastLoginIp));
+  return yield* start({ userId: person.id, customerId });
+});
+
+/** Goes on in one of the accounts that someone gets into. */
+export const choose = Effect.fn("Sessions.choose")(function* (
+  userId: UserId,
+  token: Redacted.Redacted,
+  customerId: CustomerId,
+) {
+  const writer = yield* Writer;
+  yield* asked(
+    first(
+      writer
+        .select({ id: customers.id })
+        .from(customers)
+        .where(and(eq(customers.id, customerId), isIn(userId))),
+    ),
+  );
+  yield* writer
+    .update(sessions)
+    .set({ customerId })
+    .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), eq(sessions.userId, userId)));
+  yield* come(userId, customerId);
+  yield* auditPerson({ _tag: "User", id: userId }, { _tag: "AccountEntered" }, customerId);
+});
 
 /** Lets an administrator act for the customer whose account it is. */
 export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">) {
@@ -66,8 +140,7 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
 
 const isOf = Person.match({
   Admin: ({ id }) => eq(sessions.adminId, id),
-  Customer: ({ id }) => and(eq(sessions.customerId, id), isNull(sessions.contactId), isNull(sessions.adminId)),
-  Contact: ({ id }) => eq(sessions.contactId, id),
+  User: ({ id }) => eq(sessions.userId, id),
 });
 
 /** Signs someone out everywhere, except where they are now. */
@@ -103,6 +176,12 @@ const prolong = Effect.fnUntraced(function* (session: Session, now: DateTime.Utc
   ).pipe(Effect.orDie);
 });
 
+/** Whether someone shows more than the password to sign in. */
+const isTwoStep = {
+  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
+  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
+};
+
 /** What a session of an administrator shows of them, besides the permissions of their role. */
 export const staffColumns = {
   id: admins.id,
@@ -111,6 +190,8 @@ export const staffColumns = {
   language: admins.language,
   timeZone: admins.timeZone,
   notices: admins.notices,
+  signature: admins.signature,
+  afterAnswer: admins.afterAnswer,
 };
 
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
@@ -118,7 +199,12 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   const now = yield* DateTime.now;
   const found = yield* first(
     read
-      .select({ session: sessions, staff: staffColumns, permissions: roles.permissions })
+      .select({
+        session: sessions,
+        staff: staffColumns,
+        permissions: roles.permissions,
+        isTwoStep: isTwoStep.admin,
+      })
       .from(sessions)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
@@ -126,7 +212,42 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<StaffSession>();
   yield* prolong(found.session, now);
-  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
+  const { settings } = yield* office;
+  return Option.some<StaffSession>({
+    ...found.staff,
+    permissions: found.permissions,
+    needsSecondStep: settings.staffSecondStep && !found.isTwoStep,
+  });
+});
+
+const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
+  const { read } = yield* Database;
+  const now = yield* DateTime.now;
+  const found = yield* first(
+    read
+      .select({
+        session: sessions,
+        user: {
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          language: users.language,
+          isVerified: sql<boolean>`${users.verifiedAt} is not null`,
+          accounts: read.$count(customers, isIn(users.id)),
+        },
+        isTwoStep: isTwoStep.user,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
+  ).pipe(Effect.orDie);
+  if (found === undefined) return Option.none<UserSession>();
+  yield* prolong(found.session, now);
+  const { settings } = yield* office;
+  return Option.some<UserSession>({
+    ...found.user,
+    needsSecondStep: settings.customerSecondStep && !found.isTwoStep,
+  });
 });
 
 const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
@@ -136,67 +257,69 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
     read
       .select({
         session: sessions,
+        ownerId: customers.ownerId,
+        address: customers.address,
         customer: {
           id: customers.id,
           name: customers.name,
           email: customers.email,
           currency: customers.currency,
-          language: customers.language,
-          address: customers.address,
           timeZone: customers.timeZone,
-          verifiedAt: customers.verifiedAt,
+          gateway: customers.gateway,
         },
-        contact: {
-          id: contacts.id,
-          name: contacts.name,
-          language: contacts.language,
-          permissions: contacts.permissions,
-        },
+        user: { id: users.id, name: users.name, language: users.language },
+        isTwoStep: isTwoStep.user,
+        contact: { id: contacts.id, permissions: contacts.permissions },
         staff: staffColumns,
         staffPermissions: roles.permissions,
+        isTwoStepStaff: isTwoStep.admin,
       })
       .from(sessions)
       .innerJoin(customers, and(eq(customers.id, sessions.customerId), ne(customers.status, "closed")))
-      .leftJoin(contacts, eq(contacts.id, sessions.contactId))
+      .leftJoin(users, eq(users.id, sessions.userId))
+      .leftJoin(contacts, and(eq(contacts.customerId, customers.id), eq(contacts.userId, sessions.userId)))
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<CustomerSession>();
-  const { contact, customer, session, staff, staffPermissions } = found;
-  const { address, verifiedAt, ...shown } = customer;
-  const account = {
-    ...shown,
-    region: address?.country ?? null,
-    isVerified: Predicate.isNotNull(verifiedAt),
-    permissions: ContactPermission.literals,
-  };
+  const { address, contact, customer, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
+  const account = { ...customer, region: address?.country ?? null, permissions: ContactPermission.literals };
   yield* prolong(session, now);
-  if (Predicate.isNotNull(session.adminId)) {
-    return Option.map(
-      grants(staffPermissions ?? [], "customers") ? Option.fromNullOr(staff) : Option.none(),
-      ({ id, name, language }): CustomerSession => ({ ...account, language, as: { _tag: "Staff", id, name } }),
-    );
+  // Who has to set up a second step gets into no account before.
+  const { settings } = yield* office;
+  if (Predicate.isNotNull(staff)) {
+    const { id, language, name } = staff;
+    return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
+      ? Option.some<CustomerSession>({ ...account, language, as: { _tag: "Staff", id, name } })
+      : Option.none<CustomerSession>();
   }
-  return Option.some<CustomerSession>(
-    Predicate.isNull(contact)
-      ? { ...account, as: { _tag: "Owner" } }
-      : {
-          ...account,
-          language: contact.language,
-          permissions: contact.permissions,
-          as: { _tag: "Contact", id: contact.id, name: contact.name },
-        },
-  );
+  if (Predicate.isNull(user) || (settings.customerSecondStep && !found.isTwoStep))
+    return Option.none<CustomerSession>();
+  const { id: userId, language, name } = user;
+  if (userId === ownerId) {
+    return Option.some<CustomerSession>({ ...account, language, as: { _tag: "Owner", id: userId, name } });
+  }
+  return Option.map(Option.fromNullOr(contact), ({ id, permissions }): CustomerSession => ({
+    ...account,
+    language,
+    permissions,
+    as: { _tag: "Contact", id, userId, name },
+  }));
 });
 
 const rememberedStaff = remembering<Option.Option<StaffSession>>();
+const rememberedUsers = remembering<Option.Option<UserSession>>();
 const rememberedCustomers = remembering<Option.Option<CustomerSession>>();
 
 /** The administrator whose session has the token. */
 export const staffOf = (token: Redacted.Redacted) =>
   Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedStaff(Base64.encode(digest), findStaff(digest)));
 
-/** The customer whose session has the token, and who it is that acts for them. */
+/** The person whose session has the token, whether or not they have chosen an account. */
+export const userOf = (token: Redacted.Redacted) =>
+  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedUsers(Base64.encode(digest), findUser(digest)));
+
+/** The account in which whoever has the token works, and who that is. */
 export const customerOf = (token: Redacted.Redacted) =>
   Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedCustomers(Base64.encode(digest), findCustomer(digest)));

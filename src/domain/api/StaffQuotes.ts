@@ -4,7 +4,14 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { InvoiceId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { QuoteInput, StaffQuoteEntry, StaffQuoteFilter, StaffQuoteView } from "../Quotes.ts";
+import {
+  QuoteAcceptance,
+  QuoteInput,
+  QuoteSetback,
+  StaffQuoteEntry,
+  StaffQuoteFilter,
+  StaffQuoteView,
+} from "../Quotes.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -19,9 +26,15 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     HttpApiEndpoint.delete("remove", "/quotes/:id", { params, error }),
     HttpApiEndpoint.post("duplicate", "/quotes/:id/copies", { params, success: QuoteId, error }),
     HttpApiEndpoint.post("send", "/quotes/:id/delivery", { params, error }),
-    /** Answers the invoice that the quote has become. */
-    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }),
-    HttpApiEndpoint.post("giveUp", "/quotes/:id/refusal", { params, error }),
+    /** Answers the invoice that is due now. */
+    HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", {
+      params,
+      payload: QuoteAcceptance,
+      success: InvoiceId,
+      error,
+    }),
+    /** The customer cannot accept it any more until it is sent again. */
+    HttpApiEndpoint.put("setBack", "/quotes/:id/stage", { params, payload: QuoteSetback, error }),
   )
   .annotate(NeedsOfStaff, "billing")
   .middleware(StaffAccess)

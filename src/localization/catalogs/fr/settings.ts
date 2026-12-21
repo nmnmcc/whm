@@ -3,14 +3,25 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Entreprise",
+    look: "Apparence",
+    front: "Page d’accueil",
+    frame: "Menu et pied de page",
+    web: "Recherche, statistiques, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Factures",
     services: "Commandes et services",
+    domains: "Domaines",
     taxes: "Taxes",
     accounts: "Comptes",
+    security: "Connexion et sécurité",
     affiliates: "Affiliation",
     support: "Assistance",
+    content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
+    projects: "Projets",
+    books: "Comptabilité",
   },
   setting: {
     companyName: {
@@ -43,12 +54,144 @@ export const settings: Messages["settings"] = {
       label: "Conditions générales",
       help: "Adresse de la page que les clients acceptent en passant commande.",
     },
+    privacyUrl: {
+      label: "Adresse de votre politique de confidentialité",
+      help: "Figure au pied de chaque page, et partout où le consentement des visiteurs est demandé.",
+    },
+    brandColor: {
+      label: "Couleur",
+      help: "Toutes les autres couleurs des pages et des e-mails en découlent, pour que tout reste lisible de jour comme de nuit.",
+    },
+    brandPalette: {
+      label: "Nuances",
+      help: "Comment les autres couleurs en sont tirées.",
+    },
+    brandCorners: {
+      label: "Angles",
+      help: "Des boutons, des cartes et des champs.",
+    },
+    ownStyles: {
+      label: "Votre feuille de style",
+      help: "CSS pour les pages des clients, qui a le dernier mot. L’équipe ne le reçoit jamais : une erreur n’enferme donc personne dehors.",
+    },
+    startHeadline: {
+      label: "Titre",
+      help: "Sans titre, les visiteurs sont accueillis au nom de votre entreprise.",
+    },
+    startText: {
+      label: "Texte",
+      help: "Ce que vous souhaitez dire en premier.",
+    },
+    startParts: {
+      label: "Ce que contient la page",
+      help: "De haut en bas.",
+    },
+    startPanels: {
+      label: "Vos encadrés",
+      help: "Par exemple pourquoi venir chez vous, chacun avec un lien si vous le souhaitez.",
+    },
+    menu: {
+      label: "Menu",
+      help: "Ce que tout le monde voit en haut des pages, dans cet ordre.",
+    },
+    socialAccounts: {
+      label: "Vos comptes sur les réseaux",
+      help: "Chacun figure sous forme d’icône au pied de chaque page.",
+    },
+    pageHeader: {
+      label: "Texte au-dessus de chaque page",
+      help: "Pour les clients et les visiteurs, par exemple l’annonce d’une offre.",
+    },
+    pageFooter: {
+      label: "Texte au-dessous de chaque page",
+      help: "Au-dessus des liens du pied de page.",
+    },
+    indexed: {
+      label: "Les moteurs de recherche peuvent référencer les pages",
+      help: "Uniquement celles que tout le monde peut lire. wsctl en dresse un plan pour les moteurs de recherche.",
+    },
+    statistics: {
+      label: "Statistiques",
+      help: "Un service qui compte les visites. wsctl en écrit le script et lui signale chaque commande payée, sans dire qui a commandé.",
+    },
+    statisticsAsks: {
+      label: "Demander d’abord aux visiteurs",
+      help: "Seuls ceux qui acceptent sont comptés. Laissez cette option activée, sauf si le service ne demande aucun consentement là où vivent vos clients.",
+    },
+    ownScript: {
+      label: "Un script d’un autre éditeur",
+      help: "Par exemple celui d’un chat. Il s’exécute sur les pages des clients, jamais sur celles de l’équipe.",
+    },
+    websites: {
+      label: "Vos sites web",
+      help: "Par exemple https://example.com, une par ligne. Leurs pages peuvent afficher les prix de la boutique.",
+    },
+    maintenance: {
+      label: "Fermer les pages des clients",
+      help: "Les membres de l’équipe connectés les voient toujours. L’API, les e-mails, les tâches et les paiements continuent.",
+    },
+    maintenanceText: {
+      label: "Ce que disent alors les pages",
+      help: "Sans texte, wsctl invite à revenir plus tard.",
+    },
+    maintenanceUrl: {
+      label: "Envoyer tout le monde ailleurs",
+      help: "Une adresse, par exemple celle de votre page d’état. Personne ne voit alors le texte.",
+    },
+    documentPaper: {
+      label: "Papier",
+      help: "Pour les factures et les devis en PDF.",
+    },
+    documentLogoWidth: {
+      label: "Largeur du logo",
+      help: "En millimètres, de 10 à 120. Un logo qui dépasserait 30 de haut est réduit.",
+    },
+    documentHeader: {
+      label: "Texte en haut",
+      help: "À côté du logo, sur la première page.",
+    },
+    documentFooter: {
+      label: "Texte en bas",
+      help: "Sur chaque page, huit lignes au plus. Par exemple les mentions légales de votre entreprise.",
+    },
+    payTo: {
+      label: "À régler à",
+      help: "Votre compte bancaire, par exemple. Figure sur les factures qui ne sont pas encore payées.",
+    },
+    documentFileName: {
+      label: "Nom du fichier",
+      help: "{{number}} doit y figurer. {{title}}, {{date}} et {{company}} sont aussi possibles.",
+    },
+    mailsCarryDocuments: {
+      label: "Les e-mails contiennent le PDF",
+      help: "Sinon, ils mènent seulement à la page de la facture ou du devis.",
+    },
 
-    invoicePrefix: {
-      label: "Préfixe des numéros de facture",
-      help: "Il est suivi d’un numéro qui augmente sans interruption.",
+    invoiceNumbers: {
+      label: "Numéros des factures",
+      help: "{NUMBER} représente un numéro qui augmente sans trou, {YEAR}, {MONTH} et {DAY} le jour de la facture.",
+    },
+    proformaNumbers: {
+      label: "Factures pro forma",
+      help: "Si elles sont activées, les clients reçoivent une facture pro forma avec son propre numéro. Une fois payée, elle devient une facture avec le prochain numéro de facture et la date du paiement.",
+    },
+    creditNoteNumbers: {
+      label: "Numéros des avoirs",
+      help: "Un avoir reprend tout ou partie d’une facture. Les factures émises, elles, ne changent jamais.",
+    },
+    debitNoteNumbers: {
+      label: "Numéros des notes de débit",
+      help: "Une note de débit ajoute quelque chose à une facture, par exemple des frais de retard.",
     },
     invoiceDaysBefore: { label: "Facturer les renouvellements", help: "Pour laisser le temps de les régler." },
+    invoiceDaysFor: {
+      label: "Facturation à l’avance, par période",
+      help: "Laissez un champ vide pour appliquer le nombre de jours ci-dessus. Les clients qui paient à l’année souhaitent souvent plus de temps.",
+    },
+    onlyOneUnpaid: {
+      label: "Une seule facture impayée à la fois",
+      help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
+    },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
       label: "Relances",
@@ -58,9 +201,37 @@ export const settings: Messages["settings"] = {
       label: "Payer avec le crédit",
       help: "Les nouvelles factures sont réglées avec le crédit du client, dans la limite disponible.",
     },
+    creditMinimum: {
+      label: "Achat de crédit minimal",
+      help: "Le moins qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditMaximum: {
+      label: "Achat de crédit maximal",
+      help: "Le plus qu’un client puisse ajouter en une fois, dans la devise par défaut. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditLimit: {
+      label: "Crédit maximal par achat",
+      help: "Les clients ne peuvent ajouter du crédit que jusqu’à ce solde. Les remboursements et les trop-perçus comptent, mais ne sont jamais refusés. Laissez vide pour ne fixer aucune limite.",
+    },
+    creditNeedsOrder: {
+      label: "Réserver l’ajout de crédit aux clients ayant une commande active",
+      help: "Cela évite que des inconnus s’en servent pour essayer des cartes volées.",
+    },
+    groupLines: {
+      label: "Regrouper les lignes identiques",
+      help: "Une facture indique « 5 × Hébergement web » au lieu de cinq lignes. Vous pouvez le désactiver pour un client ou un groupe.",
+    },
+    jointPayments: {
+      label: "Permettre de payer plusieurs factures ensemble",
+      help: "Les clients choisissent des factures impayées et paient la somme en une fois. Chaque facture reste et reçoit sa part. Votre équipe peut toujours le proposer.",
+    },
     chargeDaysBefore: {
       label: "Débiter les moyens de paiement enregistrés",
       help: "Avec 0, ils sont débités le jour de l’échéance.",
+    },
+    cancelInvoicesAfter: {
+      label: "Annuler les factures impayées",
+      help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
     },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
@@ -80,6 +251,10 @@ export const settings: Messages["settings"] = {
       label: "Annuler les commandes restées impayées",
       help: "Sinon, elles attendent d’être payées ou annulées.",
     },
+    restAfter: {
+      label: "Marquer les clients comme inactifs (jours)",
+      help: "Nombre de jours après la dernière connexion au bout desquels un client sans service en cours ni facture ouverte est considéré comme inactif. Une commande le rend de nouveau actif. Laissez vide pour que seule l’équipe en décide.",
+    },
     creditDowngrades: {
       label: "Crédit en cas de forfait moins cher",
       help: "Les clients qui passent à un forfait moins cher reçoivent sous forme de crédit la différence pour la période déjà payée.",
@@ -91,6 +266,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "Résiliation par les clients",
       help: "Les clients peuvent demander la fin d’un service, immédiatement ou à la fin de la période payée.",
+    },
+    panelLinks: {
+      label: "Liens dans les panneaux des services",
+      help: "cPanel les affiche dans chaque compte, dans cet ordre, et ils mènent à ces pages d’ici. Si les liens qui connectent les clients sont autorisés, ils connectent le titulaire du compte.",
     },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
@@ -120,14 +299,90 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Inscription ouverte",
-      help: "Sinon, seule l’équipe peut créer des comptes clients.",
+      label: "Qui peut créer un compte",
+      help: "L’équipe peut toujours créer des comptes pour les clients.",
     },
     verifyEmail: {
       label: "Exiger une adresse e-mail confirmée",
       help: "Les clients ne peuvent commander qu’après avoir ouvert le lien envoyé à leur adresse.",
     },
+    requiredFields: {
+      label: "Ce que les clients doivent indiquer",
+      help: "Le nom et l’adresse e-mail sont toujours nécessaires. La taxe dépend de l’adresse.",
+    },
+    lockedFields: {
+      label: "Ce que les clients ne peuvent pas modifier eux-mêmes",
+      help: "Ils peuvent encore remplir ce qui est vide. Ensuite, seule l’équipe peut le modifier.",
+    },
+    consentBox: {
+      label: "Question sur les actualités et les offres à l’inscription",
+      help: "Dans l’Union européenne notamment, une case cochée d’avance ne vaut pas consentement.",
+    },
+    consentText: {
+      label: "Texte à côté de la case",
+      help: "Dites ce que vous envoyez et à quelle fréquence. Sans texte, wsctl pose la question à sa façon. L’historique du client conserve les mots affichés.",
+    },
+    chooseMails: {
+      label: "Les clients choisissent leurs e-mails",
+      help: "Le propriétaire d’un compte décide de ce qui est envoyé sur les factures, les services et le reste. Les e-mails sur les domaines ont toujours un destinataire. Ceux sur les mots de passe et la connexion sont toujours envoyés.",
+    },
+    staffSecondStep: {
+      label: "Exiger la connexion en deux étapes de l’équipe",
+      help: "Les personnes qui ne l’ont pas encore configurée, vous y compris, ne peuvent rien faire d’autre avant. Les clés d’API restent valables.",
+    },
+    customerSecondStep: {
+      label: "Exiger la connexion en deux étapes des clients",
+      help: "Toute personne qui se connecte du côté des clients doit la configurer avant d’accéder à un compte.",
+    },
+    passwordLength: {
+      label: "Longueur minimale d’un mot de passe",
+      help: "De 12 à 64 caractères. Cela vaut pour les mots de passe choisis à partir de maintenant.",
+    },
+    passwordHistory: {
+      label: "Anciens mots de passe interdits de réemploi",
+      help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. wsctl n’en garde que les empreintes.",
+    },
+    askForLeaks: {
+      label: "Interroger Have I Been Pwned sur les mots de passe divulgués",
+      help: "Ce service en connaît bien plus que la liste fournie avec wsctl. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, wsctl s’en tient à sa propre liste.",
+    },
+    entryLinks: {
+      label: "Liens qui connectent les clients",
+      help: "Un de vos programmes, un portail par exemple, peut demander à l’API un lien qui connecte un client sans mot de passe. Les clients peuvent le refuser.",
+    },
+    phonePin: {
+      label: "Code téléphonique",
+      help: "Les clients voient dans leur compte un code qu’ils donnent au téléphone. L’équipe le saisit sur la page de la personne et apprend seulement s’il est exact.",
+    },
+    staffReset: {
+      label: "L’équipe peut se faire envoyer un lien pour choisir un nouveau mot de passe",
+      help: "Sans cela, lire une boîte aux lettres ne suffit pas pour entrer. Un collègue ou la ligne de commande peut toujours produire un lien.",
+    },
+    blockStaffAfter: {
+      label: "Échecs de connexion de l’équipe avant une pause",
+      help: "Ce nombre d’échecs depuis un même réseau, pendant la durée d’une pause, est de trop. Laissez vide pour ne pas faire de pause.",
+    },
+    blockStaffFor: {
+      label: "Durée de la pause (minutes)",
+      help: "Pendant ce temps, personne ne peut se connecter à l’espace de l’équipe depuis ce réseau.",
+    },
+    trustedNetworks: {
+      label: "Réseaux jamais bloqués",
+      help: "Un par ligne, par exemple celui de vos bureaux. Ils ont toujours accès, quoi que dise la liste des réseaux bloqués.",
+    },
 
+    projects: {
+      label: "Projets",
+      help: "L’équipe organise le travail pour les clients en projets, avec des tâches, du temps passé, des fichiers et des messages. Désactivés, personne n’en voit rien.",
+    },
+    projectRate: {
+      label: "Taux horaire",
+      help: "Le prix d’une heure de travail lorsque le temps est facturé, sauf si l’équipe saisit un autre taux. Il est converti pour les clients qui paient dans une autre devise.",
+    },
+    projectsShown: {
+      label: "Montrer aux clients leurs projets",
+      help: "Ils voient où en sont leurs projets et les parties que vous choisissez. Ils ne voient jamais les messages que l’équipe échange en interne.",
+    },
     affiliates: {
       label: "Programme d’affiliation",
       help: "Les clients touchent une commission sur les commandes passées grâce à leur lien.",
@@ -145,7 +400,22 @@ export const settings: Messages["settings"] = {
       help: "Solde, dans la devise par défaut, à partir duquel les clients peuvent se faire verser leurs commissions.",
     },
 
-    closeTicketsAfter: { label: "Fermer les demandes traitées", help: "Lorsque le client ne répond pas." },
+    closeTicketsAfter: {
+      label: "Fermer les demandes sans réponse",
+      help: "Lorsque le client ne répond pas à une demande dont le statut indique qu’elle l’attend. Il en est averti par e-mail.",
+    },
+    ticketNumbers: {
+      label: "Numéros des demandes",
+      help: "{{code}} est un code impossible à deviner et {{number}} augmente à chaque demande. Vous pouvez ajouter {{year}}, {{month}}, {{day}}, des majuscules, des chiffres et des traits d’union, par exemple AIDE-{{year}}-{{number}}. Les demandes existantes gardent leur numéro.",
+    },
+    keepPlaceInQueue: {
+      label: "Garder sa place dans la file",
+      help: "Les demandes en attente sont triées selon le premier message resté sans réponse. Écrire à nouveau ne fait pas reculer dans la file. Sinon, c’est le dernier message qui compte.",
+    },
+    latestMessageFirst: {
+      label: "Message le plus récent en premier",
+      help: "Les messages d’une demande s’affichent du plus récent au plus ancien, pour l’équipe comme pour les clients. Sinon, ils suivent l’ordre dans lequel ils ont été écrits.",
+    },
     reopenByMail: {
       label: "Un e-mail rouvre une demande fermée",
       help: "Sinon, l’e-mail est refusé et son expéditeur est invité à en écrire un nouveau.",
@@ -163,6 +433,18 @@ export const settings: Messages["settings"] = {
       help: "S’applique à chaque fichier joint à une demande.",
     },
 
+    networkReaders: {
+      label: "Qui voit l’état du réseau",
+      help: "Dans tous les cas, les clients apprennent dans leur compte ce qui touche un serveur où se trouve l’un de leurs services.",
+    },
+    shareOn: {
+      label: "Partager les actualités sur",
+      help: "Sous chaque actualité se trouve un lien vers ces réseaux. Ils n’apprennent rien des lecteurs tant que personne ne le suit.",
+    },
+    downloadMegabytes: {
+      label: "Taille maximale des fichiers à télécharger",
+      help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant wsctl doit laisser passer des requêtes de cette taille.",
+    },
     sendMails: {
       label: "Envoyer les e-mails",
       help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
@@ -191,13 +473,69 @@ export const settings: Messages["settings"] = {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
+    domainNoticesBefore: {
+      label: "Avis avant l’expiration",
+      help: "Combien de jours avant l’expiration d’un domaine le client et le titulaire sont prévenus, par exemple 30 et 7. Pour les domaines génériques, l’ICANN exige un avis environ un mois et un autre environ une semaine avant.",
+    },
+    domainNoticesAfter: {
+      label: "Avis après l’expiration",
+      help: "Combien de jours après l’expiration d’un domaine ils sont prévenus, par exemple 3. Pour les domaines génériques, l’ICANN exige un avis dans les 5 jours.",
+    },
+    domainsDueBefore: {
+      label: "Échéance du renouvellement des domaines",
+      help: "Avec 0, le renouvellement est dû le jour où le domaine expire. Quelques jours d’avance laissent une marge, car un domaine renouvelé trop tard peut coûter plus cher ou être perdu.",
+    },
     syncDomainsEvery: {
       label: "Vérifier les domaines toutes les",
       help: "Chaque domaine est comparé avec ce que son bureau d’enregistrement en sait.",
     },
+    syncComingEvery: {
+      label: "Vérifier les domaines attendus toutes les",
+      help: "Même chose pour les enregistrements et les transferts qui prennent du temps. Les clients sont prévenus dès qu’un domaine est arrivé.",
+    },
+    followRegistrars: {
+      label: "Reprendre les données des bureaux d’enregistrement",
+      help: "Si un bureau d’enregistrement connaît une autre date d’expiration, un autre état ou d’autres serveurs de noms, la fiche est mise à jour. Sinon, les écarts figurent dans une liste et l’équipe décide de chacun.",
+    },
+    internationalNames: {
+      label: "Vendre des noms dans d’autres écritures",
+      help: "Par exemple bücher.example ou 例え.example. Seulement là où le bureau d’enregistrement de l’extension de domaine les enregistre ; les clients indiquent la langue du nom, que certains registres demandent.",
+    },
     nameservers: {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
+    },
+    domainContact: {
+      label: "Contact pour tous les domaines",
+      help: "La personne qui s’occupe, auprès des registres, de l’administration, de la technique et de la facturation de tous les domaines. Si personne n’est indiqué, c’est le titulaire de chaque domaine.",
+    },
+    lateRenewals: {
+      label: "Les domaines expirés peuvent encore être renouvelés",
+      help: "Aussi longtemps que leur extension le prévoit, avec les frais qui y sont indiqués. Sinon, un domaine est perdu ici dès le lendemain de son expiration.",
+    },
+    customersRelease: {
+      label: "Les clients remettent eux-mêmes leurs domaines",
+      help: "Les domaines du Royaume-Uni sont remis au tag d’un autre bureau d’enregistrement. Sinon, seule l’équipe peut le faire.",
+    },
+    customersRemove: {
+      label: "Les clients suppriment eux-mêmes leurs domaines",
+      help: "Le registre supprime le domaine avant son expiration, si le bureau d’enregistrement le permet. Sinon, seule l’équipe peut le demander.",
+    },
+    premiumDomains: {
+      label: "Vendre des noms premium",
+      help: "Les registres demandent davantage pour certains noms. Les clients voient alors ce que demande votre bureau d’enregistrement, avec votre marge, et peuvent les commander et les renouveler année par année. Sinon, ils sont invités à vous écrire.",
+    },
+    spotlight: {
+      label: "Extensions mises en avant",
+      help: "Une par ligne, huit au plus. Elles apparaissent en tête des résultats pour tout nom recherché, avec leurs prix.",
+    },
+    suggestions: {
+      label: "Nombre de suggestions",
+      help: "Combien d’autres noms disponibles sont proposés lors d’une recherche. 0 pour aucun.",
+    },
+    suggestedExtensions: {
+      label: "Extensions des suggestions",
+      help: "Une par ligne. Si ce champ est vide, les quatre premières en vente.",
     },
     keepModuleLogs: {
       label: "Conserver le journal des modules",
@@ -222,6 +560,48 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
+    },
+    askForReleases: {
+      label: "Interroger GitHub sur les nouvelles versions",
+      help: "Au démarrage de wsctl, puis une fois par jour. GitHub apprend d’où vient la question, et rien d’autre. Sans cela, l’aperçu n’indique pas qu’une version plus récente est sortie.",
+    },
+    watchServers: {
+      label: "Vérifier les serveurs chaque minute",
+      help: "S’ils répondent et ce qu’indique leur adresse d’état, selon ce qui est configuré pour chacun sous « Serveurs ». Sans cela, aucun serveur n’est interrogé.",
+    },
+    lookAtHostedDomains: {
+      label: "Vérifier les domaines hébergés chaque jour",
+      help: "Où mènent leurs noms et quel certificat leurs sites web présentent. Sans cela, rien n’est demandé, et ce qui a été vu auparavant reste affiché.",
+    },
+    bookAccounts: {
+      label: "Comptes de la comptabilité",
+      help: "Où le journal et DATEV inscrivent chaque sorte d’argent. Tous ont le même nombre de chiffres, comme dans votre plan comptable.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Les numéros sous lesquels votre conseiller fiscal vous connaît, et le mois où commence votre exercice.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "En haut de chaque page, à la place du nom. SVG, PNG ou JPEG.",
+    },
+    darkLogo: {
+      label: "Logo sur les pages sombres",
+      help: "Sans lui, l’autre y figure aussi.",
+    },
+    paperLogo: {
+      label: "Logo dans les e-mails et les documents",
+      help: "PNG ou JPEG, car les messageries n’affichent pas les SVG. Sans lui, le logo des pages est utilisé s’il est dans l’un de ces formats.",
+    },
+    icon: {
+      label: "Icône",
+      help: "Dans l’onglet du navigateur, et pour les personnes qui installent les pages comme application. Un SVG carré, ou un PNG d’au moins 192 pixels. Sans lui, c’est la première lettre de votre entreprise.",
+    },
+    typeface: {
+      label: "Police de caractères",
+      help: "Un fichier WOFF2 pour toutes les pages, de préférence avec toutes les graisses. Les lettres qui y manquent viennent d’une autre police.",
     },
   },
 };

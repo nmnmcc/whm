@@ -2,8 +2,8 @@
 import { and, count, eq, gt, isNotNull, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
 
-import { grants } from "#domain/Access";
 import { type Finding, type Health, Step, type StepState } from "#domain/Health";
+import { grants } from "#domain/Permission";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as DailyHistory from "./DailyHistory.ts";

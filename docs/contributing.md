@@ -1,7 +1,7 @@
 ---
 title: Contributing
 description: How to set up the development environment, check a change, and add a language, a panel or a page.
-order: 15
+order: 17
 ---
 
 Read [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md) before you change something. It has the rules of
@@ -84,12 +84,14 @@ Start from a page that is like yours, such as `src/staff/pages/content/Announcem
 
 1. If it needs a new call: its shape in `src/domain`, the call in `src/domain/api`, what it does in a module of `src/server`,
    and the handler in `src/server/http`.
-2. The address in `routes.ts` of its side. For staff, the permission that it needs stands there too.
+2. The address in `routes.ts` of its side. For staff, the permission that it needs stands there too. Forms and buttons are offered
+   to those who may change what the page is about. One that needs something else says so with `needs`.
 3. The page in `pages/<area>/<Route>.ts`, with the name of its route, and the line for it in `Pages.ts`.
 4. Its texts in every catalog, and for staff the entry in `Navigation.ts`.
 
 The test of the pages finds it as soon as a link leads to it. It fails on errors in the console, on what is not accessible,
-and on what does not fit a small screen.
+and on what does not fit a small screen. It also looks at the pages as someone who may change nothing, and fails on a button
+that is offered all the same.
 
 ## The guides
 

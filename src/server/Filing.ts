@@ -1,0 +1,433 @@
+/**
+ * What staff do with a ticket besides answering it: who takes care of it, whom
+ * it belongs to, what its messages say, and which tickets are one.
+ */
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
+
+import type { TicketChange } from "#domain/Activity";
+import { NotFound } from "#domain/Errors";
+import type { AdminId, TicketId, TicketReplyId } from "#domain/Ids";
+import type {
+  TicketRemoval,
+  TicketEditInput,
+  TicketMerger,
+  TicketOwner,
+  TicketsHandling,
+  TicketSplit,
+} from "#domain/Support";
+import { TicketField } from "#domain/Vocabulary";
+import { statusName } from "#localization/Statuses";
+
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import * as Incoming from "./Incoming.ts";
+import { mailAdmin } from "./Jobs.ts";
+import { refuse } from "./Ledger.ts";
+import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
+import {
+  askOpinion,
+  asStaff,
+  checkService,
+  colleague,
+  create,
+  latestEvent,
+  openedOf,
+  ownerOf,
+  record,
+  referenceOf,
+  seenBy,
+  settle,
+  state as stateShown,
+  tellRequester,
+  type Ticket,
+  update,
+  withCopies,
+} from "./Support.ts";
+
+const { emailLogs, incomingMails, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
+
+type Described = Readonly<Record<TicketField, string | null>>;
+
+/** What each part of a ticket says, in the words of the operator. */
+const described = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const wording = yield* officeWording;
+  const { format, messages, translate } = wording;
+  const { report, vocabulary } = messages;
+  const named = { columns: { name: true } } as const;
+  const {
+    assignee,
+    closedBy,
+    contact,
+    copies,
+    customer,
+    department,
+    guestName,
+    pinned,
+    priority,
+    service,
+    state,
+    subject,
+    tags,
+  } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id },
+      with: {
+        state: stateShown,
+        assignee: named,
+        contact: named,
+        customer: named,
+        department: named,
+        service: { columns: { domain: true }, with: { product: named } },
+      },
+    }),
+  );
+  const product = Predicate.isNull(service) ? null : translate(service.product.name);
+  const domain = service?.domain ?? null;
+  return {
+    requester: contact?.name ?? customer?.name ?? guestName,
+    subject,
+    department: translate(department.name),
+    status: statusName(wording, state),
+    priority: vocabulary.priority[priority],
+    assignee: assignee?.name ?? null,
+    service: product === null || domain === null ? product : messages.invoice.named(product, format.host(domain)),
+    copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(copies) : null,
+    pinned: pinned ? report.answer.yes : null,
+    tags: Array.isReadonlyArrayNonEmpty(tags) ? format.list(tags) : null,
+    closedBy: Predicate.isNull(closedBy) ? null : vocabulary.closers[closedBy],
+  } satisfies Described;
+});
+
+/** Changes a ticket, and writes into the log what is different then. */
+export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, change: Effect.Effect<A, E, R>) {
+  const before = yield* described(ticket.id);
+  yield* change;
+  const after = yield* described(ticket.id);
+  const changes = pipe(
+    TicketField.literals,
+    Array.filter((field) => before[field] !== after[field]),
+    // What a subject said before may be the very thing that has to go.
+    Array.map((field): TicketChange => ({ field, from: field === "subject" ? null : before[field], to: after[field] })),
+  );
+  if (Array.isReadonlyArrayNonEmpty(changes)) {
+    yield* record(ticket, { _tag: "TicketEdited", ...referenceOf(ticket), changes });
+  }
+  yield* askOpinion(ticket);
+});
+
+/** Tells an administrator that a colleague has given them a ticket, if they want such mails. */
+export const tellAssignee = Effect.fnUntraced(function* (ticketId: TicketId, assigneeId: AdminId) {
+  const { read } = yield* Database;
+  const { notices } = yield* asked(
+    read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
+  );
+  if (Array.contains(notices, "tickets")) yield* mailAdmin(assigneeId, { _tag: "StaffAssignment", ticketId });
+});
+
+/** Files a ticket in another way. */
+export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...values }: TicketEditInput) {
+  const { assigneeId, serviceId } = values;
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket, adminId) {
+      if (serviceId !== ticket.serviceId && Predicate.isNotNull(serviceId)) {
+        if (Predicate.isNull(ticket.customerId)) return yield* new NotFound();
+        yield* ofAccount(ticket.customerId)(checkService(serviceId));
+      }
+      yield* changing(ticket, update(id, values));
+      if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
+        yield* tellAssignee(id, assigneeId);
+      }
+      return yield* latestEvent(id);
+    }),
+    seen,
+  );
+});
+
+/**
+ * Names those who wrote as the side that asked, as that will be somebody else.
+ * Otherwise what they wrote would stand there under the name of the other.
+ */
+const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }: Ticket) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const by = (author: "customer" | "guest") => and(eq(ticketReplies.ticketId, id), eq(ticketReplies.author, author));
+  if (Predicate.isNull(customerId)) {
+    yield* writer
+      .update(ticketReplies)
+      .set({ sender: guestEmail })
+      .where(and(by("guest"), isNull(ticketReplies.sender)));
+    return;
+  }
+  const { contacts, email } = yield* known(
+    read.query.customers.findFirst({
+      where: { id: customerId },
+      columns: { email: true },
+      with: { contacts: { columns: { id: true, email: true } } },
+    }),
+  );
+  yield* Effect.forEach(contacts, (contact) =>
+    writer
+      .update(ticketReplies)
+      .set({ author: "guest", contactId: null, sender: contact.email })
+      .where(and(by("customer"), eq(ticketReplies.contactId, contact.id))),
+  );
+  yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
+});
+
+/** Gives a ticket to a customer, be it of another one, of a guest, or of another contact. */
+export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactId, customerId }: TicketOwner) {
+  const writer = yield* Writer;
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      const owner = yield* ofAccount(customerId)(ownerOf(contactId));
+      const isSame = ticket.customerId === customerId;
+      if (!isSame) {
+        yield* nameWriters(ticket);
+        // Whoever had the ticket has no way into it any more.
+        yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, id));
+      }
+      yield* changing(
+        ticket,
+        update(id, {
+          ...owner,
+          guestName: null,
+          guestEmail: null,
+          accessKey: null,
+          serviceId: isSame ? ticket.serviceId : null,
+        }),
+      );
+      return yield* latestEvent(id);
+    }),
+  );
+});
+
+/** Deletes a ticket with all that was said in it. */
+export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
+  const writer = yield* Writer;
+  yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      yield* writer.delete(tickets).where(eq(tickets.id, id));
+      yield* audit({ _tag: "TicketDeleted", ...referenceOf(ticket) }, ticket.customerId);
+    }),
+  );
+});
+
+/** A message that is in the ticket. About a mail that waits there staff decide in another way. */
+const isReply = (ticketId: TicketId, id: TicketReplyId) =>
+  and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id), eq(ticketReplies.held, false));
+
+/** Changes what a message says, here and in the logs of the mails that repeat it, or that it came with. */
+export const editReply = Effect.fn("Filing.editReply")(function* (
+  ticketId: TicketId,
+  id: TicketReplyId,
+  message: string,
+) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  return yield* asStaff(
+    ticketId,
+    Effect.fnUntraced(function* (ticket) {
+      const before = yield* asked(
+        first(writer.select({ message: ticketReplies.message }).from(ticketReplies).where(isReply(ticketId, id))),
+      );
+      yield* writer.update(ticketReplies).set({ message, editedAt: now }).where(isReply(ticketId, id));
+      yield* writer
+        .update(emailLogs)
+        .set({ body: sql`replace(${emailLogs.body}, ${before.message}, ${message})` })
+        .where(eq(emailLogs.replyId, id));
+      yield* writer
+        .update(incomingMails)
+        .set({ message: sql`replace(${incomingMails.message}, ${before.message}, ${message})` })
+        .where(eq(incomingMails.replyId, id));
+      yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
+      return yield* latestEvent(ticketId);
+    }),
+  );
+});
+
+/** Deletes a message with its files, and the mail that it came with. */
+export const removeReply = Effect.fn("Filing.removeReply")(function* (ticketId: TicketId, id: TicketReplyId) {
+  const writer = yield* Writer;
+  return yield* asStaff(
+    ticketId,
+    Effect.fnUntraced(function* (ticket) {
+      yield* asked(first(writer.select({ id: ticketReplies.id }).from(ticketReplies).where(isReply(ticketId, id))));
+      yield* writer.delete(incomingMails).where(eq(incomingMails.replyId, id));
+      yield* writer.delete(ticketReplies).where(eq(ticketReplies.id, id));
+      yield* settle(ticketId);
+      yield* record(ticket, { _tag: "TicketMessageDeleted", ...referenceOf(ticket) });
+      return yield* latestEvent(ticketId);
+    }),
+  );
+});
+
+/** Whether the same customer or guest has asked. */
+const isOfSame = (one: Ticket, other: Ticket): boolean =>
+  one.customerId === other.customerId && one.guestEmail === other.guestEmail;
+
+const byAge = Order.combineAll([
+  Order.mapInput(DateTime.Order, ({ createdAt }: Ticket) => createdAt),
+  Order.mapInput(Order.String, ({ id }: Ticket) => id),
+]);
+const byLastReply = Order.mapInput(DateTime.Order, ({ lastReplyAt }: Ticket) => lastReplyAt);
+
+/**
+ * Makes one ticket of several. All that was said is in the oldest then, and
+ * belongs to whoever asked there. The numbers of the others lead to it.
+ * Answers which one it is.
+ */
+export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: TicketMerger) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const who = yield* colleague;
+  const found = yield* read.query.tickets.findMany({ where: { id: { in: [...ids] }, ...seenBy(who) } });
+  if (found.length !== ids.length || !Array.isArrayNonEmpty(found)) return yield* new NotFound();
+  const [{ id }, ...others] = Array.sort(found, byAge);
+  yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      const formerIds = Array.map(others, Struct.get("id"));
+      yield* Effect.forEach(others, (other) => (isOfSame(ticket, other) ? Effect.void : nameWriters(other)));
+      yield* writer.update(ticketReplies).set({ ticketId: id }).where(inArray(ticketReplies.ticketId, formerIds));
+      yield* writer.update(incomingMails).set({ ticketId: id }).where(inArray(incomingMails.ticketId, formerIds));
+      const strangers = Array.map(
+        Array.filter(others, (other) => !isOfSame(ticket, other)),
+        Struct.get("id"),
+      );
+      yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
+      yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
+      yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      const watching = yield* writer
+        .select({ adminId: ticketWatchers.adminId })
+        .from(ticketWatchers)
+        .where(inArray(ticketWatchers.ticketId, formerIds));
+      if (Array.isReadonlyArrayNonEmpty(watching)) {
+        yield* writer
+          .insert(ticketWatchers)
+          .values(Array.map(watching, ({ adminId }) => ({ ticketId: id, adminId })))
+          .onConflictDoNothing();
+      }
+      yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
+      yield* writer.insert(ticketAliases).values(
+        Array.map(others, (other) => ({
+          id: other.id,
+          number: other.number,
+          accessKey: isOfSame(ticket, other) ? other.accessKey : null,
+          ticketId: id,
+        })),
+      );
+      const all = Array.prepend(others, ticket);
+      yield* update(id, {
+        status: Array.max(all, byLastReply).status,
+        assigneeId: pipe(
+          all,
+          Array.map(Struct.get("assigneeId")),
+          Array.findFirst(Predicate.isNotNull),
+          Option.getOrNull,
+        ),
+        copies: withCopies([], Array.flatMap(all, Struct.get("copies"))),
+        tags: Array.dedupe(Array.flatMap(all, Struct.get("tags"))),
+        pinned: Array.some(all, Struct.get("pinned")),
+      });
+      yield* settle(id);
+      const merged = Array.map(others, Struct.get("number"));
+      yield* record(ticket, { _tag: "TicketsMerged", ...referenceOf(ticket), merged }, ticket);
+    }),
+  );
+  return id;
+});
+
+/** Makes a ticket of some messages, for whoever asked in the one that they are in. */
+export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replies, tells, ...values }: TicketSplit) {
+  const writer = yield* Writer;
+  const isChosen = and(eq(ticketReplies.ticketId, id), inArray(ticketReplies.id, replies));
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      const chosen = yield* writer.select().from(ticketReplies).where(isChosen).orderBy(ticketReplies.id);
+      if (chosen.length !== replies.length) return yield* new NotFound();
+      const told = Array.filter(chosen, ({ held, internal }) => !held && !internal);
+      if (!Array.isArrayNonEmpty(told)) return yield* refuse("ticket_without_message");
+      const { 0: begin } = told;
+      const last = Array.lastNonEmpty(told);
+      const made = yield* create({
+        ...Struct.pick(ticket, [
+          "contactId",
+          "copies",
+          "customerId",
+          "guestEmail",
+          "guestName",
+          "language",
+          "serviceId",
+        ]),
+        ...values,
+        status: last.author === "staff" ? "answered" : "open",
+        createdAt: begin.createdAt,
+      });
+      yield* writer.update(ticketReplies).set({ ticketId: made.id }).where(isChosen);
+      yield* writer.update(incomingMails).set({ ticketId: made.id }).where(inArray(incomingMails.replyId, replies));
+      yield* settle(id);
+      yield* settle(made.id);
+      if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
+      yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
+      yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
+      return openedOf(made);
+    }),
+  );
+});
+
+/** Does something with one ticket after the other. Those that somebody has deleted meanwhile are left out. */
+const withEach = <A, E, R>(ids: ReadonlyArray<TicketId>, change: (id: TicketId) => Effect.Effect<A, E, R>) =>
+  Effect.forEach(
+    ids,
+    (id) =>
+      operation(change(id)).pipe(
+        Effect.asVoid,
+        Effect.catchIf(Schema.is(NotFound), () => Effect.void),
+      ),
+    { discard: true },
+  );
+
+const handlings = {
+  close: { status: "closed" },
+  pin: { pinned: true },
+  unpin: { pinned: false },
+} as const;
+
+/** Does something with some tickets at once. */
+export const handle = Effect.fn("Filing.handle")(function* ({ does, tickets: ids }: TicketsHandling) {
+  if (does !== "merge") {
+    yield* withEach(ids, (id) => asStaff(id, (ticket) => changing(ticket, update(id, handlings[does]))));
+  } else if (ids.length > 1) {
+    yield* operation(merge({ tickets: ids }));
+  }
+});
+
+/** The address from which whoever asked writes. */
+const senderOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { contact, customer, guestEmail } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id },
+      columns: { guestEmail: true },
+      with: { contact: { columns: { email: true } }, customer: { columns: { email: true } } },
+    }),
+  );
+  return yield* known(Effect.succeed(guestEmail ?? contact?.email ?? customer?.email));
+});
+
+/** Ignores mail from whoever asked, as theirs is unwanted, and deletes the ticket. */
+const block = (id: TicketId) =>
+  Effect.andThen(
+    asStaff(id, () => Effect.flatMap(senderOf(id), Incoming.block)),
+    remove(id),
+  );
+
+export const removeSome = Effect.fn("Filing.removeSome")(({ block: blocks, tickets: ids }: TicketRemoval) =>
+  withEach(ids, blocks ? block : remove),
+);

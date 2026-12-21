@@ -4,8 +4,8 @@ import { Array, Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { AdminId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import type { Need } from "./Permission.ts";
 import { CustomerName } from "./Reference.ts";
-import type { Permission } from "./Vocabulary.ts";
 
 /** What there is, in the order in which it stands at first, and who may see it. */
 export const needsOfPart = {
@@ -20,7 +20,7 @@ export const needsOfPart = {
   customersOnline: "customers",
   staffOnline: "any",
   servers: "settings",
-} satisfies Readonly<Record<string, Permission | "any">>;
+} satisfies Readonly<Record<string, Need | "any">>;
 
 export const Part = Schema.Literals(Struct.keys(needsOfPart));
 export type Part = typeof Part.Type;

@@ -54,4 +54,10 @@ export const overview: StaffTexts["overview"] = {
   seen: "Visto por último",
   noServers: "Ainda não há servidores.",
   undrawn: "Ainda não há nada para mostrar.",
+  newRelease: {
+    title: (version: string) => `O wsctl ${version} foi lançado`,
+    about: (running: string, day: string) =>
+      `Lançado em ${day}. Esta instalação usa a versão ${running}. Quem a opera faz a atualização, como o manual (em inglês) explica em “Updates”.`,
+    whatIsNew: "O que há de novo",
+  },
 };

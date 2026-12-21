@@ -30,6 +30,10 @@ A condition holds back the events that it can apply to. If you choose the depart
 other departments stay away, and payments still come, as they have no department. The condition on groups holds back everything
 that belongs to no customer.
 
+Customer groups, departments and products that a condition names cannot be deleted as long as it does. A status of tickets
+that you remove is replaced by the one that you choose to take its place. Events about tickets have the status with its name
+and with what it means, also for statuses that you added.
+
 An amount is in the currency of your company. Amounts in other currencies are converted with the rates in **Setup →
 Currencies**.
 
@@ -38,7 +42,7 @@ says that the invoice is paid.
 
 ## Who may do this
 
-Notifications need the permission for settings. Besides that, nobody can have something sent elsewhere that they may not see
+Whoever may see the settings sees the notifications, and whoever may change the settings can make and change them. Besides that, nobody can have something sent elsewhere that they may not see
 themselves: whoever wants to be told of payments needs the permission for billing too. A notification that tells more than you
 may see can only be changed by somebody who may see all of it.
 

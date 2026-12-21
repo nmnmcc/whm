@@ -7,7 +7,7 @@ import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import type { AttachmentLimits } from "#domain/Support";
+import type { FileLimits } from "#domain/Files";
 import { type Delivery, DeliveryInput, type TemplateFile, TemplateKey } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -46,7 +46,7 @@ export const DeliveryPart = <M>(
     readonly template: TemplateKey;
     readonly delivery: Delivery;
     readonly files: ReadonlyArray<TemplateFile>;
-    readonly limits: AttachmentLimits;
+    readonly limits: FileLimits;
     /** Most mails need nothing of this. */
     readonly isOpen: boolean;
   },

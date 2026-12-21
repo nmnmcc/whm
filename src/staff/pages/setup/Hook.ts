@@ -15,12 +15,12 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DeliveryStatus, needsOfHook, SigningSecret } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
-import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { activityText } from "../logs/ActivityText.ts";
 import {
   DeliveryBadge,
   DestinationInputs,
@@ -168,7 +168,7 @@ export const Hook = Html.component({
                     cell: (delivery) =>
                       h.a
                         .attr("href", StaffRoute.HookDelivery.href({ params: { id: delivery.id } }))
-                        .children(activityText(delivery.event, texts, words.format)),
+                        .children(activityText({ texts, words }, delivery.event)),
                   },
                   { name: own.customer, cell: ({ customer }) => customer?.name ?? null },
                   { name: own.state, cell: ({ status }) => DeliveryBadge(h, texts, status) },

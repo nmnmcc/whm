@@ -3,18 +3,12 @@ import { Schema, Struct } from "effect";
 
 import { ContactId, DomainId, QuoteId, TicketId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import type { Permission } from "./Permission.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
-import {
-  CustomerStatus,
-  DomainStatus,
-  OrderStatus,
-  type Permission,
-  QuoteStage,
-  ServiceStatus,
-  TicketStatus,
-} from "./Vocabulary.ts";
+import { TicketStatus } from "./TicketStatus.ts";
+import { CustomerStatus, DomainStatus, OrderStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
 
 /** A record that was found, with what one recognises it by. */
 export const Hit = Schema.TaggedUnion({
@@ -43,7 +37,6 @@ export const Hit = Schema.TaggedUnion({
     id: TransactionId,
     reference: Schema.String,
     amount: Money,
-    invoice: InvoiceName,
     customer: CustomerName,
   },
   /** A card that a customer keeps, by its last four digits. */

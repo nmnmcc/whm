@@ -1,0 +1,370 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ed8c5b96-c4af-4807-8011-fc7d7f5a9448",
+  "prevIds": [
+    "534fb2ef-b011-4b85-a803-cb3821123d30"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "extension_label"
+      ],
+      "writes": [
+        "s|enum|public.extension_label",
+        "n|enum|public.extension_label",
+        "e|enum|public.extension_label",
+        "n|type|public.extension_label"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "extension_categories"
+      ],
+      "writes": [
+        "s|tbl|public.extension_categories",
+        "n|tbl|public.extension_categories",
+        "e|tbl|public.extension_categories",
+        "n|rel|public.extension_categories",
+        "n|type|public.extension_categories",
+        "n|rel|public.extension_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_categories"
+      ],
+      "writes": [
+        "s|tbl|public.tld_categories",
+        "n|tbl|public.tld_categories",
+        "e|tbl|public.tld_categories",
+        "n|rel|public.tld_categories",
+        "n|type|public.tld_categories",
+        "n|rel|public.tld_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "label"
+      ],
+      "writes": [
+        "s|col|public.tlds.label",
+        "n|col|public.tlds.label",
+        "e|col|public.tlds.label"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|enum|public.extension_label"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tld_categories",
+        "tld_categories_category_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tld_categories_category_id_index",
+        "n|idx|public.tld_categories_category_id_index",
+        "e|idx|public.tld_categories_category_id_index",
+        "n|rel|public.tld_categories_category_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tld_categories",
+        "n|sch|public",
+        "n|col|public.tld_categories.category_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_categories"
+      ],
+      "writes": [
+        "s|fk|public.tld_categories.tld_categories_tld_tlds_tld_fkey",
+        "n|fk|public.tld_categories.tld_categories_tld_tlds_tld_fkey",
+        "e|fk|public.tld_categories.tld_categories_tld_tlds_tld_fkey",
+        "n|con|public.tld_categories.tld_categories_tld_tlds_tld_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tld_categories",
+        "n|sch|public",
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.tld_categories.tld",
+        "n|col|public.tlds.tld",
+        "e|uniqueness|public.tlds.tld"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_categories"
+      ],
+      "writes": [
+        "s|fk|public.tld_categories.tld_categories_category_id_extension_categories_id_fkey",
+        "n|fk|public.tld_categories.tld_categories_category_id_extension_categories_id_fkey",
+        "e|fk|public.tld_categories.tld_categories_category_id_extension_categories_id_fkey",
+        "n|con|public.tld_categories.tld_categories_category_id_extension_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tld_categories",
+        "n|sch|public",
+        "n|tbl|public.extension_categories",
+        "n|sch|public",
+        "n|col|public.tld_categories.category_id",
+        "n|col|public.extension_categories.id",
+        "e|uniqueness|public.extension_categories.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "extension_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tld_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "extension_label",
+        "values": [
+          "hot",
+          "new",
+          "sale"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "extension_categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "extension_categories",
+        "name": "name",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "extension_categories",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "tld",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "label",
+        "type": "extension_label",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "tld_categories_category_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "tld_categories_tld_tlds_tld_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tld"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tlds",
+        "columnsTo": [
+          "tld"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "tld_categories_category_id_extension_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "category_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "extension_categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_categories",
+        "name": "tld_categories_pkey",
+        "columns": [
+          "tld",
+          "category_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "extension_categories",
+        "name": "extension_categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

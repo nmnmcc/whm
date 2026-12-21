@@ -55,7 +55,7 @@ const statusOf = (...call: Parameters<typeof answerOf>) => Effect.map(answerOf(.
 
 const customer = (id: CustomerId) =>
   Effect.map(
-    operation(Sessions.begin({ _tag: "Customer", id })),
+    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)),
     (token) => `${customerCookie.key}=${Redacted.value(token)}`,
   );
 
@@ -78,6 +78,7 @@ const served = Effect.gen(function* () {
   const cart: Cart = {
     products: [World.cartProduct(plan)],
     domains: [World.cartDomain("example.com")],
+    renewals: [],
     promotion: null,
   };
   const quote = yield* read(CartQuote)(

@@ -13,6 +13,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { findingsIn, GetHealth } from "./Findings.ts";
+import { NewRelease } from "./NewRelease.ts";
 
 export const Health = Html.component({
   name: "Health",
@@ -38,6 +39,7 @@ export const Health = Html.component({
         view: (page) =>
           h.section.class("stack-l stack").children(
             page.title(h.h1),
+            NewRelease(h, { props: {} }),
             Loaded(h, words, h.queries.health, ({ findings, vitals }) => {
               const isFound = (check: Finding["_tag"]) => Array.some(findings, ({ _tag }) => _tag === check);
               // What nobody sends cannot get lost either.

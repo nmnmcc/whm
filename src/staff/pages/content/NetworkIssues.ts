@@ -22,6 +22,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListPictures, newestOf, picturesIn } from "./PictureForm.ts";
 
 class ListNetworkIssues extends UiHttpApi.QueryService<ListNetworkIssues>()("staff/ListNetworkIssues", {
   ...queries,
@@ -63,6 +64,7 @@ const filled = Form.filled(NetworkIssueInput);
 
 const RemoveButton = Action.make("RemoveButton", NetworkIssueId, {
   command: RemoveNetworkIssue,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -78,6 +80,7 @@ export const NetworkIssues = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     issues: { query: ListNetworkIssues, args: ({ props }) => ({ query: props.route.search }) },
+    pictures: { query: ListPictures, args: () => ({ query: {} }) },
     // Not everyone who writes the news may see the servers. Others leave what is chosen as it is.
     servers: { query: ListAffectedServers, args: ({ reads: { visit } }) => (visit.may("settings") ? {} : undefined) },
   },
@@ -95,7 +98,12 @@ export const NetworkIssues = Html.component({
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof NetworkIssueInput.Encoded>) =>
         fields.form(
           fields.translated(fields.cell("title"), { label: announcements.title }),
-          fields.translated(fields.cell("body"), { label: announcements.body, hint: articles.bodyHint, rows: 6 }),
+          fields.translated(fields.cell("body"), {
+            label: announcements.body,
+            hint: articles.bodyHint,
+            rows: 6,
+            markdown: picturesIn(texts, words, newestOf(h.queries.pictures)),
+          }),
           fields.select(fields.cell("kind"), {
             label: own.kind,
             options: Array.map(IssueKind.literals, (value) => ({ value, label: vocabulary.issueKind[value] })),
@@ -210,6 +218,7 @@ export const NetworkIssues = Html.component({
   .pipe(
     Component.provide([
       ListNetworkIssues.layer,
+      ListPictures.layer,
       ListAffectedServers.layer,
       AddNetworkIssue.layer,
       EditNetworkIssue.layer,

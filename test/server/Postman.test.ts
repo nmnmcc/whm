@@ -11,6 +11,7 @@ import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
 import { Postman } from "#server/Postman";
+import * as Stores from "#server/stores/Stores";
 import * as Templates from "#server/Templates";
 
 import { addDepartment, stored, upload } from "../support/desk.ts";
@@ -25,8 +26,10 @@ const deliver = (
   delivery: Partial<DeliveryInput>,
   files: ReadonlyArray<Attachments.Upload> = [],
 ) =>
-  Attachments.withFiles(files, (added) =>
-    operation(Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added)),
+  Attachments.withFiles(
+    files,
+    (added) => operation(Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added)),
+    "mails",
   );
 
 const addTemplate = (topic: "Customer" | "Domain" | "Invoice" | "Service", subject: string, body: string) =>
@@ -153,9 +156,9 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       yield* World.setRules({ copyOfAll: "all@example.org" });
       yield* deliver("ResetPassword", { blindCopies: [email("desk@example.org")] });
       const link = "https://my.example/reset/secret-token";
-      yield* Post.deliver({ _tag: "Person", person: { _tag: "Customer", id } }, { _tag: "ResetPassword", link });
+      yield* Post.deliver({ _tag: "Person", person: yield* World.ownerOf(id) }, { _tag: "ResetPassword", link });
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], [address, "all@example.org"]);
-      assert.include((yield* Post.letterTo(address)).html, `<a href="${link}">`);
+      assert.include((yield* Post.letterTo(address)).html, `<a href="${link}"`);
       const copy = yield* Post.letterTo("all@example.org");
       assert.notInclude(copy.text + copy.html, "secret-token");
     }),
@@ -184,10 +187,10 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const kept = { files: Array.map(yield* filesNow, Struct.get("id")) };
       World.isWith(yield* Effect.flip(deliver(templateId, kept, ten)), { rule: "attachments_too_many" });
       yield* World.setDay("2090-01-01");
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.lengthOf(yield* stored, 1);
       yield* operation(Templates.remove(templateId));
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.isEmpty(yield* stored);
     }),
   );
@@ -208,7 +211,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
         letter.text,
         "Hosting One · https://one.example/status\n\nHello\n\nYour team\n\n-- \nHosting <One>\n\nCourt of Pune, 12345\n",
       );
-      assert.include(letter.html, '<a href="https://one.example/status">');
+      assert.include(letter.html, '<a href="https://one.example/status"');
       assert.notInclude(letter.html, "<One>");
       assert.strictEqual(letter.from.name, "Hosting <One>");
 

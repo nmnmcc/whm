@@ -8,6 +8,8 @@
  */
 import { Array, Number, Option, Order, pipe, Schema, String, Struct } from "effect";
 
+import { expects } from "./Problem.ts";
+
 export const Amount = Schema.Int.pipe(Schema.brand("Amount"));
 export type Amount = typeof Amount.Type;
 
@@ -20,6 +22,9 @@ export const Price = unsigned.pipe(Schema.brand("Amount"));
 
 /** An amount of something, such as a payment. */
 export const Positive = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand("Amount"));
+
+/** An amount that changes something, in one direction or the other. */
+export const NotZero = Amount.check(Schema.makeFilter((amount) => amount !== 0, expects("not_zero")));
 
 export const sum = (self: Amount, that: Amount): Amount => Amount.make(self + that);
 export const subtract = (self: Amount, that: Amount): Amount => Amount.make(self - that);

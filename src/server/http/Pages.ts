@@ -10,13 +10,14 @@ import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
 import { within } from "#components/Leave";
+import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { StaffSession } from "#domain/Access";
+import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -27,22 +28,25 @@ import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
 
+import * as Captcha from "../Captcha.ts";
+import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
+import { admittedBy } from "../Others.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
-import * as Icon from "./Icon.ts";
 import * as Look from "./Look.ts";
+import { othersOf } from "./Others.ts";
+import { alongside, policy } from "./Policy.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
-interface Visit<Session> {
+interface Visit {
   readonly site: SiteView;
   readonly reading: Reading;
   readonly openedAt: DateTime.Utc;
-  readonly session: Session | null;
 }
 
 interface Page {
@@ -52,32 +56,37 @@ interface Page {
 }
 
 /** What is known of a page before anything is looked up for it. */
-interface Sight {
-  readonly page: string;
+interface Sight<A> {
+  readonly route: A;
   readonly isKnown: boolean;
-  /** Whether strangers may see it, and whether it is for them alone. */
+  /** Whether strangers may see it. */
   readonly isOpen: boolean;
-  readonly isEntrance: boolean;
   /** Its proper address, if it was asked for by another. */
   readonly moved: string | null;
 }
 
 /** What the two sides of wsctl have in common: the one for customers and visitors, and the other for staff. */
-interface Side<Session, Clients, R> {
+interface Side<A extends { readonly _tag: string }, Viewer, Clients, R> {
   readonly routes: Route.AnyUnion;
   /** The clients for the parts of the API that the pages call. They are the same for everyone. */
   readonly clients: Layer.Layer<Clients, never, HttpClient.HttpClient>;
-  readonly look: (url: string) => Option.Option<Sight>;
-  /** Who is signed in. */
-  readonly session: Effect.Effect<Option.Option<Session>, never, R>;
-  /** Where someone signs in who wants to go to `next`, and where they are sent who did already. */
-  readonly signIn: (next: string) => string;
-  readonly home: string;
+  readonly look: (url: string) => Option.Option<Sight<A>>;
+  /** Who looks. */
+  readonly viewer: Effect.Effect<Viewer, never, R>;
+  /** How they read, if they are known. */
+  readonly preferences: (viewer: Viewer) => Preferences | null;
+  /** Where they are sent if a page, whose address is `here`, is not for them. */
+  readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
+  /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
+  readonly unwelcome: (viewer: Viewer, here: string) => string | null;
+  /** Whether whoever asks finds the pages closed. */
+  readonly isClosed: (settings: Settings) => Effect.Effect<boolean, never, R>;
   /** The folder with the script that takes over in the browser. */
   readonly folder: string;
   readonly render: (
-    visit: Visit<Session>,
+    visit: Viewer & Visit,
     settings: Settings,
+    isClosed: boolean,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -87,14 +96,13 @@ const sightOf =
       readonly resolve: (url: string) => Option.Option<Route.Resolved<A>>;
       readonly print: (route: A) => string;
     },
-    of: Readonly<Record<"isEntrance" | "isOpen", (route: A) => boolean>>,
+    isOpen: (route: A) => boolean,
   ) =>
-  (url: string): Option.Option<Sight> =>
+  (url: string): Option.Option<Sight<A>> =>
     Option.map(routes.resolve(url), ({ invalid, notFound, redirected, route }) => ({
-      page: route._tag,
+      route,
       isKnown: !notFound,
-      isOpen: of.isOpen(route),
-      isEntrance: of.isEntrance(route),
+      isOpen: isOpen(route),
       moved: redirected || invalid.length > 0 ? routes.print(route) : null,
     }));
 
@@ -102,16 +110,27 @@ const sightOf =
 const inScript = (id: string, json: string): string =>
   `<script type="application/json" id="${id}">${String.replaceAll("<", "\\u003c")(json)}</script>`;
 
-/** Tells search engines where a page is in each language. */
-const alternates = (url: URL): string =>
-  Array.join(
-    Array.map(Language.literals, (language) => {
-      const other = new URL(url);
-      other.searchParams.set("language", language);
-      return `<link rel="alternate" hreflang="${language}" href="${escaped(other.href)}">`;
-    }),
+/** The parts of an address that make another page of it. The others only say how it is shown, or are from elsewhere. */
+const telling = ["language", "before"];
+
+/** Tells search engines the one address of a page, and where it is in each language. */
+const addressesOf = (asked: URL): string => {
+  const own = new URL(asked.pathname, asked);
+  for (const name of telling) {
+    const value = asked.searchParams.get(name);
+    if (value !== null) own.searchParams.set(name, value);
+  }
+  const inLanguage = (language: Language | null) => {
+    const other = new URL(own);
+    if (language === null) other.searchParams.delete("language");
+    else other.searchParams.set("language", language);
+    return `<link rel="alternate" hreflang="${language ?? "x-default"}" href="${escaped(other.href)}">`;
+  };
+  return Array.join(
+    [`<link rel="canonical" href="${escaped(own.href)}">`, ...Array.map([null, ...Language.literals], inLanguage)],
     "",
   );
+};
 
 const documentOf = ({ rendered, visit }: Page, head: string): string =>
   Array.join(
@@ -142,8 +161,8 @@ const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) 
 const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
 
-const answerOf = <Session extends Preferences, Clients, R>(
-  side: Side<Session, Clients, R>,
+const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
+  side: Side<A, Viewer, Clients, R>,
   clients: Context.Context<Clients>,
 ) =>
   Effect.gen(function* () {
@@ -152,47 +171,62 @@ const answerOf = <Session extends Preferences, Clients, R>(
     const here = asked(url, request);
     const sight = side.look(here);
     if (Option.isNone(sight)) return notFound;
-    const { isEntrance, isKnown, isOpen, moved, page } = sight.value;
+    const { isKnown, isOpen, moved, route } = sight.value;
     if (moved !== null) return yield* remembering(request, elsewhere(moved, 302));
 
-    const session = Option.getOrNull(yield* side.session);
-    if (session === null && !isOpen) return elsewhere(side.signIn(here), 303);
-    if (session !== null && isEntrance) return elsewhere(side.home, 303);
+    const viewer = yield* side.viewer;
+    const detour = side.detour(viewer, route, here);
+    if (detour !== null) return elsewhere(detour, 303);
 
     const { settings } = yield* office;
-    const reading = readingOf(request, settings, session);
-    const visit = { site: yield* siteView(settings), reading, openedAt: yield* DateTime.now, session };
+    const isClosed = yield* side.isClosed(settings);
+    if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
+    const reading = readingOf(request, settings, side.preferences(viewer));
+    const visit = { ...viewer, site: yield* siteView(settings), reading, openedAt: yield* DateTime.now };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.render(visit, settings), services),
+      Effect.provideContext(side.render(visit, settings, isClosed), services),
     );
+    // Some of what strangers see is only for customers, which the page finds out when it asks for it.
+    const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
+    if (unwelcome !== null) return elsewhere(unwelcome, 303);
     const { failures, model } = shown.rendered;
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
-    const { tags } = yield* Assets;
-    const wanted = [`/${page}.ts`, `/${reading.language}/${side.folder}/index.ts`];
+    const { tags, vite } = yield* Assets;
+    const captcha = yield* Captcha.admitted;
+    const wanted = [`/${route._tag}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
-      isOpen && isKnown ? alternates(new URL(here, url)) : "",
-      Look.tag(url),
-      Icon.tag(url),
+      isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
+      Look.tags(url, settings),
+      side.folder === "customer" ? Look.ownSheet(url, settings) : "",
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
-      status: model === undefined ? 500 : isKnown ? status : 404,
+      status: model === undefined ? 500 : isClosed ? 503 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
         "cache-control": "no-store",
         "content-language": reading.language,
         vary: "accept-language, cookie",
+        // Search engines come back, and do not forget the page. Nobody knows how long it takes.
+        ...(isClosed ? { "retry-after": "3600" } : {}),
+        ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
+        // Only the pages for customers let in what the operator admits. Staff are never at the mercy of other makers,
+        // but for the service that the operator has chosen to tell people from programs.
+        "content-security-policy": policy(
+          vite,
+          side.folder === "customer" ? alongside(admittedBy(settings), captcha) : captcha,
+        ),
       },
     });
     return yield* remembering(request, response);
   });
 
 /** Answers requests for the pages of a side. */
-const answer = <Session extends Preferences, Clients, R>(side: Side<Session, Clients, R>) =>
+const answer = <A extends { readonly _tag: string }, Viewer, Clients, R>(side: Side<A, Viewer, Clients, R>) =>
   Backend.client.pipe(
     Effect.flatMap((client) => Layer.build(Layer.provide(side.clients, Layer.succeed(HttpClient.HttpClient, client)))),
     Effect.map((clients) => answerOf(side, clients)),
@@ -220,39 +254,95 @@ const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Prom
 
 const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
   answer({
-    look: sightOf(CustomerRoute, Customer),
+    look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
-    clients: Layer.merge(CustomerClient.layer, SharedClient.layer),
-    session: Effect.flatMap(HttpApiBuilder.securityDecode(customerCookie), Sessions.customerOf),
-    signIn: (next) => CustomerRoute.SignIn.href({ search: { next } }),
-    home: CustomerRoute.Home.href(),
+    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer),
+    viewer: Effect.gen(function* () {
+      const token = yield* HttpApiBuilder.securityDecode(customerCookie);
+      return {
+        person: Option.getOrNull(yield* Sessions.userOf(token)),
+        session: Option.getOrNull(yield* Sessions.customerOf(token)),
+      };
+    }),
+    preferences: ({ person, session }) => session ?? person,
+    detour: ({ person, session }, route: Customer.CustomerRoute, here) => {
+      const home = CustomerRoute.Home.href();
+      if (person === null && session === null) {
+        return Customer.isOpen(route) ? null : CustomerRoute.SignIn.href({ search: { next: here } });
+      }
+      // Staff who act for a customer are not that person.
+      if (Customer.isEntrance(route) || (person === null && Customer.isPersonal(route))) return home;
+      if (person?.needsSecondStep === true && route._tag !== "Security") {
+        return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
+      }
+      if (session !== null || !Customer.needsChoice(route)) return null;
+      return CustomerRoute.Accounts.href({ search: here === home ? {} : { next: here } });
+    },
+    unwelcome: ({ person, session }, here) =>
+      session !== null
+        ? null
+        : person === null
+          ? CustomerRoute.SignIn.href({ search: { next: here } })
+          : CustomerRoute.Accounts.href({ search: { next: here } }),
+    isClosed: ({ maintenance }) =>
+      maintenance
+        ? Effect.map(Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf), Option.isNone)
+        : Effect.succeed(false),
     folder: "customer",
-    render: (visit: CustomerVisit) =>
-      Effect.all({
-        rendered: HtmlServer.renderToHtml(
-          App,
-          Effect.map(Router.props(CustomerRoute), ({ route }) => ({
-            route,
-            visit,
-            ...catalogs[visit.reading.language],
-          })),
-          whole,
-        ),
-        visit: Effect.orDie(encodeCustomerVisit(visit)),
+    render: (
+      seen: { readonly person: UserSession | null; readonly session: CustomerSession | null } & Visit,
+      settings,
+      isClosed,
+    ) =>
+      Effect.gen(function* () {
+        const { language } = seen.reading;
+        const visit: CustomerVisit = {
+          ...seen,
+          closed: isClosed ? closedIn(settings, language) : null,
+          frame: frameOf(settings, language),
+          others: yield* othersOf(seen.site.url, settings),
+          words: settings.ownWords[language] ?? {},
+        };
+        return yield* Effect.all({
+          rendered: HtmlServer.renderToHtml(
+            App,
+            Effect.map(Router.props(CustomerRoute), ({ route }) => ({
+              route,
+              visit,
+              ...CustomerTexts.reworded(visit, catalogs[language]),
+            })),
+            whole,
+          ),
+          visit: Effect.orDie(encodeCustomerVisit(visit)),
+        });
       }),
   }),
 );
 
 const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
   answer({
-    look: sightOf(StaffRoute, Staff),
+    look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.merge(StaffClient.layer, SharedClient.layer),
-    session: Effect.flatMap(HttpApiBuilder.securityDecode(staffCookie), Sessions.staffOf),
-    signIn: (next) => StaffRoute.SignIn.href({ search: { next } }),
-    home: StaffRoute.Overview.href(),
+    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer),
+    viewer: HttpApiBuilder.securityDecode(staffCookie).pipe(
+      Effect.flatMap(Sessions.staffOf),
+      Effect.map((found) => ({ session: Option.getOrNull(found) })),
+    ),
+    preferences: ({ session }) => session,
+    detour: ({ session }, route: Staff.StaffRoute, here) =>
+      session === null
+        ? Staff.isOpen(route)
+          ? null
+          : StaffRoute.SignIn.href({ search: { next: here } })
+        : session.needsSecondStep && route._tag !== "Security"
+          ? StaffRoute.Security.href()
+          : Staff.isEntrance(route)
+            ? StaffRoute.Overview.href()
+            : null,
+    unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
+    isClosed: () => Effect.succeed(false),
     folder: "staff",
-    render: (seen: Visit<StaffSession>, { taxWrittenLines }) => {
+    render: (seen: { readonly session: StaffSession | null } & Visit, { taxWrittenLines }) => {
       const visit: StaffVisit = { ...seen, taxWrittenLines };
       return Effect.all({
         rendered: HtmlServer.renderToHtml(
@@ -271,8 +361,8 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
 );
 
 /** Their addresses let in whoever has them, so the log does not say them. */
-const { ChoosePassword, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
-const secrets = [ChoosePassword, Unsubscribe, VerifyEmail];
+const { ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail } = CustomerRoute.routes;
+const secrets = [ChoosePassword, Enter, Invitation, Unsubscribe, VerifyEmail];
 
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {

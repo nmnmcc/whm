@@ -33,7 +33,7 @@ export const Setup = Html.component({
       const { texts, visit } = h.reads;
       const { frame, settings, setup } = texts;
       const { hub } = setup;
-      const groups = visit.session === null ? [] : Navigation.setupFor(visit.session);
+      const groups = visit.session === null ? [] : Navigation.setupFor(visit.session, visit.site);
       return Page(h, {
         props: { title: frame.areas.setup },
         view: (page) =>

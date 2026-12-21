@@ -6,6 +6,7 @@ import {
   check,
   customType,
   index,
+  integer,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -16,26 +17,33 @@ import {
 import { Schema } from "effect";
 
 import { Arrangement } from "#domain/Arrangement";
+import { SftpTarget } from "#domain/Backups";
+import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import type {
   AdminId,
   ApiKeyId,
+  BlockId,
   DeliveryId,
+  ExportId,
   FailureId,
   HookId,
   ModuleLogId,
   RoleId,
+  StoreId,
   TemplateFileId,
   TemplateId,
 } from "#domain/Ids";
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
+import { Permission } from "#domain/Permission";
+import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
-import type { Email } from "#domain/Text";
-import { Permission, StaffNotice } from "#domain/Vocabulary";
+import type { Email, HostName } from "#domain/Text";
+import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -45,10 +53,18 @@ export const settings = snakeCase.table("settings", {
   value: json(Schema.Json).notNull(),
 });
 
-/** Gap-free numbers. The row stays locked until the transaction that took a number ends. */
+export const documentKind = pgEnum("document_kind", DocumentKind.literals);
+export const counter = pgEnum("counter", Counter.literals);
+
+/**
+ * The last number of each counter, and the day on which it was given. The
+ * rows stay locked until the transaction that took a number ends, so that
+ * there are no gaps.
+ */
 export const counters = snakeCase.table("counters", {
-  name: text().primaryKey(),
-  last: bigint({ mode: "number" }).notNull().default(0),
+  name: counter().primaryKey(),
+  last: bigint({ mode: "number" }).notNull(),
+  lastOn: day(),
 });
 
 /**
@@ -115,6 +131,9 @@ export const admins = snakeCase.table(
     overview: json(Arrangement)
       .notNull()
       .default(sql`'[]'`),
+    /** What stands below each of their answers. */
+    signature: text().notNull().default(""),
+    afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     disabled: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -135,6 +154,7 @@ export const apiKeys = snakeCase.table(
       .references(() => admins.id, { onDelete: "cascade" }),
     digest: bytes().notNull(),
     description: text().notNull(),
+    permissions: json(Schema.Array(Permission)).notNull(),
     /** The networks the key may be used from; none means any. */
     networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
     createdAt: instant()
@@ -143,6 +163,30 @@ export const apiKeys = snakeCase.table(
     lastUsedAt: instant(),
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
+);
+
+/** Nobody makes an account with an address at such a domain or below it. */
+export const mailDomains = snakeCase.table("mail_domains", {
+  domain: text().$type<HostName>().primaryKey(),
+  attempts: integer().notNull().default(0),
+  lastAttemptAt: instant(),
+});
+
+/** Networks that are kept out, or only from signing in as staff if wsctl found out by itself that it should. */
+export const blocks = snakeCase.table(
+  "blocks",
+  {
+    id: id<BlockId>(),
+    network: network().notNull(),
+    reason: text().notNull(),
+    isAutomatic: boolean().notNull(),
+    /** Without an end it lasts until it is removed. */
+    until: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("blocks_network_taken").on(t.network)],
 );
 
 /**
@@ -175,6 +219,70 @@ export const mailTemplates = snakeCase.table(
   ],
 );
 
+/**
+ * A bucket of an object store that files can lie in. Its bucket and its
+ * prefix stay as they are, as they say where its files are.
+ */
+export const stores = snakeCase.table(
+  "stores",
+  {
+    id: id<StoreId>(),
+    name: text().notNull(),
+    endpoint: address().notNull(),
+    region: text().notNull(),
+    bucket: text().notNull(),
+    prefix: text().notNull(),
+    pathStyle: boolean().notNull(),
+    accessKey: text().notNull(),
+    /** Sealed for `store`. */
+    secretKey: bytes().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("stores_name_taken").on(t.name)],
+);
+
+export const fileKind = pgEnum("file_kind", FileKind.literals);
+
+/** Where new files of a kind go, if not onto the machine itself. A store is not removed while it is the home of any. */
+export const fileHomes = snakeCase.table("file_homes", {
+  kind: fileKind().primaryKey(),
+  storeId: uuid()
+    .$type<StoreId>()
+    .notNull()
+    .references(() => stores.id),
+});
+
+/** Where a file lies: in a store, or on the machine itself without one. */
+export const storeOf = () =>
+  uuid()
+    .$type<StoreId>()
+    .references(() => stores.id);
+
+/**
+ * How copies of everything are made, in one row once somebody has said where
+ * they go, or wsctl has made a key for SFTP.
+ */
+export const backupPlan = snakeCase.table(
+  "backup_plan",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    storeId: storeOf(),
+    sftp: json(SftpTarget),
+    keepDays: integer().notNull(),
+    /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
+    privateKey: bytes(),
+    publicKey: text(),
+  },
+  (t) => [
+    check("backup_plan_one", sql`${t.id}`),
+    check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
+    check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
+  ],
+);
+
 /** A file that goes along with every mail of a template. */
 export const templateFiles = snakeCase.table(
   "template_files",
@@ -186,10 +294,11 @@ export const templateFiles = snakeCase.table(
       .references(() => mailTemplates.id, { onDelete: "cascade" }),
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name in the directory of attachments. */
+    /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
+    storeId: storeOf(),
   },
-  (t) => [index().on(t.templateId), unique().on(t.storedAs)],
+  (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */
@@ -202,6 +311,15 @@ export const failures = snakeCase.table("failures", {
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
+});
+
+/** A table that staff put together for their spreadsheets, to be run again whenever they want it. */
+export const exports = snakeCase.table("exports", {
+  id: id<ExportId>(),
+  name: text().notNull(),
+  kind: text().$type<ExportKind>().notNull(),
+  columns: json(Schema.Array(ExportColumn)).notNull(),
+  filters: json(Schema.Array(Filter)).notNull(),
 });
 
 /** A call to a panel, registrar or gateway, without its secrets. */

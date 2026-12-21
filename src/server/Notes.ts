@@ -2,10 +2,10 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
-import { grants } from "#domain/Access";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, BoardNoteId } from "#domain/Ids";
 import { allows, type BoardNoteInput, type BoardNoteView, type Notebook } from "#domain/Notes";
+import { grants } from "#domain/Permission";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";

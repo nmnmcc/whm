@@ -1,30 +1,44 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { Array, Config, Context, Effect, Layer, Option, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { HttpApiClient } from "effect/http-api";
 
+import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
+import { CustomerSide } from "#domain/api/CustomerSide";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
+  AnnouncementId,
   CustomerId,
   DomainId,
   InvoiceId,
+  JointPaymentId,
   MailAccountId,
   OrderId,
+  PayableId,
+  PictureId,
+  ProjectId,
   QuoteId,
   ServiceId,
   TicketId,
   TodoId,
 } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
+import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
+import type { Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
 import packageJson from "../../package.json" with { type: "json" };
 
 /** Where the source of an unchanged wsctl is. */
-const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+export const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+
+/** The addresses of the API below that of the installation. */
+const addresses = HttpApiClient.urlBuilder(CustomerSide);
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -55,6 +69,7 @@ const lead = ({ pathname }: URL) =>
   Effect.sync(() => {
     CustomerRoute.setBase(pathname);
     StaffRoute.setBase(pathname);
+    PictureRoute.setBase(pathname);
   });
 
 export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("wsctl/server/Site") {
@@ -83,10 +98,21 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** Any page for customers. */
+export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.print(page));
+
+/** Where a panel asks where someone goes who follows one of the links in it. */
+export const panelEntrance = call("/panel/entrance");
+
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
+export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
+export const projectPage = (id: ProjectId) => link(() => CustomerRoute.Project.href({ params: { id } }));
+
+/** Where several invoices are paid at once. */
+export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
-export const returnPage = (id: InvoiceId, gateway: GatewayName) => call(`/api/invoices/${id}/return/${gateway}`);
+export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());
@@ -113,6 +139,21 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 export const consentReturn = call(consentPath);
 export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
 export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());
+/** Where the pictures of texts are, for where those are read outside of any page. */
+export const pictureAddresses = Effect.map(
+  Site,
+  ({ url }) =>
+    (id: PictureId): string =>
+      new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
+);
+
+/** The pages and the addresses of what feed readers get. */
+export const newsPage = link(() => CustomerRoute.News.href());
+export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute.Announcement.href({ params: { id } }));
+export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
+
+export const networkPage = link(() => CustomerRoute.Status.href());
+export const networkFeed = (language: Language) => call(addresses.content.networkFeed({ query: { language } }));
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
@@ -138,17 +179,45 @@ export const staffPage = ({ customer, domain, invoice, order, quote, service, ti
     return path === null ? null : new URL(path, url).href;
   });
 
-export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
 export const staffDailyDayPage = (day: CalendarDate) =>
   link(() => StaffRoute.DailyWork.href({ search: { open: day } }));
 export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
+export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
+export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
+export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
-/** Where a link leads that lets someone choose a password, or verify an address. */
-export const tokenPage = (purpose: "reset" | "verify", token: Redacted.Redacted) =>
-  link(() =>
-    CustomerRoute[purpose === "reset" ? "ChoosePassword" : "VerifyEmail"].href({
-      params: { token: Redacted.value(token) },
-    }),
+const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
+
+/** Where someone is asked whether a program may learn of them what it wants. */
+export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
+
+/** Where a service with which customers sign in sends them back to. */
+export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
+
+/** Where a link leads that lets someone into an account, choose a password, or verify an address. */
+export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
+  link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where a link leads that signs someone in, and the page to which it leads them then. */
+export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>
+  Effect.map(
+    link(() =>
+      CustomerRoute.Enter.href({
+        params: { token: Redacted.value(token) },
+        search: { next: CustomerRoute.print(page) },
+      }),
+    ),
+    ({ href }) => Redacted.make(href),
   );
+
+/** The page for customers that has an address below that of the installation, such as `/invoices`. */
+export const pageAt = (path: string) =>
+  Effect.map(Site, ({ url }) => {
+    const found = URL.parse(String.replace(/^\/+/, "./")(path), url);
+    return found?.origin === url.origin
+      ? Option.filter(CustomerRoute.parse(`${found.pathname}${found.search}`), ({ _tag }) => _tag !== "NotFound")
+      : Option.none();
+  });

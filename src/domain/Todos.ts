@@ -12,6 +12,7 @@ export type TodoStatus = typeof TodoStatus.Type;
 /** What somebody has to do about a domain if no registrar does it. */
 export const HandWork = DomainJob.pick(["register", "transfer", "renew"]);
 export type HandWork = typeof HandWork.Type;
+export const isHandWork = Schema.is(HandWork);
 
 export const TodoInput = Schema.Struct({
   title: Line,

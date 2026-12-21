@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Effect, String } from "effect";
+import { Array, Effect, pipe, Schedule, String } from "effect";
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
@@ -22,21 +22,29 @@ export const opened = (context: BrowserContext) =>
     (page) => asked(() => page.close()),
   );
 
+/** Strangers are answered with a puzzle first, which the page solves before it asks again. That is nothing wrong. */
+const puzzle = 428;
+const isPuzzle = String.includes(`status of ${puzzle}`);
+
 /** What a page does wrong from now on. */
 export const listenTo = (page: Page): ReadonlyArray<string> => {
   const heard = Array.empty<string>();
   page.on("pageerror", (error) => heard.push(`${error}`));
   page.on("console", (message) => {
-    if (Array.contains(["error", "warning"], message.type())) heard.push(message.text());
+    if (Array.contains(["error", "warning"], message.type()) && !isPuzzle(message.text())) heard.push(message.text());
   });
   page.on("response", (response) => {
-    if (response.status() >= 400) heard.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+    const status = response.status();
+    if (status >= 400 && status !== puzzle) heard.push(`${status} ${response.request().method()} ${response.url()}`);
   });
   return heard;
 };
 
 const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
+
+/** Axe takes everything in a disabled group for disabled, though a region in it gets the focus all the same. */
+const isFocusable = String.includes('tabindex="0"');
 
 /** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
@@ -50,10 +58,18 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
       .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
   );
   yield* asked(() => page.setViewportSize(narrow));
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
+  // what stays too wide for a while does not fit.
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth")).pipe(
+    Effect.repeat({ while: (isTooWide) => isTooWide === true, schedule: Schedule.spaced("50 millis"), times: 20 }),
+  );
   return [
-    ...Array.flatMap(violations, ({ help, nodes }) =>
-      Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+    ...Array.flatMap(violations, ({ help, id, nodes }) =>
+      pipe(
+        nodes,
+        Array.filter(({ html }) => !(id === "scrollable-region-focusable" && isFocusable(html))),
+        Array.map(({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
+      ),
     ),
     ...Array.map(words, (name) => `has no picture for the icon ${name}`),
     ...(overflow === true ? ["does not fit on a small screen"] : []),

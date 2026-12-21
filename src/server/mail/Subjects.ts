@@ -3,41 +3,75 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Number, Option, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Number, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 
+import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, DomainId, InvoiceId, OrderId, ServiceId, TicketReplyId } from "#domain/Ids";
+import { daysOf } from "#domain/Extensions";
+import type {
+  CorrectionId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  OrderId,
+  PayableId,
+  ProjectId,
+  ServiceId,
+  TicketId,
+  TicketReplyId,
+} from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { taskOf, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import { Matter, Message, type Purpose } from "#domain/Message";
+import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import type { Currency } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type VariableOf, usualDelivery } from "#domain/Templates";
-import { type InvoiceStatus, LiveDomainStatus, LiveServiceStatus, ServiceStatus } from "#domain/Vocabulary";
+import {
+  type DomainStatus,
+  type InvoiceStatus,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  type ReplyAuthor,
+  ServiceStatus,
+} from "#domain/Vocabulary";
+import { differencesOf } from "#localization/Cells";
+import { projectStatusName } from "#localization/Statuses";
 
 import type { StoredFile } from "../Attachments.ts";
+import * as Books from "../Books.ts";
+import { policyOf } from "../Corrections.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Domains from "../Domains.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
-import { policyOf } from "../Invoices.ts";
-import { balanceOf, type Invoice } from "../Ledger.ts";
-import { asked } from "../Operation.ts";
+import { shown } from "../Invoices.ts";
+import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
+import * as Logs from "../Logs.ts";
+import { asked, Office, ofAccount } from "../Operation.ts";
+import * as Payables from "../Payables.ts";
+import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
-import { ofName, ofProduct } from "../Reference.ts";
+import { ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
+import { shared } from "../Support.ts";
+import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import type { Fact, Facts, FactsFor } from "./Letter.ts";
+import { drawn, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
   readonly number: string;
+  /** The message of it that the mail repeats, if it does. */
+  readonly replyId: TicketReplyId | null;
   readonly department: Pick<typeof tables.departments.$inferSelect, "email" | "id">;
   readonly assigneeId: typeof tables.tickets.$inferSelect.assigneeId;
   /** Whoever opened it without an account. */
@@ -91,13 +125,17 @@ const costOf = (
   };
 };
 
-const costOfInvoice = (invoice: Invoice, currency: Currency, wording: Wording) => {
+/** How many differences at registrars a mail tells. The page has all of them. */
+const mostFindings = 50;
+
+const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
   const taxes = Tax.charges(policy, invoice.items, wording.translate);
-  return costOf(invoice.items, taxes, policy.inclusive, currency, wording);
+  return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
-const withItems = { items: { orderBy: { id: "asc" } } } as const;
+/** What debit notes added is on them. */
+const withItems = { items: { where: { correctionId: { isNull: true } }, orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
 
 const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
@@ -115,13 +153,64 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
       facts: (wording: Wording) => ({
         invoice: invoice.number ?? "",
         ...costOfInvoice(invoice, currency, wording),
-        total: wording.format.money(money(invoice.total, currency)),
+        total: wording.format.money(money(invoice.status === "paid" ? invoice.payable : invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
         dueOn: wording.format.day(invoice.dueOn),
         link: link.href,
       }),
     };
   });
+
+const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
+  const invoices = Array.filter(
+    yield* Payables.invoicesOf(id, yield* Payables.ownerOf(id)),
+    ({ status }) => status === "unpaid",
+  );
+  if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
+  const { read } = yield* Database;
+  const { customerId, dueOn } = invoices[0];
+  const { money: currency } = yield* asked(
+    read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
+  );
+  const { href: link } = yield* Payables.pageOf(id);
+  return {
+    facts: ({ format }: Wording) => ({
+      invoice: format.list(Array.map(invoices, nameOf)),
+      balance: format.money(money(Payables.balanceOf(invoices), currency)),
+      dueOn: format.day(dueOn),
+      link,
+    }),
+  };
+});
+
+const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
+  const { read } = yield* Database;
+  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id } }));
+  const { href: link } = yield* Site.invoicePage(id);
+  return {
+    facts: ({ format }: Wording) => ({ invoice: invoice.number ?? "", amount: format.money(amount), link }),
+  };
+});
+
+const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { readonly correctionId: CorrectionId }) {
+  const { read } = yield* Database;
+  const { invoice, number, reason, total } = yield* asked(
+    read.query.corrections.findFirst({ where: { id }, with: { invoice: { with: withMoney } } }),
+  );
+  const currency = invoice.customer.money;
+  const { href: link } = yield* Site.invoicePage(invoice.id);
+  return {
+    facts: ({ format }: Wording) => ({
+      note: number,
+      invoice: invoice.number ?? "",
+      reason,
+      total: format.money(money(total, currency)),
+      balance: format.money(money(balanceOf(invoice), currency)),
+      dueOn: format.day(invoice.dueOn),
+      link,
+    }),
+  };
+});
 
 const findOrder = Effect.fnUntraced(function* (id: OrderId) {
   const { read } = yield* Database;
@@ -189,54 +278,136 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
-/** A message in a ticket. Notes among staff are not for anybody else, and mails that they have not let in only for them. */
-const findReply = Effect.fnUntraced(function* (id: TicketReplyId) {
+/** What becomes of a domain that expires, unless someone does something. */
+const prospectOf = (
+  domain: Pick<typeof tables.domains.$inferSelect, "autoRenew" | "expiresOn" | "nextDue" | "status">,
+  price: string,
+  { renewal }: Wording["messages"]["mail"],
+): string => (Domains.awaitsRenewal(domain) ? renewal.paid : domain.autoRenew ? renewal.automatic(price) : renewal.off);
+
+/** The expiry of a domain. Whoever it is registered for may not have the account that its page belongs to. */
+const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
+  Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
+    const { read } = yield* Database;
+    const { settings } = yield* Office;
+    const { customer: payer, ...domain } = yield* asked(
+      read.query.domains.findFirst({
+        where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
+        with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } } },
+      }),
+    );
+    const prices = { currency: payer.money.code, groupId: payer.groupId };
+    const late = Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
+    const { href } = yield* Site.domainPage(id);
+    const { due } = payerFrom(payer, yield* Taxes.now);
+    const renewal = due(domain.recurringAmount, { taxable: settings.taxDomains });
+    return {
+      facts: (wording: Wording, { customerId }: Reader) => {
+        const { format, messages } = wording;
+        const day = (one: CalendarDate | null) => (Predicate.isNull(one) ? "" : format.day(one));
+        return {
+          domain: format.host(domain.name),
+          expiresOn: day(domain.expiresOn),
+          renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
+          renewal: prospectOf(domain, format.money(renewal), messages.mail),
+          link: customerId === domain.customerId ? href : "",
+        };
+      },
+    };
+  });
+
+type Conversation = typeof tables.tickets.$inferSelect & Pick<Ticket, "department">;
+
+/** What a mail has to know of the ticket that it is about, and of the message that it repeats, if it does. */
+const subjectFrom = (ticket: Conversation, replyId: TicketReplyId | null): Ticket => {
+  const { guestEmail, guestName } = ticket;
+  const guest = guestEmail === null || guestName === null ? null : { name: guestName, email: guestEmail };
+  return { ...ticket, guest, replyId };
+};
+
+/** A message in a ticket. Some are only for staff. */
+const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for staff" | "for the requester") {
   const { read } = yield* Database;
   const { ticket, ...reply } = yield* asked(
     read.query.ticketReplies.findFirst({
-      where: { id, internal: false },
-      with: { contact: true, ticket: { with: { customer: true, department: true } } },
+      where: { id, ...(side === "for staff" ? {} : shared) },
+      with: { admin: true, contact: true, ticket: { with: { customer: true, department: true } } },
     }),
   );
-  const { accessKey, guestEmail, guestName } = ticket;
-  const guest = guestEmail === null || guestName === null ? null : { name: guestName, email: guestEmail };
-  const subject: Ticket = { ...ticket, guest };
-  return { reply, ticket, subject, accessKey };
+  return { reply, ticket, subject: subjectFrom(ticket, id) };
 });
 
-/** A ticket for whoever opened it, and for those who get copies. Only those who can open its page are sent there. */
-const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
-  const { reply, ticket, subject, accessKey } = yield* findReply(replyId);
-  const page = yield* Site.ticketPage(ticket.number, null);
-  const guestPage = yield* Site.ticketPage(ticket.number, accessKey);
-  const linkFor = ({ address, customerId }: Reader): Fact => {
-    if (customerId !== null && customerId === ticket.customerId) return page.href;
-    return address === ticket.guestEmail ? Redacted.make(guestPage.href) : "";
+/** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
+const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail, number }: Conversation) {
+  const page = yield* Site.ticketPage(number, null);
+  const guestPage = yield* Site.ticketPage(number, accessKey);
+  return (reader: Reader): Fact => {
+    if (reader.customerId !== null && reader.customerId === customerId) return page.href;
+    return reader.address === guestEmail ? Redacted.make(guestPage.href) : "";
   };
+});
+
+/** A ticket that is done. Whoever has written in the meantime is not told that it is. */
+const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { state, ...ticket } = yield* asked(
+    read.query.tickets.findFirst({ where: { id }, with: { department: true, state: true } }),
+  );
+  if (state.meaning !== "done") return yield* new NotFound();
+  const linkFor = yield* linksTo(ticket);
+  return {
+    ticket: subjectFrom(ticket, null),
+    factsOf: (reader: Reader) => ({ ticket: ticket.number, subject: ticket.subject, link: linkFor(reader) }),
+  };
+});
+
+/** A ticket for whoever opened it, and for those who get copies. */
+const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
+  const { reply, ticket, subject } = yield* findReply(replyId, "for the requester");
+  const message = yield* passageOf(reply);
+  const linkFor = yield* linksTo(ticket);
   return {
     ticket: subject,
     language: ticket.language,
     facts: (_: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link: linkFor(reader),
     }),
   };
 });
 
+/** The last message of the side that asked, or what staff have asked it if it has not written yet. */
+const lastReplyOf = Effect.fnUntraced(function* (ticketId: TicketId) {
+  const { read } = yield* Database;
+  const last = (author: ReplyAuthor | { readonly ne: ReplyAuthor }) =>
+    read.query.ticketReplies.findFirst({
+      where: { ticketId, author, ...shared },
+      orderBy: { id: "desc" },
+      columns: { id: true },
+    });
+  const { id } = (yield* last({ ne: "staff" })) ?? (yield* asked(last("staff")));
+  return id;
+});
+
 /** What staff are told about a message in a ticket. */
 const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
-  const { reply, ticket, subject } = yield* findReply(id);
+  const { reply, ticket, subject } = yield* findReply(id, "for staff");
+  const message = yield* passageOf(reply);
   const { href: link } = yield* Site.staffTicketPage(ticket.id);
-  const author = reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "";
+  const { settings } = yield* Office;
+  const author =
+    reply.author === "staff"
+      ? (reply.admin?.name ?? settings.companyName)
+      : (reply.sender ?? reply.contact?.name ?? ticket.customer?.name ?? ticket.guestName ?? "");
   return {
     ticket: subject,
     facts: () => ({
       ticket: ticket.number,
       customer: author,
       subject: ticket.subject,
-      message: reply.message,
+      message,
       link,
     }),
   };
@@ -316,7 +487,20 @@ const abouts = {
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
   Invitation: ({ link }) =>
     Effect.succeed({ facts: (_, { address }) => ({ email: address, link: Redacted.make(link) }) }),
+  AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
+    const { read } = yield* Database;
+    const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
+    return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
+  }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  SignInChanged: ({ change }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ change: messages.vocabulary.signInChange[change] }) }),
+  AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
+    const { read } = yield* Database;
+    const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
+    return { facts: () => ({ customer: name, owner: owner.name }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;
@@ -326,7 +510,12 @@ const abouts = {
   InvoiceReminder: aboutInvoice("unpaid"),
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
-  PaymentFailed: aboutInvoice("unpaid"),
+  PaymentFailed: aboutPayable,
+  PaymentRequested: aboutPayable,
+  PaymentRefunded: aboutReturn,
+  PaymentCredited: aboutReturn,
+  CreditNoteIssued: aboutCorrection,
+  DebitNoteIssued: aboutCorrection,
   ServiceWelcome: ({ serviceId }) => aboutAccess(...LiveServiceStatus.literals)(serviceId),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
@@ -341,10 +530,26 @@ const abouts = {
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService("active")(serviceId), ({ factsOf }) => ({ facts: factsOf })),
   DomainRegistered: aboutDomain,
+  DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
+  DomainTransferFailed: ({ domainId, reason }) =>
+    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
   DomainRenewed: aboutDomain,
+  DomainExpiring: aboutExpiry(...LiveDomainStatus.literals),
+  DomainExpired: aboutExpiry(...LiveDomainStatus.literals),
+  DomainEnded: aboutExpiry("expired"),
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
+  TicketClosed: ({ asksOpinion, ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({
+      ticket,
+      facts: (_, reader) => {
+        const facts = factsOf(reader);
+        return { ...facts, opinion: asksOpinion ? facts.link : "" };
+      },
+    })),
+  TicketOpinion: ({ ticketId }) =>
+    Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
   QuoteDelivered: Effect.fnUntraced(function* ({ quoteId: id }) {
@@ -371,6 +576,11 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  Statement: Effect.fnUntraced(function* ({ customerId, span }) {
+    const { closing } = yield* ofAccount(customerId)(Books.statement(span));
+    const { href } = yield* Site.statementPage(span);
+    return { facts: ({ format }) => ({ period: format.span(span), closing: format.money(closing), link: href }) };
+  }),
   TaxIdUnknown: Effect.fnUntraced(function* ({ checkId: id }) {
     const { read } = yield* Database;
     const { customer, number } = yield* asked(
@@ -389,16 +599,130 @@ const abouts = {
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
-  StaffAssignment: Effect.fnUntraced(function* ({ ticketId }) {
+  StaffAssignment: ({ ticketId }) => Effect.flatMap(lastReplyOf(ticketId), aboutTicketForStaff),
+  StaffTicketRule: Effect.fnUntraced(function* ({ rule, ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    // The whole department is told, whoever takes care of the ticket.
+    return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
+  }),
+  StaffTicketNews: Effect.fnUntraced(function* ({ activityId: id, replyId, ticketId }) {
     const { read } = yield* Database;
-    const { id } = yield* asked(
-      read.query.ticketReplies.findFirst({
-        where: { ticketId, internal: false, held: false, author: { ne: "staff" } },
-        orderBy: { id: "desc" },
-        columns: { id: true },
+    const { department, number, subject, ...ticket } = yield* asked(
+      read.query.tickets.findFirst({ where: { id: ticketId }, with: { department: true } }),
+    );
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
+    const { href: link } = yield* Site.staffTicketPage(ticketId);
+    const message = Predicate.isNull(replyId) ? "" : yield* passageOf((yield* findReply(replyId, "for staff")).reply);
+    return {
+      ticket: subjectFrom({ ...ticket, department, number, subject }, replyId),
+      facts: ({ format, messages }) => ({
+        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        event: Activity.match(event.activity, messages.activity(format)),
+        ticket: number,
+        subject,
+        message,
+        link,
+      }),
+    };
+  }),
+  StaffMention: Effect.fnUntraced(function* ({ replyId }) {
+    const { reply, subject: about, ticket } = yield* findReply(replyId, "for staff");
+    const message = yield* passageOf(reply);
+    const { href: link } = yield* Site.staffTicketPage(ticket.id);
+    const { settings } = yield* Office;
+    const actor = reply.admin?.name ?? settings.companyName;
+    return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
+  }),
+  StaffProjectNews: Effect.fnUntraced(function* ({ activityId: id, projectId }) {
+    const { read } = yield* Database;
+    const { title } = yield* asked(
+      read.query.projects.findFirst({ where: { id: projectId }, columns: { title: true } }),
+    );
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
+    const { href: link } = yield* Site.staffProjectPage(projectId);
+    return {
+      facts: ({ format, messages }) => ({
+        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        event: Activity.match(event.activity, messages.activity(format)),
+        project: title,
+        link,
+      }),
+    };
+  }),
+  StaffProfileChanged: Effect.fnUntraced(function* ({ changes, customerId: id }) {
+    const { read } = yield* Database;
+    const { name: customer } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffCustomerPage(id);
+    return {
+      facts: ({ messages: { mail, vocabulary } }) => ({
+        customer,
+        changes: pipe(
+          changes,
+          Array.map(({ after, before, field }) =>
+            mail.changed(vocabulary.profileField[field], before || "–", after || "–"),
+          ),
+          Array.join("\n"),
+        ),
+        link,
+      }),
+    };
+  }),
+  StaffProjectMention: Effect.fnUntraced(function* ({ messageId }) {
+    const { read } = yield* Database;
+    const { admin, message, project } = yield* asked(
+      read.query.projectMessages.findFirst({
+        where: { id: messageId },
+        with: { project: { columns: { id: true, title: true } }, admin: { columns: { name: true } } },
       }),
     );
-    return yield* aboutTicketForStaff(id);
+    const { href: link } = yield* Site.staffProjectPage(project.id);
+    const { settings } = yield* Office;
+    const passage = yield* drawn(message, { isOwn: true });
+    return {
+      facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
+    };
+  }),
+  StaffDomains: Effect.fnUntraced(function* ({ day }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.domainFindings.findMany({
+      where: { toldOn: day },
+      columns: { found: true, isTaken: true, recorded: true },
+      with: { domain: { columns: { name: true } } },
+      orderBy: { id: "asc" },
+      limit: mostFindings + 1,
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    const { href: link } = yield* Site.staffFindingsPage;
+    const told = Array.take(found, mostFindings);
+    const [open, taken] = [Array.filter(told, (one) => !one.isTaken), Array.filter(told, (one) => one.isTaken)];
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const { findings, item } = messages.mail;
+        const listed = (title: string, some: typeof open) =>
+          some.length === 0
+            ? []
+            : [
+                Array.join(
+                  [
+                    title,
+                    ...Array.flatMap(some, ({ domain, ...finding }) =>
+                      Array.map(differencesOf(finding, wording), ({ change }) =>
+                        item(format.host(domain.name), change),
+                      ),
+                    ),
+                  ],
+                  "\n",
+                ),
+              ];
+        const parts = [
+          ...listed(findings.open, open),
+          ...listed(findings.taken, taken),
+          ...(found.length > mostFindings ? [findings.more] : []),
+        ];
+        return { items: Array.join(parts, "\n\n"), link };
+      },
+    };
   }),
   StaffCancellation: Effect.fnUntraced(function* ({ serviceId }) {
     const { read } = yield* Database;
@@ -417,18 +741,6 @@ const abouts = {
         domain: service.domain === null ? "" : format.host(service.domain),
         end: messages.vocabulary.cancelKind[kind],
         reason,
-        link,
-      }),
-    };
-  }),
-  StaffProfile: Effect.fnUntraced(function* ({ changed, customerId: id }) {
-    const { read } = yield* Database;
-    const { name } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
-    const { href: link } = yield* Site.staffCustomerPage(id);
-    return {
-      facts: ({ format, messages }) => ({
-        customer: name,
-        changes: format.list(Array.map(changed, (field) => messages.vocabulary.profileField[field])),
         link,
       }),
     };
@@ -484,11 +796,31 @@ const abouts = {
       },
     };
   }),
+  StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
+    const { href: link } = yield* Site.staffBlocksPage;
+    return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
+  }),
 } satisfies {
   readonly [Name in Exclude<Message["_tag"], "Custom">]: (
     message: Extract<Message, { readonly _tag: Name }>,
   ) => Uses<Name>;
 };
+
+/** A project, with a link to it if the operator shows customers their projects. */
+const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { dueOn, state, title } = yield* asked(read.query.projects.findFirst({ where: { id }, with: { state: true } }));
+  const link = settings.projectsShown === null ? "" : (yield* Site.projectPage(id)).href;
+  return {
+    facts: (wording: Wording) => ({
+      project: title,
+      status: projectStatusName(wording, state),
+      dueOn: dueOn === null ? "" : wording.format.day(dueOn),
+      link,
+    }),
+  };
+});
 
 /** What staff write about. They can write of what is over as well, but not of an invoice that nobody has got yet. */
 const aboutMatter = {
@@ -496,6 +828,7 @@ const aboutMatter = {
   Service: ({ id }) => aboutAccess(...ServiceStatus.literals)(id),
   Domain: ({ id }) => aboutDomain({ domainId: id }),
   Invoice: ({ id }) => aboutInvoice(...IssuedStatus.literals)({ invoiceId: id }),
+  Project: ({ id }) => aboutProject(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
 /** What staff have written. Who sends it and what goes along is in the template with which they began. */

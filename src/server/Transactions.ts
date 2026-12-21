@@ -1,0 +1,182 @@
+/** Money that moved: the list of it, and what staff note of it by hand. */
+import { and, eq, inArray } from "drizzle-orm";
+import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
+import type { TransactionId } from "#domain/Ids";
+import { pageOf, size } from "#domain/Page";
+import {
+  kindOf,
+  type MoneyIn,
+  type MoneyOut,
+  type PaymentView,
+  type TransactionEdit,
+  type TransactionEntry,
+  type TransactionFilter,
+  type TransactionView,
+} from "#domain/Payments";
+
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
+import * as Ledger from "./Ledger.ts";
+import { asked, auditAccount, Office, withAccount } from "./Operation.ts";
+import { ofCustomer, ofInvoice } from "./Reference.ts";
+
+const isNew = <A>(made: Option.Option<A>) =>
+  Option.match(made, {
+    onNone: () => Ledger.refuse("transactions_reference_taken"),
+    onSome: Effect.succeed,
+  });
+
+/** Money that moved, or the part of it that an invoice got. */
+export const movementFrom = (transaction: Ledger.Transaction, amount: Amount.Amount): PaymentView => ({
+  ...Struct.pick(transaction, ["id", "gateway", "reference", "paidOn"]),
+  kind: kindOf(transaction),
+  amount,
+});
+
+/** Books money that has arrived from the customer, for some invoices or none. */
+export const receive = Effect.fn("Transactions.receive")(function* ({ asCredit, invoices, ...payment }: MoneyIn) {
+  for (const id of invoices) {
+    const { number, status } = yield* Ledger.invoiceOf(id);
+    if (status !== "unpaid" || Predicate.isNull(number)) return yield* Ledger.refuse("invoice_not_unpaid");
+  }
+  return yield* isNew(yield* Ledger.distribute(invoices, payment, asCredit));
+});
+
+/** Books money that was paid to the customer for no invoice. */
+export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, ...payment }: MoneyOut) {
+  return yield* isNew(yield* Ledger.payOut(payment, fromCredit));
+});
+
+/** Whose money it is, for whoever knows only its ID. */
+export const withOwnerOf =
+  (id: TransactionId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(
+      Writer.use((writer) =>
+        asked(writer.query.transactions.findFirst({ where: { id }, columns: { customerId: true } })),
+      ),
+      ({ customerId }) => withAccount(customerId)(effect),
+    );
+
+/** The invoices that were paid on a day that was wrong were paid on the right one. */
+const paidOnAnother = Effect.fnUntraced(function* ({ allocations, paidOn: wrong }: Ledger.Booked, right: CalendarDate) {
+  const writer = yield* Writer;
+  const { invoices } = tables;
+  const ids = Array.map(allocations, Struct.get("invoiceId"));
+  yield* writer
+    .update(invoices)
+    .set({ paidOn: right })
+    .where(and(inArray(invoices.id, ids), eq(invoices.paidOn, wrong)));
+});
+
+/** Puts right what was written about money that moved. Of what a processor told, only the note is the staff's own. */
+export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId, input: TransactionEdit) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const found = yield* Ledger.movementOf(id);
+  const { fee, gateway, note, paidOn, reference } = input;
+  const isSame =
+    fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
+  if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
+  if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
+  yield* writer
+    .update(tables.transactions)
+    .set(isSame ? { note } : input)
+    .where(eq(tables.transactions.id, id));
+  yield* auditAccount({ _tag: "TransactionEdited", reference });
+  return paidOn === found.paidOn ? undefined : yield* paidOnAnother(found, paidOn);
+});
+
+const ofInvoices = { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } as const;
+
+/** The money that moved, the latest first. */
+export const list = Effect.fn("Transactions.list")(function* ({
+  before,
+  customerId,
+  invoiceId,
+  search,
+}: TransactionFilter) {
+  const { read } = yield* Database;
+  const found = yield* read.query.transactions.findMany({
+    where: {
+      id: after(before),
+      customerId: given(customerId),
+      allocations: given(invoiceId === undefined ? undefined : { invoiceId }),
+      RAW: (transaction) => given(matching(search, searchable.transaction(transaction))),
+    },
+    with: { customer: ofCustomer, ...ofInvoices },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+  return pageOf(
+    Array.map(found, ({ allocations, amount, customer: { money: currency, ...customer }, fee, ...transaction }) => ({
+      ...Struct.pick(transaction, ["id", "gateway", "reference", "paidOn", "note", "isStruck"]),
+      kind: kindOf({ ...transaction, amount }),
+      amount: { amount, currency },
+      fee: { amount: fee, currency },
+      invoices: Array.map(allocations, Struct.get("invoice")),
+      customer,
+    })) satisfies ReadonlyArray<TransactionEntry>,
+  );
+});
+
+/** Some money that moved, and what became of it. */
+export const view = Effect.fn("Transactions.view")(function* (id: TransactionId) {
+  const { read } = yield* Database;
+  const found = yield* asked(
+    read.query.transactions.findFirst({
+      where: { id },
+      with: {
+        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
+        admin: { columns: { name: true } },
+        credit: { columns: { amount: true } },
+        allocations: {
+          with: { invoice: { columns: { ...ofInvoice.columns, paid: true, credit: true } } },
+          orderBy: { invoiceId: "asc" },
+        },
+        refunds: Ledger.withShares.refunds,
+        refunded: true,
+        strike: true,
+        struck: true,
+      },
+    }),
+  );
+  const { admin, allocations, amount, credit, customer: payer, fee, refunded, refunds, strike, struck } = found;
+  const { credit: balance, money: currency, ...customer } = payer;
+  const kind = kindOf(found);
+  const left = Ledger.leftOf(found);
+  const credited = Amount.sumAll(Array.map(credit, Struct.get("amount")));
+  return {
+    ...Struct.pick(found, ["id", "gateway", "reference", "paidOn", "note", "isStruck", "createdAt"]),
+    kind,
+    amount: { amount, currency },
+    fee: { amount: fee, currency },
+    customer,
+    admin: admin?.name ?? null,
+    credit: credited,
+    refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
+    invoices: Array.map(allocations, ({ amount: part, invoice }) => ({
+      ...Struct.pick(invoice, ["id", "number", "status"]),
+      amount: part,
+      refundable:
+        kind === "payment"
+          ? pipe(
+              left.parts,
+              Array.filter(({ invoiceId }) => invoiceId === invoice.id),
+              Array.map(Struct.get("amount")),
+              Amount.sumAll,
+              (rest) => Amount.min(rest, Amount.sumAll([invoice.paid, invoice.credit, balance])),
+            )
+          : Amount.zero,
+    })),
+    related: pipe(
+      [refunded, struck, ...refunds, strike],
+      Array.filter(Predicate.isNotNull),
+      Array.map((other) => movementFrom(other, other.amount)),
+    ),
+  } satisfies TransactionView;
+});

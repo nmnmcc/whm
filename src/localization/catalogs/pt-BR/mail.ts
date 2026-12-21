@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "Escolha uma senha aqui em até 7 dias:\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Convite para a conta de {{customer}}",
+      body: letter(
+        "{{customer}} convida você para a própria conta na {{company}}.",
+        "Abra este link em até 7 dias para aceitar. Se você já entra na {{company}}, continue entrando como antes:\n{{link}}",
+        "Se você não esperava este convite, pode ignorar esta mensagem.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "A conta de {{customer}} mudou de titular",
+      body: letter(
+        "A conta de {{customer}} na {{company}} agora pertence a {{owner}}.",
+        "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
     EmailChanged: {
+      subject: "Seu endereço de acesso foi alterado",
+      body: letter(
+        "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
+        "Se você não fez esta alteração, entre em contato conosco imediatamente, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    SignInChanged: {
+      subject: "Seu acesso à {{company}} foi alterado",
+      body: letter(
+        "{{change}}",
+        "Se não foi você, escolha imediatamente uma nova senha e entre em contato conosco, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    AddressChanged: {
       subject: "Seu endereço de e-mail foi alterado",
       body: letter(
         "A conta na {{company}} que usava este endereço agora usa {{email}}. Não escreveremos mais para o endereço antigo.",
@@ -82,11 +111,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Falha no pagamento da fatura {{invoice}}",
+      subject: "Falha no pagamento: {{invoice}}",
       body: letter(
-        "Não foi possível cobrar a fatura {{invoice}} na sua forma de pagamento salva.",
+        "O pagamento de {{invoice}} não foi concluído.",
         "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
-        "Verifique a forma de pagamento ou pague a fatura aqui:\n{{link}}",
+        "Verifique a forma de pagamento ou pague aqui:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pagar em conjunto: {{invoice}}",
+      body: letter(
+        "Você pode pagar estas faturas com um único pagamento: {{invoice}}.",
+        "Total a pagar: {{balance}}\nPrimeiro vencimento: {{dueOn}}",
+        "Você pode pagar aqui:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Reembolso da fatura {{invoice}}",
+      body: letter(
+        "Reembolsamos {{amount}} do seu pagamento da fatura {{invoice}}. Pode levar alguns dias até o dinheiro chegar a você.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Crédito da fatura {{invoice}}",
+      body: letter(
+        "Adicionamos {{amount}} do seu pagamento da fatura {{invoice}} ao crédito da sua conta. Você pode usá-lo em outras faturas.",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Nota de crédito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de crédito {{note}}, no valor de {{total}}. Ela corrige a fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Você pode consultar a fatura aqui:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Nota de débito {{note}} da fatura {{invoice}}",
+      body: letter(
+        "Esta é a nota de débito {{note}}, no valor de {{total}}. Ela se soma à fatura {{invoice}}.",
+        "Motivo: {{reason}}",
+        "Valor a pagar: {{balance}}\nVencimento: {{dueOn}}",
+        "Você pode consultá-la e pagá-la aqui:\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -122,6 +190,13 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "A transferência de {{domain}} começou",
+      body: letter(
+        "Solicitamos a transferência do domínio {{domain}} para nós. Isso pode levar alguns dias. O registrador atual talvez peça a sua autorização por e-mail.",
+        "Avisaremos você quando ela for concluída. Você pode acompanhá-la aqui:\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "A transferência de {{domain}} foi concluída",
       body: letter(
@@ -129,11 +204,43 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "A transferência de {{domain}} falhou",
+      body: letter(
+        "Não foi possível transferir o domínio {{domain}} para nós.{{#reason}} O registrador informa este motivo:\n{{reason}}{{/reason}}",
+        "Muitas vezes o domínio ainda está bloqueado no registrador atual ou o código de transferência perdeu a validade. Avise-nos quando isso estiver resolvido, e iniciaremos a transferência novamente.",
+        "Você encontra o domínio aqui:\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "O domínio {{domain}} foi renovado",
       body: letter(
         "O domínio {{domain}} foi renovado{{#expiresOn}} até {{expiresOn}}{{/expiresOn}}.",
         "Você pode gerenciá-lo aqui:\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "O domínio {{domain}} expira em {{expiresOn}}",
+      body: letter(
+        "O registro do domínio {{domain}} termina em {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "Você pode gerenciá-lo aqui:\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "O domínio {{domain}} expirou",
+      body: letter(
+        "O registro do domínio {{domain}} terminou em {{expiresOn}}. Os sites e endereços de e-mail que o utilizam podem ter parado de funcionar.",
+        "Você ainda pode renová-lo até {{renewableUntil}}. Depois disso, ele pode ser perdido, e outras pessoas poderão registrá-lo.",
+        "{{renewal}}",
+        given("link", "Você pode gerenciá-lo aqui:\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "O domínio {{domain}} não pode mais ser renovado",
+      body: letter(
+        "O registro do domínio {{domain}} terminou em {{expiresOn}} e não foi renovado a tempo. Não podemos mais renová-lo para você.",
+        "Assim que o registro responsável liberar o domínio, qualquer pessoa poderá registrá-lo.",
       ),
     },
     TicketOpened: {
@@ -149,6 +256,21 @@ export const mail: Messages["mail"] = {
         "Há uma resposta para a sua solicitação {{ticket}}:",
         "{{message}}",
         given("link", "Você pode responder aqui:\n{{link}}"),
+      ),
+    },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "Como não tivemos notícias suas há algum tempo, encerramos a sua solicitação {{ticket}}. Se ainda houver algo em aberto, basta responder a este e-mail para reabri-la.",
+        given("link", "Todas as mensagens estão aqui:\n{{link}}"),
+        given("opinion", "Como foi a nossa ajuda? Conte para nós aqui:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "Como foi a nossa ajuda? {{subject}}",
+      body: letter(
+        "Encerramos a sua solicitação {{ticket}}. Como foi a nossa ajuda?",
+        given("link", "Leva só um minuto para nos contar:\n{{link}}"),
       ),
     },
     MailRefused: {
@@ -168,6 +290,14 @@ export const mail: Messages["mail"] = {
       subject: "Sua comissão: {{amount}}",
       body: letter(
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
+      ),
+    },
+    Statement: {
+      subject: "Extrato da sua conta: {{period}}",
+      body: letter(
+        "Segue em anexo o extrato da sua conta referente a {{period}}.",
+        "Saldo no fim: {{closing}}",
+        given("link", "Você também pode vê-lo aqui:\n{{link}}"),
       ),
     },
     TaxIdUnknown: {
@@ -202,6 +332,47 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} alterou seus dados",
+      body: paragraphs("{{customer}} alterou os dados da conta:", "{{changes}}", "O cliente está aqui:\n{{link}}"),
+    },
+    StaffDomains: {
+      subject: "Diferenças nos registradores",
+      body: paragraphs(
+        "Os registradores têm dados destes domínios diferentes dos que estavam aqui:",
+        "{{items}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketRule: {
+      subject: "Chamado à espera: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "O chamado {{ticket}} está esperando há tempo demais, segundo a regra “{{rule}}”. A última mensagem, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "Novidade: {{subject}}",
+      body: paragraphs(
+        "{{actor}} fez algo no chamado {{ticket}}, que você acompanha:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} citou você: {{subject}}",
+      body: paragraphs("{{actor}} citou você em uma nota do chamado {{ticket}}:", "{{message}}", "{{link}}"),
+    },
+    StaffProjectNews: {
+      subject: "Novidade: {{project}}",
+      body: paragraphs("{{actor}} fez algo no projeto “{{project}}”, que você acompanha:", "{{event}}", "{{link}}"),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} citou você: {{project}}",
+      body: paragraphs("{{actor}} citou você em uma mensagem do projeto “{{project}}”:", "{{message}}", "{{link}}"),
+    },
     StaffCancellation: {
       subject: "Cancelamento: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
@@ -210,10 +381,6 @@ export const mail: Messages["mail"] = {
         given("reason", "Motivo: {{reason}}"),
         "{{link}}",
       ),
-    },
-    StaffProfile: {
-      subject: "Dados da conta alterados: {{customer}}",
-      body: paragraphs("{{customer}} alterou: {{changes}}", "{{link}}"),
     },
     StaffTodo: {
       subject: "A fazer: {{todo}}",
@@ -241,6 +408,14 @@ export const mail: Messages["mail"] = {
         "Você pode repeti-la ou descartá-la aqui:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Tentativas demais de acesso como {{email}}",
+      body: paragraphs(
+        "Alguém na rede {{network}} tentou entrar como equipe vezes demais sem sucesso, a última delas como {{email}}.",
+        "Ninguém pode entrar a partir dela até {{until}}.",
+        "Se não foi você nem alguém da equipe, veja o que mais veio dessa rede e bloqueie-a por mais tempo se for preciso:\n{{link}}",
+      ),
+    },
     StaffEvent: {
       subject: "Evento: {{event}}",
       body: paragraphs("{{event}}", "{{details}}", given("link", "Veja aqui:\n{{link}}")),
@@ -256,6 +431,7 @@ export const mail: Messages["mail"] = {
     empty: "Esta mensagem está vazia.",
     no_department: "Este endereço não existe aqui.",
     customers_only: "Este endereço só aceita mensagens de clientes.",
+    replies_only: "Este endereço só aceita respostas a chamados existentes. Escreva para nós pelo nosso site.",
     ticket_closed: "Este chamado está encerrado. Escreva uma nova mensagem, sem o número dele no assunto.",
   },
   trial: {
@@ -263,13 +439,24 @@ export const mail: Messages["mail"] = {
     body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  changed: (what, before, after) => `${what}: ${before} → ${after}`,
+  findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
+  renewal: {
+    automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
+    paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",
+    off: "A renovação automática está desativada. Se quiser manter o domínio, renove-o a tempo.",
+  },
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
   sample: {
     customer: "Alex Souza",
     message: "Agradecemos pela sua mensagem.\n\nVerificamos o problema, e tudo voltou a funcionar.",
     name: "Alex Souza",
     product: "Hospedagem M",
+    project: "Novo site",
+    status: "Em andamento",
     reason: "Pagamento em atraso",
+    event: "Prioridade: média → alta",
+    rule: "Sem resposta há um dia",
     subject: "Dúvida sobre o meu site",
   },
 };

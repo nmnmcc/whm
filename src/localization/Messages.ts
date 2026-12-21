@@ -1,4 +1,3 @@
-import type { Activity } from "#domain/Activity";
 /**
  * The texts of wsctl in one language. Those that name a fact of the domain are
  * keyed by it, so that a language which lacks one of them does not compile.
@@ -6,45 +5,80 @@ import type { Activity } from "#domain/Activity";
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
+import type { Activity } from "#domain/Activity";
+import type { Scope } from "#domain/Applications";
+import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
+import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
+import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
+import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
+import type { ExportColumn } from "#domain/Exports";
+import type { LateStage } from "#domain/Extensions";
+import type { HoldKind } from "#domain/Hold";
+import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
+import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
-import type { Section, Settings } from "#domain/Settings";
+import type { RuleName, Section } from "#domain/Settings";
+import type { Change } from "#domain/Statements";
+import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
+  Closers,
   ContactPermission,
+  ContactState,
   CustomerStatus,
+  DomainExtra,
   DomainKind,
   DomainStatus,
+  DocumentKind,
+  ExtensionLabel,
+  ExtraStatus,
   InvoiceStatus,
+  Restart,
+  Standing,
+  TransactionKind,
   IssueKind,
   IssueStatus,
   MailKind,
   OptionKind,
   OrderStatus,
   PayType,
-  Permission,
+  PlanLimit,
+  PlanState,
   Priority,
   ProductKind,
-  ProfileField,
   QuoteStage,
+  Readers,
   RefusedMail,
+  ServerCheck,
   ServiceStatus,
+  ProviderKind,
+  SignInChange,
   Setup,
-  TicketStatus,
+  ProjectField,
+  ProjectMeaning,
+  ProjectPart,
+  TicketField,
+  TicketMeaning,
+  UsualProjectStatus,
+  UsualTicketStatus,
+  LockableField,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
 import type { Entrance } from "./catalogs/en/entrance.ts";
+import type { RegistryWords } from "./catalogs/en/registry.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
 
@@ -60,6 +94,10 @@ export interface InvoiceWords {
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
+  /** Work that is paid by the hour. */
+  readonly worked: (what: string, hours: string, rate: string) => string;
+  /** Work on a task of a project. */
+  readonly projectTask: (project: string, task: string) => string;
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;
@@ -72,14 +110,34 @@ export interface InvoiceWords {
   readonly quote: (number: string, subject: string) => string;
   /** Several of the same. */
   readonly times: (count: string, what: string) => string;
+  /** The part of something that is due before the rest of it. */
+  readonly deposit: (share: string, what: string) => string;
+  readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
+  /** The fee for a domain that is renewed after its expiry. */
+  readonly late: Readonly<Record<LateStage, (domain: string) => string>>;
   readonly funds: string;
+  /** Why a credit note or debit note was issued that nobody has written by hand. */
+  readonly refunded: string;
+  readonly withdrawn: string;
+  readonly replaced: string;
+  readonly paidLate: string;
+  readonly neverPaid: string;
+  readonly serviceEnds: string;
+  readonly notRenewed: string;
+  readonly extraEnds: string;
+  readonly changeWithdrawn: string;
+  readonly orderWithdrawn: string;
 }
 
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
+  /** Several of them, as the name of their file. */
+  readonly invoices: string;
   readonly quote: string;
+  /** What is an invoice once it is paid. */
+  readonly proforma: string;
   /** Stands above who gets it. */
   readonly billTo: string;
   readonly quoteFor: string;
@@ -89,6 +147,14 @@ export interface DocumentWords {
   readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
   readonly invoicedOn: string;
   readonly dueOn: string;
+  /** The day until which staff gave more time. */
+  readonly extendedTo: string;
+  /** The day of a credit note or debit note, and the invoice that it is for. */
+  readonly issuedOn: string;
+  readonly corrects: string;
+  /** The invoices whose place one took, and the one that took its place. */
+  readonly replaces: string;
+  readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
   readonly validUntil: string;
@@ -109,6 +175,9 @@ export interface DocumentWords {
   readonly reverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
+  /** The part of a quote that is due when it is accepted, and what is due some days later. */
+  readonly deposit: (share: string) => string;
+  readonly rest: (days: Count) => string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;
@@ -118,9 +187,36 @@ export interface DocumentWords {
   readonly payments: string;
   readonly day: string;
   readonly method: string;
+  /** How money moved, with what that was. */
+  readonly moved: (kind: string, way: string) => string;
   readonly reference: string;
   readonly notes: string;
+  /** Stands above the account to which the money goes. */
+  readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
+  /** A document by its kind and number. */
+  readonly numbered: (kind: string, number: string) => string;
+}
+
+/** The words of a statement of account, on paper and on the pages. */
+export interface StatementWords {
+  readonly title: string;
+  /** Stands above whose account it is. */
+  readonly addressee: string;
+  readonly period: string;
+  /** What was owed before the period, and at its end. */
+  readonly opening: string;
+  readonly closing: string;
+  /** The columns of what adds to what is owed, of what takes from it, and of what is owed after each line. */
+  readonly debit: string;
+  readonly credit: string;
+  readonly balance: string;
+  /** Says what a negative balance means. */
+  readonly inFavour: string;
+  readonly empty: string;
+  readonly change: (format: Format) => Cases<Change>;
+  /** What a payment provider kept of a payment. */
+  readonly fee: (payment: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -128,14 +224,27 @@ type Names<Word extends string> = Readonly<Record<Word, string>>;
 
 export interface Vocabulary {
   readonly cycle: Names<Cycle>;
+  readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
+  readonly contactState: Names<ContactState>;
+  /** Whole sentences, as they stand in a mail. */
+  readonly signInChange: Names<SignInChange>;
+  readonly providerKind: Names<ProviderKind>;
+  readonly captchaKind: Names<CaptchaKind>;
+  readonly captchaPlace: Names<CaptchaPlace>;
+  readonly scope: Names<Scope>;
+  readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
-  readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly documentKind: Names<DocumentKind>;
+  readonly transactionKind: Names<TransactionKind>;
+  readonly standing: Names<Standing>;
+  readonly hold: Names<HoldKind>;
+  readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
@@ -143,15 +252,38 @@ export interface Vocabulary {
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
-  readonly ticketStatus: Names<TicketStatus>;
+  readonly domainExtra: Names<DomainExtra>;
+  readonly extensionLabel: Names<ExtensionLabel>;
+  readonly extraStatus: Names<ExtraStatus>;
+  readonly ticketStatus: Names<UsualTicketStatus>;
+  readonly ticketMeaning: Names<TicketMeaning>;
+  readonly projectStatus: Names<UsualProjectStatus>;
+  readonly projectMeaning: Names<ProjectMeaning>;
+  /** What customers can see of their projects. */
+  readonly projectPart: Names<ProjectPart>;
+  /** What staff can change about a project. */
+  readonly projectField: Names<ProjectField>;
+  readonly planLimit: Names<PlanLimit>;
+  readonly planState: Names<PlanState>;
+  /** Who may close a ticket. */
+  readonly closers: Names<Closers>;
+  /** What staff can change about a ticket. */
+  readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
+  /** Who sees something that the operator publishes. */
+  readonly readers: Names<Readers>;
+  readonly serverCheck: Names<ServerCheck>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly dailyTask: Names<DailyTask>;
-  readonly profileField: Names<ProfileField>;
+  readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
+  readonly fileKind: Names<FileKind>;
+  readonly leading: Names<Leading>;
+  readonly certificateState: Names<CertificateState>;
+  readonly unread: Names<Unread>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
@@ -173,10 +305,22 @@ export interface MailWords {
   readonly trial: Draft;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
+  /** What something was and what it is now. */
+  readonly changed: (what: string, before: string, after: string) => string;
+  /** What becomes of a domain that expires if nobody does anything. */
+  readonly renewal: {
+    readonly automatic: (price: string) => string;
+    readonly paid: string;
+    readonly off: string;
+  };
+  /** What registrars know differently, in two lists. */
+  readonly findings: Names<"more" | "open" | "taken">;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
-  readonly sample: Names<"customer" | "message" | "name" | "product" | "reason" | "subject">;
+  readonly sample: Names<
+    "customer" | "event" | "message" | "name" | "product" | "project" | "reason" | "rule" | "status" | "subject"
+  >;
 }
 
 /** A rule of the operator in a form. */
@@ -195,10 +339,19 @@ export interface ModuleWords {
   readonly guest: Names<"lxc" | "qemu">;
 }
 
+/** The names by which people know what they follow in a feed reader. */
+interface FeedWords {
+  readonly news: (company: string) => string;
+  readonly network: (company: string) => string;
+  /** An entry about the network, with how far it is. */
+  readonly issue: (title: string, status: string) => string;
+}
+
 /** The words of reports, which only staff read. */
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
-  readonly column: Names<ColumnName>;
+  /** The titles of the columns of reports and exports. */
+  readonly column: Names<ColumnName | ExportColumn | JournalColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;
@@ -210,16 +363,28 @@ export interface ReportWords {
 
 export interface Messages {
   readonly vocabulary: Vocabulary;
+  /** Words from which names are made for whoever finds the one that they wanted taken. */
+  readonly ideas: Ideas;
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
+  readonly statement: StatementWords;
+  readonly feed: FeedWords;
   readonly report: ReportWords;
-  /** The names of what a new installation begins with: the role that may do everything, and two departments. */
-  readonly installation: { readonly full: string; readonly support: string; readonly billing: string };
+  /** The names of what a new installation begins with: the role that may do everything, two departments, and two statuses of tickets. */
+  readonly installation: {
+    readonly full: string;
+    readonly support: string;
+    readonly billing: string;
+    readonly onHold: string;
+    readonly inProgress: string;
+  };
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;
-    readonly setting: Readonly<Record<keyof Settings, Explained>>;
+    readonly setting: Readonly<Record<RuleName, Explained>>;
+    /** The files that make the look. */
+    readonly lookFile: Readonly<Record<LookFileKind, Explained>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */
@@ -247,8 +412,9 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages
   extends
-    Pick<Messages, "credit" | "document" | "rule" | "suspension" | "vocabulary">,
+    Pick<Messages, "credit" | "document" | "rule" | "statement" | "suspension" | "vocabulary">,
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  readonly registry: RegistryWords;
 }

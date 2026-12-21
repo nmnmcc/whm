@@ -8,6 +8,7 @@ import {
   index,
   integer,
   pgEnum,
+  primaryKey,
   snakeCase,
   text,
   unique,
@@ -17,21 +18,33 @@ import {
 import { Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
+import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
+import { DomainFacts } from "#domain/Domains";
+import { Hold } from "#domain/Hold";
+import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AddonId,
   AdminId,
   AffiliateId,
+  BillableId,
   CancelRequestId,
   CommissionId,
+  CorrectionId,
   CreditEntryId,
   CustomerId,
+  DomainExtraId,
+  DomainFindingId,
   DomainId,
+  DomainNoticeId,
   InvoiceId,
   InvoiceItemId,
+  MailId,
+  JointPaymentId,
   OrderId,
   PayoutId,
   ProductId,
@@ -46,36 +59,47 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { ExpiryMessage } from "#domain/Message";
 import type { RegistrarName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
-import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
+import { type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   CancelKind,
+  type CorrectionKind,
+  DomainExtra,
   DomainKind,
   DomainStatus,
+  ExtraStatus,
   InvoiceItemKind,
   InvoiceStatus,
   OrderStatus,
   QuoteStage,
   ServiceStatus,
+  Standing,
 } from "#domain/Vocabulary";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { addons, currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
-import { admins } from "./system.ts";
+import { admins, documentKind } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
+export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
+export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
+export const standing = pgEnum("standing", Standing.literals);
 export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
+export const leading = pgEnum("leading", Leading.literals);
+export const certificateState = pgEnum("certificate_state", CertificateState.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
@@ -92,12 +116,18 @@ export const orders = snakeCase.table(
     promotionId: uuid()
       .$type<PromotionId>()
       .references(() => promotions.id),
+    /** What has to be paid for it. An order that costs nothing has none, and several can be paid with one. */
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .references((): AnyPgColumn => invoices.id),
     number: text().notNull(),
     status: orderStatus().notNull().default("pending"),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     placedOn: day().notNull(),
     ip: text().notNull().default(""),
     notes: text().notNull().default(""),
+    /** Whether the statistics of the operator have yet to learn that it was paid. */
+    toTell: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -107,6 +137,7 @@ export const orders = snakeCase.table(
     unique().on(t.number),
     index().on(t.customerId),
     index().on(t.promotionId),
+    index().on(t.invoiceId),
     index("orders_pending")
       .on(t.id)
       .where(sql`${t.status} = 'pending'`),
@@ -114,9 +145,10 @@ export const orders = snakeCase.table(
 );
 
 /**
- * A bill. What it holds is `paid + credit`, the sums of the transactions and
- * credit entries that name it. Triggers keep both sums and tie them to the
- * status and the total.
+ * A bill. Once it is an invoice with its number, what it says is final, and
+ * only credit notes and debit notes change what there is to pay: `payable`.
+ * What it holds is `paid + credit`, the sums of the allocations and credit
+ * entries that name it. Triggers keep these sums and tie them to the status.
  */
 export const invoices = snakeCase.table(
   "invoices",
@@ -132,16 +164,23 @@ export const invoices = snakeCase.table(
      * charged for it unasked, nor fined for paying late.
      */
     owed: boolean().notNull(),
-    /** The order it is the first payment of. */
-    orderId: uuid()
-      .$type<OrderId>()
-      .references(() => orders.id),
-    /** Given when the invoice is issued, without gaps. */
+    /** What people call it. A draft has none, and a proforma gets another one when it becomes an invoice. */
     number: text(),
+    /** The number that it has or had as a proforma. */
+    proforma: text(),
+    /** Whether it is an invoice with a number of the books, which says the same for ever. */
+    isFinal: boolean()
+      .notNull()
+      .generatedAlwaysAs(sql`number is not null and number is distinct from proforma`),
     status: invoiceStatus().notNull(),
+    hold: json(Hold),
     issuedOn: day().notNull(),
+    /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
-    paidAt: instant(),
+    /** The day that the invoice says, as soon as it is final. */
+    dueAsIssued: day(),
+    /** When all of it was paid for the first time. */
+    paidOn: day(),
     /** The language in which it is written. */
     language: text().$type<Language>().notNull(),
     /** Who issued it and who pays it, as they were when it was issued. */
@@ -151,6 +190,12 @@ export const invoices = snakeCase.table(
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What debit notes added less what credit notes took back. */
+    adjusted: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    payable: bigint({ mode: "number" })
+      .$type<Amount.Amount>()
+      .notNull()
+      .generatedAlwaysAs(sql`total + adjusted`),
     /** In every language that the operator wrote them in. The invoice shows one of them, and a report adds up all. */
     tax1Name: json(TranslatedNotes).notNull(),
     tax2Name: json(TranslatedNotes).notNull(),
@@ -158,6 +203,8 @@ export const invoices = snakeCase.table(
     tax2Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
+    /** Whether its readers see lines that are alike as one. */
+    groupsLines: boolean().notNull(),
     taxPerLine: boolean().notNull(),
     /** The buyer owes the tax. */
     reverseCharge: boolean().notNull(),
@@ -167,12 +214,14 @@ export const invoices = snakeCase.table(
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     gateway: text(),
     notes: text().notNull().default(""),
+    /** The one that took its place. */
+    replacedById: uuid()
+      .$type<InvoiceId>()
+      .references((): AnyPgColumn => invoices.id),
     /** How many of the notices about it were sent, and how many attempts to charge it were made. */
     remindersSent: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
-    /** Whether it was cancelled and the customer has the time that it was for without paying. */
-    waived: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -180,20 +229,25 @@ export const invoices = snakeCase.table(
   (t) => [
     index("invoices_searchable").using("gin", sql`${searchable.invoice(t)} gin_trgm_ops`),
     unique("invoices_number_taken").on(t.number),
-    unique().on(t.orderId),
+    unique().on(t.proforma),
     index().on(t.customerId, t.id),
+    index().on(t.replacedById),
     index("invoices_due")
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
     check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
+    check("invoices_credited", sql`${t.adjusted} = 0 or (${t.isFinal} and ${t.payable} >= 0)`),
     check(
       "invoices_reverse_charge",
       sql`not ${t.reverseCharge} or (${t.tax1Rate} = 0 and ${t.tax2Rate} = 0 and ${t.tax1} = 0 and ${t.tax2} = 0)`,
     ),
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
-    check("invoices_paid_at", sql`(${t.paidAt} is not null) = (${t.status} in ('paid', 'refunded'))`),
-    check("invoices_waived", sql`not ${t.waived} or ${t.status} = 'cancelled'`),
+    check("invoices_paid_final", sql`${t.isFinal} or ${t.status} not in ('paid', 'refunded')`),
+    check("invoices_hold", sql`${t.hold} is null or ${t.status} = 'unpaid'`),
+    check("invoices_replaced", sql`${t.replacedById} is null or ${t.status} in ('cancelled', 'refunded')`),
+    check("invoices_paid_on", sql`${t.paidOn} is not null or ${t.status} not in ('paid', 'refunded')`),
+    check("invoices_due_as_issued", sql`(${t.dueAsIssued} is not null) = ${t.isFinal}`),
   ],
 );
 
@@ -282,6 +336,20 @@ export const services = snakeCase.table(
       .where(sql`${t.status} in ('active', 'suspended')`),
     ...billed("services", t),
   ],
+);
+
+/** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
+export const panelEntries = snakeCase.table(
+  "panel_entries",
+  {
+    digest: bytes().primaryKey(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    page: text().$type<PanelPage>().notNull(),
+  },
+  (t) => [index().on(t.serviceId)],
 );
 
 /** An add-on a service has. */
@@ -393,6 +461,7 @@ export const domains = snakeCase.table(
     /** What follows the first label of the name. */
     extension: text()
       .$type<Extension>()
+      .notNull()
       .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
       .references(() => tlds.tld),
     registrar: text().$type<RegistrarName>(),
@@ -408,12 +477,17 @@ export const domains = snakeCase.table(
     /** The first day that is not invoiced. */
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
-    idProtection: boolean().notNull().default(false),
     authCode: bytes(),
+    /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
+    premium: json(PremiumCosts),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
+    /** The language of a name in other letters than a to z, as its registry is told. */
+    language: text().$type<NameLanguage>(),
     notes: text().notNull().default(""),
+    /** When the registrar told of it last, and when it was asked last. */
     syncedAt: instant(),
+    syncAskedAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -424,20 +498,210 @@ export const domains = snakeCase.table(
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
       .on(t.name)
-      .where(sql`${t.status} in ('pending', 'pending_transfer', 'active', 'grace')`),
+      .where(sql`${t.status} not in ('expired', 'cancelled', 'transferred_away', 'fraud')`),
+    // The domains that are live, for the calendar.
     index("domains_next_due")
       .on(t.nextDue)
-      .where(sql`${t.status} in ('active', 'grace')`),
+      .where(sql`${t.status} in ('active', 'grace', 'redemption')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'grace')`),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
+    check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+    check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
   ],
 );
 
+/** Where a registrar knew something else of a domain than what was recorded, and whether the record follows it. */
+export const domainFindings = snakeCase.table(
+  "domain_findings",
+  {
+    id: id<DomainFindingId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    recorded: json(DomainFacts).notNull(),
+    found: json(DomainFacts).notNull(),
+    isTaken: boolean().notNull(),
+    foundAt: instant().notNull(),
+    /** The day on which staff were told. */
+    toldOn: day(),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_findings_one_open")
+      .on(t.domainId)
+      .where(sql`not ${t.isTaken}`),
+    index("domain_findings_untold")
+      .on(t.id)
+      .where(sql`${t.toldOn} is null`),
+    index().on(t.toldOn),
+  ],
+);
+
+/** What was seen of the domain of a hosting service when it was looked at last. */
+export const hostedLooks = snakeCase.table("hosted_looks", {
+  serviceId: uuid()
+    .$type<ServiceId>()
+    .primaryKey()
+    .references(() => services.id, { onDelete: "cascade" }),
+  /** The name that was looked at. The service may have another one since. */
+  domain: text().$type<HostName>().notNull(),
+  checkedAt: instant().notNull(),
+  addresses: json(Schema.Array(Schema.String)).notNull(),
+  leading: leading().notNull(),
+  certificate: json(Certificate).notNull(),
+  certificateState: certificateState().notNull(),
+});
+
+/**
+ * Names for which registries want more than for others, with what a registrar
+ * asked when somebody looked for them last.
+ */
+export const premiumNames = snakeCase.table(
+  "premium_names",
+  {
+    name: text().$type<HostName>().primaryKey(),
+    costs: json(PremiumCosts).notNull(),
+    foundAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.foundAt)],
+);
+
+/**
+ * What a domain has beside its name. It is billed with each renewal of the
+ * domain, and is therefore paid for as long as that is.
+ */
+export const domainExtras = snakeCase.table(
+  "domain_extras",
+  {
+    id: id<DomainExtraId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    extra: domainExtra().notNull(),
+    status: extraStatus().notNull().default("pending"),
+    /** What a year of it costs. */
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    /** The first day without it, if it is not renewed any more. */
+    endsOn: day(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_extras_once")
+      .on(t.domainId, t.extra)
+      .where(sql`${t.status} in ('pending', 'active')`),
+    index("domain_extras_end")
+      .on(t.endsOn)
+      .where(sql`${t.status} = 'active'`),
+    check("domain_extras_amount", sql`${t.recurringAmount} >= 0`),
+  ],
+);
+
+/**
+ * A notice about the expiry of a domain. The log of mails says who got it and
+ * when. None is sent twice for the same day of the same term.
+ */
+export const domainNotices = snakeCase.table(
+  "domain_notices",
+  {
+    id: id<DomainNoticeId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    mailId: uuid().$type<MailId>().notNull(),
+    message: text().$type<ExpiryMessage>().notNull(),
+    expiresOn: day().notNull(),
+    /** How long after the expiry it was due; before it the number is negative. */
+    days: integer().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("domain_notices_once").on(t.domainId, t.expiresOn, t.days), index().on(t.createdAt)],
+);
+
+/**
+ * What corrects an invoice: a credit note takes something back, a debit note
+ * adds something. Both have positive amounts. Nothing on them ever changes.
+ */
+export const corrections = snakeCase.table(
+  "corrections",
+  {
+    id: id<CorrectionId>(),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+    kind: documentKind().$type<CorrectionKind>().notNull(),
+    number: text().notNull(),
+    issuedOn: day().notNull(),
+    reason: text().notNull(),
+    subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+  },
+  (t) => [
+    unique("corrections_number_taken").on(t.number),
+    index().on(t.invoiceId),
+    check("corrections_kind", sql`${t.kind} in ('credit_note', 'debit_note')`),
+    check("corrections_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
+  ],
+);
+
+/** How much of a line a credit note takes back. The lines that a debit note adds are lines of the invoice. */
+export const creditedItems = snakeCase.table(
+  "credited_items",
+  {
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .notNull()
+      .references(() => corrections.id),
+    itemId: uuid()
+      .$type<InvoiceItemId>()
+      .notNull()
+      .references(() => invoiceItems.id),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.correctionId, t.itemId] }), index().on(t.itemId)],
+);
+
 /** A line of a bill. Its kind says which of the things it may name it pays for. */
+/** Something that staff want to be paid for and that is no service. */
+export const billables = snakeCase.table(
+  "billables",
+  {
+    id: id<BillableId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    description: text().notNull(),
+    worth: json(Worth).notNull(),
+    taxable: boolean().notNull(),
+    /** When it is invoiced next. Nothing is left to invoice if there is none. */
+    plan: json(Plan),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    index("billables_searchable").using("gin", sql`${searchable.billable(t)} gin_trgm_ops`),
+  ],
+);
+
 export const invoiceItems = snakeCase.table(
   "invoice_items",
   {
@@ -446,6 +710,10 @@ export const invoiceItems = snakeCase.table(
       .$type<InvoiceId>()
       .notNull()
       .references(() => invoices.id, { onDelete: "cascade" }),
+    /** The debit note that added it, if it is not on the invoice itself. */
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .references(() => corrections.id),
     kind: invoiceItemKind().notNull(),
     serviceId: uuid()
       .$type<ServiceId>()
@@ -456,29 +724,51 @@ export const invoiceItems = snakeCase.table(
     domainId: uuid()
       .$type<DomainId>()
       .references(() => domains.id),
+    domainExtraId: uuid()
+      .$type<DomainExtraId>()
+      .references(() => domainExtras.id),
     upgradeId: uuid()
       .$type<UpgradeId>()
       .references(() => upgrades.id),
+    billableId: uuid()
+      .$type<BillableId>()
+      .references(() => billables.id),
     description: text().notNull(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
     periodStart: day(),
     periodEnd: day(),
+    /** Whether it pays for the days until another due day that was wanted. That is no renewal. */
+    moves: boolean().notNull().default(false),
+    standing: standing().notNull().default("billed"),
+    /** How much of the amount credit notes took back. */
+    credited: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
   },
   (t) => [
     index().on(t.invoiceId),
+    index().on(t.correctionId),
     index().on(t.serviceId, t.periodStart),
     index().on(t.serviceAddonId, t.periodStart),
     index().on(t.domainId, t.periodStart),
+    index().on(t.domainExtraId),
     index().on(t.upgradeId),
+    index().on(t.billableId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
+    check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
+    // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(
       "invoice_items_domain",
-      sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,
+      sql`(${t.domainId} is not null) = (${t.kind}::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late'))`,
     ),
+    check("invoice_items_domain_extra", sql`(${t.domainExtraId} is not null) = (${t.kind}::text = 'domain_extra')`),
     check("invoice_items_upgrade", sql`(${t.upgradeId} is not null) = (${t.kind} = 'upgrade')`),
+    check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),
+    check(
+      "invoice_items_credited",
+      sql`case when ${t.amount} < 0 then ${t.credited} between ${t.amount} and 0 else ${t.credited} between 0 and ${t.amount} end`,
+    ),
     check(
       "invoice_items_period",
       sql`num_nonnulls(${t.periodStart}, ${t.periodEnd}) <> 1 and coalesce(${t.periodEnd} > ${t.periodStart}, true)`,
@@ -486,23 +776,41 @@ export const invoiceItems = snakeCase.table(
   ],
 );
 
-/** Money received for an invoice, or paid back if negative. Transactions are only ever added. */
+/**
+ * Money that came from a customer, or went to one if the amount is negative.
+ * `allocations` say how much of it each invoice got. What none got became
+ * credit, or is only noted. Entries are only ever added, but what staff have
+ * written about one can be put right.
+ */
 export const transactions = snakeCase.table(
   "transactions",
   {
     id: id<TransactionId>(),
-    invoiceId: uuid()
-      .$type<InvoiceId>()
+    customerId: uuid()
+      .$type<CustomerId>()
       .notNull()
-      .references(() => invoices.id),
+      .references(() => customers.id),
+    /** Who noted it. Without anyone, a processor told of it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
     gateway: text().notNull(),
     /** The gateway's name for it, which makes a repeated notification harmless. */
     reference: text().notNull(),
+    /** The day on which the money moved. */
+    paidOn: day().notNull(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     fee: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** The payment that it pays back. */
     refundOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
+    /** What it takes out of the books. */
+    strikeOf: uuid()
+      .$type<TransactionId>()
+      .references((): AnyPgColumn => transactions.id),
+    /** Whether another one takes it out of the books. A trigger keeps this. */
+    isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     createdAt: instant()
       .notNull()
@@ -510,12 +818,69 @@ export const transactions = snakeCase.table(
   },
   (t) => [
     index("transactions_searchable").using("gin", sql`${searchable.transaction(t)} gin_trgm_ops`),
-    unique("transactions_reference_taken").on(t.gateway, t.reference),
-    index().on(t.invoiceId),
+    // Whoever has noted something wrong can note it again under the same name.
+    uniqueIndex("transactions_reference_taken")
+      .on(t.gateway, t.reference)
+      .where(sql`${t.strikeOf} is null and (${t.adminId} is null or not ${t.isStruck})`),
+    index().on(t.customerId, t.id),
     index().on(t.refundOf),
-    index().on(t.createdAt),
-    check("transactions_amount", sql`case when ${t.refundOf} is null then ${t.amount} > 0 else ${t.amount} < 0 end`),
+    uniqueIndex("transactions_struck_once").on(t.strikeOf),
+    index().on(t.paidOn),
+    check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
+    check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
   ],
+);
+
+/** How much of some money an invoice got, or gave back if the amount is negative. */
+export const allocations = snakeCase.table(
+  "allocations",
+  {
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.transactionId, t.invoiceId] }),
+    index().on(t.invoiceId),
+    check("allocations_amount", sql`${t.amount} <> 0`),
+  ],
+);
+
+/** One payment for several invoices, as long as the customer has not made it. */
+export const jointPayments = snakeCase.table(
+  "joint_payments",
+  {
+    id: id<JointPaymentId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId)],
+);
+
+export const jointPaymentInvoices = snakeCase.table(
+  "joint_payment_invoices",
+  {
+    jointPaymentId: uuid()
+      .$type<JointPaymentId>()
+      .notNull()
+      .references(() => jointPayments.id),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+  },
+  (t) => [primaryKey({ columns: [t.jointPaymentId, t.invoiceId] }), index().on(t.invoiceId)],
 );
 
 /**
@@ -534,6 +899,10 @@ export const creditEntries = snakeCase.table(
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
+    /** The money that it came with or went with, if no invoice got it. */
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .references(() => transactions.id),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id),
@@ -546,7 +915,9 @@ export const creditEntries = snakeCase.table(
   (t) => [
     index().on(t.customerId, t.id),
     index().on(t.invoiceId),
+    index().on(t.transactionId),
     check("credit_entries_amount", sql`${t.amount} <> 0`),
+    check("credit_entries_source", sql`${t.invoiceId} is null or ${t.transactionId} is null`),
   ],
 );
 
@@ -563,14 +934,23 @@ export const quotes = snakeCase.table(
     currency: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),
+    /** What it has become: all of it, or the rest if a deposit was due first. */
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
+    depositInvoiceId: uuid()
+      .$type<InvoiceId>()
+      .references(() => invoices.id),
+    depositShare: bigint({ mode: "number" }).$type<Rate>(),
+    /** How many days after the deposit the rest is due. */
+    restAfter: integer(),
     number: text().notNull(),
     subject: text().notNull(),
     stage: quoteStage().notNull().default("draft"),
     validUntil: day().notNull(),
+    introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
+    staffNotes: text().notNull().default(""),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -579,8 +959,16 @@ export const quotes = snakeCase.table(
     index("quotes_searchable").using("gin", sql`${searchable.quote(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId),
-    unique().on(t.invoiceId),
+    index().on(t.invoiceId),
+    index().on(t.depositInvoiceId),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
+    check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
+    check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
+    check("quotes_rest_after", sql`${t.restAfter} > 0`),
+    check(
+      "quotes_deposit_invoice",
+      sql`(${t.depositInvoiceId} is not null) = (${t.stage} = 'accepted' and ${t.depositShare} is not null)`,
+    ),
     check(
       "quotes_recipient",
       sql`(${t.customerId} is null) = (${t.prospect} is not null) and (${t.customerId} is null) = (${t.currency} is not null)`,
@@ -597,6 +985,7 @@ export const quoteItems = snakeCase.table(
       .notNull()
       .references(() => quotes.id, { onDelete: "cascade" }),
     description: text().notNull(),
+    details: text().notNull().default(""),
     quantity: integer().notNull(),
     unitPrice: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),

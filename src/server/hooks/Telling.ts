@@ -18,7 +18,7 @@ export const tellingOf = (event: Event, { format, messages }: Wording): Telling 
   const { event: own, vocabulary } = messages;
   const { department, assignee } = ticket ?? {};
   const statuses = [
-    ticket && vocabulary.ticketStatus[ticket.status],
+    ticket?.statusName,
     order && vocabulary.orderStatus[order.status],
     invoice && vocabulary.invoiceStatus[invoice.status],
     service && vocabulary.serviceStatus[service.status],

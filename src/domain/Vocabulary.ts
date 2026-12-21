@@ -4,28 +4,31 @@ import { Schema } from "effect";
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
 export type CustomerStatus = typeof CustomerStatus.Type;
 
-/** What a contact may do. The owner of the account may do all of it. */
-export const ContactPermission = Schema.Literals(["profile", "orders", "billing", "services", "domains", "support"]);
-export type ContactPermission = typeof ContactPermission.Type;
-
-/** What the role of an administrator grants. `all` grants everything. */
-export const Permission = Schema.Literals([
-  "all",
-  "customers",
-  "customers.close",
+/**
+ * What a contact may do. The owner of the account may do all of it. A name
+ * with a dot goes further than the one before its dot, and includes that.
+ */
+export const ContactPermission = Schema.Literals([
+  "profile",
+  "contacts",
+  "mails",
   "orders",
   "billing",
-  "billing.refunds",
+  "quotes",
   "services",
+  "services.change",
+  "services.access",
+  "domains",
+  "domains.change",
   "support",
-  "catalog",
-  "content",
-  "reports",
-  "settings",
-  "admins",
-  "logs",
+  "projects",
+  "affiliate",
 ]);
-export type Permission = typeof Permission.Type;
+export type ContactPermission = typeof ContactPermission.Type;
+
+/** Whether a contact signs in, could follow an invitation or has missed it, or only gets copies of mails. */
+export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
+export type ContactState = typeof ContactState.Type;
 
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
@@ -52,6 +55,8 @@ export const InvoiceItemKind = Schema.Literals([
   "domain_register",
   "domain_transfer",
   "domain_renew",
+  "domain_late",
+  "domain_extra",
   "upgrade",
   "late_fee",
   "funds",
@@ -59,7 +64,39 @@ export const InvoiceItemKind = Schema.Literals([
 ]);
 export type InvoiceItemKind = typeof InvoiceItemKind.Type;
 
-export const QuoteStage = Schema.Literals(["draft", "delivered", "accepted", "lost"]);
+/**
+ * Whether the line of an invoice is billed. One that was withdrawn can be
+ * billed again. One that was waived cannot: the customer has what it was for
+ * without paying.
+ */
+export const Standing = Schema.Literals(["billed", "withdrawn", "waived"]);
+export type Standing = typeof Standing.Type;
+
+/** What has a number, as the law wants it for documents that tell of money. */
+export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
+export type DocumentKind = typeof DocumentKind.Type;
+
+/** What counts up without gaps: each kind of document by its sequence, and the tickets. */
+export const Counter = Schema.Literals([...DocumentKind.literals, "ticket"]);
+export type Counter = typeof Counter.Type;
+
+/** What moved money, or took a movement out of the books that never was one. */
+export const TransactionKind = Schema.Literals(["payment", "payout", "refund", "strike"]);
+export type TransactionKind = typeof TransactionKind.Type;
+
+/** What corrects an invoice that was issued: it takes something back, or adds something. */
+export const CorrectionKind = DocumentKind.pick(["credit_note", "debit_note"]);
+export type CorrectionKind = typeof CorrectionKind.Type;
+
+/** When numbers begin at 1 again. */
+export const Restart = Schema.Literals(["never", "yearly", "monthly"]);
+export type Restart = typeof Restart.Type;
+
+/**
+ * One on hold is offered again later. Nobody offers one any more that was withdrawn, and one that is lost was not
+ * wanted.
+ */
+export const QuoteStage = Schema.Literals(["draft", "delivered", "on_hold", "accepted", "lost", "withdrawn"]);
 export type QuoteStage = typeof QuoteStage.Type;
 
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);
@@ -82,12 +119,18 @@ export type CancelKind = typeof CancelKind.Type;
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 
-/** In its `grace` period an expired domain can still be renewed. */
+/**
+ * In its `grace` period an expired domain can still be renewed like any other.
+ * In `redemption` the registry is about to delete it, and wants more to give
+ * it back.
+ */
 export const DomainStatus = Schema.Literals([
   "pending",
+  "pending_registration",
   "pending_transfer",
   "active",
   "grace",
+  "redemption",
   "expired",
   "cancelled",
   "transferred_away",
@@ -95,22 +138,106 @@ export const DomainStatus = Schema.Literals([
 ]);
 export type DomainStatus = typeof DomainStatus.Type;
 
+/** A domain that the registrar was told to get, and that the registry has not given yet. */
+export const ComingDomainStatus = DomainStatus.pick(["pending_registration", "pending_transfer"]);
+export const isComingDomain = Schema.is(ComingDomainStatus);
+
 /** A domain that exists for its customer and is therefore billed. */
-export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
+export const LiveDomainStatus = DomainStatus.pick(["active", "grace", "redemption"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
 
-export const TicketStatus = Schema.Literals(["open", "answered", "customer_reply", "on_hold", "in_progress", "closed"]);
-export type TicketStatus = typeof TicketStatus.Type;
+/** What a domain can have beside its name, each for a price of its own. Their names are those of the abilities of registrars. */
+export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);
+export type DomainExtra = typeof DomainExtra.Type;
 
-/** A ticket in which the next word is with the staff. */
-export const WaitingTicketStatus = TicketStatus.pick(["open", "customer_reply"]);
-export const isWaitingTicket = Schema.is(WaitingTicketStatus);
+/** What draws attention to an extension in the store. */
+export const ExtensionLabel = Schema.Literals(["hot", "new", "sale"]);
+export type ExtensionLabel = typeof ExtensionLabel.Type;
+
+/** A `pending` one waits for its payment. */
+export const ExtraStatus = Schema.Literals(["pending", "active", "ended"]);
+export type ExtraStatus = typeof ExtraStatus.Type;
+
+/** The statuses that wsctl gives to tickets by itself. An operator can have more. */
+export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
+export type UsualTicketStatus = typeof UsualTicketStatus.Type;
+
+/**
+ * What a status says about a ticket: the next word is with the staff, nobody
+ * has to do anything for now, the next word is with the side that asked and
+ * the ticket closes if it never comes, or the matter is done.
+ */
+export const TicketMeaning = Schema.Literals(["waiting", "held", "resting", "done"]);
+export type TicketMeaning = typeof TicketMeaning.Type;
+
+/** The statuses that wsctl gives to projects by itself: a new one is open, and the other one says that it is done. */
+export const UsualProjectStatus = Schema.Literals(["open", "done"]);
+export type UsualProjectStatus = typeof UsualProjectStatus.Type;
+
+/** What the status of a project says: work goes on, or it is over, as it was finished or given up. */
+export const ProjectMeaning = Schema.Literals(["open", "done"]);
+export type ProjectMeaning = typeof ProjectMeaning.Type;
+
+/** What customers can see of their projects besides how they stand. */
+export const ProjectPart = Schema.Literals(["tasks", "time", "files", "messages"]);
+export type ProjectPart = typeof ProjectPart.Type;
+
+/** What staff can change about a project, as its log names it. */
+export const ProjectField = Schema.Literals(["title", "customer", "status", "assignee", "dueOn"]);
+export type ProjectField = typeof ProjectField.Type;
+
+/** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
+export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);
+export type PlanLimit = typeof PlanLimit.Type;
+
+export const PlanState = Schema.Literals(["planned", "done", "dropped", "failed"]);
+export type PlanState = typeof PlanState.Type;
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);
 export type Priority = typeof Priority.Type;
 
+/** What staff can change about a ticket, as its log names it. */
+export const TicketField = Schema.Literals([
+  "requester",
+  "subject",
+  "department",
+  "status",
+  "priority",
+  "assignee",
+  "service",
+  "copies",
+  "pinned",
+  "tags",
+  "closedBy",
+]);
+export type TicketField = typeof TicketField.Type;
+
+/** Who may close a ticket. Staff always may. */
+export const Closers = Schema.Literals(["requester", "staff"]);
+export type Closers = typeof Closers.Type;
+
+/** How a message was written: with the marks of Markdown, or in a mail, where they mean nothing. */
+export const Notation = Schema.Literals(["markdown", "plain"]);
+export type Notation = typeof Notation.Type;
+
+/** Where someone wants to be once they have answered a ticket. */
+export const AfterAnswer = Schema.Literals(["stay", "list", "next"]);
+export type AfterAnswer = typeof AfterAnswer.Type;
+
 export const ReplyAuthor = Schema.Literals(["staff", "customer", "guest"]);
 export type ReplyAuthor = typeof ReplyAuthor.Type;
+
+/** Who sees something that the operator publishes: everyone, whoever is signed in, or only staff. */
+export const Readers = Schema.Literals(["everyone", "customers", "nobody"]);
+export type Readers = typeof Readers.Type;
+
+/** Whether somebody is among the readers. */
+export const mayRead = (readers: Readers, isSignedIn: boolean): boolean =>
+  readers === "everyone" || (readers === "customers" && isSignedIn);
+
+/** What customers use a server for, and what can fail there by itself. */
+export const ServerCheck = Schema.Literals(["web", "mail", "ftp"]);
+export type ServerCheck = typeof ServerCheck.Type;
 
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
 export type IssueKind = typeof IssueKind.Type;
@@ -126,9 +253,35 @@ export type Hue = typeof Hue.Type;
 export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
 export type MailKind = typeof MailKind.Type;
 
+/** The kinds of mail about an account. Those about how someone signs in always go to that person. */
+export const AccountMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "affiliate"]);
+export type AccountMailKind = typeof AccountMailKind.Type;
+
 export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 
+/** Who can make an account. */
+export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
+export type RegistrationMode = typeof RegistrationMode.Type;
+
+/** The services with which people can sign in: three that wsctl knows, and any other that speaks OpenID Connect. */
+export const ProviderKind = Schema.Literals(["google", "microsoft", "github", "oidc"]);
+export type ProviderKind = typeof ProviderKind.Type;
+
+/** What customers may have to fill in, besides their name and address for mails. */
+export const ProfileField = Schema.Literals(["company", "address", "phone", "taxId"]);
+export type ProfileField = typeof ProfileField.Type;
+
+/** What customers may not be able to change by themselves, once they have said it. */
+export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
+export type LockableField = typeof LockableField.Type;
+
+/**
+ * How people are asked whether they want news and offers when they make an
+ * account: with a box to tick, or not at all.
+ */
+export const ConsentBox = Schema.Literals(["unticked", "ticked", "absent"]);
+export type ConsentBox = typeof ConsentBox.Type;
 /**
  * What became of a mail that came in. One that is `held` waits in a ticket for
  * the staff, as its sender has no part there. One that is `ignored` is of no
@@ -149,6 +302,7 @@ export const RefusedMail = Schema.Literals([
   "empty",
   "no_department",
   "customers_only",
+  "replies_only",
   "ticket_closed",
 ]);
 export type RefusedMail = typeof RefusedMail.Type;
@@ -162,39 +316,34 @@ export const StaffNotice = Schema.Literals([
   "tickets",
   "orders",
   "cancellations",
-  "profiles",
+  "customers",
   "failures",
   "todos",
   "summary",
+  "security",
+  "domains",
 ]);
 export type StaffNotice = typeof StaffNotice.Type;
 
-/** What can change about an account, whoever changes it. */
-export const ProfileField = Schema.Literals([
-  "name",
-  "company",
-  "email",
-  "address",
-  "phone",
-  "taxId",
-  "language",
-  "timeZone",
-  "marketing",
-  "currency",
-  "groupId",
-  "taxExempt",
-  "lateFeeExempt",
-  "overdueExempt",
-  "separateInvoices",
-  "notes",
-  "status",
-  "notices",
-]);
-export type ProfileField = typeof ProfileField.Type;
-
 /** Who did something, for the audit log. */
+/** What someone is told about how they sign in, in case that somebody else did it. */
+export const SignInChange = Schema.Literals([
+  "password",
+  "authenticator_added",
+  "authenticator_removed",
+  "passkey_added",
+  "passkey_removed",
+  "identity_added",
+  "identity_removed",
+  "application_allowed",
+  "recovery_codes",
+  "recovery_code_used",
+  "second_steps_removed",
+]);
+export type SignInChange = typeof SignInChange.Type;
+
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "totp"]);
+export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

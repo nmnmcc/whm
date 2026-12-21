@@ -31,7 +31,10 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
     HttpApiEndpoint.post("retryAll", "/failures/retry", { error }).annotate(NeedsOfStaff, "settings"),
-    HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(NeedsOfStaff, "settings"),
+    HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** The days on which the daily work was done, the latest first. */
     HttpApiEndpoint.get("dailyDays", "/daily-work", { query: DailyFilter, success: Page(DailySummary), error }),
     HttpApiEndpoint.get("dailyDay", "/daily-work/:day", {
@@ -67,7 +70,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     /** What came in and what was ordered in the last days, months or years. */
     HttpApiEndpoint.get("trend", "/trend", { query: { step: Step }, success: Trend, error }).annotate(
       NeedsOfStaff,
-      "reports",
+      "reports.income",
     ),
     HttpApiEndpoint.get("onlineCustomers", "/online-customers", { success: OnlineCustomers, error }).annotate(
       NeedsOfStaff,
@@ -77,7 +80,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       NeedsOfStaff,
       "any",
     ),
-    HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports"),
+    HttpApiEndpoint.get("income", "/income", { success: Income, error }).annotate(NeedsOfStaff, "reports.income"),
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)

@@ -33,6 +33,7 @@ import { asked, audit, first, known } from "../Operation.ts";
 import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
+import * as TicketStatuses from "../TicketStatuses.ts";
 
 const { deliveries, hooks } = tables;
 
@@ -103,6 +104,7 @@ export const choices = Effect.gen(function* () {
     groups: yield* read.query.customerGroups.findMany({ columns, orderBy: { name: "asc" } }),
     departments: yield* read.query.departments.findMany({ columns, orderBy: { position: "asc", id: "asc" } }),
     products: yield* read.query.products.findMany({ columns, orderBy: { position: "asc", id: "asc" } }),
+    ticketStatuses: yield* TicketStatuses.list,
     currency: { code, decimals },
   } satisfies HookChoices;
 }).pipe(Effect.withSpan("Hooks.choices"));

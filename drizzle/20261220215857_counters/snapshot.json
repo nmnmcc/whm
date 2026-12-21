@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7a603bbe-3cec-4828-8ce5-d7379f956443",
+  "prevIds": [
+    "6973e471-e878-49a9-9772-8a0811b9bbcb",
+    "ff260571-87d1-4fe1-b43a-09473a63a742"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "counter"
+      ],
+      "writes": [
+        "s|enum|public.counter",
+        "n|enum|public.counter",
+        "e|enum|public.counter",
+        "n|type|public.counter"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "counters",
+        "document"
+      ],
+      "writes": [
+        "s|col|public.counters.document",
+        "n|col|public.counters.document",
+        "s|col|public.counters.name",
+        "n|col|public.counters.name"
+      ],
+      "reads": [
+        "n|tbl|public.counters",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "counters",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.counters.name.type",
+        "s|colprop|public.counters.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.counters",
+        "n|sch|public",
+        "n|col|public.counters.name",
+        "n|enum|public.counter"
+      ],
+      "sqlHash": "7fd1a9ddba488e64"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"counters\",\"document\"]",
+      "set": {
+        "name": "name"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "counter",
+        "values": [
+          "invoice",
+          "proforma",
+          "credit_note",
+          "debit_note",
+          "ticket"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"counters\",\"name\"]",
+      "set": {
+        "type": "counter"
+      }
+    }
+  ]
+}

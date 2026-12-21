@@ -4,22 +4,25 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, Option, Predicate, type Redacted, Result, Struct } from "effect";
-import { IpNetwork, NetAddress } from "effect/net";
+import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import type { IpNetwork } from "effect/net";
 
-import { covers, type StaffSession } from "#domain/Access";
+import type { StaffSession } from "#domain/Access";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
+import { isWithin } from "#domain/Network";
+import { common, covers, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
-import type { AdminInput, ApiKeyInput, RoleInput, StaffProfile } from "#domain/Staff";
-import type { Permission } from "#domain/Vocabulary";
+import type { AdminInput, ApiKeyInput, OwnProfile, RoleInput } from "#domain/Staff";
 
-import { Actor, adminId as adminOf } from "./Actor.ts";
+import { Actor, type ActorKind } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { isTwoStep } from "./Logins.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
 
@@ -32,11 +35,16 @@ const adminWith = Effect.fnUntraced(function* (id: AdminId) {
   return yield* read.query.admins.findFirst({ where: { id }, with: { role: true } });
 });
 
+/** What an administrator may do, or the program that acts for them. */
+const ownOf = (actor: Extract<ActorKind, { readonly _tag: "Admin" }>, permissions: ReadonlyArray<Permission>) =>
+  actor.program === null ? permissions : common(permissions, actor.program.permissions);
+
 /** The administrator who acts, with what they may do. Nobody else has anything of their own here. */
 export const self = Effect.gen(function* () {
-  const id = yield* Effect.mapError(Effect.fromOption(adminOf(yield* Actor)), () => new NotFound());
-  const { role, roleId } = yield* asked(adminWith(id));
-  return { id, roleId, permissions: role.permissions };
+  const actor = yield* Actor;
+  if (actor._tag !== "Admin") return yield* new NotFound();
+  const { role, roleId } = yield* asked(adminWith(actor.id));
+  return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions) };
 });
 
 /** Goes on only if whoever acts has all of these permissions themselves. */
@@ -44,7 +52,7 @@ export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArra
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return undefined;
   const { role } = yield* known(adminWith(actor.id));
-  return covers(role.permissions, permissions) ? undefined : yield* refuse("permission_not_yours");
+  return covers(ownOf(actor, role.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
 });
 
 /** An administrator whom the one who acts may manage. */
@@ -135,39 +143,39 @@ export const sendReset = Effect.fn("Staff.sendReset")(function* (id: AdminId) {
   return yield* Credentials.sendReset(personOf(id));
 });
 
-/** Lets a colleague who has lost the authenticator sign in without it. */
-export const removeTotp = Effect.fn("Staff.removeTotp")(function* (id: AdminId) {
+/** Lets a colleague sign in with the password alone who has lost what they show besides. */
+export const removeSecondSteps = Effect.fn("Staff.removeSecondSteps")(function* (id: AdminId) {
   yield* managed(id);
-  yield* Credentials.removeTotp(personOf(id));
+  yield* SecondSteps.removeAll(personOf(id));
 });
 
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
     orderBy: { name: "asc", id: "asc" },
-    with: { role: { columns: { name: true } }, departments: { columns: { id: true } } },
+    with: {
+      role: { columns: { name: true } },
+      departments: { columns: { id: true } },
+      passkeys: { columns: { id: true } },
+    },
   });
-  return Array.map(found, ({ departments, passwordHash, role, totpSecret, ...admin }) => ({
+  return Array.map(found, ({ departments, passkeys, passwordHash, role, totpSecret, ...admin }) => ({
     ...admin,
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
     hasPassword: Predicate.isNotNull(passwordHash),
-    hasTotp: Predicate.isNotNull(totpSecret),
+    isTwoStep: isTwoStep({ passkeys, totpSecret }),
   }));
 }).pipe(Effect.withSpan("Staff.list"));
 
 /** Changes what administrators say about themselves. */
-export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: StaffProfile) {
+export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: OwnProfile) {
   const writer = yield* Writer;
-  const { read } = yield* Database;
-  const before = yield* asked(read.query.admins.findFirst({ where: { id } }));
-  const changed = Array.filter(Struct.keys(profile), (field) => !Equal.equals(profile[field], before[field]));
-  if (!Array.isReadonlyArrayNonEmpty(changed)) return;
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
-  yield* audit({ _tag: "ProfileChanged", changed });
+  yield* audit({ _tag: "ProfileChanged" });
 });
 
-/** Makes a key with which a program acts for an administrator, with the permissions that they have at the time. */
+/** Makes a key with which a program acts for an administrator. */
 export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, input: ApiKeyInput) {
   const writer = yield* Writer;
   const { digest, token } = yield* Tokens.make;
@@ -211,13 +219,13 @@ export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) 
 });
 
 const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
-  Array.isReadonlyArrayEmpty(networks) ||
-  Result.match(NetAddress.ipFromString(ip), {
-    onFailure: () => false,
-    onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
-  });
+  Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
 
-/** The administrator for whom a program acts that has the key, if it may be used from where the program runs. */
+/**
+ * The administrator for whom a program acts that has the key, if it may be
+ * used from where the program runs. It never may more than they may at the
+ * time, whatever the key says.
+ */
 export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted, ip: string) {
   const { read, transaction } = yield* Database;
   const digest = yield* Tokens.digestOf(key);
@@ -226,6 +234,8 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
     read
       .select({
         id: apiKeys.id,
+        name: apiKeys.description,
+        most: apiKeys.permissions,
         networks: apiKeys.networks,
         lastUsedAt: apiKeys.lastUsedAt,
         staff: staffColumns,
@@ -236,7 +246,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
       .innerJoin(roles, eq(roles.id, admins.roleId))
       .where(eq(apiKeys.digest, digest)),
   ).pipe(Effect.orDie);
-  if (found === undefined || !mayComeFrom(found.networks, ip)) return Option.none<StaffSession>();
+  if (found === undefined || !mayComeFrom(found.networks, ip)) return Option.none();
   // It is enough to know the minute, so that not every request writes.
   const minuteAgo = DateTime.subtractDuration(now, Duration.minutes(1));
   if (Predicate.isNull(found.lastUsedAt) || DateTime.isLessThan(found.lastUsedAt, minuteAgo)) {
@@ -244,5 +254,10 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
       Writer.use((writer) => writer.update(apiKeys).set({ lastUsedAt: now }).where(eq(apiKeys.id, found.id))),
     ).pipe(Effect.orDie);
   }
-  return Option.some<StaffSession>({ ...found.staff, permissions: found.permissions });
+  const session: StaffSession = {
+    ...found.staff,
+    permissions: common(found.permissions, found.most),
+    needsSecondStep: false,
+  };
+  return Option.some({ session, program: { name: found.name, permissions: found.most } });
 });

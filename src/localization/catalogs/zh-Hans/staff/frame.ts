@@ -14,4 +14,5 @@ export const frame: StaffTexts["frame"] = {
   /** The button that leads to whatever staff make every day. */
   create: "新建",
   waiting: (count) => `待处理：${count}`,
+  closed: "客户页面已关闭。",
 };

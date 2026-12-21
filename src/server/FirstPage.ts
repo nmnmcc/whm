@@ -2,7 +2,6 @@
 import { and, desc, eq, gt, isNotNull, isNull, max, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Number, Option, pipe, Struct } from "effect";
 
-import { grants } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import {
   type Arrangement,
@@ -15,6 +14,7 @@ import {
 } from "#domain/Arrangement";
 import * as CalendarDate from "#domain/CalendarDate";
 import { convert } from "#domain/Money";
+import { grants } from "#domain/Permission";
 
 import * as Currencies from "./Currencies.ts";
 import { beyond } from "./database/Changes.ts";
@@ -24,7 +24,7 @@ import { asked, Office } from "./Operation.ts";
 import { within } from "./ReportQueries.ts";
 import { self } from "./Staff.ts";
 
-const { admins, currencies, customerGroups, customers, invoices, orders, sessions, transactions } = tables;
+const { admins, currencies, customerGroups, customers, orders, sessions, transactions } = tables;
 
 /** Only the parts that they may see, so that no name stands above nothing. */
 export const arrangement = Effect.gen(function* () {
@@ -79,8 +79,7 @@ export const trend = Effect.fn("FirstPage.trend")(function* (step: Step) {
           amount: sql`sum(${transactions.amount})`.mapWith(transactions.amount),
         })
         .from(transactions)
-        .innerJoin(invoices, eq(invoices.id, transactions.invoiceId))
-        .innerJoin(customers, eq(customers.id, invoices.customerId))
+        .innerJoin(customers, eq(customers.id, transactions.customerId))
         .innerJoin(currencies, eq(currencies.code, customers.currency))
         .where(within(transactions.createdAt, period))
         .groupBy(sql`1`, currencies.code),

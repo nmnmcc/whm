@@ -14,8 +14,8 @@ import { languages, ZoneField } from "#components/Profile";
 import { Badge, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { covers } from "#domain/Access";
 import { AdminId } from "#domain/Ids";
+import { covers } from "#domain/Permission";
 import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
@@ -49,10 +49,10 @@ class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendReset",
   group,
   endpoint: "sendReset",
 }) {}
-class RemoveTotp extends UiHttpApi.CommandService<RemoveTotp>()("staff/RemoveTotpOfAdmin", {
+class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveStepsOfAdmin", {
   ...commands,
   group,
-  endpoint: "removeTotp",
+  endpoint: "removeSecondSteps",
 }) {}
 
 const AddForm = Form.make("AddForm", { input: AdminInput, command: AddAdmin, args: (payload) => ({ payload }) });
@@ -66,7 +66,7 @@ type Values = typeof AdminInput.Encoded;
 
 const args = (id: AdminId) => ({ params: { id } });
 const ResetButton = Action.make("ResetButton", AdminId, { command: SendReset, args });
-const TotpButton = Action.make("TotpButton", AdminId, { command: RemoveTotp, args });
+const RemoveStepsButton = Action.make("RemoveStepsButton", AdminId, { command: RemoveSteps, args });
 
 const { Admins: address } = Router.navigable(StaffRoute);
 
@@ -138,7 +138,7 @@ export const Admins = Html.component({
         if (!Option.exists(role, ({ permissions }) => covers(mine, permissions))) {
           return h.p.class("notice").children(setup.beyondYou);
         }
-        const { disabled, hasPassword, hasTotp, id, name } = admin;
+        const { disabled, hasPassword, id, isTwoStep, name } = admin;
         return h.div.class("stack").children(
           EditForm(h, {
             props: {
@@ -168,13 +168,13 @@ export const Admins = Html.component({
                   success: own.linkSent,
                 },
               }),
-            hasTotp &&
-              TotpButton(h, {
+            isTwoStep &&
+              RemoveStepsButton(h, {
                 props: {
                   subject: id,
-                  label: own.removeTotp,
+                  label: own.removeSteps,
                   look: "bad",
-                  doubt: { question: own.totpQuestion(name), consequence: own.totpConsequence },
+                  doubt: { question: own.stepsQuestion(name), consequence: own.stepsConsequence },
                 },
               }),
           ),
@@ -247,7 +247,7 @@ export const Admins = Html.component({
                     {
                       name: own.twoStep,
                       needsName: true,
-                      cell: ({ hasTotp }) => (hasTotp ? common.yes : common.no),
+                      cell: ({ isTwoStep }) => (isTwoStep ? common.yes : common.no),
                     },
                     {
                       name: own.lastLogin,
@@ -270,6 +270,6 @@ export const Admins = Html.component({
       AddAdmin.layer,
       EditAdmin.layer,
       SendReset.layer,
-      RemoveTotp.layer,
+      RemoveSteps.layer,
     ]),
   );

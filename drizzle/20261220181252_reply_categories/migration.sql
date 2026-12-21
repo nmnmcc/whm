@@ -1,0 +1,1 @@
+ALTER TABLE "canned_replies" ADD COLUMN "category" text DEFAULT '' NOT NULL;

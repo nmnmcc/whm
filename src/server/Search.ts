@@ -3,7 +3,6 @@ import { and, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream, String, Struct } from "effect";
 
-import { grants } from "#domain/Access";
 import {
   ContactId,
   CustomerId,
@@ -16,6 +15,7 @@ import {
   TicketId,
   TransactionId,
 } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from "#domain/Search";
 
 import { Database } from "./database/Database.ts";
@@ -153,12 +153,12 @@ export const places = {
       const { read } = yield* Database;
       const found = yield* read.query.tickets.findMany({
         where: { id: { in: Array.map(ids, (id) => TicketId.make(id)) } },
-        columns: { id: true, number: true, subject: true, status: true, guestName: true },
-        with: { customer: { columns: { name: true } } },
+        columns: { id: true, number: true, subject: true, guestName: true },
+        with: { customer: { columns: { name: true } }, state: Support.state },
       });
-      return Array.map(found, ({ customer, guestName, ...ticket }) => [
+      return Array.map(found, ({ customer, guestName, state: status, ...ticket }) => [
         ticket.id,
-        { _tag: "Ticket", ...ticket, requester: customer?.name ?? guestName ?? "" },
+        { _tag: "Ticket", ...ticket, status, requester: customer?.name ?? guestName ?? "" },
       ]);
     }),
   }),
@@ -170,12 +170,12 @@ export const places = {
       const found = yield* read.query.transactions.findMany({
         where: { id: { in: Array.map(ids, (id) => TransactionId.make(id)) } },
         columns: { id: true, reference: true, amount: true },
-        with: { invoice: { ...ofInvoice, with: { customer: ofCustomer } } },
+        with: { customer: ofCustomer },
       });
-      return Array.map(found, ({ amount, id, invoice: { customer: owner, ...invoice }, reference }) => {
-        const { money: currency, ...customer } = owner;
-        return [id, { _tag: "Payment", id, reference, amount: { amount, currency }, invoice, customer }];
-      });
+      return Array.map(found, ({ amount, customer: { money: currency, ...customer }, id, reference }) => [
+        id,
+        { _tag: "Payment", id, reference, amount: { amount, currency }, customer },
+      ]);
     }),
   }),
   Card: place({

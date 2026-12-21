@@ -8,7 +8,7 @@ import { Array, Effect, Option, Record, Schema } from "effect";
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { type Draft, kinds, type Topic } from "#domain/Message";
+import { type Draft, isAnswerable, kinds, type Topic } from "#domain/Message";
 import { maxAttachments } from "#domain/Support";
 import {
   type Attempt,
@@ -36,6 +36,7 @@ import { check, checkAll, inUse } from "./mail/Template.ts";
 import { sendTrial, whoAsks } from "./mail/Trial.ts";
 import { outgoing } from "./MailAccounts.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { Site } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { mailTemplates, templateFiles } = tables;
@@ -167,6 +168,7 @@ const attempt = Effect.fnUntraced(function* (
   reader: { readonly name: string; readonly timeZone: string | null },
 ) {
   const { settings } = yield* Office;
+  const { url } = yield* Site;
   const variables = variablesOf(purpose);
   yield* check(draft, variables);
   const wording = wordingFor({ language, region: settings.companyCountry, timeZone: reader.timeZone }, settings);
@@ -177,11 +179,12 @@ const attempt = Effect.fnUntraced(function* (
       facts: yield* Samples.facts(wording),
       reader: reader.name,
       ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
-      isAnswerable: Array.contains(variables, "ticket"),
+      isAnswerable: Array.contains(variables, "ticket") && isAnswerable(purpose),
       unsubscribe: null,
     },
     wording,
     settings,
+    url,
   ).rendition;
 });
 

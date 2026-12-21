@@ -41,7 +41,11 @@ class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDail
   endpoint: "orderDaily",
 }) {}
 
-const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
+const DailyButton = Action.make("DailyButton", Schema.Null, {
+  command: OrderDaily,
+  args: () => ({}),
+  needs: "settings.change",
+});
 
 const sumOf = (counts: ReadonlyArray<DailyCount>, key: "done" | "failed"): number =>
   Number.sumAll(Array.map(counts, (count) => count[key]));
@@ -103,13 +107,6 @@ export const DailyWork = Html.component({
           h.div(ServiceLink(h, words, visit, service), h.div.class("small").children(CustomerLink(h, visit, customer))),
         Domain: ({ customer, ...domain }) =>
           h.div(DomainLink(h, words, visit, domain), h.div.class("small").children(CustomerLink(h, visit, customer))),
-        Ticket: ({ customer, id, number, subject }) =>
-          h.div(
-            visit.sees("Ticket")
-              ? h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(`${number} – ${subject}`)
-              : number,
-            customer !== null && h.div.class("small").children(CustomerLink(h, visit, customer)),
-          ),
       });
       const statusOf = Match.typeTags<DailySubject>()({
         Customer: () => null,
@@ -118,7 +115,6 @@ export const DailyWork = Html.component({
         Order: () => null,
         Service: ({ status }) => vocabulary.serviceStatus[status],
         Domain: ({ status }) => vocabulary.domainStatus[status],
-        Ticket: ({ status }) => vocabulary.ticketStatus[status],
       });
 
       /** What was done on the day that is open, and for whom. */
@@ -171,7 +167,7 @@ export const DailyWork = Html.component({
                 { name: own.what, cell: ({ task }) => vocabulary.dailyTask[task] },
                 { name: own.subject, cell: ({ subject }) => subject && linkTo(subject) },
                 { name: own.now, cell: ({ subject }) => subject && statusOf(subject) },
-                { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, words, texts, trouble) },
+                { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, { texts, words }, trouble) },
               ],
             }),
             Pager(h, words, search.earlier, nextOf(entries), (more) =>
@@ -192,10 +188,7 @@ export const DailyWork = Html.component({
             Head(h, {
               title: page.title(h.h1),
               about: own.about,
-              actions: [
-                visit.may("settings") &&
-                  DailyButton(h, { props: { subject: null, label: own.order, success: own.ordered } }),
-              ],
+              actions: [DailyButton(h, { props: { subject: null, label: own.order, success: own.ordered } })],
             }),
             Loaded(h, words, h.queries.counts, ({ daily }) =>
               h.div(daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(own.late)),

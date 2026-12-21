@@ -1,0 +1,1268 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a934fa4e-d56c-4da4-a39e-d81a7966bb2b",
+  "prevIds": [
+    "83cf90ed-2d4c-4694-9ba5-56cb83e552c5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "domain_extra"
+      ],
+      "writes": [
+        "s|enum|public.domain_extra",
+        "n|enum|public.domain_extra",
+        "e|enum|public.domain_extra",
+        "n|type|public.domain_extra"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "extra_status"
+      ],
+      "writes": [
+        "s|enum|public.extra_status",
+        "n|enum|public.extra_status",
+        "e|enum|public.extra_status",
+        "n|type|public.extra_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "domain_status"
+      ],
+      "writes": [
+        "s|enum|public.domain_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_fees"
+      ],
+      "writes": [
+        "s|tbl|public.tld_fees",
+        "n|tbl|public.tld_fees",
+        "e|tbl|public.tld_fees",
+        "n|rel|public.tld_fees",
+        "n|type|public.tld_fees",
+        "n|rel|public.tld_fees_pkey",
+        "n|rel|public.tld_fees_tld_currency_group_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_extras"
+      ],
+      "writes": [
+        "s|tbl|public.domain_extras",
+        "n|tbl|public.domain_extras",
+        "e|tbl|public.domain_extras",
+        "n|rel|public.domain_extras",
+        "n|type|public.domain_extras",
+        "n|rel|public.domain_extras_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.domain_extra",
+        "n|enum|public.extra_status"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tlds"
+      ],
+      "writes": [
+        "s|ck|public.tlds.tlds_grace_days",
+        "n|ck|public.tlds.tlds_grace_days",
+        "e|ck|public.tlds.tlds_grace_days",
+        "n|con|public.tlds.tlds_grace_days"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "e|col|public.tlds.grace_days"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "redemption_days"
+      ],
+      "writes": [
+        "s|col|public.tlds.redemption_days",
+        "n|col|public.tlds.redemption_days",
+        "e|col|public.tlds.redemption_days"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "domain_extra_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.domain_extra_id",
+        "n|col|public.invoice_items.domain_extra_id",
+        "e|col|public.invoice_items.domain_extra_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "id_protection"
+      ],
+      "writes": [
+        "s|col|public.tlds.id_protection",
+        "n|col|public.tlds.id_protection",
+        "e|col|public.tlds.id_protection"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "id_protection"
+      ],
+      "writes": [
+        "s|col|public.domains.id_protection",
+        "n|col|public.domains.id_protection",
+        "e|col|public.domains.id_protection"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "grace_days"
+      ],
+      "writes": [
+        "s|colprop|public.tlds.grace_days.notNull",
+        "s|colprop|public.tlds.grace_days.default"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.tlds.grace_days"
+      ],
+      "sqlHash": "70795aa05fc89494"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domains",
+        "domains_name_taken"
+      ],
+      "writes": [
+        "s|idx|public.domains_name_taken",
+        "n|idx|public.domains_name_taken",
+        "e|idx|public.domains_name_taken",
+        "n|rel|public.domains_name_taken"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.name"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "ea0df96417299f19"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domains",
+        "domains_next_invoice"
+      ],
+      "writes": [
+        "s|idx|public.domains_next_invoice",
+        "n|idx|public.domains_next_invoice",
+        "e|idx|public.domains_next_invoice",
+        "n|rel|public.domains_next_invoice"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.next_invoice"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "9498a0f290729817"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tld_fees",
+        "tld_fees_group_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tld_fees_group_id_index",
+        "n|idx|public.tld_fees_group_id_index",
+        "e|idx|public.tld_fees_group_id_index",
+        "n|rel|public.tld_fees_group_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tld_fees",
+        "n|sch|public",
+        "n|col|public.tld_fees.group_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_extras",
+        "domain_extras_domain_id_index"
+      ],
+      "writes": [
+        "s|idx|public.domain_extras_domain_id_index",
+        "n|idx|public.domain_extras_domain_id_index",
+        "e|idx|public.domain_extras_domain_id_index",
+        "n|rel|public.domain_extras_domain_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|col|public.domain_extras.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_extras",
+        "domain_extras_once"
+      ],
+      "writes": [
+        "s|idx|public.domain_extras_once",
+        "n|idx|public.domain_extras_once",
+        "e|idx|public.domain_extras_once",
+        "n|rel|public.domain_extras_once"
+      ],
+      "reads": [
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|col|public.domain_extras.domain_id",
+        "n|col|public.domain_extras.extra"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_extras",
+        "domain_extras_end"
+      ],
+      "writes": [
+        "s|idx|public.domain_extras_end",
+        "n|idx|public.domain_extras_end",
+        "e|idx|public.domain_extras_end",
+        "n|rel|public.domain_extras_end"
+      ],
+      "reads": [
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|col|public.domain_extras.ends_on"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_domain_extra_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_domain_extra_id_index",
+        "n|idx|public.invoice_items_domain_extra_id_index",
+        "e|idx|public.invoice_items_domain_extra_id_index",
+        "n|rel|public.invoice_items_domain_extra_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_fees"
+      ],
+      "writes": [
+        "s|fk|public.tld_fees.tld_fees_tld_tlds_tld_fkey",
+        "n|fk|public.tld_fees.tld_fees_tld_tlds_tld_fkey",
+        "e|fk|public.tld_fees.tld_fees_tld_tlds_tld_fkey",
+        "n|con|public.tld_fees.tld_fees_tld_tlds_tld_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tld_fees",
+        "n|sch|public",
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.tld_fees.tld",
+        "n|col|public.tlds.tld",
+        "e|uniqueness|public.tlds.tld"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_fees"
+      ],
+      "writes": [
+        "s|fk|public.tld_fees.tld_fees_currency_currencies_code_fkey",
+        "n|fk|public.tld_fees.tld_fees_currency_currencies_code_fkey",
+        "e|fk|public.tld_fees.tld_fees_currency_currencies_code_fkey",
+        "n|con|public.tld_fees.tld_fees_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tld_fees",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.tld_fees.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tld_fees"
+      ],
+      "writes": [
+        "s|fk|public.tld_fees.tld_fees_group_id_customer_groups_id_fkey",
+        "n|fk|public.tld_fees.tld_fees_group_id_customer_groups_id_fkey",
+        "e|fk|public.tld_fees.tld_fees_group_id_customer_groups_id_fkey",
+        "n|con|public.tld_fees.tld_fees_group_id_customer_groups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tld_fees",
+        "n|sch|public",
+        "n|tbl|public.customer_groups",
+        "n|sch|public",
+        "n|col|public.tld_fees.group_id",
+        "n|col|public.customer_groups.id",
+        "e|uniqueness|public.customer_groups.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_extras"
+      ],
+      "writes": [
+        "s|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "n|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "e|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "n|con|public.domain_extras.domain_extras_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_extras.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "n|con|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id",
+        "n|col|public.domain_extras.id",
+        "e|uniqueness|public.domain_extras.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tlds"
+      ],
+      "writes": [
+        "s|ck|public.tlds.tlds_late_days",
+        "n|ck|public.tlds.tlds_late_days",
+        "e|ck|public.tlds.tlds_late_days",
+        "n|con|public.tlds.tlds_late_days"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.tlds.grace_days",
+        "n|col|public.tlds.redemption_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain_extra",
+        "n|ck|public.invoice_items.invoice_items_domain_extra",
+        "e|ck|public.invoice_items.invoice_items_domain_extra",
+        "n|con|public.invoice_items.invoice_items_domain_extra"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id",
+        "n|col|public.invoice_items.kind"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "5dae906d94cb9ab8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tld_fees",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_extras",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_extra",
+        "values": [
+          "idProtection",
+          "records",
+          "forwards"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "extra_status",
+        "values": [
+          "pending",
+          "active",
+          "ended"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "id_protection",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "records",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "forwards",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "grace",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "redemption",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "redemption_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "extra",
+        "type": "domain_extra",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "status",
+        "type": "extra_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "recurring_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "domain_extra_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_group_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_domain_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "extra",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('pending', 'active')",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_end",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ends_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"status\" = 'active'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_domain_extra_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain_extra_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_tld_tlds_tld_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tld"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tlds",
+        "columnsTo": [
+          "tld"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_group_id_customer_groups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_extra_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domain_extras",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_tld_currency_group_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "tld",
+          "currency",
+          "group_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tld_fees",
+        "name": "tld_fees_not_negative",
+        "value": "least(\"id_protection\", \"records\", \"forwards\", \"grace\", \"redemption\") >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "tlds_late_days",
+        "value": "least(\"grace_days\", \"redemption_days\") >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_extras",
+        "name": "domain_extras_amount",
+        "value": "\"recurring_amount\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_domain_extra",
+        "value": "(\"domain_extra_id\" is not null) = (\"kind\"::text = 'domain_extra')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"tlds\",\"id_protection\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"domains\",\"id_protection\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"tlds\",\"tlds_grace_days\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"domain_status\"]",
+      "set": {
+        "values": [
+          "pending",
+          "pending_transfer",
+          "active",
+          "grace",
+          "redemption",
+          "expired",
+          "cancelled",
+          "transferred_away",
+          "fraud"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "promo",
+          "addon",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "upgrade",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tlds\",\"grace_days\"]",
+      "set": {
+        "notNull": false,
+        "default": null
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"domains\",\"extension\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"domains_name_taken\"]",
+      "set": {
+        "where": "\"status\" not in ('expired', 'cancelled', 'transferred_away', 'fraud')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"domains_next_invoice\"]",
+      "set": {
+        "where": "\"status\" not in ('pending', 'pending_transfer', 'expired', 'cancelled', 'transferred_away', 'fraud')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain\"]",
+      "set": {
+        "value": "(\"domain_id\" is not null) = (\"kind\"::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late'))"
+      }
+    }
+  ]
+}

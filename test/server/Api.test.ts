@@ -2,13 +2,12 @@ import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import {
   Array,
-  Context,
+  type Context,
   Effect,
   Function,
   Layer,
   Option,
   pipe,
-  Predicate,
   Record,
   Redacted,
   Schema,
@@ -20,14 +19,15 @@ import { HttpEffect, HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
-import { customerCookie, NeedsOfCustomer, NeedsOfStaff, staffCookie } from "#domain/api/Access";
+import { customerCookie, needOfCustomer, needOfStaff, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
-import type { AdminId } from "#domain/Ids";
+import { proofHeader } from "#domain/Captcha";
+import type { AdminId, UserId } from "#domain/Ids";
+import { grants, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
-import { ContactPermission, Permission } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
+import { ContactPermission } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -36,7 +36,10 @@ import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
+import * as Users from "#server/Users";
 
+import * as Desk from "../support/desk.ts";
+import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
 interface Called {
@@ -56,10 +59,11 @@ HttpApi.reflect(Api, {
   },
 });
 
-const needOf = <I, S>(need: Context.Key<I, S>, { annotations }: Called) => Context.getOption(annotations, need);
+const needed = ({ annotations, method }: Called) => needOfStaff(method, annotations);
+const ofCustomer = ({ annotations, method }: Called) => needOfCustomer(method, annotations);
 
-const forStaff = Array.filter(all, (called) => Option.isSome(needOf(NeedsOfStaff, called)));
-const forCustomers = Array.filter(all, (called) => Option.isSome(needOf(NeedsOfCustomer, called)));
+const forStaff = Array.filter(all, (called) => Option.isSome(needed(called)));
+const forCustomers = Array.filter(all, (called) => Option.isSome(ofCustomer(called)));
 
 describe("The contract", () => {
   it("is open to strangers only where it has to be", () => {
@@ -67,12 +71,17 @@ describe("The contract", () => {
     assert.deepStrictEqual(Array.map(open, Struct.get("name")), [
       "entrance.register",
       "entrance.signIn",
+      "entrance.requestPasskey",
+      "entrance.signInWithPasskey",
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.resetPassword",
+      "entrance.enter",
       "entrance.verifyEmail",
       "places.list",
       "places.get",
+      "invitations.get",
+      "invitations.answer",
       "news.showUnsubscribe",
       "news.unsubscribe",
       "guestTickets.departments",
@@ -81,15 +90,25 @@ describe("The contract", () => {
       "guestTickets.reply",
       "guestTickets.rate",
       "guestTickets.close",
+      "guestTickets.judge",
       "guestTickets.download",
+      "content.start",
       "content.announcements",
+      "content.announcementMonths",
+      "content.newsFeed",
       "content.announcement",
       "content.sections",
+      "content.section",
       "content.search",
+      "content.tags",
       "content.article",
       "content.countView",
-      "content.countUseful",
+      "content.vote",
+      "content.download",
+      "content.picture",
       "content.networkIssues",
+      "content.networkServers",
+      "content.networkFeed",
       "gateways.list",
       "affiliateLinks.visit",
       "store.front",
@@ -97,7 +116,14 @@ describe("The contract", () => {
       "store.product",
       "store.extensions",
       "store.findDomains",
+      "store.suggestDomains",
+      "store.whois",
       "store.quote",
+      "elsewhere.setOut",
+      "elsewhere.arrive",
+      "elsewhere.prove",
+      "elsewhere.newcomer",
+      "elsewhere.register",
     ]);
   });
 
@@ -160,7 +186,14 @@ const call = ({ method, path: pattern }: Called, headers: Readonly<Record<string
 const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
 
+/** The exports that someone is shown. */
+const listed = (headers: Readonly<Record<string, string>>) =>
+  Effect.flatMap(send("/api/staff/exports", { headers }), (answer) => Effect.promise(() => answer.json()));
+
 const password = Redacted.make("correct horse battery");
+
+const register = (headers: Readonly<Record<string, string>>) =>
+  send("/api/registration", { method: "POST", headers, body: { email: "nobody" } });
 
 const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const passwordHash = yield* (yield* Passwords).hash(password);
@@ -189,6 +222,8 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
 });
 
 const sessionOf = (person: Person) => operation(Sessions.begin(person));
+const ofUser = (id: UserId) =>
+  Effect.map(sessionOf({ _tag: "User", id }), (token) => ({ cookie: cookieOf("customer", token) }));
 const staffSession = (id: AdminId) =>
   Effect.map(sessionOf({ _tag: "Admin", id }), (token) => ({ cookie: cookieOf("staff", token) }));
 
@@ -223,23 +258,31 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("lets administrators do what their role grants, and nothing else", () =>
     Effect.gen(function* () {
-      const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, (called) => needOf(NeedsOfStaff, called))));
+      const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, needed)));
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
-          const enough = need === "any" ? [] : Predicate.isString(need) ? [need] : need.oneOf;
-          const others = Array.filter(Permission.literals, (each) => each !== "all" && !Array.contains(enough, each));
-          const without = yield* staffSession(yield* makeAdmin(`without-${Array.join(enough, "-")}`, others));
+          const enough = need === "any" || need === "self" ? [] : need;
+          const others = Array.filter(Permission.literals, (each) => !Array.some(enough, (one) => grants([each], one)));
+          const without = yield* staffSession(
+            yield* makeAdmin(`without-${Array.join(Array.ensure(need), "-")}`, others),
+          );
           // One of those that are enough is, so each administrator has another one.
-          const grants = Array.isReadonlyArrayNonEmpty(enough) ? Array.map(enough, Array.of) : [[]];
-          const concerned = Array.filter(forStaff, (called) => Option.contains(needOf(NeedsOfStaff, called), need));
+          const having = Array.isReadonlyArrayNonEmpty(enough)
+            ? Array.map(enough, (one) => (one === "reports" ? ["reports.income" as const] : [one]))
+            : [[]];
+          const concerned = Array.filter(forStaff, (called) => Option.contains(needed(called), need));
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
-              assert.strictEqual(isLetIn(yield* call(called, without)), need === "any", called.name);
-              yield* Effect.forEach(grants, (granted) =>
+              assert.strictEqual(
+                isLetIn(yield* call(called, without)),
+                Array.isReadonlyArrayEmpty(enough),
+                called.name,
+              );
+              yield* Effect.forEach(having, (granted) =>
                 Effect.gen(function* () {
                   const name = `having-${called.name}-${Array.join(granted, "-")}`;
-                  const having = yield* staffSession(yield* makeAdmin(name, granted));
-                  assert.isTrue(isLetIn(yield* call(called, having)), name);
+                  const session = yield* staffSession(yield* makeAdmin(name, granted));
+                  assert.isTrue(isLetIn(yield* call(called, session)), name);
                 }),
               );
             }),
@@ -251,34 +294,32 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("lets contacts do what the owner of the account grants, and nothing else", () =>
     Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const owner = { cookie: cookieOf("customer", yield* sessionOf({ _tag: "Customer", id: customerId })) };
+      const { id: customerId, ownerId } = yield* World.addCustomer();
       const contactWith = (name: string, permissions: ReadonlyArray<ContactPermission>) =>
-        Effect.gen(function* () {
-          const id = yield* World.onAccount(
-            customerId,
-            Accounts.addContact({
-              name,
-              email: Email.make(`${name}@example.org`),
-              phone: null,
-              language: "en",
-              canSignIn: true,
-              permissions,
-              copies: [],
-            }),
-          );
-          return { cookie: cookieOf("customer", yield* sessionOf({ _tag: "Contact", id, customerId })) };
-        });
+        Effect.flatMap(
+          Desk.addMember(customerId, { name, email: Email.make(`${name}@example.org`), permissions }),
+          ({ userId }) => ofUser(userId),
+        );
       const none = yield* contactWith("none", []);
       const every = yield* contactWith("every", ContactPermission.literals);
+      const owner = yield* ofUser(ownerId);
+      const { id: alone } = yield* operation(
+        Users.add({ name: "Alone", email: Email.make("alone@example.org"), language: "en" }),
+      );
+      const nowhere = yield* ofUser(alone);
       yield* Effect.forEach(forCustomers, (called) =>
         Effect.gen(function* () {
-          const need = Option.getOrThrow(needOf(NeedsOfCustomer, called));
-          const isOfSession = called.group === "customerSignIn";
-          assert.strictEqual(isLetIn(yield* call(called, none)), need === "any", called.name);
+          const need = Option.getOrThrow(ofCustomer(called));
+          const isPersonal = need === "self";
+          assert.strictEqual(isLetIn(yield* call(called, none)), isPersonal || need === "any", called.name);
           assert.strictEqual(isLetIn(yield* call(called, every)), need !== "owner", called.name);
-          // Changing how one signs in is not tried, as it may sign the owner out.
-          if (!isOfSession) assert.isTrue(isLetIn(yield* call(called, owner)), called.name);
+          assert.isTrue(isLetIn(yield* call(called, owner)), called.name);
+          // Who has not chosen an account gets into none.
+          assert.strictEqual(yield* call(called, nowhere), isPersonal ? yield* call(called, owner) : 401, called.name);
+          if (!isPersonal && need !== "any" && need !== "owner") {
+            const only = yield* contactWith(String.toLowerCase(`only-${called.name}`), [need]);
+            assert.isTrue(isLetIn(yield* call(called, only)), called.name);
+          }
         }),
       );
     }),
@@ -288,10 +329,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     Effect.gen(function* () {
       const admin = yield* sessionOf({ _tag: "Admin", id: yield* makeAdmin("admin", ["all"]) });
       const { id } = yield* World.addCustomer();
-      const customer = yield* sessionOf({ _tag: "Customer", id });
+      const customer = yield* sessionOf(yield* World.ownerOf(id));
       const acting = yield* World.onAccount(
         id,
-        Sessions.act({ id: yield* makeAdmin("helper", ["customers"]) }).pipe(Effect.orDie),
+        Sessions.act({ id: yield* makeAdmin("helper", ["customers.act"]) }).pipe(Effect.orDie),
       );
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", admin)), 200);
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", customer)), 401);
@@ -301,33 +342,72 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* statusWith("/api/account", cookieOf("customer", acting)), 200);
       // Whoever acts for a customer does not touch how the customer signs in.
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", customer)), 200);
-      assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 403);
+      assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 401);
     }),
   );
 
   test.effect("lets programs act for an administrator, but not change how that one signs in", () =>
     Effect.gen(function* () {
       const id = yield* makeAdmin("admin", ["customers"]);
-      const { key } = yield* operation(Staff.addKey(id, { description: "Shop", networks: [] }));
-      const status = (path: string, sent: Sent = {}) =>
-        Effect.map(
-          send(path, { ...sent, headers: { authorization: `Bearer ${Redacted.value(key)}` } }),
-          (answer) => answer.status,
-        );
+      const statusOf = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
+        const { key } = yield* operation(Staff.addKey(id, { description: "Shop", permissions, networks: [] }));
+        return (path: string, sent: Sent = {}) =>
+          Effect.map(
+            send(path, { ...sent, headers: { authorization: `Bearer ${Redacted.value(key)}` } }),
+            (answer) => answer.status,
+          );
+      });
+      const status = yield* statusOf(["all"]);
       assert.strictEqual(yield* status("/api/staff/customers"), 200);
       assert.strictEqual(yield* status("/api/staff/admins"), 403);
       assert.strictEqual(yield* status("/api/staff/self/keys"), 403);
       assert.strictEqual(yield* status("/api/account"), 401);
+      const group = { method: "POST", payload: { name: "From a program", discount: 0 } };
+      assert.strictEqual(yield* status("/api/staff/customer-groups", group), 403);
+
+      const idle = yield* statusOf(["billing", "logs"]);
+      assert.strictEqual(yield* idle("/api/staff/self"), 200);
+      assert.strictEqual(yield* idle("/api/staff/customers"), 403);
+      assert.strictEqual(yield* idle("/api/staff/invoices"), 403);
+    }),
+  );
+
+  test.effect("gives every report only to whom their role grants that one", () =>
+    Effect.gen(function* () {
+      const session = yield* staffSession(yield* makeAdmin("planner", ["reports.servers"]));
+      const status = (path: string) => Effect.map(send(path, { headers: session }), (answer) => answer.status);
+      assert.strictEqual(yield* status("/api/staff/reports/servers"), 200);
+      assert.strictEqual(yield* status("/api/staff/reports/income"), 403);
+      assert.strictEqual(yield* status("/api/staff/reports/income/file"), 403);
+      assert.strictEqual(yield* status("/api/staff/income"), 403);
+    }),
+  );
+
+  test.effect("gives exports and the books to whom may see what they hold, and lets make them who may change it", () =>
+    Effect.gen(function* () {
+      const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };
+      const add = (headers: Readonly<Record<string, string>>) =>
+        Effect.map(send("/api/staff/exports", { method: "POST", body: invoices, headers }), ({ status }) => status);
+      const reader = yield* staffSession(yield* makeAdmin("reader", ["reports.income"]));
+      const viewer = yield* staffSession(yield* makeAdmin("viewer", ["reports.income", "billing"]));
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing.change"]));
+      assert.strictEqual(yield* add(reader), 403);
+      assert.strictEqual(yield* add(viewer), 403);
+      assert.strictEqual(yield* add(clerk), 200);
+      assert.lengthOf(yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Unknown))(yield* listed(viewer)), 1);
+      assert.deepStrictEqual(yield* listed(reader), []);
+      assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
+      assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", viewer.cookie)));
     }),
   );
 
   test.effect("does not let the pages of other sites act for someone", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const cookie = cookieOf("customer", yield* sessionOf({ _tag: "Customer", id }));
+      const cookie = cookieOf("customer", yield* sessionOf(yield* World.ownerOf(id)));
       const status = (headers: Readonly<Record<string, string>>) =>
         Effect.map(
-          send("/api/account/verification", { method: "POST", headers: { cookie, ...headers } }),
+          send("/api/self/verification", { method: "POST", headers: { cookie, ...headers } }),
           (answer) => answer.status,
         );
       assert.strictEqual(yield* status({ "sec-fetch-site": "same-origin" }), 204);
@@ -358,17 +438,33 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("asks strangers to show that they are people, with a puzzle that is solved once", () =>
+    Effect.gen(function* () {
+      const asked = yield* register({});
+      assert.strictEqual(asked.status, 428);
+      const proof = yield* proofFor(asked);
+      // Solved, it gets to the form, which is not filled in.
+      assert.strictEqual((yield* register(proof)).status, 400);
+      assert.strictEqual((yield* register(proof)).status, 428);
+      const wrong = { [proofHeader]: `${String.split(".")(proof[proofHeader] ?? "")[0]}.0` };
+      assert.strictEqual((yield* register(wrong)).status, 428);
+    }),
+  );
+
   test.effect("signs in and out", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);
       const signIn = (secret: string) =>
-        send("/api/sessions/staff", {
-          method: "POST",
-          body: { email: " Grace@Example.com", password: secret, code: null },
-        });
+        proven((headers) =>
+          send("/api/sessions/staff", {
+            method: "POST",
+            headers,
+            body: { email: " Grace@Example.com", password: secret, code: null },
+          }),
+        );
       assert.strictEqual((yield* signIn("wrong")).status, 409);
       const { headers, status } = yield* signIn(Redacted.value(password));
-      assert.strictEqual(status, 204);
+      assert.strictEqual(status, 200);
       const [cookie, ...attributes] = String.split("; ")(headers.get("set-cookie") ?? "");
       assert.sameMembers(attributes, ["Max-Age=604800", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
       const now = statusWith("/api/staff/self", cookie);

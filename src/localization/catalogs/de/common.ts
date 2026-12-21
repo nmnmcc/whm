@@ -3,48 +3,81 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Verwenden Sie 4 bis 8 Ziffern.",
   area_with_country: "Wählen Sie ein Land für diese Region.",
   whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
   cart_small: "Das ist mehr, als eine Bestellung fassen kann. Bitte teilen Sie sie auf.",
   clock_time: "Geben Sie eine Uhrzeit wie 14:30 ein.",
+  color: "Geben Sie eine Farbe wie #0a6549 ein.",
+  document_name: "Der Name braucht {{number}} und darf sonst nur {{title}}, {{date}} und {{company}} enthalten.",
   country: "Wählen Sie ein Land oder eine Region.",
   currency: "Geben Sie die drei Buchstaben einer Währung ein, etwa EUR oder JPY.",
+  data_parts: "Wählen Sie die Teile unter den angebotenen.",
   date: "Geben Sie ein Datum ein.",
   email: "Das ist keine E-Mail-Adresse.",
   end_after_start: "Das Ende muss nach dem Anfang liegen.",
+  one_day: "Ein Eintrag darf höchstens einen Tag lang sein.",
   extension: "Geben Sie eine Domainendung ein, etwa .com oder .jp.",
+  bucket: "Geben Sie den Namen eines Buckets ein: Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.",
+  host_key: "Geben Sie einen Fingerabdruck ein, der mit SHA256: beginnt, wie ihn ssh-keygen -l zeigt.",
   file_extension: "Geben Sie eine Dateiendung ein, etwa .pdf.",
   file_size: "Diese Datei ist zu groß.",
   file_type: "Dieser Dateityp wird nicht angenommen.",
+  idn_language: "Nur ein neuer Name mit anderen Buchstaben als a bis z hat eine Sprache.",
   host: "Geben Sie einen Namen wie example.com ein.",
   ip_address: "Geben Sie eine IP-Adresse ein, etwa 203.0.113.10.",
+  alias_alone: "Ein Name mit einem CNAME-Eintrag kann keinen weiteren Eintrag haben.",
+  ipv4_address: "Geben Sie eine IPv4-Adresse ein, etwa 203.0.113.10.",
+  ipv6_address: "Geben Sie eine IPv6-Adresse ein, etwa 2001:db8::10.",
+  mailbox: "Geben Sie ein, was vor dem @ einer Adresse steht, oder * für alle Adressen.",
+  registry_tag: "Geben Sie ein Tag aus Buchstaben, Ziffern und Bindestrichen ein, etwa BEISPIEL-TAG.",
   mail_read: "Dort lässt sich nichts lesen. Geben Sie zuerst einen Server zum Lesen an.",
   mail_sent: "Von dort lässt sich nichts senden. Geben Sie zuerst einen Server zum Senden an.",
   maximum_after_minimum: "Der Höchstwert darf nicht kleiner als der Mindestwert sein.",
   network: "Geben Sie eine IP-Adresse oder ein Netz ein, etwa 203.0.113.0/24.",
   not_zero: "Geben Sie einen anderen Betrag als null ein.",
+  number_format:
+    "Schreiben Sie {NUMBER} genau einmal. Daneben sind in geschweiften Klammern nur {YEAR}, {MONTH} und {DAY} möglich.",
+  number_formats: "Zwei Arten von Dokumenten bekämen dieselben Nummern. Geben Sie jeder ein eigenes Format.",
+  number_period:
+    "Nummern, die jedes Jahr bei 1 beginnen, brauchen {YEAR}, und bei monatlichem Beginn auch {MONTH}. Sonst würde eine Nummer zweimal vergeben.",
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  return_address:
+    "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",
+  second_code:
+    "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App oder einen Wiederherstellungscode mit 16 Zeichen ein.",
+  same_length: "Alle Konten brauchen gleich viele Stellen.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
   six_weeks: "Es lassen sich höchstens sechs Wochen auf einmal anzeigen.",
   slug: "Verwenden Sie nur Buchstaben und Ziffern, dazwischen Bindestriche.",
+  some_action: "Bitte legen Sie fest, was geschehen soll.",
   some_language: "Füllen Sie das in mindestens einer Sprache aus.",
+  some_product: "Bitte wählen Sie mindestens ein Produkt oder eine Zusatzleistung aus.",
   some_text: "Bitte schreiben Sie etwas.",
   termination_after_suspension: "Dienste können erst nach einer Sperrung beendet werden.",
   terms_accepted: "Bitte stimmen Sie erst den Bedingungen zu.",
   totp_code: "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App ein.",
   totp_secret: "Dieser Schlüssel gilt nicht mehr. Bitte beginnen Sie von vorn.",
+  two_decimals: "Geben Sie eine Zahl mit höchstens zwei Nachkommastellen ein.",
   unique: "Nichts darf doppelt vorkommen.",
+  secure_address: "Geben Sie eine Adresse ein, die mit https:// beginnt.",
+  word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
+  number_pattern:
+    "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
+  one_file: "Wählen Sie genau eine Datei aus.",
+  measurement_id: "Geben Sie eine Mess-ID ein, zum Beispiel G-ABC123DEF4.",
+  script: "Geben Sie nur den Code ein, ohne <script> und </script>.",
   zone: "Wählen Sie eine Zeitzone.",
 };
 
@@ -65,9 +98,13 @@ export const common: Common = {
   saved: "Gespeichert.",
   cancel: "Abbrechen",
   close: "Schließen",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Bestätigen Sie, dass Sie ein Mensch sind",
   add: "Hinzufügen",
   edit: "Bearbeiten",
   remove: "Entfernen",
+  moveUp: "Nach oben",
+  moveDown: "Nach unten",
   copy: "Kopieren",
   copied: "Kopiert.",
   notCopied: "Bitte markieren und selbst kopieren.",
@@ -80,6 +117,20 @@ export const common: Common = {
   pages: "Seiten dieser Liste",
   newest: "Neueste",
   older: "Ältere",
+  /** Which days something is about. */
+  spans: {
+    label: "Zeitraum",
+    names: {
+      this_month: "Dieser Monat",
+      last_month: "Letzter Monat",
+      this_quarter: "Dieses Quartal",
+      this_year: "Dieses Jahr",
+      twelve_months: "Letzte 12 Monate",
+    },
+    byDays: "Tage wählen",
+    from: "Von",
+    until: "Bis",
+  },
   retry: "Erneut versuchen",
   loading: "Wird geladen …",
   yes: "Ja",
@@ -131,12 +182,45 @@ export const common: Common = {
     earlier: (count) => `Frühere Nachrichten (${count})`,
     stale: "Neue Nachrichten lassen sich gerade nicht laden. Wir versuchen es weiter.",
     stars: (count) => `${count} von 5 Sternen`,
+    edited: "Bearbeitet",
+    formerNumbers: "Frühere Nummern",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done} von ${tasks.text} Aufgabe erledigt`,
+        other: `${done} von ${tasks.text} Aufgaben erledigt`,
+      }),
+    noTasks: "Noch keine Aufgaben",
+    worked: (hours: string, minutes: string): string => `${hours} Std. ${minutes} Min.`,
+    dueOn: "Fällig",
+    done: "Erledigt",
+    task: "Aufgabe",
+    who: "Wer",
+    began: "Beginn",
+    duration: "Dauer",
+    altogether: "Insgesamt",
+  },
+  writing: {
+    seek: "Nach Namen suchen",
+    marks: "Formatierung",
+    bold: "Fett",
+    italic: "Kursiv",
+    code: "Code",
+    link: "Link",
+    list: "Liste",
+    quote: "Zitat",
+    preview: "Vorschau",
+    quoteFrom: "Nachricht zitieren",
   },
   files: {
     add: "Dateien hinzufügen",
     remove: (name) => `${name} entfernen`,
     hint: (most, size, types) => `Bis zu ${most} Dateien mit je höchstens ${size}: ${types}.`,
     drop: "Sie können sie auch hierher ziehen oder ein Bild in den Text einfügen.",
+    choose: "Datei auswählen",
+    one: (size) => `Höchstens ${size}.`,
   },
   failure: {
     title: "Etwas ist schiefgegangen",
@@ -146,6 +230,8 @@ export const common: Common = {
     tooMany: "Das war zu viel auf einmal. Bitte warten Sie einen Moment.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
+    unproven:
+      "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

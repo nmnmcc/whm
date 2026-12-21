@@ -130,7 +130,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* World.running(id, product);
       const quoted = inquiry(
         Store.quote(
-          { products: [World.cartProduct(product)], domains: [], promotion: null },
+          { products: [World.cartProduct(product)], domains: [], renewals: [], promotion: null },
           { customerId: id, language: "en" },
         ),
       );

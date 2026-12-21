@@ -12,9 +12,9 @@ import {
   ApiKeyInput,
   ApiKeySecret,
   ApiKeyView,
+  OwnProfile,
   RoleInput,
   RoleView,
-  StaffProfile,
 } from "../Staff.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
@@ -24,7 +24,7 @@ const error = [Refused, NotFound];
 export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .add(
     HttpApiEndpoint.get("get", "/", { success: StaffSession, error }),
-    HttpApiEndpoint.put("edit", "/", { payload: StaffProfile, error }),
+    HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }),
     HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
   )
   .annotate(NeedsOfStaff, "any")
@@ -35,11 +35,14 @@ export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
 export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
   .add(
     ...signInEndpoints,
-    HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }),
-    HttpApiEndpoint.post("addKey", "/keys", { payload: ApiKeyInput, success: ApiKeySecret, error }),
-    HttpApiEndpoint.delete("removeKey", "/keys/:id", { params: { id: ApiKeyId }, error }),
+    HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }).annotate(NeedsOfStaff, "any"),
+    HttpApiEndpoint.post("addKey", "/keys", { payload: ApiKeyInput, success: ApiKeySecret, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    HttpApiEndpoint.delete("removeKey", "/keys/:id", { params: { id: ApiKeyId }, error }).annotate(NeedsOfStaff, "any"),
   )
-  .annotate(NeedsOfStaff, "any")
+  .annotate(NeedsOfStaff, "self")
   .middleware(StaffInPerson)
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
@@ -54,7 +57,7 @@ export class AdminsApi extends HttpApiGroup.make("admins")
     HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error }),
     HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error }),
     HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error }),
-    HttpApiEndpoint.delete("removeTotp", "/admins/:id/authenticator", { params: admin, error }),
+    HttpApiEndpoint.post("removeSecondSteps", "/admins/:id/second-steps/removal", { params: admin, error }),
     HttpApiEndpoint.get("roles", "/roles", { success: Schema.Array(RoleView), error }),
     HttpApiEndpoint.post("addRole", "/roles", { payload: RoleInput, success: RoleId, error }),
     HttpApiEndpoint.put("editRole", "/roles/:id", { params: role, payload: RoleInput, error }),

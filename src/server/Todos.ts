@@ -2,9 +2,9 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
-import { grants } from "#domain/Access";
 import type { DomainId, TodoId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import { grants } from "#domain/Permission";
 import type { HostName } from "#domain/Text";
 import type { HandWork, TodoFilter, TodoInput, TodoView } from "#domain/Todos";
 

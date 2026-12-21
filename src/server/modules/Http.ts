@@ -3,8 +3,14 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { Context, Effect, Exit, Function, Option, Schema, Stream } from "effect";
-import { type Headers, HttpClient, type HttpClientRequest } from "effect/http";
+import { Context, Effect, Exit, Function, Option, Result, Schema, Stream } from "effect";
+import {
+  type Headers,
+  HttpClient,
+  type HttpClientError,
+  type HttpClientRequest,
+  type HttpClientResponse,
+} from "effect/http";
 
 import { calls, measured } from "../Measures.ts";
 import { ModuleError, unreachable } from "./ModuleError.ts";
@@ -56,27 +62,61 @@ const observed = <R>(
   );
 };
 
-/** Sends a request and reads the whole answer, whatever its status: many systems explain errors in the body. */
-export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
-  function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
-    const response = yield* client.execute(request);
-    const text = yield* response.stream.pipe(
+/** Waits a minute at most, and says why there was no answer. */
+const timely = <A, R>(
+  effect: Effect.Effect<A, HttpClientError.HttpClientError | ModuleError, R>,
+): Effect.Effect<A, ModuleError, R> =>
+  effect.pipe(
+    Effect.timeout("60 seconds"),
+    Effect.catchTags({
+      TimeoutError: () => unreachable("There was no answer within a minute."),
+      HttpClientError: ({ reason }) => unreachable(`The connection failed${codeOf(reason.cause)}.`),
+    }),
+  );
+
+/** Reads an answer as a whole. One without a body, such as `204 No Content`, says nothing. */
+const textOf = (response: HttpClientResponse.HttpClientResponse) =>
+  Effect.map(
+    response.stream.pipe(
+      Stream.catchReason("HttpClientError", "EmptyBodyError", () => Stream.empty),
       Stream.decodeText,
       Stream.runFoldEffect(
         () => "",
         (read, piece) =>
           read.length + piece.length > largest ? unreachable("The answer is too long.") : Effect.succeed(read + piece),
       ),
-    );
-    return { status: response.status, headers: response.headers, text } satisfies Answer;
+    ),
+    (text): Answer => ({ status: response.status, headers: response.headers, text }),
+  );
+
+/** Sends a request and reads the whole answer, whatever its status: many systems explain errors in the body. */
+export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
+  function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
+    return yield* textOf(yield* client.execute(request));
   },
-  Effect.timeout("60 seconds"),
-  Effect.catchTags({
-    TimeoutError: () => unreachable("There was no answer within a minute."),
-    HttpClientError: ({ reason }) => unreachable(`The connection failed${codeOf(reason.cause)}.`),
-  }),
+  timely,
   observed,
 );
+
+/**
+ * Sends a request for something that is too large to be read at once, such as
+ * a file. A successful answer comes as a stream of what it brings, and any
+ * other is read like those of `exchange`.
+ */
+export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
+  client: HttpClient.HttpClient,
+  request: HttpClientRequest.HttpClientRequest,
+) {
+  const response = yield* timely(client.execute(request));
+  return isSuccess(response)
+    ? Result.succeed(
+        Stream.mapError(
+          response.stream,
+          () => new ModuleError({ reason: "Unreachable", detail: "The answer broke off." }),
+        ),
+      )
+    : Result.fail(yield* timely(textOf(response)));
+});
 
 export const isSuccess = ({ status }: Pick<Answer, "status">): boolean => status >= 200 && status < 300;
 

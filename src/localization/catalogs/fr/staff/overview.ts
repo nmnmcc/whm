@@ -54,4 +54,10 @@ export const overview: StaffTexts["overview"] = {
   seen: "Vu pour la dernière fois",
   noServers: "Il n’y a pas encore de serveur.",
   undrawn: "Rien à représenter pour l’instant.",
+  newRelease: {
+    title: (version: string) => `wsctl ${version} est disponible`,
+    about: (running: string, day: string) =>
+      `Cette version a été publiée le ${day}. Cette installation fonctionne avec la version ${running}. Sa mise à jour revient à qui l’exploite, comme l’explique le manuel (en anglais) sous « Updates ».`,
+    whatIsNew: "Nouveautés",
+  },
 };

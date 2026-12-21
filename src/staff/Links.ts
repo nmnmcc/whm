@@ -1,10 +1,11 @@
 /** The names of things. They lead to their pages whoever may open those. */
 import type { Html } from "effect/ui/html";
 
+import { Tag } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { DomainId } from "#domain/Ids";
-import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName } from "#domain/Reference";
+import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
 
 import { StaffRoute } from "./routes.ts";
@@ -18,8 +19,7 @@ const link = <M>(h: Html.H<M>, isOpen: boolean, href: string, name: string) =>
   isOpen ? h.a.attr("href", href).children(name) : name;
 
 /** The name of a group of customers, with its colour. */
-export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) =>
-  h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
+export const GroupTag = <M>(h: Html.H<M>, { hue, name }: typeof GroupName.Type) => Tag(h, hue, name);
 
 /** A customer, with the group if it has a colour to be recognised by. */
 export const CustomerLink = <M>(h: Html.H<M>, { sees }: Reader, { group, id, name }: typeof CustomerName.Type) =>
@@ -29,6 +29,10 @@ export const CustomerLink = <M>(h: Html.H<M>, { sees }: Reader, { group, id, nam
       link(h, sees("Customer"), StaffRoute.Customer.href({ params: { id } }), name),
       group !== null && group.hue !== null && h.small(GroupTag(h, group)),
     );
+
+/** Someone who signs in on the side of customers. */
+export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof UserName.Type) =>
+  link(h, sees("User"), StaffRoute.User.href({ params: { id } }), name);
 
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);

@@ -1,7 +1,7 @@
 /** The demo as a directory of files. Any host can serve them, below any path. */
 import { Effect, FileSystem, Path } from "effect";
 
-import { drawn } from "#server/http/Icon";
+import { drawn } from "#server/look/Monogram";
 import { sheetOf, usual } from "#style/Colors";
 
 import { bundle } from "./Bundle.ts";

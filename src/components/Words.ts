@@ -18,6 +18,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly openedAt: DateTime.Utc;
   /** The day of the operator at that moment. */
   readonly today: CalendarDate.CalendarDate;
+  /** How long a password has to be that someone chooses here. */
+  readonly passwordLength: number;
 }
 
 export const Words = Component.define({
@@ -34,5 +36,6 @@ export const Words = Component.define({
     ...Reader.make(reading, site, messages),
     openedAt,
     today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+    passwordLength: site.passwordLength,
   }),
 }).make({ init: () => null, update: ($) => $.model });

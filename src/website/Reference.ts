@@ -1,10 +1,10 @@
 /** The pages of the manual about the API, made from its contract. */
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, Context, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
+import { Array, type Context, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 import { HttpApi } from "effect/http-api";
 import { type Html, Markdown } from "effect/ui/html";
 
-import { NeedsOfCustomer, NeedsOfStaff, StaffInPerson } from "#domain/api/Access";
+import { CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { Event, needsOfEvent } from "#domain/Hooks";
 
@@ -31,39 +31,46 @@ const words = (identifier: string): string =>
 const permission = (needs: string) => [text("Needs the permission "), name(needs), text(".")];
 
 /** Who may call an endpoint. */
-const access = (annotations: Context.Context<never>, needsPerson: boolean): Markdown.Block => {
-  const ofStaff = Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
+const access = (method: string, annotations: Context.Context<never>, inPersonOnly: string): Markdown.Block => {
+  const ofStaff = Option.map(needOfStaff(method, annotations), (needs) =>
     needs === "any"
       ? [text("Every administrator may call it.")]
-      : typeof needs === "string"
-        ? permission(needs)
-        : [
-            text("Needs one of the permissions "),
-            ...pipe(Array.map(needs.oneOf, name), Array.intersperse(text(", "))),
-            text("."),
-          ],
+      : needs === "self"
+        ? [text("Every administrator may call it, even one who still has to set up two-step sign-in.")]
+        : Array.length(needs) === 1
+          ? Array.flatMap(needs, permission)
+          : [
+              text("Needs one of the permissions "),
+              ...pipe(Array.map(needs, name), Array.intersperse(text(", "))),
+              text("."),
+            ],
   );
-  const ofCustomer = Option.map(Context.getOption(annotations, NeedsOfCustomer), (needs) =>
+  const ofCustomer = Option.map(needOfCustomer(method, annotations), (needs) =>
     needs === "any"
       ? [text("Everyone who is signed in to the account may call it.")]
-      : needs === "owner"
-        ? [text("Only the owner of the account may call it.")]
-        : permission(needs),
+      : needs === "self"
+        ? [text("Everyone who is signed in may call it, whether or not they have chosen an account.")]
+        : needs === "owner"
+          ? [text("Only the owner of the account may call it.")]
+          : permission(needs),
   );
   const closed = Option.orElse(ofStaff, () => ofCustomer);
   return island(
     "Access",
     { to: Option.isSome(closed) ? "some" : "all" },
-    paragraph(
-      ...Option.getOrElse(closed, () => [text("Visitors may call it.")]),
-      ...(needsPerson ? [text(" A program cannot, as it takes a person who is signed in.")] : []),
-    ),
+    paragraph(...Option.getOrElse(closed, () => [text("Visitors may call it.")]), text(inPersonOnly)),
   );
 };
 
-/** The contract asks for a person where it asks for this, whatever else it asks for. */
-const isInPerson = (middlewares: Iterable<{ readonly key: string }>): boolean =>
-  Array.some(Array.fromIterable(middlewares), ({ key }) => key === StaffInPerson.key);
+/** The contract asks for a person where it asks for one of these, whatever else it asks for. */
+const inPerson = (middlewares: Iterable<{ readonly key: string }>): string => {
+  const keys = Array.map(Array.fromIterable(middlewares), ({ key }) => key);
+  return Array.contains(keys, StaffInPerson.key)
+    ? " A program cannot, as it takes a person who is signed in."
+    : Array.contains(keys, CustomerInPerson.key)
+      ? " An administrator who acts for the customer cannot."
+      : "";
+};
 
 /** So many lines are read at a glance. More are folded, so that the next call is not far. */
 const glance = 14;
@@ -91,7 +98,7 @@ HttpApi.reflect(Api, {
       blocks: [
         heading(2, text(words(identifier))),
         island("Call", { method, path }),
-        access(mergedAnnotations, isInPerson(middlewares)),
+        access(method, mergedAnnotations, inPerson(middlewares)),
         ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
         ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
           Array.flatMap(Array.fromIterable(schemas), (schema) =>

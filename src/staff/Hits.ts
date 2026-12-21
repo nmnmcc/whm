@@ -99,8 +99,8 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: subject,
       about: joined(number, requester),
     }),
-    Payment: ({ amount, customer, invoice, reference }) => ({
-      href: StaffRoute.Invoice.href({ params: { id: invoice.id } }),
+    Payment: ({ amount, customer, id, reference }) => ({
+      href: StaffRoute.Transaction.href({ params: { id } }),
       name: reference,
       about: joined(customer.name, format.money(amount)),
     }),

@@ -14,4 +14,5 @@ export const frame: StaffTexts["frame"] = {
   /** The button that leads to whatever staff make every day. */
   create: "新規",
   waiting: (count) => `未対応：${count} 件`,
+  closed: "顧客向けページは閉じています。",
 };

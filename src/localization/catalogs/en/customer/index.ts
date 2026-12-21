@@ -6,6 +6,7 @@ import { domains } from "./domains.ts";
 import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { home } from "./home.ts";
+import { projects } from "./projects.ts";
 import { services } from "./services.ts";
 import { store } from "./store.ts";
 import { support } from "./support.ts";
@@ -13,5 +14,18 @@ import { titles } from "./titles.ts";
 
 export { shared } from "../shared.ts";
 
-export const texts = { frame, account, billing, content, domains, entrance, home, services, store, support, titles };
+export const texts = {
+  frame,
+  account,
+  billing,
+  content,
+  domains,
+  entrance,
+  home,
+  projects,
+  services,
+  store,
+  support,
+  titles,
+};
 export type CustomerTexts = typeof texts;

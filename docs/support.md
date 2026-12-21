@@ -1,0 +1,181 @@
+---
+title: Support
+description: How tickets work, what staff can do with them, and what customers see of it.
+order: 8
+---
+
+A customer writes a ticket in their account, a visitor writes one under **Support**, and either can do it
+[by mail](mail.md#tickets-by-mail). Everything about it is in one place then: the messages, the files, the notes of your staff,
+and what happened to it.
+
+## Who sees a ticket
+
+Every ticket is in one department. Whoever belongs to departments sees the tickets of those, and the ones that they were
+given. Whoever belongs to none sees all of them. Customers see their own, and a visitor sees the one whose link was in
+their mail.
+
+The requester gets every answer by mail, in the language in which they read wsctl. A **note** is only for staff, and no
+customer ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they
+see the ticket.
+
+## In which order they stand
+
+Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
+others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what counts is the
+first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
+**Setup → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
+first. The list renews itself while it is open.
+
+Tick some tickets to close them, pin them, make one of them or delete them, all at once. **Block senders and delete** is for
+unwanted mail: wsctl ignores mail from those who asked there from now on, as **Setup → Unwanted mail** shows.
+
+## Finding them again
+
+**Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
+**Handling**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
+of days.
+
+## Watching a ticket
+
+**Watch**, in the menu of a ticket, sends you a mail about everything that others do there: messages of the customer, answers,
+notes, and every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
+department that you do not see.
+
+## Before somebody asks
+
+While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
+answer.
+
+## Writing
+
+Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons above the field set its marks, quote
+an earlier message, and show how the text will look. Mails show the same. HTML has no meaning in a message, and stays the text
+that it is. Links can only be followed in what your staff write. In what a customer writes, the address stands there as text,
+so that nobody takes it for yours.
+
+A message that came by mail is shown as it was written, as nobody thinks of Markdown there.
+
+Staff can also insert:
+
+- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names,
+- **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
+  They also work in canned replies and in signatures. In code they stay as they are.
+
+Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
+be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
+
+Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
+
+## Two who answer at once
+
+If something happens to a ticket while you have it open, the page says so, above the field in which you write, and lists
+what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
+back, or gives the answer that a colleague has just given. What you have written stays in the field.
+
+Programs that use the [API](api.md) can have the same: they send the last entry of `events` that they know as `seen`.
+
+## Mails from others
+
+A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
+the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
+
+## Changing what is there
+
+- **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.
+- **Give to another customer or contact**, in the menu of the ticket, is for mail from an address that wsctl does not
+  know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
+  instead of their name.
+- **A message can be edited**, for example because there is a password in it. It is replaced in the ticket, and in the log of
+  the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
+- **A message or a whole ticket can be deleted**, with its files. This needs the permission **Delete tickets and messages**, and
+  cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
+
+What was changed, by whom and when is beside the ticket under **What has happened**, and in the **Activity log**.
+
+## Statuses
+
+wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
+**Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under
+**Setup → Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and
+**In progress**. wsctl does not need to know what you call a status, only what it means:
+
+| Meaning                                      | What wsctl does with such a ticket                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Waits for staff                              | It is among the waiting ones, and counts on the first page                         |
+| Open, with nothing to do for now             | It is among the open ones                                                          |
+| Waits for the customer, and closes by itself | It is among the open ones until it [has been silent for too long](#silent-tickets) |
+| Counts as closed                             | It is in no list but that of its status                                            |
+
+If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
+of [notifications](notifications.md#conditions). The same goes for a department.
+
+## Tickets left waiting
+
+Under **Setup → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule can look at the
+department, the status and the priority. It can change all of these, give the ticket to somebody, pin it to the top of the
+list, leave a note, answer the requester, and tell people by mail: those whom you choose, the whole department, or both.
+
+- A rule does its work **once per ticket**, and again only after somebody has written there. A note does not count.
+- It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
+  asked something.
+- Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
+- If several rules fit, the oldest comes first, and the next one looks at what that has left.
+
+## Planning something
+
+Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
+three days, unless the customer writes” is one. You choose whether it happens in any case, only if the customer has not written
+before, or only if nothing at all has happened to the ticket. What wsctl itself does in the meantime does not count.
+
+What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl
+tries it again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was
+done, what was dropped, and what has failed and why.
+
+## Silent tickets
+
+A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
+that says so, with the way back: any answer opens it again. **Close silent tickets** under **Setup → Support** says after how
+many hours. Without it, nothing closes by itself.
+
+## Numbers
+
+Each ticket has a number by which people name it, also in the subjects of mails. At first it is a code that nobody can guess. Under
+**Setup → Support** you write a pattern of your own, such as `HELP-{{year}}-{{number}}`. It can have capital letters,
+digits, hyphens, the year, the month and the day, and needs `{{number}}`, which counts up, or `{{code}}`. Whoever knows a number
+cannot read the ticket with it. Visitors need the whole link, and customers sign in.
+
+## Departments
+
+Under **Setup → Departments** you say for each of them:
+
+- whether a mail that answers no ticket opens a new one (**New tickets by mail**). Without it, mail only answers tickets, and
+  whoever writes a new one by mail is told to use your website,
+- whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
+- whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
+- **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
+  **Handling**,
+- whether whoever asked is **asked for an opinion** once their ticket is closed.
+
+## Opinions
+
+Customers can rate every single answer with up to five stars. If a department asks for an opinion, they can also say how good the
+help of each colleague was once their ticket is closed, and write what else they think. They get a mail about it, once per
+ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
+
+The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
+**Reports** shows how each colleague does, **Opinions about tickets** what was written, and **Low scores** each score of one or
+two with the last answer of the colleague who got it. **Answers by administrator** counts what each colleague answered in each
+month.
+
+## Merging and splitting
+
+**Merge** makes one ticket of two. The older one takes in all messages, files and notes, and belongs to whoever asked there.
+Its status is that of the ticket in which something was said last. The number of the other one is not lost: links with it, and
+mails that answer it, lead to the ticket that is left, and the page shows it under **Former numbers**.
+
+If the two had different requesters, only the requester of the older one can see the ticket. The other one's messages have
+their address on them.
+
+**Move to a new ticket**, below a message, is for a customer who asks about something else in the middle of it. You choose
+which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you
+whether the requester is told.

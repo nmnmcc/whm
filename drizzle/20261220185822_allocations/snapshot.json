@@ -1,0 +1,1059 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b6fdd7be-a852-42b7-b217-449a3f2da75d",
+  "prevIds": [
+    "97062459-f5b8-4c8d-b44e-ec278d9cf151"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "allocations"
+      ],
+      "writes": [
+        "s|tbl|public.allocations",
+        "n|tbl|public.allocations",
+        "e|tbl|public.allocations",
+        "n|rel|public.allocations",
+        "n|type|public.allocations",
+        "n|rel|public.allocations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|fk|public.transactions.transactions_invoice_id_invoices_id_fkey",
+        "n|fk|public.transactions.transactions_invoice_id_invoices_id_fkey",
+        "e|fk|public.transactions.transactions_invoice_id_invoices_id_fkey",
+        "n|con|public.transactions.transactions_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "e|col|public.transactions.invoice_id"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|uq|public.transactions.transactions_reference_taken",
+        "n|uq|public.transactions.transactions_reference_taken",
+        "e|uq|public.transactions.transactions_reference_taken",
+        "n|con|public.transactions.transactions_reference_taken",
+        "n|rel|public.transactions_reference_taken"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "e|col|public.transactions.gateway",
+        "e|col|public.transactions.reference"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.transactions.gateway.reference"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_invoice_id_index",
+        "n|idx|public.transactions_invoice_id_index",
+        "e|idx|public.transactions_invoice_id_index",
+        "n|rel|public.transactions_invoice_id_index"
+      ],
+      "reads": [
+        "e|tbl|public.transactions",
+        "n|sch|public",
+        "e|col|public.transactions.invoice_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_created_at_index",
+        "n|idx|public.transactions_created_at_index",
+        "e|idx|public.transactions_created_at_index",
+        "n|rel|public.transactions_created_at_index"
+      ],
+      "reads": [
+        "e|tbl|public.transactions",
+        "n|sch|public",
+        "e|col|public.transactions.created_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credit_entries",
+        "transaction_id"
+      ],
+      "writes": [
+        "s|col|public.credit_entries.transaction_id",
+        "n|col|public.credit_entries.transaction_id",
+        "e|col|public.credit_entries.transaction_id"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.transactions.customer_id",
+        "n|col|public.transactions.customer_id",
+        "e|col|public.transactions.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "admin_id"
+      ],
+      "writes": [
+        "s|col|public.transactions.admin_id",
+        "n|col|public.transactions.admin_id",
+        "e|col|public.transactions.admin_id"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "paid_on"
+      ],
+      "writes": [
+        "s|col|public.transactions.paid_on",
+        "n|col|public.transactions.paid_on",
+        "e|col|public.transactions.paid_on"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "strike_of"
+      ],
+      "writes": [
+        "s|col|public.transactions.strike_of",
+        "n|col|public.transactions.strike_of",
+        "e|col|public.transactions.strike_of"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "is_struck"
+      ],
+      "writes": [
+        "s|col|public.transactions.is_struck",
+        "n|col|public.transactions.is_struck",
+        "e|col|public.transactions.is_struck"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "invoice_id"
+      ],
+      "writes": [
+        "s|col|public.transactions.invoice_id",
+        "n|col|public.transactions.invoice_id",
+        "e|col|public.transactions.invoice_id"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "allocations",
+        "allocations_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.allocations_invoice_id_index",
+        "n|idx|public.allocations_invoice_id_index",
+        "e|idx|public.allocations_invoice_id_index",
+        "n|rel|public.allocations_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public",
+        "n|col|public.allocations.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credit_entries",
+        "credit_entries_transaction_id_index"
+      ],
+      "writes": [
+        "s|idx|public.credit_entries_transaction_id_index",
+        "n|idx|public.credit_entries_transaction_id_index",
+        "e|idx|public.credit_entries_transaction_id_index",
+        "n|rel|public.credit_entries_transaction_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|col|public.credit_entries.transaction_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_reference_taken"
+      ],
+      "writes": [
+        "s|idx|public.transactions_reference_taken",
+        "n|idx|public.transactions_reference_taken",
+        "e|idx|public.transactions_reference_taken",
+        "n|rel|public.transactions_reference_taken"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.gateway",
+        "n|col|public.transactions.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_customer_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_customer_id_id_index",
+        "n|idx|public.transactions_customer_id_id_index",
+        "e|idx|public.transactions_customer_id_id_index",
+        "n|rel|public.transactions_customer_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.customer_id",
+        "n|col|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_struck_once"
+      ],
+      "writes": [
+        "s|idx|public.transactions_struck_once",
+        "n|idx|public.transactions_struck_once",
+        "e|idx|public.transactions_struck_once",
+        "n|rel|public.transactions_struck_once"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.strike_of"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_paid_on_index"
+      ],
+      "writes": [
+        "s|idx|public.transactions_paid_on_index",
+        "n|idx|public.transactions_paid_on_index",
+        "e|idx|public.transactions_paid_on_index",
+        "n|rel|public.transactions_paid_on_index"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.paid_on"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "allocations"
+      ],
+      "writes": [
+        "s|fk|public.allocations.allocations_transaction_id_transactions_id_fkey",
+        "n|fk|public.allocations.allocations_transaction_id_transactions_id_fkey",
+        "e|fk|public.allocations.allocations_transaction_id_transactions_id_fkey",
+        "n|con|public.allocations.allocations_transaction_id_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.allocations.transaction_id",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "allocations"
+      ],
+      "writes": [
+        "s|fk|public.allocations.allocations_invoice_id_invoices_id_fkey",
+        "n|fk|public.allocations.allocations_invoice_id_invoices_id_fkey",
+        "e|fk|public.allocations.allocations_invoice_id_invoices_id_fkey",
+        "n|con|public.allocations.allocations_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.allocations.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_entries"
+      ],
+      "writes": [
+        "s|fk|public.credit_entries.credit_entries_transaction_id_transactions_id_fkey",
+        "n|fk|public.credit_entries.credit_entries_transaction_id_transactions_id_fkey",
+        "e|fk|public.credit_entries.credit_entries_transaction_id_transactions_id_fkey",
+        "n|con|public.credit_entries.credit_entries_transaction_id_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.credit_entries.transaction_id",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|fk|public.transactions.transactions_customer_id_customers_id_fkey",
+        "n|fk|public.transactions.transactions_customer_id_customers_id_fkey",
+        "e|fk|public.transactions.transactions_customer_id_customers_id_fkey",
+        "n|con|public.transactions.transactions_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.transactions.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|fk|public.transactions.transactions_admin_id_admins_id_fkey",
+        "n|fk|public.transactions.transactions_admin_id_admins_id_fkey",
+        "e|fk|public.transactions.transactions_admin_id_admins_id_fkey",
+        "n|con|public.transactions.transactions_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.transactions.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|fk|public.transactions.transactions_strike_of_transactions_id_fkey",
+        "n|fk|public.transactions.transactions_strike_of_transactions_id_fkey",
+        "e|fk|public.transactions.transactions_strike_of_transactions_id_fkey",
+        "n|con|public.transactions.transactions_strike_of_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.strike_of",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_entries"
+      ],
+      "writes": [
+        "s|ck|public.credit_entries.credit_entries_source",
+        "n|ck|public.credit_entries.credit_entries_source",
+        "e|ck|public.credit_entries.credit_entries_source",
+        "n|con|public.credit_entries.credit_entries_source"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|col|public.credit_entries.invoice_id",
+        "n|col|public.credit_entries.transaction_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|ck|public.transactions.transactions_kind",
+        "n|ck|public.transactions.transactions_kind",
+        "e|ck|public.transactions.transactions_kind",
+        "n|con|public.transactions.transactions_kind"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.refund_of",
+        "n|col|public.transactions.strike_of"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transactions"
+      ],
+      "writes": [
+        "s|ck|public.transactions.transactions_amount"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.amount",
+        "n|col|public.transactions.refund_of",
+        "e|col|public.transactions.refund_of",
+        "e|col|public.transactions.amount"
+      ],
+      "sqlHash": "fbfdd34659b1b87a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "allocations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "transaction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "transaction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "strike_of",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "is_struck",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_transaction_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "transaction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_reference_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "gateway",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"strike_of\" is null and (\"admin_id\" is null or not \"is_struck\")",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_customer_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_struck_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "strike_of",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_paid_on_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "paid_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_transaction_id_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "transaction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_transaction_id_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "transaction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_strike_of_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "strike_of"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_pkey",
+        "columns": [
+          "transaction_id",
+          "invoice_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_amount",
+        "value": "\"amount\" <> 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_source",
+        "value": "\"invoice_id\" is null or \"transaction_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "transactions_kind",
+        "value": "\"refund_of\" is null or \"strike_of\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transactions\",\"invoice_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"transactions_invoice_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"transactions_created_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transactions\",\"transactions_invoice_id_invoices_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"transactions\",\"transactions_reference_taken\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"transactions\",\"transactions_amount\"]",
+      "set": {
+        "value": "\"amount\" <> 0 and (\"refund_of\" is null or \"amount\" < 0)"
+      }
+    }
+  ]
+}

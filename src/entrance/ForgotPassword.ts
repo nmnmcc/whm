@@ -25,7 +25,12 @@ const AddressForm = Form.about("AddressForm", Realm, {
 
 export const ForgotPassword = Html.component({
   name: "ForgotPassword",
-  props: Schema.Struct({ realm: Realm, signIn: Schema.String }),
+  props: Schema.Struct({
+    realm: Realm,
+    signIn: Schema.String,
+    /** Whether they can have a link sent by themselves. */
+    isOpen: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -41,21 +46,22 @@ export const ForgotPassword = Html.component({
         view: (page) =>
           h.section.class("entrance stack").children(
             page.title(h.h1),
-            h.p(texts.intro),
-            AddressForm(h, {
-              props: { success: null, subject: h.props.realm, initial: { email: "" } },
-              view: (form) => {
-                // It stays, as people read it again while they wait for the mail.
-                if (form.submission._tag === "Done") {
-                  return h.p.class("notice notice-good").attr("role", "status").children(texts.sent);
-                }
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
-                  fields.submit(texts.send),
-                );
-              },
-            }),
+            h.p(h.props.isOpen ? texts.intro : words.messages.rule.reset_closed),
+            h.props.isOpen &&
+              AddressForm(h, {
+                props: { success: null, subject: h.props.realm, initial: { email: "" } },
+                view: (form) => {
+                  // It stays, as people read it again while they wait for the mail.
+                  if (form.submission._tag === "Done") {
+                    return h.p.class("notice notice-good").attr("role", "status").children(texts.sent);
+                  }
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.text(fields.cell("email"), { label: signIn.email, type: "email", autocomplete: "username" }),
+                    fields.submit(texts.send),
+                  );
+                },
+              }),
             h.p(h.a.attr("href", h.props.signIn).children(words.messages.common.signIn)),
           ),
       });

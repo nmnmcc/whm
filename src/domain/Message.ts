@@ -2,16 +2,22 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import {
+  ActivityId,
+  ContactId,
+  CorrectionId,
   CustomerId,
   DeliveryId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
+  PayableId,
+  ProjectId,
+  ProjectMessageId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -21,9 +27,10 @@ import {
   TodoId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
-import { type MailKind, ProfileField, RefusedMail, type StaffNotice } from "./Vocabulary.ts";
+import { LockableField, type MailKind, RefusedMail, SignInChange, type StaffNotice } from "./Vocabulary.ts";
 
 /** What someone writes to be sent. Variables in it are filled in for each reader. */
 export const Draft = Schema.Struct({ subject: Line, body: Body });
@@ -41,6 +48,7 @@ export const matters = {
   Service: { id: ServiceId },
   Domain: { id: DomainId },
   Invoice: { id: InvoiceId },
+  Project: { id: ProjectId },
 };
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
@@ -51,6 +59,8 @@ export const Topic = Schema.Literals(Struct.keys(Matter.cases));
 export type Topic = typeof Topic.Type;
 
 const Link = Schema.String;
+const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
+export type Returned = typeof Returned.Type;
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -58,26 +68,54 @@ export const Message = Schema.TaggedUnion({
   ResetPassword: { link: Link },
   /** Someone else made an account for them; the link lets them choose a password. */
   Invitation: { link: Link },
-  /** Goes to the address that an account had before. */
+  /** The owner of an account asks a contact to come in. */
+  AccountInvitation: { contactId: ContactId, link: Link },
+  /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
+  /** Goes to the one whose sign-in was changed. */
+  SignInChanged: { change: SignInChange },
+  /** Goes to where everything about an account was sent before. */
+  AddressChanged: { email: Schema.String },
+  /** Goes to both the former owner of an account and the new one. */
+  OwnerChanged: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
   InvoiceCreated: { invoiceId: InvoiceId },
   InvoiceReminder: { invoiceId: InvoiceId },
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
-  PaymentFailed: { invoiceId: InvoiceId },
+  PaymentFailed: { payableId: PayableId },
+  /** Asks for the payment of several invoices at once. */
+  PaymentRequested: { payableId: PayableId },
+  /** A payment went back, or became credit, with the credit note if there had to be one. */
+  PaymentRefunded: Returned.fields,
+  PaymentCredited: Returned.fields,
+  CreditNoteIssued: { correctionId: CorrectionId },
+  DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
+  DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
+  /** It did not come, for a reason in the words of the registrar. */
+  DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
+  /** Before a domain expires, after it has, and when nobody can renew it any more. */
+  DomainExpiring: { domainId: DomainId },
+  DomainExpired: { domainId: DomainId },
+  DomainEnded: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** wsctl has closed a ticket because nobody answered any more. */
+  TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
+  /** Asks whoever opened a ticket how good the help was. */
+  TicketOpinion: { ticketId: TicketId },
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** The statement of the account for some days. */
+  Statement: { customerId: CustomerId, span: Span },
   /** An authority says that the tax number of the customer is not valid. */
   TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
@@ -93,12 +131,25 @@ export const Message = Schema.TaggedUnion({
   StaffTicket: { replyId: TicketReplyId },
   /** A customer wants a service to end. */
   StaffCancellation: { serviceId: ServiceId },
-  /** A customer has changed what they say about themselves. */
-  StaffProfile: { customerId: CustomerId, changed: Schema.Array(ProfileField) },
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
   StaffAssignment: { ticketId: TicketId },
+  /** A customer has changed what they say about themselves. */
+  StaffProfileChanged: {
+    customerId: CustomerId,
+    changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
+  },
+  /** A rule of the operator has found a ticket that is left waiting. */
+  StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
+  StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
+  /** A colleague has named the reader in a note. */
+  StaffMention: { replyId: TicketReplyId },
+  /** Something has happened to a project that the reader watches. */
+  StaffProjectNews: { activityId: ActivityId, projectId: ProjectId },
+  /** A colleague has named the reader in a message of a project. */
+  StaffProjectMention: { messageId: ProjectMessageId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
@@ -107,11 +158,19 @@ export const Message = Schema.TaggedUnion({
   StaffSummary: { day: CalendarDate },
   /** Goes to the addresses that a hook leads to. */
   StaffEvent: { deliveryId: DeliveryId },
+  /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
+  StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
+  /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
+  StaffDomains: { day: CalendarDate },
 });
 export type Message = typeof Message.Type;
 
 export const MessageName = Schema.Literals(Struct.keys(Message.cases));
 export type MessageName = typeof MessageName.Type;
+
+/** The messages that tell of the expiry of a domain. Registrars have to prove that they were sent. */
+export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired", "DomainEnded"]);
+export type ExpiryMessage = typeof ExpiryMessage.Type;
 
 /** A message whose link lets its reader into an account. Nobody else may get it. */
 export type PrivateMessage = Extract<Message, { readonly link: string }>;
@@ -122,11 +181,13 @@ export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
   StaffCancellation: "cancellations",
-  StaffProfile: "profiles",
+  StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
   StaffSummary: "summary",
+  StaffVisitorBlocked: "security",
+  StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -140,37 +201,71 @@ export const kinds: Record<Purpose, MailKind> = {
   VerifyEmail: "general",
   ResetPassword: "general",
   Invitation: "general",
+  AccountInvitation: "general",
   EmailChanged: "general",
+  SignInChanged: "general",
+  AddressChanged: "general",
+  OwnerChanged: "general",
   OrderConfirmation: "product",
   InvoiceCreated: "invoice",
   InvoiceReminder: "invoice",
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  PaymentRequested: "invoice",
+  PaymentRefunded: "invoice",
+  PaymentCredited: "invoice",
+  CreditNoteIssued: "invoice",
+  DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   DomainRegistered: "domain",
+  DomainTransferBegun: "domain",
   DomainTransferred: "domain",
+  DomainTransferFailed: "domain",
   DomainRenewed: "domain",
+  DomainExpiring: "domain",
+  DomainExpired: "domain",
+  DomainEnded: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  TicketClosed: "support",
+  TicketOpinion: "support",
   MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
+  Statement: "invoice",
   TaxIdUnknown: "invoice",
   Customer: "general",
   Service: "product",
   Domain: "domain",
   Invoice: "invoice",
+  Project: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
   StaffHeldMail: "staff",
   StaffAssignment: "staff",
   StaffCancellation: "staff",
-  StaffProfile: "staff",
+  StaffProfileChanged: "staff",
+  StaffTicketRule: "staff",
+  StaffTicketNews: "staff",
+  StaffMention: "staff",
+  StaffProjectNews: "staff",
+  StaffProjectMention: "staff",
   StaffFailure: "staff",
   StaffTodo: "staff",
   StaffSummary: "staff",
   StaffEvent: "staff",
+  StaffVisitorBlocked: "staff",
+  StaffDomains: "staff",
 };
+
+/**
+ * Mails about what colleagues did and about strangers. Whoever answers one by
+ * mail would write to the requester, who knows nothing of it.
+ */
+const asides: ReadonlyArray<Purpose> = ["StaffHeldMail", "StaffTicketNews", "StaffMention"];
+
+/** Whether an answer by mail to words about a ticket goes into the ticket. */
+export const isAnswerable = (purpose: Purpose): boolean => !Array.contains(asides, purpose);

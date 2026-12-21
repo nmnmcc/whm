@@ -9,6 +9,7 @@ import {
   DepartmentChoice,
   GuestTicketInput,
   OpenedTicket,
+  OpinionInput,
   Rating,
   ReplyInput,
   TicketEntry,
@@ -16,7 +17,7 @@ import {
   TicketNumber,
   TicketView,
 } from "../Support.ts";
-import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman, VisitorAccess } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -36,7 +37,10 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       payload: withFiles(TicketInput),
       success: OpenedTicket,
       error,
-    }).middleware(UploadLimit),
+    })
+      .middleware(UploadLimit)
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "ticket"),
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
     HttpApiEndpoint.post("reply", "/tickets/:number/replies", {
       params,
@@ -49,6 +53,8 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       error,
     }),
     HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }),
+    /** Says how good the help was in a ticket that is closed, if its department wants to know. */
+    HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }),
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),
   )
   .annotate(NeedsOfCustomer, "support")
@@ -66,7 +72,10 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       payload: withFiles(GuestTicketInput),
       success: OpenedTicket,
       error,
-    }).middleware(UploadLimit),
+    })
+      .middleware(UploadLimit)
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "contact"),
     HttpApiEndpoint.get("get", "/guest-tickets/:number", { params, query, success: TicketView, error }),
     HttpApiEndpoint.post("reply", "/guest-tickets/:number/replies", {
       params,
@@ -81,6 +90,7 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       error,
     }),
     HttpApiEndpoint.post("close", "/guest-tickets/:number/closure", { params, query, error }),
+    HttpApiEndpoint.put("judge", "/guest-tickets/:number/opinion", { params, query, payload: OpinionInput, error }),
     HttpApiEndpoint.get("download", "/guest-tickets/:number/attachments/:id", {
       params: ofFile,
       query,

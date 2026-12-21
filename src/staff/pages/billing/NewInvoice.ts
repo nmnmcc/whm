@@ -16,6 +16,7 @@ import { InvoiceEdit, usualDays } from "#domain/Invoices";
 import { commands } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { CustomerLink } from "../../Links.ts";
+import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -78,7 +79,17 @@ export const NewInvoice = Html.component({
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        InvoiceFields(h, { texts, visit, words }, form, { currency: customer.currency }),
+                        InvoiceFields(
+                          h,
+                          { texts, visit, words },
+                          form,
+                          {
+                            due: fields.cell("due"),
+                            lines: fields.cell("lines"),
+                            notes: fields.cell("notes"),
+                          },
+                          { currency: customer.currency, language: customer.language },
+                        ),
                         fields.submit(own.save),
                       );
                     },
@@ -89,4 +100,4 @@ export const NewInvoice = Html.component({
       });
     },
   })
-  .pipe(Component.provide([customerQueries, AddInvoice.layer]));
+  .pipe(Component.provide([customerQueries, ListProductOffers.layer, AddInvoice.layer]));

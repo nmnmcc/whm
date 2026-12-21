@@ -11,7 +11,7 @@ import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, operation } from "#server/Operation";
 
-import { addAdmin, addContact, as, asAdmin, ip } from "../support/desk.ts";
+import { addAdmin, addMember, as, asAdmin, ip } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const actors = (filter: ActivityFilter) =>
@@ -27,11 +27,12 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const ada = yield* World.addCustomer();
       const grace = yield* World.addCustomer("Grace Hopper");
       const admin = yield* addAdmin("Grete");
-      const contact = yield* addContact(ada.id, {});
-      const did = World.onAccount(ada.id, auditAccount({ _tag: "ProfileChanged", changed: ["address"] }));
+      const contact = yield* addMember(ada.id, {});
+      const owner = { _tag: "User", id: ada.ownerId, contactId: null, ip } as const;
+      const did = World.onAccount(ada.id, auditAccount({ _tag: "ProfileChanged" }));
       yield* did.pipe(asAdmin(admin));
-      yield* did.pipe(as({ _tag: "Customer", id: ada.id, contactId: null, ip }));
-      yield* did.pipe(as({ _tag: "Customer", id: ada.id, contactId: contact.id, ip }));
+      yield* did.pipe(as(owner));
+      yield* did.pipe(as({ _tag: "User", id: contact.userId, contactId: contact.id, ip }));
       yield* World.onAccount(grace.id, auditAccount({ _tag: "EmailVerified" }));
 
       const byAdmin = ["admin", "Grete", "Ada Lovelace"];
@@ -65,13 +66,13 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
   test.effect("of failures does not show the secrets that a job holds", () =>
     Effect.gen(function* () {
       const { waiting } = yield* World.Outside;
-      const { id } = yield* World.addCustomer();
+      const { ownerId: id } = yield* World.addCustomer();
       const admin = yield* addAdmin("Grete");
       const { read } = yield* Database;
       const job: Job = {
         _tag: "Mail",
         id: MailId.make("01948a3e-0000-7000-8000-000000000000"),
-        recipient: { _tag: "Person", person: { _tag: "Customer", id } },
+        recipient: { _tag: "Person", person: { _tag: "User", id } },
         message: { _tag: "EmailChanged", email: "secret-link@example.com" },
       };
       yield* operation(

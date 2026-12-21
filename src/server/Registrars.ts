@@ -1,0 +1,127 @@
+/**
+ * How something is done to a domain at its registrar, in the same three steps
+ * as at a panel (see `Provisioning.ts`): a short transaction looks whether it
+ * may be done, the registrar is asked outside of any, and a second one records
+ * what came of it.
+ */
+import { Array, Effect, Predicate, Schema } from "effect";
+
+import type { DomainAction } from "#domain/Activity";
+import type { CustomerId, DomainId } from "#domain/Ids";
+import type { DomainJob } from "#domain/Job";
+import { Ability, isAble } from "#domain/Modules";
+
+import { Actor } from "./Actor.ts";
+import * as Domains from "./Domains.ts";
+import { registrar } from "./Jobs.ts";
+import { exclusively } from "./Lease.ts";
+import { refuse } from "./Ledger.ts";
+import * as Modules from "./Modules.ts";
+import { type ModuleError, refused } from "./modules/ModuleError.ts";
+import type { Registrar } from "./modules/Registrar.ts";
+import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+
+/** A domain and whose it is. One that belongs to someone else is not found. */
+export interface Subject {
+  readonly customerId: CustomerId;
+  readonly id: DomainId;
+}
+
+/** The registrar of a domain. Without one staff do what is to be done. */
+const registrarOf = ({ registrar: name }: Domains.Domain) =>
+  Predicate.isNull(name)
+    ? refuse("module_unavailable")
+    : Effect.map(Modules.registrar(name), (opened) => ({ name, opened }));
+
+/** What only some registrars can do. Nobody is offered it elsewhere, so its absence here is the mistake of a driver. */
+export const offered = <A>(extra: A | undefined) =>
+  Predicate.isUndefined(extra) ? refused("The registrar does not offer this.") : Effect.succeed(extra);
+
+/** Refuses what makes no sense for a domain as it is now. */
+export const inState = (action: DomainAction) => (domain: Domains.Domain) =>
+  Domains.isInState(action, domain) ? Effect.void : refuse("domain_not_in_state");
+
+/** Refuses what whoever acts cannot have done with a domain, and says why. */
+export const allow = (action: DomainAction) =>
+  Effect.fn("Registrars.allow")(function* (domain: Domains.Domain) {
+    const { settings } = yield* Office;
+    const actor = yield* Actor;
+    if (actor._tag === "User" && !Array.contains(Domains.forCustomers(settings), action)) {
+      return yield* refuse("only_staff");
+    }
+    yield* inState(action)(domain);
+    const isOffered = !Schema.is(Ability)(action) || isAble(domain.registrar, action);
+    return isOffered ? undefined : yield* refuse("module_unavailable");
+  });
+
+interface Action<P, A, E1, R1, E2, R2> {
+  readonly name: DomainAction;
+  /** Collects what the registrar is told. */
+  readonly begin: (domain: Domains.Domain) => Effect.Effect<P, E1, R1>;
+  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError>;
+  /** Records the answer. The domain may have changed since the action began. */
+  readonly record: (domain: Domains.Domain, answer: A) => Effect.Effect<unknown, E2, R2>;
+}
+
+export const perform = <P, A, E1, R1, E2, R2>(
+  { customerId, id }: Subject,
+  { ask, begin, name, record }: Action<P, A, E1, R1, E2, R2>,
+) =>
+  Effect.gen(function* () {
+    const { domain, prepared } = yield* inquiry(
+      ofAccount(customerId)(
+        Effect.gen(function* () {
+          const found = yield* Domains.domainOf(id);
+          yield* allow(name)(found);
+          return { domain: found, prepared: yield* begin(found) };
+        }),
+      ),
+    );
+    const { name: module, opened } = yield* registrarOf(domain);
+    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name));
+    yield* operation(
+      withAccount(customerId)(
+        Effect.gen(function* () {
+          yield* record(yield* Domains.domainFrom(id), answer);
+          yield* Domains.settle(id);
+          if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });
+        }),
+      ),
+    );
+    return answer;
+  }).pipe(exclusively(`domain:${id}`), Effect.withSpan(`Registrars.${name}`));
+
+/** Asks the registrar of a domain about it, if that is allowed. Nothing changes. */
+export const consult = Effect.fn("Registrars.consult")(function* <A, E, R>(
+  { customerId, id }: Subject,
+  check: (domain: Domains.Domain) => Effect.Effect<unknown, E, R>,
+  ask: (registrar: Registrar, domain: Domains.Domain) => Effect.Effect<A, ModuleError>,
+) {
+  const domain = yield* inquiry(ofAccount(customerId)(Effect.tap(Domains.domainOf(id), check)));
+  const { opened } = yield* registrarOf(domain);
+  return yield* ask(opened, domain);
+});
+
+/** A domain of the account, as whoever does something with it finds it. */
+export const domainAt = ({ customerId, id }: Subject) => inquiry(ofAccount(customerId)(Domains.domainOf(id)));
+
+/**
+ * Changes the record of a domain that has no registrar here. The job comes to
+ * nothing, so that staff get it to do by hand.
+ */
+export const byHand = <E, R>(
+  { customerId, id }: Subject,
+  work: Extract<DomainJob, "contacts" | "nameservers">,
+  change: (domain: Domains.Domain) => Effect.Effect<unknown, E, R>,
+) =>
+  operation(
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const domain = yield* Domains.domainFrom(id);
+        yield* inState(work)(domain);
+        yield* change(domain);
+        yield* registrar(id, work);
+        return yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: work });
+      }),
+    ),
+  );

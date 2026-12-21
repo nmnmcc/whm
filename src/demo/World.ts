@@ -22,6 +22,7 @@ import { Digest, Kdf } from "effect/crypto";
 import {
   HttpBody,
   HttpClient,
+  HttpClientError,
   HttpClientRequest,
   HttpEffect,
   HttpRouter,
@@ -30,17 +31,26 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { Storage } from "#server/Attachments";
+import { Refused } from "#domain/Errors";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
+import { Http } from "#server/modules/Http";
+import { refused, unreachable, unsupported } from "#server/modules/ModuleError";
 import * as Program from "#server/Program";
+import { Releases } from "#server/Releases";
+import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import { Sftp } from "#server/stores/Sftp";
+import { type Place, Storage } from "#server/stores/Storage";
 
 import * as Counter from "./Counter.ts";
 import * as Elsewhere from "./Elsewhere.ts";
+import * as Internet from "./Internet.ts";
 
 /** Nothing in the demo is secret, so this is not either. */
 const secretKey = "VGhpcyBpcyBubyBzZWNyZXQgYXQgYWxsLCByZWFsbHk=";
@@ -53,27 +63,76 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
 
-/** Keeps files for as long as the world is open. */
+/** Whoever plays with the demo signs in as someone who was there before, so it has no list to show around. */
+const leaks = Layer.succeed(
+  Leaks,
+  Leaks.of({ isKnown: () => Effect.succeed(false), isReported: () => Effect.succeed(false) }),
+);
+
+/** The demo speaks to no other service, so nobody signs in with one. */
+const elsewhere = Effect.fail(new Refused({ rule: "elsewhere_failed" }));
+const openId = Layer.succeed(
+  OpenId,
+  OpenId.of({ depart: () => elsewhere, redeem: () => elsewhere, check: () => elsewhere }),
+);
+
+/** Nor can it reach hCaptcha or Turnstile, if somebody chooses one. */
+const offline = HttpClient.make((request) =>
+  Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({ request, description: "The demo has no network." }),
+    }),
+  ),
+);
+const http = Layer.succeed(Http, Http.of({ verifying: offline, trusting: offline, outward: offline }));
+
+/** Nor any object store. */
+const unreached = unreachable("Nothing outside of the demo can be reached.");
+
+const nowhere: Place = {
+  write: () => unreached,
+  read: () => Stream.fromEffect(unreached),
+  remove: () => unreached,
+  list: Stream.fromEffect(unreached),
+};
+
+/** Keeps files on the machine for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
   const all = MutableHashMap.empty<string, { readonly bytes: Uint8Array; readonly writtenAt: DateTime.Utc }>();
   return Storage.of({
-    write: (name, content) =>
-      Effect.gen(function* () {
-        const bytes = yield* Stream.mkUint8Array(content);
-        MutableHashMap.set(all, name, { bytes, writtenAt: yield* DateTime.now });
-        return bytes.length;
-      }),
-    read: (name) =>
-      Stream.fromIterable(Option.toArray(Option.map(MutableHashMap.get(all, name), ({ bytes }) => bytes))),
-    remove: (name) => Effect.sync(() => MutableHashMap.remove(all, name)),
-    untouchedSince: (then) =>
-      Effect.sync(() =>
-        Array.flatMap(Array.fromIterable(all), ([name, { writtenAt }]) =>
-          DateTime.isLessThan(writtenAt, then) ? [name] : [],
+    disk: {
+      write: (name, content) =>
+        Effect.gen(function* () {
+          const bytes = yield* Stream.mkUint8Array(content);
+          MutableHashMap.set(all, name, { bytes, writtenAt: yield* DateTime.now });
+          return bytes.length;
+        }),
+      read: (name) =>
+        Option.match(MutableHashMap.get(all, name), {
+          onNone: () => Stream.fromEffect(refused(`${name} is not there.`)),
+          onSome: ({ bytes }) => Stream.succeed(bytes),
+        }),
+      remove: (name) => Effect.sync(() => MutableHashMap.remove(all, name)),
+      list: Stream.suspend(() =>
+        Stream.fromIterable(
+          Array.map(Array.fromIterable(all), ([name, { bytes, writtenAt }]) => ({
+            name,
+            size: bytes.length,
+            modified: writtenAt,
+          })),
         ),
       ),
+    },
+    bucket: () => nowhere,
   });
 });
+
+/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. It asks nobody for releases. */
+const copies = Layer.mergeAll(
+  Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
+  Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
+  Releases.none,
+);
 
 export class World extends Context.Service<
   World,
@@ -148,9 +207,9 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.background),
     Layer.provide([Backend.layer, Changes.layer]),
     Layer.provideMerge(Program.mails),
-    Layer.provideMerge(Elsewhere.layer),
+    Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, copies, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, eq, lt, sql, type SQLWrapper } from "drizzle-orm";
+import { and, between, eq, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -7,15 +7,15 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { convert, type Quoted } from "#domain/Money";
 import {
   Cell,
+  type CellKind,
   type Income,
   mostRows,
   type Overview,
-  periodOf,
-  type ReportFilter,
   type ReportName,
   reports,
   type ReportView,
 } from "#domain/Reports";
+import { type SpanFilter, spanOf } from "#domain/Spans";
 
 import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
@@ -23,19 +23,19 @@ import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
-import { queries, type Question, within } from "./ReportQueries.ts";
+import { queries, type Question } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
+const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
   const { settings, today } = yield* Office;
   return {
-    ...periodOf(filter, today),
+    ...spanOf(filter, today),
     today,
     zone: DateTime.zoneToString(settings.timeZone),
     language: settings.language,
     areDomainsTaxed: settings.taxDomains,
-    relieved: name === "recurring" ? yield* Taxes.relieved : Taxes.nobody,
+    relieved: name === "recurring" || name === "forecast" ? yield* Taxes.relieved : Taxes.nobody,
   } satisfies Question;
 });
 
@@ -43,14 +43,21 @@ const Row = Schema.Struct({ cells: Schema.Array(Schema.Json) });
 const decodeRow = Schema.decodeUnknownEffect(Row);
 const decodeCells = Schema.decodeUnknownEffect(Schema.toCodecJson(Schema.Array(Cell)));
 
-/** The rows of a report one after the other, each with its cells in the order of the columns. */
-const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question) {
+/**
+ * Rows one after the other, each with its cells in the order of the columns.
+ * `kinds` has the names of the columns and what is in them, `values` how the
+ * database computes each by its name, and `from` where the rows come from.
+ */
+export const tableOf = Effect.fnUntraced(function* (
+  kinds: ReadonlyArray<readonly [string, CellKind]>,
+  values: Readonly<Record<string, SQLWrapper>>,
+  from: SQL,
+  given?: SQL,
+) {
   const { stream } = yield* Database;
-  const { columns, from, given } = queries[name](question);
-  const kinds = Record.toEntries<string, string>(reports[name].columns);
-  const values = Array.getSomes(Array.map(kinds, ([column]) => Record.get<string, SQLWrapper>(columns, column)));
+  const selected = Array.getSomes(Array.map(kinds, ([column]) => Record.get(values, column)));
   const prefix = given === undefined ? sql`` : sql`with ${given} `;
-  return stream(sql`${prefix}select jsonb_build_array(${sql.join(values, sql`, `)}) as cells ${from}`).pipe(
+  return stream(sql`${prefix}select jsonb_build_array(${sql.join(selected, sql`, `)}) as cells ${from}`).pipe(
     Stream.mapEffect((row) =>
       decodeRow(row).pipe(
         Effect.flatMap(({ cells }) =>
@@ -64,8 +71,14 @@ const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question
   );
 });
 
+const rowsOf = (name: ReportName, question: Question) => {
+  const { columns, from, given } = queries[name](question);
+  const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
+  return tableOf(Record.toEntries(kinds), columns, from, given);
+};
+
 /** A report with as many rows as a page can show. */
-export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: ReportFilter) {
+export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {
   const question = yield* questionOf(name, filter);
   const rows = yield* Stream.runCollect(Stream.take(yield* rowsOf(name, question), mostRows + 1));
   return {
@@ -79,7 +92,7 @@ export const view = Effect.fn("Reports.view")(function* (name: ReportName, filte
 /** A report as a file for the spreadsheet of its reader, with all rows. Staff write numbers like the country they work in. */
 export const file = Effect.fn("Reports.file")(function* (
   name: ReportName,
-  filter: ReportFilter,
+  filter: SpanFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
@@ -97,13 +110,14 @@ export const file = Effect.fn("Reports.file")(function* (
 export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { cancelRequests, customers, domains, failures, invoices, orders, services } = tables;
+  const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services } = tables;
   return yield* Effect.all(
     {
       pendingOrders: read.$count(orders, eq(orders.status, "pending")),
       overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),
       cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
       pendingServices: read.$count(services, eq(services.status, "pending")),
+      domainFindings: read.$count(domainFindings, eq(domainFindings.isTaken, false)),
       failures: read.$count(failures),
       activeServices: read.$count(services, eq(services.status, "active")),
       activeDomains: read.$count(domains, eq(domains.status, "active")),
@@ -122,11 +136,10 @@ const earned = ({ code, decimals }: Quoted, today: Amount.Amount, month: Amount.
 /** The money of today and of this month. */
 export const income = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const { currencies, customers, invoices, transactions } = tables;
+  const { today } = yield* Office;
+  const { currencies, customers, transactions } = tables;
   const own = yield* Currencies.standard;
-  const since = (from: CalendarDate.CalendarDate) =>
-    within(transactions.createdAt, { from, until: today, zone: DateTime.zoneToString(settings.timeZone) });
+  const since = (from: CalendarDate.CalendarDate) => between(transactions.paidOn, from, today);
   const thisMonth = since(CalendarDate.addMonths(today, 0, 1));
   const found = yield* read
     .select({
@@ -135,8 +148,7 @@ export const income = Effect.gen(function* () {
       month: sql`sum(${transactions.amount})`.mapWith(transactions.amount),
     })
     .from(transactions)
-    .innerJoin(invoices, eq(invoices.id, transactions.invoiceId))
-    .innerJoin(customers, eq(customers.id, invoices.customerId))
+    .innerJoin(customers, eq(customers.id, transactions.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .where(thisMonth)
     .groupBy(currencies.code)

@@ -1,0 +1,391 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d7badd23-8f3e-4a8f-a585-34ab98983855",
+  "prevIds": [
+    "dfd871c5-7758-445a-8872-5156d6f0dba9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "joint_payment_invoices"
+      ],
+      "writes": [
+        "s|tbl|public.joint_payment_invoices",
+        "n|tbl|public.joint_payment_invoices",
+        "e|tbl|public.joint_payment_invoices",
+        "n|rel|public.joint_payment_invoices",
+        "n|type|public.joint_payment_invoices",
+        "n|rel|public.joint_payment_invoices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "joint_payments"
+      ],
+      "writes": [
+        "s|tbl|public.joint_payments",
+        "n|tbl|public.joint_payments",
+        "e|tbl|public.joint_payments",
+        "n|rel|public.joint_payments",
+        "n|type|public.joint_payments",
+        "n|rel|public.joint_payments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "joint_payment_invoices",
+        "joint_payment_invoices_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.joint_payment_invoices_invoice_id_index",
+        "n|idx|public.joint_payment_invoices_invoice_id_index",
+        "e|idx|public.joint_payment_invoices_invoice_id_index",
+        "n|rel|public.joint_payment_invoices_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payment_invoices",
+        "n|sch|public",
+        "n|col|public.joint_payment_invoices.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "joint_payments",
+        "joint_payments_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.joint_payments_customer_id_index",
+        "n|idx|public.joint_payments_customer_id_index",
+        "e|idx|public.joint_payments_customer_id_index",
+        "n|rel|public.joint_payments_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payments",
+        "n|sch|public",
+        "n|col|public.joint_payments.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "joint_payment_invoices"
+      ],
+      "writes": [
+        "s|fk|public.joint_payment_invoices.joint_payment_invoices_joint_payment_id_joint_payments_id_fkey",
+        "n|fk|public.joint_payment_invoices.joint_payment_invoices_joint_payment_id_joint_payments_id_fkey",
+        "e|fk|public.joint_payment_invoices.joint_payment_invoices_joint_payment_id_joint_payments_id_fkey",
+        "n|con|public.joint_payment_invoices.joint_payment_invoices_joint_payment_id_joint_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payment_invoices",
+        "n|sch|public",
+        "n|tbl|public.joint_payments",
+        "n|sch|public",
+        "n|col|public.joint_payment_invoices.joint_payment_id",
+        "n|col|public.joint_payments.id",
+        "e|uniqueness|public.joint_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "joint_payment_invoices"
+      ],
+      "writes": [
+        "s|fk|public.joint_payment_invoices.joint_payment_invoices_invoice_id_invoices_id_fkey",
+        "n|fk|public.joint_payment_invoices.joint_payment_invoices_invoice_id_invoices_id_fkey",
+        "e|fk|public.joint_payment_invoices.joint_payment_invoices_invoice_id_invoices_id_fkey",
+        "n|con|public.joint_payment_invoices.joint_payment_invoices_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payment_invoices",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.joint_payment_invoices.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "joint_payments"
+      ],
+      "writes": [
+        "s|fk|public.joint_payments.joint_payments_customer_id_customers_id_fkey",
+        "n|fk|public.joint_payments.joint_payments_customer_id_customers_id_fkey",
+        "e|fk|public.joint_payments.joint_payments_customer_id_customers_id_fkey",
+        "n|con|public.joint_payments.joint_payments_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.joint_payments",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.joint_payments.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "joint_payment_invoices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "joint_payments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "joint_payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "joint_payment_invoices_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "joint_payments_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "joint_payment_invoices_joint_payment_id_joint_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "joint_payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "joint_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "joint_payment_invoices_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "joint_payments_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payment_invoices",
+        "name": "joint_payment_invoices_pkey",
+        "columns": [
+          "joint_payment_id",
+          "invoice_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "joint_payments",
+        "name": "joint_payments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Exit, Schema, Stream, String } from "effect";
+
+import { Activity } from "#domain/Activity";
+import * as Amount from "#domain/Amount";
+import { columnsIn, ExportInput } from "#domain/Exports";
+import type { ExportId } from "#domain/Ids";
+import { Database } from "#server/database/Database";
+import * as Exports from "#server/Exports";
+import * as Ledger from "#server/Ledger";
+import { inquiry, operation } from "#server/Operation";
+
+import * as World from "../support/world.ts";
+
+const decode = Schema.decodeUnknownExit(ExportInput);
+
+const fileOf = (id: ExportId, language: "en" | "de" = "en") =>
+  inquiry(
+    Effect.gen(function* () {
+      const { content, name } = yield* Exports.file(id, { language, timeZone: null });
+      // The mark at the beginning is a part of it.
+      return { name, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(yield* Stream.mkUint8Array(content)) };
+    }),
+  );
+
+const keep = (input: typeof ExportInput.Encoded) =>
+  Effect.flatMap(Schema.decodeEffect(ExportInput)(input), (decoded) => operation(Exports.add(decoded)));
+
+/** The first column of each row of the file of an export of customers with some filters. */
+const namesOf = (filters: (typeof ExportInput.Encoded)["filters"]) =>
+  Effect.gen(function* () {
+    const id = yield* keep({ name: "Some", kind: "customers", columns: ["customer"], filters });
+    const { text } = yield* fileOf(id);
+    return Array.drop(Array.dropRight(String.split(text, "\r\n"), 1), 1);
+  });
+
+const isTaken = (columns: ReadonlyArray<string>, filters: ReadonlyArray<object> = []) =>
+  Exit.isSuccess(decode({ name: "Some", kind: "domains", columns, filters }));
+
+/** Customers with names from several scripts, one of whom would like to run something in a spreadsheet. */
+const customers = Effect.gen(function* () {
+  const named = [
+    { name: "Jürgen Weiß", company: "Bäckerei Weiß", status: "active", credit: 1250 },
+    { name: "山田 太郎", company: "株式会社山田", status: "active", credit: 0 },
+    { name: "=HYPERLINK(1)", company: "50% & more_", status: "closed", credit: 99 },
+  ] as const;
+  return yield* Effect.forEach(named, ({ company, credit, name, status }) =>
+    Effect.tap(World.addCustomer(name, { company, status, language: "de" }), ({ id }) =>
+      credit === 0
+        ? Effect.void
+        : World.onAccount(id, Ledger.grant(Amount.Amount.make(credit), { _tag: "Adjusted", note: "" })),
+    ),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("Exports", (test) => {
+  test.effect("are tables that a spreadsheet of the reader opens as they are meant, and that do nothing in it", () =>
+    Effect.gen(function* () {
+      yield* customers;
+      const id = yield* keep({
+        name: "Customers with credit",
+        kind: "customers",
+        columns: ["credit", "customer", "company", "status", "language"],
+        filters: [],
+      });
+
+      const { name, text } = yield* fileOf(id);
+      assert.strictEqual(name, `Customers with credit ${World.begin}.csv`);
+      // The columns are in the order of the kind, whatever order they were chosen in.
+      assert.strictEqual(
+        text,
+        "\uFEFFCustomer,Company,Language,Status,Credit\r\n" +
+          "'=HYPERLINK(1),50% & more_,Deutsch,Closed,0.99\r\n" +
+          "Jürgen Weiß,Bäckerei Weiß,Deutsch,Active,12.50\r\n" +
+          "山田 太郎,株式会社山田,Deutsch,Active,0.00\r\n",
+      );
+      const german = yield* fileOf(id, "de");
+      assert.include(german.text, "\uFEFFKundenname;Firma;Sprache;Status;Guthaben\r\n");
+      assert.include(german.text, "Jürgen Weiß;Bäckerei Weiß;Deutsch;Aktiv;12,50\r\n");
+    }),
+  );
+
+  test.effect("have only the rows that pass every filter, each asked of what its column shows", () =>
+    Effect.gen(function* () {
+      yield* customers;
+
+      assert.deepStrictEqual(yield* namesOf([{ column: "company", test: "contains", value: "WEISS" }]), []);
+      assert.deepStrictEqual(yield* namesOf([{ column: "company", test: "contains", value: "weiß" }]), ["Jürgen Weiß"]);
+      // Signs that mean anything to the database mean themselves.
+      assert.deepStrictEqual(yield* namesOf([{ column: "company", test: "contains", value: "% & more_" }]), [
+        "'=HYPERLINK(1)",
+      ]);
+      assert.deepStrictEqual(yield* namesOf([{ column: "status", test: "is", value: "active" }]), [
+        "Jürgen Weiß",
+        "山田 太郎",
+      ]);
+      // An amount is written in whole units, as the column shows it.
+      assert.deepStrictEqual(yield* namesOf([{ column: "credit", test: "atLeast", value: 0.99 }]), [
+        "'=HYPERLINK(1)",
+        "Jürgen Weiß",
+      ]);
+      assert.deepStrictEqual(
+        yield* namesOf([
+          { column: "credit", test: "atLeast", value: 0.99 },
+          { column: "status", test: "is", value: "active" },
+        ]),
+        ["Jürgen Weiß"],
+      );
+      assert.deepStrictEqual(yield* namesOf([{ column: "registeredOn", test: "until", value: "2000-01-01" }]), []);
+    }),
+  );
+
+  test.effect("list each kind with all of its columns", () =>
+    Effect.gen(function* () {
+      yield* customers;
+      const buyer = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(buyer.id, { products: [World.cartProduct(productId)] });
+      yield* World.pay(invoice, "A-1");
+      yield* Effect.forEach(
+        ["customers", "domains", "invoices", "services", "transactions"] as const,
+        (kind) =>
+          Effect.gen(function* () {
+            const columns = Array.map(columnsIn(kind), ([column]) => column);
+            const id = yield* keep({ name: kind, kind, columns, filters: [] });
+            const { text } = yield* fileOf(id);
+            const [titles] = String.split(text, "\r\n");
+            assert.strictEqual(String.split(titles, ",").length, columns.length, kind);
+          }),
+        { discard: true },
+      );
+    }),
+  );
+
+  test("take only columns and filters that the kind has", () => {
+    assert.isTrue(isTaken(["domain", "registrar"], [{ column: "registrar", test: "is", value: "namesilo" }]));
+    assert.isFalse(isTaken([]));
+    assert.isFalse(isTaken(["domain", "domain"]));
+    assert.isFalse(isTaken(["company"]));
+    assert.isFalse(isTaken(["nothing"]));
+    assert.isFalse(isTaken(["domain"], [{ column: "company", test: "contains", value: "a" }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "recurring", test: "contains", value: "a" }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: "stripe" }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "from", value: "soon" }]));
+    assert.isFalse(isTaken(["domain"], Array.replicate({ column: "domain", test: "contains", value: "a" }, 6)));
+  });
+
+  test.effect("are kept, changed and removed in the log", () =>
+    Effect.gen(function* () {
+      const id = yield* keep({ name: "Domains", kind: "domains", columns: ["domain"], filters: [] });
+      const changed = yield* Schema.decodeEffect(ExportInput)({
+        name: "All domains",
+        kind: "domains",
+        columns: ["domain", "expiresOn"],
+        filters: [],
+      });
+      yield* operation(Exports.edit(id, changed));
+      assert.deepStrictEqual((yield* inquiry(Exports.get(id))).columns, ["domain", "expiresOn"]);
+      yield* operation(Exports.remove(id));
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Exports.get(id)))));
+
+      const { read } = yield* Database;
+      const logged = Array.filter(
+        Array.map(yield* read.query.activities.findMany(), ({ activity }) => activity),
+        Schema.is(Activity),
+      );
+      assert.deepStrictEqual(
+        Array.filter(logged, (activity) => "record" in activity && activity.record === "export"),
+        [
+          { _tag: "RecordSaved", record: "export", name: "Domains" },
+          { _tag: "RecordSaved", record: "export", name: "All domains" },
+          { _tag: "RecordDeleted", record: "export", name: "All domains" },
+        ],
+      );
+    }),
+  );
+});

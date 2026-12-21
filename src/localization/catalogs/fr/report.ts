@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Renouvellements attendus",
+      about:
+        "Ce que les services, options supplémentaires et domaines actifs qui se renouvellent rapporteront au cours des douze prochains mois, par mois d’échéance, au montant convenu et après remise des groupes de clients. Les services dont le client a demandé la résiliation n’y figurent pas.",
+    },
+    year_on_year: {
+      title: "Comparaison avec l’année précédente",
+      about:
+        "Revenu net, nouveaux clients et commandes de chaque mois, à côté du même mois un an plus tôt. Les clients et leurs commandes comptent dans la devise du client.",
+    },
+    countries: {
+      title: "Clients par pays",
+      about:
+        "Les comptes qui ne sont pas fermés, par pays de leur adresse, et combien d’entre eux ont un service actif.",
+    },
+    lifetimes: {
+      title: "Durée de vie des services",
+      about:
+        "Combien de services et de domaines sont encore actifs et combien ont pris fin, et combien de mois ils ont duré en moyenne : de leur enregistrement jusqu’à leur fin, ou jusqu’à aujourd’hui. Les options supplémentaires n’y figurent pas, car le jour où l’une d’elles prend fin n’est pas conservé.",
+    },
+    daily: {
+      title: "Activité par jour",
+      about:
+        "Commandes passées et acceptées, factures émises et payées, demandes ouvertes et traitées, et demandes de résiliation de chaque jour.",
+    },
     income: {
       title: "Revenus par mois",
       about: "Paiements reçus, remboursements et frais des prestataires de paiement.",
@@ -20,16 +45,20 @@ export const report: Messages["report"] = {
       about:
         "Ce que les services, services complémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
     },
-    taxes: { title: "Taxes", about: "Taxes sur les factures payées, selon la date du paiement." },
+    taxes: {
+      title: "Taxes",
+      about:
+        "Taxes sur les factures payées, selon la date du paiement. Ce qui corrige une facture payée compte à sa propre date.",
+    },
     tax_by_country: {
       title: "Taxes par pays",
       about:
-        "Taxes sur les factures payées pendant la période, par pays de l’acheteur et par taux, comme le demande le guichet unique (OSS) de l’Union européenne. L’autoliquidation a son propre rapport.",
+        "Taxes sur les factures payées pendant la période, par pays de l’acheteur et par taux, comme le demande le guichet unique (OSS) de l’Union européenne. L’autoliquidation a son propre rapport. Ce qui corrige une facture payée compte à sa propre date.",
     },
     reverse_charge: {
       title: "Autoliquidation",
       about:
-        "Ce que des entreprises d’autres pays ont payé pendant la période et dont elles doivent elles-mêmes la taxe, par numéro de TVA, comme le demande l’état récapitulatif.",
+        "Ce que des entreprises d’autres pays ont payé pendant la période et dont elles doivent elles-mêmes la taxe, par numéro de TVA, comme le demande l’état récapitulatif. Ce qui corrige une facture payée compte à sa propre date.",
     },
     aging: { title: "Factures impayées", about: "Ce qu’il reste à payer, selon l’ancienneté du retard." },
     customers: {
@@ -49,13 +78,90 @@ export const report: Messages["report"] = {
     affiliates: { title: "Affiliation", about: "Clients apportés par vos affiliés, et ce que cela leur a rapporté." },
     cancellations: { title: "Résiliations", about: "Services dont la résiliation a été demandée, et pourquoi." },
     domains: { title: "Domaines arrivant à expiration", about: "Domaines qui expirent dans les 60 jours." },
+    domain_notices: {
+      title: "Avis d’expiration",
+      about:
+        "Qui a été prévenu, et quand, qu’un domaine expire ou a expiré, comme preuve pour les registres. Les jours avant l’expiration sont négatifs.",
+    },
+    hosted_domains: {
+      title: "Domaines hébergés",
+      about:
+        "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
+    },
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
     support: {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
     },
+    tags: {
+      title: "Demandes par étiquette",
+      about: "Demandes ouvertes pendant la période, selon leurs étiquettes actuelles.",
+    },
+    scores: {
+      title: "Avis sur l’équipe",
+      about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
+    },
+    opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
+    answers: {
+      title: "Réponses par membre de l’équipe",
+      about:
+        "Ce que chaque membre de l’équipe a répondu aux clients chaque mois, et dans combien de demandes. Les notes internes ne comptent pas.",
+    },
+    low_scores: {
+      title: "Notes basses",
+      about:
+        "Notes de un ou deux après la fermeture d’une demande, avec la dernière réponse du membre de l’équipe noté.",
+    },
+    suspended: {
+      title: "Services suspendus",
+      about: "Services suspendus en ce moment, avec le motif, les plus anciennement suspendus en premier.",
+    },
+    credit_given: {
+      title: "Crédit accordé",
+      about: "Ce qui est venu au crédit des comptes chaque jour, et pourquoi. Ce qui en a été utilisé n’y figure pas.",
+    },
+    projects: {
+      title: "Projets",
+      about: "Les projets commencés pendant la période, leur avancement et le temps passé dessus.",
+    },
+    project_time: {
+      title: "Temps passé",
+      about:
+        "Le temps passé sur les projets pendant la période, par personne et par projet, et la part qui en a été facturée.",
+    },
+    project_money: {
+      title: "Revenus des projets",
+      about:
+        "Ce que les clients ont payé pendant la période pour le temps passé sur les projets, moins ce que les avoirs ont repris.",
+    },
   },
   column: {
+    renewals: "Renouvellements",
+    expected: "Attendu",
+    netYearBefore: "Net un an plus tôt",
+    newCustomersYearBefore: "Nouveaux clients un an plus tôt",
+    ordersYearBefore: "Commandes un an plus tôt",
+    customers: "Clients",
+    live: "Encore actifs",
+    ended: "Terminés",
+    months: "Mois en moyenne",
+    newOrders: "Commandes passées",
+    acceptedOrders: "Commandes acceptées",
+    invoicesIssued: "Factures émises",
+    invoicesPaid: "Factures payées",
+    ticketsOpened: "Demandes ouvertes",
+    ticketsAnswered: "Demandes traitées",
+    cancellations: "Demandes de résiliation",
+    administrator: "Membre de l’équipe",
+    opinions: "Avis",
+    givenOn: "Donné le",
+    comment: "Commentaire",
+    since: "Depuis le",
+    answers: "Réponses",
+    score: "Note",
+    answer: "Dernière réponse",
+    ticket: "Demande",
+    tag: "Étiquette",
     month: "Mois",
     currency: "Devise",
     payments: "Paiements",
@@ -99,6 +205,9 @@ export const report: Messages["report"] = {
     reason: "Motif",
     registrar: "Bureau d’enregistrement",
     expiresOn: "Expire le",
+    daysFromExpiry: "Jours depuis l’expiration",
+    recipient: "Destinataire",
+    sentOn: "Envoyé le",
     autoRenew: "Renouvellement automatique",
     server: "Serveur",
     module: "Module",
@@ -108,8 +217,50 @@ export const report: Messages["report"] = {
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
+    project: "Projet",
+    responsible: "Responsable",
+    createdOn: "Commencé le",
+    isDone: "Terminé",
+    tasks: "Tâches",
+    tasksDone: "Tâches terminées",
+    hours: "Heures",
+    billedHours: "Heures facturées",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
+    company: "Société",
+    phone: "Téléphone",
+    language: "Langue",
+    group: "Groupe de clients",
+    status: "Statut",
+    marketing: "Souhaite recevoir actualités et offres",
+    registeredOn: "Enregistré le",
+    lastSignIn: "Dernière connexion",
+    nextDue: "Prochaine échéance",
+    recurring: "Montant récurrent",
+    number: "Numéro",
+    issuedOn: "Émise le",
+    dueOn: "Échéance",
+    paidOn: "Payée le",
+    subtotal: "Sous-total",
+    taxes: "Taxes",
+    total: "Total",
+    paid: "Payé",
+    cycle: "Périodicité",
+    day: "Date",
+    invoice: "Facture",
+    reference: "Référence",
+    amount: "Montant",
+    fee: "Frais",
+    description: "Libellé",
+    document: "Pièce",
+    debitAccount: "Compte débité",
+    creditAccount: "Compte crédité",
+    leading: "Mène vers",
+    addresses: "Adresses",
+    certificate: "Certificat",
+    issuer: "Émis par",
+    validUntil: "Valide jusqu’au",
+    checkedOn: "Examiné le",
   },
   age: {
     not_due: "Non échu",

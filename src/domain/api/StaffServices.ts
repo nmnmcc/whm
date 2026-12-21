@@ -3,9 +3,10 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { ServiceId } from "../Ids.ts";
+import { InvoiceId, ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
+import { DueDayMove } from "../Renewals.ts";
 import {
   Cancellation,
   CancelRequestEntry,
@@ -34,23 +35,39 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
 
-    HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),
+    HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** Answers with a link that signs in to the panel, once. */
-    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }),
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }).annotate(
+      NeedsOfStaff,
+      "services.passwords",
+    ),
     /** Changes the password at the panel. */
-    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }),
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
+      NeedsOfStaff,
+      "services.passwords",
+    ),
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,
       success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.passwords"),
 
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,
       success: Page(CancelRequestEntry),
+      error,
+    }),
+    /** Invoices the days until another due day, which the service moves to when they are paid. */
+    HttpApiEndpoint.post("moveDueDay", "/services/:id/due-day", {
+      params,
+      payload: DueDayMove,
+      success: InvoiceId,
       error,
     }),
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),

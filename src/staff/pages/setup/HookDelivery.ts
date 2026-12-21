@@ -11,11 +11,11 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Event } from "#domain/Hooks";
 import { DeliveryId } from "#domain/Ids";
-import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { activityText } from "../logs/ActivityText.ts";
 import { DeliveryBadge } from "./HookForm.ts";
 
 const group = "hooks";
@@ -59,7 +59,7 @@ export const HookDelivery = Html.component({
             h.section.class("stack-l stack").children(
               h.div.class("stack").children(
                 h.div.class("row").children(page.title(h.h1), DeliveryBadge(h, texts, status)),
-                h.p(h.strong(activityText(event.activity, texts, words.format))),
+                h.p(h.strong(activityText({ texts, words }, event.activity))),
                 Facts(h, [
                   [
                     titles.Hook,

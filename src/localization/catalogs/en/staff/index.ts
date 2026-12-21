@@ -14,8 +14,10 @@ import { health } from "./health.ts";
 import { hooks } from "./hooks.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
+import { permissions } from "./permissions.ts";
 import { planning } from "./planning.ts";
 import { profile } from "./profile.ts";
+import { projects } from "./projects.ts";
 import { reports } from "./reports.ts";
 import { sales } from "./sales.ts";
 import { search } from "./search.ts";
@@ -39,7 +41,9 @@ export const texts = {
   entrance,
   logs,
   overview,
+  permissions,
   profile,
+  projects,
   reports,
   sales,
   setup,

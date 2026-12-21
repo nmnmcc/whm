@@ -27,6 +27,7 @@ type Columns<Name extends string> = Readonly<Record<Name, AnyColumn>>;
 /** What each kind of record is found by. The table has an index of the same, in which the database finds parts of words. */
 export const searchable = {
   affiliate: ({ code }: Columns<"code">) => joined(code),
+  billable: ({ description }: Columns<"description">) => joined(description),
   contact: ({ email, name, phone }: Columns<"email" | "name" | "phone">) => joined(name, email, phone),
   customer: ({ company, email, name, phone, taxId }: Columns<"company" | "email" | "name" | "phone" | "taxId">) =>
     joined(name, company, email, phone, taxId),

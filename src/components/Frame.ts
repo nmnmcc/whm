@@ -8,6 +8,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import type { SiteView } from "#domain/Site";
+
 import type { Wording } from "./Words.ts";
 
 export interface TabLink {
@@ -53,6 +55,28 @@ export const FabLink = <M>(
     .class("fab md-interactive")
     .attrs({ href, "aria-label": label, title: isWide ? undefined : label })
     .children(Ripple(h), Icon(h, icon), isWide && h.span(label));
+
+/** The company, at the top of every page. The way back to where everyone begins. */
+export const Brand = <M>(h: Html.H<M>, { companyName, logo }: SiteView, href: string) =>
+  h.a
+    .class("brand")
+    .attr("href", href)
+    .children(
+      ...(logo === null
+        ? [companyName]
+        : Array.map(
+            logo.dark === null
+              ? [{ ...logo.light, on: undefined }]
+              : [
+                  { ...logo.light, on: "only-light" },
+                  { ...logo.dark, on: "only-dark" },
+                ],
+            ({ height, on, url, width }) =>
+              h.img
+                .class("brand-logo", on)
+                .attrs({ src: url, alt: companyName, width: `${width}`, height: `${height}` }),
+          )),
+    );
 
 /** A page together with what is told at the edge of its window. */
 export const Telling = <M, R>(h: Html.H<M>, { messages: { common } }: Wording, page: () => View.Content<M, R>) =>

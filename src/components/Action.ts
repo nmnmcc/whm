@@ -5,27 +5,41 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import type { Need } from "#domain/Permission";
+
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { Rights } from "./Rights.ts";
 import { busy, done, failed, idle, Outcome, pending, Submission, told } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
 /** How each look is drawn. What destroys something is in the colour of errors. */
-const looks = {
+export const looks = {
   primary: { color: "filled" },
   usual: { color: "outlined" },
   bad: { color: "outlined" },
   /** Within a line of a list. */
   plain: { color: "text", size: "extraSmall" },
+  /** Where there is nothing yet, to the first one. */
+  first: { color: "tonal" },
 } as const;
 
-const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
+export const Look = Schema.Literals(["primary", "usual", "bad", "plain", "first"]);
 
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  { args, command }: { readonly command: Sender<Args, Sent, R>; readonly args: (subject: Subject) => Args },
+  {
+    args,
+    command,
+    needs,
+  }: {
+    readonly command: Sender<Args, Sent, R>;
+    readonly args: (subject: Subject) => Args;
+    /** What it needs, if that is not what is usual on the page. Who may not do it does not see the button. */
+    readonly needs?: Need | undefined;
+  },
 ) => {
   const Message = UiSchema.TaggedEnum({
     Opened: {},
@@ -49,7 +63,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
     message: Message,
     events: Events,
-    reads: { words: Words },
+    reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ isOpen: false, submission: idle }),
     update: ($, message) =>
@@ -76,7 +90,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       }),
     view: (h, { isOpen, submission }) => {
       const { doubt, label, look = "usual" } = h.props;
-      const { words } = h.reads;
+      const { rights, words } = h.reads;
+      if (!rights.may(needs)) return h.span.attr("hidden", "");
       const trigger = Button(h, {
         label,
         ...looks[look],

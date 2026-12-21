@@ -54,4 +54,10 @@ export const overview: StaffTexts["overview"] = {
   seen: "最近存取",
   noServers: "還沒有伺服器。",
   undrawn: "尚無可繪製的資料。",
+  newRelease: {
+    title: (version: string) => `wsctl ${version} 已發布`,
+    about: (running: string, day: string) =>
+      `發布於 ${day}。此安裝執行的是 ${running}。更新由維運人員進行，步驟見手冊（英文）中的「Updates」。`,
+    whatIsNew: "新功能",
+  },
 };

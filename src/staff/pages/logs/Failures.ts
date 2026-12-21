@@ -46,15 +46,28 @@ class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/D
 
 const RetryButton = Action.make("RetryButton", FailureId, {
   command: RetryFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
 const RetryAllButton = Action.make("RetryAllButton", Schema.Null, { command: RetryAllFailures, args: () => ({}) });
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
 
-type Outside = "authority" | "hook" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "wsctl";
+type Outside =
+  | "authority"
+  | "backup"
+  | "hook"
+  | "mail"
+  | "mailbox"
+  | "panel"
+  | "processor"
+  | "rates"
+  | "registrar"
+  | "store"
+  | "wsctl";
 
 /** Which other system has a part in a work, and so may be what stands against it. */
 const outside: Readonly<Record<Task, Outside>> = {
@@ -65,10 +78,15 @@ const outside: Readonly<Record<Task, Outside>> = {
   terminateOverdue: "panel",
   terminateRequested: "panel",
   terminateWithdrawn: "panel",
+  links: "panel",
   register: "registrar",
   transfer: "registrar",
   renew: "registrar",
   sync: "registrar",
+  nameservers: "registrar",
+  contacts: "registrar",
+  idProtection: "registrar",
+  forwards: "registrar",
   charge: "processor",
   mail: "mail",
   tell: "hook",
@@ -76,11 +94,14 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
+  look: "wsctl",
   daily: "wsctl",
+  move: "store",
+  backup: "backup",
 };
 
 interface Place {
-  readonly tag: "Authorities" | "Gateways" | "Hooks" | "MailAccounts" | "Registrars" | "Servers";
+  readonly tag: "Authorities" | "Backups" | "Files" | "Gateways" | "Hooks" | "MailAccounts" | "Registrars" | "Servers";
   readonly href: string;
 }
 
@@ -92,6 +113,8 @@ const places: Readonly<Record<Outside, Place | null>> = {
   authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
   hook: { tag: "Hooks", href: StaffRoute.Hooks.href() },
+  store: { tag: "Files", href: StaffRoute.Files.href() },
+  backup: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
   rates: null,
   wsctl: null,
@@ -121,7 +144,7 @@ export const Failures = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, rule: rules, vocabulary } = words.messages;
       const { failures: own } = texts.logs;
-      const mayChange = visit.may("settings");
+      const mayChange = visit.may("settings.change");
 
       /** What was said, and what to do about it. */
       const troubleOf = (trouble: Trouble, task: Task) =>
@@ -173,9 +196,9 @@ export const Failures = Html.component({
                 ),
             mayChange &&
               h.div.class("row").children(
-                RetryButton(h, { key: "retry", props: { subject: id, label: common.retry } }),
+                RetryButton(h, { key: `retry:${id}`, props: { subject: id, label: common.retry } }),
                 DismissButton(h, {
-                  key: "dismiss",
+                  key: `dismiss:${id}`,
                   props: {
                     subject: id,
                     label: own.dismiss,

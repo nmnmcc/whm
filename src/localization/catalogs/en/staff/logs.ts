@@ -3,7 +3,10 @@ import type { Count } from "../../../Plural.ts";
 export const logs = {
   when: "When",
   activities: {
+    withKey: (key: string) => `With the key “${key}”`,
     ofOne: "Only the activities of one customer are shown.",
+    ofPerson: "Only the activities about one person’s sign-in are shown.",
+    ofKey: "This is only what programs did with one API key.",
     ofAll: "Show those of all customers",
     by: "Done by",
     about: (customer: string) => `for ${customer}`,
@@ -70,6 +73,7 @@ export const logs = {
       empty: "There is nothing in it but what it quotes.",
       no_department: "No department has the address to which it was sent.",
       customers_only: "The department only takes mail from customers.",
+      replies_only: "The department takes new tickets only on the website.",
       ticket_closed: "The ticket is closed, and mails do not open it again.",
     },
   },
@@ -101,6 +105,10 @@ export const logs = {
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
+      store:
+        "That is the answer of the object store. Check the bucket and its keys. The files stay where they are until they can be moved.",
+      backup:
+        "The backup could not be made or kept. Check where backups go, and that pg_dump is installed on this server. The next one is made tomorrow.",
     },
   },
   daily: {

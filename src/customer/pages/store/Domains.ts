@@ -3,6 +3,7 @@ import { Array, Number, Option, pipe, Schema } from "effect";
 import type { View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { nameLanguages } from "#components/domain/NameLanguages";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -10,7 +11,7 @@ import { Badge, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { CartDomain } from "#domain/Cart";
+import { CartDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -22,8 +23,8 @@ import {
   type StoreExtension,
   type StoreExtensions,
 } from "#domain/Store";
-import { extensionOf, HostName } from "#domain/Text";
-import type { DomainKind } from "#domain/Vocabulary";
+import { extensionOf, HostName, isInternational, type NameLanguage } from "#domain/Text";
+import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
 
 import { ListExtensions } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -46,12 +47,30 @@ const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "rene
 const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currency, { price, years }: Term): string =>
   domain.term(format.money({ amount: price, currency }), format.count(years));
 
+/** Such as "ID protection (+ €2.00 per year)". */
+const extraText = (
+  { format, messages }: Wording,
+  texts: StoreTexts,
+  currency: Currency,
+  extra: DomainExtra,
+  price: Amount,
+): string => {
+  const name = messages.vocabulary.domainExtra[extra];
+  return price === 0 ? name : texts.plus(name, texts.price.annually(format.money({ amount: price, currency })));
+};
+
+const labelMoods: Readonly<Record<ExtensionLabel, Mood>> = { hot: "warn", new: "good", sale: "good" };
+
+/** What draws attention to an extension. */
+const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
+  label !== null && Badge(h, labelMoods[label], vocabulary.extensionLabel[label]);
+
 /** What each extension costs for a year, or for the shortest time that it can be had. */
 export const PriceList = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
-  { currency, extensions }: StoreExtensions,
+  { currency, extensions }: Pick<StoreExtensions, "currency" | "extensions">,
 ) => {
   const { domain } = texts;
   const column = (name: string, kind: DomainKind | "renew") => ({
@@ -71,10 +90,31 @@ export const PriceList = <M>(
     key: ({ extension }) => extension,
     isFixed: true,
     columns: [
-      { name: domain.extension, cell: ({ extension }) => words.format.host(extension) },
+      {
+        name: domain.extension,
+        cell: ({ extension, label }) =>
+          h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
+      },
       column(domain.register, "register"),
       column(domain.transfer, "transfer"),
       column(domain.renew, "renew"),
+      {
+        name: domain.late.title,
+        cell: ({ late }) =>
+          Array.isReadonlyArrayEmpty(late)
+            ? domain.late.none
+            : h.div(
+                ...Array.map(late, ({ days, fee, stage }) =>
+                  h.div
+                    .key(stage)
+                    .children(
+                      fee === 0
+                        ? domain.late.usual(words.format.days(days))
+                        : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
+                    ),
+                ),
+              ),
+      },
     ],
     empty: domain.noExtensions,
   });
@@ -86,7 +126,20 @@ const moods: Readonly<Record<DomainState, Mood>> = {
   taken: "quiet",
   unknown: "quiet",
   not_offered: "quiet",
+  misfit: "quiet",
+  ascii_only: "quiet",
 };
+
+/** States of names that nobody can have here, whatever their registry says. */
+const isHindered = (state: DomainState): boolean => state === "misfit" || state === "ascii_only";
+
+/** Whether a name that was found can be put into the cart as a new domain. */
+export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
+  extension !== null &&
+  state !== "taken" &&
+  !isHindered(state) &&
+  (state !== "premium" || premium !== null) &&
+  Array.some(extension.prices, ({ register }) => register !== null);
 
 /** What was found for a name, each with what can be done with it. */
 export const Finds = <M, C extends View.Children<M>[number]>(
@@ -102,14 +155,34 @@ export const Finds = <M, C extends View.Children<M>[number]>(
     columns: [
       {
         name: texts.domain.name,
-        cell: ({ name, state }) =>
-          h.div(h.div(words.format.host(name)), Badge(h, moods[state], texts.domain.states[state])),
+        cell: ({ extension, name, state }) =>
+          h.div(
+            h.div(words.format.host(name)),
+            h.span
+              .class("row")
+              .children(
+                Badge(h, moods[state], texts.domain.states[state]),
+                state === "available" && extension !== null && LabelBadge(h, words, extension.label),
+              ),
+            state === "misfit" &&
+              extension !== null &&
+              h.div
+                .class("faint small")
+                .children(
+                  texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
+                ),
+            state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
+          ),
       },
       {
         name: texts.domain.price,
-        cell: ({ extension, state }) =>
-          extension === null || state === "premium" || state === "taken"
-            ? null
+        cell: ({ extension, premium, state }) =>
+          extension === null || state === "premium" || state === "taken" || isHindered(state)
+            ? premium !== null &&
+              texts.domain.premiumTerm(
+                words.format.money({ amount: premium.register, currency }),
+                words.format.money({ amount: premium.renew, currency }),
+              )
             : Option.match(firstTerm(extension.prices, "register"), {
                 onNone: () => null,
                 onSome: (term) => termText(words, texts, currency, term),
@@ -130,11 +203,15 @@ const Extensions = Html.component({
 
 interface Chosen<Whole> {
   readonly kind: DomainKind;
+  /** Whether it can only be had year by year. */
+  readonly isPremium?: boolean;
   /** As it was typed. */
   readonly name: string;
   readonly years: Form.Cell<number, Whole>;
   readonly authCode: Form.Cell<string | null, Whole>;
-  readonly idProtection: Form.Cell<boolean, Whole>;
+  readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole>;
+  /** Nothing where the language is guessed from the letters of the name. */
+  readonly language: Form.Cell<NameLanguage | null, Whole>;
 }
 
 const inText: Form.Notation<number> = {
@@ -149,10 +226,12 @@ export const TermFields = <M, Whole extends object>(
   texts: StoreTexts,
   fields: Fields<M, Whole>,
   look: Look,
-  { authCode, idProtection, kind, name, years }: Chosen<Whole>,
+  { authCode, extras, isPremium = false, kind, language, name, years }: Chosen<Whole>,
 ) => {
   const { domain } = texts;
-  const wanted = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
+  const host = Schema.decodeOption(HostName)(name);
+  const wanted = Option.flatMap(host, extensionOf);
+  const isInternationalName = kind === "register" && Option.exists(host, isInternational);
   return Option.isNone(wanted)
     ? null
     : Extensions(h, {
@@ -163,11 +242,20 @@ export const TermFields = <M, Whole extends object>(
               Array.findFirst(extensions, ({ extension }) => extension === wanted.value),
               Option.match({
                 onNone: () => h.p.class("notice notice-warn").children(domain.noExtension),
-                onSome: ({ authCodeRequired, idProtection: canProtect, prices }) => {
+                onSome: ({ authCodeRequired, extras: offered, international, prices }) => {
                   const terms = termsOf(prices, kind);
                   if (Array.isReadonlyArrayEmpty(terms)) {
                     return h.p.class("notice notice-warn").children(domain.noKind[kind]);
                   }
+                  if (isInternationalName && !international) {
+                    return h.p.class("notice notice-warn").children(words.messages.rule.domain_ascii_only);
+                  }
+                  const priceOf = (extra: DomainExtra) => Array.findFirst(offered, (one) => one.extra === extra);
+                  // What was chosen for another extension stays in sight, so that it can be taken back.
+                  const shown = Array.filter(
+                    DomainExtra.literals,
+                    (extra) => Option.isSome(priceOf(extra)) || Array.contains(extras.value, extra),
+                  );
                   return h.div.class("stack").children(
                     kind === "transfer" &&
                       authCodeRequired &&
@@ -176,15 +264,47 @@ export const TermFields = <M, Whole extends object>(
                         hint: domain.authCodeHint,
                         isExpected: true,
                       }),
-                    fields.select(Form.inNotation(years, inText), {
-                      label: domain.years,
-                      options: Array.map(terms, (term) => ({
-                        value: `${term.years}`,
-                        label: termText(words, texts, currency, term),
-                      })),
-                    }),
-                    canProtect &&
-                      fields.checkbox(idProtection, { label: domain.idProtection, hint: domain.idProtectionHint }),
+                    isInternationalName &&
+                      Option.isSome(host) &&
+                      fields.optionalSelect(
+                        { ...language, value: languageFor(kind, host.value, language.value) },
+                        {
+                          label: domain.language,
+                          hint: domain.languageHint,
+                          none: domain.noLanguage,
+                          options: nameLanguages(words),
+                        },
+                      ),
+                    isPremium
+                      ? h.p.class("faint small").children(domain.premiumHint)
+                      : fields.select(Form.inNotation(years, inText), {
+                          label: domain.years,
+                          options: Array.map(terms, (term) => ({
+                            value: `${term.years}`,
+                            label: termText(words, texts, currency, term),
+                          })),
+                        }),
+                    ...Array.map(shown, (extra) =>
+                      fields.checkbox(
+                        {
+                          path: `${extras.path}.${extra}`,
+                          value: Array.contains(extras.value, extra),
+                          set: (isWanted) =>
+                            extras.set(
+                              isWanted
+                                ? Array.append(extras.value, extra)
+                                : Array.filter(extras.value, (other) => other !== extra),
+                            ),
+                        },
+                        {
+                          label: Option.match(priceOf(extra), {
+                            onNone: () => words.messages.vocabulary.domainExtra[extra],
+                            onSome: ({ price }) => extraText(words, texts, currency, extra, price),
+                          }),
+                          hint: domain.extraHints[extra],
+                        },
+                      ),
+                    ),
                   );
                 },
               }),
@@ -197,7 +317,7 @@ export const TermFields = <M, Whole extends object>(
 export const DomainForm = Form.about("DomainForm", Look, {
   input: CartDomain,
   command: Trial,
-  args: (domain, look) => ({ wanted: { items: [], domains: [domain] }, look }),
+  args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
 });
 
 /** A domain as it is wanted at first. */
@@ -206,6 +326,7 @@ export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
   kind,
   years: 1,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
+  language: languageFor(kind, name, null),
 });

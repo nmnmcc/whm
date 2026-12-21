@@ -7,7 +7,6 @@ import { Loaded } from "#components/Loaded";
 import { Badge, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
 import { DomainLink } from "../../Links.ts";
@@ -15,6 +14,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { icons } from "../logs/Activities.ts";
+import { activityText } from "../logs/ActivityText.ts";
 import { Days, LogLine } from "../logs/Log.ts";
 import { ListTodos } from "../planning/List.ts";
 import { findingsIn, GetHealth } from "./Findings.ts";
@@ -176,7 +176,7 @@ export const Activity = Html.component({
               Days(h, h.reads, latest, ({ activity, actor, createdAt, customer, id, name }) =>
                 LogLine(h, words, {
                   id,
-                  title: activityText(activity, texts, words.format),
+                  title: activityText({ texts, words }, activity),
                   about: [
                     name ?? words.messages.vocabulary.actorKind[actor],
                     customer === null || customer.name === name ? "" : own.about(customer.name),

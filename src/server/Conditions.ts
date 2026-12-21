@@ -2,8 +2,8 @@
 import { and, count, eq, exists, gte, inArray, isNotNull, lte, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect } from "effect";
 
-import { grants } from "#domain/Access";
 import type { Choices, CustomerConditions, DomainConditions, ServiceConditions } from "#domain/Conditions";
+import { grants } from "#domain/Permission";
 import type { CountryCode } from "#domain/Text";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 

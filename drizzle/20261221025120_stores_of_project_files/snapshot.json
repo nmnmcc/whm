@@ -1,0 +1,134 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d960793-15e3-4ee8-be44-5863d8a9b85d",
+  "prevIds": [
+    "0ae51188-2ea2-4b12-93b9-d7bfa492f338",
+    "c3adab9e-6486-42df-83c3-162d9fb2e834"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_files",
+        "store_id"
+      ],
+      "writes": [
+        "s|col|public.project_files.store_id",
+        "n|col|public.project_files.store_id",
+        "e|col|public.project_files.store_id"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "project_files",
+        "project_files_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.project_files_store_id_index",
+        "n|idx|public.project_files_store_id_index",
+        "e|idx|public.project_files_store_id_index",
+        "n|rel|public.project_files_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public",
+        "n|col|public.project_files.store_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_files"
+      ],
+      "writes": [
+        "s|fk|public.project_files.project_files_store_id_stores_id_fkey",
+        "n|fk|public.project_files.project_files_store_id_stores_id_fkey",
+        "e|fk|public.project_files.project_files_store_id_stores_id_fkey",
+        "n|con|public.project_files.project_files_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.project_files.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "project_files_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "project_files_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

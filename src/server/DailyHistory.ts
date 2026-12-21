@@ -53,14 +53,13 @@ const summaries = Effect.fnUntraced(function* (days: ReadonlyArray<typeof tables
     .from(entries)
     .where(inArray(entries.day, Array.map(days, Struct.get("day"))))
     .groupBy(entries.day, entries.task);
-  return Array.map(days, ({ compared, deleted, ...day }): DailySummary => {
+  return Array.map(days, ({ deleted, ...day }): DailySummary => {
     const own = Array.filter(counted, (one) => one.day === day.day);
-    const extra = { compare: compared, delete: deleted };
     const counts = Array.map(DailyTask.literals, (task) => {
       const { done, failed } = Array.findFirst(own, (one) => one.task === task).pipe((found) =>
         found._tag === "Some" ? found.value : { done: 0, failed: 0 },
       );
-      return { task, done: done + (task === "compare" || task === "delete" ? extra[task] : 0), failed };
+      return { task, done: done + (task === "delete" ? deleted : 0), failed };
     });
     return { ...day, counts: Array.filter(counts, ({ done, failed }) => done + failed > 0) };
   });
@@ -90,7 +89,6 @@ const ofEntry = {
   order: { ...ofOrder, with: { customer: ofName } },
   service: { columns: { id: true, domain: true, status: true }, with: { product: ofProduct, customer: ofName } },
   domain: { columns: { id: true, name: true, status: true }, with: { customer: ofName } },
-  ticket: { columns: { id: true, number: true, subject: true, status: true }, with: { customer: ofName } },
 } as const;
 
 const entriesOf = Effect.fnUntraced(function* (
@@ -113,10 +111,9 @@ const entriesOf = Effect.fnUntraced(function* (
 });
 type Entry = Effect.Success<ReturnType<typeof entriesOf>>[number];
 
-const subjectOf = ({ customer, domain, invoice, order, service, ticket }: Entry): DailySubject | null => {
+const subjectOf = ({ customer, domain, invoice, order, service }: Entry): DailySubject | null => {
   if (Predicate.isNotNull(customer)) return { _tag: "Customer", customer };
   if (Predicate.isNotNull(domain)) return { _tag: "Domain", ...domain };
-  if (Predicate.isNotNull(ticket)) return { _tag: "Ticket", ...ticket };
   if (Predicate.isNotNull(invoice)) {
     const { customer: owner, ...own } = invoice;
     return { _tag: "Invoice", invoice: own, customer: owner };

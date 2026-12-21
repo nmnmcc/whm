@@ -54,4 +54,10 @@ export const overview: StaffTexts["overview"] = {
   seen: "最終アクセス",
   noServers: "サーバーはまだありません。",
   undrawn: "グラフにするデータはまだありません。",
+  newRelease: {
+    title: (version: string) => `wsctl ${version} がリリースされました`,
+    about: (running: string, day: string) =>
+      `${day} にリリースされました。このインストールは ${running} で動作しています。更新は運用者が行います。手順はマニュアル（英語）の「Updates」をご覧ください。`,
+    whatIsNew: "新機能",
+  },
 };

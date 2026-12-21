@@ -36,7 +36,7 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
     add: ({ payload }) => operation(Staff.add(payload)),
     edit: ({ params, payload }) => operation(Staff.edit(params.id, payload)),
     sendReset: ({ params }) => operation(Staff.sendReset(params.id)),
-    removeTotp: ({ params }) => operation(Staff.removeTotp(params.id)),
+    removeSecondSteps: ({ params }) => operation(Staff.removeSecondSteps(params.id)),
     roles: () => inquiry(Staff.roleList),
     addRole: ({ payload }) => operation(Staff.addRole(payload)),
     editRole: ({ params, payload }) => operation(Staff.editRole(params.id, payload)),

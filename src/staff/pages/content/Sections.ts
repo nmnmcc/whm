@@ -5,6 +5,7 @@ import { UiHttpApi } from "effect/ui";
 import type { Wording } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
 import type { CategoryId } from "#domain/Ids";
+import * as Rate from "#domain/Rate";
 
 import { queries } from "../../Client.ts";
 
@@ -13,6 +14,13 @@ export class ListCategories extends UiHttpApi.QueryService<ListCategories>()("st
   group: "staffContent",
   endpoint: "categories",
 }) {}
+
+/** How many of all said that an article has helped, and which part of them that is. */
+export const shareOf = ({ format }: Wording, useful: number, all: number): readonly [string, string, string] => [
+  format.number(useful),
+  format.number(all),
+  format.rate(Rate.Rate.make(Math.round((100 * useful) / all) * (Rate.whole / 100))),
+];
 
 type Category = typeof CategoryRecord.Type;
 

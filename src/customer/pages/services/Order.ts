@@ -55,7 +55,7 @@ export const Order = Html.component({
       };
 
       /** Everything that was ordered: each add-on below the service that it is for. */
-      const items = ({ addons, domains, services }: OrderView) =>
+      const items = ({ addons, domains, renewals, services }: OrderView) =>
         h.ul.class("brief").children(
           ...Array.map(services, ({ domain, id, product, status }) => {
             const name = words.translate(product);
@@ -92,6 +92,18 @@ export const Order = Html.component({
                     .children(`${vocabulary.domainKind[kind]} · ${texts.domains.years(format.count(years))}`),
                 ),
                 DomainBadge(h, words, status),
+              ),
+          ),
+          ...Array.map(renewals, ({ id, name, until }) =>
+            h.li
+              .key(`renewal ${id}`)
+              .children(
+                h.div(
+                  may("domains")
+                    ? h.a.attr("href", CustomerRoute.Domain.href({ params: { id } })).children(format.host(name))
+                    : format.host(name),
+                  h.div.class("small faint").children(texts.domains.renewals.until(format.day(until))),
+                ),
               ),
           ),
         );

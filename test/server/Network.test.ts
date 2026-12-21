@@ -1,0 +1,240 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, DateTime, Effect, MutableHashMap, MutableRef, Schema, Struct } from "effect";
+
+import { type NetworkIssueInput, NetworkIssueView, type ServiceIssue } from "#domain/Content";
+import type { CustomerId, ServerId } from "#domain/Ids";
+import type { ServerEdit, Vitals } from "#domain/Servers";
+import { Database, Writer } from "#server/database/Database";
+import { services } from "#server/database/schema/index";
+import * as Feeds from "#server/Feeds";
+import { unreachable } from "#server/modules/ModuleError";
+import { Probe } from "#server/modules/Probe";
+import * as Network from "#server/Network";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import type { Reader } from "#server/Readers";
+import * as Servers from "#server/Servers";
+import * as Watching from "#server/Watching";
+
+import * as World from "../support/world.ts";
+
+const reader = (id: CustomerId | null = null): Reader => ({
+  language: "en",
+  customer: id === null ? null : { id, seesServices: true },
+});
+
+const onlyServer = Effect.flatMap(Database, ({ read }) => known(read.query.servers.findFirst()));
+
+const issueOn = (serverId: ServerId | null, values: Partial<NetworkIssueInput> = {}) =>
+  Effect.map(DateTime.now, (now): NetworkIssueInput => ({
+    title: { en: "Outage" },
+    body: { en: "We work on it." },
+    kind: "outage",
+    serverId,
+    priority: "high",
+    status: "investigating",
+    startsAt: now,
+    endsAt: null,
+    ...values,
+  }));
+const tell = (serverId: ServerId | null, values?: Partial<NetworkIssueInput>) =>
+  Effect.flatMap(issueOn(serverId, values), (issue) => operation(Network.addIssue(issue)));
+
+const change = (id: ServerId, values: Partial<ServerEdit>) =>
+  Effect.gen(function* () {
+    const view = yield* inquiry(Servers.view(id));
+    const edit = Struct.omit(view, ["id", "accounts", "module", "answers", "vitals"]);
+    yield* operation(Servers.edit(id, { ...edit, ...values }));
+  });
+
+/** Servers that answer as a test wants it. */
+const outside = Effect.sync(() => {
+  const silent = MutableHashMap.empty<number, true>();
+  const vitals = MutableRef.make<Vitals | null>(null);
+  return {
+    silent,
+    vitals,
+    look: Watching.run.pipe(
+      Effect.provideService(Probe, {
+        isAnswering: (_host, port) => Effect.sync(() => !MutableHashMap.has(silent, port)),
+        vitals: () =>
+          Effect.suspend(() => {
+            const told = MutableRef.get(vitals);
+            return told === null ? unreachable("There was no answer.") : Effect.succeed(told);
+          }),
+      }),
+    ),
+  };
+});
+
+const answerOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.match(effect, { onFailure: ({ _tag }): string => _tag, onSuccess: () => "done" });
+
+/** What a reader gets of all that there is to see. */
+const given = (who: Reader) =>
+  Effect.all([
+    answerOf(inquiry(Network.issueList(who))),
+    answerOf(inquiry(Network.serverList(who))),
+    answerOf(inquiry(Feeds.network(who))),
+  ]);
+
+const answersOf = (id: ServerId) =>
+  Effect.map(inquiry(Servers.view(id)), ({ answers }) =>
+    Array.map(answers, ({ check, isAnswering }) => [check, isAnswering] as const),
+  );
+
+const told = (id: CustomerId) => inquiry(ofAccount(id)(Network.issuesOfServices("en")));
+const titlesOf = (issues: ReadonlyArray<ServiceIssue>) => Array.map(issues, ({ title }) => title.text);
+
+layer(World.layer, { buildPerTest: true })("The state of the network", (test) => {
+  test.effect("is told with the name of a server only if it has one for customers", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      const id = yield* tell(serverId);
+      yield* tell(null, { title: { en: "Maintenance" }, startsAt: DateTime.add(now, { days: 3 }) });
+      yield* operation(Network.editIssue(id, yield* issueOn(serverId, { status: "resolved", endsAt: now })));
+      const seen = Effect.map(inquiry(Network.issueList(reader())), ({ entries }) =>
+        Array.map(entries, ({ server, status, title }) => [title.text, status, server]),
+      );
+      assert.deepStrictEqual(yield* seen, [
+        ["Maintenance", "investigating", null],
+        ["Outage", "resolved", null],
+      ]);
+      yield* change(serverId, { publicName: "Web 1" });
+      assert.deepStrictEqual(yield* seen, [
+        ["Maintenance", "investigating", null],
+        ["Outage", "resolved", "Web 1"],
+      ]);
+      const { entries } = yield* inquiry(Network.issueList(reader()));
+      yield* Effect.forEach(entries, (entry) => {
+        assert.notProperty(entry, "serverId");
+        return Schema.encodeEffect(NetworkIssueView)(entry);
+      });
+    }),
+  );
+
+  test.effect("is for those whom the operator lets see it, also in feeds", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.setRules({ networkReaders: "customers" });
+      assert.deepStrictEqual(yield* given(reader()), ["Unauthorized", "Unauthorized", "Unauthorized"]);
+      assert.deepStrictEqual(yield* given(reader(id)), ["done", "done", "done"]);
+      yield* World.setRules({ networkReaders: "nobody" });
+      assert.deepStrictEqual(yield* given(reader(id)), ["NotFound", "NotFound", "NotFound"]);
+    }),
+  );
+
+  test.effect("reaches whoever has a running service on the server, and nobody else", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ networkReaders: "nobody" });
+      const { id: serverId } = yield* onlyServer;
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const other = yield* World.addCustomer("Grace Hopper");
+      const id = yield* tell(serverId);
+      yield* tell(null, { title: { en: "Elsewhere" } });
+      const [found] = yield* told(customerId);
+      assert.deepStrictEqual(found?.services, [service.id]);
+      assert.deepStrictEqual(titlesOf(yield* told(customerId)), ["Outage"]);
+      assert.deepStrictEqual(yield* told(other.id), []);
+      yield* Writer.use((writer) => writer.update(services).set({ status: "terminated" })).pipe(operation);
+      assert.deepStrictEqual(yield* told(customerId), []);
+      yield* Writer.use((writer) => writer.update(services).set({ status: "suspended" })).pipe(operation);
+      assert.lengthOf(yield* told(customerId), 1);
+      yield* operation(Network.editIssue(id, yield* issueOn(serverId, { status: "resolved" })));
+      assert.deepStrictEqual(yield* told(customerId), []);
+    }),
+  );
+
+  test.effect("says what answers, and since when", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, silent } = yield* outside;
+      yield* change(id, { checks: ["web", "ftp"], publicName: "Web 1" });
+      assert.deepStrictEqual(yield* answersOf(id), []);
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [
+        ["web", true],
+        ["ftp", true],
+      ]);
+      const before = yield* inquiry(Network.serverList(reader()));
+      yield* World.setDay("2025-01-16");
+      MutableHashMap.set(silent, 21, true);
+      yield* look;
+      yield* World.setDay("2025-01-17");
+      yield* look;
+      const [server] = yield* inquiry(Network.serverList(reader()));
+      assert.isDefined(server);
+      assert.strictEqual(server.name, "Web 1");
+      const [web, ftp] = server.answers;
+      assert.deepStrictEqual(web, before[0]?.answers[0]);
+      assert.deepStrictEqual(ftp, {
+        check: "ftp",
+        isAnswering: false,
+        since: DateTime.makeUnsafe("2025-01-16T12:00:00Z"),
+      });
+      // What is asked no longer is forgotten, and the rest stays.
+      yield* change(id, { checks: ["web", "mail"] });
+      assert.deepStrictEqual(yield* answersOf(id), [["web", true]]);
+      yield* change(id, { publicName: "" });
+      assert.deepStrictEqual(yield* inquiry(Network.serverList(reader())), []);
+    }),
+  );
+
+  test.effect("asks no server while the operator does not want it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, vitals } = yield* outside;
+      yield* change(id, { checks: ["web"], statusUrl: new URL("https://one.example.net/status.json") });
+      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.makeUnsafe("2024-12-01T00:00:00Z") });
+      yield* World.setRules({ watchServers: false });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), []);
+      assert.isNull((yield* inquiry(Servers.view(id))).vitals);
+      yield* World.setRules({ watchServers: true });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [["web", true]]);
+    }),
+  );
+
+  test.effect("has what a server tells, for as long as it does", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, vitals } = yield* outside;
+      yield* change(id, { statusUrl: new URL("https://one.example.net/status.json") });
+      const stored = Effect.map(inquiry(Servers.view(id)), (view) => view.vitals);
+      const startedAt = DateTime.makeUnsafe("2024-12-01T00:00:00Z");
+      MutableRef.set(vitals, { load: 0.5, startedAt });
+      yield* look;
+      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt });
+      // The begin follows from a rounded uptime and does not move for that.
+      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.add(startedAt, { seconds: 3 }) });
+      yield* look;
+      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt });
+      MutableRef.set(vitals, { load: 2, startedAt });
+      yield* look;
+      assert.deepStrictEqual(yield* stored, { load: 2, startedAt });
+      MutableRef.set(vitals, null);
+      yield* look;
+      assert.isNull(yield* stored);
+      MutableRef.set(vitals, { load: 2, startedAt });
+      yield* change(id, { statusUrl: null });
+      yield* look;
+      assert.isNull(yield* stored);
+    }),
+  );
+
+  test.effect("is new in a feed whenever an entry has changed", () =>
+    Effect.gen(function* () {
+      const id = yield* tell(null);
+      const issue = yield* issueOn(null, { status: "resolved" });
+      const first = yield* inquiry(Feeds.network(reader()));
+      assert.include(first, ">Outage (Investigating)</title>");
+      yield* World.setDay("2025-01-20");
+      yield* operation(Network.editIssue(id, issue));
+      const second = yield* inquiry(Feeds.network(reader()));
+      assert.include(second, ">Outage (Resolved)</title>");
+      assert.include(second, "<updated>2025-01-20T12:00:00.000Z</updated>");
+    }),
+  );
+});

@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "Please choose a password here within 7 days:\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Invitation to the account of {{customer}}",
+      body: letter(
+        "{{customer}} invites you to their account at {{company}}.",
+        "Please open this link within 7 days to accept. If you already sign in at {{company}}, you can go on doing that as before:\n{{link}}",
+        "If you did not expect this invitation, you can ignore this message.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "A new owner for the account of {{customer}}",
+      body: letter(
+        "The account of {{customer}} at {{company}} now belongs to {{owner}}.",
+        "If you did not expect this, please contact us at once.",
+      ),
+    },
     EmailChanged: {
+      subject: "Your address for signing in was changed",
+      body: letter(
+        "You now sign in at {{company}} with {{email}}, and no longer with this address.",
+        "If you did not make this change, please contact us at once, because someone else may be able to sign in in your name.",
+      ),
+    },
+    SignInChanged: {
+      subject: "Your sign-in at {{company}} was changed",
+      body: letter(
+        "{{change}}",
+        "If this was not you, please choose a new password at once and contact us, because someone else may be able to sign in in your name.",
+      ),
+    },
+    AddressChanged: {
       subject: "Your e-mail address was changed",
       body: letter(
         "The account at {{company}} that used this address now uses {{email}}. We will not write to the old address any more.",
@@ -82,11 +111,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "Payment failed for invoice {{invoice}}",
+      subject: "Payment failed: {{invoice}}",
       body: letter(
-        "We could not charge your saved payment method for invoice {{invoice}}.",
+        "Your payment for {{invoice}} did not go through.",
         "Still to pay: {{balance}}\nDue date: {{dueOn}}",
-        "Please check the payment method, or pay the invoice here:\n{{link}}",
+        "Please check the payment method, or pay here:\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "Pay {{invoice}} together",
+      body: letter(
+        "You can pay these invoices with one payment: {{invoice}}.",
+        "To pay for all of them: {{balance}}\nFirst due date: {{dueOn}}",
+        "You can pay them here:\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "Refund for invoice {{invoice}}",
+      body: letter(
+        "We have paid back {{amount}} of your payment for invoice {{invoice}}. It may take a few days until the money reaches you.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "Credit from invoice {{invoice}}",
+      body: letter(
+        "We have added {{amount}} of your payment for invoice {{invoice}} to your account credit. You can use it for other invoices.",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "Credit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is credit note {{note}} for {{total}}. It corrects invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "You can see the invoice here:\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "Debit note {{note}} for invoice {{invoice}}",
+      body: letter(
+        "Here is debit note {{note}} for {{total}}. It adds to invoice {{invoice}}.",
+        "Reason: {{reason}}",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "You can see and pay it here:\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -122,6 +190,13 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "The transfer of {{domain}} has begun",
+      body: letter(
+        "We have asked for the transfer of the domain {{domain}} to us. This can take several days. Its previous registrar may ask you by e-mail to agree.",
+        "We will write to you when it is done. You can follow it here:\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "The transfer of {{domain}} is complete",
       body: letter(
@@ -129,11 +204,43 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "The transfer of {{domain}} has failed",
+      body: letter(
+        "The domain {{domain}} could not be transferred to us.{{#reason}} The registrar gives this reason:\n{{reason}}{{/reason}}",
+        "Often the domain is still locked at its previous registrar, or the transfer code is no longer valid. Please tell us when this is settled, and we will start the transfer again.",
+        "You can find the domain here:\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "{{domain}} is renewed",
       body: letter(
         "The domain {{domain}} has been renewed{{#expiresOn}} until {{expiresOn}}{{/expiresOn}}.",
         "You can manage it here:\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "{{domain}} expires on {{expiresOn}}",
+      body: letter(
+        "The registration of the domain {{domain}} ends on {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "You can manage it here:\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "{{domain}} has expired",
+      body: letter(
+        "The registration of the domain {{domain}} ended on {{expiresOn}}. Websites and e-mail addresses that use it may no longer work.",
+        "You can still renew it until {{renewableUntil}}. After that it may be lost, and others can register it.",
+        "{{renewal}}",
+        given("link", "You can manage it here:\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "{{domain}} can no longer be renewed",
+      body: letter(
+        "The registration of the domain {{domain}} ended on {{expiresOn}}, and it was not renewed in time. We can no longer renew it for you.",
+        "As soon as the registry releases the domain, anyone can register it.",
       ),
     },
     TicketOpened: {
@@ -149,6 +256,21 @@ export const mail: Messages["mail"] = {
         "There is an answer to your request {{ticket}}:",
         "{{message}}",
         given("link", "You can reply here:\n{{link}}"),
+      ),
+    },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "We have not heard from you for a while, so we have closed your request {{ticket}}. If something is still open, just answer this mail. That opens it again.",
+        given("link", "Here is all that was said:\n{{link}}"),
+        given("opinion", "How did we do? You can tell us here:\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "How good was our help? {{subject}}",
+      body: letter(
+        "We have closed your request {{ticket}}. How good was our help?",
+        given("link", "It takes a minute to tell us:\n{{link}}"),
       ),
     },
     MailRefused: {
@@ -171,6 +293,14 @@ export const mail: Messages["mail"] = {
       subject: "Your commission: {{amount}}",
       body: letter(
         "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
+      ),
+    },
+    Statement: {
+      subject: "Statement of your account: {{period}}",
+      body: letter(
+        "Attached is the statement of your account for {{period}}.",
+        "Balance at the end: {{closing}}",
+        given("link", "You can also see it here:\n{{link}}"),
       ),
     },
     TaxIdUnknown: {
@@ -205,6 +335,55 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} has changed their details",
+      body: paragraphs(
+        "{{customer}} has changed the details of the account:",
+        "{{changes}}",
+        "The customer is here:\n{{link}}",
+      ),
+    },
+    StaffDomains: {
+      subject: "Differences at registrars",
+      body: paragraphs(
+        "Registrars know something else of these domains than what was recorded here:",
+        "{{items}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketRule: {
+      subject: "Ticket left waiting: {{subject}} ({{rule}})",
+      body: paragraphs(
+        "Ticket {{ticket}} is left waiting. The rule “{{rule}}” has found it. The latest message, from {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "News: {{subject}}",
+      body: paragraphs(
+        "{{actor}} has done something in ticket {{ticket}}, which you watch:",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} names you: {{subject}}",
+      body: paragraphs("{{actor}} has named you in a note in ticket {{ticket}}:", "{{message}}", "{{link}}"),
+    },
+    StaffProjectNews: {
+      subject: "News: {{project}}",
+      body: paragraphs(
+        "{{actor}} has done something in the project “{{project}}”, which you watch:",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} names you: {{project}}",
+      body: paragraphs("{{actor}} has named you in a message in the project “{{project}}”:", "{{message}}", "{{link}}"),
+    },
     StaffCancellation: {
       subject: "Cancellation: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
@@ -213,10 +392,6 @@ export const mail: Messages["mail"] = {
         given("reason", "Reason: {{reason}}"),
         "{{link}}",
       ),
-    },
-    StaffProfile: {
-      subject: "{{customer}} has changed account details",
-      body: paragraphs("{{customer}} has changed: {{changes}}", "{{link}}"),
     },
     StaffTodo: {
       subject: "To do: {{todo}}",
@@ -244,6 +419,14 @@ export const mail: Messages["mail"] = {
         "You can repeat or dismiss it here:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Too many failed sign-ins as {{email}}",
+      body: paragraphs(
+        "Someone in the network {{network}} has tried to sign in as staff too often without success, the last time as {{email}}.",
+        "Nobody can sign in from there until {{until}}.",
+        "If that was not you or a colleague, look at what else came from there and block the network for longer if needed:\n{{link}}",
+      ),
+    },
     StaffEvent: {
       subject: "Event: {{event}}",
       body: paragraphs("{{event}}", "{{details}}", given("link", "You will find it here:\n{{link}}")),
@@ -259,6 +442,7 @@ export const mail: Messages["mail"] = {
     empty: "This message is empty.",
     no_department: "Nobody here has this address.",
     customers_only: "This address only takes messages from customers.",
+    replies_only: "This address only takes answers to tickets. Please write to us on our website instead.",
     ticket_closed: "This ticket is closed. Please write a new message, without its number in the subject.",
   },
   trial: {
@@ -266,13 +450,24 @@ export const mail: Messages["mail"] = {
     body: letter("This mail was sent through the mail account {{account}}. It works."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  changed: (what, before, after) => `${what}: ${before} → ${after}`,
+  findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
+  renewal: {
+    automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
+    paid: "The renewal is paid and will be carried out. You do not need to do anything.",
+    off: "Automatic renewal is off. If you want to keep the domain, please renew it in time.",
+  },
   unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
   sample: {
     customer: "Sam Taylor",
     message: "Thank you for your message.\n\nWe have looked into it, and everything works again.",
     name: "Sam Taylor",
     product: "Web hosting M",
+    project: "Website relaunch",
+    status: "In progress",
     reason: "Payment overdue",
+    event: "Priority: Medium → High",
+    rule: "Nobody has answered for a day",
     subject: "Question about my website",
   },
 };

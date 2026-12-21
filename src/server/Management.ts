@@ -1,0 +1,289 @@
+/**
+ * What customers and staff manage of a domain at its registrar while it runs.
+ * The registrar has the only record of most of it, and is asked each time.
+ */
+import { Array, Effect, Match, Option, Predicate, Schema, Struct } from "effect";
+
+import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
+import type { Refused } from "#domain/Errors";
+import { recordKinds } from "#domain/Modules";
+import {
+  apart,
+  type ContactsInput,
+  type DomainContacts,
+  inRoles,
+  onlyRegistrant,
+  Registrant,
+} from "#domain/Registrant";
+import type { HostName } from "#domain/Text";
+import type { DomainExtra } from "#domain/Vocabulary";
+import {
+  type ForwardsInput,
+  hostBelow,
+  type HostInput,
+  type HostLabel,
+  labelOf,
+  type OwnHosts,
+  type RegistryTag,
+  type ZoneInput,
+  type ZoneView,
+} from "#domain/Zone";
+
+import { Actor } from "./Actor.ts";
+import * as Domains from "./Domains.ts";
+import { refuse } from "./Ledger.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
+import { inquiry, Office, operation, withAccount } from "./Operation.ts";
+import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
+
+/** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
+export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
+  perform(subject, {
+    name: "nameservers",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) =>
+      Effect.gen(function* () {
+        yield* registrar.setNameservers(name, nameservers ?? []);
+        if (Predicate.isNotNull(nameservers)) return nameservers;
+        // Which ones are its own is for the registrar to say.
+        const known = yield* Effect.option(registrar.find(name));
+        return Option.match(known, { onNone: () => [], onSome: Struct.get("nameservers") });
+      }),
+    record: ({ id }, servers) => Domains.update(id, { nameservers: servers }),
+  });
+
+export const setNameservers = Effect.fn("Management.setNameservers")(function* (
+  subject: Subject,
+  nameservers: Delegation | null,
+) {
+  const { registrar } = yield* domainAt(subject);
+  yield* Predicate.isNull(registrar)
+    ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, { nameservers: nameservers ?? [] }))
+    : applyNameservers(subject, nameservers);
+});
+
+/** Locks a domain against transfers to other registrars, or unlocks it. */
+export const setLock = (subject: Subject, isLocked: boolean) =>
+  perform(subject, {
+    name: isLocked ? "lock" : "unlock",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => registrar.setLock(name, isLocked),
+    record: () => Effect.void,
+  });
+
+/** The code that lets a domain go to another registrar. Nothing if the registrar mails it to the registrant. */
+export const authCode = (subject: Subject) =>
+  perform(subject, {
+    name: "authCode",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.authCode), (tell) => tell(name)),
+    record: () => Effect.void,
+  });
+
+/** Who looks after the domains of the operator, and whether whoever acts may choose somebody else. */
+const operator = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  const actor = yield* Actor;
+  const { domainContact } = settings;
+  return { contact: domainContact, hasOthers: Predicate.isNull(domainContact) || actor._tag !== "User" };
+});
+
+const written = Schema.encodeEffect(Registrant);
+const nobodyElse = { admin: null, tech: null, billing: null };
+
+/** The contacts of a domain as the registry has them. Without a registrar only its registrant is known. */
+export const contacts = Effect.fn("Management.contacts")(function* (subject: Subject) {
+  const { registrant, registrar } = yield* domainAt(subject);
+  const { contact, hasOthers } = yield* inquiry(operator);
+  if (Predicate.isNull(registrar)) {
+    const recorded = yield* Effect.orDie(written(registrant));
+    return { contacts: { registrant: recorded, ...nobodyElse }, hasOthers: false } satisfies DomainContacts;
+  }
+  const recorded = yield* consult(subject, allow("contacts"), (opened, { name }) =>
+    Effect.flatMap(offered(opened.contacts), ({ get }) => get(name)),
+  );
+  const usual = Predicate.isNull(contact) ? null : yield* Effect.orDie(written(contact));
+  return {
+    contacts: hasOthers ? apart(recorded, usual) : { registrant: recorded.registrant, ...nobodyElse },
+    hasOthers,
+  } satisfies DomainContacts;
+});
+
+/** Has the registrar give a domain these contacts. */
+export const applyContacts = (subject: Subject, input: ContactsInput) =>
+  perform(subject, {
+    name: "contacts",
+    begin: ({ name }) =>
+      Effect.map(operator, ({ contact, hasOthers }) => ({
+        name,
+        all: inRoles(hasOthers ? input : onlyRegistrant(input.registrant), contact),
+      })),
+    ask: (registrar, { all, name }) => Effect.flatMap(offered(registrar.contacts), ({ set }) => set(name, all)),
+    record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
+  });
+
+export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
+  const { registrar } = yield* domainAt(subject);
+  yield* Predicate.isNull(registrar)
+    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))
+    : applyContacts(subject, input);
+});
+
+/** Refuses an extra of a domain that does not have it. */
+const owned = (extra: DomainExtra) => (domain: Domains.Domain) =>
+  Domains.has(domain, extra) ? Effect.void : refuse("domain_extra_missing");
+
+const allowOwned = (extra: Exclude<DomainExtra, "idProtection">) => (domain: Domains.Domain) =>
+  Effect.andThen(allow(extra)(domain), owned(extra)(domain));
+
+/** Where the names below a domain lead, as far as its registrar answers for them. */
+export const records = (subject: Subject) =>
+  consult(subject, allowOwned("records"), (registrar, { name, registrar: module }) =>
+    Effect.flatMap(offered(registrar.records), ({ get }) =>
+      Effect.map(get(name), (zone): ZoneView => ({ ...zone, kinds: module === null ? [] : recordKinds[module] })),
+    ),
+  );
+
+/** Has the registrar keep these records for a domain, and no others of their kinds. */
+export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
+  perform(subject, {
+    name: "records",
+    begin: (domain) => Effect.as(owned("records")(domain), domain.name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.records), ({ set }) => set(name, wanted)),
+    record: () => Effect.void,
+  });
+
+/** To whom the mail of a domain goes on. */
+export const forwards = (subject: Subject) =>
+  consult(subject, allowOwned("forwards"), (registrar, { name }) =>
+    Effect.flatMap(offered(registrar.forwards), ({ get }) => get(name)),
+  );
+
+/** Has the registrar send the mail of a domain to these addresses, and to no others. */
+export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>
+  perform(subject, {
+    name: "forwards",
+    begin: (domain) => Effect.as(owned("forwards")(domain), domain.name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.forwards), ({ set }) => set(name, wanted)),
+    record: () => Effect.void,
+  });
+
+/** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
+export const applyProtection = (subject: Subject) =>
+  perform(subject, {
+    name: "idProtection",
+    begin: (domain) => Effect.succeed({ name: domain.name, isOn: Domains.has(domain, "idProtection") }),
+    ask: (registrar, { isOn, name }) => Effect.flatMap(offered(registrar.idProtection), (set) => set(name, isOn)),
+    record: () => Effect.void,
+  });
+
+/** Has the registrar forward nothing any more for a domain that does not have this as an extra. */
+export const applyForwards = (subject: Subject) =>
+  perform(subject, {
+    name: "forwards",
+    begin: (domain) => Effect.succeed({ name: domain.name, isOn: Domains.has(domain, "forwards") }),
+    ask: (registrar, { isOn, name }) =>
+      isOn ? Effect.void : Effect.flatMap(offered(registrar.forwards), ({ set }) => set(name, [])),
+    record: () => Effect.void,
+  });
+
+/** Whether the registrant has proven that they read their mail, and whether somebody has to agree to a new one. */
+export const verification = (subject: Subject) =>
+  consult(subject, allow("verification"), (registrar, { name }) =>
+    Effect.flatMap(offered(registrar.verification), ({ get }) => get(name)),
+  );
+
+/** Has the registrar ask the registrant once more. */
+export const resendVerification = (subject: Subject) =>
+  perform(subject, {
+    name: "verification",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.verification), ({ resend }) => resend(name)),
+    record: () => Effect.void,
+  });
+
+/** The name servers below a domain. */
+export const hosts = (subject: Subject) =>
+  consult(subject, allow("hosts"), (registrar, { name }) =>
+    Effect.flatMap(offered(registrar.hosts), ({ list }) =>
+      Effect.map(list(name), (all): OwnHosts => ({
+        hosts:
+          all === null
+            ? null
+            : Array.getSomes(
+                Array.map(all, ({ addresses, name: host }) =>
+                  Option.map(labelOf(host, name), (label) => ({ label, addresses })),
+                ),
+              ),
+      })),
+    ),
+  );
+
+/** Registers a name server below a domain, or gives it other addresses. */
+export const setHost = (subject: Subject, { addresses, label }: HostInput) =>
+  perform(subject, {
+    name: "hosts",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) =>
+      Effect.flatMap(offered(registrar.hosts), ({ put }) => put(name, { name: hostBelow(label, name), addresses })),
+    record: () => Effect.void,
+  });
+
+export const removeHost = (subject: Subject, label: HostLabel) =>
+  perform(subject, {
+    name: "hosts",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) =>
+      Effect.flatMap(offered(registrar.hosts), ({ remove }) => remove(name, hostBelow(label, name))),
+    record: () => Effect.void,
+  });
+
+/** Gives a domain of the United Kingdom to another registrar. It is gone from here at once. */
+export const release = (subject: Subject, tag: RegistryTag) =>
+  perform(subject, {
+    name: "release",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.release), (give) => give(name, tag)),
+    record: (domain) => Domains.ended(domain, "transferred_away"),
+  });
+
+/** Has the registry delete a domain before it expires. */
+export const remove = (subject: Subject) =>
+  perform(subject, {
+    name: "removal",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.removal), (dismiss) => dismiss(name)),
+    record: (domain) => Domains.ended(domain, "cancelled"),
+  });
+
+/** Does with one domain what is done with many. */
+const changeOne = (subject: Subject, change: DomainsChange) =>
+  Match.valueTags(change, {
+    Nameservers: ({ nameservers }) => setNameservers(subject, nameservers),
+    Lock: ({ isLocked }) => Effect.asVoid(setLock(subject, isLocked)),
+    Contacts: ({ contacts: wanted }) => setContacts(subject, wanted),
+    AutoRenew: ({ isAutomatic }) =>
+      operation(withAccount(subject.customerId)(Domains.setAutoRenew(subject.id, isAutomatic))),
+  });
+
+/**
+ * Does the same with each of many domains, as with each alone, and tells how
+ * it went with each. What one registrar refuses does not keep the others from
+ * being changed.
+ */
+export const changeMany = (
+  domains: ReadonlyArray<Subject & { readonly name: HostName }>,
+  change: DomainsChange,
+  said: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
+) =>
+  Effect.forEach(
+    domains,
+    ({ name, ...subject }) =>
+      said(changeOne(subject, change)).pipe(
+        Effect.as(null),
+        Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
+        Effect.map((refused): DomainOutcome => ({ id: subject.id, name, refused })),
+      ),
+    // A registrar answers a few questions at once, and not a hundred.
+    { concurrency: 4 },
+  );

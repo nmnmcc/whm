@@ -62,7 +62,7 @@ export const Order = Html.component({
       const own = sales.order;
 
       return LoadedPage(h, words, h.queries.order, (order) => {
-        const { addons, customer, domains, id, invoice, number, services, status } = order;
+        const { addons, customer, domains, id, invoice, number, renewals, services, status } = order;
         const isOpen = status === "pending" || status === "active";
         return Page(h, {
           props: { title: own.title(number) },
@@ -144,6 +144,18 @@ export const Order = Html.component({
                       { name: own.kind, cell: ({ kind }) => vocabulary.domainKind[kind] },
                       { name: own.time, cell: ({ years }) => own.years(words.format.count(years)) },
                       { name: sales.state, cell: (domain) => DomainBadge(h, words, domain.status) },
+                    ],
+                  }),
+                ),
+              Array.isReadonlyArrayNonEmpty(renewals) &&
+                h.section.class("stack").children(
+                  h.h2(own.renewals),
+                  Table(h, words, {
+                    rows: renewals,
+                    key: (domain) => domain.id,
+                    columns: [
+                      { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
+                      { name: own.until, cell: ({ until }) => Day(h, words, until) },
                     ],
                   }),
                 ),

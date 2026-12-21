@@ -1,5 +1,5 @@
 /** Who a domain is registered for. Registries want names in two parts, where a person has two. */
-import { Array, pipe, Schema, String } from "effect";
+import { Array, Equal, pipe, Schema, String } from "effect";
 
 import { Address } from "./Address.ts";
 import { Phone } from "./Phone.ts";
@@ -15,6 +15,55 @@ export const Registrant = Schema.Struct({
   address: Address,
 });
 export type Registrant = typeof Registrant.Type;
+
+/** What someone may be to a domain. Registries keep one contact for each. */
+export const Role = Schema.Literals(["registrant", "admin", "tech", "billing"]);
+export type Role = typeof Role.Type;
+
+export const Contacts = Schema.Record(Role, Registrant);
+export type Contacts = typeof Contacts.Type;
+
+/** The contacts as the registry has them. They may lack what wsctl asks for, so nothing of them is checked. */
+export const RecordedContacts = Schema.toEncoded(Contacts);
+export type RecordedContacts = typeof RecordedContacts.Type;
+
+const Own = Schema.NullOr(Registrant);
+
+/** The contacts that a domain shall have. A role is left empty that nobody has apart from whoever has it usually. */
+export const ContactsInput = Schema.Struct({ registrant: Registrant, admin: Own, tech: Own, billing: Own });
+export type ContactsInput = typeof ContactsInput.Type;
+type Written = typeof ContactsInput.Encoded;
+
+/** The contacts that a domain has, as whoever changes them begins with. */
+export const DomainContacts = Schema.Struct({
+  contacts: Schema.toEncoded(ContactsInput),
+  /** Whether the other roles can have contacts of their own. */
+  hasOthers: Schema.Boolean,
+});
+export type DomainContacts = typeof DomainContacts.Type;
+
+/** Fills the empty roles with whoever has them usually: the registrant, unless the operator looks after all domains. */
+export const inRoles = ({ admin, billing, registrant, tech }: ContactsInput, operator: Registrant | null): Contacts => {
+  const usual = operator ?? registrant;
+  return { registrant, admin: admin ?? usual, tech: tech ?? usual, billing: billing ?? usual };
+};
+
+/** The contacts of a domain of which no more is said than whose it is. */
+export const onlyRegistrant = (registrant: Registrant): ContactsInput => ({
+  registrant,
+  admin: null,
+  tech: null,
+  billing: null,
+});
+
+/** Empties the roles that nobody has apart from whoever has them usually. */
+export const apart = (
+  { admin, billing, registrant, tech }: RecordedContacts,
+  operator: typeof Registrant.Encoded | null,
+): Written => {
+  const own = (contact: typeof Registrant.Encoded) => (Equal.equals(contact, operator ?? registrant) ? null : contact);
+  return { registrant, admin: own(admin), tech: own(tech), billing: own(billing) };
+};
 
 const familyFirstScript = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々・\s]+$/u;
 const familyFirstCountry: ReadonlySet<string> = new Set(["HU", "VN"]);

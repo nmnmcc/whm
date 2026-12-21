@@ -36,6 +36,13 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
+      // The contacts who want invoices get copies, each in their own language.
+      yield* asked(() =>
+        page
+          .getByRole("button", { name: /^Payment received/u })
+          .first()
+          .click(),
+      );
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
       const [file] = yield* asked(() =>
         Promise.all([
@@ -64,6 +71,34 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
       yield* asked(() => office.getByRole("heading", { level: 1, name: "Overview" }).waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("has a registrar that keeps the records of a domain", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter.de").click());
+      yield* asked(() => link("DNS records").click());
+      const back = { name: "Use the name servers of the registrar" };
+      yield* asked(() => shop.getByRole("button", back).click());
+      yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
+      yield* asked(() => shop.getByText("This domain uses other name servers").waitFor({ state: "detached" }));
+      yield* asked(() => shop.getByRole("button", { name: "Add a record" }).click());
+      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).click());
+      yield* asked(() => shop.getByRole("option", { name: "CNAME" }).click());
+      yield* asked(() => shop.getByRole("textbox", { name: "Name", exact: true }).fill("www"));
+      yield* asked(() => shop.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
+      yield* asked(() => shop.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => shop.getByText("The records are saved.").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

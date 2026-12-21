@@ -3,7 +3,6 @@ import { and, between, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-or
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream } from "effect";
 
-import { grants } from "#domain/Access";
 import {
   type CalendarEntry,
   type CalendarEventInput,
@@ -15,6 +14,7 @@ import {
 } from "#domain/Calendar";
 import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
 import { type CalendarEventId, ServiceAddonId, TodoId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";

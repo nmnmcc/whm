@@ -4,29 +4,31 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
-import { Words } from "#components/Words";
+import { Table } from "#components/Table";
+import { Words, type Wording } from "#components/Words";
+import type { DomainExtraView, DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
+import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
-class GetDomain extends UiHttpApi.QueryService<GetDomain>()("staff/GetDomain", {
-  ...queries,
-  group: "staffDomains",
-  endpoint: "get",
-}) {}
 class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAutoRenew", {
   ...commands,
   group: "staffDomains",
@@ -37,6 +39,29 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
   command: SetAutoRenew,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
 });
+
+type Mail = DomainNotice["mails"][number];
+/** Stands for the mails of a notice that is not sent yet. */
+const unsent: Mail = { recipient: "", sentAt: null, error: null };
+
+/** Each reader of a notice is a proof of its own. */
+const proofsOf = ({ mails, ...notice }: DomainNotice) => {
+  const proofs: ReadonlyArray<Mail> = Array.isReadonlyArrayEmpty(mails) ? [unsent] : mails;
+  return Array.map(proofs, (mail) => ({ ...notice, mail }));
+};
+
+/** An extra with its price, and what becomes of it. */
+const ExtraLine = (
+  { format, messages }: Wording,
+  own: StaffTexts["sales"]["domain"],
+  { endsOn, extra, status, yearly }: DomainExtraView,
+): string => {
+  const { domainExtra, extraStatus } = messages.vocabulary;
+  return format.list([
+    own.extra(domainExtra[extra], format.money(yearly)),
+    endsOn === null ? extraStatus[status] : own.endsOn(format.day(endsOn)),
+  ]);
+};
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -57,13 +82,14 @@ export const Domain = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
-      const { sales, titles } = texts;
+      const { logs, sales, titles } = texts;
       const { domains, domain: own } = sales;
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
         const { actions, customer, expiresOn, id, order, registrant, registrar } = domain;
         const name = format.host(domain.name);
+        const proofs = Array.flatMap(domain.notices, proofsOf);
 
         const renewal = domain.autoRenew
           ? RenewalButton(h, {
@@ -95,20 +121,36 @@ export const Domain = Html.component({
               [titles.Order, order === null ? null : OrderLink(h, visit, order)],
               [domains.registrar, registrar === null ? null : moduleName(registrar, messages)],
               [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
+              [own.language, domain.language === null ? null : format.language(domain.language)],
+              [
+                sales.whois.record,
+                h.a.attr("href", StaffRoute.Whois.href({ search: { name: domain.name } })).children(name),
+              ],
               [
                 own.nameservers,
                 Array.isReadonlyArrayEmpty(domain.nameservers)
                   ? null
                   : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
               ],
-              [own.idProtection, domain.idProtection ? common.yes : common.no],
+              [
+                own.extras,
+                Array.isReadonlyArrayEmpty(domain.extras)
+                  ? null
+                  : h.div(
+                      ...Array.map(domain.extras, (extra) =>
+                        h.div.key(extra.extra).children(ExtraLine(words, own, extra)),
+                      ),
+                    ),
+              ],
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
             h.div.class("row").children(
-              h.a
-                .class("button")
-                .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
-                .children(common.edit),
+              Opening(h, {
+                props: {
+                  label: common.edit,
+                  href: StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }),
+                },
+              }),
               visit.sees("Mailings") &&
                 h.a
                   .class("button")
@@ -116,6 +158,7 @@ export const Domain = Html.component({
                   .children(texts.customers.customer.write),
             ),
           ),
+          Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
           h.section.class("stack").children(
             h.h2(own.registrant),
@@ -127,9 +170,31 @@ export const Domain = Html.component({
               taxId: "",
             }),
             Facts(h, [
-              [own.email, h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email)],
-              [own.phone, h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone))],
+              [
+                words.messages.registry.person.email,
+                h.a.attr("href", `mailto:${registrant.email}`).children(registrant.email),
+              ],
+              [
+                words.messages.registry.person.phone,
+                h.a.attr("href", `tel:${registrant.phone}`).children(format.phone(registrant.phone)),
+              ],
             ]),
+          ),
+          h.section.class("stack").children(
+            h.h2(own.notices.title),
+            Table(h, words, {
+              rows: proofs,
+              key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
+              empty: own.notices.none,
+              columns: [
+                { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
+                { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },
+                { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true, needsName: true },
+                { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
+                { name: logs.mails.date, cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt) },
+                { name: logs.mails.state, cell: ({ mail }) => MailBadge(h, texts, mail) },
+              ],
+            }),
           ),
         ];
 

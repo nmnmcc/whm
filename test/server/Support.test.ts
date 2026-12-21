@@ -1,70 +1,42 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Duration, Effect, Record, Redacted, Schema, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
-import type { AdminId, CustomerId, DepartmentId, ServiceId, TicketId } from "#domain/Ids";
-import {
-  type GuestTicketInput,
-  numberAlphabet,
-  type StaffReplyInput,
-  StaffTicketView,
-  type TicketFilter,
-  TicketNumber,
-  TicketView,
-} from "#domain/Support";
+import type { AdminId, TicketId } from "#domain/Ids";
+import { numberAlphabet, StaffTicketView, type TicketFilter, TicketNumber, TicketView } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
 import {
   addAdmin,
   addContact,
+  addMember,
   addDepartment,
+  addStatus,
+  answer,
   answerOf,
   as,
   asAdmin,
   ip,
+  look,
+  open,
+  openAsGuest,
+  question,
+  reply,
+  staffView,
+  status,
   stored,
   telling,
   told,
   upload,
+  view,
 } from "../support/desk.ts";
 import * as World from "../support/world.ts";
-
-const question = { subject: "No mail", message: "Nothing arrives.", priority: "medium", serviceId: null } as const;
-
-const open = (id: CustomerId, departmentId: DepartmentId, serviceId: ServiceId | null = null) =>
-  World.onAccount(id, Support.open({ ...question, departmentId, serviceId }, []));
-
-const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTicketInput> = {}) =>
-  Support.openAsGuest(
-    {
-      departmentId,
-      subject: "Hosting",
-      message: "How much is it?",
-      priority: "low",
-      name: "Grace Hopper",
-      email: Email.make("grace@example.org"),
-      language: "de",
-      ...values,
-    },
-    [],
-  );
-
-const reply = (id: CustomerId, ticket: TicketNumber, message = "Still nothing.") =>
-  World.onAccount(id, Support.asCustomer(Support.reply(ticket, { message }, [])));
-
-const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffReplyInput> = {}) =>
-  operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));
-
-const view = (id: CustomerId, ticket: TicketNumber) => inquiry(ofAccount(id)(Support.asCustomer(Support.view(ticket))));
-
-const staffView = (admin: AdminId, ticket: TicketId) => inquiry(Support.staffView(ticket)).pipe(asAdmin(admin));
-
-const look = (ticket: TicketNumber, key: Redacted.Redacted) =>
-  answerOf(inquiry(Support.asGuest(key)(Support.view(ticket))));
 
 const letters = Array.fromIterable(numberAlphabet);
 /** Numbers in their order: NNNNNNAA, NNNNNNAB, and so on. */
@@ -78,11 +50,7 @@ const listed = (admin: AdminId, filter: TicketFilter) =>
 /** The tickets that are not closed. */
 const pending = (admin: AdminId) => listed(admin, { status: "pending" });
 
-const status = (id: TicketId) =>
-  Effect.map(
-    Database.use(({ read }) => known(read.query.tickets.findFirst({ where: { id } }))),
-    Struct.get("status"),
-  );
+const next = (who: AdminId) => inquiry(Support.nextWaiting).pipe(asAdmin(who));
 
 layer(World.layer, { buildPerTest: true })("Support", (test) => {
   test.effect("goes back and forth between a customer and staff", () =>
@@ -121,6 +89,65 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
     }),
   );
 
+  test.effect("puts in what placeholders stand for, and signs what staff say to the other side", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada *Lovelace*");
+      const admin = yield* addAdmin("Grace", [], { signature: "-- \n{{staff}}, {{company}}" });
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      yield* answer(admin, ticket.id, { message: "Dear {{name}}, {{ ticket }}: {{unknown}} `{{name}}`" });
+      yield* answer(admin, ticket.id, { message: "For {{name}}", internal: true });
+      const messages = Array.map((yield* staffView(admin, ticket.id)).replies, Struct.get("message"));
+      assert.deepStrictEqual(Array.drop(messages, 1), [
+        `Dear Ada \\*Lovelace\\*, ${ticket.number}: {{unknown}} \`{{name}}\`\n\n-- \nGrace, wsctl`,
+        "For {{name}}",
+      ]);
+    }),
+  );
+
+  test.effect("leads whoever has answered to the ticket that waits longest", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
+      const seller = yield* addAdmin("Mary", [sales]);
+      const admin = yield* addAdmin("Grace");
+      assert.isNull(yield* next(admin));
+      const one = yield* open(id, desk);
+      yield* TestClock.adjust("1 minute");
+      const two = yield* open(id, sales);
+      assert.strictEqual(yield* next(admin), one.id);
+      assert.strictEqual(yield* next(seller), two.id);
+      yield* answer(admin, one.id);
+      assert.strictEqual(yield* next(admin), two.id);
+    }),
+  );
+
+  test.effect("shows the latest message first if the operator wants that", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      yield* reply(id, ticket.number);
+      const messages = Effect.map(view(id, ticket.number), ({ replies }) => Array.map(replies, Struct.get("message")));
+      const asWritten = yield* messages;
+      yield* World.setRules({ latestMessageFirst: true });
+      assert.deepStrictEqual(yield* messages, Array.reverse(asWritten));
+    }),
+  );
+
+  test.effect("has the number that the operator wants, and never one that another ticket has or had", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const opened = Effect.map(Effect.all([open(id, desk), open(id, desk)]), Array.map(Struct.get("number")));
+      yield* World.setRules({ ticketNumbers: "HELP-{{year}}-{{number}}" });
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-1", "HELP-2025-2"]);
+      yield* World.setRules({ ticketNumbers: "HELP-2025-3{{number}}" });
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-33", "HELP-2025-34"]);
+      yield* World.setRules({ ticketNumbers: "HELP-2025-{{number}}" });
+      yield* operation(Writer.use((writer) => writer.update(tables.counters).set({ last: 31 })));
+      assert.deepStrictEqual(yield* opened, ["HELP-2025-32", "HELP-2025-35"]);
+    }),
+  );
+
   test.effect("is closed once, by the one who asked", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -142,8 +169,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const { id } = yield* World.addCustomer();
       const admin = yield* addAdmin("Grace");
       const ticket = yield* open(id, yield* addDepartment("Desk"));
-      const note = withFiles([upload("log.txt")], (files) =>
-        operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+      const note = withFiles(
+        [upload("log.txt")],
+        (files) => operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+        "attachments",
       ).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* telling(note), []);
       assert.strictEqual(yield* status(ticket.id), "open");
@@ -177,8 +206,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const eve = yield* World.addCustomer("Eve");
       const admin = yield* addAdmin("Grace");
       const desk = yield* addDepartment("Desk");
-      const ticket = yield* withFiles([upload("a.txt")], (files) =>
-        World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+      const ticket = yield* withFiles(
+        [upload("a.txt")],
+        (files) => World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
       );
       yield* answer(admin, ticket.id);
       const [first, second] = (yield* view(ada.id, ticket.number)).replies;
@@ -250,18 +281,30 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const desk = yield* addDepartment("Desk");
       const seller = yield* addAdmin("Mary", [sales]);
       const admin = yield* addAdmin("Grace");
-      const { id: ticket } = yield* withFiles([upload("a.txt")], (files) =>
-        World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+      const { id: ticket } = yield* withFiles(
+        [upload("a.txt")],
+        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
       );
       const forSales = yield* open(id, sales);
       const [first] = (yield* staffView(admin, ticket)).replies;
       const file = yield* known(Effect.succeed(first?.attachments[0]));
-      const edit = { departmentId: sales, priority: "high", assigneeId: null, flagged: true, copies: [] } as const;
+      const edit = {
+        subject: "Help",
+        serviceId: null,
+        departmentId: sales,
+        priority: "high",
+        assigneeId: null,
+        pinned: true,
+        tags: [],
+        closedBy: null,
+        copies: [],
+      } as const;
       const asSeller = <A, E, R>(effect: Effect.Effect<A, E, R>) => answerOf(effect.pipe(asAdmin(seller)));
       const all = yield* Effect.all([
         answerOf(staffView(seller, ticket)),
         answerOf(answer(seller, ticket)),
-        asSeller(operation(Support.edit(ticket, { ...edit, status: "open" }))),
+        asSeller(operation(Filing.edit(ticket, { ...edit, status: "open" }))),
         asSeller(inquiry(Support.staffAttachment(file.id))),
         // Whoever is not an administrator has no part in this at all.
         answerOf(inquiry(Support.staffView(ticket)).pipe(as({ _tag: "Guest", ip }))),
@@ -270,11 +313,15 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
 
       assert.sameMembers(yield* pending(admin), [ticket, forSales.id]);
       assert.deepStrictEqual(yield* pending(seller), [forSales.id]);
-      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [{ status: "open", count: 1 }]);
+      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [
+        { status: "open", meaning: "waiting", count: 1 },
+      ]);
 
-      yield* operation(Support.edit(ticket, { ...edit, status: "on_hold" })).pipe(asAdmin(admin));
+      const held = yield* addStatus("With the maker", "held");
+      yield* operation(Filing.edit(ticket, { ...edit, status: held })).pipe(asAdmin(admin));
       const moved = yield* staffView(seller, ticket);
-      World.isWith(moved, { status: "on_hold", priority: "high", flagged: true, department: { en: "Sales" } });
+      World.isWith(moved, { priority: "high", pinned: true, department: { en: "Sales" } });
+      assert.deepStrictEqual(moved.status, { id: held, name: { en: "With the maker" }, hue: null, meaning: "held" });
       yield* Schema.encodeEffect(StaffTicketView)(moved);
     }),
   );
@@ -315,13 +362,13 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const customer = yield* World.addCustomer();
       const desk = yield* addDepartment("Desk");
       const admin = yield* addAdmin("Grace");
-      const contact = yield* addContact(customer.id, { language: "fr" });
+      const contact = yield* addMember(customer.id, { language: "fr" });
       const informed = yield* addContact(customer.id, {
         email: Email.make("informed@example.com"),
         copies: ["support"],
       });
       const ticket = yield* open(customer.id, desk).pipe(
-        as({ _tag: "Customer", id: customer.id, contactId: contact.id, ip }),
+        as({ _tag: "User", id: contact.userId, contactId: contact.id, ip }),
       );
       assert.deepStrictEqual(yield* told, [
         "TicketOpened to Customer",
@@ -333,10 +380,21 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.strictEqual(seen.replies[0]?.name, "Charles Babbage");
 
       const colleague = Email.make("colleague@example.net");
-      const { departmentId, flagged, priority } = seen;
+      const { departmentId, pinned, priority, subject } = seen;
       const copies = [colleague, customer.email, informed.email, contact.email];
       yield* operation(
-        Support.edit(ticket.id, { departmentId, flagged, priority, status: "open", assigneeId: admin, copies }),
+        Filing.edit(ticket.id, {
+          departmentId,
+          pinned,
+          tags: [],
+          closedBy: null,
+          priority,
+          subject,
+          serviceId: null,
+          status: "open",
+          assigneeId: admin,
+          copies,
+        }),
       ).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), [
         "TicketReplied to Customer",
@@ -420,8 +478,8 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const desk = yield* addDepartment("Desk");
       const empty = yield* addDepartment("Empty");
       yield* openAsGuest(desk);
-      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk))), "in_use");
-      yield* operation(Support.removeDepartment(empty));
+      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk, {}))), "in_use");
+      yield* operation(Support.removeDepartment(empty, {}));
       const admin = yield* addAdmin("Grace", [desk]);
       const list = yield* inquiry(Support.departmentList);
       assert.lengthOf(list, 1);

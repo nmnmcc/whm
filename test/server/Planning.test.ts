@@ -4,8 +4,8 @@ import { Array, Effect, Ref, Struct } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { RoleId } from "#domain/Ids";
 import type { BoardNoteInput } from "#domain/Notes";
+import type { Permission } from "#domain/Permission";
 import type { TodoInput } from "#domain/Todos";
-import type { Permission } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -85,18 +85,22 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       // It is about a domain, and those are no matter of the support desk.
       assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(help))).entries);
 
-      const { idProtection, recurringAmount: agreed, registrant, registrar, ...domain } = yield* World.onlyDomain;
+      const domain = yield* World.onlyDomain;
+      const { agreed, agreedExtras, notes, registrant, registrar, years, language } = yield* inquiry(
+        Domains.staffView(domain.id),
+      );
       yield* World.onAccount(
         id,
         Domains.edit(domain.id, {
           registrar,
           status: "active",
-          years: domain.years,
+          years,
           agreed,
+          agreedExtras,
           expiresOn: CalendarDate.make("2026-01-15"),
           registrant,
-          idProtection,
-          notes: "",
+          language,
+          notes,
         }),
       );
       assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries);

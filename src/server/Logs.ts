@@ -1,8 +1,8 @@
 /** What staff look up about the past: who did what, what other systems were asked, and which work was given up. */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
-import type { FailureId } from "#domain/Ids";
+import type { CustomerId, FailureId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type {
   ActivityEntry,
@@ -14,6 +14,7 @@ import type {
   ModuleLogFilter,
 } from "#domain/Logs";
 import { pageOf, size } from "#domain/Page";
+import { isHandWork } from "#domain/Todos";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -23,37 +24,68 @@ import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import * as Todos from "./Todos.ts";
 
+/** Finds the one who did something, whichever of these it was. */
+export const whoActed = {
+  admin: { columns: { name: true } },
+  user: { columns: { name: true } },
+} as const;
+
+type Named = { readonly name: string } | null;
+
+/** The name of the administrator or the person who acted. */
+export const nameOf = ({ admin, user }: { readonly admin: Named; readonly user: Named }): string | null =>
+  (admin ?? user)?.name ?? null;
+
+/** What an entry of the log is about. */
+export const entry = {
+  columns: { id: true, actor: true, activity: true, program: true, ip: true, createdAt: true },
+  with: { ...whoActed, person: { columns: { id: true, name: true } }, customer: ofName },
+  orderBy: { id: "desc" },
+} as const;
+
+type Found = Omit<ActivityEntry, "name"> & Record<"admin" | "user", Named>;
+
+export const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
+  ...shown,
+  name: nameOf({ admin, user }),
+});
+
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({
   actor,
   adminId,
   before,
   customerId,
+  program,
+  userId,
 }: ActivityFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findMany({
+    ...entry,
     where: {
       id: after(before),
       customerId: given(customerId),
+      userId: given(userId),
+      program: given(program),
       actor: given(actor),
       ...(adminId === undefined ? {} : { actorId: adminId }),
     },
-    columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
-    with: {
-      admin: { columns: { name: true } },
-      owner: { columns: { name: true } },
-      contact: { columns: { name: true } },
-      customer: ofName,
-    },
-    orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(
-    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => {
-      const who = admin ?? contact ?? owner;
-      return { ...entry, name: who?.name ?? null };
-    }),
-  );
+  return pageOf(Array.map(found, entryOf));
+});
+
+/** When a customer has asked for news and offers and when they ended them, the latest first. */
+export const consents = Effect.fn("Logs.consents")(function* (customerId: CustomerId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findMany({
+    ...entry,
+    where: {
+      customerId,
+      RAW: ({ activity }) => sql`${activity} ->> '_tag' in ('ConsentGiven', 'ConsentWithdrawn')`,
+    },
+  });
+  return Array.map(found, entryOf);
 });
 
 /** What panels, registrars and processors were asked, the latest first. */
@@ -87,8 +119,11 @@ const matterOf = Job.match({
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,
+  Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Daily: () => null,
+  Move: () => null,
+  Backup: () => null,
 });
 
 /** The jobs that were given up, the latest first. What a job says stays here: it may hold the link to an account. */
@@ -132,7 +167,7 @@ export const retryAll = Effect.gen(function* () {
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
   const { job, subject } = yield* take(id);
-  if (job._tag === "Registrar" && job.work !== "sync") yield* Todos.finish(job.domainId, [job.work]);
+  if (job._tag === "Registrar" && isHandWork(job.work)) yield* Todos.finish(job.domainId, [job.work]);
   yield* audit({ _tag: "JobDismissed", task: taskOf(job), subject });
 });
 

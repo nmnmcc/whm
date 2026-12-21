@@ -2,31 +2,38 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { DailyEntryId, DomainId, TicketId } from "./Ids.ts";
+import { DailyEntryId, DomainId } from "./Ids.ts";
 import { Trouble } from "./Job.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
-import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
-import { DomainStatus, ServiceStatus, TicketStatus } from "./Vocabulary.ts";
+import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** Each thing that is done, in this order. What is raised first can be charged on the same day. */
 export const DailyTask = Schema.Literals([
   "tax_rates",
+  "reprice",
   "invoice",
+  "lapse",
   "charge",
   "remind",
   "late_fee",
+  "give_up",
   "end",
   "suspend",
   "terminate",
   "withdraw",
   "expire",
+  "extra_end",
+  "notice",
   "renew",
-  "compare",
+  "findings",
+  "look",
+  "rest",
   "tax_ids",
-  "close",
   "follow_up",
   "delete",
+  "move",
+  "backup",
 ]);
 export type DailyTask = typeof DailyTask.Type;
 
@@ -54,14 +61,6 @@ export const DailySubject = Schema.TaggedUnion({
   Order: { order: OrderName, customer: CustomerName },
   Service: { service: ServiceName, status: ServiceStatus, customer: CustomerName },
   Domain: { id: DomainId, name: HostName, status: DomainStatus, customer: CustomerName },
-  /** People without an account have tickets as well. */
-  Ticket: {
-    id: TicketId,
-    number: TicketNumber,
-    subject: Schema.String,
-    status: TicketStatus,
-    customer: Schema.NullOr(CustomerName),
-  },
 });
 export type DailySubject = typeof DailySubject.Type;
 

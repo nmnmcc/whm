@@ -12,7 +12,7 @@ import { RpcServer } from "effect/rpc";
 import { Fonts, read } from "./Fonts.ts";
 import { print } from "./Layout.ts";
 import { Press } from "./Press.ts";
-import { Sheet } from "./Sheet.ts";
+import { Printable } from "./Sheet.ts";
 import { unknownIn } from "./Typesetting.ts";
 
 const handlers = Press.toLayer(
@@ -20,9 +20,9 @@ const handlers = Press.toLayer(
     const library = yield* Effect.flatMap(Schema.decodeUnknownEffect(Fonts)(workerData), read);
     const unknown = unknownIn(library);
     return {
-      Print: Effect.fnUntraced(function* (sheet) {
-        const text = yield* Schema.encodeEffect(Schema.fromJsonString(Sheet))(sheet);
-        const pdf = yield* NodeStream.toUint8Array(() => print(sheet, library));
+      Print: Effect.fnUntraced(function* (printable) {
+        const text = yield* Schema.encodeEffect(Schema.fromJsonString(Printable))(printable);
+        const pdf = yield* NodeStream.toUint8Array(() => print(printable, library));
         return { pdf: Uint8Array.from(pdf), unknown: unknown(text) };
       }, Effect.orDie),
     };

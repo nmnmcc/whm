@@ -3,10 +3,22 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { CustomerId, DeliveryId, DomainId, InvoiceId, MailAccountId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import {
+  AdminId,
+  ContactId,
+  CustomerId,
+  DeliveryId,
+  DomainId,
+  InvoiceId,
+  MailAccountId,
+  MailId,
+  QuoteId,
+  ServiceId,
+} from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
+import { FileKind } from "./Stores.ts";
 import { Email } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 
@@ -23,22 +35,43 @@ export const ServiceJob = Schema.Literals([
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 
-export const DomainJob = Schema.Literals(["register", "transfer", "renew", "sync"]);
+/** What is done to a domain at its registrar. All but the first four bring that in line with what is recorded here. */
+export const DomainJob = Schema.Literals([
+  "register",
+  "transfer",
+  "renew",
+  "sync",
+  "nameservers",
+  "contacts",
+  "idProtection",
+  "forwards",
+]);
 export type DomainJob = typeof DomainJob.Type;
 
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */
+  Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
+  /** The address that someone had before. */
+  Former: { person: Person, address: Email },
+  /** Someone who is invited into an account. */
+  Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
   /** Every administrator who wants to be told of such things. */
-  Staff: { notice: StaffNotice },
+  Staff: {
+    notice: StaffNotice,
+    /** Others who are told in any case. */
+    also: Schema.optionalKey(Schema.Array(AdminId)),
+  },
 });
 export type Recipient = typeof Recipient.Type;
 
@@ -60,6 +93,12 @@ export const Job = Schema.TaggedUnion({
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
   Daily: { day: CalendarDate },
+  /** Looks at where the domains of some hosting services lead, and at their certificates. */
+  Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
+  /** Moves the files of a kind that do not lie where such files go. */
+  Move: { kind: FileKind },
+  /** Makes a copy of everything, and removes those that are old. */
+  Backup: {},
 });
 export type Job = typeof Job.Type;
 
@@ -75,6 +114,9 @@ export const Task = Schema.Literals([
   "taxRates",
   "mailbox",
   "daily",
+  "look",
+  "move",
+  "backup",
 ]);
 export type Task = typeof Task.Type;
 
@@ -89,6 +131,9 @@ export const taskOf = Job.match({
   TaxRates: (): Task => "taxRates",
   Mailbox: (): Task => "mailbox",
   Daily: (): Task => "daily",
+  Look: (): Task => "look",
+  Move: (): Task => "move",
+  Backup: (): Task => "backup",
 });
 
 /** Why a job was given up. */

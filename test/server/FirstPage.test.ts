@@ -106,8 +106,8 @@ layer(World.layer, { buildPerTest: true })("The first page of the staff", (test)
       const grace = yield* World.addCustomer("Grace Hopper");
       const alan = yield* World.addCustomer("Alan Turing");
       const adaId = yield* Desk.addAdmin("Ada");
-      yield* sign({ _tag: "Customer", id: grace.id });
-      const token = yield* sign({ _tag: "Customer", id: alan.id });
+      yield* sign(yield* World.ownerOf(grace.id));
+      const token = yield* sign(yield* World.ownerOf(alan.id));
       yield* sign({ _tag: "Admin", id: adaId });
       // A colleague who acts for a customer is not that customer.
       yield* World.onAccount(grace.id, Sessions.act({ id: adaId }));

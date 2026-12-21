@@ -122,13 +122,13 @@ export const SearchField = Html.component({
         ? []
         : pipe(
             [
-              ...Array.flatMap(Navigation.sectionsFor(visit.session), ({ area, entries }) =>
+              ...Array.flatMap(Navigation.sectionsFor(visit.session, visit.site), ({ area, entries }) =>
                 area === "setup" ? [] : Array.map(entries, ({ href, tag }) => ({ href, label: texts.titles[tag] })),
               ),
-              ...Array.flatMap(Navigation.setupFor(visit.session), ({ places }) =>
+              ...Array.flatMap(Navigation.setupFor(visit.session, visit.site), ({ places }) =>
                 Array.map(places, (place) => ({ href: place.href, label: Navigation.placeName(texts, place) })),
               ),
-              ...Array.map(Navigation.own, ({ href, tag }) => ({ href, label: texts.titles[tag] })),
+              ...Array.map(Navigation.ownFor(visit.session), ({ href, tag }) => ({ href, label: texts.titles[tag] })),
             ],
             Array.filter(({ label }) => fits(label)),
             Array.dedupeWith((one, other) => one.href() === other.href()),

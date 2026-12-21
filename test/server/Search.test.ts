@@ -3,8 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Record, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 
+import type { Permission } from "#domain/Permission";
 import { Phone } from "#domain/Phone";
-import type { Permission } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { matching } from "#server/database/Search";

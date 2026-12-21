@@ -7,6 +7,7 @@ import { Array, Effect, Option, Predicate } from "effect";
 
 import type * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
+import { type Cost, inCurrency, Markup } from "#domain/Costs";
 import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
 import { convert, type Quoted } from "#domain/Money";
 import * as Rate from "#domain/Rate";
@@ -42,6 +43,19 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
     Effect.withSpan("Currencies.list"),
   ),
 );
+
+type Currency = Effect.Success<typeof list>[number];
+
+/** What something from outside costs in one of the currencies. Nothing if it has no cost, or no rate for its currency. */
+export const exchange =
+  (all: ReadonlyArray<Currency>) =>
+  (cost: Cost | null, to: Quoted): Amount.Amount | null =>
+    Predicate.isNull(cost)
+      ? null
+      : Option.match(
+          Array.findFirst(all, ({ code }) => code === cost.currency),
+          { onNone: () => null, onSome: (from) => inCurrency(cost, from, to) },
+        );
 
 export const add = Effect.fn("Currencies.add")(function* (input: CurrencyInput) {
   const writer = yield* Writer;
@@ -90,15 +104,38 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     .set({ rate: sql`${currencies.rate} / ${next.rate}::float8`, isDefault: sql`${currencies.code} = ${code}` });
 
   const converted = (amount: Amount.Amount) => convert(amount, before, next);
+  const perhaps = (amount: Amount.Amount | null) => (Predicate.isNull(amount) ? null : converted(amount));
   const chargeIn = Charge.match({
     Share: (share): Charge => share,
     Fixed: (fixed): Charge => ({ ...fixed, amount: converted(fixed.amount) }),
   });
+  const markupIn = Markup.match({
+    Share: (share): Markup => share,
+    Fixed: (fixed): Markup => ({ ...fixed, amount: converted(fixed.amount) }),
+  });
   yield* Settings.change((settings) => ({
     ...settings,
     minimumPayout: converted(settings.minimumPayout),
+    creditMinimum: perhaps(settings.creditMinimum),
+    creditMaximum: perhaps(settings.creditMaximum),
+    creditLimit: perhaps(settings.creditLimit),
     commission: chargeIn(settings.commission),
-    lateFee: Predicate.isNull(settings.lateFee) ? null : { ...settings.lateFee, fee: chargeIn(settings.lateFee.fee) },
+    lateFee: Predicate.isNull(settings.lateFee)
+      ? null
+      : {
+          ...settings.lateFee,
+          fee: chargeIn(settings.lateFee.fee),
+          minimum: perhaps(settings.lateFee.minimum),
+        },
+    premiumDomains: Predicate.isNull(settings.premiumDomains)
+      ? null
+      : {
+          ranges: Array.map(settings.premiumDomains.ranges, ({ below, markup }) => ({
+            below: converted(below),
+            markup: markupIn(markup),
+          })),
+          beyond: markupIn(settings.premiumDomains.beyond),
+        },
   }));
   const agreed = yield* writer
     .select({ id: affiliates.id, commission: affiliates.commission })

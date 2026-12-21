@@ -2,16 +2,40 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Effect, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { PremiumPricing } from "./Costs.ts";
+import { Recurring } from "./Cycle.ts";
+import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
+import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { GatewayName } from "./Modules.ts";
+import { Network } from "./Network.ts";
+import { areDistinct, Series } from "./Numbering.ts";
+import { OwnScript, Statistics } from "./Others.ts";
+import { OwnWords } from "./OwnWords.ts";
+import { PanelLinks } from "./PanelLinks.ts";
+import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
-import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { Registrant } from "./Registrant.ts";
+import { ShareNetwork } from "./Sharing.ts";
+import { NumberPattern } from "./Support.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { inEach, TranslatedNotes } from "./Translated.ts";
+import {
+  ConsentBox,
+  type DocumentKind,
+  LockableField,
+  ProfileField,
+  ProjectPart,
+  Readers,
+  RegistrationMode,
+} from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -19,19 +43,105 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 /** For how long something is kept. A slip must not empty a log in the next night. */
 const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
+const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
+
+/** What is renewed, as far as it can be invoiced earlier or later than the rest. */
+export const Renewed = Schema.Literals([...Recurring.literals, "domains"]);
+export type Renewed = typeof Renewed.Type;
+
+const OwnDays = Schema.Record(Renewed, Schema.NullOr(Days));
+const noOwnDays = {
+  monthly: null,
+  quarterly: null,
+  semiannually: null,
+  annually: null,
+  biennially: null,
+  triennially: null,
+  domains: null,
+};
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
+/** The number of an account in the books, as programs for accounting take it. */
+export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, expects("account_number")));
+
+/**
+ * Where the books put each kind of money. Programs for accounting tell an
+ * account of the ledger from one of a person by its length, so all have one.
+ */
+export const BookAccounts = Schema.Struct({
+  /** What customers owe. */
+  receivable: AccountNumber,
+  /** What customers have paid in advance, as credit. */
+  credit: AccountNumber,
+  /** Revenue that is taxed, by the rate of its tax. */
+  revenue: Schema.Array(Schema.Struct({ rate: Rate.Rate, account: AccountNumber })).check(Schema.isMaxLength(50)),
+  untaxed: AccountNumber,
+  reverseCharge: AccountNumber,
+  tax: AccountNumber,
+  /** Where the money of each way to pay arrives. */
+  money: Schema.Record(GatewayName, AccountNumber),
+  /** Where money arrives that came another way, as staff entered it. */
+  elsewhere: AccountNumber,
+  /** Money that staff noted without giving it to an invoice or to the credit of the customer. */
+  noted: AccountNumber,
+  /** What payment providers keep of a payment. */
+  fees: AccountNumber,
+  /** Credit that is given away, and what is written off. */
+  grants: AccountNumber,
+}).check(
+  fitting("receivable", "same_length", (accounts) =>
+    Array.every(
+      [
+        ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
+        ...Record.values(accounts.money),
+        ...Array.map(accounts.revenue, Struct.get("account")),
+      ],
+      ({ length }) => length === accounts.receivable.length,
+    ),
+  ),
+);
+export type BookAccounts = typeof BookAccounts.Type;
+
+/** What a tax consultant who uses DATEV needs to import the books. */
+export const Datev = Schema.Struct({
+  consultant: Schema.Int.check(Schema.isBetween({ minimum: 1001, maximum: 9_999_999 })),
+  client: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99_999 })),
+  /** The month in which the fiscal year begins, January being 1. */
+  yearBegins: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+});
+export type Datev = typeof Datev.Type;
+const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
+
+interface Ending {
+  readonly suspendAfter: number | null;
+  readonly terminateAfter: number | null;
+}
+
 /** Nobody's services are deleted without a warning. */
-const suspendsFirst = fitting<{ readonly suspendAfter: number | null; readonly terminateAfter: number | null }>(
-  "terminateAfter",
-  "termination_after_suspension",
-  ({ suspendAfter, terminateAfter }) =>
-    Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter),
+export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
+  Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
+const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
+
+/** How the numbers of each kind of document look if the operator wants nothing else. */
+export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
+  invoice: { format: "INV-{NUMBER}", restarts: "never" },
+  proforma: { format: "PF-{NUMBER}", restarts: "never" },
+  credit_note: { format: "CN-{NUMBER}", restarts: "never" },
+  debit_note: { format: "DN-{NUMBER}", restarts: "never" },
+};
+
+/** Two documents with the same number would be taken for one. */
+const numbersDiffer = fitting<
+  Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
+    readonly invoiceNumbers: Pick<Series, "format">;
+  }
+>("invoiceNumbers", "number_formats", ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }) =>
+  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
 );
 
-export const Settings = Schema.Struct({
+const rules = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
@@ -41,26 +151,100 @@ export const Settings = Schema.Struct({
   companyCountry: setting(Schema.NullOr(CountryCode), null),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
-  /** Links at the foot of each page, such as a legal notice where the law demands one. */
-  footerLinks: setting(
-    Schema.Array(Schema.Struct({ label: TranslatedLine, url: WebAddress })).check(Schema.isMaxLength(20)),
-    [],
-  ),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   termsUrl: setting(Schema.NullOr(WebAddress), null),
+  privacyUrl: setting(Schema.NullOr(WebAddress), null),
 
-  invoicePrefix: setting(OptionalLine, "INV-"),
+  /** The colour of the company, from which all others follow. */
+  brandColor: setting(Color, usualColor),
+  brandPalette: setting(Palette, "tonalSpot"),
+  brandCorners: setting(Corners, "round"),
+
+  /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
+  ownStyles: setting(Notes, ""),
+
+  /** Whether the pages for customers are closed, and what they say then, or where they send everyone. */
+  maintenance: setting(Schema.Boolean, false),
+  maintenanceText: setting(TranslatedNotes, {}),
+  maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
+
+  /** What visitors read first. Without a text of the operator, there is one of wsctl. */
+  startHeadline: setting(MaybeLine, {}),
+  startText: setting(TranslatedNotes, {}),
+  /** What is on the first page, from top to bottom. */
+  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "news", "help"]),
+  startPanels: setting(Schema.Array(StartPanel).check(Schema.isMaxLength(24)), []),
+
+  menu: setting(Menu, [
+    { _tag: "Page", page: "Store" },
+    { _tag: "Page", page: "DomainSearch" },
+    { _tag: "Page", page: "Help" },
+    { _tag: "Page", page: "News" },
+    { _tag: "Page", page: "Status" },
+  ]),
+  /** Links at the foot of each page, such as a legal notice where the law demands one. */
+  footerLinks: setting(Schema.Array(OwnLink).check(Schema.isMaxLength(20)), []),
+  socialAccounts: setting(Schema.Array(SocialAccount).check(Schema.isMaxLength(24)), []),
+  /** Texts above and below every page for customers. */
+  pageHeader: setting(TranslatedNotes, {}),
+  pageFooter: setting(TranslatedNotes, {}),
+
+  /** Whether search engines may list the pages that everyone can read. */
+  indexed: setting(Schema.Boolean, true),
+  /** The service that counts visits on the pages for customers, and whether visitors are asked first. */
+  statistics: setting(Schema.NullOr(Statistics), null),
+  statisticsAsks: setting(Schema.Boolean, true),
+  /** A script of another maker on the pages for customers, such as that of a chat. */
+  ownScript: setting(Schema.NullOr(OwnScript), null),
+  /** The own websites of the operator, whose pages may ask the store for prices. */
+  websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
+
+  documentPaper: setting(PaperChoice, "reader"),
+  /** In millimetres. */
+  documentLogoWidth: setting(Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 120 })), 45),
+  /** Stand at the top of the first page and at the foot of each. */
+  documentHeader: setting(TranslatedNotes, {}),
+  documentFooter: setting(TranslatedNotes, {}),
+  /** Where the money goes, on documents that wait for some. */
+  payTo: setting(TranslatedNotes, {}),
+  documentFileName: setting(FileNamePattern, "{{title}}-{{number}}"),
+  mailsCarryDocuments: setting(Schema.Boolean, true),
+
+  invoiceNumbers: setting(Series, usualSeries.invoice),
+  /** What is not paid is a proforma with such a number, and becomes an invoice with its payment. */
+  proformaNumbers: setting(Schema.NullOr(Series), null),
+  /** Without numbers of their own, corrections count on with the invoices. */
+  creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
+  debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
+  invoiceDaysFor: setting(OwnDays, noOwnDays),
+  /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
+  onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
+  /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
+  creditMinimum: setting(Schema.NullOr(Amount.Price), null),
+  creditMaximum: setting(Schema.NullOr(Amount.Price), null),
+  creditLimit: setting(Schema.NullOr(Amount.Price), null),
+  creditNeedsOrder: setting(Schema.Boolean, false),
+  groupLines: setting(Schema.Boolean, true),
+  /** Whether customers can pay several invoices at once. Staff can always ask them to. */
+  jointPayments: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
-  lateFee: setting(Schema.NullOr(Schema.Struct({ after: Days, fee: Charge })), null),
+  lateFee: setting(
+    /** The minimum is in the currency of the operator, as a fixed fee is. */
+    Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
+    null,
+  ),
+  /** Nothing was paid for them, and they are for nothing that goes on. */
+  cancelInvoicesAfter: setting(Schema.NullOr(Days), null),
   suspendAfter: setting(Schema.NullOr(Days), 3),
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
+  restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
@@ -74,9 +258,38 @@ export const Settings = Schema.Struct({
   /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
   taxWrittenLines: setting(Schema.Boolean, true),
 
-  registration: setting(Schema.Boolean, true),
+  /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
+  registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
+  requiredFields: setting(Schema.Array(ProfileField), ["address"]),
+  lockedFields: setting(Schema.Array(LockableField), []),
+  consentBox: setting(ConsentBox, "unticked"),
+  /** What stands beside the box, if the words of wsctl are not enough. */
+  consentText: setting(inEach(Line), {}),
+  chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
+  panelLinks: setting(PanelLinks, []),
+
+  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
+  staffSecondStep: setting(Schema.Boolean, false),
+  customerSecondStep: setting(Schema.Boolean, false),
+
+  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
+  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
+  askForLeaks: setting(Schema.Boolean, false),
+  entryLinks: setting(Schema.Boolean, false),
+  phonePin: setting(Schema.Boolean, false),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: setting(Schema.Boolean, true),
+
+  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
+  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  /** Nobody there is ever kept out. */
+  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
@@ -84,6 +297,12 @@ export const Settings = Schema.Struct({
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
+  /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
+  ticketNumbers: setting(NumberPattern, "{{code}}"),
+  /** Whether a customer who writes again waits since their first message that nobody has answered. */
+  keepPlaceInQueue: setting(Schema.Boolean, true),
+  /** In which order the messages of a ticket stand. */
+  latestMessageFirst: setting(Schema.Boolean, false),
   /** Otherwise a mail to a closed ticket is refused. */
   reopenByMail: setting(Schema.Boolean, true),
   /** Whether those who are named in a mail besides get copies of the ticket from then on. */
@@ -100,6 +319,21 @@ export const Settings = Schema.Struct({
   ]),
   attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
 
+  /** Who sees the state of the network. Customers learn in their account what their own services suffer from in any case. */
+  networkReaders: setting(Readers, "everyone"),
+  /** The networks on which readers can tell others about the news. */
+  shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
+
+  /** Whether staff keep projects here at all. */
+  projects: setting(Schema.Boolean, false),
+  /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
+  projectRate: setting(Schema.NullOr(Amount.Price), null),
+  /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
+  projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
+
+  /** How large a file can be that customers can download. */
+  downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
+
   /** Otherwise all mails are only written down. */
   sendMails: setting(Schema.Boolean, true),
   /** Gets a copy of every mail, which its readers do not see. */
@@ -113,11 +347,38 @@ export const Settings = Schema.Struct({
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),
 
-  /** The hour of the day at which the daily work begins. */
-  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** How many days before and after its expiry someone is told of a domain. */
+  domainNoticesBefore: setting(NoticeDays, [30, 7]),
+  domainNoticesAfter: setting(NoticeDays, [3]),
+  /** After how many hours a registrar is asked about a domain again, and about one that has not come yet. */
   syncDomainsEvery: setting(Hours, 24),
+  syncComingEvery: setting(Hours, 4),
+  /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
+  followRegistrars: setting(Schema.Boolean, true),
+  /** Whether names in other letters than a to z are sold, where the registrar registers them. */
+  internationalNames: setting(Schema.Boolean, true),
+  /** How many days before its expiry the renewal of a domain is due. */
+  domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
+  /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
+  domainContact: setting(Schema.NullOr(Registrant), null),
+  /** Whether an expired domain can still be renewed for a while, as its extension says. */
+  lateRenewals: setting(Schema.Boolean, true),
+  /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
+  customersRelease: setting(Schema.Boolean, true),
+  customersRemove: setting(Schema.Boolean, false),
+  /** What is added to the price of names that a registry wants more for. Without this nobody can order them. */
+  premiumDomains: setting(Schema.NullOr(PremiumPricing), null),
+  /** The extensions that come first for whatever name someone looks for. */
+  spotlight: setting(extensionsUpTo(8), []),
+  /** How many other names someone is shown who looks for one. */
+  suggestions: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 })), 8),
+  /** The extensions that they have. Without any they are the first ones on sale. */
+  suggestedExtensions: setting(extensionsUpTo(20), []),
+
+  /** The hour of the day at which the daily work begins. */
+  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
   /** After how many days something is deleted, if it is at all. */
@@ -127,58 +388,140 @@ export const Settings = Schema.Struct({
   deleteTicketsAfter: setting(Schema.NullOr(Age), null),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
-}).check(suspendsFirst);
+  /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
+  askForReleases: setting(Schema.Boolean, true),
+  /** Whether the servers are asked every minute, as far as each is set up for it. */
+  watchServers: setting(Schema.Boolean, true),
+  /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
+  lookAtHostedDomains: setting(Schema.Boolean, true),
+  /** Without them there are no books to export. */
+  bookAccounts: setting(Schema.NullOr(BookAccounts), null),
+  datev: setting(Schema.NullOr(Datev), null),
+};
+export type RuleName = keyof typeof rules;
+
+export const Settings = Schema.Struct({
+  ...rules,
+  /** The files that make the look. They are sent one by one, so that no form has them. */
+  /** What is said in place of the texts of wsctl. */
+  ownWords: setting(inEach(OwnWords), {}),
+
+  lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
+    logo: null,
+    darkLogo: null,
+    paperLogo: null,
+    icon: null,
+    typeface: null,
+  }),
+}).check(suspendsFirst, numbersDiffer);
 export type Settings = typeof Settings.Type;
 
 interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
   readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
 }
+const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
-/** The same rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(
-  Struct.map(Settings.fields, Struct.lambda<WithoutDefault>(Struct.get("to"))),
-).check(suspendsFirst);
+/** The rules in a form, where each of them has a value. */
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer);
+export type SettingsForm = typeof SettingsForm.Type;
+
+/** Some of the rules. Those that are not among them stay as they are. */
+export const SettingsChange = Schema.Struct(Struct.map(written, Schema.optionalKey));
+export type SettingsChange = typeof SettingsChange.Type;
 
 /** The parts of the form in which the rules are edited. */
 export const Section = Schema.Literals([
   "company",
+  "look",
+  "front",
+  "frame",
+  "web",
+  "documents",
+  "maintenance",
   "invoices",
   "services",
+  "domains",
   "taxes",
   "accounts",
+  "security",
   "affiliates",
   "support",
+  "projects",
+  "content",
   "mails",
   "automation",
+  "books",
 ]);
 export type Section = typeof Section.Type;
 
 /** Where each rule is edited. */
-export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
+export const sectionOf: Readonly<Record<RuleName, Section>> = {
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
   companyTaxId: "company",
   companyCountry: "company",
   language: "company",
-  footerLinks: "company",
   timeZone: "company",
   termsUrl: "company",
-  invoicePrefix: "invoices",
+  privacyUrl: "company",
+  brandColor: "look",
+  brandPalette: "look",
+  brandCorners: "look",
+  ownStyles: "look",
+  maintenance: "maintenance",
+  maintenanceText: "maintenance",
+  maintenanceUrl: "maintenance",
+  startHeadline: "front",
+  startText: "front",
+  startParts: "front",
+  startPanels: "front",
+  menu: "frame",
+  footerLinks: "frame",
+  socialAccounts: "frame",
+  pageHeader: "frame",
+  pageFooter: "frame",
+  indexed: "web",
+  statistics: "web",
+  statisticsAsks: "web",
+  ownScript: "web",
+  websites: "web",
+  documentPaper: "documents",
+  documentLogoWidth: "documents",
+  documentHeader: "documents",
+  documentFooter: "documents",
+  payTo: "documents",
+  documentFileName: "documents",
+  mailsCarryDocuments: "documents",
+  invoiceNumbers: "invoices",
+  proformaNumbers: "invoices",
+  creditNoteNumbers: "invoices",
+  debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
+  invoiceDaysFor: "invoices",
+  onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
   overdueNoticeDays: "invoices",
   applyCredit: "invoices",
+  creditMinimum: "invoices",
+  creditMaximum: "invoices",
+  creditLimit: "invoices",
+  creditNeedsOrder: "invoices",
+  groupLines: "invoices",
+  jointPayments: "invoices",
   chargeDaysBefore: "invoices",
   lateFee: "invoices",
+  cancelInvoicesAfter: "invoices",
   suspendAfter: "services",
   unsuspendWhenPaid: "services",
   terminateAfter: "services",
   cancelOrdersAfter: "services",
+  restAfter: "accounts",
   creditDowngrades: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
+  panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",
@@ -188,6 +531,22 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   taxWrittenLines: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
+  requiredFields: "accounts",
+  lockedFields: "accounts",
+  consentBox: "accounts",
+  consentText: "accounts",
+  chooseMails: "accounts",
+  staffSecondStep: "security",
+  customerSecondStep: "security",
+  passwordLength: "security",
+  passwordHistory: "security",
+  askForLeaks: "security",
+  entryLinks: "security",
+  phonePin: "security",
+  staffReset: "security",
+  blockStaffAfter: "security",
+  blockStaffFor: "security",
+  trustedNetworks: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",
@@ -195,8 +554,33 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   closeTicketsAfter: "support",
   reopenByMail: "support",
   copiesByMail: "support",
+  ticketNumbers: "support",
+  keepPlaceInQueue: "support",
+  latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  domainNoticesBefore: "domains",
+  domainNoticesAfter: "domains",
+  syncDomainsEvery: "domains",
+  syncComingEvery: "domains",
+  followRegistrars: "domains",
+  internationalNames: "domains",
+  domainsDueBefore: "domains",
+  nameservers: "domains",
+  domainContact: "domains",
+  lateRenewals: "domains",
+  customersRelease: "domains",
+  customersRemove: "domains",
+  premiumDomains: "domains",
+  spotlight: "domains",
+  suggestions: "domains",
+  suggestedExtensions: "domains",
+  projects: "projects",
+  projectRate: "projects",
+  projectsShown: "projects",
+  networkReaders: "content",
+  shareOn: "content",
+  downloadMegabytes: "content",
   sendMails: "mails",
   copyOfAll: "mails",
   staffSender: "mails",
@@ -204,12 +588,15 @@ export const sectionOf: Readonly<Record<keyof Settings, Section>> = {
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
-  syncDomainsEvery: "automation",
-  nameservers: "automation",
   keepModuleLogs: "automation",
   deleteActivitiesAfter: "automation",
   deleteMailsAfter: "automation",
   deleteAttachmentsAfter: "automation",
   deleteTicketsAfter: "automation",
   keepIncomingMails: "automation",
+  askForReleases: "automation",
+  watchServers: "automation",
+  lookAtHostedDomains: "automation",
+  bookAccounts: "books",
+  datev: "books",
 };

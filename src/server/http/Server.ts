@@ -6,7 +6,7 @@
 import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
-import { Array, ByteSize, Config, Effect, flow, Layer, pipe, Record, Schema } from "effect";
+import { ByteSize, Config, Effect, flow, Layer, Schema } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 
 import { Changes } from "../database/Changes.ts";
@@ -18,6 +18,8 @@ import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
 import * as Keeping from "./Keeping.ts";
+import { nobody, policy } from "./Policy.ts";
+import * as Websites from "./Websites.ts";
 
 /** Says whether wsctl can work, which it cannot without its database. */
 const health = HttpRouter.add(
@@ -31,36 +33,14 @@ const health = HttpRouter.add(
   ),
 );
 
-/** What a page may load and do. Only what comes from the site itself, and nothing that is written into the page. */
-const policy = (vite: URL | null): string => {
-  const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
-  const directives = {
-    "default-src": "'none'",
-    "script-src": own,
-    // Vite puts styles into the page when one of them is edited.
-    "style-src": vite === null ? own : `${own} 'unsafe-inline'`,
-    "style-src-attr": "'unsafe-inline'",
-    "img-src": own,
-    "font-src": own,
-    "connect-src": vite === null ? own : `${own} ws://${vite.host}`,
-    "form-action": "'self'",
-    "frame-ancestors": "'none'",
-    "base-uri": "'none'",
-  };
-  return pipe(
-    Record.toEntries(directives),
-    Array.map(([name, sources]) => `${name} ${sources}`),
-    Array.join("; "),
-  );
-};
-
 /** Headers with which browsers protect people. An answer that says otherwise for itself keeps its own. */
 const guarded = HttpRouter.middleware(
   Effect.gen(function* () {
     const { vite } = yield* Assets.Assets;
     const { url } = yield* Site;
     const headers = {
-      "content-security-policy": policy(vite),
+      // Pages say for themselves what they may load more.
+      "content-security-policy": policy(vite, nobody),
       "cross-origin-opener-policy": "same-origin",
       "referrer-policy": "strict-origin-when-cross-origin",
       "x-content-type-options": "nosniff",
@@ -109,7 +89,7 @@ const timed = HttpMiddleware.make((httpEffect) =>
 const others = Layer.merge(health, Assets.files);
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
-  Layer.provide(compressed),
+  Layer.provide([compressed, Websites.shared]),
 );
 
 export const layer = Layer.unwrap(
