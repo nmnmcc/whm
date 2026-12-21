@@ -2,7 +2,7 @@
  * What corrects an invoice. Nothing on an invoice changes once it is issued:
  * a credit note takes something of it back, and a debit note adds to it.
  */
-import { Array, Order, pipe, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -151,20 +151,5 @@ export const creditFor = (
   const tax2 = Amount.scale(left.tax2, amount, left.total);
   const subtotal = Amount.subtract(amount, Amount.sum(tax1, tax2));
   const [taken, whole] = inclusive ? [amount, left.total] : [subtotal, left.subtotal];
-  // Each line gets the difference of two rounded sums, so that the parts add up. With the discounts last, no sum is
-  // below zero, where rounding goes the other way.
-  const parts = pipe(
-    Array.map(lines, (line, index) => ({ index, line })),
-    Array.sortWith(({ line }) => line, Order.flip(Order.Number)),
-    Array.mapAccum({ before: Amount.zero, given: Amount.zero }, ({ before, given }, { index, line }) => {
-      const sum = Amount.sum(before, line);
-      const now = Amount.scale(sum, taken, whole);
-      return [
-        { before: sum, given: now },
-        { index, part: Amount.subtract(now, given) },
-      ];
-    }),
-    ([, shares]) => Array.sortWith(shares, Struct.get("index"), Order.Number),
-  );
-  return { totals: { subtotal, tax1, tax2, total: amount }, lines: Array.map(parts, Struct.get("part")) };
+  return { totals: { subtotal, tax1, tax2, total: amount }, lines: Amount.shares(taken, lines, whole) };
 };

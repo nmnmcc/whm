@@ -70,6 +70,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Rien ne peut figurer deux fois.",
   secure_address: "Saisissez une adresse qui commence par https://.",
   word: "Utilisez un seul mot, sans espace ni virgule.",
+  leitweg_id: "Saisissez un Leitweg-ID avec ses chiffres de contrôle, par exemple 04011000-1234512345-06.",
   number_pattern:
     "Utilisez des majuscules, des chiffres et des traits d’union, ainsi que {{number}} ou {{code}}. Un numéro compte au plus 20 caractères.",
   web_address: "Saisissez une adresse web, par exemple https://example.com.",

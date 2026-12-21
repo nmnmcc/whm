@@ -69,6 +69,7 @@ const shapes = {
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   word: "a single word",
+  leitweg_id: "a Leitweg-ID with right check digits, such as 04011000-1234512345-06",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;

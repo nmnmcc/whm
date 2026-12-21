@@ -68,6 +68,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Nada pode aparecer duas vezes.",
   secure_address: "Informe um endereço que comece com https://.",
   word: "Use uma só palavra, sem espaços nem vírgulas.",
+  leitweg_id: "Informe um Leitweg-ID com seus dígitos verificadores, como 04011000-1234512345-06.",
   number_pattern:
     "Use letras maiúsculas, algarismos e hifens, além de {{number}} ou {{code}}. Os números podem ter até 20 caracteres.",
   web_address: "Informe um endereço da web, por exemplo https://example.com.",

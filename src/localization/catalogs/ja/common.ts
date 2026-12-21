@@ -66,6 +66,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "同じものを2回入力することはできません。",
   secure_address: "https:// で始まるアドレスを入力してください。",
   word: "スペースや読点を含まない 1 語を入力してください。",
+  leitweg_id: "04011000-1234512345-06 のように、チェックディジットを含む Leitweg-ID を入力してください。",
   number_pattern: "英大文字、数字、ハイフンと、{{number}} または {{code}} を使用してください。番号は 20 文字までです。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
   one_file: "ファイルを 1 つだけ選んでください。",

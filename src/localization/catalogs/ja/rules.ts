@@ -211,4 +211,20 @@ export const rule: Messages["rule"] = {
   upgrade_paid_ahead:
     "このプランの料金を上回る金額がすでに支払われています。現在の期間が終了する際に変更してください。",
   upgrade_changes_nothing: "サービスはすでにこの構成です。",
+  einvoice_currency: "電子請求書は、小数点以下が 2 桁までの通貨でのみ作成できます。",
+  einvoice_second_tax:
+    "電子請求書には 2 つ目の税を記載できません。税が 1 つだけの税率ルールを使うか、このアカウントでは PDF のみを選んでください。",
+  einvoice_untaxed_category: "電子請求書には、税のない明細が課税されない理由の記載が必要です。",
+  einvoice_seller_address: "電子請求書には、市区町村と郵便番号を含む売り手の住所が必要です。",
+  einvoice_buyer_address: "電子請求書には、市区町村と郵便番号を含む請求先住所が必要です。",
+  einvoice_seller_identity: "電子請求書には、売り手の VAT 番号または商業登記番号が必要です。",
+  einvoice_seller_tax_id: "税を含む電子請求書には、売り手の VAT 番号または税務番号が必要です。",
+  einvoice_untaxed_mixed: "電子請求書では、VAT の対象外の明細をほかの明細と並べて記載できません。",
+  einvoice_tax_mismatch: "この書類の税額は税率と十分に一致しないため、電子請求書にできません。",
+  einvoice_seller_contact: "XRechnung には、名前・電話番号・メールアドレスのそろった売り手の担当者が必要です。",
+  einvoice_buyer_reference:
+    "このアカウントの電子請求書には、買い手の参照番号が必要です。ドイツの公的機関の場合は Leitweg-ID が必要です。",
+  einvoice_payment: "XRechnung には、振込先の銀行口座など、支払い方法の記載が必要です。",
+  einvoice_seller_peppol: "Peppol で送信するには、売り手の Peppol ID が必要です。",
+  einvoice_buyer_peppol: "Peppol で受信するには、アカウントの Peppol ID が必要です。",
 };

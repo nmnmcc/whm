@@ -232,4 +232,22 @@ export const rule: Messages["rule"] = {
   upgrade_paid_ahead:
     "Für den Dienst ist bereits mehr bezahlt, als dieser Tarif kostet. Bitte wechseln Sie zum Ende der laufenden Periode.",
   upgrade_changes_nothing: "Der Dienst ist bereits so eingerichtet.",
+  einvoice_currency: "E-Rechnungen sind nur in Währungen mit höchstens zwei Nachkommastellen möglich.",
+  einvoice_second_tax:
+    "E-Rechnungen können keine zweite Steuer ausweisen. Verwenden Sie eine Steuerregel mit einer Steuer, oder wählen Sie für dieses Konto nur PDF.",
+  einvoice_untaxed_category: "E-Rechnungen müssen angeben, warum Positionen ohne Steuer nicht besteuert werden.",
+  einvoice_seller_address: "E-Rechnungen brauchen die Adresse des Verkäufers mit Ort und Postleitzahl.",
+  einvoice_buyer_address: "E-Rechnungen brauchen eine Rechnungsadresse mit Ort und Postleitzahl.",
+  einvoice_seller_identity: "E-Rechnungen brauchen die USt-IdNr. des Verkäufers oder seine Nummer im Handelsregister.",
+  einvoice_seller_tax_id: "E-Rechnungen mit Steuer brauchen die USt-IdNr. oder die Steuernummer des Verkäufers.",
+  einvoice_untaxed_mixed: "Auf einer E-Rechnung können nicht steuerbare Positionen nicht neben anderen stehen.",
+  einvoice_tax_mismatch:
+    "Die Steuer dieses Dokuments entspricht nicht genau genug ihrem Satz, wie es E-Rechnungen verlangen.",
+  einvoice_seller_contact:
+    "XRechnung braucht eine Ansprechperson des Verkäufers mit Name, Telefonnummer und E-Mail-Adresse.",
+  einvoice_buyer_reference:
+    "E-Rechnungen für dieses Konto brauchen eine Käuferreferenz oder, für öffentliche Auftraggeber in Deutschland, eine Leitweg-ID.",
+  einvoice_payment: "XRechnung muss angeben, wie zu zahlen ist, etwa auf welches Bankkonto.",
+  einvoice_seller_peppol: "Der Verkäufer braucht eine Peppol-ID, um über Peppol zu senden.",
+  einvoice_buyer_peppol: "Das Konto braucht eine Peppol-ID, um über Peppol zu empfangen.",
 };

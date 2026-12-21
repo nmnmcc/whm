@@ -70,6 +70,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Nichts darf doppelt vorkommen.",
   secure_address: "Geben Sie eine Adresse ein, die mit https:// beginnt.",
   word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
+  leitweg_id: "Geben Sie eine Leitweg-ID mit ihren Prüfziffern ein, etwa 04011000-1234512345-06.",
   number_pattern:
     "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",

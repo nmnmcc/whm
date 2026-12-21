@@ -64,6 +64,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "不能有重复的内容。",
   secure_address: "请输入以 https:// 开头的地址。",
   word: "请输入一个词，不含空格和逗号。",
+  leitweg_id: "请输入带校验位的 Leitweg-ID，例如 04011000-1234512345-06。",
   number_pattern: "请使用大写字母、数字和连字符，并包含 {{number}} 或 {{code}}。编号最长 20 个字符。",
   web_address: "请输入网址，例如 https://example.com。",
   one_file: "请只选择一个文件。",
