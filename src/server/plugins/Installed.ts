@@ -154,6 +154,12 @@ export const all = Effect.map(Effect.all([bundledHere, installed]), ([own, other
   ...others,
 ]);
 
+/** What pnpm has to know where plugins are installed: their peers are not, as they get those of wsctl. */
+const settings = `autoInstallPeers: false
+peerDependencyRules:
+  ignoreMissing: ["*"]
+`;
+
 /**
  * Installs the npm packages that `WSCTL_PLUGINS` names, with a lockfile and
  * without running their scripts, and changes nothing else.
@@ -171,6 +177,7 @@ export const install = Effect.gen(function* () {
   if (!(yield* files.exists(manifest))) {
     yield* files.writeFileString(manifest, `{ "private": true, "type": "module" }\n`);
   }
+  yield* files.writeFileString(path.join(into, "pnpm-workspace.yaml"), settings);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   yield* spawner
     .exitCode(

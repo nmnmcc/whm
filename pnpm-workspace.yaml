@@ -1,6 +1,7 @@
 packages:
   - .
   - plugins/*
+  - plugins/templates/*
 
 allowBuilds:
   esbuild: true

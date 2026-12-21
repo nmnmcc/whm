@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
+import { Array, Config, Console, Effect, Layer, Option, Path, Redacted, Schema, Stdio } from "effect";
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
+import { ModuleName } from "#domain/Modules";
 import { NewPassword } from "#domain/Password";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
@@ -28,6 +29,7 @@ import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
+import * as Scaffold from "#server/plugins/Scaffold";
 import * as Tables from "#server/plugins/Tables";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
@@ -212,6 +214,39 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
     Command.make("install", {}, () => Effect.andThen(Installed.install, pluginsReport)).pipe(
       Command.withDescription("Install the npm packages that WSCTL_PLUGINS names, without running their scripts"),
     ),
+    Command.make(
+      "new",
+      {
+        name: Argument.String("name").pipe(Argument.withSchema(ModuleName)),
+        authority: Flag.Boolean("authority").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a tax authority"),
+        ),
+        gateway: Flag.Boolean("gateway").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a payment provider"),
+        ),
+      },
+      ({ name, ...brings }) =>
+        Effect.gen(function* () {
+          const [kind, ...others] = Array.filter(Scaffold.kinds, (one) => brings[one]);
+          if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
+            return yield* new CliError.UserError({
+              cause: brings,
+              userMessage: "Say what it is to bring: either --authority or --gateway.",
+            });
+          }
+          const path = yield* Path.Path;
+          const into = yield* Scaffold.make(name, kind, path.resolve(".")).pipe(
+            Effect.catchReason("PlatformError", "AlreadyExists", (cause) =>
+              Effect.fail(
+                new CliError.UserError({ cause, userMessage: `There is something called ${name} here already.` }),
+              ),
+            ),
+          );
+          return yield* Console.log(`${into} has a plugin to go on from. Run pnpm test there.`);
+        }),
+    ).pipe(Command.withDescription("Write a plugin to go on from into a new folder, with a test that passes")),
   ]),
 );
 

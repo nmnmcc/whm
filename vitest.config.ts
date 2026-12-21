@@ -20,7 +20,7 @@ export default defineConfig({
         },
       },
       // Plugins talk to nothing but their fakes, and have their tables in a database in memory.
-      { test: { ...shared, name: "plugins", include: ["plugins/*/test/**/*.test.ts"] } },
+      { test: { ...shared, name: "plugins", include: ["plugins/**/test/**/*.test.ts"] } },
       // The whole of wsctl in a browser wants a machine of its own: beside the other tests, a small one took
       // longer than its limits for it. So these come one after the other, once everything else is done.
       {

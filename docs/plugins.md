@@ -70,6 +70,24 @@ a call of one of its modules last failed, with a link to those calls in **Report
 Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Setup → Payment
 providers** and **Setup → Tax authorities**.
 
+## Beginning one
+
+`wsctl plugins new` writes a plugin to go on from into a new folder of its name:
+
+```sh
+node /srv/wsctl/src/main.ts plugins new our-bank --gateway
+cd our-bank
+pnpm test
+```
+
+`--gateway` gives one that brings a payment provider, and `--authority` one that brings a tax authority. Each speaks to
+an API that is made up, and its test plays that API. Change both to those of your provider. `pnpm check` checks the
+types. Then name the folder in `WSCTL_PLUGINS`, and `wsctl plugins` says whether it loads.
+
+The folder links to the checkout of wsctl that wrote it, and to the packages in there, so nothing is downloaded. The
+checkout needs what wsctl is [developed](contributing.md) with. The peers in its `package.json` name the versions that it
+was written with.
+
 ## The package
 
 A plugin is an ES module whose default export is made by `Plugin.make`. Its `package.json` names wsctl, Effect and, if it
