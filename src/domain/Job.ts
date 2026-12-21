@@ -29,12 +29,17 @@ import { StaffNotice } from "./Vocabulary.ts";
  */
 export const ServiceJob = Schema.Literals([
   "create",
+  "createSilently",
   "change",
   "suspendOverdue",
   "unsuspendPaid",
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "terminateOnDay",
+  "suspendWithParent",
+  "unsuspendWithParent",
+  "terminateWithParent",
   "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;

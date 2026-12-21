@@ -163,6 +163,18 @@ export const settings: Messages["settings"] = {
       help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
     },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
+    billOnRegistrationDay: {
+      label: "按注册日计费",
+      help: "每位客户在其注册日对应的每月日期为服务付款。此设置优先于产品的计费日，不适用于域名和附加服务。",
+    },
+    renewAhead: {
+      label: "允许提前续费",
+      help: "客户可以在收到账单之前支付服务下一周期的费用。如果该服务还有未付账单或已申请取消，则不能提前续费。",
+    },
+    renewAheadDays: {
+      label: "可提前续费的时间",
+      help: "按计费周期分别设置。0 表示该周期的服务不能提前续费。产品可以有自己的限制。",
+    },
     overdueNoticeDays: {
       label: "逾期通知",
       help: "在这些日子（例如 1、3、7）发送通知。不填则不发送。",
@@ -225,6 +237,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "自动接受已付款的订单",
       help: "关闭后，每个订单都由员工接受；设为“接受订单时”开通的产品会等到那时。",
+    },
+    checkNewCustomers: {
+      label: "审核新客户的订单",
+      help: "没有运行中服务的客户，其订单即使已付款也要等员工接受，在此之前不会开通或注册任何内容。",
+    },
+    afterOrder: {
+      label: "下单后显示",
+      help: "客户下单后首先看到的页面。只有选择了支付平台时才会前往该平台，否则显示账单。",
+    },
+    mailFirstInvoice: {
+      label: "通过邮件发送首张账单",
+      help: "是否同时通过邮件发送订单的账单。关闭后，客户可在账单页面和订单确认邮件中找到它。",
+    },
+    firstInvoiceDays: {
+      label: "订单付款期限",
+      help: "下单后多少天账单到期。",
     },
     cancellation: {
       label: "客户可以取消服务",

@@ -21,7 +21,6 @@ import { DownloadFilter } from "#domain/Downloads";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
-  AddonId,
   ActivityId,
   AdminId,
   AffiliateId,
@@ -59,6 +58,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OrderLabelId,
   OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
@@ -156,6 +156,11 @@ export const StaffRoute = Route.union({
     /** `form` is the invoice for credit, while it is written. */
     search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
   }),
+  /** Each list has a place of its own to go on from. */
+  CustomerHoldings: Route.make("/admin/customers/:id/holdings", {
+    params: { id: CustomerId },
+    search: { services: Schema.optionalKey(ServiceId), domains: Schema.optionalKey(DomainId) },
+  }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },
     search: SpanFilter.fields,
@@ -198,6 +203,7 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      orders: Schema.optionalKey(Schema.Array(OrderId)),
       project: Schema.optionalKey(ProjectId),
     },
   }),
@@ -213,18 +219,33 @@ export const StaffRoute = Route.union({
   FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
-  Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
+  NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
+  Order: Route.make("/admin/orders/:id", {
+    params: { id: OrderId },
+    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+  }),
+  OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
+  /** One that the customer has already, below another one if that is named. */
+  NewService: Route.make("/admin/customers/:id/new-service", {
+    params: { id: CustomerId },
+    search: { parent: Schema.optionalKey(ServiceId) },
+  }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel", "move"])) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"])),
+    },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
+  ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
+  PriceChange: Route.make("/admin/price-change"),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
+  NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
@@ -376,7 +397,6 @@ export const StaffRoute = Route.union({
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
   NewAddon: Route.make("/admin/addons/new"),
-  Addon: Route.make("/admin/addons/:id", { params: { id: AddonId } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -502,6 +522,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerHoldings: "services",
   CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
   CustomerNotes: "customers",
@@ -522,12 +543,18 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewFollowUp: "customers.change",
   FollowUp: "customers",
   Orders: "orders",
+  OrderLabels: "settings",
+  NewOrder: "orders",
   Order: "orders",
   Services: "services",
+  NewService: "services",
   Service: "services",
   CancelRequests: "services",
+  ServiceChange: "services",
+  PriceChange: "services",
   Upgrades: "services",
   Domains: "services",
+  NewDomain: "services",
   Domain: "services",
   DomainFindings: "services",
   HostedDomains: "services",
@@ -587,7 +614,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProductGroups: "catalog",
   Addons: "catalog",
   NewAddon: "catalog.change",
-  Addon: "catalog",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",

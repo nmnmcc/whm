@@ -27,7 +27,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
   quote: (number, subject) => `Devis ${number} : ${subject}`,
-  times: (count, what) => `${count} × ${what}`,
   deposit: (share, what) => `Acompte (${share}) : ${what}`,
   rest: (share, what) => `Solde (${share}) : ${what}`,
   lateFee: "Frais de retard de paiement",
@@ -50,6 +49,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Paiement en retard",
+  WithParent: () => "Suspendu avec le service dont il dépend",
   Staff: ({ note }) => note,
 };
 
@@ -62,6 +62,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `Restitué par la facture annulée ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Restitué par la facture réduite ${number}`,
   PaymentCredited: ({ payment }) => `Remboursement du paiement ${payment}`,
+  OrderWithdrawn: ({ order }) => `Paiement de la commande annulée ${order}`,
   RefundTaken: ({ refund }) => `Reversé avec le remboursement ${refund}`,
   PaymentStruck: ({ payment }) => `Paiement ${payment} retiré des comptes`,
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
@@ -79,7 +80,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]} : ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "service complémentaire",
   admin: "compte d’administration",
   affiliate: "compte d’affiliation",
   announcement: "annonce",
@@ -102,6 +102,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "client",
   customerGroup: "groupe de clients",
   department: "service d’assistance",
+  domain: "domaine",
   followUp: "message de suivi",
   extensionCategory: "catégorie d’extensions",
   download: "fichier à télécharger",
@@ -112,6 +113,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "filtre d’e-mails",
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
+  order: "commande",
+  orderLabel: "statut de commande",
   picture: "image",
   product: "produit",
   productGroup: "groupe de produits",
@@ -121,6 +124,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "bureau d’enregistrement",
   role: "rôle",
   server: "serveur",
+  service: "service",
   store: "compartiment",
   settings: "paramètres",
   taskList: "liste de tâches",
@@ -194,6 +198,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
   OrderCancelled: ({ order }) => `Commande ${order} annulée`,
   OrderMarkedFraud: ({ order }) => `Commande ${order} signalée comme frauduleuse`,
+  OrderReopened: ({ order }) => `Commande ${order} remise en attente`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `Statut de la commande ${order} retiré` : `Statut « ${label} » attribué à la commande ${order}`,
+  OrderReferred: ({ order, affiliate }) => `Commande ${order} attribuée à l’affilié ${affiliate}`,
+  OrderNotReferred: ({ order }) => `Commande ${order} attribuée à aucun affilié`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `Conversion en crédit de ${format.money(amount)} de la facture ${number} après l’annulation de la commande ${order}`,
   ServiceEdited: ({ service }) => `Modification du service ${service}`,
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
   ServiceActed: ({ service, action }) =>
@@ -215,8 +226,23 @@ export const activity: Messages["activity"] = (format) => ({
   DueDayMoved: ({ service, due }) =>
     `Facturation des jours du service ${service} jusqu’à sa nouvelle échéance, le ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changement de formule du service ${service}`,
-  AddonOrdered: ({ service, addon }) => `Commande du service complémentaire ${addon} pour ${service}`,
+  ServiceEntered: ({ service }) => `Service ${service} saisi à la main`,
+  ServiceHandedOver: ({ service, from, to }) => `Service ${service} transféré de ${from} à ${to}`,
+  PricesChanged: ({ of, count }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Modification du prix de ${format.number(count)} service`,
+          many: `Modification du prix de ${format.number(count)} de services`,
+          other: `Modification du prix de ${format.number(count)} services`,
+        })
+      : plural(format.count(count), {
+          one: `Modification du prix de ${format.number(count)} domaine`,
+          many: `Modification du prix de ${format.number(count)} de domaines`,
+          other: `Modification du prix de ${format.number(count)} domaines`,
+        }),
   DomainEdited: ({ domain }) => `Modification du domaine ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
+  DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,

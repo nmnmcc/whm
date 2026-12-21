@@ -34,6 +34,7 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate}，應稅金額 ${base}）`,
   gross: "合計（含稅）",
   taxIncluded: (name, rate, base) => `其中${name}（${rate}，應稅金額 ${base}）`,
+  times: (count, what) => `${what} × ${count}`,
   valueAddedTax: "增值稅",
   reverseCharge: "反向徵收（Reverse charge）",
   total: "合計",

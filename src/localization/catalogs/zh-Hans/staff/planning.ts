@@ -18,7 +18,6 @@ export const planning: StaffTexts["planning"] = {
       Event: "日程",
       Todo: "待办事项",
       Service: "服务",
-      Addon: "附加服务",
       Domain: "域名",
     },
     more: (count) => `另有 ${count.text} 项`,

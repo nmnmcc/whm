@@ -9,6 +9,7 @@ import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Cancellation } from "#domain/Services";
+import { HostName } from "#domain/Text";
 import { CancelKind } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -28,8 +29,13 @@ const CancellationForm = Form.about("CancellationForm", ServiceId, {
 
 export const CancelForm = Html.component({
   name: "CancelForm",
-  /** The day until which the service is paid for, if it is billed by time. */
-  props: Schema.Struct({ id: ServiceId, nextDue: Schema.NullOr(CalendarDate) }),
+  props: Schema.Struct({
+    id: ServiceId,
+    /** The day until which the service is paid for, if it is billed by time. */
+    nextDue: Schema.NullOr(CalendarDate),
+    /** Its domain, if that renews itself and the reader may change it. */
+    renewedDomain: Schema.NullOr(HostName),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -40,7 +46,7 @@ export const CancelForm = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { cancel: own } = texts.services;
-      const { id, nextDue } = h.props;
+      const { id, nextDue, renewedDomain } = h.props;
       // Without an end that it is paid for, there is only one way to end it.
       const kinds = nextDue === null ? CancelKind.pick(["immediate"]).literals : CancelKind.literals;
       const consequence = (kind: CancelKind) =>
@@ -49,7 +55,7 @@ export const CancelForm = Html.component({
         props: {
           success: null,
           subject: id,
-          initial: { kind: nextDue === null ? "immediate" : "end_of_period", reason: "" },
+          initial: { kind: nextDue === null ? "immediate" : "end_of_period", reason: "", stopDomain: false },
         },
         view: (form) => {
           const fields = Fields.of(h, words, form);
@@ -60,6 +66,11 @@ export const CancelForm = Html.component({
               hint: consequence(kind.value),
               options: Array.map(kinds, (value) => ({ value, label: words.messages.vocabulary.cancelKind[value] })),
             }),
+            renewedDomain !== null &&
+              fields.checkbox(fields.cell("stopDomain"), {
+                label: own.stopDomain(words.format.host(renewedDomain)),
+                hint: own.stopDomainHint,
+              }),
             fields.area(fields.cell("reason"), { label: own.reason }),
             fields.submit(own.submit),
           );

@@ -13,6 +13,7 @@ const shapes = {
   cart_filled: "something to order",
   cart_small: "at most 50 items",
   clock_time: "a time written HH:MM",
+  confirmed: "a confirmation",
   color: "a colour such as #0a6549",
   country: "a country",
   currency: "a currency code of three capitals",

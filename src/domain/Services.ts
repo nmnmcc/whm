@@ -2,34 +2,57 @@
 import { Schema } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { Price } from "./Amount.ts";
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
-import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
+import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { GatewayName, PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { CancelKind, OptionKind, ServiceStatus } from "./Vocabulary.ts";
+import { CancelKind, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
+
+/** Something that a customer has and that is none of the products, in the words of the staff. */
+export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
+export type CustomItem = typeof CustomItem.Type;
+
+/** What a service is. */
+export const Item = Schema.TaggedUnion({ Product: { productId: ProductId }, Custom: { custom: CustomItem } });
+export type Item = typeof Item.Type;
 
 /** Asks for the end of a service. */
-export const Cancellation = Schema.Struct({ kind: CancelKind, reason: Notes });
+export const Cancellation = Schema.Struct({
+  kind: CancelKind,
+  reason: Notes,
+  /** Whether the domain of the service shall not be renewed any more either. */
+  stopDomain: Schema.Boolean,
+});
 export type Cancellation = typeof Cancellation.Type;
 
 /** How something is billed. Only what recurs has a day on which it is due. */
 export const Billing = Schema.TaggedUnion({
   Once: { cycle: Schema.Literals(["free", "onetime"]) },
   /** The amount is the one before the discount of the customer's group. */
-  Recurring: { cycle: Recurring, amount: Agreed, nextDue: CalendarDate },
+  Recurring: {
+    cycle: Recurring,
+    amount: Agreed,
+    nextDue: CalendarDate,
+    /** No period is billed that begins on this day or later. */
+    completesOn: Schema.NullOr(CalendarDate),
+  },
 });
 export type Billing = typeof Billing.Type;
 
 /** What staff change in the records of a service. */
 export const ServiceEdit = Schema.Struct({
-  productId: ProductId,
+  item: Item,
+  quantity: Quantity,
   serverId: Schema.NullOr(ServerId),
   status: ServiceStatus,
   domain: Schema.NullOr(HostName),
@@ -39,12 +62,50 @@ export const ServiceEdit = Schema.Struct({
   ip: OptionalLine,
   /** Left out if it shall stay. */
   billing: Schema.optionalKey(Billing),
+  /** What the first period cost. It changes no invoice. */
+  firstAmount: Price,
+  /** The day on which it ends by itself, whatever was paid. Nothing is billed from then on. */
+  endsOn: Schema.NullOr(CalendarDate),
   overdueExempt: Schema.Boolean,
+  /** The last day on which it is not suspended for not paying. */
+  spareUntil: Schema.NullOr(CalendarDate),
+  /** The number of a subscription at a payment provider, by which staff find it there. */
+  subscription: OptionalLine,
   /** How its renewals are paid, which decides who is charged. Without a way, as the customer likes. */
   gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
+
+/** A time that is invoiced has an end after its beginning. */
+export const isBilledInOrder = fitting<{
+  readonly billing: Billing;
+  readonly isInvoiced: boolean;
+  readonly registeredOn: CalendarDate;
+}>(
+  "registeredOn",
+  "end_after_start",
+  ({ billing, isInvoiced, registeredOn }) =>
+    !isInvoiced || billing._tag === "Once" || isBefore(registeredOn, billing.nextDue),
+);
+
+/**
+ * Enters a service that the customer has already, such as one from another
+ * system. Nothing is done at its panel.
+ */
+export const NewService = Schema.Struct({
+  ...ServiceEdit.fields,
+  /** It is completed by itself if it is paid for up to the day on which that ends. */
+  status: ServiceStatus.pick(["pending", "active", "suspended", "terminated", "cancelled"]),
+  billing: Billing,
+  /** The service that it is an add-on for, whose domain it has then. */
+  parentId: Schema.NullOr(ServiceId),
+  choices: Choices,
+  registeredOn: CalendarDate,
+  /** Whether the first amount is invoiced now. If not, it counts as paid. */
+  isInvoiced: Schema.Boolean,
+}).check(isBilledInOrder);
+export type NewService = typeof NewService.Type;
 
 /** What staff have done with the account of a service at its panel. */
 export const PanelWork = Schema.TaggedUnion({
@@ -83,11 +144,14 @@ export type Usage = typeof Usage.Type;
 /** A line in the list of a customer's services. */
 export const ServiceEntry = Schema.Struct({
   ...ServiceName.fields,
+  /** The service that it is an add-on for. */
+  parentId: Schema.NullOr(ServiceId),
   status: ServiceStatus,
+  quantity: Schema.Int,
   cycle: Cycle,
   /** What each period costs. */
   recurring: Money,
-  /** The first day that is not paid for. */
+  /** The first day that is not paid for, if there is more to pay. */
   nextDue: Schema.NullOr(CalendarDate),
 });
 export type ServiceEntry = typeof ServiceEntry.Type;
@@ -100,30 +164,31 @@ export const ChosenOption = Schema.Struct({
   quantity: Schema.Int,
 });
 
-export const ServiceAddonView = Schema.Struct({
-  id: ServiceAddonId,
-  name: TranslatedLine,
-  status: ServiceStatus,
-  cycle: Cycle,
-  recurring: Money,
-  nextDue: Schema.NullOr(CalendarDate),
-});
-
 /** A service as its customer sees it. */
 export const ServiceView = Schema.Struct({
   ...ServiceEntry.fields,
-  productId: ProductId,
+  /** Nothing if it is none of the products. */
+  productId: Schema.NullOr(ProductId),
   order: Schema.NullOr(OrderName),
   registeredOn: CalendarDate,
+  /** The day from which on it is paid for in full. */
+  completesOn: Schema.NullOr(CalendarDate),
+  /** The day on which it ends by itself. */
+  endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
   ip: Schema.String,
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, nameservers: Schema.Array(HostName) })),
   suspension: Schema.NullOr(Suspension),
   choices: Choices,
   options: Schema.Array(ChosenOption),
-  addons: Schema.Array(ServiceAddonView),
+  /** The service that it is an add-on for. */
+  parent: Schema.NullOr(ServiceName),
+  quantities: Quantities,
+  addons: Schema.Array(ServiceEntry),
   /** How the customer wants it to end, if that was asked for. */
   cancellation: Schema.NullOr(CancelKind),
+  /** Whether the customer has its domain here too, and it renews itself. */
+  isDomainRenewed: Schema.Boolean,
 });
 export type ServiceView = typeof ServiceView.Type;
 
@@ -132,6 +197,8 @@ export const StaffServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
   customer: CustomerName,
   username: Schema.String,
+  gateway: Schema.NullOr(GatewayName),
+  spareUntil: Schema.NullOr(CalendarDate),
 });
 export type StaffServiceEntry = typeof StaffServiceEntry.Type;
 
@@ -140,15 +207,18 @@ export const StaffServiceView = Schema.Struct({
   ...ServiceView.fields,
   customer: CustomerName,
   serverId: Schema.NullOr(ServerId),
+  item: Item,
   /** What the first period cost. */
   first: Money,
-  /** What each period costs before the discount of the customer's group. */
-  agreed: Agreed,
+  /** How it is billed, before the discount of the customer's group. */
+  billing: Billing,
   /** The code of the promotion that lowers what each period costs. */
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),
   hasPassword: Schema.Boolean,
   overdueExempt: Schema.Boolean,
+  spareUntil: Schema.NullOr(CalendarDate),
+  subscription: Schema.String,
   gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,
   /** The day of the month on which it is due. */

@@ -42,9 +42,9 @@ export const places = Effect.gen(function* () {
     ...(settings.registration ? [{ path: CustomerRoute.Register.href() }] : []),
     ...Array.flatMap(groups, ({ products, slug: group }) => [
       { path: CustomerRoute.ProductGroup.href({ params: { group } }) },
-      ...Array.map(products, ({ slug }) => ({
-        path: CustomerRoute.Product.href({ params: { group, product: slug } }),
-      })),
+      ...Array.flatMap(products, ({ slug }) =>
+        slug === null ? [] : [{ path: CustomerRoute.Product.href({ params: { group, product: slug } }) }],
+      ),
     ]),
     ...Array.map(sections, (id) => ({ path: CustomerRoute.HelpCategory.href({ params: { id } }) })),
     ...Array.map(articles, ({ id, updatedAt }) => ({

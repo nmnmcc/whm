@@ -33,7 +33,13 @@ import type { Trouble } from "#domain/Job";
 import { AuthorityName } from "#domain/Modules";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
-import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
+import {
+  BilledServiceStatus,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  OpenServiceStatus,
+  RunningServiceStatus,
+} from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
@@ -52,7 +58,6 @@ import { askAuthorityAll, askTaxRates, charge, mailCustomer, mailStaff, provisio
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
-import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
@@ -60,6 +65,7 @@ import * as Stores from "./stores/Stores.ts";
 import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Users from "./Users.ts";
+import * as Withdrawals from "./Withdrawals.ts";
 
 /** The day under which it is written down what is done. */
 class Day extends Context.Service<Day, CalendarDate.CalendarDate>()("wsctl/server/Daily/Day") {}
@@ -181,10 +187,10 @@ const exchangeRates = attempt("exchange_rates", null, Currencies.takeDaily).pipe
 const renewals = part("invoice", {
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { billables, customers, domains, serviceAddons, services } = tables;
+    const { billables, customers, domains, services } = tables;
     const { today } = yield* Office;
     const last = yield* Renewals.horizon;
-    const begins = ({ cycle, nextInvoice }: typeof services | typeof serviceAddons) =>
+    const begins = ({ cycle, nextInvoice }: typeof services) =>
       or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(each)))));
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
@@ -195,15 +201,6 @@ const renewals = part("invoice", {
         .from(services)
         .where(and(eq(services.customerId, customers.id), isRunning, begins(services))),
     )
-      .union(
-        having(
-          read
-            .select({ one: sql`1` })
-            .from(serviceAddons)
-            .innerJoin(services, eq(services.id, serviceAddons.serviceId))
-            .where(and(eq(services.customerId, customers.id), isRunning, begins(serviceAddons))),
-        ),
-      )
       .union(
         having(
           read
@@ -453,7 +450,6 @@ const unpaidInvoices = part("give_up", {
                 standing: "billed",
                 OR: [
                   { serviceId: { isNotNull: true } },
-                  { serviceAddonId: { isNotNull: true } },
                   { domainId: { isNotNull: true } },
                   { upgradeId: { isNotNull: true } },
                 ],
@@ -484,24 +480,48 @@ const cancellations = part("end", {
   act: ({ serviceId }) => provision(serviceId, "terminateRequested"),
 });
 
+/** Ends the services whose last day has come. */
+const endings = part("last_day", {
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.services.findMany({
+      columns: { id: true },
+      where: { status: { in: [...LiveServiceStatus.literals] }, endsOn: { lte: today } },
+    });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ id }) => provision(id, "terminateOnDay"),
+});
+
 const suspensions = part("suspend", {
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
-    (after, { today }) =>
-      Database.use(({ read }) =>
+    (after, { today }) => {
+      const isLate = {
+        status: { in: [...BilledServiceStatus.literals] },
+        nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
+        overdueExempt: false,
+        OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } } as const],
+      };
+      return Database.use(({ read }) =>
         read.query.services.findMany({
           columns: { id: true },
           where: {
-            status: "active",
-            nextDue: { lt: today, lte: CalendarDate.addDays(today, -after) },
-            overdueExempt: false,
+            status: { in: [...RunningServiceStatus.literals] },
+            OR: [
+              isLate,
+              // It does not run without these add-ons.
+              { addons: { ...isLate, product: { suspendsParent: true } } },
+            ],
             customer: {
               overdueExempt: false,
               OR: [{ groupId: { isNull: true } }, { group: { overdueExempt: false } }],
             },
           },
         }),
-      ),
+      );
+    },
   ),
   about: ({ id }) => ({ serviceId: id }),
   act: ({ id }) => provision(id, "suspendOverdue"),
@@ -542,7 +562,8 @@ const unpaidOrders = part("withdraw", {
       ),
   ),
   about: ({ id }) => ({ orderId: id }),
-  act: ({ customerId, id }) => withAccount(customerId)(Orders.withdraw(id, "cancelled")),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(Withdrawals.withdraw(id, { as: "cancelled", endsRunning: false })),
 });
 
 /** Domains whose time is over: some can still be renewed for a while. */
@@ -810,6 +831,7 @@ export const run = Effect.gen(function* () {
       lateFees,
       unpaidInvoices,
       cancellations,
+      endings,
       suspensions,
       terminations,
       unpaidOrders,

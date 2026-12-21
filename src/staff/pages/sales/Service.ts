@@ -12,13 +12,15 @@ import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
+import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -26,7 +28,7 @@ import { Panel } from "./Panel.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { ServiceLook } from "./ServiceLook.ts";
 
-class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
+export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
   ...queries,
   group: "staffServices",
   endpoint: "get",
@@ -35,6 +37,11 @@ class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowP
   ...commands,
   group: "staffServices",
   endpoint: "showPassword",
+}) {}
+class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "remove",
 }) {}
 class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>()("staff/DismissCancellation", {
   ...commands,
@@ -53,9 +60,14 @@ const DismissButton = Action.make("DismissButton", ServiceId, {
   args: (id) => ({ params: { id } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
+const RemoveButton = Action.make("RemoveButton", ServiceId, {
+  command: RemoveService,
+  args: (id) => ({ params: { id } }),
+});
 
-const { Service: address } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+
+const { Service: address, Services: list } = Router.navigable(StaffRoute);
 
 export const Service = Html.component({
   name: "Service",
@@ -69,6 +81,7 @@ export const Service = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -79,22 +92,24 @@ export const Service = Html.component({
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, customer, domain, id, nextDue, options, order, status, suspension } = service;
-        const product = translate(service.product);
+        const { addons, cancellation, customer, domain, id, nextDue, options, order, parent, status } = service;
+        const { suspension } = service;
+        const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const opening = (which: "cancel" | "edit" | "move", label: string) =>
-          Opening(h, {
-            key: which,
-            props: { label, href: StaffRoute.Service.href({ params: { id }, search: { form: which } }) },
-          });
+        const linked = (label: string, href: string) => Opening(h, { key: href, props: { label, href } });
+        const opening = (which: "cancel" | "edit" | "handover" | "move", label: string) =>
+          linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }));
+
+        const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
 
         const details = () => [
           h.section.class("stack").children(
             Facts(h, [
               [titles.Customer, CustomerLink(h, visit, customer)],
-              [sales.price, format.money(service.recurring)],
+              [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
+              [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
-              [sales.nextDue, nextDue === null ? null : Day(h, words, nextDue)],
+              [sales.nextDue, dayOf(nextDue)],
               [
                 own.moves,
                 service.move === null
@@ -103,10 +118,13 @@ export const Service = Html.component({
                       .class("row")
                       .children(Day(h, words, service.move.day), InvoiceLink(h, words, visit, service.move.invoice)),
               ],
+              [own.completesOn, dayOf(service.completesOn)],
+              [own.lastDay, dayOf(service.endsOn)],
               [sales.first, format.money(service.first)],
+              [own.subscription, service.subscription],
               [titles.Promotion, service.promotion],
               [own.since, Day(h, words, service.registeredOn)],
-              [sales.endedOn, service.terminatedOn === null ? null : Day(h, words, service.terminatedOn)],
+              [sales.endedOn, dayOf(service.terminatedOn)],
               [titles.Order, order === null ? null : OrderLink(h, visit, order)],
               [titles.Server, service.server === null ? null : format.host(service.server.hostname)],
               [sales.ip, service.ip],
@@ -118,18 +136,36 @@ export const Service = Html.component({
                   : null,
               ],
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
+              [own.spareUntil, dayOf(service.spareUntil)],
               [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
             h.div.class("row").children(
               opening("edit", common.edit),
+              status === "active" &&
+                service.productId !== null &&
+                linked(sales.change.link, StaffRoute.ServiceChange.href({ params: { id } })),
+              isOpenService(status) &&
+                parent === null &&
+                linked(
+                  sales.enter.addon,
+                  StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
+                ),
               status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
+              isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
               visit.sees("Mailings") &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.Mailings.href({ search: { service: id } }))
-                  .children(texts.customers.customer.write),
+                linked(texts.customers.customer.write, StaffRoute.Mailings.href({ search: { service: id } })),
+              !isOpenService(status) &&
+                RemoveButton(h, {
+                  props: {
+                    subject: id,
+                    label: sales.record.remove,
+                    look: "bad",
+                    doubt: { question: sales.record.question(title), consequence: sales.record.consequence },
+                  },
+                  onEmit: { Done: () => Message.Removed() },
+                }),
             ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
@@ -156,7 +192,10 @@ export const Service = Html.component({
                 rows: addons,
                 key: (addon) => addon.id,
                 columns: [
-                  { name: titles.Addon, cell: ({ name }) => translate(name) },
+                  {
+                    name: titles.Service,
+                    cell: (addon) => ServiceLink(h, words, visit, { ...addon, domain: null }),
+                  },
                   { name: sales.state, cell: (addon) => ServiceBadge(h, words, addon.status) },
                   { name: own.cycle, cell: ({ cycle }) => vocabulary.cycle[cycle] },
                   {
@@ -209,4 +248,4 @@ export const Service = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetService.layer, ShowPassword.layer, DismissCancellation.layer]));
+  .pipe(Component.provide([GetService.layer, ShowPassword.layer, DismissCancellation.layer, RemoveService.layer]));

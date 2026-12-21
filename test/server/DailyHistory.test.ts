@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Option, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -17,10 +17,6 @@ const days = Effect.map(inquiry(DailyHistory.days({})), Struct.get("entries"));
 const dayOf = (day: string) => inquiry(DailyHistory.day(CalendarDate.make(day), {}));
 const told = (entries: ReadonlyArray<DailyEntry>) =>
   Array.map(Array.reverse(entries), ({ subject, task, trouble }) => [task, subject?._tag, trouble?._tag]);
-
-const lastMail = World.Outside.use(({ mails }) =>
-  Effect.map(Ref.get(mails), (all) => Option.getOrUndefined(Array.last(all))),
-);
 
 layer(World.layer, { buildPerTest: true })("The history of the daily work", (test) => {
   test.effect("has what was done for whom, with what has become of it", () =>
@@ -95,10 +91,14 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
 
       const { id: ownerId } = yield* World.ownerOf(id);
       const asCustomer = Desk.as({ _tag: "User", id: ownerId, contactId: null, ip: Desk.ip });
-      const cancel = Services.requestCancellation(service.id, { kind: "end_of_period", reason: "Moving" });
+      const cancel = Services.requestCancellation(service.id, {
+        kind: "end_of_period",
+        reason: "Moving",
+        stopDomain: false,
+      });
       yield* World.onAccount(id, cancel).pipe(asCustomer);
       yield* World.work;
-      assert.deepStrictEqual(yield* lastMail, { _tag: "StaffCancellation", serviceId: service.id });
+      assert.strictEqual(yield* World.mailsOf("StaffCancellation"), 1);
     }),
   );
 

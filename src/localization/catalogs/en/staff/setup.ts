@@ -41,6 +41,7 @@ export const setup = {
       Gateways: "Cards, PayPal, bank transfer and other ways to pay.",
       affiliates: "What people earn who bring customers.",
       services: "What happens after an order, and when a service is suspended or ended.",
+      OrderLabels: "Statuses of your own that say more exactly where an order stands.",
       Servers: "Where hosting accounts are set up.",
       Registrars: "Where domains are registered.",
       automation:
@@ -59,7 +60,7 @@ export const setup = {
       mails: "Whether mails go out, who sends them, and what stands around every one of them.",
       MailTemplates: "The words of every mail, in each language.",
       OwnTemplates:
-        "Mails of your own: what customers get once a service is set up, and beginnings for what you write by hand.",
+        "Mails of your own: what customers get once a service is set up or has ended, and beginnings for what you write by hand.",
       MailAccounts: "Mailboxes that wsctl reads, and accounts from which it sends.",
       MailFilters: "Which incoming mails are ignored.",
       Hooks: "Which events programs and chats are told of, and where.",
@@ -112,6 +113,7 @@ export const setup = {
     kind: "How much",
     rate: "Percentage",
     amount: "Amount",
+    afterOrder: { order: "The order", invoice: "The invoice", payment: "The payment provider" },
     when: "When",
     lateFeeMinimum: "At least",
     lateFeeMinimumHint: "In the default currency. Leave it empty if there is no minimum.",
@@ -777,6 +779,9 @@ export const setup = {
     insert: "Insert",
     insertHint: "Type { to choose something to insert. Whatever is in double braces is replaced for each reader.",
     short: {
+      cycle: "Billing cycle",
+      endsOn: "End date",
+      price: "Price",
       actor: "Who did it",
       amount: "Amount",
       balance: "Still to pay",
@@ -845,7 +850,7 @@ export const setup = {
   },
   ownTemplates: {
     intro:
-      "For mails that you write by hand, to one customer or to many. One about a service can also welcome the customers of a product. Choose it at the product.",
+      "For mails that you write by hand, to one customer or to many. One about a service can also welcome the customers of a product or take leave of them. Choose it at the product.",
     usual: "Edit the usual welcome",
     nameHint: "Only staff see it.",
     languages: "In these languages",

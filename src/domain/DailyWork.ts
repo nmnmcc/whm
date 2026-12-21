@@ -22,6 +22,7 @@ export const DailyTask = Schema.Literals([
   "late_fee",
   "give_up",
   "end",
+  "last_day",
   "suspend",
   "terminate",
   "withdraw",

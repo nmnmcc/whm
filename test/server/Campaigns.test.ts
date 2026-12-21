@@ -87,7 +87,8 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       const small = yield* World.addProduct({ prices: { monthly: 1000 } });
       const large = yield* World.addProduct({ prices: { monthly: 5000 } });
       const addon = yield* World.addAddon(small, 100, 0);
-      yield* World.running(ada.id, small);
+      const withAddon = { ...World.cartProduct(small), addons: [{ productId: addon, quantity: 1 }] };
+      yield* World.running(ada.id, small, { products: [withAddon] });
       yield* World.running(ada.id, small);
       yield* World.running(bob.id, large);
 
@@ -110,7 +111,8 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       assert.strictEqual(yield* reach(having({ products: [small], atMost: 1 })), 0);
       // Those who have none.
       assert.strictEqual(yield* reach(having({ products: [small], atLeast: 0, atMost: 0 })), 1);
-      assert.strictEqual(yield* reach(having({ addons: [addon] })), 0);
+      assert.strictEqual(yield* reach(having({ addons: [addon] })), 1);
+      assert.strictEqual(yield* reach(having({ products: [large], addons: [addon] })), 0);
       assert.strictEqual(yield* reach(having({ statuses: ["terminated"] })), 0);
       assert.strictEqual(yield* reach(having({ cycles: ["monthly"], statuses: ["active"] })), 2);
       const domains = [{ extensions: [Extension.make(".com")], statuses: [], atLeast: 0, atMost: 0 }];
@@ -139,11 +141,16 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const group = yield* World.addGroup("Agencies", {});
-      const id = yield* operation(Campaigns.add(campaign({ conditions: { ...anyCustomer, groups: [group.id] } })));
+      const addon = yield* World.addAddon(yield* World.addProduct({ prices: { monthly: 1000 } }), 100, 0);
+      const conditions = { ...having({ addons: [addon] }), groups: [group.id] };
+      const id = yield* operation(Campaigns.add(campaign({ conditions })));
       const remove = operation(sql`delete from customer_groups where id = ${group.id}`);
+      const removeAddon = operation(sql`delete from products where id = ${addon}`);
       World.isWith(yield* Effect.flip(remove), { rule: "in_use" });
+      World.isWith(yield* Effect.flip(removeAddon), { rule: "in_use" });
       yield* operation(Campaigns.start(id, null));
       yield* remove;
+      yield* removeAddon;
     }),
   );
 });

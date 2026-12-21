@@ -19,22 +19,23 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 8. adds late fees,
 9. cancels invoices on which nothing was paid for long, if you have set that,
 10. ends the services whose cancellation is due,
-11. suspends services,
-12. deletes services, if you have set that,
-13. cancels unpaid orders, if you have set that,
-14. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-15. sends the notices about domains that expire or have expired,
-16. orders renewals of domains again that were paid and did not happen,
-17. tells staff where registrars knew something else of domains,
-18. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
+11. ends the services whose [last day](billing.md#a-last-day) has come,
+12. suspends services,
+13. deletes services, if you have set that,
+14. cancels unpaid orders, if you have set that,
+15. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+16. sends the notices about domains that expire or have expired,
+17. orders renewals of domains again that were paid and did not happen,
+18. tells staff where registrars knew something else of domains,
+19. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
     **Look at hosted domains every day** in **Setup → Automation** is off,
-19. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-20. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-21. sends the [follow-ups](mail.md#follow-ups) that are due,
-22. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+22. sends the [follow-ups](mail.md#follow-ups) that are due,
+23. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, what you have set an age for, and files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-23. takes up moves of files that stopped,
-24. makes a [backup](#backups-by-wsctl), if you have set where they go.
+24. takes up moves of files that stopped,
+25. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -348,8 +349,8 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at all. wsctl does
 not update itself: that stays the steps above.
 
-Until the first release nothing is promised to stay as it is, neither the API nor the database. A migration that is already
-there may be changed as well.
+Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
+and one that is already there may be changed as well.
 
 ## Several processes
 

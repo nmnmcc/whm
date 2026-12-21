@@ -103,26 +103,6 @@
         "n|sch|public",
         "n|col|public.domains.next_due"
       ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "service_addons",
-        "service_addons_next_due"
-      ],
-      "writes": [
-        "s|idx|public.service_addons_next_due",
-        "n|idx|public.service_addons_next_due",
-        "e|idx|public.service_addons_next_due",
-        "n|rel|public.service_addons_next_due"
-      ],
-      "reads": [
-        "n|tbl|public.service_addons",
-        "n|sch|public",
-        "n|col|public.service_addons.next_due"
-      ]
     }
   ],
   "deltas": [
@@ -359,29 +339,6 @@
         ],
         "isUnique": false,
         "where": "\"status\" in ('active', 'grace')",
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "service_addons",
-        "name": "service_addons_next_due",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "next_due",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": "\"status\" in ('active', 'suspended')",
         "with": "",
         "method": "btree",
         "entityType": "indexes"

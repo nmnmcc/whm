@@ -11,14 +11,18 @@ import { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import { Placed, Placement } from "#domain/Orders";
 import { Page } from "#domain/Page";
-import { ServiceEntry } from "#domain/Services";
+import { InvoiceName } from "#domain/Reference";
+import { ServiceEntry, ServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
+import { Email } from "#domain/Text";
+import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
+import type { ContactPermission } from "#domain/Vocabulary";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, addMember } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
@@ -79,6 +83,7 @@ const served = Effect.gen(function* () {
     products: [World.cartProduct(plan)],
     domains: [World.cartDomain("example.com")],
     renewals: [],
+    renewedServices: [],
     promotion: null,
   };
   const quote = yield* read(CartQuote)(
@@ -130,7 +135,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const { addon, server } = yield* inquiry(
         Database.use(({ read: { query } }) =>
           Effect.all({
-            addon: known(query.addons.findFirst()),
+            addon: known(query.products.findFirst({ where: { groupId: { isNull: true } } })),
             server: known(query.servers.findFirst()),
           }),
         ),
@@ -151,8 +156,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/product-groups",
         "/products",
         `/products/${plan}`,
-        "/addons",
-        `/addons/${addon.id}`,
+        `/products/${addon.id}`,
         "/option-groups",
         "/promotions",
         "/extensions",
@@ -176,13 +180,63 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         Effect.map(statusOf(`/staff${path}`, admin), (status) => assert.strictEqual(status, 200, path)),
       );
       // What staff have read they can save as it is.
-      const editable = [`/products/${plan}`, `/addons/${addon.id}`, "/extensions/.com", "/settings"];
+      const editable = [`/products/${plan}`, `/products/${addon.id}`, "/extensions/.com", "/settings"];
       yield* Effect.forEach(editable, (path) =>
         Effect.gen(function* () {
           const { body } = yield* answerOf(`/staff${path}`, admin);
           assert.strictEqual(yield* statusOf(`/staff${path}`, admin, "PUT", body), 204, path);
         }),
       );
+    }),
+  );
+
+  test.effect("has staff see what a change costs, and make it for the customer", () =>
+    Effect.gen(function* () {
+      const { plan, service } = yield* served;
+      const large = yield* World.addProduct({ prices: { monthly: 3000 } });
+      yield* World.makeExchangeable(plan, large);
+      const admin = yield* staff;
+      const path = `/staff/services/${service.id}`;
+      const offered = yield* onlyOne(yield* read(Schema.Array(ChangeQuote))(`${path}/changes`, admin));
+      const change = { productId: large, cycle: "monthly", quantity: 1, choices: [] };
+      const quote = yield* read(ChangeQuote)(`${path}/quotes`, admin, "POST", change);
+      assert.strictEqual(quote.due.amount, 2000);
+      assert.deepStrictEqual(offered, quote);
+      assert.deepStrictEqual(yield* read(Schema.Array(ServiceOption))(`${path}/options`, admin), []);
+      World.isWith(yield* World.serviceNow(service.id), { productId: plan });
+      const invoice = yield* read(InvoiceName)(`${path}/changes`, admin, "POST", change);
+      const billed = yield* World.invoiceNow(invoice.id);
+      World.isWith(billed, { total: 2000, status: "unpaid" });
+      yield* World.pay(billed, "change");
+      World.isWith(yield* World.serviceNow(service.id), { productId: large });
+    }),
+  );
+
+  test.effect("stops the renewal of a domain with its service, if whoever cancels may change domains", () =>
+    Effect.gen(function* () {
+      const { cookie, domain, service } = yield* served;
+      const { customerId } = yield* World.serviceNow(service.id);
+      const contactWith = (permissions: ReadonlyArray<ContactPermission>) =>
+        Effect.gen(function* () {
+          const email = Email.make(`kim${permissions.length}@example.org`);
+          const { userId } = yield* addMember(customerId, { name: "Kim", email, permissions: [...permissions] });
+          const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, customerId));
+          return `${customerCookie.key}=${Redacted.value(token)}`;
+        });
+      const path = `/services/${service.id}`;
+      assert.isTrue((yield* read(ServiceView)(path, cookie)).isDomainRenewed);
+      const both = { kind: "end_of_period", reason: "", stopDomain: true };
+      assert.strictEqual(
+        yield* statusOf(`${path}/cancellation`, yield* contactWith(["services.change"]), "POST", both),
+        404,
+      );
+      World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: null, isDomainRenewed: true });
+      const other = yield* contactWith(["services.change", "domains.change"]);
+      assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
+      World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: "end_of_period", isDomainRenewed: false });
+      World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("CancellationReceived"), 1);
     }),
   );
 
@@ -200,7 +254,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         [`/services/${service.id}/usage`, "GET"],
         [`/services/${service.id}/sign-ins`, "POST"],
         [`/services/${service.id}/password`, "PUT", { password: "correct horse battery" }],
-        [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "" }],
+        [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "", stopDomain: false }],
         [`/services/${service.id}/changes`, "GET"],
         [`/services/${service.id}/addons`, "GET"],
         [`/domains/${domain.id}`, "GET"],

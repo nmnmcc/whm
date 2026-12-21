@@ -15,5 +15,4 @@ CREATE TABLE "calendar_events" (
 --> statement-breakpoint
 CREATE INDEX "calendar_events_starts_on_index" ON "calendar_events" ("starts_on");--> statement-breakpoint
 CREATE INDEX "todos_open" ON "todos" ("due_on") WHERE "status" <> 'done';--> statement-breakpoint
-CREATE INDEX "domains_next_due" ON "domains" ("next_due") WHERE "status" in ('active', 'grace');--> statement-breakpoint
-CREATE INDEX "service_addons_next_due" ON "service_addons" ("next_due") WHERE "status" in ('active', 'suspended');
+CREATE INDEX "domains_next_due" ON "domains" ("next_due") WHERE "status" in ('active', 'grace');

@@ -1,5 +1,5 @@
 /** What a file to download is made of, for a new one as well as for one that is there. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
@@ -7,7 +7,6 @@ import * as Fields from "#components/Fields";
 import { Enclosures } from "#components/Files";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import type { AddonEntry } from "#domain/Addons";
 import type { CategoryRecord } from "#domain/Content";
 import { type DownloadAccess, DownloadInput } from "#domain/Downloads";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -20,20 +19,18 @@ export type Values = typeof Input.Encoded;
 type Access = typeof DownloadAccess.Encoded;
 
 /** What can be in a package or not. Not everyone who writes the help may see the catalogue. */
-export type Goods = Option.Option<Shelves & { readonly addons: ReadonlyArray<AddonEntry> }>;
+export type Goods = Option.Option<Shelves>;
 
 interface Found<E> {
-  readonly addons: AsyncResult.AsyncResult<ReadonlyArray<AddonEntry>, E>;
   readonly groups: AsyncResult.AsyncResult<Shelves["groups"], E>;
   readonly products: AsyncResult.AsyncResult<Shelves["products"], E>;
 }
 /** What was found of the catalogue. */
-export const goodsIn = <E>({ addons, groups, products }: Found<E>): Goods =>
-  AsyncResult.value(AsyncResult.all({ addons, groups, products }));
+export const goodsIn = <E>({ groups, products }: Found<E>): Goods =>
+  AsyncResult.value(AsyncResult.all({ groups, products }));
 
 /** For whom a file is at first, if others than before shall have it. */
-const blankAccess = (tag: Access["_tag"]): Access =>
-  tag === "Owners" ? { _tag: tag, products: [], addons: [] } : { _tag: tag };
+const blankAccess = (tag: Access["_tag"]): Access => (tag === "Owners" ? { _tag: tag, products: [] } : { _tag: tag });
 
 export const DownloadFields = <M>(
   h: Html.H<M>,
@@ -83,26 +80,13 @@ export const DownloadFields = <M>(
     value._tag === "Owners" &&
       Option.match(goods, {
         onNone: () => null,
-        onSome: ({ addons, ...shelves }) => {
-          const owners = { ...access, value };
-          return h.div
-            .key("owners")
-            .class("stack")
-            .children(
-              ProductChecks(h, words, fields, Form.at(owners, "products"), shelves, {
-                label: own.products,
-                hint: own.ownersHint,
-              }),
-              Array.isReadonlyArrayNonEmpty(addons) &&
-                fields.checks(Form.at(owners, "addons"), {
-                  label: own.addons,
-                  options: pipe(
-                    addons,
-                    Array.map(({ id, name }) => ({ value: id, label: words.translate(name) })),
-                  ),
-                }),
-            );
-        },
+        onSome: (shelves) =>
+          h.div.key("owners").children(
+            ProductChecks(h, words, texts, fields, Form.at({ ...access, value }, "products"), shelves, {
+              label: own.products,
+              hint: own.ownersHint,
+            }),
+          ),
       }),
     fields.integer(Form.at(download, "position"), { label: sections.position, hint: sections.positionHint }),
     fields.finish(words.messages.common.save, back),

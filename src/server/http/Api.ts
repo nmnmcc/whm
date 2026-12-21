@@ -22,6 +22,7 @@ import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
 import { DomainsLive, HostedLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import * as Files from "./Files.ts";
+import { HoldingsLive } from "./Holdings.ts";
 import { HooksLive } from "./Hooks.ts";
 import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
@@ -30,10 +31,12 @@ import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } 
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
 import { PlanningLive } from "./Planning.ts";
+import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
+import { SellingLive } from "./Selling.ts";
 import { ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
 import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
@@ -91,6 +94,9 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffServicesLive,
     DomainsLive,
     StaffDomainsLive,
+    PriceChangesLive,
+    SellingLive,
+    HoldingsLive,
     HostedLive,
     StaffHostedLive,
     CatalogLive,

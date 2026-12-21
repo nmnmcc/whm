@@ -24,7 +24,7 @@ export const tellingOf = (event: Event, { format, messages }: Wording): Telling 
     service && vocabulary.serviceStatus[service.status],
     domain && vocabulary.domainStatus[domain.status],
   ];
-  const products = service ? [service.product] : (order?.products ?? []);
+  const items = service ? [service.name] : Array.map(order?.products ?? [], ({ name }) => name);
   const host = service?.domain ?? domain?.name;
   const total = invoice?.total ?? order?.total;
   const facts = [
@@ -32,7 +32,7 @@ export const tellingOf = (event: Event, { format, messages }: Wording): Telling 
     [own.subject, ticket?.subject ?? quote?.subject],
     [own.department, department?.name],
     [own.assignee, assignee],
-    [own.product, format.list(Array.map(products, ({ name }) => name))],
+    [own.product, format.list(items)],
     [own.domain, host && format.host(host)],
     [own.total, total && format.money(total)],
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), ", ")],

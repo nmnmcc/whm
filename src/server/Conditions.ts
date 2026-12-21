@@ -1,5 +1,6 @@
 /** Turns what staff ask for into questions to the database. */
 import { and, count, eq, exists, gte, inArray, isNotNull, lte, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect } from "effect";
 
 import type { Choices, CustomerConditions, DomainConditions, ServiceConditions } from "#domain/Conditions";
@@ -12,7 +13,10 @@ import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
 import { self } from "./Staff.ts";
 
-const { customers, domains, serviceAddons, services, tlds } = tables;
+const { customers, domains, productAddons, services, tlds } = tables;
+
+/** The services that belong to another one. */
+const addon = alias(services, "addon");
 
 /** Nothing is asked for if nothing is named. */
 const among = (column: SQLWrapper, named: ReadonlyArray<string>) =>
@@ -31,12 +35,12 @@ export const ofServices = Effect.fnUntraced(function* (conditions: ServiceCondit
       ? exists(
           read
             .select({ one: sql`1` })
-            .from(serviceAddons)
+            .from(addon)
             .where(
               and(
-                eq(serviceAddons.serviceId, services.id),
-                inArray(serviceAddons.status, LiveServiceStatus.literals),
-                inArray(serviceAddons.addonId, addons),
+                eq(addon.parentId, services.id),
+                inArray(addon.status, LiveServiceStatus.literals),
+                inArray(addon.productId, addons),
               ),
             ),
         )
@@ -97,7 +101,11 @@ export const choices = Effect.gen(function* () {
   return {
     groups: yield* read.query.customerGroups.findMany({ columns, orderBy: { name: "asc" } }),
     products: yield* read.query.products.findMany({ columns, orderBy: inOrder }),
-    addons: yield* read.query.addons.findMany({ columns, orderBy: { id: "asc" } }),
+    addons: yield* read.query.products.findMany({
+      columns,
+      where: { RAW: (product) => inArray(product.id, read.select({ id: productAddons.addonId }).from(productAddons)) },
+      orderBy: inOrder,
+    }),
     servers: grants(permissions, "services")
       ? yield* read.query.servers.findMany({ columns, orderBy: { name: "asc" } })
       : [],

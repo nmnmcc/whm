@@ -13,18 +13,17 @@ import {
   occurrence,
 } from "#domain/Calendar";
 import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
-import { type CalendarEventId, ServiceAddonId, TodoId } from "#domain/Ids";
+import { type CalendarEventId, TodoId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
-import { ofName, ofProduct } from "./Reference.ts";
 import { places } from "./Search.ts";
 import { self } from "./Staff.ts";
 
-const { calendarEvents, domains, serviceAddons, services, todos } = tables;
+const { calendarEvents, domains, services, todos } = tables;
 
 /** Records that are due on a day, and how those that are named are read. */
 interface Source<E, R> {
@@ -58,25 +57,6 @@ const sources = {
     which: inArray(services.status, LiveServiceStatus.literals),
     load: places.Service.load,
   }),
-  Addon: source({
-    table: serviceAddons,
-    day: serviceAddons.nextDue,
-    which: inArray(serviceAddons.status, LiveServiceStatus.literals),
-    load: Effect.fnUntraced(function* (ids) {
-      const { read } = yield* Database;
-      const found = yield* read.query.serviceAddons.findMany({
-        where: { id: { in: Array.map(ids, (id) => ServiceAddonId.make(id)) } },
-        columns: { id: true, name: true, status: true },
-        with: {
-          service: { columns: { id: true, domain: true }, with: { product: ofProduct, customer: ofName } },
-        },
-      });
-      return Array.map(found, ({ service: { customer, product, ...service }, ...addon }) => [
-        addon.id,
-        { _tag: "Addon", ...addon, service: { ...service, product: product.name }, customer },
-      ]);
-    }),
-  }),
   Domain: source({
     table: domains,
     day: domains.nextDue,
@@ -84,7 +64,7 @@ const sources = {
     load: places.Domain.load,
   }),
 };
-const DueKind = EntryKind.pick(["Todo", "Service", "Addon", "Domain"]);
+const DueKind = EntryKind.pick(["Todo", "Service", "Domain"]);
 
 const Named = Schema.Struct({ kind: DueKind, id: Schema.String, day: CalendarDate, count: Schema.Int });
 const decode = Schema.decodeUnknownEffect(Schema.Array(Named));

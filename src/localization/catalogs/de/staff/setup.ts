@@ -43,6 +43,7 @@ export const setup: StaffTexts["setup"] = {
       Gateways: "Karten, PayPal, Überweisung und andere Zahlungswege.",
       affiliates: "Was verdient, wer neue Kundschaft bringt.",
       services: "Was nach einer Bestellung geschieht und wann ein Dienst gesperrt oder beendet wird.",
+      OrderLabels: "Eigene Status, die genauer sagen, wo eine Bestellung steht.",
       Servers: "Wo Hostingkonten eingerichtet werden.",
       Registrars: "Wo Domains registriert werden.",
       automation:
@@ -61,7 +62,7 @@ export const setup: StaffTexts["setup"] = {
       mails: "Ob E-Mails versendet werden, wer sie sendet und was um jede herum steht.",
       MailTemplates: "Der Wortlaut jeder E-Mail in jeder Sprache.",
       OwnTemplates:
-        "Eigene E-Mails: was verschickt wird, sobald ein Dienst eingerichtet ist, und Anfänge für selbst geschriebene.",
+        "Eigene E-Mails: was verschickt wird, sobald ein Dienst eingerichtet ist oder endet, und Anfänge für selbst geschriebene.",
       MailAccounts: "Postfächer, die wsctl liest, und Konten, über die es sendet.",
       MailFilters: "Welche eingehenden E-Mails ignoriert werden.",
       Hooks: "Welche Ereignisse an Programme und Chats gemeldet werden, und wohin.",
@@ -114,6 +115,7 @@ export const setup: StaffTexts["setup"] = {
     kind: "Wie viel",
     rate: "Prozentsatz",
     amount: "Betrag",
+    afterOrder: { order: "Die Bestellung", invoice: "Die Rechnung", payment: "Den Zahlungsanbieter" },
     when: "Wann",
     lateFeeMinimum: "Mindestens",
     lateFeeMinimumHint: "In der Standardwährung. Lassen Sie das Feld leer, wenn es kein Minimum gibt.",
@@ -788,6 +790,9 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Tippen Sie {, um etwas zum Einfügen auszuwählen. Was in doppelten Klammern steht, wird in jeder E-Mail ersetzt.",
     short: {
+      cycle: "Abrechnungszeitraum",
+      endsOn: "Enddatum",
+      price: "Preis",
       actor: "Wer es getan hat",
       amount: "Betrag",
       balance: "Noch zu zahlen",
@@ -856,7 +861,7 @@ export const setup: StaffTexts["setup"] = {
   },
   ownTemplates: {
     intro:
-      "Für E-Mails, die Sie von Hand schreiben, an ein Konto oder an viele. Eine Vorlage zu einem Dienst kann auch die Begrüßung für ein Produkt sein. Sie wählen sie beim Produkt aus.",
+      "Für E-Mails, die Sie von Hand schreiben, an ein Konto oder an viele. Eine Vorlage zu einem Dienst kann auch die Begrüßung oder der Abschied für ein Produkt sein. Sie wählen sie beim Produkt aus.",
     usual: "Die übliche Begrüßung bearbeiten",
     nameHint: "Nur das Team sieht ihn.",
     languages: "In diesen Sprachen",

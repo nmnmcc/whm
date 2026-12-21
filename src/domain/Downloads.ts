@@ -1,7 +1,7 @@
 /** Files that customers can have, such as programs, templates and documents. They stand in the sections of the help. */
 import { Array, Schema } from "effect";
 
-import { AddonId, CategoryId, DownloadId, ProductId } from "./Ids.ts";
+import { CategoryId, DownloadId, ProductId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
 import { WebAddress } from "./Text.ts";
 import { FoundText, TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -11,8 +11,8 @@ export const DownloadAccess = Schema.TaggedUnion({
   Everyone: {},
   /** Whoever is signed in. */
   Customers: {},
-  /** Customers with an active service of one of the products, or with an active add-on that is one of these. */
-  Owners: { products: Schema.UniqueArray(ProductId), addons: Schema.UniqueArray(AddonId) },
+  /** Customers with an active service of one of the products, which may be add-ons. */
+  Owners: { products: Schema.UniqueArray(ProductId) },
   Nobody: {},
 });
 export type DownloadAccess = typeof DownloadAccess.Type;
@@ -31,7 +31,7 @@ export const DownloadInput = Schema.Struct({
   fitting(
     "access",
     "some_product",
-    ({ access }) => access._tag !== "Owners" || Array.length(access.products) + Array.length(access.addons) > 0,
+    ({ access }) => access._tag !== "Owners" || Array.isReadonlyArrayNonEmpty(access.products),
   ),
 );
 export type DownloadInput = typeof DownloadInput.Type;

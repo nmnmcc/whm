@@ -190,12 +190,6 @@ export const Calendar = Html.component({
               " ",
               about(customer),
             ),
-          Addon: ({ customer, name, service }) =>
-            h.div(
-              h.a.attr("href", StaffRoute.Service.href({ params: { id: service.id } })).children(translate(name)),
-              " ",
-              about(customer),
-            ),
           Domain: ({ customer, ...domain }) => h.div(DomainLink(h, words, visit, domain), " ", about(customer)),
         });
       };

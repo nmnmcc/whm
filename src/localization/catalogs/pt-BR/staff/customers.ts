@@ -115,6 +115,34 @@ export const customers: StaffTexts["customers"] = {
       activities: "Todas as atividades",
     },
   },
+  /** Work on several services and domains at once. */
+  holdings: {
+    intro: "Escolha aqui serviços e domínios e, abaixo, o que deve ser feito com todos eles.",
+    choose: (name: string) => `Escolher ${name}`,
+    deed: "Com o que foi escolhido",
+    deeds: {
+      NextDue: "Definir o próximo vencimento",
+      Price: "Definir o preço por período",
+      Cycle: "Definir o ciclo de cobrança",
+      Gateway: "Definir a forma de pagamento",
+      Spare: "Adiar a suspensão",
+      ServiceStatus: "Alterar a situação dos serviços",
+      DomainStatus: "Alterar a situação dos domínios",
+      Panel: "Executar algo no painel",
+      Registrar: "Executar algo no registrador",
+      Remove: "Excluir os registros",
+    },
+    nextDueHint: "O primeiro dia que ainda não foi pago. Nada é cobrado pelos dias pulados.",
+    listed:
+      "Antes do desconto do grupo do cliente. Se ficar em branco, cada serviço custa o que o catálogo prevê para este ciclo.",
+    work: "O que deve ser feito",
+    certain: "Sim, com tudo o que foi escolhido",
+    terminateHint:
+      "As contas são excluídas dos servidores com todos os arquivos, bancos de dados e caixas de e-mail. Nada mais é cobrado por elas. Isso não pode ser desfeito.",
+    removeHint:
+      "Só é excluído, junto com os adicionais, o que já terminou e não consta em nenhuma fatura em aberto ou paga. Isso não pode ser desfeito.",
+    sparedUntil: "Sem suspensão até",
+  },
   access: {
     title: "Acesso",
     noPassword: "Ainda não há senha definida.",
@@ -298,6 +326,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "O cliente deste serviço",
       Domain: "O cliente deste domínio",
       Invoice: "O cliente desta fatura",
+      Orders: "Os clientes dos pedidos escolhidos",
       Project: "O cliente deste projeto",
     },
     template: "Começar com um modelo",

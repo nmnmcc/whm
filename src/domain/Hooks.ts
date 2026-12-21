@@ -65,6 +65,11 @@ export const needsOfEvent = {
   OrderPlaced: "orders",
   OrderAccepted: "orders",
   OrderCancelled: "orders",
+  OrderReopened: "orders",
+  OrderLabelled: "orders",
+  OrderReferred: "orders",
+  OrderNotReferred: "orders",
+  OrderCredited: "billing",
   OrderMarkedFraud: "orders",
 
   InvoiceCreated: "billing",
@@ -121,14 +126,18 @@ export const needsOfEvent = {
 
   ServiceActed: "services",
   ServiceEdited: "services",
+  ServiceEntered: "services",
+  ServiceHandedOver: "services",
+  PricesChanged: "services",
   ServicePasswordShown: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
   DueDayMoved: "services",
   UpgradeApplied: "services",
-  AddonOrdered: "services",
   DomainActed: "services",
   DomainEdited: "services",
+  DomainEntered: "services",
+  DomainHandedOver: "services",
   DomainExtraOrdered: "services",
   DomainExtraEnded: "services",
   AutoRenewChanged: "services",
@@ -326,7 +335,12 @@ export const Event = Schema.Struct({
   service: Schema.optionalKey(
     Schema.Struct({
       id: ServiceId,
-      product: EventProduct,
+      /** What it is called: the name of its product, or the one that staff gave it. */
+      name: Schema.String,
+      /** None, if staff wrote down by hand what it is. */
+      product: Schema.NullOr(EventProduct),
+      /** The service of which it is an add-on. */
+      parentId: Schema.NullOr(ServiceId),
       domain: Schema.NullOr(HostName),
       status: ServiceStatus,
       nextDue: Schema.NullOr(CalendarDate),
@@ -441,7 +455,7 @@ const one = <A>(value: A | undefined) => (value === undefined ? undefined : [val
 /** Whether an event is one that a hook waits for. `worth` is its amount in the currency of the operator. */
 export const fits = (conditions: HookConditions, event: Event, worth: Amount | null): boolean => {
   const { customer, domain, invoice, order, service, ticket } = event;
-  const products = service === undefined ? order?.products : [service.product];
+  const products = service === undefined ? order?.products : Array.fromNullishOr(service.product);
   return (
     admits(conditions.groups, Array.fromNullishOr(customer?.group?.id)) &&
     admits(conditions.departments, one(ticket?.department.id)) &&

@@ -1,16 +1,22 @@
 /** Changes of running services: what can be changed, and what that costs. */
 import { Schema } from "effect";
 
+import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { AddonId, CustomerId, OptionId, OptionValueId, ProductId, ServiceId, UpgradeId } from "./Ids.ts";
+import { CustomerId, OptionId, OptionValueId, ProductId, ServiceId, UpgradeId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ProductName, ServiceName } from "./Reference.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { OptionKind } from "./Vocabulary.ts";
+import { OptionKind, Quantities } from "./Vocabulary.ts";
 
-/** Asks for another plan, another cycle or other options. */
-export const ServiceChange = Schema.Struct({ productId: ProductId, cycle: Cycle, choices: Choices });
+/** Asks for another plan, another cycle, another quantity or other options. */
+export const ServiceChange = Schema.Struct({
+  productId: ProductId,
+  cycle: Cycle,
+  quantity: Quantity,
+  choices: Choices,
+});
 export type ServiceChange = typeof ServiceChange.Type;
 
 /** An option of the plan of a running service, with what it can be set to. */
@@ -30,6 +36,7 @@ export type ServiceOption = typeof ServiceOption.Type;
 export const ChangeQuote = Schema.Struct({
   product: ProductName,
   cycle: Cycle,
+  quantity: Schema.Int,
   choices: Choices,
   /** What is chosen, in the language of the customer. */
   labels: Schema.Array(Schema.String),
@@ -47,10 +54,14 @@ export type ChangeQuote = typeof ChangeQuote.Type;
 
 /** An add-on that a running service can get. */
 export const AddonOffer = Schema.Struct({
-  id: AddonId,
+  id: ProductId,
   name: TranslatedLine,
   description: TranslatedNotes,
+  quantities: Quantities,
+  /** How many are left; no limit without a number. */
+  stock: Schema.NullOr(Schema.Int),
   cycle: Cycle,
+  /** The price of one. */
   recurring: Money,
   /** What is to be paid until the service is due, with the setup and the taxes on both. */
   due: Money,

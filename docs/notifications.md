@@ -30,6 +30,9 @@ A condition holds back the events that it can apply to. If you choose the depart
 other departments stay away, and payments still come, as they have no department. The condition on groups holds back everything
 that belongs to no customer.
 
+A condition on products holds back the services that staff entered by hand without one. An add-on is a service of its own,
+with the service that it belongs to as `parentId`.
+
 Customer groups, departments and products that a condition names cannot be deleted as long as it does. A status of tickets
 that you remove is replaced by the one that you choose to take its place. Events about tickets have the status with its name
 and with what it means, also for statuses that you added.

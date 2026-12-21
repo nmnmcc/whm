@@ -31,7 +31,6 @@ const nameOf = CalendarEntry.match({
   Event: ({ title }) => title,
   Todo: ({ title }) => title,
   Service: ({ service }) => service.product.en,
-  Addon: ({ name }) => name.en,
   Domain: ({ name }) => name,
 });
 

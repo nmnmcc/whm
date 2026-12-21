@@ -102,6 +102,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     group: "delivery",
     places: [
       rules("services", "rocket_launch"),
+      place("OrderLabels", StaffRoute.OrderLabels, "label"),
       place("Servers", StaffRoute.Servers, "dns"),
       place("Registrars", StaffRoute.Registrars, "language"),
       rules("domains", "public"),
@@ -194,6 +195,7 @@ const all: ReadonlyArray<Section> = [
       entry("HostedDomains", StaffRoute.HostedDomains),
       entry("CancelRequests", StaffRoute.CancelRequests),
       entry("Upgrades", StaffRoute.Upgrades),
+      entry("PriceChange", StaffRoute.PriceChange),
     ],
   },
   {

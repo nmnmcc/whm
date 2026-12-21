@@ -36,7 +36,9 @@ sent later. The links to reset a password are held back as well.
 | Several invoices to be paid at once                                       | Staff ask for one payment of several invoices                                                                                |
 | Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                            |
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                                                                        |
-| Service ready, Service suspended, Service active again                    | The panel has done it                                                                                                        |
+| Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                                                                                        |
+| Service changed                                                           | A change of plan, term or options was made                                                                                   |
+| Cancellation received                                                     | Somebody has cancelled a service                                                                                             |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                          |
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |
@@ -141,6 +143,7 @@ your pages, are always below.
   works on one server. Before you send it, the page says how many get it, and who some of them are.
 - **Customers → Campaigns** is for many, chosen by conditions, sent in portions that you can stop.
 - **Customers → Follow-ups** go out by themselves, some days before or after something.
+- **Write to their customers** in the list of orders is for those who placed the orders that you chose there.
 
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
@@ -165,7 +168,8 @@ setup can also keep what they just wrote with **Keep as a template**, named by i
 **Begin with a template** also offers the texts of the messages of wsctl that fit, such as **Payment reminder** for a mail
 about an invoice, in the words that you gave them. Only their text is taken.
 
-A template about a service can also welcome customers. Choose it at the product, and it takes the place of **Service ready**.
+A template about a service can also welcome customers or take leave of them. Choose it at the product: as its welcome it takes
+the place of **Service ready**, as its farewell the one of **Service ended**.
 
 ### News and offers
 

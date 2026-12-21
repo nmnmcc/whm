@@ -31,7 +31,7 @@ const note = (customerId: CustomerId, plan: PlanInput, values: Partial<BillableI
 const viewOf = (id: BillableId) => inquiry(Billables.view(id));
 
 const nowFor = (customerId: CustomerId, ...billables: ReadonlyArray<BillableId>) =>
-  World.onAccount(customerId, Renewals.invoiceAhead({ services: [], addons: [], domains: [], billables }));
+  World.onAccount(customerId, Renewals.invoiceAhead({ services: [], domains: [], billables }));
 
 const found = (filter: BillableFilter) =>
   Effect.map(inquiry(Billables.list(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));

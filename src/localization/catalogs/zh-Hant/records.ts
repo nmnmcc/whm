@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
   quote: (number, subject) => `報價單 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `預付款（${share}）：${what}`,
   rest: (share, what) => `餘款（${share}）：${what}`,
   lateFee: "逾期付款費用",
@@ -46,6 +45,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
+  WithParent: () => "隨所屬服務一同暫停",
   Staff: ({ note }) => note,
 };
 
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `帳單 ${number} 取消後退回`,
   InvoiceReduced: ({ invoice: number }) => `帳單 ${number} 減額後退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至餘額`,
+  OrderWithdrawn: ({ order }) => `已撤銷訂單 ${order} 的付款`,
   RefundTaken: ({ refund }) => `隨退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已從帳目中撤銷`,
   WrittenOff: ({ refund }) => `沖銷：退款 ${refund} 中含有已使用的餘額`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "附加項目",
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -98,6 +98,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客戶",
   customerGroup: "客戶群組",
   department: "部門",
+  domain: "網域",
   followUp: "後續郵件",
   extensionCategory: "後綴分類",
   download: "下載檔案",
@@ -108,6 +109,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "郵件篩選條件",
   networkIssue: "網路事件",
   optionGroup: "選項群組",
+  order: "訂單",
+  orderLabel: "訂單狀態",
   picture: "圖片",
   product: "產品",
   productGroup: "產品群組",
@@ -117,6 +120,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
+  service: "服務",
   store: "儲存桶",
   settings: "設定",
   taskList: "任務清單",
@@ -189,6 +193,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
+  OrderReopened: ({ order }) => `將訂單 ${order} 恢復為待處理`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `移除訂單 ${order} 的狀態` : `將訂單 ${order} 的狀態設為「${label}」`,
+  OrderReferred: ({ order, affiliate }) => `將訂單 ${order} 歸於推廣夥伴 ${affiliate}`,
+  OrderNotReferred: ({ order }) => `取消訂單 ${order} 的推廣夥伴`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ServiceActed: ({ service, action }) =>
@@ -209,8 +220,12 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   DueDayMoved: ({ service, due }) => `為服務 ${service} 開立截至新付款期限 ${format.day(due)} 的天數帳單`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
-  AddonOrdered: ({ service, addon }) => `為服務 ${service} 訂購附加項目 ${addon}`,
+  ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
+  ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
+  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}的價格`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
+  DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,

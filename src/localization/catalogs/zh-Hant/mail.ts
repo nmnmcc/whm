@@ -191,6 +191,24 @@ export const mail: Messages["mail"] = {
       subject: `服務已恢復：${service}`,
       body: letter(`您的服務 ${service} 已恢復。`, "您可以在此管理服務：\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `服務已變更：${service}`,
+      body: letter(
+        `您的服務已變更，現在為 ${service}。{{#price}}價格為 {{price}}（{{cycle}}）。{{/price}}`,
+        "您可以在此管理服務：\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `已收到您的取消申請：${service}`,
+      body: letter(
+        `我們已收到您對 ${service} 的取消申請。{{#endsOn}}服務可使用至 {{endsOn}}，之後將連同所有資料一併刪除。{{/endsOn}}{{^endsOn}}服務及其所有資料正在刪除。{{/endsOn}}`,
+        "如果這不是您的本意，請立即聯絡我們：\n{{link}}",
+      ),
+    },
+    ServiceEnded: {
+      subject: `服務已終止：${service}`,
+      body: letter(`您的服務 ${service} 已終止，不會再產生費用。`, "如需再次使用或有任何疑問，請聯絡我們。"),
+    },
     DomainRegistered: {
       subject: "網域 {{domain}} 已註冊",
       body: letter(

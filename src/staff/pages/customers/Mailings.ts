@@ -121,7 +121,10 @@ const SendButton = Action.make("SendButton", Mailing, {
   args: (payload) => ({ payload }),
 });
 
-const blankAudience = (kind: Kind): TypedAudience => (kind === "Everyone" ? { _tag: kind } : { _tag: kind, id: "" });
+const blankAudience = (kind: Kind): TypedAudience => {
+  if (kind === "Everyone") return { _tag: kind };
+  return kind === "Orders" ? { _tag: kind, ids: [] } : { _tag: kind, id: "" };
+};
 
 const read = Schema.decodeOption(Mailing);
 
@@ -141,9 +144,11 @@ const given = ({
   customer,
   domain,
   invoice,
+  orders,
   project,
   service,
 }: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
+  if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
   if (service !== undefined) return { _tag: "Service", id: service };
   if (project !== undefined) return { _tag: "Project", id: project };
   if (domain !== undefined) return { _tag: "Domain", id: domain };
@@ -213,13 +218,14 @@ export const Mailings = Html.component({
           const chosen: Form.Cell<string, Typed> = {
             path: `${audience.path}.id`,
             value: "id" in audience.value ? audience.value.id : "",
-            set: (id) => audience.set(kind === "Everyone" ? { _tag: kind } : { _tag: kind, id }),
+            set: (id) => audience.set(kind === "Everyone" || kind === "Orders" ? audience.value : { _tag: kind, id }),
           };
           const choiceOf = {
             Everyone: () => null,
             Service: () => null,
             Domain: () => null,
             Invoice: () => null,
+            Orders: () => null,
             Project: () => null,
             Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),
             Group: () =>

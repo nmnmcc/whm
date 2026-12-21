@@ -30,7 +30,7 @@ export const report: Messages["report"] = {
       title: "按产品统计的销售",
       about: "期间内订购的服务，以及为该产品的服务（含附加服务和升级）支付的金额。不含在价格之外加收的税。",
     },
-    recurring: { title: "每月经常性收入", about: "使用中的服务、附加项目和域名折合每月带来的收入，与计费周期无关。" },
+    recurring: { title: "每月经常性收入", about: "使用中的服务、附加服务和域名折合每月带来的收入，与计费周期无关。" },
     taxes: { title: "税款", about: "已付账单上的税款，按付款日期统计。对已付账单的更正按更正单据的日期计入。" },
     tax_by_country: {
       title: "各国税款",
@@ -184,6 +184,8 @@ export const report: Messages["report"] = {
     registeredOn: "注册日期",
     lastSignIn: "上次登录",
     nextDue: "下次付款期限",
+    quantity: "数量",
+    endsOn: "结束日期",
     recurring: "续费金额",
     number: "编号",
     issuedOn: "开具日期",

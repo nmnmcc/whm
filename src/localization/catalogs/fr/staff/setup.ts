@@ -43,6 +43,7 @@ export const setup: StaffTexts["setup"] = {
       Gateways: "Cartes, PayPal, virement et autres moyens de paiement.",
       affiliates: "Ce que gagnent ceux qui amènent des clients.",
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
+      OrderLabels: "Vos propres statuts, qui disent plus précisément où en est une commande.",
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
       automation:
@@ -62,7 +63,7 @@ export const setup: StaffTexts["setup"] = {
       mails: "Si les e-mails partent, qui les envoie et ce qui entoure chacun d’eux.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       OwnTemplates:
-        "Vos propres e-mails : ce que reçoivent les clients une fois leur service prêt, et des débuts pour ceux que vous écrivez.",
+        "Vos propres e-mails : ce que reçoivent les clients une fois leur service prêt ou terminé, et des débuts pour ceux que vous écrivez.",
       MailAccounts: "Les boîtes que wsctl relève et les comptes par lesquels il envoie.",
       MailFilters: "Quels e-mails reçus sont ignorés.",
       Hooks: "Quels événements sont signalés à des programmes et à des messageries, et où.",
@@ -116,6 +117,7 @@ export const setup: StaffTexts["setup"] = {
     kind: "Combien",
     rate: "Pourcentage",
     amount: "Montant",
+    afterOrder: { order: "La commande", invoice: "La facture", payment: "Le prestataire de paiement" },
     when: "Quand",
     lateFeeMinimum: "Au minimum",
     lateFeeMinimumHint: "Dans la devise par défaut. Laissez ce champ vide s’il n’y a pas de minimum.",
@@ -838,6 +840,9 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Saisissez { pour choisir un élément à insérer. Ce qui est entre doubles accolades est remplacé dans chaque e-mail.",
     short: {
+      cycle: "Cycle de facturation",
+      endsOn: "Date de fin",
+      price: "Prix",
       actor: "Auteur",
       amount: "Montant",
       balance: "Reste à payer",
@@ -906,7 +911,7 @@ export const setup: StaffTexts["setup"] = {
   },
   ownTemplates: {
     intro:
-      "Pour les e-mails que vous écrivez à la main, à un client ou à plusieurs. Un modèle sur un service peut aussi servir de message de bienvenue pour un produit. Vous le choisissez dans le produit.",
+      "Pour les e-mails que vous écrivez à la main, à un client ou à plusieurs. Un modèle sur un service peut aussi servir de message de bienvenue ou d’adieu pour un produit. Vous le choisissez dans le produit.",
     usual: "Modifier le message de bienvenue habituel",
     nameHint: "Seule l’équipe le voit.",
     languages: "Dans ces langues",

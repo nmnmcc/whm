@@ -93,6 +93,12 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   };
 }, Effect.scoped);
 
+/**
+ * How long a walk through every kind of page may take. It grows with the pages, and a small machine took more than five
+ * minutes for those of staff. What hangs fails long before, on its own page.
+ */
+const walking = 20 * 60_000;
+
 /** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
 const ofEachKind = 2;
 
@@ -279,7 +285,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 
   it.effect("take a stranger from the link of an affiliate to a service that is paid for", () =>
@@ -621,7 +627,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
           "Todos",
         ]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 
   it.effect(
@@ -639,6 +645,6 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["NotFound"]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 });

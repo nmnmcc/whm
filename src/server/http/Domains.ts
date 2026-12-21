@@ -11,6 +11,7 @@ import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Findings from "../Findings.ts";
+import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
@@ -103,6 +104,8 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
           Effect.andThen(Domains.edit(params.id, payload), DomainExtras.settle(params.id, payload.agreedExtras)),
         ),
       ),
+    handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
+    removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
     ...atRegistrar(subjectOf, explained),

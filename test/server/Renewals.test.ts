@@ -15,11 +15,11 @@ import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, ofAccount, operation } from "#server/Operation";
-import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -257,19 +257,19 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
         id,
         product,
         {
-          products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+          products: [{ ...World.cartProduct(product, "annually"), addons: [{ productId: addon, quantity: 1 }] }],
           domains: [World.cartDomain("example.com")],
         },
         "annually",
       );
       const foreign = yield* World.running(other.id, product, {}, "annually");
       const upcoming = inquiry(ofAccount(id)(Renewals.upcoming));
-      const { addons, domains, services } = yield* upcoming;
-      const none = { services: [], addons: [], domains: [], billables: [] };
+      const { domains, services } = yield* upcoming;
+      const none = { services: [], domains: [], billables: [] };
       const ahead = (choice: Partial<RenewalChoice>) =>
         World.onAccount(id, Renewals.invoiceAhead({ ...none, ...choice }));
       assert.deepStrictEqual<unknown>(
-        Array.map([...services, ...addons, ...domains], ({ begins, isOwed, price }) => [begins, price.amount, isOwed]),
+        Array.map([...services, ...domains], ({ begins, isOwed, price }) => [begins, price.amount, isOwed]),
         [
           ["2026-01-15", 10_000, false],
           ["2026-01-15", 1000, false],
@@ -287,8 +287,8 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert.deepInclude(yield* Effect.flip(ahead(none)), { rule: "nothing_to_invoice" });
       assert.deepInclude(yield* Effect.flip(ahead({ services: [foreign.id] })), { _tag: "NotFound" });
       const after = yield* upcoming;
-      assert.deepStrictEqual(Array.map(after.services, Struct.get("isOwed")), [true]);
-      assert.deepStrictEqual(Array.map(after.addons, Struct.get("isOwed")), [false]);
+      // The add-on is a service of its own, which nobody chose.
+      assert.deepStrictEqual(Array.map(after.services, Struct.get("isOwed")), [true, false]);
 
       // The daily work goes on from there, and so can staff once it is paid.
       yield* World.pay(invoice, "early");
@@ -406,7 +406,10 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert(shared !== undefined);
       World.isWith(shared, { total: 5000 });
       yield* World.pay(shared, "part", 1500);
-      yield* World.onAccount(id, Services.requestCancellation(big.id, { kind: "end_of_period", reason: "" }));
+      yield* World.onAccount(
+        id,
+        Services.requestCancellation(big.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+      );
       World.isWith(yield* World.invoiceNow(shared.id), {
         status: "paid",
         total: 5000,
@@ -482,7 +485,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.work;
       yield* World.liveThrough("2025-01-17");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", total: 1000 });
-      yield* World.onAccount(id, Orders.withdraw(mixed.order.id, "cancelled"));
+      yield* World.onAccount(id, Withdrawals.withdraw(mixed.order.id, { as: "cancelled", endsRunning: false }));
       World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1500, payable: 1000 });
 
       const ofOrder = Database.use(({ read }) => read.query.services.findFirst({ where: { orderId: order.id } }));
@@ -540,7 +543,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       id,
       product,
       {
-        products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+        products: [{ ...World.cartProduct(product, "annually"), addons: [{ productId: addon, quantity: 1 }] }],
         domains: [World.cartDomain("example.com")],
       },
       "annually",
@@ -557,7 +560,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       assert.lengthOf(more, 0);
       assert.deepStrictEqual<unknown>(Array.map(renewal.items, Struct.pick(["kind", "amount"])), [
         { kind: "service", amount: 9000 },
-        { kind: "addon", amount: 900 },
+        { kind: "service", amount: 900 },
         { kind: "domain_renew", amount: 1080 },
       ]);
       yield* World.pay(renewal, "renewal");
@@ -577,7 +580,7 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       const invoices = yield* World.unpaid(id);
       assert.sameDeepMembers(
         Array.map(invoices, ({ items }) => Array.map(items, Struct.get("kind"))),
-        [["service", "addon"], ["domain_renew"]],
+        [["service", "service"], ["domain_renew"]],
       );
       yield* World.liveThrough("2026-01-06");
       assert.lengthOf(yield* World.unpaid(id), 2);

@@ -25,6 +25,7 @@ export const account: Account = {
   domain: HostName.make("example.com"),
   username: "joshop",
   password: Redacted.make("s3cret&=x"),
+  quantity: 1,
   options: {},
   data: {},
 };

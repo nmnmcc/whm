@@ -18,7 +18,6 @@ export const planning: StaffTexts["planning"] = {
       Event: "予定",
       Todo: "タスク",
       Service: "サービス",
-      Addon: "追加オプション",
       Domain: "ドメイン",
     },
     more: (count) => `ほか ${count.text} 件`,

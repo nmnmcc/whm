@@ -109,7 +109,9 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
     services: {
       columns: {
         ...customer,
-        product: products.name,
+        // What staff sold without a product has a name of its own.
+        product: sql`coalesce(${products.name}, ${services.custom} -> 'name')`,
+        quantity: services.quantity,
         domain: services.domain,
         status: services.status,
         server: servers.name,
@@ -117,9 +119,10 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         recurring: money(sql`${services.recurringAmount}`),
         registeredOn: services.registeredOn,
         nextDue: services.nextDue,
+        endsOn: services.endsOn,
       },
       from: sql`${owned(services, services.customerId)}
-        join ${products} on ${products.id} = ${services.productId}
+        left join ${products} on ${products.id} = ${services.productId}
         left join ${servers} on ${servers.id} = ${services.serverId}`,
       order: sql`${services.registeredOn}, ${services.id}`,
     },

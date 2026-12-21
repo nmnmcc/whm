@@ -21,7 +21,7 @@ import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, matching, searchable } from "./database/Search.ts";
-import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct } from "./Reference.ts";
+import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 
@@ -76,12 +76,12 @@ export const places = {
       const { read } = yield* Database;
       const found = yield* read.query.services.findMany({
         where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
-        columns: { id: true, domain: true, status: true },
+        columns: { id: true, domain: true, custom: true, status: true },
         with: { product: ofProduct, customer: ofName },
       });
-      return Array.map(found, ({ customer, domain, id, product, status }) => [
-        id,
-        { _tag: "Service", service: { id, product: product.name, domain }, status, customer },
+      return Array.map(found, ({ customer, status, ...service }) => [
+        service.id,
+        { _tag: "Service", service: serviceName(service), status, customer },
       ]);
     }),
   }),

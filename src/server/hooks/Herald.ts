@@ -4,7 +4,7 @@
  * the transaction: nobody is told of what was undone, and nothing is lost
  * that was done.
  */
-import { Array, Effect, Layer, Predicate } from "effect";
+import { Array, Effect, Layer, Predicate, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -20,6 +20,7 @@ import * as tables from "../database/schema/index.ts";
 import { type Jobs, tell } from "../Jobs.ts";
 import { balanceOf } from "../Ledger.ts";
 import { Herald, known, type News, officeWording } from "../Operation.ts";
+import { itemName } from "../Reference.ts";
 import { type Site, staffPage } from "../Site.ts";
 
 const ofMoney = { money: { columns: { code: true, decimals: true } } } as const;
@@ -78,7 +79,7 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
   const service = yield* named("serviceId" in activity && activity.serviceId, (id: ServiceId) =>
     writer.query.services.findFirst({
       where: { id },
-      columns: { id: true, domain: true, status: true, nextDue: true },
+      columns: { id: true, parentId: true, custom: true, domain: true, status: true, nextDue: true },
       with: { product: { columns: { id: true, name: true } } },
     }),
   );
@@ -114,7 +115,11 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
         number: order.number,
         status: order.status,
         total: money(order.total, order.customer.money),
-        products: Array.map(order.services, ({ product }) => productOf(product)),
+        // Of what staff wrote down by hand, an order has no product.
+        products: Array.map(
+          Array.filter(Array.map(order.services, Struct.get("product")), Predicate.isNotNull),
+          productOf,
+        ),
       },
     }),
     ...(invoice && {
@@ -128,7 +133,13 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
       },
     }),
     ...(quote && { quote }),
-    ...(service && { service: { ...service, product: productOf(service.product) } }),
+    ...(service && {
+      service: {
+        ...Struct.omit(service, ["custom"]),
+        name: translate(itemName(service)),
+        product: service.product && productOf(service.product),
+      },
+    }),
     ...(domain && { domain }),
     ...(ticket && {
       ticket: {

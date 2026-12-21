@@ -19,7 +19,6 @@ export const planning = {
       Event: "Events",
       Todo: "To-dos",
       Service: "Services",
-      Addon: "Add-ons",
       Domain: "Domains",
     },
     more: (count: Count) => `${count.text} more`,

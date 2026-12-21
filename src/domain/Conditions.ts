@@ -7,7 +7,7 @@ import { Schema } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
-import { AddonId, CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { fitting } from "./Problem.ts";
 import { CountryCode, Extension } from "./Text.ts";
@@ -20,8 +20,8 @@ const some = <S extends Schema.Constraint>(one: S) => Schema.Array(one).check(Sc
 export const ServiceConditions = Schema.Struct({
   products: some(ProductId),
   servers: some(ServerId),
-  /** An add-on that is running with the service. */
-  addons: some(AddonId),
+  /** Products that are running as add-ons of the service. */
+  addons: some(ProductId),
   cycles: some(Cycle),
   statuses: some(ServiceStatus),
 });
@@ -89,7 +89,8 @@ export const anyCustomer: CustomerConditions = {
 export const Choices = Schema.Struct({
   groups: Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
   products: Schema.Array(Schema.Struct({ id: ProductId, name: TranslatedLine })),
-  addons: Schema.Array(Schema.Struct({ id: AddonId, name: TranslatedLine })),
+  /** The products that can be added to others. */
+  addons: Schema.Array(Schema.Struct({ id: ProductId, name: TranslatedLine })),
   /** Only for staff who may see services. */
   servers: Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String })),
   countries: Schema.Array(CountryCode),

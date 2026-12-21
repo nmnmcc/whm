@@ -17,6 +17,7 @@ const shape: Readonly<Record<Shape, string>> = {
   cart_filled: "There is nothing to order yet.",
   cart_small: "This is more than one order can hold. Please split it.",
   clock_time: "Enter a time such as 14:30.",
+  confirmed: "Please confirm this first.",
   color: "Enter a colour such as #0a6549.",
   document_name: "Use {{number}} in the name, and otherwise only {{title}}, {{date}} and {{company}}.",
   country: "Choose a country or region.",
@@ -244,6 +245,21 @@ export const common = {
     quote: "Quote",
     preview: "Preview",
     quoteFrom: "Quote a message",
+  },
+  /** Another plan, another term or other options for a running service. */
+  change: {
+    cycle: "Billed",
+    dueNow: "Due now",
+    plans: "Plans and terms",
+    plan: "Plan",
+    after: "Price from then on",
+    none: "There is no other plan or term for this service.",
+    choose: "Change",
+    question: (plan: string, cycle: string) => `Change to ${plan} (${cycle})?`,
+    atOnce: "The change is made at once. There is nothing to pay now.",
+    options: "Options",
+    priced: (name: string, price: string) => `${name} (${price})`,
+    each: (price: string) => `${price} each`,
   },
   /** Files that come with a message. There can always be several. */
   files: {

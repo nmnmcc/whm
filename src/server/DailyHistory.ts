@@ -17,7 +17,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import { asked, Office } from "./Operation.ts";
-import { ofInvoice, ofName, ofOrder, ofProduct } from "./Reference.ts";
+import { ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
 
 /** How long the work may take before somebody has to look. */
 const patience = Duration.hours(2);
@@ -87,7 +87,10 @@ const ofEntry = {
   customer: ofName,
   invoice: { ...ofInvoice, with: { customer: ofName } },
   order: { ...ofOrder, with: { customer: ofName } },
-  service: { columns: { id: true, domain: true, status: true }, with: { product: ofProduct, customer: ofName } },
+  service: {
+    columns: { id: true, domain: true, custom: true, status: true },
+    with: { product: ofProduct, customer: ofName },
+  },
   domain: { columns: { id: true, name: true, status: true }, with: { customer: ofName } },
 } as const;
 
@@ -123,8 +126,8 @@ const subjectOf = ({ customer, domain, invoice, order, service }: Entry): DailyS
     return { _tag: "Order", order: own, customer: owner };
   }
   if (Predicate.isNull(service)) return null;
-  const { domain: name, id, product, ...own } = service;
-  return { _tag: "Service", ...own, service: { id, product: product.name, domain: name } };
+  const { custom, domain: host, id, product, ...own } = service;
+  return { _tag: "Service", ...own, service: serviceName({ custom, domain: host, id, product }) };
 };
 
 /** All that was done on a day, the latest first. */

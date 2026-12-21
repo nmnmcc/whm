@@ -86,13 +86,14 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(help))).entries);
 
       const domain = yield* World.onlyDomain;
-      const { agreed, agreedExtras, notes, registrant, registrar, years, language } = yield* inquiry(
+      const { agreed, agreedExtras, gateway, notes, registrant, registrar, years, language } = yield* inquiry(
         Domains.staffView(domain.id),
       );
       yield* World.onAccount(
         id,
         Domains.edit(domain.id, {
           registrar,
+          gateway,
           status: "active",
           years,
           agreed,
