@@ -545,6 +545,18 @@ export const settings: Messages["settings"] = {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
     },
+    askForReleases: {
+      label: "Interroger GitHub sur les nouvelles versions",
+      help: "Au démarrage de wsctl, puis une fois par jour. GitHub apprend d’où vient la question, et rien d’autre. Sans cela, l’aperçu n’indique pas qu’une version plus récente est sortie.",
+    },
+    watchServers: {
+      label: "Vérifier les serveurs chaque minute",
+      help: "S’ils répondent et ce qu’indique leur adresse d’état, selon ce qui est configuré pour chacun sous « Serveurs ». Sans cela, aucun serveur n’est interrogé.",
+    },
+    lookAtHostedDomains: {
+      label: "Vérifier les domaines hébergés chaque jour",
+      help: "Où mènent leurs noms et quel certificat leurs sites web présentent. Sans cela, rien n’est demandé, et ce qui a été vu auparavant reste affiché.",
+    },
     bookAccounts: {
       label: "Comptes de la comptabilité",
       help: "Où le journal et DATEV inscrivent chaque sorte d’argent. Tous ont le même nombre de chiffres, comme dans votre plan comptable.",

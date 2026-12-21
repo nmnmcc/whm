@@ -7,6 +7,7 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { Cause, Config, Context, Effect, Layer, Schedule, Stream, String } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { SqlClient } from "effect/sql";
 
 import { password } from "#demo/Browser";
 import { furnish, staffEmail } from "#demo/Sample";
@@ -35,6 +36,21 @@ const freePort = Effect.scoped(
       : Effect.fail(new Cause.IllegalArgumentError("The system gave no port"));
   }),
 );
+
+/**
+ * Has the installation ask nobody by itself, before it runs: no test reaches GitHub, nor the servers and the
+ * hosted domains of the sample, whose names are only examples.
+ */
+const quiet = (database: string) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const sql = Context.get(yield* Layer.build(TestDatabase.layerOf(database)), SqlClient.SqlClient);
+      // The rules that are not in the row have their usual value.
+      yield* sql`insert into settings (key, value)
+        values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false}')
+        on conflict (key) do update set value = settings.value || excluded.value`;
+    }),
+  );
 
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
@@ -86,6 +102,7 @@ export class Installation extends Context.Service<
           env,
         ),
       );
+      yield* quiet(name);
       yield* program(["serve"], env);
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));

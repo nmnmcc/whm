@@ -181,6 +181,22 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
     }),
   );
 
+  test.effect("asks no server while the operator does not want it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, vitals } = yield* outside;
+      yield* change(id, { checks: ["web"], statusUrl: new URL("https://one.example.net/status.json") });
+      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.makeUnsafe("2024-12-01T00:00:00Z") });
+      yield* World.setRules({ watchServers: false });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), []);
+      assert.isNull((yield* inquiry(Servers.view(id))).vitals);
+      yield* World.setRules({ watchServers: true });
+      yield* look;
+      assert.deepStrictEqual(yield* answersOf(id), [["web", true]]);
+    }),
+  );
+
   test.effect("has what a server tells, for as long as it does", () =>
     Effect.gen(function* () {
       const { id } = yield* onlyServer;

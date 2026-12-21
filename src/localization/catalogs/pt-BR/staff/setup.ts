@@ -44,7 +44,8 @@ export const setup: StaffTexts["setup"] = {
       services: "O que acontece depois de um pedido, e quando um serviço é suspenso ou encerrado.",
       Servers: "Onde as contas de hospedagem são criadas.",
       Registrars: "Onde os domínios são registrados.",
-      automation: "A hora das tarefas diárias e por quanto tempo os registros são guardados.",
+      automation:
+        "A hora das tarefas diárias, o que o wsctl consulta por conta própria e por quanto tempo os registros são guardados.",
       projects: "Se a equipe trabalha com projetos, quanto custa uma hora e o que os clientes veem dos projetos deles.",
       ProjectStatuses: "Em que situação um projeto pode estar, com as suas palavras.",
       TaskLists: "Tarefas com que novos projetos podem começar.",
@@ -151,6 +152,7 @@ export const setup: StaffTexts["setup"] = {
       around: "Em volta de cada e-mail",
       daily: "Todos os dias",
       logs: "Registros",
+      outside: "O que o wsctl consulta por conta própria",
       signUp: "Cadastro",
       signIn: "Entrada",
       passwords: "Senhas",

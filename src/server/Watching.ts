@@ -86,8 +86,11 @@ const look = Effect.fnUntraced(function* (server: Watched) {
 });
 
 /** Asks all servers once. One that cannot be asked keeps no other from it. */
+/** No server is asked while the operator does not want it. */
+const wanted = Effect.flatMap(Office, ({ settings }) => (settings.watchServers ? watched : Effect.succeed([])));
+
 export const run = Effect.flatMap(
-  inquiry(watched),
+  inquiry(wanted),
   Effect.forEach((server) => onItsOwn(look(server), "The state of a server was not written down"), {
     concurrency: 16,
     discard: true,

@@ -524,7 +524,9 @@ const domainFindings = changeAll("findings about domains", Findings.sumUp);
 
 const hostedLooks = changeAll(
   "looks at hosted domains",
-  Effect.flatMap(Office, ({ today }) => Hosted.orderLooks(today)),
+  Effect.flatMap(Office, ({ settings, today }) =>
+    settings.lookAtHostedDomains ? Hosted.orderLooks(today) : Effect.void,
+  ),
 );
 
 /** Deletes what has no use any more. */

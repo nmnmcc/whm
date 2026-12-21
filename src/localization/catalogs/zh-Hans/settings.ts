@@ -440,6 +440,18 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+    askForReleases: {
+      label: "向 GitHub 查询新版本",
+      help: "在 wsctl 启动时及每天一次。GitHub 只会知道查询来自何处，不会得知其他信息。关闭后，有更新的版本发布时，概览中不会提示。",
+    },
+    watchServers: {
+      label: "每分钟检查服务器",
+      help: "按每台服务器的设置，检查其是否响应以及状态地址报告的内容。关闭后，不会查询任何服务器。",
+    },
+    lookAtHostedDomains: {
+      label: "每天检查托管的域名",
+      help: "检查域名指向何处，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
+    },
     bookAccounts: {
       label: "账簿科目",
       help: "日记账和 DATEV 记录各类款项所用的科目。与您的会计科目表一样，所有科目位数相同。",

@@ -72,6 +72,20 @@ layer(World.layer, { buildPerTest: true })("Releases", (test) => {
     }),
   );
 
+  test.effect("are not asked for at all while the operator does not want it", () =>
+    Effect.gen(function* () {
+      const { http, received } = yield* simulate(() => ({ status: 404, body: "" }));
+      const services = yield* Layer.build(http);
+      const looking = Effect.provideService(Releases.look, Http, Context.get(services, Http));
+      yield* World.setRules({ askForReleases: false });
+      assert.isTrue(Option.isNone(yield* looking));
+      assert.lengthOf(yield* received, 0);
+      yield* World.setRules({ askForReleases: true });
+      yield* looking;
+      assert.lengthOf(yield* received, 1);
+    }),
+  );
+
   test.effect("are told of only when newer than what runs, and that is never kept as an answer", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* newerThan("v0.2.0"), {

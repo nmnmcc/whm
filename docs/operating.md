@@ -22,7 +22,8 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 12. orders renewals of domains again that were paid and did not happen,
 13. tells staff where registrars knew something else of domains,
 14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
+15. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
+    **Look at hosted domains every day** in **Setup → Automation** is off,
 16. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
     [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped,
 17. makes a [backup](#backups-by-wsctl), if you have set where they go.
@@ -277,8 +278,9 @@ back from a migration but the backup.
 Once releases are published, the **Overview** tells those who may do everything when one is newer than the version that
 runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
 `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
-installation. What it answers is kept in memory, not in the database. wsctl does not update itself: that stays the steps
-above.
+installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask
+GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at all. wsctl does
+not update itself: that stays the steps above.
 
 Until the first release nothing is promised to stay as it is, neither the API nor the database. A migration that is already
 there may be changed as well.

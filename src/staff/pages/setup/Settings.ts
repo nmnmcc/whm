@@ -601,6 +601,12 @@ export const Settings = Html.component({
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
+            group(
+              "outside",
+              fields.checkbox(cell("watchServers"), said("watchServers")),
+              fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
+              fields.checkbox(cell("askForReleases"), said("askForReleases")),
+            ),
           ],
           books: () => {
             const ownBooks = own.books;
