@@ -84,7 +84,8 @@ What the first page promises is true. It may be loud, but it names no number tha
 Code reads like prose. Names say what things are; comments say why, in short and plain sentences. The obvious solution,
 completely: no dead code, no options that nobody asked for, no abstraction with one user, no copies. No `as`, no `any`, no `!`, no
 `throw`. The linter enforces most of it; a rule is only silenced with a reason beside it. Change what is wrong instead of
-working around it. Nothing has to stay compatible before the first release.
+working around it. Nothing has to stay compatible until 1.0.0 is announced: no shims, no old names beside new ones, no
+redirects of old addresses, no deprecations. A migration need not carry data over, and one that is there may be changed.
 
 ## Commands
 
