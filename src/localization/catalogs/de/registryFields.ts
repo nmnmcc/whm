@@ -139,7 +139,7 @@ export const registryFields: RegistryFieldWords = {
     name: "Bezug der Domain zum Domaininhaber",
     description: "",
     choices: {
-      "1": "Sie ist der Name des Domaininhabers oder seines Unternehmens, eine Abkürzung oder ein Akronym davon",
+      "1": "Sie ist der Name des Domaininhabers oder des eigenen Unternehmens, eine Abkürzung oder ein Akronym davon",
       "2": "Sie ist eng und wesentlich mit der Tätigkeit des Domaininhabers verbunden",
     },
   },

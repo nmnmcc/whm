@@ -331,6 +331,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出账户",
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
+  FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
   MailsChosen: () => "选择了要接收的邮件",
   ReceivingChosen: () => "选择了账单的接收方式",
@@ -402,6 +403,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `在工单 ${ticket} 中为“${description}”计费 ${format.money(amount)}`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "第一个域名服务器的前缀",
+  secondPrefix: "第二个域名服务器的前缀",
+  prefixHint: "例如 ns1：主机名为 server1.example.com 时，即为 ns1.example.com。",
+};
 
 export const installation: Messages["installation"] = {
   full: "完全访问权限",

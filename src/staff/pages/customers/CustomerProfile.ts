@@ -10,7 +10,8 @@ import { Loaded } from "#components/Loaded";
 import { shared } from "#components/SharedClient";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
-import { CustomerEdit } from "#domain/Accounts";
+import { CustomerEdit, CustomerFacts } from "#domain/Accounts";
+import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
@@ -42,11 +43,11 @@ class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditC
 }) {}
 
 const EditForm = Form.about("EditForm", CustomerId, {
-  input: CustomerEdit,
+  input: withQuestions(CustomerEdit.fields),
   command: EditCustomer,
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: (values, id) => ({ params: { id }, payload: withAnswers(values) }),
 });
-const filled = Form.filled(CustomerEdit);
+const filled = Form.filled(CustomerFacts);
 
 export const CustomerProfile = Html.component({
   name: "CustomerProfile",
@@ -90,15 +91,21 @@ export const CustomerProfile = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
         h.div.class("stack-l stack").children(
           EditForm(h, {
-            props: { subject: customer.id, initial: filled(customer) },
+            props: {
+              subject: customer.id,
+              initial: { ...filled(customer), questions: questionsOf(customer.fields) },
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               const { whole } = form;
               return fields.form(
-                ProfileInputs(h, h.reads, fields, {
-                  ...whole,
-                  set: (profile) => ({ ...whole.value, ...profile }),
-                }),
+                ProfileInputs(
+                  h,
+                  h.reads,
+                  fields,
+                  { ...whole, set: (profile) => ({ ...whole.value, ...profile }) },
+                  customer.fields,
+                ),
                 Loaded(h, words, h.queries.groups, (groups) =>
                   fields.optionalSelect(fields.cell("groupId"), {
                     label: own.group,

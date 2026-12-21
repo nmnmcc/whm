@@ -86,6 +86,8 @@ export const catalog: StaffTexts["catalog"] = {
     when: "Momento da ativação",
     requireDomain: "Precisa de um domínio",
     requireDomainHint: "Os clientes informam ou registram um ao fazer o pedido.",
+    requireHostname: "Precisa de um nome do host",
+    requireHostnameHint: "Os clientes informam o nome ao fazer o pedido e podem escolher a senha de root.",
     termDays: "Termina após (dias)",
     termDaysHint:
       "Contados a partir do dia da ativação. Depois disso ele é excluído, independentemente do que foi pago, por exemplo após um período de teste.",

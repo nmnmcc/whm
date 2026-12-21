@@ -2,7 +2,7 @@
 import { Array, Option, pipe, Record, Schema } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type Cart, CartDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
+import { type Cart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
@@ -15,7 +15,7 @@ import type { Wanted } from "./Trial.ts";
 export const Source = Schema.Literals(["register", "transfer", "own"]);
 export type Source = typeof Source.Type;
 
-const { authCode, extras, language, name, years } = CartDomain.fields;
+const { authCode, extras, language, name, years } = KeptDomain.fields;
 
 const Domain = Schema.Struct({ source: Source, name, years, authCode, extras, language });
 
@@ -43,7 +43,7 @@ export const Subject = Schema.Struct({
 export type Subject = typeof Subject.Type;
 
 /** The product as it is offered at first: in its shortest cycle, with as little as possible. */
-export const usual = ({ addons, offers, options, requireDomain }: StoreProduct): Written => ({
+export const usual = ({ addons, naming, offers, options }: StoreProduct): Written => ({
   quantity: 1,
   cycle: offers[0].cycle,
   options: Record.fromEntries(
@@ -53,7 +53,18 @@ export const usual = ({ addons, offers, options, requireDomain }: StoreProduct):
     ]),
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
-  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [], language: null } : null,
+  domain:
+    naming === null
+      ? null
+      : {
+          // The host name of a server is under a domain that is there already.
+          source: naming === "hostname" ? "own" : "register",
+          name: "",
+          years: 1,
+          authCode: null,
+          extras: [],
+          language: null,
+        },
 });
 
 const productOf = (
@@ -72,10 +83,10 @@ const productOf = (
   ),
 });
 
-const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
+const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
   if (domain === null || domain.source === "own") return [];
   const { source: kind, ...terms } = domain;
-  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language), answers: {} }];
+  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 
 export const wantedOf = (configuration: Configuration, { name: called, productId, shelf }: Subject): Wanted => ({

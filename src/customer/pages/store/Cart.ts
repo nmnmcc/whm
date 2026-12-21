@@ -8,7 +8,7 @@ import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
 import { Words } from "#components/Words";
-import { CartDomain } from "#domain/Cart";
+import { KeptDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
@@ -25,7 +25,7 @@ import { Trial } from "./Trial.ts";
 
 const Message = UiSchema.TaggedEnum({ Changed: { change: Change } });
 
-const filled = Form.filled(CartDomain);
+const filled = Form.filled(KeptDomain);
 
 export const Cart = Html.component({
   name: "Cart",
@@ -121,7 +121,7 @@ export const Cart = Html.component({
           );
       };
 
-      const domain = (one: CartDomain, index: number) => {
+      const domain = (one: KeptDomain, index: number) => {
         const host = format.host(one.name);
         const priced = Option.flatMap(quoted, ({ currency, domains }) =>
           Option.map(Array.get(domains, index), (found) => ({ currency, ...found })),

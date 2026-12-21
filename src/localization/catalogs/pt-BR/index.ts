@@ -3,7 +3,7 @@ import { document } from "./document.ts";
 import { feed } from "./feed.ts";
 import { ideas } from "./ideas.ts";
 import { mail } from "./mail.ts";
-import { activity, credit, event, handWork, installation, invoice, suspension } from "./records.ts";
+import { activity, credit, event, handWork, installation, invoice, serverFields, suspension } from "./records.ts";
 import { report } from "./report.ts";
 import { rule } from "./rules.ts";
 import { modules, settings } from "./settings.ts";
@@ -19,6 +19,7 @@ export const messages: Messages = {
   ideas,
   feed,
   installation,
+  serverFields,
   invoice,
   mail,
   modules,

@@ -591,17 +591,8 @@ not within 15 days. The page of a domain says so as long as it is open, and can 
 
 ### What registries ask
 
-Some registries give out a domain only if they learn more than its contacts: why somebody may have a name of `.us`, the legal
-form behind one of `.ca`, `.uk` or `.es`, the number that entitles to one of `.com.au`. The registrar of the extension says what
-that is, so there is nothing to set up. Customers are asked at the checkout, and staff when they order for a customer. A field
-that an earlier answer makes necessary, such as the number of a company once a company is chosen, has to be filled in
-then, and an order that lacks something is refused. What was answered stays with the domain, and goes to the registrar when it
-is registered or transferred.
-
-Both sides see the answers at the domain. Staff change them there with **Edit**. If the domain is registered, the registrar is
-told at once, together with the contacts that the registry has. The page names what a registry does not let anybody change: that
-is only noted in wsctl. If you give a domain another registrar, that one may ask other fields. A domain that waits to be
-registered and lacks one of them is in **Reports → Failed work** until staff have filled it in.
+Some registries want to know more than the contacts, such as the legal form of whoever has a name of `.ca` or `.uk`. wsctl [asks it
+like your own fields](fields.md#what-registries-ask), as far as the registrar of the extension describes it:
 
 | Registrar    | Extensions                                                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -3,6 +3,7 @@ import { Array, Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -12,8 +13,9 @@ import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { type AccountView, Handover, MailChoice, Profile } from "#domain/Accounts";
+import { type AccountView, Handover, MailChoice, Profile, ProfileChange } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
+import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { Receiving } from "#domain/Electronic";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
@@ -100,9 +102,9 @@ const HandoverForm = Form.make("HandoverForm", {
 const Message = UiSchema.TaggedEnum({ HandedOver: {} });
 
 const ProfileForm = Form.make("ProfileForm", {
-  input: Profile,
+  input: withQuestions(ProfileChange.fields),
   command: EditAccount,
-  args: (payload) => ({ payload }),
+  args: (values) => ({ payload: withAnswers(values) }),
 });
 
 const filled = Form.filled(Profile);
@@ -152,7 +154,7 @@ export const Account = Html.component({
                 ]),
               ),
           ProfileForm(h, {
-            props: { subject: null, initial: filled(account) },
+            props: { subject: null, initial: { ...filled(account), questions: questionsOf(account.fields) } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -195,6 +197,7 @@ export const Account = Html.component({
                   h.p
                     .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
                     .children(profile.taxIdState[account.taxIdState]),
+                ...QuestionFields(h, words, fields, fields.cell("questions"), account.fields),
                 fields.select(fields.cell("language"), {
                   label: profile.language,
                   hint: profile.languageHint,

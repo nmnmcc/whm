@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { AskedField } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
@@ -61,6 +62,8 @@ export const SiteView = Schema.Struct({
   registration: RegistrationMode,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
+  /** The custom fields that are asked when someone signs up. */
+  signUpFields: Schema.Array(AskedField),
   consent: Schema.Struct({ box: ConsentBox, text: inEach(Line) }),
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,

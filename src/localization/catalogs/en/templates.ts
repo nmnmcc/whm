@@ -88,6 +88,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     dueOn: "The day by which something is to be paid or done",
     end: "When the service is to end",
     failures: "How often something failed, if it did",
+    fields:
+      "What the reader has filled into a custom field of their account, named by its key, such as {{fields.origin}}",
     email: "The e-mail address with which the reader signs in",
     endsOn: "The day on which the service ends, unless that is at once",
     event: "What has happened",
@@ -121,6 +123,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     actor: "Who has done it",
     rule: "The name of the rule for tickets",
     server: "The name of the server",
+    serviceFields:
+      "What was filled into a custom field of the service, named by its key, such as {{serviceFields.hostname}}",
     services: "The running services of the customer",
     signature: "The closing words, with the name of your company",
     status: "How the project stands",

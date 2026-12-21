@@ -198,7 +198,7 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
       yield* Management.answerRegistry(domain, answersOf({ us_purpose: "P1" }));
       assert.deepStrictEqual(yield* calls, before);
       const wrong = Management.answerRegistry(domain, answersOf({ us_nexus: "" }));
-      assert.strictEqual(yield* refusalOf(wrong), "field_answer us_nexus fields.us_nexus");
+      assert.strictEqual(yield* refusalOf(wrong), "field_answer us_nexus answers.us_nexus");
     }),
   );
 

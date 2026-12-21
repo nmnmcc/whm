@@ -363,6 +363,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Départ du compte",
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
+  FieldPasswordShown: ({ field }) => `Consultation du mot de passe sous « ${field} »`,
   PayerChanged: ({ payer }) =>
     payer === null
       ? "Fait de nouveau établir les factures au nom du client"
@@ -458,6 +459,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `Facturation de ${format.money(amount)} pour « ${description} » dans la demande ${ticket}`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Préfixe du premier serveur de noms",
+  secondPrefix: "Préfixe du second serveur de noms",
+  prefixHint: "Par exemple ns1, qui donne ns1.example.com pour le nom d’hôte server1.example.com.",
+};
 
 export const installation: Messages["installation"] = {
   full: "Accès complet",

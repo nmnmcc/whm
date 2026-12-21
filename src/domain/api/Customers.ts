@@ -16,10 +16,12 @@ import {
   PayerChoice,
   StaffContactView,
 } from "../Accounts.ts";
+import { AskedField, FieldKey } from "../CustomFields.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
+import { ShownPassword } from "../Password.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
@@ -36,6 +38,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
     HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
     HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }),
+    /** The custom fields of customers, as staff fill them in. */
+    HttpApiEndpoint.get("fields", "/customer-fields/asked", { success: Schema.Array(AskedField), error }),
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
     HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }),
@@ -68,6 +72,12 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     }),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */
     HttpApiEndpoint.put("choosePayer", "/customers/:id/payer", { params, payload: PayerChoice, error }),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showPassword", "/customers/:id/fields/:key/password", {
+      params: { ...params, key: FieldKey },
+      success: ShownPassword,
+      error,
+    }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),

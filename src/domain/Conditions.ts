@@ -6,8 +6,9 @@
 import { Schema } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { longest, Shape } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
-import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { CustomerGroupId, FieldId, ProductId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { fitting } from "./Problem.ts";
 import { CountryCode, Extension } from "./Text.ts";
@@ -52,6 +53,13 @@ export type DomainsOwned = typeof DomainsOwned.Type;
 
 const few = Schema.isMaxLength(10);
 
+/** What a custom field of customers holds: one of some values, or anything if none are named. A ticked box is filled in. */
+export const FieldCondition = Schema.Struct({
+  field: FieldId,
+  is: some(Schema.String.check(Schema.isMaxLength(longest))),
+});
+export type FieldCondition = typeof FieldCondition.Type;
+
 export const CustomerConditions = Schema.Struct({
   statuses: some(CustomerStatus),
   groups: some(CustomerGroupId),
@@ -62,6 +70,7 @@ export const CustomerConditions = Schema.Struct({
   registeredUntil: Schema.NullOr(CalendarDate),
   services: Schema.Array(ServicesOwned).check(few),
   domains: Schema.Array(DomainsOwned).check(few),
+  fields: Schema.Array(FieldCondition).check(few),
 }).check(
   fitting(
     "registeredUntil",
@@ -83,6 +92,7 @@ export const anyCustomer: CustomerConditions = {
   registeredUntil: null,
   services: [],
   domains: [],
+  fields: [],
 };
 
 /** What conditions can name: what the operator has, and the countries and extensions that occur. */
@@ -95,5 +105,7 @@ export const Choices = Schema.Struct({
   servers: Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String })),
   countries: Schema.Array(CountryCode),
   extensions: Schema.Array(Extension),
+  /** The custom fields of customers but passwords. */
+  fields: Schema.Array(Schema.Struct({ id: FieldId, name: TranslatedLine, shape: Shape })),
 });
 export type Choices = typeof Choices.Type;

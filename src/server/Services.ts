@@ -5,6 +5,7 @@ import { Array, Effect, Option, Predicate, Struct, Schema } from "effect";
 import { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
+import type { Answers, FieldKey } from "#domain/CustomFields";
 import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import { actionsOf, MachineAction } from "#domain/Modules";
@@ -37,6 +38,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
@@ -160,8 +162,11 @@ const isMachineAction = Schema.is(MachineAction);
 
 export type Values = Partial<typeof tables.services.$inferInsert>;
 
-export const update = (id: ServiceId, values: Values) =>
-  Writer.use((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
+export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values) {
+  const writer = yield* Writer;
+  yield* writer.update(tables.services).set(values).where(eq(tables.services.id, id));
+  if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
+});
 
 type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
 
@@ -416,6 +421,21 @@ export const edit = Effect.fn("Services.edit")(function* (
   );
 });
 
+/** Fills in the custom fields of a service, as staff do. */
+export const answer = Effect.fn("Services.answer")(function* (id: ServiceId, answers: Answers) {
+  const service = yield* serviceOf(id);
+  const whose = { _tag: "Service", serviceId: id, productId: service.productId } as const;
+  const changed = yield* CustomFields.answer(whose, answers, "staff");
+  if (Array.isReadonlyArrayNonEmpty(changed))
+    yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
+});
+
+/** A password that was filled in for a custom field of a service, for staff who need it. */
+export const answeredPassword = Effect.fn("Services.answeredPassword")(function* (id: ServiceId, key: FieldKey) {
+  const { customerId, productId } = yield* serviceOf(id);
+  return yield* CustomFields.password({ _tag: "Service", serviceId: id, productId }, key, customerId);
+});
+
 /** Has the add-ons of a service ended that has ended itself. */
 export const endAddons = Effect.fn("Services.endAddons")(function* ({ id }: Pick<Service, "id">) {
   yield* Effect.forEach(yield* addonsOf(id), (addon) => provision(addon.id, "terminateWithParent"), { discard: true });
@@ -614,6 +634,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "suspension",
       "choices",
     ]),
+    fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: yield* chosen(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
@@ -654,6 +675,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
     customer,
+    fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "staff"),
     item: yield* known(Effect.succeed(itemIn(rest))),
     first: firstPeriod,
     billing: yield* known(Effect.succeed(billingIn(rest))),

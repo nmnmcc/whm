@@ -9,19 +9,18 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { foreign } from "#components/Prose";
 import { RegistrantFields, registrantOf } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
-import { Cart } from "#domain/Cart";
-import { answersOf, Questions } from "#domain/CustomFields";
+import { Cart, CartProduct } from "#domain/Cart";
+import { answersOf, questionOf, Questions } from "#domain/CustomFields";
 import { Placed, Placement } from "#domain/Orders";
 import type { WayToPay } from "#domain/Payments";
 import { expects } from "#domain/Problem";
 import type { Registrant } from "#domain/Registrant";
-import { questionsWith } from "#domain/RegistryFields";
 import type { CartQuote } from "#domain/Store";
-import { HostName } from "#domain/Text";
 import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
@@ -62,23 +61,29 @@ const OrderForm = Form.about(
   {
     input: Schema.Struct({
       ...Struct.pick(Placement.fields, ["registrant", "gateway", "notes"]),
+      /** What is asked of each product of the cart, in its order. */
+      products: Schema.Array(
+        Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) }),
+      ),
+      /** What the registry of each domain of the cart asks, in the same way. */
+      domains: Schema.Array(Schema.Struct({ questions: Questions })),
       isAgreed: Schema.Boolean.check(Schema.makeFilter(isTrue, expects("terms_accepted"))),
-      /** What the registry of each domain asks. */
-      domains: Schema.Array(Schema.Struct({ name: HostName, questions: Questions })),
     }),
     command: PlaceOrder,
-    args: ({ domains, ...order }, { cart, ...subject }) => ({
+    args: ({ domains, products, ...order }, { cart, ...subject }) => ({
       payload: {
         ...Struct.omit(order, ["isAgreed"]),
         ...subject,
         cart: {
           ...cart,
-          domains: Array.map(cart.domains, (domain) => ({
+          products: Array.map(Array.zip(cart.products, products), ([product, { questions, ...said }]) => ({
+            ...product,
+            ...said,
+            answers: answersOf(questions),
+          })),
+          domains: Array.map(Array.zip(cart.domains, domains), ([domain, { questions }]) => ({
             ...domain,
-            answers: pipe(
-              Array.findFirst(domains, ({ name }) => name === domain.name),
-              Option.match({ onNone: () => domain.answers, onSome: ({ questions }) => answersOf(questions) }),
-            ),
+            answers: answersOf(questions),
           })),
         },
       },
@@ -206,34 +211,41 @@ export const Checkout = Html.component({
                   )
                 : null,
               notes: "",
+              products: Array.map(quote.products, ({ fields }) => ({
+                questions: Array.map(fields, (field) => questionOf(field)),
+              })),
+              domains: Array.map(quote.domains, ({ asked }) => ({
+                questions: Array.map(asked, (field) => questionOf(field)),
+              })),
               isAgreed: site.termsUrl === null,
-              domains: Array.map(quote.domains, ({ asked, name }) => ({ name, questions: questionsWith(asked, {}) })),
             },
           },
           onEmit: { Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.gateway }) },
           view: (parts) => {
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
-            const asking = Array.flatMap(Form.entriesOf(fields.cell("domains")), (domain) => {
-              const { name } = domain.value;
-              const asked = pipe(
-                Array.findFirst(quote.domains, (quoted) => quoted.name === name),
-                Option.match({ onNone: () => [], onSome: (quoted) => quoted.asked }),
-              );
-              return Array.isReadonlyArrayEmpty(asked)
-                ? []
-                : [
-                    h.fieldset
-                      .key(name)
-                      .class("stack")
-                      .children(
-                        h.legend(h.h2(registry.asked.forDomain(name))),
-                        h.p.class("faint").children(registry.asked.hint),
-                        ...QuestionFields(h, words, fields, Form.at(domain, "questions"), asked),
-                      ),
-                  ];
-            });
+            const asked = Array.zip(Form.entriesOf(fields.cell("products")), Array.zip(quote.products, contents.items));
+            const registries = Array.zip(Form.entriesOf(fields.cell("domains")), quote.domains);
             return fields.form(
+              ...Array.flatMap(asked, ([product, [{ fields: those, hasRoot }, { name }]]) =>
+                Array.isReadonlyArrayEmpty(those) && !hasRoot
+                  ? []
+                  : [
+                      h.fieldset
+                        .key(product.path)
+                        .class("stack")
+                        .children(
+                          h.legend(h.h2.attrs({ lang: foreign(words, name) }).children(name.text)),
+                          hasRoot &&
+                            fields.secret(Form.at(product, "rootPassword"), {
+                              label: own.rootPassword,
+                              hint: own.rootPasswordHint,
+                              isStored: false,
+                            }),
+                          ...QuestionFields(h, words, fields, Form.at(product, "questions"), those),
+                        ),
+                    ],
+              ),
               // Nobody knows better than the customer, who may well order for someone else.
               cell.value !== null &&
                 h.fieldset
@@ -243,7 +255,20 @@ export const Checkout = Html.component({
                     h.p.class("faint").children(own.registrant.hint),
                     RegistrantFields(h, words, fields, { ...cell, value: cell.value }),
                   ),
-              ...asking,
+              ...Array.flatMap(registries, ([domain, { asked: those, name }]) =>
+                Array.isReadonlyArrayEmpty(those)
+                  ? []
+                  : [
+                      h.fieldset
+                        .key(domain.path)
+                        .class("stack")
+                        .children(
+                          h.legend(h.h2(registry.asked.forDomain(format.host(name)))),
+                          h.p.class("faint").children(registry.asked.hint),
+                          ...QuestionFields(h, words, fields, Form.at(domain, "questions"), those),
+                        ),
+                    ],
+              ),
               isPaidFor &&
                 gateways.length > 1 &&
                 fields.optionalSelect(fields.cell("gateway"), {

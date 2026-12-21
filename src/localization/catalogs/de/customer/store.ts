@@ -53,6 +53,8 @@ export const store: CustomerTexts["store"] = {
     },
     name: "Domainname",
     nameHint: "Zum Beispiel example.com. Buchstaben aller Schriften sind möglich.",
+    hostname: "Hostname",
+    hostnameHint: "Der Name Ihres Servers, zum Beispiel server1.example.com.",
     wanted: "Welchen Namen möchten Sie?",
     found: "Ergebnisse",
     states: {
@@ -133,6 +135,8 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "Warenkorb ändern",
+    rootPassword: "Root-Passwort",
+    rootPasswordHint: "Bleibt es leer, wählen wir eines. Sie finden es bei Ihrem Dienst.",
     strangers: "Melden Sie sich an oder erstellen Sie ein Konto, um zu bestellen. Ihr Warenkorb bleibt erhalten.",
     strangersOnly: "Melden Sie sich an, um zu bestellen. Ihr Warenkorb bleibt erhalten.",
     notAllowed: "Sie dürfen für dieses Konto nicht bestellen. Wem das Konto gehört, kann es Ihnen erlauben.",

@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, ilike, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, exists, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -13,6 +13,7 @@ import {
   isTold,
   type NewCustomer,
   type Profile,
+  type ProfileChange,
   type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
@@ -36,6 +37,7 @@ import {
 
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
@@ -75,11 +77,15 @@ const noteConsent = Effect.fnUntraced(function* (
   yield* audit(wants ? { _tag: "ConsentGiven", words } : { _tag: "ConsentWithdrawn" }, customerId);
 });
 
-const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly ownerId: UserId }) {
+const insert = Effect.fnUntraced(function* (
+  { answers = {}, ...values }: NewCustomer & { readonly ownerId: UserId },
+  asking: CustomFields.Asking,
+) {
   const writer = yield* Writer;
   yield* verifyArea(values.address);
   yield* currencyOf(values.currency);
   const { id } = yield* known(first(writer.insert(customers).values(values).returning({ id: customers.id })));
+  yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
   yield* audit({ _tag: "AccountCreated" }, id);
   yield* noteConsent(id, values.marketing, false, values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
@@ -115,7 +121,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   if (settings.registration === "order") yield* expectOrder(cart, values);
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
-  const id = yield* insert({ ...values, ownerId: person.id }).pipe(asThemselves(person, ip));
+  const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
   if (settings.verifyEmail && Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
   return person;
@@ -138,7 +144,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   if (!isComplete(values, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* Limits.allow(["register", ownerId], registrations);
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
-  const id = yield* insert({ ...values, email, ownerId });
+  const id = yield* insert({ ...values, email, ownerId }, "first");
   yield* mailCustomer(id, { _tag: "Welcome" });
   return id;
 });
@@ -152,7 +158,7 @@ export const create = Effect.fn("Accounts.create")(function* (values: NewCustome
   const { read } = yield* Database;
   const before = yield* read.query.users.findFirst({ where: { email: values.email } });
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
-  const id = yield* insert({ ...values, ownerId: owner.id });
+  const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
   if (!tells) return id;
   if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
   else yield* mailCustomer(id, { _tag: "Welcome" });
@@ -177,7 +183,10 @@ const written = ({ address, phone, ...texts }: Pick<Profile, LockableField>): Re
 });
 
 /** Changes what customers say about themselves, and tells staff who want to know. */
-export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (profile: Profile) {
+export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
+  answers = {},
+  ...profile
+}: ProfileChange) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const before = written(customer);
@@ -192,6 +201,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   if (!isComplete(profile, settings.requiredFields)) return yield* refuse("profile_incomplete");
   yield* verifyArea(profile.address);
   yield* update(profile);
+  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer");
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
@@ -218,12 +228,13 @@ export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
 });
 
 /** Changes an account as staff see it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: CustomerEdit) {
+export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, email, ...values }: CustomerEdit) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
   yield* verifyArea(values.address);
   yield* update(values);
+  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   yield* TaxIds.order({ ...customer, taxId: values.taxId });
@@ -443,6 +454,7 @@ export const view = Effect.gen(function* () {
     taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     mailKinds: settings.chooseMails ? customer.mailKinds : null,
+    fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "customer"),
   };
 }).pipe(Effect.withSpan("Accounts.view"));
 
@@ -470,6 +482,7 @@ export const staffView = Effect.gen(function* () {
       : yield* known(read.query.contacts.findFirst({ where: { id: payerId }, columns: { id: true, name: true } })),
     unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
     taxIdState: yield* TaxIds.state,
+    fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
 
@@ -528,7 +541,23 @@ export const list = Effect.fn("Accounts.list")(function* ({ before, groupId, sea
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
         pattern === undefined
           ? undefined
-          : or(ilike(customers.name, pattern), ilike(customers.company, pattern), ilike(customers.email, pattern)),
+          : or(
+              ilike(customers.name, pattern),
+              ilike(customers.company, pattern),
+              ilike(customers.email, pattern),
+              // What customers have filled in of their custom fields, which passwords are not.
+              exists(
+                read
+                  .select({ one: sql`1` })
+                  .from(tables.fieldValues)
+                  .where(
+                    and(
+                      eq(tables.fieldValues.customerId, customers.id),
+                      ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
+                    ),
+                  ),
+              ),
+            ),
       ),
     )
     .orderBy(desc(customers.id))

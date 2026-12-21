@@ -1,10 +1,10 @@
 import { assert, describe, it, layer } from "@effect/vitest";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer, Redacted } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
 import { changed, Change, empty, type Item, Keep } from "#customer/Basket";
-import type { CartDomain } from "#domain/Cart";
+import type { CartDomain, KeptDomain } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
@@ -37,7 +37,7 @@ const plan: Item = {
   name: { text: "Starter", language: "en" },
 };
 
-const domain = (name: string, years = 1): CartDomain => ({
+const domain = (name: string, years = 1): KeptDomain => ({
   name: HostName.make(name),
   kind: "register",
   years,
@@ -45,7 +45,6 @@ const domain = (name: string, years = 1): CartDomain => ({
   extras: [],
   nameservers: [],
   language: null,
-  answers: {},
 });
 
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], renewals: [] });
@@ -77,6 +76,16 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
       const filled = yield* keep(both);
       assert.deepStrictEqual(yield* keep(null), filled);
       assert.deepStrictEqual(filled, { ...empty, items: [plan], domains: [domain("ada.com")] });
+    }),
+  );
+
+  test.effect("never leaves with the browser what a registry was told of someone", () =>
+    Effect.gen(function* () {
+      const told: CartDomain = { ...domain("ada.us"), answers: { us_nexus: Redacted.make("C11") } };
+      yield* keep(Change.cases.Added.make({ items: [], domains: [told], renewals: [] }));
+      assert.deepStrictEqual((yield* keep(null)).domains, [domain("ada.us")]);
+      const { get } = yield* KeyValueStore.KeyValueStore;
+      assert.notInclude(yield* get("wsctl-cart"), "C11");
     }),
   );
 

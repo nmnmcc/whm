@@ -21,7 +21,7 @@ import {
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CartAddon, CartDomain, CartProduct } from "#domain/Cart";
+import { type CartAddon, type CartDomain, type CartProduct, saidLast } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
@@ -817,7 +817,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
       promotion,
     );
     const none: ReadonlyArray<PricedService> = [];
-    return { ...service, parentId: item.parentId, services, addons: none };
+    return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, saidLast) };
   }
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
   if (product.requireDomain && Predicate.isNull(item.domain)) return yield* refuse("domain_required");
@@ -846,7 +846,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
       return Array.replicate(one, share.services);
     }),
   );
-  return { ...service, parentId: null, services, addons: Array.flatten(addons) };
+  return { ...service, parentId: null, services, addons: Array.flatten(addons), ...Struct.pick(item, saidLast) };
 });
 /** What an entry of a cart comes to: so many services that are all alike, each with its add-ons. */
 export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;

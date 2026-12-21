@@ -12,6 +12,7 @@ import { Rate } from "#domain/Rate";
 import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
 import * as Catalog from "#server/Catalog";
 import * as Currencies from "#server/Currencies";
+import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
@@ -182,6 +183,20 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         ["RecordSaved", "Large"],
         ["RecordDeleted", "Large"],
       ]);
+    }),
+  );
+
+  test.effect("asks what the order of a server usually asks, by fields that staff can change", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(Products.add(yield* plan({ kind: "server" })));
+      const asked = yield* inquiry(CustomFields.askedFields({ _tag: "Product", productId: id }, "first"));
+      assert.deepStrictEqual(
+        Array.map(asked, ({ key, name }) => [key, name.de]),
+        [
+          ["ns1_prefix", "Präfix des ersten Nameservers"],
+          ["ns2_prefix", "Präfix des zweiten Nameservers"],
+        ],
+      );
     }),
   );
 
