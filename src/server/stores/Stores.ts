@@ -55,16 +55,26 @@ export interface Kept {
   readonly storeId: StoreId | null;
 }
 
-const { attachments, downloads, fileHomes, pictures, projectFiles, stores, templateFiles } = tables;
+const { attachments, customerFiles, downloads, fileHomes, pictures, portraits, projectFiles, stores, templateFiles } =
+  tables;
 
 /** The tables whose rows are files of a kind. Projects keep theirs as the desk does. The files of the look are in the settings. */
 type Recorded = Exclude<FileKind, "look">;
-type Table = typeof attachments | typeof projectFiles | typeof templateFiles | typeof downloads | typeof pictures;
+type Table =
+  | typeof attachments
+  | typeof projectFiles
+  | typeof templateFiles
+  | typeof downloads
+  | typeof pictures
+  | typeof customerFiles
+  | typeof portraits;
 const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
   attachments: [attachments, projectFiles],
   mails: [templateFiles],
   downloads: [downloads],
   pictures: [pictures],
+  accounts: [customerFiles],
+  portraits: [portraits],
 };
 
 const isRecorded = (kind: FileKind): kind is Recorded => kind !== "look";

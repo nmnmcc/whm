@@ -27,8 +27,10 @@ import type {
   AdminId,
   ApplicationId,
   ContactId,
+  CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  CustomerNoteId,
   EmailLogId,
   MailId,
   FormerPasswordId,
@@ -59,7 +61,7 @@ import {
 import { bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
-import { admins } from "./system.ts";
+import { admins, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", CustomerStatus.literals);
@@ -151,7 +153,6 @@ export const customers = snakeCase.table(
     entryLinks: boolean().notNull().default(true),
     separateLines: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
-    notes: text().notNull().default(""),
     /** When its owner or a contact last came in. */
     lastLoginAt: instant(),
     createdAt: instant()
@@ -167,6 +168,58 @@ export const customers = snakeCase.table(
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
   ],
+);
+
+/** What staff note about a customer for each other. */
+export const customerNotes = snakeCase.table(
+  "customer_notes",
+  {
+    id: id<CustomerNoteId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Who wrote it, if it was somebody who is still there. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    text: text().notNull(),
+    /** It is shown wherever the customer is. */
+    sticky: boolean().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    editedAt: instant(),
+  },
+  (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
+);
+
+/** Files that staff keep with an account, such as a contract. Those that are shared, the customer sees too. */
+export const customerFiles = snakeCase.table(
+  "customer_files",
+  {
+    id: id<CustomerFileId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    /** What the sender called it. */
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** Whether the customer sees it. */
+    shared: boolean().notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId, t.id), index().on(t.adminId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */

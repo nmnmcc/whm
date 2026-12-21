@@ -106,12 +106,6 @@ export const projects: StaffTexts["projects"] = {
     former: "前同事",
     rate: "每小時費率",
     rateHint: "以客戶的貨幣計。",
-    invoicing: "出帳時間",
-    invoicings: {
-      now: "立即出帳，單獨開立帳單",
-      next: "隨下一張帳單",
-      held: "由員工決定",
-    },
     bill: "計費",
     billed: "工時已計費。",
     keepHint: "新專案可以從這些任務開始。截止日期從採用清單的那天起計算。",

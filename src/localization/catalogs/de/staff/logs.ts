@@ -46,6 +46,10 @@ export const logs: StaffTexts["logs"] = {
       withheld: "Der Versand war angehalten, als sie anstand. Sie wird nicht nachträglich gesendet.",
     },
     rules: "Regeln für E-Mails",
+    again: "Erneut senden",
+    againIntro: (address: string) =>
+      `Sie geht noch einmal an ${address}. Ändern Sie, was Sie möchten: Die E-Mail im Protokoll bleibt, wie sie war.`,
+    sentAgain: "Die E-Mail ist erneut unterwegs.",
   },
   incoming: {
     intro: "Alle E-Mails an die Abteilungen, und was aus ihnen geworden ist.",

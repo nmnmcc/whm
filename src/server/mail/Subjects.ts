@@ -722,6 +722,19 @@ const abouts = {
       facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
     };
   }),
+  StaffNoteMention: Effect.fnUntraced(function* ({ noteId }) {
+    const { read } = yield* Database;
+    const { admin, customer, text } = yield* asked(
+      read.query.customerNotes.findFirst({
+        where: { id: noteId },
+        with: { customer: { columns: { id: true, name: true } }, admin: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffNotesPage(customer.id);
+    const { settings } = yield* Office;
+    const message = yield* drawn(text, { isOwn: true });
+    return { facts: () => ({ actor: admin?.name ?? settings.companyName, customer: customer.name, message, link }) };
+  }),
   StaffDomains: Effect.fnUntraced(function* ({ day }) {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({
@@ -875,6 +888,7 @@ const aboutMatter = {
 const written = Effect.fnUntraced(function* ({
   about,
   draft,
+  files = [],
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
@@ -882,8 +896,15 @@ const written = Effect.fnUntraced(function* ({
     templateId === null
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  // A file that was removed meanwhile stays behind.
+  const along = Array.isReadonlyArrayEmpty(files)
+    ? []
+    : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
   const { facts } = yield* Matter.match(about, aboutMatter);
-  return { facts, template: { delivery: usualDelivery, files: [], ...begun, drafts: draft } };
+  return {
+    facts,
+    template: { delivery: usualDelivery, ...begun, files: [...(begun?.files ?? []), ...along], drafts: draft },
+  };
 });
 
 export const subjectOf = (message: Message) => Message.match(message, { ...abouts, Custom: written });

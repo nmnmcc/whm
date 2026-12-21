@@ -23,6 +23,8 @@ const {
   contacts,
   corrections,
   creditEntries,
+  customerFiles,
+  customerNotes,
   customers,
   disputes,
   domains,
@@ -73,6 +75,10 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       contacts: own(contacts, contacts.customerId),
       payMethods: own(payMethods, payMethods.customerId),
       taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),
+      // What staff noted about the customer is kept about the customer too.
+      notes: own(customerNotes, customerNotes.customerId),
+      // What files are called and how large they are, as with tickets.
+      files: own(customerFiles, customerFiles.customerId),
     },
     orders: { orders: own(orders, orders.customerId) },
     services: {

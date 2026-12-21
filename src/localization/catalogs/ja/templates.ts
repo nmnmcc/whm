@@ -58,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffMention: "スタッフ宛：メモでの指名",
     StaffProjectNews: "スタッフ宛：ウォッチ中のプロジェクトの更新",
     StaffProjectMention: "スタッフ宛：プロジェクトのメッセージでの指名",
+    StaffNoteMention: "スタッフ宛：顧客メモでの指名",
     StaffFailure: "スタッフ宛：処理の失敗",
     StaffTodo: "スタッフ宛て：タスク",
     StaffSummary: "スタッフ宛て：日次処理の結果",

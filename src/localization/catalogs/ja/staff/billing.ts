@@ -125,6 +125,12 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     hint: "時間単位の作業など、請求したいものをここに記録します。請求の時期は自由に決められます。",
+    invoicing: "請求時期",
+    invoicings: {
+      now: "すぐに単独の請求書で",
+      next: "次回の請求書と一緒に",
+      held: "スタッフが決めたとき",
+    },
     worth: "料金",
     fixed: "金額",
     byHours: "時間 × 単価",

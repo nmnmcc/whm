@@ -150,6 +150,7 @@ export const needsOfEvent = {
   TicketRuled: "support",
   TicketPlanned: "support",
   TicketPlanSettled: "support",
+  TicketBilled: "support",
 
   ProjectCreated: "projects",
   ProjectEdited: "projects",
@@ -193,6 +194,12 @@ export const needsOfEvent = {
   TaxIdConfirmed: "customers",
   TaxIdUnknown: "customers",
   CustomerDataExported: "customers",
+  NoteAdded: "customers",
+  NoteEdited: "customers",
+  NoteRemoved: "customers",
+  AccountFileAdded: "customers",
+  AccountFileChanged: "customers",
+  AccountFileRemoved: "customers",
   MessageSent: "customers",
   CampaignMoved: "customers",
 

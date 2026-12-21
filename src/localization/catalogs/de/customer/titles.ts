@@ -26,6 +26,7 @@ export const titles: CustomerTexts["titles"] = {
   Consent: "Bei einer Anwendung anmelden",
   Contacts: "Kontakte",
   Mails: "E-Mails",
+  Files: "Dateien",
   Mail: "E-Mail",
   Services: "Dienste",
   Service: "Dienst",

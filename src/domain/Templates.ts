@@ -150,6 +150,7 @@ const ofMessages = {
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffProjectNews: ["actor", "event", "project", "link"],
   StaffProjectMention: ["actor", "project", "message", "link"],
+  StaffNoteMention: ["actor", "customer", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffTodo: ["todo", "details", "dueOn", "link"],
   StaffSummary: ["day", "details", "failures", "link"],
@@ -233,6 +234,10 @@ export const TemplateView = Schema.Struct({
   ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
+
+/** The words of a message of wsctl with which staff can begin a mail of their own. */
+export const Beginning = TemplateView.mapFields(Struct.pick(["message", "drafts"]));
+export type Beginning = typeof Beginning.Type;
 
 /** Whether a message is sent at all. */
 export const TemplateState = TemplateView.mapFields(Struct.pick(["disabled"]));

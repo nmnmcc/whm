@@ -13,6 +13,7 @@ export const needsOfPart = {
   todos: "any",
   trend: "reports",
   income: "reports",
+  balances: "billing.balances",
   running: "any",
   automation: "logs",
   health: "logs",

@@ -124,6 +124,12 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     hint: "在此记录需要收费的内容，例如按小时计费的工作。何时出账由您决定。",
+    invoicing: "出账时间",
+    invoicings: {
+      now: "立即出账，单独开具账单",
+      next: "随下一张账单",
+      held: "由员工决定",
+    },
     worth: "价格",
     fixed: "固定金额",
     byHours: "小时数 × 单价",

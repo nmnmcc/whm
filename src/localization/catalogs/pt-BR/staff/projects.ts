@@ -108,12 +108,6 @@ export const projects: StaffTexts["projects"] = {
     former: "Ex-integrante da equipe",
     rate: "Valor por hora",
     rateHint: "Na moeda do cliente.",
-    invoicing: "Quando é faturado",
-    invoicings: {
-      now: "Agora, em uma fatura própria",
-      next: "Com a próxima fatura",
-      held: "Quando a equipe decidir",
-    },
     bill: "Cobrar",
     billed: "As horas foram cobradas.",
     keepHint:

@@ -129,7 +129,6 @@ export const CustomerProfile = Html.component({
                     })),
                   }),
                 ),
-                fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
                 fields.submit(words.messages.common.save),
               );
             },

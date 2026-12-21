@@ -145,11 +145,25 @@ your pages, are always below.
 The text can insert the same words as a template. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
+A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under **Who of the
+account gets it** you can tick others or fewer instead. News and offers still go only to an owner who wants them. Under
+**Files of the account that go along** you choose files that you keep in the account, under **Files** of the customer.
+
+### Send a mail again
+
+Every mail that a customer got is under **Mails** of the customer. **Send again** sends it once more to the address that it
+went to, after you have changed it if you want. What was secret in it, such as a link to sign in, is not kept, so it is not
+sent either.
+
 ### Templates of your own
 
 What you write again and again, write once in **Setup → Templates of your own**. Say first what it is about, as that decides
 what you can insert: a customer, a service, a domain or an invoice. Then choose it in **Begin with a template** when you write
-a mail, and change what is different this time. Its sender, its copies and its files go with the mail.
+a mail, and change what is different this time. Its sender, its copies and its files go with the mail. Whoever may change the
+setup can also keep what they just wrote with **Keep as a template**, named by its subject.
+
+**Begin with a template** also offers the texts of the messages of wsctl that fit, such as **Payment reminder** for a mail
+about an invoice, in the words that you gave them. Only their text is taken.
 
 A template about a service can also welcome customers. Choose it at the product, and it takes the place of **Service ready**.
 

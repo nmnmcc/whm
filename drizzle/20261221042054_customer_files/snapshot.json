@@ -1,0 +1,523 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "25d12b0e-ed74-464e-a140-373af7cb8a7c",
+  "prevIds": [
+    "93c5fa43-1851-4578-a152-6b6a135fe8cb"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "file_kind"
+      ],
+      "writes": [
+        "s|enum|public.file_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|tbl|public.customer_files",
+        "n|tbl|public.customer_files",
+        "e|tbl|public.customer_files",
+        "n|rel|public.customer_files",
+        "n|type|public.customer_files",
+        "n|rel|public.customer_files_pkey",
+        "n|rel|public.customer_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_customer_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_customer_id_id_index",
+        "n|idx|public.customer_files_customer_id_id_index",
+        "e|idx|public.customer_files_customer_id_id_index",
+        "n|rel|public.customer_files_customer_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.customer_id",
+        "n|col|public.customer_files.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_admin_id_index",
+        "n|idx|public.customer_files_admin_id_index",
+        "e|idx|public.customer_files_admin_id_index",
+        "n|rel|public.customer_files_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_store_id_index",
+        "n|idx|public.customer_files_store_id_index",
+        "e|idx|public.customer_files_store_id_index",
+        "n|rel|public.customer_files_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.store_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_customer_id_customers_id_fkey",
+        "n|fk|public.customer_files.customer_files_customer_id_customers_id_fkey",
+        "e|fk|public.customer_files.customer_files_customer_id_customers_id_fkey",
+        "n|con|public.customer_files.customer_files_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customer_files.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_admin_id_admins_id_fkey",
+        "n|fk|public.customer_files.customer_files_admin_id_admins_id_fkey",
+        "e|fk|public.customer_files.customer_files_admin_id_admins_id_fkey",
+        "n|con|public.customer_files.customer_files_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.customer_files.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_store_id_stores_id_fkey",
+        "n|fk|public.customer_files.customer_files_store_id_stores_id_fkey",
+        "e|fk|public.customer_files.customer_files_store_id_stores_id_fkey",
+        "n|con|public.customer_files.customer_files_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.customer_files.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "customer_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "shared",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_customer_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"file_kind\"]",
+      "set": {
+        "values": [
+          "attachments",
+          "mails",
+          "downloads",
+          "pictures",
+          "look",
+          "accounts"
+        ]
+      }
+    }
+  ]
+}

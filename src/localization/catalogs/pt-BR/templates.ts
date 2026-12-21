@@ -58,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffMention: "Para a equipe: citação em uma nota",
     StaffProjectNews: "Para a equipe: novidade em um projeto acompanhado",
     StaffProjectMention: "Para a equipe: citação em uma mensagem de projeto",
+    StaffNoteMention: "Para a equipe: citação em uma nota sobre um cliente",
     StaffFailure: "Para a equipe: tarefa com falha",
     StaffTodo: "Para a equipe: tarefa",
     StaffSummary: "Para a equipe: resumo das tarefas diárias",

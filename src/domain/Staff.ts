@@ -1,7 +1,7 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
 import { Schema } from "effect";
 
-import { AdminId, ApiKeyId, DepartmentId, RoleId } from "./Ids.ts";
+import { AdminId, ApiKeyId, DepartmentId, PortraitId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
 import { Permission } from "./Permission.ts";
@@ -51,6 +51,7 @@ export const AdminView = Schema.Struct({
   isTwoStep: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+  picture: Schema.NullOr(PortraitId),
 });
 
 export const ApiKeyInput = Schema.Struct({

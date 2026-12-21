@@ -7,11 +7,12 @@ import { CustomerId, EmailLogId, IncomingMailId, TemplateId } from "../Ids.ts";
 import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailFilter, StaffMailView } from "../Mail.ts";
-import { Mailed, Mailing, Meant, Reach } from "../Mailings.ts";
-import { Draft } from "../Message.ts";
+import { Belongings, Mailed, Mailing, Meant, Reach } from "../Mailings.ts";
+import { Draft, Matter, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
   Attempt,
+  Beginning,
   DeliveryInput,
   OwnTemplateEdit,
   OwnTemplateInput,
@@ -81,6 +82,24 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       isHarmless,
       true,
     ),
+    /** The people and the files of the account that a mail is about. */
+    HttpApiEndpoint.post("belongings", "/mailings/belongings", {
+      payload: Matter,
+      success: Belongings,
+      error,
+    }).annotate(isHarmless, true),
+    /** The messages of wsctl with whose words a mail about a topic can begin. */
+    HttpApiEndpoint.get("beginnings", "/mailings/beginnings", {
+      query: { topic: Topic },
+      success: Schema.Array(Beginning),
+      error,
+    }),
+    /** Sends a mail of the log once more to whom it went, as it was or changed. */
+    HttpApiEndpoint.post("again", "/customers/:customerId/mails/:id/again", {
+      params: { customerId: CustomerId, id: EmailLogId },
+      payload: Draft,
+      error,
+    }),
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)

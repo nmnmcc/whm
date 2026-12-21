@@ -58,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffMention: "致员工：备注中提到了您",
     StaffProjectNews: "致员工：所关注项目的动态",
     StaffProjectMention: "致员工：项目消息中提到了您",
+    StaffNoteMention: "致员工：客户备注中提到了您",
     StaffFailure: "致员工：任务失败",
     StaffTodo: "发给员工：待办事项",
     StaffSummary: "发给员工：每日任务摘要",

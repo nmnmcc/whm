@@ -121,6 +121,11 @@ permissions that they do not have themselves.
 In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
+In **Your profile** everybody also chooses their name as one field, the language of the pages and of their mails, their time
+zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Setup →
+Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what suits
+one screen may not suit another.
+
 ## 10. The first order
 
 1. Open the store in a private window, at `/store`, and create an account as a customer would.

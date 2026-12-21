@@ -22,7 +22,7 @@ import { Mode, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
-import { outside } from "./Client.ts";
+import { outside, portraitAt } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
 import { StaffRoute, usualOn } from "./routes.ts";
@@ -209,6 +209,7 @@ const Frame = Html.component({
                 realm: "staff",
                 name: session.name,
                 email: session.email,
+                ...(session.picture === null ? {} : { picture: portraitAt(site, session.picture) }),
                 links: Array.map(Navigation.ownFor(session), ({ href, icon, tag }) => ({
                   label: titles[tag],
                   icon,

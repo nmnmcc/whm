@@ -5,6 +5,7 @@
 import { DateTime, Duration, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
+import { Invoicing } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   AdminId,
@@ -169,10 +170,6 @@ export type TimeEntryView = typeof TimeEntryView.Type;
 /** Whole minutes from one moment to another, as time is shown and billed. */
 export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
   Math.round(Duration.toMinutes(DateTime.distance(start, end)));
-
-/** Whether time that is billed is invoiced at once, with the next invoice of the customer, or when staff decide. */
-export const Invoicing = Schema.Literals(["now", "next", "held"]);
-export type Invoicing = typeof Invoicing.Type;
 
 /** Time that becomes billable items, one for each task. */
 export const TimeBilling = Schema.Struct({

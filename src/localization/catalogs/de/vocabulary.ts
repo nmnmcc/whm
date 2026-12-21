@@ -372,6 +372,8 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "Dateien zum Herunterladen",
     pictures: "Bilder",
     look: "Logos, Symbol und Schriften",
+    accounts: "Dateien von Kundenkonten",
+    portraits: "Bilder des Teams",
   },
   leading: {
     here: "Zu ihrem Server",

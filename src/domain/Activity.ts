@@ -238,6 +238,8 @@ export const Activity = Schema.TaggedUnion({
   TicketReplied: Ticket,
   /** Staff wrote something that only staff see. */
   TicketNoted: Ticket,
+  /** Staff billed the customer for something while they answered. It became a billable item. */
+  TicketBilled: { ...Ticket, description: Text, amount: Money },
   /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
@@ -303,6 +305,14 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
+  NoteAdded: { sticky: Schema.Boolean },
+  NoteEdited: { sticky: Schema.Boolean },
+  NoteRemoved: {},
+  /** Staff keep a file with the account. The customer sees those that are shared. */
+  AccountFileAdded: { title: Text, shared: Schema.Boolean },
+  AccountFileChanged: { title: Text, shared: Schema.Boolean },
+  AccountFileRemoved: { title: Text },
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},

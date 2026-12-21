@@ -392,6 +392,18 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
   BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup baixado: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Nota fixada adicionada" : "Nota adicionada"),
+  NoteEdited: ({ sticky }) => (sticky ? "Nota fixada alterada" : "Nota alterada"),
+  NoteRemoved: () => "Nota removida",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Arquivo “${title}” compartilhado com o cliente` : `Arquivo “${title}” guardado`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Arquivo “${title}” alterado, visível para o cliente`
+      : `Arquivo “${title}” alterado, visível só para a equipe`,
+  AccountFileRemoved: ({ title }) => `Arquivo “${title}” removido`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `${format.money(amount)} cobrados por “${description}” no chamado ${ticket}`,
 });
 
 export const installation: Messages["installation"] = {

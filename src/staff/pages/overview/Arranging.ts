@@ -15,6 +15,7 @@ import { Arrange } from "./Counts.ts";
 export const partNames = ({ overview, titles }: StaffTexts): Readonly<Record<Part, string>> => ({
   ...overview.parts,
   automation: titles.DailyWork,
+  balances: titles.Balances,
   health: titles.Health,
   servers: titles.Servers,
 });

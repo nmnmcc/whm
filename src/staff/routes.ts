@@ -37,9 +37,11 @@ import {
   CategoryId,
   CommissionId,
   ContactId,
+  CustomerFileId,
   CustomerGroupId,
   CustomerId,
   DeliveryId,
+  CustomerNoteId,
   ExportId,
   DepartmentId,
   DisputeId,
@@ -158,6 +160,14 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: SpanFilter.fields,
   }),
+  CustomerNotes: Route.make("/admin/customers/:id/notes", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerNoteId) },
+  }),
+  CustomerFiles: Route.make("/admin/customers/:id/files", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerFileId) },
+  }),
   CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
@@ -171,7 +181,11 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { before: Schema.optionalKey(EmailLogId) },
   }),
-  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
+  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
+    params: { id: CustomerId, mail: EmailLogId },
+    /** Whether it is being written again. */
+    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+  }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
@@ -288,7 +302,7 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },
@@ -490,6 +504,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerCredit: ["customers", "billing"],
   CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
+  CustomerNotes: "customers",
+  CustomerFiles: "customers",
   CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",

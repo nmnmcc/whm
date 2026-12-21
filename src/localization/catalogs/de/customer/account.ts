@@ -162,4 +162,10 @@ export const account: CustomerTexts["account"] = {
     to: "An",
     date: "Datum",
   },
+  files: {
+    intro: "Dateien, die wir für Sie bereithalten, etwa Verträge.",
+    file: "Datei",
+    added: "Hinzugefügt",
+    empty: "Für Sie liegen noch keine Dateien bereit.",
+  },
 };

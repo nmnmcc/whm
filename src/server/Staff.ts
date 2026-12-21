@@ -157,10 +157,12 @@ export const list = Effect.gen(function* () {
       role: { columns: { name: true } },
       departments: { columns: { id: true } },
       passkeys: { columns: { id: true } },
+      portrait: { columns: { id: true } },
     },
   });
-  return Array.map(found, ({ departments, passkeys, passwordHash, role, totpSecret, ...admin }) => ({
+  return Array.map(found, ({ departments, passkeys, passwordHash, portrait, role, totpSecret, ...admin }) => ({
     ...admin,
+    picture: portrait?.id ?? null,
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
     hasPassword: Predicate.isNotNull(passwordHash),

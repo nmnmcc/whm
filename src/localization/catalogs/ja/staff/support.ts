@@ -96,6 +96,7 @@ export const support: StaffTexts["support"] = {
     meanwhile: "このページを開いたあとに、お問い合わせに動きがありました：",
     noticed: "確認しました",
     move: "別の顧客または担当者に移す",
+    bill: "顧客に請求",
     moveHint:
       "これまでの問い合わせ元は、このお問い合わせを開けなくなります。これまでのメッセージは、書いた人のアドレス付きで残ります。",
     noContact: "アカウント本人",
@@ -221,6 +222,12 @@ export const support: StaffTexts["support"] = {
     drop: "取り消す",
     by: (name) => `${name} が設定`,
     again: "まだ実行できていません。再試行します。",
+  },
+  billing: {
+    title: "顧客に請求",
+    hint: "金額は顧客の請求項目になり、お問い合わせの履歴に残ります。",
+    bill: "請求",
+    billed: "金額を請求しました。",
   },
   mailFilters: {
     intro:

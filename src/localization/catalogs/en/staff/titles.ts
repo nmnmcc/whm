@@ -18,6 +18,8 @@ export const titles = {
   CustomerData: "Data",
   CustomerTaxId: "VAT number",
   CustomerMails: "Mails",
+  CustomerNotes: "Notes",
+  CustomerFiles: "Files",
   CustomerMail: "Mail",
   CustomerGroups: "Customer groups",
   Users: "People",

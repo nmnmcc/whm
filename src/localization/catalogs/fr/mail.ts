@@ -429,6 +429,10 @@ export const mail: Messages["mail"] = {
         "Tous les détails :\n{{link}}",
       ),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} vous cite : {{customer}}",
+      body: paragraphs("{{actor}} vous cite dans une note sur le client {{customer}} :", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

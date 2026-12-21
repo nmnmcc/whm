@@ -51,6 +51,7 @@ layer(World.layer, { buildPerTest: true })("The first page of the staff", (test)
         "income hidden",
         "todos",
         "trend",
+        "balances",
         "running",
         "automation",
         "health",

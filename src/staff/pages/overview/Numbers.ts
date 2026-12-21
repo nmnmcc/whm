@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -14,6 +15,7 @@ import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { CountTickets, GetCounts, waitingOf } from "../../Waiting.ts";
+import { ListBalances } from "../billing/Balances.ts";
 
 class GetIncome extends UiHttpApi.QueryService<GetIncome>()("staff/GetIncome", {
   ...queries,
@@ -198,3 +200,53 @@ export const Income = Html.component({
     },
   })
   .pipe(Component.provide(GetIncome.layer));
+
+/** What the payment providers hold, as they told it lately, with the way to more of it. */
+export const Held = Html.component({
+  name: "Held",
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: { balances: { query: ListBalances, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { format, messages } = words;
+      const own = texts.billing.balances;
+      const more = StaffRoute.Balances.href();
+      return Loaded(h, words, h.queries.balances, (all) =>
+        h.div.class("stack").children(
+          h.ul.class("tiles").children(
+            ...Array.flatMap(all, (told) =>
+              told._tag === "Untold"
+                ? []
+                : Array.map(told.balances, ({ total }) =>
+                    h.li.key(`${told.gateway} ${total.currency.code}`).children(
+                      Tile(h, {
+                        label: moduleName(told.gateway, messages),
+                        value: format.money(total),
+                        href: more,
+                      }),
+                    ),
+                  ),
+            ),
+          ),
+          ...Array.flatMap(all, (told) =>
+            told._tag === "Untold"
+              ? [
+                  h.p
+                    .key(told.gateway)
+                    .children(h.strong(moduleName(told.gateway, messages)), " ", own.untold(told.problem)),
+                ]
+              : [],
+          ),
+          Array.isReadonlyArrayEmpty(all) && h.p.class("faint").children(own.none),
+          h.p(h.a.attr("href", more).children(texts.titles.Balances)),
+        ),
+      );
+    },
+  })
+  .pipe(Component.provide(ListBalances.layer));

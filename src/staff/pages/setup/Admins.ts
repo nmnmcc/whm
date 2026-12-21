@@ -1,3 +1,4 @@
+import { Icon } from "@nmnmcc/material/Icon";
 /** The colleagues who use these pages. */
 import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -19,7 +20,7 @@ import { covers } from "#domain/Permission";
 import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, portraitAt, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -221,8 +222,15 @@ export const Admins = Html.component({
                   columns: [
                     {
                       name: setup.name,
-                      cell: ({ id, name }) =>
-                        h.a.attr("href", StaffRoute.Admins.href({ search: { edit: id } })).children(name),
+                      cell: ({ id, name, picture }) =>
+                        h.div
+                          .class("row")
+                          .children(
+                            picture === null
+                              ? h.span.class("face").children(Icon(h, "account_circle"))
+                              : h.img.class("face").attrs({ src: portraitAt(visit.site, picture), alt: "" }),
+                            h.a.attr("href", StaffRoute.Admins.href({ search: { edit: id } })).children(name),
+                          ),
                     },
                     { name: own.email, cell: ({ email }) => email },
                     { name: own.role, cell: ({ role }) => role },

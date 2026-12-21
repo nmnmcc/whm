@@ -83,6 +83,7 @@ export const CustomerRoute = Route.union({
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
+  Files: Route.make("/account/files"),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
   PayMethods: Route.make("/account/payment-methods", { search: PayMethodsSearch }),

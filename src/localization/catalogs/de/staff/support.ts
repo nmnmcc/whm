@@ -97,6 +97,7 @@ export const support: StaffTexts["support"] = {
     meanwhile: "Seit Sie diese Seite geöffnet haben, ist mit der Anfrage etwas geschehen:",
     noticed: "Zur Kenntnis genommen",
     move: "Einem anderen Konto oder Kontakt zuordnen",
+    bill: "Dem Kunden berechnen",
     moveHint:
       "Wer die Anfrage bisher hatte, kann sie danach nicht mehr öffnen. Die bisherigen Nachrichten bleiben mit der Adresse stehen.",
     noContact: "Das Konto selbst",
@@ -225,6 +226,12 @@ export const support: StaffTexts["support"] = {
     drop: "Verwerfen",
     by: (name) => `von ${name}`,
     again: "Es klappt noch nicht und wird erneut versucht.",
+  },
+  billing: {
+    title: "Dem Kunden berechnen",
+    hint: "Der Betrag wird ein Abrechnungsposten des Kunden und steht im Verlauf der Anfrage.",
+    bill: "Berechnen",
+    billed: "Der Betrag ist berechnet.",
   },
   mailFilters: {
     intro:

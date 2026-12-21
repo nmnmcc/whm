@@ -328,6 +328,18 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
+  NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
+  NoteRemoved: () => "Removed a note",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Shared the file “${title}” with the customer` : `Kept the file “${title}”`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Changed the file “${title}”, which the customer sees`
+      : `Changed the file “${title}”, which only staff see`,
+  AccountFileRemoved: ({ title }) => `Removed the file “${title}”`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
 });
 
 /** What was there before is named if there was something. */

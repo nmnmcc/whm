@@ -78,14 +78,15 @@ An entry that is not touched stays for as many days as **Keep the module log for
 
 ## The first page
 
-**Overview** shows what waits for someone, your own to-dos, orders and income by days, months or years, the last daily
-work, whether wsctl is well, the latest activity, who is online, and how full the servers are. Everyone sees only the
+**Overview** shows what waits for someone, your own to-dos, orders and income by days, months or years, what your
+payment providers hold for you, the last daily work, whether wsctl is well, the latest activity, who is online, and how full the servers are. Everyone sees only the
 parts that their role allows. A click on the name of a part folds it, and **Arrange this page** puts the parts in
 another order or hides them. That holds for you alone.
 
 Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to
 about five minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange
-rates of now. wsctl does not show what your payment providers owe you, as each of them does that on pages of its own.
+rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on
+[**Billing → Balances**](integrations.md#what-the-providers-hold).
 
 ## Finding things
 
@@ -210,8 +211,8 @@ No other format is written.
 
 ## Where files are kept
 
-Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look
-lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
+Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
+staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
 Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
 describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
 

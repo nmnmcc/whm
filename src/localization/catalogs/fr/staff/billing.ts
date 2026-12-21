@@ -132,6 +132,12 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     hint: "Notez ici ce que vous souhaitez facturer, par exemple du travail à l’heure. La facturation a lieu au moment que vous choisissez.",
+    invoicing: "Moment de la facturation",
+    invoicings: {
+      now: "Tout de suite, sur une facture à part",
+      next: "Avec la prochaine facture",
+      held: "Quand l’équipe le décide",
+    },
     worth: "Prix",
     fixed: "Un montant",
     byHours: "Des heures à un tarif",

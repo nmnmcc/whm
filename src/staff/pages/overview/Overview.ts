@@ -18,7 +18,7 @@ import { ArrangeForm, arranging, partNames } from "./Arranging.ts";
 import { Arrange, GetArrangement, GetFirstSteps } from "./Counts.ts";
 import { Activity, Automation, OwnTodos, ServerUse, Wellbeing } from "./Latest.ts";
 import { NewRelease } from "./NewRelease.ts";
-import { Income, Running, Waiting } from "./Numbers.ts";
+import { Held, Income, Running, Waiting } from "./Numbers.ts";
 import { CustomersOnline, StaffOnline } from "./Online.ts";
 import { Trend } from "./Trend.ts";
 
@@ -83,6 +83,7 @@ export const Overview = Html.component({
         todos: () => OwnTodos(h, {}),
         trend: () => Trend(h, { props: { step } }),
         income: () => Income(h, {}),
+        balances: () => Held(h, {}),
         running: () => Running(h, {}),
         automation: () => Automation(h, {}),
         health: () => Wellbeing(h, {}),

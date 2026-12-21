@@ -386,6 +386,10 @@ export const mail: Messages["mail"] = {
         "查看全部详情：\n{{link}}",
       ),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} 提到了您：{{customer}}",
+      body: paragraphs("{{actor}} 在关于客户“{{customer}}”的备注中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

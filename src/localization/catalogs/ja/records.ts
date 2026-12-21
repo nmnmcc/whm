@@ -371,6 +371,15 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),
+  NoteEdited: ({ sticky }) => (sticky ? "ピン留めしたメモを変更" : "メモを変更"),
+  NoteRemoved: () => "メモを削除",
+  AccountFileAdded: ({ shared, title }) => (shared ? `ファイル「${title}」を顧客と共有` : `ファイル「${title}」を保管`),
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `顧客に表示されるファイル「${title}」を変更` : `スタッフだけに表示されるファイル「${title}」を変更`,
+  AccountFileRemoved: ({ title }) => `ファイル「${title}」を削除`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
 
 export const installation: Messages["installation"] = {

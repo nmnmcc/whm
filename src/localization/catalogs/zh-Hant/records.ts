@@ -359,6 +359,15 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "建立了登入備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立了備份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載了備份：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "新增了置頂備註" : "新增了備註"),
+  NoteEdited: ({ sticky }) => (sticky ? "修改了置頂備註" : "修改了備註"),
+  NoteRemoved: () => "刪除了備註",
+  AccountFileAdded: ({ shared, title }) => (shared ? `與客戶共用了檔案「${title}」` : `儲存了檔案「${title}」`),
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `修改了客戶可見的檔案「${title}」` : `修改了僅員工可見的檔案「${title}」`,
+  AccountFileRemoved: ({ title }) => `刪除了檔案「${title}」`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });
 
 export const installation: Messages["installation"] = {

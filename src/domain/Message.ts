@@ -9,8 +9,10 @@ import {
   ActivityId,
   ContactId,
   CorrectionId,
+  CustomerFileId,
   CustomerId,
   DeliveryId,
+  CustomerNoteId,
   DisputeId,
   DomainId,
   FailureId,
@@ -132,6 +134,8 @@ export const Message = Schema.TaggedUnion({
     templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
+    /** Files of the account that go along. */
+    files: Schema.optionalKey(Schema.Array(CustomerFileId)),
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
@@ -156,6 +160,8 @@ export const Message = Schema.TaggedUnion({
   StaffProjectNews: { activityId: ActivityId, projectId: ProjectId },
   /** A colleague has named the reader in a message of a project. */
   StaffProjectMention: { messageId: ProjectMessageId },
+  /** A colleague has named the reader in a note about a customer. */
+  StaffNoteMention: { noteId: CustomerNoteId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
@@ -263,6 +269,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffMention: "staff",
   StaffProjectNews: "staff",
   StaffProjectMention: "staff",
+  StaffNoteMention: "staff",
   StaffFailure: "staff",
   StaffTodo: "staff",
   StaffSummary: "staff",

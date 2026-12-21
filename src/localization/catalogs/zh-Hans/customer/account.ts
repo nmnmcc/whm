@@ -148,4 +148,10 @@ export const account: CustomerTexts["account"] = {
     to: "收件人",
     date: "日期",
   },
+  files: {
+    intro: "我们为您保存的文件，例如合同。",
+    file: "文件",
+    added: "添加时间",
+    empty: "暂时还没有给您的文件。",
+  },
 };
