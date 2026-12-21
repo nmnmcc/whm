@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -11,6 +11,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
+  projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
@@ -67,6 +68,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "追加オプション",
   admin: "管理者",
@@ -74,6 +79,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "お知らせ",
   apiKey: "API キー",
   article: "記事",
+  block: "ブロックしたネットワーク",
+  mail_domain: "拒否するメールドメイン",
+  identity_provider: "ログイン用サービス",
+  captcha: "ボット対策",
+  application: "アプリケーション",
   authority: "税務当局",
   billable: "請求項目",
   cannedReply: "定型文",
@@ -85,6 +95,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "部署",
   extensionCategory: "拡張子のカテゴリ",
   download: "ダウンロード",
+  export: "エクスポート",
   gateway: "お支払い方法",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
@@ -93,18 +104,22 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
+  projectStatus: "プロジェクトのステータス",
   promotion: "プロモーション",
   quote: "見積書",
   registrar: "レジストラ",
   role: "役割",
   server: "サーバー",
   serverGroup: "サーバーグループ",
+  store: "バケット",
   settings: "設定",
+  taskList: "タスクリスト",
   taxRule: "税規則",
   template: "メールテンプレート",
   ticketRule: "お問い合わせのルール",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
+  user: "ユーザー",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -148,6 +163,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いにまとめました`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに確認できませんでした`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
+  StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
+  CustomerDataExported: ({ parts }) =>
+    `アカウントのデータをファイルに書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
@@ -219,6 +237,33 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
+  ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
+  ProjectEdited: ({ changes, project }) =>
+    `プロジェクト「${project}」を編集：${Array.join(Array.map(changes, projectChanged), "、")}`,
+  ProjectDeleted: ({ project }) => `プロジェクト「${project}」を削除`,
+  TaskAdded: ({ project, projectTask: task }) => `プロジェクト「${project}」にタスク「${task}」を追加`,
+  TaskEdited: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を編集`,
+  TaskDone: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を完了に変更`,
+  TaskReopened: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を未完了に変更`,
+  TaskRemoved: ({ project, projectTask: task }) => `プロジェクト「${project}」からタスク「${task}」を削除`,
+  TasksArranged: ({ project }) => `プロジェクト「${project}」のタスクを並べ替え`,
+  TaskListTaken: ({ list, project }) => `プロジェクト「${project}」にタスクリスト「${list}」のタスクを追加`,
+  TimerStarted: ({ project }) => `プロジェクト「${project}」でタイマーを開始`,
+  TimerStopped: ({ minutes, project }) => `プロジェクト「${project}」のタイマーを ${format.minutes(minutes)} で停止`,
+  TimeEntered: ({ minutes, project }) => `プロジェクト「${project}」に ${format.minutes(minutes)} の作業時間を記録`,
+  TimeEdited: ({ project }) => `プロジェクト「${project}」の作業時間を編集`,
+  TimeRemoved: ({ project }) => `プロジェクト「${project}」の作業時間を削除`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `プロジェクト「${project}」の作業時間 ${format.minutes(minutes)} を ${format.money(amount)} で請求`,
+  ProjectFileAdded: ({ file, project }) => `プロジェクト「${project}」に ${file} を追加`,
+  ProjectFileRemoved: ({ file, project }) => `プロジェクト「${project}」から ${file} を削除`,
+  ProjectNoted: ({ project }) => `プロジェクト「${project}」でスタッフ宛てのメッセージを投稿`,
+  ProjectMessaged: ({ project }) => `プロジェクト「${project}」で顧客宛てのメッセージを投稿`,
+  ProjectTicketLinked: ({ project, ticket }) => `お問い合わせ ${ticket} をプロジェクト「${project}」に関連付け`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `お問い合わせ ${ticket} とプロジェクト「${project}」の関連付けを解除`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `請求書 ${number} をプロジェクト「${project}」に関連付け`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) =>
+    `請求書 ${number} とプロジェクト「${project}」の関連付けを解除`,
   MessageSent: ({ subject, customers }) => `メッセージ「${subject}」を ${format.number(customers)} 件の顧客に送信`,
   TicketOpened: ({ ticket }) => `お問い合わせ ${ticket} を作成`,
   TicketReplied: ({ ticket }) => `お問い合わせ ${ticket} に返信`,
@@ -244,17 +289,44 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  AccountMarked: ({ status }) => ({ active: "顧客を有効に戻しました", inactive: "顧客を未利用にしました" })[status],
+  AccountEntered: () => "このアカウントに切り替え",
+  AccountJoined: () => "アカウントへの招待を承諾",
+  AccountLeft: () => "アカウントから退出",
+  OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  PayerChanged: ({ payer }) =>
+    payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
+  MailsChosen: () => "受け取るメールを選びました",
+  ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
+  ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
   EmailVerified: () => "メールアドレスを確認",
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,
   PasswordChanged: () => "パスワードを変更",
   PasswordResetRequested: () => "パスワードの再設定を申請",
-  TotpEnabled: () => "2 段階認証を有効化",
-  TotpDisabled: () => "2 段階認証を無効化",
+  TotpEnabled: () => "認証アプリを設定",
+  TotpDisabled: () => "認証アプリを解除",
+  PasskeyAdded: ({ name }) => `パスキー「${name}」を追加`,
+  PasskeyRemoved: ({ name }) => `パスキー「${name}」を削除`,
+  RecoveryCodesRenewed: () => "リカバリーコードを再作成",
+  RecoveryCodeUsed: () => "リカバリーコードを使用",
+  SecondStepsRemoved: () => "2 段階認証を解除",
   SignedIn: () => "ログイン",
   SignInFailed: () => "ログインに失敗",
+  EntryLinkMade: ({ name }) => `${name} を自動でログインさせるリンクを作成しました`,
+  PhonePinMade: () => "電話用 PIN を作成しました",
+  IdentityConnected: ({ name }) => `${name} のアカウントを連携しました`,
+  IdentityDisconnected: ({ name }) => `${name} のアカウントの連携を解除しました`,
+  ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可しました`,
+  ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消しました`,
+  ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行しました`,
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "正しい電話用 PIN が伝えられました" : "誤った電話用 PIN が伝えられました",
+  EntryLinksAllowed: ({ on }) =>
+    on ? "自動でログインするリンクを許可しました" : "自動でログインするリンクを拒否しました",
+  VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
@@ -273,6 +345,16 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
+  FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "毎日のバックアップをオフにしました"
+      : `毎日のバックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`,
+  BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
+  BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
 });
 
 export const installation: Messages["installation"] = {

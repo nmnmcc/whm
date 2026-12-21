@@ -16,10 +16,14 @@ import { download, keeping, uploadsOf } from "./Files.ts";
 export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Support.list(query.before)),
-    open: ({ payload }) => keeping(payload, (input, files) => changeOwn(Support.open(input, files))),
+    open: ({ payload }) => keeping(payload, (input, files) => changeOwn(Support.open(input, files)), "attachments"),
     get: ({ params }) => readOwn(Support.asCustomer(Support.view(params.number))),
     reply: ({ params, payload }) =>
-      keeping(payload, (input, files) => changeOwn(Support.asCustomer(Support.reply(params.number, input, files)))),
+      keeping(
+        payload,
+        (input, files) => changeOwn(Support.asCustomer(Support.reply(params.number, input, files))),
+        "attachments",
+      ),
     rate: ({ params, payload }) =>
       changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
@@ -38,8 +42,10 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
     open: ({ payload }) => Effect.flatMap(uploadsOf(payload), (uploads) => Support.openAsGuest(payload.input, uploads)),
     get: ({ params, query }) => inquiry(Support.asGuest(query.key)(Support.view(params.number))),
     reply: ({ params, payload, query }) =>
-      keeping(payload, (input, files) =>
-        operation(Support.asGuest(query.key)(Support.reply(params.number, input, files))),
+      keeping(
+        payload,
+        (input, files) => operation(Support.asGuest(query.key)(Support.reply(params.number, input, files))),
+        "attachments",
       ),
     rate: ({ params, payload, query }) =>
       operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
@@ -55,8 +61,13 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     list: ({ query }) => inquiry(Support.staffList(query)),
     counts: () => inquiry(Support.counts),
     openFor: ({ params, payload }) =>
-      keeping(payload, (input, files) => operation(withAccount(params.id)(Support.openFor(input, files)))),
-    openForGuest: ({ payload }) => keeping(payload, (input, files) => operation(Support.openForGuest(input, files))),
+      keeping(
+        payload,
+        (input, files) => operation(withAccount(params.id)(Support.openFor(input, files))),
+        "attachments",
+      ),
+    openForGuest: ({ payload }) =>
+      keeping(payload, (input, files) => operation(Support.openForGuest(input, files)), "attachments"),
     get: ({ params }) => inquiry(Support.staffView(params.id)),
     edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
     move: ({ params, payload }) => operation(Filing.move(params.id, payload)),
@@ -71,7 +82,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     editReply: ({ params, payload }) => operation(Filing.editReply(params.id, params.replyId, payload.message)),
     removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
-      keeping(payload, (input, files) => operation(Support.answer(params.id, input, files))),
+      keeping(payload, (input, files) => operation(Support.answer(params.id, input, files)), "attachments"),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),

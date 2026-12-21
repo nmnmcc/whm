@@ -2,11 +2,10 @@
 import { Schema } from "effect";
 import { Component } from "effect/ui";
 
-import { grants } from "#domain/Access";
+import { grants, type Need } from "#domain/Permission";
 import { StaffVisit } from "#domain/Site";
-import type { Permission } from "#domain/Vocabulary";
 
-import { maySee } from "./Navigation.ts";
+import { isThere, maySee } from "./Navigation.ts";
 import type { StaffRoute } from "./routes.ts";
 
 export const Visit = Component.define({
@@ -17,8 +16,9 @@ export const Visit = Component.define({
   shares: ({ props }) => ({
     ...props,
     /** Whether they may do what needs a permission. */
-    may: (needed: Permission): boolean => props.session !== null && grants(props.session.permissions, needed),
+    may: (needed: Need): boolean => props.session !== null && grants(props.session.permissions, needed),
     /** Whether they may open a page, so that a link to it makes sense. */
-    sees: (tag: StaffRoute["_tag"]): boolean => props.session !== null && maySee(props.session, tag),
+    sees: (tag: StaffRoute["_tag"]): boolean =>
+      props.session !== null && maySee(props.session, tag) && isThere(props.site, tag),
   }),
 }).make({ init: () => null, update: ($) => $.model });

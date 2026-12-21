@@ -14,4 +14,10 @@ export const overview = {
   income: "Income",
   today: "Today",
   month: "This month",
+  newRelease: {
+    title: (version: string) => `wsctl ${version} is out`,
+    about: (running: string, day: string) =>
+      `It was released on ${day}. This installation runs ${running}. Whoever runs it updates it, as the manual says under Updates.`,
+    whatIsNew: "What is new",
+  },
 };

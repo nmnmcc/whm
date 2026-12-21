@@ -6,11 +6,11 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import type { LookFileKind } from "#domain/Look";
-import * as Attachments from "#server/Attachments";
 import * as LookPages from "#server/http/Look";
 import * as Look from "#server/Look";
 import { office, operation } from "#server/Operation";
 import * as Settings from "#server/Settings";
+import * as Stores from "#server/stores/Stores";
 
 import { answerOf, stored } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -123,7 +123,7 @@ layer(World.layer, { buildPerTest: true })("The look", (test) => {
       yield* operation(Look.remove("icon"));
       assert.lengthOf(yield* stored, 3);
       yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2100-01-01T00:00:00Z")));
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       const { icon, logo } = yield* files;
       assert.isNull(icon);
       assert.deepStrictEqual(yield* stored, [logo?.storedAs ?? ""]);

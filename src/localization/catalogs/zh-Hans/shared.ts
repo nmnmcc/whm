@@ -7,6 +7,7 @@ import { credit, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { rule } from "./rules.ts";
 import { modules } from "./settings.ts";
+import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
@@ -22,6 +23,7 @@ export const shared: SharedMessages = {
   },
   registry,
   rule,
+  statement,
   suspension,
   vocabulary,
 };

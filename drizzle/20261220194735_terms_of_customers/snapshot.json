@@ -1,0 +1,331 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "964191ba-a8e0-4c51-9685-af4558da37e7",
+  "prevIds": [
+    "cb3a1029-e284-46ec-98c3-0049b0bb2358"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "notice_exempt"
+      ],
+      "writes": [
+        "s|col|public.customers.notice_exempt",
+        "n|col|public.customers.notice_exempt",
+        "e|col|public.customers.notice_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "charge_exempt"
+      ],
+      "writes": [
+        "s|col|public.customers.charge_exempt",
+        "n|col|public.customers.charge_exempt",
+        "e|col|public.customers.charge_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "stays_active"
+      ],
+      "writes": [
+        "s|col|public.customers.stays_active",
+        "n|col|public.customers.stays_active",
+        "e|col|public.customers.stays_active"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.customers.gateway",
+        "n|col|public.customers.gateway",
+        "e|col|public.customers.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "entry_links"
+      ],
+      "writes": [
+        "s|col|public.customers.entry_links",
+        "n|col|public.customers.entry_links",
+        "e|col|public.customers.entry_links"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tokens",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.tokens.customer_id",
+        "n|col|public.tokens.customer_id",
+        "e|col|public.tokens.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tokens",
+        "tokens_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tokens_customer_id_index",
+        "n|idx|public.tokens_customer_id_index",
+        "e|idx|public.tokens_customer_id_index",
+        "n|rel|public.tokens_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|fk|public.tokens.tokens_customer_id_customers_id_fkey",
+        "n|fk|public.tokens.tokens_customer_id_customers_id_fkey",
+        "e|fk|public.tokens.tokens_customer_id_customers_id_fkey",
+        "n|con|public.tokens.tokens_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.tokens.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "notice_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "charge_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "stays_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "entry_links",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "tokens_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "tokens_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"token_purpose\"]",
+      "set": {
+        "values": [
+          "reset",
+          "verify",
+          "invite",
+          "enter",
+          "totp",
+          "passkey"
+        ]
+      }
+    }
+  ]
+}

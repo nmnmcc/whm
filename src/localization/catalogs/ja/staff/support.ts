@@ -166,14 +166,8 @@ export const support: StaffTexts["support"] = {
   statuses: {
     intro:
       "最初の 4 つは wsctl が自動で設定します。名前と色は変更できますが、意味を変えられるのは「回答済み」だけです。独自のステータスはいくつでも追加できます。",
-    add: "新しいステータス",
-    edit: "ステータスを編集",
-    name: "名前",
     nameHint: "顧客にも表示されます。",
     usualNameHint: "顧客にも表示されます。空欄の場合は、言語ごとに wsctl の標準の名前を使います。",
-    hue: "色",
-    usualHue: "意味に応じた色",
-    meaning: "意味",
     meaningHint:
       "これにより、件数に含めるもの、スタッフに優先して表示するもの、返信がなければ終了するものが決まります。",
   },

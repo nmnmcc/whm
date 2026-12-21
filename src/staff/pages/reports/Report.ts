@@ -10,12 +10,12 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { SpanChips } from "#components/SpanChips";
 import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { addDays } from "#domain/CalendarDate";
-import { type Cell, type ColumnName, mostRows, periodOf, reports } from "#domain/Reports";
+import { type Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
-import { before, type Span } from "#domain/Spans";
+import { before, spanOf } from "#domain/Spans";
 import { cellText } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
@@ -34,7 +34,6 @@ import {
   shapes,
   sumsOf,
 } from "./Figures.ts";
-import { SpanChips } from "./SpanChips.ts";
 
 class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
   ...queries,
@@ -68,7 +67,7 @@ export const Report = Html.component({
       query: GetReport,
       args: ({ props: { route }, reads: { words } }) =>
         reports[route.params.name].isDated && Array.isReadonlyArrayNonEmpty(shapes[route.params.name].totals)
-          ? { params: route.params, query: before(periodOf(route.search, words.today)) }
+          ? { params: route.params, query: before(spanOf(route.search, words.today)) }
           : undefined,
     },
   },
@@ -86,7 +85,6 @@ export const Report = Html.component({
       const names: ReadonlyArray<ColumnName> = Struct.keys(columns);
       const reading = { ...words, messages: { ...words.messages, modules: texts.modules, report } };
       const written = (cell: Cell) => cellText(cell, reading);
-      const period = ({ from, until }: Span) => format.period({ start: from, end: addDays(until, 1) });
 
       /** A part of the figures would make wrong sums, and a wrong picture. */
       const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);
@@ -166,7 +164,7 @@ export const Report = Html.component({
       );
 
       const { title, about } = report.report[name];
-      const span = periodOf(search, words.today);
+      const span = spanOf(search, words.today);
       return Page(h, {
         props: { title },
         view: (page) =>
@@ -191,8 +189,8 @@ export const Report = Html.component({
                 h.p
                   .class("faint")
                   .children(
-                    isDated ? period(span) : own.present(format.day(words.today)),
-                    Option.isSome(earlier) && [" ", own.change.against(period(before(span)))],
+                    isDated ? format.span(span) : own.present(format.day(words.today)),
+                    Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
                   ),
               ),
             Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {

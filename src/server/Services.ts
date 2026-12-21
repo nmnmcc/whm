@@ -222,7 +222,7 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { settings } = yield* Office;
-  if (actor._tag === "Customer" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
+  if (actor._tag === "User" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
   const service = yield* serviceOf(id);
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
   yield* writer.insert(tables.cancelRequests).values({ serviceId: id, kind, reason });

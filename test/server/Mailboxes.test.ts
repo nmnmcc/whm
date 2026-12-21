@@ -8,8 +8,13 @@ import * as Provisioning from "#server/Provisioning";
 
 import * as World from "../support/world.ts";
 
-const asCustomer = (customerId: CustomerId) =>
-  Effect.provideService(Actor, { _tag: "Customer", id: customerId, contactId: null, ip: "" });
+/** Acts as the person who owns the account. */
+const asCustomer =
+  (customerId: CustomerId) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
+      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "" }),
+    );
 
 const lastActivity = Database.use(({ read }) => read.query.activities.findFirst({ orderBy: { id: "desc" } }));
 

@@ -163,7 +163,9 @@ help of each colleague was once their ticket is closed, and write what else they
 ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
 
 The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
-**Reports** shows how each colleague does, and **Opinions about tickets** what was written.
+**Reports** shows how each colleague does, **Opinions about tickets** what was written, and **Low scores** each score of one or
+two with the last answer of the colleague who got it. **Answers by administrator** counts what each colleague answered in each
+month.
 
 ## Merging and splitting
 

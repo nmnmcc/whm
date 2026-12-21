@@ -26,7 +26,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
 | Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
-| People        | Customers and their contacts, groups with terms of their own, affiliates, staff with roles, a log of who did what                                                                               |
+| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                |
 | Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
 | [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
 
@@ -49,9 +49,21 @@ If you come from another billing system, look here first.
   they reach a machine itself by its own means, such as SSH.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
-- **There is no release, no package and no container image.** You run it from the source.
-- **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
-  those of EN 16931, or the tax return of any country.
+- **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
+  estimates, and customers read their [projects](projects.md) but do not write in them.
+- **There is no release, no package and no container image.** You run it from the source. It does not update itself:
+  once there are releases, the overview [says when a newer one is out](operating.md#updates), and you update by hand.
+- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server or in a bucket, but
+  [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
+- **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub
+  or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
+- **As a provider of identities it is small.** Your [other applications](security.md#in-your-other-applications) can let
+  customers sign in with OpenID Connect, but get no refresh tokens and no logout, and need a secret of their own.
+- **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of
+  wsctl](integrations.md#links-back-to-wsctl).
+- **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
+  DATEV, for the program of your accountant. It does not keep a general ledger, know electronic invoices such as those
+  of EN 16931, or file the tax return of any country.
 
 ## How far along it is
 
@@ -74,8 +86,8 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), [support](support.md), [help, news and network status](content.md), [your look](customizing.md), and [languages and
-  places](languages.md).
+- [Mail](mail.md), [support](support.md), [projects](projects.md), [help, news and network status](content.md),
+  [your look](customizing.md), and [languages and places](languages.md).
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

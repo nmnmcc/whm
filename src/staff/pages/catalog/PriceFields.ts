@@ -101,81 +101,84 @@ const PriceTable = <M, Whole extends object, Price extends Priced>(
   return h.fieldset.class("field").children(
     h.legend(label),
     h.p.class("field-hint").children(hint),
-    h.div.class("scroll").children(
-      h.table.class("prices").children(
-        h.thead(
-          h.tr(
-            h.td,
-            ...Array.map(terms, (term) =>
-              h.th.key(term.name).id(idOf(term.name)).attr("scope", "col").children(term.label),
-            ),
-          ),
-        ),
-        ...Array.map(currencies, (currency) => {
-          const notation = amountsOf(words, currency);
-          return h.tbody.key(currency.code).children(
-            ...Array.map(amounts, (amount) =>
-              h.tr.key(amount.name).children(
-                h.th
-                  .id(idOf(slot(currency.code, amount.name)))
-                  .attr("scope", "row")
-                  .children(h.span.class("prices-currency").children(currency.code), " ", amount.label),
-                ...Array.map(terms, (term) => {
-                  const at = slot(currency.code, term.name);
-                  const path = `${cell.path}.${at}.${amount.name}`;
-                  const index = places.get(at);
-                  const price = index === undefined ? undefined : cell.value[index];
-                  const problem =
-                    index === undefined ? undefined : form.problem(`${cell.path}.${index}.${amount.name}`);
-                  const set = (value: number | null): Whole => {
-                    const next = Option.fromUndefinedOr(amount.write(price ?? term.blank(currency.code), value));
-                    return cell.set(
-                      index === undefined
-                        ? [...cell.value, ...Option.toArray(next)]
-                        : Option.match(next, {
-                            onNone: () => Array.remove(cell.value, index),
-                            onSome: (changed) =>
-                              Array.map(cell.value, (other, position) => (position === index ? changed : other)),
-                          }),
-                    );
-                  };
-                  const value = price === undefined ? null : amount.read(price);
-                  return h.td
-                    .key(term.name)
-                    .attr("data-label", term.label)
-                    .children(
-                      form.written(
-                        h.input.attrs({
-                          name: path,
-                          type: "text",
-                          inputmode: "decimal",
-                          autocomplete: "off",
-                          "aria-labelledby": `${idOf(slot(currency.code, amount.name))} ${idOf(term.name)}`,
-                          "aria-invalid": problem === undefined ? undefined : "true",
-                          "aria-describedby": problem === undefined ? undefined : form.id(`${path}-problem`),
-                        }),
-                        {
-                          path,
-                          value: value === null ? "" : notation.show(value),
-                          set: (typed) => {
-                            const amountTyped = notation.read(typed);
-                            return set(Number.isNaN(amountTyped) ? null : amountTyped);
-                          },
-                        },
-                      ),
-                      problem !== undefined &&
-                        h.p
-                          .class("field-problem")
-                          .id(form.id(`${path}-problem`))
-                          .children(Match.valueTags(problem, common.problem(words.format))),
-                    );
-                }),
+    h.div
+      .class("scroll")
+      .attr("tabindex", "0")
+      .children(
+        h.table.class("prices").children(
+          h.thead(
+            h.tr(
+              h.td,
+              ...Array.map(terms, (term) =>
+                h.th.key(term.name).id(idOf(term.name)).attr("scope", "col").children(term.label),
               ),
             ),
-          );
-        }),
+          ),
+          ...Array.map(currencies, (currency) => {
+            const notation = amountsOf(words, currency);
+            return h.tbody.key(currency.code).children(
+              ...Array.map(amounts, (amount) =>
+                h.tr.key(amount.name).children(
+                  h.th
+                    .id(idOf(slot(currency.code, amount.name)))
+                    .attr("scope", "row")
+                    .children(h.span.class("prices-currency").children(currency.code), " ", amount.label),
+                  ...Array.map(terms, (term) => {
+                    const at = slot(currency.code, term.name);
+                    const path = `${cell.path}.${at}.${amount.name}`;
+                    const index = places.get(at);
+                    const price = index === undefined ? undefined : cell.value[index];
+                    const problem =
+                      index === undefined ? undefined : form.problem(`${cell.path}.${index}.${amount.name}`);
+                    const set = (value: number | null): Whole => {
+                      const next = Option.fromUndefinedOr(amount.write(price ?? term.blank(currency.code), value));
+                      return cell.set(
+                        index === undefined
+                          ? [...cell.value, ...Option.toArray(next)]
+                          : Option.match(next, {
+                              onNone: () => Array.remove(cell.value, index),
+                              onSome: (changed) =>
+                                Array.map(cell.value, (other, position) => (position === index ? changed : other)),
+                            }),
+                      );
+                    };
+                    const value = price === undefined ? null : amount.read(price);
+                    return h.td
+                      .key(term.name)
+                      .attr("data-label", term.label)
+                      .children(
+                        form.written(
+                          h.input.attrs({
+                            name: path,
+                            type: "text",
+                            inputmode: "decimal",
+                            autocomplete: "off",
+                            "aria-labelledby": `${idOf(slot(currency.code, amount.name))} ${idOf(term.name)}`,
+                            "aria-invalid": problem === undefined ? undefined : "true",
+                            "aria-describedby": problem === undefined ? undefined : form.id(`${path}-problem`),
+                          }),
+                          {
+                            path,
+                            value: value === null ? "" : notation.show(value),
+                            set: (typed) => {
+                              const amountTyped = notation.read(typed);
+                              return set(Number.isNaN(amountTyped) ? null : amountTyped);
+                            },
+                          },
+                        ),
+                        problem !== undefined &&
+                          h.p
+                            .class("field-problem")
+                            .id(form.id(`${path}-problem`))
+                            .children(Match.valueTags(problem, common.problem(words.format))),
+                      );
+                  }),
+                ),
+              ),
+            );
+          }),
+        ),
       ),
-    ),
     Array.isReadonlyArrayNonEmpty(missing) &&
       h.div(
         form.changes(h.button.class("button"), cell.set([...cell.value, ...missing])).children(texts.fill),

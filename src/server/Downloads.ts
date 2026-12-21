@@ -78,14 +78,14 @@ const saveOwners = Effect.fnUntraced(function* (downloadId: DownloadId, access: 
   }
 });
 
-type Place = Pick<Row, "name" | "size" | "storedAs" | "url">;
+type Place = Pick<Row, "name" | "size" | "storedAs" | "storeId" | "url">;
 
 /** Where the file is after a change. Without a new one or an address it stays where it was, if it was here. */
 const placeOf = ({ url }: DownloadInput, file: StoredFile | undefined): Option.Option<Place> =>
   file !== undefined
     ? Option.some({ ...file, url: null })
     : Predicate.isNotNull(url)
-      ? Option.some({ name: null, size: null, storedAs: null, url })
+      ? Option.some({ name: null, size: null, storedAs: null, storeId: null, url })
       : Option.none();
 
 export const add = Effect.fn("Downloads.add")(function* (input: DownloadInput, file?: StoredFile) {
@@ -269,11 +269,11 @@ export const find = Effect.fn("Downloads.find")(function* (id: DownloadId, reade
     .from(downloads)
     .where(and(eq(downloads.id, id), yield* isFor(reader)));
   if (own === undefined) return yield* new NotFound();
-  const { name, size: bytes, storedAs, url } = found;
+  const { name, size: bytes, storeId, storedAs, url } = found;
   return Predicate.isNotNull(url)
     ? ({ _tag: "Elsewhere", url } as const)
     : Predicate.isNotNull(name) && Predicate.isNotNull(bytes) && Predicate.isNotNull(storedAs)
-      ? ({ _tag: "Here", file: yield* sending({ name, size: bytes, storedAs }) } as const)
+      ? ({ _tag: "Here", file: yield* sending({ name, size: bytes, storedAs, storeId }) } as const)
       : yield* Effect.die(`The download ${id} is nowhere`);
 });
 

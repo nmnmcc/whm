@@ -1,10 +1,10 @@
 /** Short lists have the form for one of their entries, or for a new one, in front of them. The address says which is open. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Front } from "./Front.ts";
+import { Opening } from "./Opening.ts";
 import { Head } from "./Record.ts";
 
 /** The title of a page, with the button that adds something to what it lists, and a line about what that is for. */
@@ -17,7 +17,8 @@ export const Heading = <M, C extends View.Children<M>[number]>(
   Head(h, {
     title,
     about,
-    actions: [LinkButton(h, { label: add.label, icon: "add", color: "filled", href: add.href })],
+    // Who may not add anything does not see the button.
+    actions: [Opening(h, { props: { ...add, look: "primary", icon: "add" } })],
   });
 
 export const Editing = <

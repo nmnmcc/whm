@@ -36,7 +36,36 @@ export const mail: Messages["mail"] = {
         "7 日以内にこちらでパスワードを設定してください。\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "{{customer}} 様のアカウントへのご招待",
+      body: letter(
+        "{{customer}} 様から、{{company}} のアカウントへの招待が届いています。",
+        "7 日以内に次のリンクを開いて、招待をお受けください。{{company}} にすでにログインされている場合は、これまでどおりの方法でログインできます。\n{{link}}",
+        "お心当たりがない場合は、このメールを無視してください。",
+      ),
+    },
+    OwnerChanged: {
+      subject: "{{customer}} 様のアカウントの所有者が変わりました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントの所有者が、{{owner}} 様に変わりました。",
+        "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
     EmailChanged: {
+      subject: "ログイン用のメールアドレスが変更されました",
+      body: letter(
+        "{{company}} へのログインに使うメールアドレスが、このアドレスから {{email}} に変更されました。",
+        "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急ご連絡ください。",
+      ),
+    },
+    SignInChanged: {
+      subject: "{{company}} のログイン方法が変更されました",
+      body: letter(
+        "{{change}}",
+        "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急、新しいパスワードを設定し、当社までご連絡ください。",
+      ),
+    },
+    AddressChanged: {
       subject: "メールアドレスが変更されました",
       body: letter(
         "このメールアドレスをお使いだった {{company}} のアカウントのメールアドレスが、{{email}} に変更されました。今後、以前のアドレスにはお送りしません。",
@@ -265,6 +294,14 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    Statement: {
+      subject: "取引明細書：{{period}}",
+      body: letter(
+        "{{period}} の取引明細書を添付いたします。",
+        "期末差引残高：{{closing}}",
+        given("link", "こちらからもご確認いただけます：\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "VAT 番号を確認できませんでした",
       body: letter(
@@ -297,6 +334,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} 様が登録情報を変更しました",
+      body: paragraphs(
+        "{{customer}} 様がアカウントの登録情報を変更しました。",
+        "{{changes}}",
+        "顧客のページはこちらです。\n{{link}}",
+      ),
+    },
     StaffDomains: {
       subject: "レジストラとの差異",
       body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
@@ -326,12 +371,36 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProjectNews: {
+      subject: "更新：{{project}}",
+      body: paragraphs(
+        "ウォッチ中のプロジェクト「{{project}}」に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} からの指名：{{project}}",
+      body: paragraphs(
+        "プロジェクト「{{project}}」のメッセージで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
         "次の処理に失敗しました：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
         "理由：{{reason}}",
         "再実行または破棄はこちらから行えます。\n{{link}}",
+      ),
+    },
+    StaffVisitorBlocked: {
+      subject: "{{email}} でのログイン失敗が続いています",
+      body: paragraphs(
+        "ネットワーク {{network}} から、スタッフとしてのログインの失敗が続きました。最後に試されたアドレスは {{email}} です。",
+        "{{until}} まで、このネットワークからは誰もログインできません。",
+        "ご自身や同僚によるものでない場合は、同じネットワークからのほかのアクセスを確認し、必要に応じてブロックの期間を延ばしてください。\n{{link}}",
       ),
     },
   },
@@ -354,6 +423,7 @@ export const mail: Messages["mail"] = {
     body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
   },
   item: (description, amount) => `${description}：${amount}`,
+  changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
@@ -367,6 +437,8 @@ export const mail: Messages["mail"] = {
     message: "お問い合わせいただき、ありがとうございます。\n\n確認のうえ対応し、現在はすべて正常に動作しています。",
     name: "佐藤 薫",
     product: "ウェブホスティング M",
+    project: "Web サイトのリニューアル",
+    status: "作業中",
     reason: "お支払い期限を過ぎているため",
     event: "優先度：中 → 高",
     rule: "1日以上返信がない",

@@ -24,8 +24,11 @@ const ofCorrection = HttpApiEndpoint.get("correction", "/corrections/:id/documen
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
 
 export class DocumentsApi extends HttpApiGroup.make("documents")
-  .add(ofInvoice, ofCorrection, ofQuote)
-  .annotate(NeedsOfCustomer, "billing")
+  .add(
+    ofInvoice.annotate(NeedsOfCustomer, "billing"),
+    ofCorrection.annotate(NeedsOfCustomer, "billing"),
+    ofQuote.annotate(NeedsOfCustomer, "quotes"),
+  )
   .middleware(CustomerAccess) {}
 
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")

@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "Quando",
   activities: {
+    withKey: (key: string) => `Com a chave “${key}”`,
     ofOne: "Só as atividades de um cliente são mostradas.",
+    ofPerson: "Só as atividades sobre o acesso de uma pessoa são mostradas.",
+    ofKey: "Isto é só o que programas fizeram com uma chave da API.",
     ofAll: "Mostrar as de todos os clientes",
     by: "Feito por",
     about: (customer: string) => `para ${customer}`,
@@ -100,6 +103,10 @@ export const logs: StaffTexts["logs"] = {
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
+      store:
+        "Essa é a resposta do armazenamento de objetos. Verifique o bucket e as chaves dele. Os arquivos ficam onde estão até poderem ser movidos.",
+      backup:
+        "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
     },
   },
   daily: {

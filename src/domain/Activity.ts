@@ -5,15 +5,26 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DataPart } from "./CustomerData.ts";
 import { HoldKind } from "./Hold.ts";
-import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
+import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
+import { Span } from "./Spans.ts";
+import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
-import { CancelKind, DocumentKind, DomainExtra, PlanState, TicketField } from "./Vocabulary.ts";
+import {
+  CancelKind,
+  CustomerStatus,
+  DocumentKind,
+  DomainExtra,
+  PlanState,
+  ProjectField,
+  TicketField,
+} from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel, including what its module offers for machines. */
 export const ServiceAction = Schema.Literals([
@@ -61,6 +72,11 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "block",
+  "mail_domain",
+  "identity_provider",
+  "captcha",
+  "application",
   "authority",
   "billable",
   "cannedReply",
@@ -72,6 +88,7 @@ export const RecordKind = Schema.Literals([
   "department",
   "extensionCategory",
   "download",
+  "export",
   "gateway",
   "mailAccount",
   "mailFilter",
@@ -80,6 +97,7 @@ export const RecordKind = Schema.Literals([
   "picture",
   "product",
   "productGroup",
+  "projectStatus",
   "promotion",
   "quote",
   "registrar",
@@ -87,11 +105,14 @@ export const RecordKind = Schema.Literals([
   "server",
   "serverGroup",
   "settings",
+  "store",
+  "taskList",
   "taxRule",
   "template",
   "ticketRule",
   "ticketStatus",
   "tld",
+  "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
 
@@ -101,6 +122,9 @@ const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
+const Project = { projectId: ProjectId, project: Text };
+/** A task of a project, by its title. `task` names the work of a job. */
+const OfTask = { ...Project, projectTask: Text };
 
 /** What a part of a ticket said before and says now, in the language of the operator. Nothing means that there was none. */
 export const TicketChange = Schema.Struct({
@@ -109,6 +133,14 @@ export const TicketChange = Schema.Struct({
   to: Schema.NullOr(Text),
 });
 export type TicketChange = typeof TicketChange.Type;
+
+/** What a part of a project said before and says now, in the language of the operator. Nothing means that there was none. */
+export const ProjectChange = Schema.Struct({
+  field: ProjectField,
+  from: Schema.NullOr(Text),
+  to: Schema.NullOr(Text),
+});
+export type ProjectChange = typeof ProjectChange.Type;
 
 export const Activity = Schema.TaggedUnion({
   /** A draft has no number yet. */
@@ -148,6 +180,9 @@ export const Activity = Schema.TaggedUnion({
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
+  StatementSent: { span: Span },
+  /** Staff took what is kept about the customer as a file. */
+  CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },
@@ -219,12 +254,55 @@ export const Activity = Schema.TaggedUnion({
   /** Something planned was done, or will not be any more. */
   TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
 
+  ProjectCreated: Project,
+  ProjectEdited: { ...Project, changes: Schema.Array(ProjectChange) },
+  ProjectDeleted: Project,
+  TaskAdded: OfTask,
+  TaskEdited: OfTask,
+  TaskDone: OfTask,
+  TaskReopened: OfTask,
+  TaskRemoved: OfTask,
+  TasksArranged: Project,
+  /** The tasks of a list that the operator keeps were added. */
+  TaskListTaken: { ...Project, list: Text },
+  TimerStarted: Project,
+  TimerStopped: { ...Project, minutes: Schema.Int },
+  TimeEntered: { ...Project, minutes: Schema.Int },
+  TimeEdited: Project,
+  TimeRemoved: Project,
+  /** Time became billable items. */
+  TimeBilled: { ...Project, minutes: Schema.Int, amount: Money },
+  ProjectFileAdded: { ...Project, file: Text },
+  ProjectFileRemoved: { ...Project, file: Text },
+  /** Staff wrote something that only staff see, or to the customer. */
+  ProjectNoted: Project,
+  ProjectMessaged: Project,
+  ProjectTicketLinked: { ...Project, ticket: Text },
+  ProjectTicketUnlinked: { ...Project, ticket: Text },
+  ProjectInvoiceLinked: { ...Project, invoice: Text },
+  ProjectInvoiceUnlinked: { ...Project, invoice: Text },
+
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
 
   AccountCreated: {},
   AccountClosed: {},
+  /** Staff, the daily work or an order has changed whether the customer counts as one that is there. */
+  AccountMarked: { status: CustomerStatus.pick(["active", "inactive"]) },
+  /** Someone who can get into several accounts went on in this one. */
+  AccountEntered: {},
+  /** Someone has followed an invitation into the account. */
+  AccountJoined: {},
+  AccountLeft: {},
+  /** The account belongs to somebody else from now on. */
+  OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Invoices are written to a contact from now on, or to the customer again. */
+  PayerChanged: { payer: Schema.NullOr(Text) },
+  MailsChosen: {},
+  /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
+  ConsentGiven: { words: Schema.NullOr(Text) },
+  ConsentWithdrawn: {},
   EmailChanged: { email: Text },
   EmailVerified: {},
   /** What an authority said about the number of the customer. */
@@ -234,8 +312,29 @@ export const Activity = Schema.TaggedUnion({
   PasswordResetRequested: {},
   TotpEnabled: {},
   TotpDisabled: {},
+  PasskeyAdded: { name: Text },
+  PasskeyRemoved: { name: Text },
+  RecoveryCodesRenewed: {},
+  RecoveryCodeUsed: {},
+  /** Staff let someone in who has lost everything that they could show besides the password. */
+  SecondStepsRemoved: {},
   SignedIn: {},
   SignInFailed: {},
+  /** Someone can come into the account with a link, for some minutes. */
+  EntryLinkMade: { name: Text },
+  /** An account at another service with which they sign in. */
+  IdentityConnected: { name: Text },
+  IdentityDisconnected: { name: Text },
+  /** Another program of the operator, which learns who they are. */
+  ApplicationAllowed: { name: Text },
+  ApplicationWithdrawn: { name: Text },
+  ApplicationSecretRenewed: { name: Text },
+  PhonePinMade: {},
+  /** Staff compared what somebody said on the phone with the PIN of this person. */
+  PhonePinCompared: { isRight: Schema.Boolean },
+  EntryLinksAllowed: { on: Schema.Boolean },
+  /** Nobody signs in as staff from there for a while, as too many have failed. */
+  VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */
   ActingBegun: {},
 
@@ -263,5 +362,16 @@ export const Activity = Schema.TaggedUnion({
   DailyWorkDone: { failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
+  /** Files of a kind go into another store from then on, or onto the machine itself without one. */
+  FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
+  /** Files that lay elsewhere were moved where their kind goes. */
+  FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
+  BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int },
+  /** wsctl signs in to SFTP servers with a new key from then on. */
+  BackupKeyMade: {},
+  BackupMade: { name: Text, size: Schema.Int },
+  /** Somebody downloaded a copy of everything. */
+  BackupTaken: { name: Text },
 });
 export type Activity = typeof Activity.Type;

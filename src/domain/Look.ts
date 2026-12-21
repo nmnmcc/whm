@@ -2,8 +2,9 @@
  * How the pages, the mails and the documents look like the company that runs
  * the installation: one colour from which all others follow, and some files.
  */
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
+import { StoreId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 
 /** A colour in the notation of the web, such as `#0a6549`. */
@@ -49,8 +50,10 @@ export const LookFile = Schema.Struct({
   /** In pixels, or in the units of a drawing. A typeface has none. */
   width: Schema.Finite,
   height: Schema.Finite,
-  /** A random name in the directory of attachments, which is another one for each file that is sent. */
+  /** A random name, by which its store knows it, and another one for each file that is sent. */
   storedAs: Schema.String,
+  /** Without one, it lies on the machine itself. */
+  storeId: Schema.NullOr(StoreId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 });
 export type LookFile = typeof LookFile.Type;
 

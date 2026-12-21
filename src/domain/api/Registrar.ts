@@ -41,12 +41,6 @@ export const registrarEndpoints = [
     payload: Schema.Struct({ isLocked: Schema.Boolean }),
     error,
   }),
-  /** Answers with the code that a transfer needs, or with nothing if the registrar mails it to the registrant. */
-  HttpApiEndpoint.post("showAuthCode", "/domains/:id/auth-code", {
-    params,
-    success: Schema.Struct({ code: Schema.NullOr(Schema.Redacted(Schema.String)) }),
-    error,
-  }),
   HttpApiEndpoint.put("setAutoRenew", "/domains/:id/renewal", {
     params,
     payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
@@ -84,3 +78,10 @@ export const registrarEndpoints = [
   /** Has the registry delete it before it expires. */
   HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }),
 ] as const;
+
+/** Answers with the code that a transfer needs, or with nothing if the registrar mails it to the registrant. */
+export const showAuthCode = HttpApiEndpoint.post("showAuthCode", "/domains/:id/auth-code", {
+  params,
+  success: Schema.Struct({ code: Schema.NullOr(Schema.Redacted(Schema.String)) }),
+  error,
+});

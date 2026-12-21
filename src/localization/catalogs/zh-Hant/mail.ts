@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "請在 7 天內在此設定密碼：\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "邀請您加入 {{customer}} 的帳戶",
+      body: letter(
+        "{{customer}} 邀請您加入其在 {{company}} 的帳戶。",
+        "請在 7 天內開啟以下連結接受邀請。如果您已能登入 {{company}}，登入方式維持不變：\n{{link}}",
+        "如果您不清楚這份邀請的來由，請忽略此郵件。",
+      ),
+    },
+    OwnerChanged: {
+      subject: "{{customer}} 的帳戶已更換擁有者",
+      body: letter(
+        "{{customer}} 在 {{company}} 的帳戶現在歸 {{owner}} 所有。",
+        "如果您對此並不知情，請立即與我們聯絡。",
+      ),
+    },
     EmailChanged: {
+      subject: "您的登入地址已變更",
+      body: letter(
+        "您現在使用 {{email}} 登入 {{company}}，不再使用此地址。",
+        "如果這不是您本人的操作，可能有他人能以您的名義登入，請立即與我們聯絡。",
+      ),
+    },
+    SignInChanged: {
+      subject: "您在 {{company}} 的登入方式已變更",
+      body: letter(
+        "{{change}}",
+        "如果這不是您本人的操作，可能有他人能以您的名義登入。請立即設定新密碼，並與我們聯絡。",
+      ),
+    },
+    AddressChanged: {
       subject: "您的電子郵件地址已變更",
       body: letter(
         "原先使用此地址的 {{company}} 帳戶現已改用 {{email}}。今後我們不會再寄送郵件至舊地址。",
@@ -247,6 +276,14 @@ export const mail: Messages["mail"] = {
       subject: "您的佣金：{{amount}}",
       body: letter("我們已將推廣佣金 {{amount}} 計入您的帳戶餘額。感謝您的推薦。"),
     },
+    Statement: {
+      subject: "您的對帳單：{{period}}",
+      body: letter(
+        "附件是您帳戶 {{period}} 的對帳單。",
+        "期末應付：{{closing}}",
+        given("link", "您也可以在這裡查看：\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "無法確認您的增值稅號",
       body: letter(
@@ -275,6 +312,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} 變更了資料",
+      body: paragraphs("{{customer}} 變更了帳戶資料：", "{{changes}}", "客戶頁面：\n{{link}}"),
+    },
     StaffDomains: {
       subject: "與註冊商的差異",
       body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
@@ -295,12 +336,28 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{subject}}",
       body: paragraphs("{{actor}} 在工單 {{ticket}} 的備註中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "動態：{{project}}",
+      body: paragraphs("{{actor}} 更新了您關注的專案「{{project}}」：", "{{event}}", "{{link}}"),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} 提到了您：{{project}}",
+      body: paragraphs("{{actor}} 在專案「{{project}}」的訊息中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
         "以下工作失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
         "原因：{{reason}}",
         "您可以在此重試或放棄該工作：\n{{link}}",
+      ),
+    },
+    StaffVisitorBlocked: {
+      subject: "以 {{email}} 登入失敗次數過多",
+      body: paragraphs(
+        "網路 {{network}} 中有人多次嘗試登入員工後台均告失敗，最近一次使用的是 {{email}}。",
+        "在 {{until}} 之前，任何人都無法從該網路登入。",
+        "如果不是您或同事所為，請查看該網路的其他存取，並在必要時延長封鎖時間：\n{{link}}",
       ),
     },
   },
@@ -319,6 +376,7 @@ export const mail: Messages["mail"] = {
   },
   trial: { subject: "來自 wsctl 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
+  changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
   renewal: {
     automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
@@ -331,6 +389,8 @@ export const mail: Messages["mail"] = {
     message: "感謝您的來信。\n\n我們已檢查並處理，現在一切恢復正常。",
     name: "陳曉",
     product: "網站代管 M",
+    project: "網站改版",
+    status: "進行中",
     reason: "逾期未付款",
     event: "優先順序：中 → 高",
     rule: "一天無人回覆",

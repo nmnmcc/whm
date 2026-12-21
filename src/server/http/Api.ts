@@ -6,29 +6,38 @@ import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 
 import * as Access from "./Access.ts";
-import { AccountLive, CustomerSignInLive } from "./Account.ts";
+import { AccountLive, OwnershipLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
+import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
+import { BackupsLive } from "./Backups.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
+import { CustomerDataLive } from "./CustomerData.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
 import { DomainsLive, HostedLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import * as Files from "./Files.ts";
+import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
+import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
+import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
 import { ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
 import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
+import { StaffStatementsLive, StatementsLive } from "./Statements.ts";
 import { StoreLive } from "./Store.ts";
+import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
+import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
 export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
   Layer.provide([
@@ -40,11 +49,14 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffQuotesLive,
     ReportsLive,
     AccountLive,
-    CustomerSignInLive,
+    OwnershipLive,
+    SelfLive,
+    InvitationsLive,
     StaffSelfLive,
     StaffSignInLive,
     AdminsLive,
     CustomersLive,
+    UsersLive,
     MailTemplatesLive,
     MailingsLive,
     MailLogLive,
@@ -76,7 +88,21 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    StatementsLive,
+    StaffStatementsLive,
+    CustomerDataLive,
     LookLive,
+    StoresLive,
+    BackupsLive,
+    ReleasesLive,
+    ProjectsLive,
+    ProjectSetupLive,
+    OwnProjectsLive,
+    ElsewhereLive,
+    OwnIdentitiesLive,
+    IdentityProvidersLive,
+    ConsentsLive,
+    ApplicationsLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

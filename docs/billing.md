@@ -130,7 +130,8 @@ page has a button for what the daily work would invoice today, for example after
 ### Work by the hour, and whatever else you are paid for
 
 **Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
-in words of your own or with the name and price of a product. Each has a plan:
+in words of your own or with the name and price of a product, and the time worked on [projects](projects.md#time) becomes
+such items when it is billed. Each has a plan:
 
 - **Not yet** keeps it until you decide.
 - **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.
@@ -277,13 +278,16 @@ Credit is money that the customer has with you. It comes from
 - commissions that are paid out as credit,
 - staff, who enter an amount with a reason that the customer reads.
 
+**Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
+
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
 staff decide for each invoice. Credit cannot buy credit.
 
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
 a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
-refused.
+refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
+customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Stored cards
 
@@ -346,7 +350,7 @@ A service is suspended when
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
-lifted by staff.
+lifted by staff. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due date**. It
 only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
@@ -518,6 +522,33 @@ A payment that was none, such as one that was entered at the wrong invoice or th
 time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
 the reports of its day. What a payment provider told counts as gone today.
 
+## Statement of account
+
+A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** among their billing pages, and
+keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
+in their language.
+
+It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
+
+- An invoice counts from the day on which it is issued, without what it sells of credit, which is paid in advance. A
+  draft or a pro forma invoice is in no books: a pro forma counts once it is paid and has become an invoice.
+- A credit note takes back, and a debit note adds, on the day on which it is issued.
+- Money counts on the day on which it moved, once, however many invoices it paid; what no invoice got counts if it
+  became credit. Money that you only noted is nobody's, and is not on the statement.
+- Credit that pays an invoice, or that an invoice gives back, changes nothing, as it is the customer's.
+- A payment that is taken out of the books, as it never arrived, counts again with the opposite sign.
+
+Days are those of your time zone.
+
+### Totals of a customer
+
+**Totals** on the page of a customer count their invoices by standing, with the sums that they were issued for: paid,
+unpaid and not due yet, overdue, drafts, cancelled and refunded. Below them are the money received, paid back and kept by
+payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
+the customer has been one.
+
 ## Correcting an invoice
 
 A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
@@ -603,6 +634,14 @@ When the time comes, the account is deleted at the panel with everything in it.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
 
+## Who pays
+
+An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else pays, such as
+the parent company or the client of an agency, add them in **Contacts** with their address and choose **Write invoices to
+them**. Customers do this themselves, or staff do it for them. From then on new invoices have the name and the address of that contact, and
+the taxes of their place. Those that were issued stay as they are. The mails still go to the account, and to the contact if
+they get copies of those about invoices. If the contact is deleted, invoices are written to the account again.
+
 ## Customer groups
 
 A group in **Customers → Customer groups** says what holds for all customers in it:
@@ -623,6 +662,17 @@ An invoice that is issued already stays as it is.
 A domain extension can have prices for a group, below those for everyone in **Catalog → Domain extensions**. Where a field is
 empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was ordered.
 
+## Terms for one customer
+
+In the **Customer details** staff can also say for one customer alone:
+
+- **Not told of overdue invoices**: the reminder before the due date still goes, and nothing after it.
+- **Kept payment methods are never charged automatically**. The customer pays each invoice by hand, with a kept one if they like.
+- **Preferred way to pay**. It is proposed first on all open and new invoices, unless the customer chose another in the order.
+- **Never marked as inactive automatically**. wsctl otherwise marks those for whom nothing runs, who have nothing to pay
+  and who have not signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your
+  lists, and an order makes them active again.
+
 ## Several currencies
 
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
@@ -639,6 +689,20 @@ Reports show each currency by itself.
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
 and a refund lowers those of the month in which it was given.
+
+Some reports look ahead or compare:
+
+- **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
+  add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that its
+  customer asked to end is not in it, nor is what was due before this month, as that is among the unpaid invoices.
+- **Compared with the year before** puts the net income, the new customers and the orders of each month beside those of
+  the same month a year earlier.
+- **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
+  cancellation requests on each day.
+- **Customers by country** counts the accounts that are not closed by the country of their address.
+- **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
+  for how many months they lived on average; domains by their ending. Add-ons are not in it, as the day on which an add-on
+  ends is not kept. Where customers found you is in no report, as wsctl asks nobody about it.
 
 ## Quotes
 

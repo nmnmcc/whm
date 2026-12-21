@@ -2,7 +2,7 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Effect, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
@@ -14,10 +14,13 @@ import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
-import { MachineAction } from "./Modules.ts";
+import { GatewayName, MachineAction } from "./Modules.ts";
+import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
+import { PanelLinks } from "./PanelLinks.ts";
+import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
@@ -25,7 +28,15 @@ import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
-import { type DocumentKind, Readers } from "./Vocabulary.ts";
+import {
+  ConsentBox,
+  type DocumentKind,
+  LockableField,
+  ProfileField,
+  ProjectPart,
+  Readers,
+  RegistrationMode,
+} from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -53,6 +64,55 @@ const noOwnDays = {
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
+/** The number of an account in the books, as programs for accounting take it. */
+export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, expects("account_number")));
+
+/**
+ * Where the books put each kind of money. Programs for accounting tell an
+ * account of the ledger from one of a person by its length, so all have one.
+ */
+export const BookAccounts = Schema.Struct({
+  /** What customers owe. */
+  receivable: AccountNumber,
+  /** What customers have paid in advance, as credit. */
+  credit: AccountNumber,
+  /** Revenue that is taxed, by the rate of its tax. */
+  revenue: Schema.Array(Schema.Struct({ rate: Rate.Rate, account: AccountNumber })).check(Schema.isMaxLength(50)),
+  untaxed: AccountNumber,
+  reverseCharge: AccountNumber,
+  tax: AccountNumber,
+  /** Where the money of each way to pay arrives. */
+  money: Schema.Record(GatewayName, AccountNumber),
+  /** Where money arrives that came another way, as staff entered it. */
+  elsewhere: AccountNumber,
+  /** Money that staff noted without giving it to an invoice or to the credit of the customer. */
+  noted: AccountNumber,
+  /** What payment providers keep of a payment. */
+  fees: AccountNumber,
+  /** Credit that is given away, and what is written off. */
+  grants: AccountNumber,
+}).check(
+  fitting("receivable", "same_length", (accounts) =>
+    Array.every(
+      [
+        ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
+        ...Record.values(accounts.money),
+        ...Array.map(accounts.revenue, Struct.get("account")),
+      ],
+      ({ length }) => length === accounts.receivable.length,
+    ),
+  ),
+);
+export type BookAccounts = typeof BookAccounts.Type;
+
+/** What a tax consultant who uses DATEV needs to import the books. */
+export const Datev = Schema.Struct({
+  consultant: Schema.Int.check(Schema.isBetween({ minimum: 1001, maximum: 9_999_999 })),
+  client: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99_999 })),
+  /** The month in which the fiscal year begins, January being 1. */
+  yearBegins: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+});
+export type Datev = typeof Datev.Type;
 const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
 
 interface Ending {
@@ -185,6 +245,7 @@ const rules = {
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
+  restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   /** What customers may do to their machines themselves, where the panel can. */
   customerActions: setting(Schema.UniqueArray(MachineAction), []),
@@ -193,8 +254,8 @@ const rules = {
   /** Whether the names of new accounts at panels come from their domain or are random. */
   accountNames: setting(AccountNames, "domain"),
   /** Of new passwords of accounts at panels. */
-  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
-  passwordSigns: setting(Schema.Boolean, true),
+  panelPasswordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
+  panelPasswordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
   taxes: setting(Schema.Boolean, false),
@@ -207,9 +268,38 @@ const rules = {
   /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
   taxWrittenLines: setting(Schema.Boolean, true),
 
-  registration: setting(Schema.Boolean, true),
+  /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
+  registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
+  requiredFields: setting(Schema.Array(ProfileField), ["address"]),
+  lockedFields: setting(Schema.Array(LockableField), []),
+  consentBox: setting(ConsentBox, "unticked"),
+  /** What stands beside the box, if the words of wsctl are not enough. */
+  consentText: setting(inEach(Line), {}),
+  chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
+  panelLinks: setting(PanelLinks, []),
+
+  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
+  staffSecondStep: setting(Schema.Boolean, false),
+  customerSecondStep: setting(Schema.Boolean, false),
+
+  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
+  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
+  askForLeaks: setting(Schema.Boolean, false),
+  entryLinks: setting(Schema.Boolean, false),
+  phonePin: setting(Schema.Boolean, false),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: setting(Schema.Boolean, true),
+
+  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
+  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  /** Nobody there is ever kept out. */
+  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
@@ -243,6 +333,13 @@ const rules = {
   networkReaders: setting(Readers, "everyone"),
   /** The networks on which readers can tell others about the news. */
   shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
+
+  /** Whether staff keep projects here at all. */
+  projects: setting(Schema.Boolean, false),
+  /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
+  projectRate: setting(Schema.NullOr(Amount.Price), null),
+  /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
+  projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
 
   /** How large a file can be that customers can download. */
   downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
@@ -296,6 +393,15 @@ const rules = {
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+  /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
+  askForReleases: setting(Schema.Boolean, true),
+  /** Whether the servers are asked every minute, as far as each is set up for it. */
+  watchServers: setting(Schema.Boolean, true),
+  /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
+  lookAtHostedDomains: setting(Schema.Boolean, true),
+  /** Without them there are no books to export. */
+  bookAccounts: setting(Schema.NullOr(BookAccounts), null),
+  datev: setting(Schema.NullOr(Datev), null),
 };
 export type RuleName = keyof typeof rules;
 
@@ -343,11 +449,14 @@ export const Section = Schema.Literals([
   "domains",
   "taxes",
   "accounts",
+  "security",
   "affiliates",
   "support",
+  "projects",
   "content",
   "mails",
   "automation",
+  "books",
 ]);
 export type Section = typeof Section.Type;
 
@@ -413,14 +522,16 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   unsuspendWhenPaid: "services",
   terminateAfter: "services",
   cancelOrdersAfter: "services",
+  restAfter: "accounts",
   creditDowngrades: "services",
   customerActions: "services",
   handWork: "services",
   accountNames: "services",
-  passwordLength: "services",
-  passwordSigns: "services",
+  panelPasswordLength: "services",
+  panelPasswordSigns: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
+  panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",
@@ -430,6 +541,22 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   taxWrittenLines: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
+  requiredFields: "accounts",
+  lockedFields: "accounts",
+  consentBox: "accounts",
+  consentText: "accounts",
+  chooseMails: "accounts",
+  staffSecondStep: "security",
+  customerSecondStep: "security",
+  passwordLength: "security",
+  passwordHistory: "security",
+  askForLeaks: "security",
+  entryLinks: "security",
+  phonePin: "security",
+  staffReset: "security",
+  blockStaffAfter: "security",
+  blockStaffFor: "security",
+  trustedNetworks: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",
@@ -458,6 +585,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   spotlight: "domains",
   suggestions: "domains",
   suggestedExtensions: "domains",
+  projects: "projects",
+  projectRate: "projects",
+  projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
@@ -470,4 +600,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   dailyHour: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
+  askForReleases: "automation",
+  watchServers: "automation",
+  lookAtHostedDomains: "automation",
+  bookAccounts: "books",
+  datev: "books",
 };

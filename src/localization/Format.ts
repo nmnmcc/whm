@@ -15,6 +15,7 @@ import type { Language } from "#domain/Language";
 import type { Money } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
+import type { Span } from "#domain/Spans";
 import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
 
 import { kept } from "./Kept.ts";
@@ -129,6 +130,9 @@ const build = (reader: Reader) => {
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),
+    /** The name of a month of any year, January being 1. */
+    monthName: (month: number): string =>
+      new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(Date.UTC(2000, month - 1, 1)),
     /** The month that a day is in. Few pages need it, so that nobody else waits for its making. */
     month: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", ...utc }).format(midnight(day)),
@@ -138,6 +142,8 @@ const build = (reader: Reader) => {
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),
+    /** The days of a span, the last included. */
+    span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
     /** A moment of a day that is known. */
     time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),

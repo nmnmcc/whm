@@ -14,11 +14,14 @@ export const settings: Messages["settings"] = {
     domains: "Domains",
     taxes: "Steuern",
     accounts: "Konten",
+    security: "Anmeldung und Sicherheit",
     affiliates: "Partnerprogramm",
     support: "Support",
     content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
+    projects: "Projekte",
+    books: "Buchhaltung",
   },
   setting: {
     companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
@@ -248,6 +251,10 @@ export const settings: Messages["settings"] = {
       label: "Bestellungen stornieren, die unbezahlt bleiben",
       help: "Andernfalls warten sie, bis sie bezahlt oder storniert werden.",
     },
+    restAfter: {
+      label: "Als inaktiv kennzeichnen (Tage)",
+      help: "Wie viele Tage nach der letzten Anmeldung Kundinnen und Kunden als inaktiv gelten, für die nichts läuft und bei denen nichts offen ist. Mit einer Bestellung sind sie wieder aktiv. Leer lassen, um das dem Team zu überlassen.",
+    },
     creditDowngrades: {
       label: "Guthaben bei kleinerem Tarif",
       help: "Beim Wechsel in einen günstigeren Tarif wird der Unterschied für die schon bezahlte Zeit als Guthaben gutgeschrieben.",
@@ -261,11 +268,11 @@ export const settings: Messages["settings"] = {
       help: "Bei einem Produkt ohne Panel eröffnet wsctl dort ein Ticket, wenn ein Dienst einzurichten, zu sperren, wieder freizugeben, zu löschen oder zu ändern ist, sofern das Personal es nicht selbst getan hat. Keine: Niemand wird benachrichtigt.",
     },
     accountNames: { label: "Wie Kontonamen entstehen", help: "Panels mit eigenen Grenzen können sie kürzen." },
-    passwordLength: {
+    panelPasswordLength: {
       label: "Länge neuer Passwörter",
       help: "Für Konten an Panels. Sie enthalten Klein- und Großbuchstaben sowie Ziffern.",
     },
-    passwordSigns: {
+    panelPasswordSigns: {
       label: "Sonderzeichen in neuen Passwörtern",
       help: "Etwa ! oder %. Manche Panels und Programme der Kunden kommen damit schlecht zurecht.",
     },
@@ -276,6 +283,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "Kündigung im Kundenkonto",
       help: "Dienste lassen sich im Kundenkonto kündigen, sofort oder zum Ende des bezahlten Zeitraums.",
+    },
+    panelLinks: {
+      label: "Links in den Panels der Dienste",
+      help: "cPanel zeigt sie in jedem Konto in dieser Reihenfolge an, und sie führen zu diesen Seiten hier. Wenn Links erlaubt sind, die Kunden anmelden, melden sie den Inhaber des Kontos an.",
     },
 
     taxes: { label: "Steuern berechnen", help: "Maßgeblich sind die Steuerregeln." },
@@ -305,14 +316,90 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Freie Registrierung",
-      help: "Andernfalls kann nur das Team Kundenkonten anlegen.",
+      label: "Wer ein Konto anlegen kann",
+      help: "Das Team kann immer Konten für die Kundschaft anlegen.",
     },
     verifyEmail: {
       label: "Bestätigte E-Mail-Adresse verlangen",
       help: "Bestellt werden kann erst, wenn der Link geöffnet wurde, der an die Adresse gesendet wurde.",
     },
+    requiredFields: {
+      label: "Was Kundinnen und Kunden angeben müssen",
+      help: "Name und E-Mail-Adresse werden immer gebraucht. Aus der Adresse ergibt sich die Steuer.",
+    },
+    lockedFields: {
+      label: "Was Kundinnen und Kunden nicht selbst ändern können",
+      help: "Was noch leer ist, können sie ausfüllen. Danach ändert es nur noch das Team.",
+    },
+    consentBox: {
+      label: "Frage nach Neuigkeiten und Angeboten bei der Registrierung",
+      help: "Unter anderem in der Europäischen Union gilt ein vorab angekreuztes Kästchen nicht als Einwilligung.",
+    },
+    consentText: {
+      label: "Text neben dem Kästchen",
+      help: "Schreiben Sie, was Sie schicken und wie oft. Ohne Angabe fragt wsctl mit eigenen Worten. Im Verlauf steht, welchem Text jemand zugestimmt hat.",
+    },
+    chooseMails: {
+      label: "Kundinnen und Kunden wählen ihre E-Mails",
+      help: "Wem ein Konto gehört, entscheidet, was zu Rechnungen, Diensten und allem Weiteren geschickt wird. Die E-Mails zu Domains bekommt immer jemand. Was Passwörter und die Anmeldung betrifft, geht immer hinaus.",
+    },
+    staffSecondStep: {
+      label: "Vom Team die Anmeldung in zwei Schritten verlangen",
+      help: "Wer sie noch nicht eingerichtet hat, auch Sie selbst, kann vorher nichts anderes tun. API-Schlüssel gelten weiter.",
+    },
+    customerSecondStep: {
+      label: "Von der Kundschaft die Anmeldung in zwei Schritten verlangen",
+      help: "Alle, die sich auf der Kundenseite anmelden, müssen sie einrichten, bevor sie in ein Konto kommen.",
+    },
+    passwordLength: {
+      label: "Mindestlänge eines Passworts",
+      help: "Von 12 bis 64 Zeichen. Das gilt für Passwörter, die ab jetzt gewählt werden.",
+    },
+    passwordHistory: {
+      label: "Frühere Passwörter, die nicht wiederkehren dürfen",
+      help: "Das jetzige zählt immer, dazu so viele davor. wsctl bewahrt nur ihre Hashes auf.",
+    },
+    askForLeaks: {
+      label: "Bei Have I Been Pwned nach geleakten Passwörtern fragen",
+      help: "Dort sind weit mehr bekannt als in der Liste, die wsctl mitbringt. Übermittelt werden nur die ersten fünf Zeichen eines Hashes, die sich viele Passwörter teilen, nie das Passwort. Kommt keine Antwort, gilt die eigene Liste.",
+    },
+    entryLinks: {
+      label: "Links, die Kundinnen und Kunden anmelden",
+      help: "Ein eigenes Programm, etwa ein Portal, kann über die API einen Link anfordern, mit dem jemand ohne Passwort hineinkommt. Kundinnen und Kunden können das ablehnen.",
+    },
+    phonePin: {
+      label: "Telefon-PIN",
+      help: "Kundinnen und Kunden sehen im Konto eine PIN, die sie am Telefon nennen. Das Team gibt sie auf der Seite der Person ein und erfährt nur, ob sie stimmt.",
+    },
+    staffReset: {
+      label: "Das Team kann sich einen Link für ein neues Passwort schicken lassen",
+      help: "Ohne das kommt niemand allein dadurch hinein, dass er ein Postfach lesen kann. Aus dem Team heraus oder auf der Kommandozeile lässt sich weiterhin ein Link erzeugen.",
+    },
+    blockStaffAfter: {
+      label: "Fehlversuche des Teams bis zu einer Pause",
+      help: "So viele Fehlversuche aus einem Netz innerhalb der Dauer einer Pause sind zu viele. Ohne Angabe gibt es keine Pause.",
+    },
+    blockStaffFor: {
+      label: "Dauer der Pause (Minuten)",
+      help: "So lange kann sich aus diesem Netz niemand beim Team anmelden.",
+    },
+    trustedNetworks: {
+      label: "Netze, die nie gesperrt werden",
+      help: "Eines pro Zeile, zum Beispiel das Ihres Büros. Sie kommen immer herein, was auch in der Liste der gesperrten Netze steht.",
+    },
 
+    projects: {
+      label: "Projekte",
+      help: "Das Team plant Arbeit für Kundenkonten in Projekten, mit Aufgaben, Arbeitszeit, Dateien und Nachrichten. Ausgeschaltet sieht niemand etwas davon.",
+    },
+    projectRate: {
+      label: "Stundensatz",
+      help: "Was eine Arbeitsstunde kostet, wenn Zeit abgerechnet wird und das Team keinen anderen Satz einträgt. Für Kundschaft in einer anderen Währung wird er umgerechnet.",
+    },
+    projectsShown: {
+      label: "Kundschaft sieht ihre Projekte",
+      help: "Sie sieht den Stand ihrer Projekte und die Teile, die Sie auswählen. Nachrichten, die das Team untereinander schreibt, sieht sie nie.",
+    },
     affiliates: {
       label: "Partnerprogramm",
       help: "Wer einen eigenen Link weitergibt, erhält eine Provision auf Bestellungen, die darüber eingehen.",
@@ -474,6 +561,26 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
       help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
+    },
+    askForReleases: {
+      label: "Bei GitHub nach neuen Versionen fragen",
+      help: "Beim Start von wsctl und einmal am Tag. GitHub erfährt, von wo aus gefragt wird, und sonst nichts. Ohne dies zeigt die Übersicht nicht an, wenn eine neuere Version erschienen ist.",
+    },
+    watchServers: {
+      label: "Server jede Minute prüfen",
+      help: "Ob sie antworten und was ihre Statusadresse meldet, so wie es bei jedem Server unter „Server“ eingerichtet ist. Ohne dies wird kein Server gefragt.",
+    },
+    lookAtHostedDomains: {
+      label: "Gehostete Domains täglich prüfen",
+      help: "Wohin ihre Namen führen und welches Zertifikat ihre Websites zeigen. Ohne dies wird nichts gefragt, und was zuvor gesehen wurde, bleibt stehen.",
+    },
+    bookAccounts: {
+      label: "Konten der Buchhaltung",
+      help: "Wohin das Journal und DATEV jede Art von Geld buchen. Alle haben gleich viele Stellen, wie in Ihrem Kontenrahmen.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Die Nummern, unter denen Ihr Steuerberater Sie führt, und der Monat, in dem Ihr Wirtschaftsjahr beginnt.",
     },
   },
   lookFile: {

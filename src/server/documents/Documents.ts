@@ -1,6 +1,6 @@
 /**
- * Invoices, what corrects them, and quotes as files: what is written on them, in the language and with the customs of
- * their reader.
+ * Invoices, what corrects them, quotes and statements as files: what is written on them, in the language and with the
+ * customs of their reader.
  */
 import { scheme } from "@nmnmcc/material/Theme";
 import { Array, Effect, HashSet, Layer, Match, Predicate, Stream, String, Struct } from "effect";
@@ -15,6 +15,8 @@ import type { Language } from "#domain/Language";
 import { paperLogoOf } from "#domain/Look";
 import type { Party } from "#domain/Party";
 import type { Settings } from "#domain/Settings";
+import type { SpanFilter } from "#domain/Spans";
+import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
@@ -22,10 +24,10 @@ import { depositOf, settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 import { sourceOf } from "#style/Colors";
 
-import { Storage } from "../Attachments.ts";
+import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
-import { Database } from "../database/Database.ts";
+import { Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Invoices from "../Invoices.ts";
 import * as Issuing from "../Issuing.ts";
@@ -33,8 +35,11 @@ import { refuse } from "../Ledger.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
-import { Account, asked, inquiry, Office, officeWording } from "../Operation.ts";
+import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import type { Vault } from "../security/Vault.ts";
+import type { Storage } from "../stores/Storage.ts";
+import * as Stores from "../stores/Stores.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { type Han, hanOf } from "./Fonts.ts";
@@ -113,12 +118,11 @@ const highestLogo = 30;
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
   const { brandColor, brandPalette, documentLogoWidth, lookFiles } = settings;
-  const { read } = yield* Storage;
   const accent = scheme(sourceOf(brandColor, brandPalette), false).primary;
   const logo = paperLogoOf(lookFiles);
   if (logo === null) return { accent, logo };
   const { file } = logo;
-  const content = yield* Stream.mkUint8Array(read(file.storedAs));
+  const content = yield* Stream.mkUint8Array(Stores.contentOf(file));
   const width = Math.min(documentLogoWidth, (highestLogo * file.width) / file.height);
   return {
     accent,
@@ -467,6 +471,59 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   });
 });
 
+/** The statement of the account for some days, in the language of the customer. */
+export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filter: SpanFilter) {
+  const { settings, today } = yield* Office;
+  const { customer } = yield* Account;
+  const { closing, lines, opening, span } = yield* Books.statement(filter);
+  const wording = yield* accountWording;
+  const { format, messages } = wording;
+  const { statement: own } = messages;
+  const said = own.change(format);
+  const period = format.span(span);
+  const written = (amount: Amount.Amount) => (amount === 0 ? "" : format.money({ ...closing, amount }));
+  return yield* publish({
+    ...letterhead({
+      buyer: Issuing.buyerOf(customer),
+      seller: Issuing.sellerOf(settings),
+      language: customer.language,
+      settings,
+      wording,
+    }),
+    day: CalendarDate.min(span.until, today),
+    title: own.title,
+    number: period,
+    status: null,
+    addressee: own.addressee,
+    facts: [{ label: own.period, value: period }],
+    subject: "",
+    introduction: "",
+    items: {
+      columns: [
+        { title: messages.document.day, kind: "word" },
+        { title: messages.document.description, kind: "text" },
+        { title: own.debit, kind: "number" },
+        { title: own.credit, kind: "number" },
+        { title: own.balance, kind: "number" },
+      ],
+      rows: Array.map(lines, ({ amount, balance, change, day }) => [
+        format.day(day),
+        Change.match(change, said),
+        written(Amount.max(amount.amount, Amount.zero)),
+        written(Amount.max(Amount.negate(amount.amount), Amount.zero)),
+        format.money(balance),
+      ]),
+    },
+    sums: [
+      { label: own.opening, value: format.money(opening), isTotal: false },
+      { label: own.closing, value: format.money(closing), isTotal: true },
+    ],
+    payments: null,
+    payTo: closing.amount > 0 ? titled(messages.document.payTo, wording.translate(settings.payTo)) : null,
+    notes: closing.amount < 0 ? { title: messages.document.notes, text: own.inFavour } : null,
+  });
+});
+
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));
 
@@ -481,8 +538,8 @@ export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer 
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Database | Printer | Storage>();
-    const one = (pdf: ReturnType<typeof correctionPdf | typeof invoicePdf | typeof quotePdf>) =>
+    const services = yield* Effect.context<Database | Printer | Storage | Vault>();
+    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Storage | Vault>) =>
       inquiry(
         Effect.gen(function* () {
           const { settings } = yield* Office;
@@ -508,6 +565,7 @@ export const enclosures = Layer.effect(
           CreditNoteIssued: noteOf,
           DebitNoteIssued: noteOf,
           QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
+          Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
         }),
         Match.orElse(() => Effect.succeed([])),
       );

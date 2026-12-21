@@ -114,6 +114,9 @@ export const Panel = Html.component({
     id: ServiceId,
     /** What the service is called, where reinstalling its machine is asked for once more. */
     title: Schema.String,
+    /** Whether the reader may be signed in to the panel, and change its password. */
+    mayOpen: Schema.Boolean,
+    mayChange: Schema.Boolean,
   }),
   model: Schema.Null,
   message: Message,
@@ -126,12 +129,20 @@ export const Panel = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { panel: own } = texts.services;
-      const { id, title } = h.props;
-      const found = AsyncResult.value(h.queries.abilities);
+      const { id, mayChange, mayOpen, title } = h.props;
+      // What the panel can do, as far as the reader may have it done.
+      const found = Option.map(AsyncResult.value(h.queries.abilities), (abilities) => ({
+        ...abilities,
+        login: abilities.login && mayOpen,
+        shortcuts: mayOpen ? abilities.shortcuts : [],
+        mailboxes: abilities.mailboxes && mayOpen,
+        password: abilities.password && mayChange,
+        actions: mayChange ? abilities.actions : [],
+      }));
       const hasNone = Option.exists(
         found,
-        ({ actions, login, password, usage }) =>
-          !(login || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
+        ({ actions, login, mailboxes, password, usage }) =>
+          !(login || mailboxes || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
       );
       const signedIn = { Done: ({ result }: { readonly result: URL }) => Message.SignedIn({ url: result }) };
       if (hasNone) return h.section.attr("hidden", "");

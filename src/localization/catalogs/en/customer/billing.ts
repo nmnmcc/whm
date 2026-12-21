@@ -60,6 +60,9 @@ export const billing = {
     reason: "What for",
     empty: "Your credit has not changed yet.",
   },
+  statement: {
+    download: "Download (PDF)",
+  },
   payMethods: {
     intro: "The payment provider keeps these for you. When an invoice is due, the default one is charged.",
     empty: "There is none yet. A card that you pay an invoice with is kept for the next time and then appears here.",

@@ -3,9 +3,11 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
+import type { Count } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "請使用 4 到 8 位數字。",
   area_with_country: "請為這個省或州選擇國家或地區。",
   whole_member_state: "僅公布歐盟成員國全國統一的稅率。",
   cart_filled: "還沒有要訂購的內容。",
@@ -14,10 +16,14 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "名稱中必須有 {{number}}，此外只能使用 {{title}}、{{date}} 和 {{company}}。",
   country: "請選擇國家或地區。",
   currency: "請輸入三個字母的貨幣代碼，例如 EUR 或 JPY。",
+  data_parts: "請從提供的項目中選擇。",
   date: "請輸入日期。",
   email: "這不是電子郵件地址。",
   end_after_start: "結束時間必須晚於開始時間。",
+  one_day: "一筆紀錄最長為一天。",
   extension: "請輸入網域後綴，例如 .com 或 .jp。",
+  bucket: "請輸入儲存桶名稱：字母、數字、點、連字號和底線。",
+  host_key: "請輸入以 SHA256: 開頭的指紋，即 ssh-keygen -l 顯示的格式。",
   file_extension: "請輸入副檔名，例如 .pdf。",
   file_size: "此檔案過大。",
   file_type: "不支援此類檔案。",
@@ -41,6 +47,9 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "請輸入以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、數字、連字號和底線。",
   readable: "包含無法識別的字元。",
+  return_address: "請輸入以 https:// 開頭的位址（在您自己的電腦上也可以用 http://localhost），且不含 #。",
+  second_code: "請輸入驗證器的六位數字，或 16 個字元的復原碼。",
+  same_length: "所有科目的位數必須相同。",
   share: "請輸入 0 到 100 之間的百分比。",
   single_line: "這裡只能填寫一行。",
   slug: "只能使用文字和數字，中間可以用連字號。",
@@ -81,6 +90,8 @@ export const common: Common = {
   saved: "已儲存。",
   cancel: "取消",
   close: "關閉",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "請確認您是真人",
   add: "新增",
   edit: "編輯",
   remove: "移除",
@@ -98,6 +109,20 @@ export const common: Common = {
   pages: "清單分頁",
   newest: "最新",
   older: "更早",
+  /** Which days something is about. */
+  spans: {
+    label: "期間",
+    names: {
+      this_month: "本月",
+      last_month: "上月",
+      this_quarter: "本季",
+      this_year: "今年",
+      twelve_months: "最近 12 個月",
+    },
+    byDays: "選擇日期",
+    from: "從",
+    until: "到",
+  },
   retry: "重試",
   loading: "載入中…",
   yes: "是",
@@ -149,6 +174,19 @@ export const common: Common = {
     edited: "已編輯",
     formerNumbers: "原編號",
   },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string => `已完成 ${done}/${tasks.text} 項任務`,
+    noTasks: "尚無任務",
+    worked: (hours: string, minutes: string): string => `${hours} 小時 ${minutes} 分鐘`,
+    dueOn: "截止日期",
+    done: "已完成",
+    task: "任務",
+    who: "人員",
+    began: "開始",
+    duration: "時長",
+    altogether: "合計",
+  },
   writing: {
     seek: "依名稱搜尋",
     marks: "格式",
@@ -177,6 +215,7 @@ export const common: Common = {
     tooMany: "操作過於頻繁，請稍候再試。",
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
+    unproven: "無法確認這是由真人送出的。請再試一次。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "請填寫此項。",

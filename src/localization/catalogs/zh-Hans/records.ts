@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -11,6 +11,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小时 × ${rate}）`,
+  projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 开通费`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
@@ -67,6 +68,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加项目",
   admin: "管理员",
@@ -74,6 +79,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "公告",
   apiKey: "API 密钥",
   article: "文章",
+  block: "屏蔽的网络",
+  mail_domain: "拒绝的邮箱域名",
+  identity_provider: "登录服务",
+  captcha: "防机器人保护",
+  application: "应用",
   authority: "税务机关",
   billable: "待计费项目",
   cannedReply: "预设回复",
@@ -85,6 +95,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "部门",
   extensionCategory: "后缀分类",
   download: "下载文件",
+  export: "导出",
   gateway: "付款方式",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
@@ -93,18 +104,22 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "图片",
   product: "产品",
   productGroup: "产品组",
+  projectStatus: "项目状态",
   promotion: "优惠",
   quote: "报价单",
   registrar: "注册商",
   role: "角色",
   server: "服务器",
   serverGroup: "服务器组",
+  store: "存储桶",
   settings: "设置",
+  taskList: "任务清单",
   taxRule: "税务规则",
   template: "邮件模板",
   ticketRule: "工单规则",
   ticketStatus: "工单状态",
   tld: "域名后缀",
+  user: "用户",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -147,6 +162,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
+  StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
+  CustomerDataExported: ({ parts }) =>
+    `将账户数据导出为文件：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
@@ -217,6 +235,32 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
+  ProjectCreated: ({ project }) => `创建项目“${project}”`,
+  ProjectEdited: ({ changes, project }) =>
+    `修改项目“${project}”：${Array.join(Array.map(changes, projectChanged), "；")}`,
+  ProjectDeleted: ({ project }) => `删除项目“${project}”`,
+  TaskAdded: ({ project, projectTask: task }) => `为项目“${project}”添加任务“${task}”`,
+  TaskEdited: ({ project, projectTask: task }) => `修改项目“${project}”的任务“${task}”`,
+  TaskDone: ({ project, projectTask: task }) => `将项目“${project}”的任务“${task}”标记为已完成`,
+  TaskReopened: ({ project, projectTask: task }) => `将项目“${project}”的任务“${task}”标记为未完成`,
+  TaskRemoved: ({ project, projectTask: task }) => `从项目“${project}”中移除任务“${task}”`,
+  TasksArranged: ({ project }) => `重新排列项目“${project}”的任务`,
+  TaskListTaken: ({ list, project }) => `将任务清单“${list}”中的任务添加到项目“${project}”`,
+  TimerStarted: ({ project }) => `在项目“${project}”中启动计时器`,
+  TimerStopped: ({ minutes, project }) => `在项目“${project}”中停止计时器，历时 ${format.minutes(minutes)}`,
+  TimeEntered: ({ minutes, project }) => `为项目“${project}”录入 ${format.minutes(minutes)} 工时`,
+  TimeEdited: ({ project }) => `修改项目“${project}”的工时`,
+  TimeRemoved: ({ project }) => `删除项目“${project}”的工时`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `将项目“${project}”的 ${format.minutes(minutes)} 工时计费，金额 ${format.money(amount)}`,
+  ProjectFileAdded: ({ file, project }) => `为项目“${project}”添加 ${file}`,
+  ProjectFileRemoved: ({ file, project }) => `从项目“${project}”中移除 ${file}`,
+  ProjectNoted: ({ project }) => `在项目“${project}”中给员工留言`,
+  ProjectMessaged: ({ project }) => `在项目“${project}”中给客户留言`,
+  ProjectTicketLinked: ({ project, ticket }) => `将工单 ${ticket} 关联到项目“${project}”`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `解除工单 ${ticket} 与项目“${project}”的关联`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `将账单 ${number} 关联到项目“${project}”`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) => `解除账单 ${number} 与项目“${project}”的关联`,
   MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客户发送消息“${subject}”`,
   TicketOpened: ({ ticket }) => `提交工单 ${ticket}`,
   TicketReplied: ({ ticket }) => `回复工单 ${ticket}`,
@@ -241,17 +285,41 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
+  AccountMarked: ({ status }) => ({ active: "已将账户标记为正常", inactive: "已将账户标记为未使用" })[status],
+  AccountEntered: () => "切换到此账户",
+  AccountJoined: () => "接受加入账户的邀请",
+  AccountLeft: () => "退出账户",
+  OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
+  PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
+  MailsChosen: () => "选择了要接收的邮件",
+  ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
+  ConsentWithdrawn: () => "不再接收新闻与优惠",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
   EmailVerified: () => "验证电子邮箱",
   TaxIdConfirmed: ({ taxId }) => `税务机关确认税号 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `税务机关查无税号 ${taxId}`,
   PasswordChanged: () => "修改密码",
   PasswordResetRequested: () => "申请重置密码",
-  TotpEnabled: () => "开启两步验证",
-  TotpDisabled: () => "关闭两步验证",
+  TotpEnabled: () => "设置身份验证器",
+  TotpDisabled: () => "移除身份验证器",
+  PasskeyAdded: ({ name }) => `添加通行密钥 ${name}`,
+  PasskeyRemoved: ({ name }) => `移除通行密钥 ${name}`,
+  RecoveryCodesRenewed: () => "生成新的恢复码",
+  RecoveryCodeUsed: () => "使用恢复码",
+  SecondStepsRemoved: () => "取消两步验证",
   SignedIn: () => "登录",
   SignInFailed: () => "登录失败",
+  EntryLinkMade: ({ name }) => `创建了让 ${name} 直接登录的链接`,
+  PhonePinMade: () => "生成了电话 PIN 码",
+  IdentityConnected: ({ name }) => `关联了 ${name} 账户`,
+  IdentityDisconnected: ({ name }) => `解除了 ${name} 账户的关联`,
+  ApplicationAllowed: ({ name }) => `授权了应用 ${name}`,
+  ApplicationWithdrawn: ({ name }) => `撤销了对 ${name} 的授权`,
+  ApplicationSecretRenewed: ({ name }) => `为 ${name} 重新生成了密钥`,
+  PhonePinCompared: ({ isRight }) => (isRight ? "报出的电话 PIN 码正确" : "报出的电话 PIN 码错误"),
+  EntryLinksAllowed: ({ on }) => (on ? "允许了直接登录的链接" : "拒绝了直接登录的链接"),
+  VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,
@@ -269,6 +337,14 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `更改了文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
+  FilesMoved: ({ fileKind, files }) => `移动了 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null ? "关闭了每日备份" : `每日备份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupKeyMade: () => "创建了登录备份服务器的新密钥",
+  BackupMade: ({ name, size }) => `创建了备份：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `下载了备份：${name}`,
 });
 
 export const installation: Messages["installation"] = {

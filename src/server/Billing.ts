@@ -155,7 +155,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
-        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
+        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true, gateway: true } },
         orders: { ...ofOrder, orderBy: { id: "asc" } },
         replacedBy: ofInvoice,
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
@@ -170,12 +170,13 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
 type Found = Effect.Success<ReturnType<typeof find>>;
 
 const waysFor = Effect.fnUntraced(function* (
-  customer: Pick<Found["customer"], "credit" | "id">,
+  customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
 ) {
   const gateways = yield* Payments.available;
   const methods = yield* Payments.methodsOf(customer.id);
-  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => gateway === name);
+  // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
+  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
     gateways: Array.sort(
       gateways,
@@ -470,7 +471,7 @@ export const buyCredit = Effect.fn("Billing.buyCredit")(function* ({ amount }: C
   if (lacksOrder) return yield* Ledger.refuse("credit_needs_order");
   if (Predicate.isNotNull(minimum) && amount < minimum) return yield* Ledger.refuse("credit_below_minimum");
   if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
-  const { id } = yield* Invoices.sellCredit(amount);
+  const { id } = yield* Invoices.sellCredit(amount, false);
   return id;
 });
 

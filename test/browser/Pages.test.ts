@@ -8,16 +8,36 @@ import * as zlib from "node:zlib";
 
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, Effect, HashMap, HashSet, Layer, Option, pipe, Record, Ref, Schema, String } from "effect";
+import {
+  Array,
+  Cause,
+  Effect,
+  HashMap,
+  HashSet,
+  Layer,
+  Option,
+  pipe,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
+import { Digest } from "effect/crypto";
 import { HttpClient } from "effect/http";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
-import { password } from "#demo/Browser";
-import { hanako, lena, staffEmail } from "#demo/Sample";
+import { given, open, password, signIn as enter } from "#demo/Browser";
+import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
+import { PasswordReset } from "#domain/Credentials";
+import { Permission } from "#domain/Permission";
+import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
+import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
@@ -48,6 +68,9 @@ const kindOf = ({ _tag, search }: Route): string =>
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
 
+/** What changes something: to send a form, unless it only filters a list, and to have something done. */
+const changing = "main :is(form:not([method=get]) button[type=submit], .action button):not(:disabled)";
+
 const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
   const heard = listenTo(page);
@@ -62,9 +85,11 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       .evaluateAll((all) => all.map((link) => link.getAttribute("href"))),
   );
+  const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   return {
     links: Array.filter(links, (link) => link !== null),
-    problems: [...heard, ...found],
+    problems: [...heard, ...found, ...missing],
+    offers: (yield* asked(() => page.locator(changing).count())) > 0,
   };
 }, Effect.scoped);
 
@@ -76,6 +101,8 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
   Effect.gen(function* () {
     const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
     const problems = yield* Ref.make<ReadonlyArray<string>>([]);
+    const offering = yield* Ref.make(HashSet.empty<string>());
+    const tagOf = (address: string) => Option.map(side.parse(address), Struct.get("_tag"));
     const isNew = (address: string) =>
       Option.match(side.parse(address), {
         onNone: () => Effect.succeed(false),
@@ -92,6 +119,11 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
       Effect.gen(function* () {
         const found = yield* look(context, address);
         yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
+        if (found.offers) {
+          yield* Ref.update(offering, (tags) =>
+            HashSet.union(tags, HashSet.fromIterable(Option.toArray(tagOf(address)))),
+          );
+        }
         yield* visitAll(found.links);
       });
     const visitAll = (addresses: ReadonlyArray<string>) =>
@@ -106,21 +138,32 @@ const walk = (context: BrowserContext, side: Side, from: ReadonlyArray<string>) 
     );
     return {
       problems: yield* Ref.get(problems),
+      /** The pages on which something can be changed. */
+      offering: Array.sort(Array.fromIterable(yield* Ref.get(offering)), String.Order),
       unseen: Array.filter(Record.keys(side.routes), (tag) => !HashSet.has(tags, tag)),
     };
   });
 
-const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) =>
-  Effect.filterOrFail(
+/** Signs in as the page does, which solves the puzzle that it is answered with first. */
+const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
+  const post = (headers: Readonly<Record<string, string>>) =>
     asked(() =>
       context.request.post(`${url}/api/sessions/${realm}`, {
-        headers: { "sec-fetch-site": "same-origin" },
+        headers: { "sec-fetch-site": "same-origin", ...headers },
         data: { email, password, code: null },
       }),
-    ),
+    );
+  return Effect.filterOrFail(
+    Effect.gen(function* () {
+      const first = yield* post({});
+      if (first.status() !== 428) return first;
+      const puzzle = new Response(yield* asked(() => first.text()), { status: 428 });
+      return yield* post(yield* proofFor(puzzle));
+    }),
     (response) => response.ok(),
     (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
   );
+};
 
 const Affiliate = Schema.Struct({ code: Schema.String });
 
@@ -130,6 +173,53 @@ const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: s
   yield* signIn(context, url, "customer", lena);
   const response = yield* asked(() => context.request.get(at("/api/affiliate")));
   return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
+});
+
+const Found = Schema.Struct({ entries: Schema.Array(Schema.Struct({ id: Schema.String })) });
+const Entry = Schema.Struct({ url: Schema.String });
+
+/** A link with which a program of the operator lets the sample customer in. It works once. */
+const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
+  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(staff, url, "staff", staffEmail);
+  const headers = { "sec-fetch-site": "same-origin" };
+  // The operator has to let programs make them first.
+  yield* asked(() => staff.request.put(at("/api/staff/settings"), { headers, data: { entryLinks: true } }));
+  const found = yield* asked(() => staff.request.get(at(`/api/staff/customers?search=${lena}`)));
+  const [customer] = (yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()))).entries;
+  const made = yield* asked(() =>
+    staff.request.post(at(`/api/staff/customers/${customer?.id ?? ""}/entry-links`), {
+      headers,
+      data: { to: "/invoices" },
+    }),
+  );
+  const { pathname, search } = new URL((yield* Schema.decodeUnknownEffect(Entry)(yield* asked(() => made.json()))).url);
+  return `${pathname}${search}`;
+});
+
+const Added = Schema.Struct({ clientId: Schema.String });
+
+/** The page on which a customer allows an application, which staff add first, to learn who they are. */
+const consentOf = Effect.fn("consentOf")(function* (browser: Browser, customer: BrowserContext, url: string) {
+  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(staff, url, "staff", staffEmail);
+  const back = "https://forum.example/back";
+  const added = yield* asked(() =>
+    staff.request.post(at("/api/staff/applications"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { name: "Forum", address: "https://forum.example", returnAddresses: [back] },
+    }),
+  );
+  const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: back,
+    response_type: "code",
+    scope: "openid",
+  });
+  const sent = yield* asked(() => customer.request.get(at(`/oauth/authorize?${query}`), { maxRedirects: 0 }));
+  const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
+  return `${pathname}${search}`;
 });
 
 /** Fills in the form of a page and sends it, which leads to another page. */
@@ -155,7 +245,7 @@ const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* send(page, { "domain.name": "flow.example" }, "**/cart");
 });
 
-layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
+layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.provideMerge(Digest.layerWebCrypto)), {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages", (it) => {
@@ -165,13 +255,15 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       Effect.gen(function* () {
         const { url } = yield* Installation;
         const browser = yield* browsers;
-        // Links in mails lead to these, and to the last one the links of affiliates.
+        // Links in mails lead to these, another service to the next one, and to the last one the links of affiliates.
         const { code } = yield* affiliateOf(browser, url);
         const strangers = yield* walk(yield* visitor(browser, { baseURL: url, locale: "fr" }), CustomerRoute, [
           at("/"),
           at("/password/token"),
           at("/verify/token"),
+          at("/invitation/token"),
           at("/unsubscribe/token"),
+          at("/login/with/google?error=access_denied"),
           at(`/a/${code}`),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });
@@ -179,7 +271,11 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         const page = yield* opened(context);
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
-        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/")]);
+        // Other applications send customers here, to ask them whether they may learn who they are.
+        const consent = yield* consentOf(browser, context, url);
+        // A program of the operator lets them in again.
+        const entry = yield* entryOf(browser, url);
+        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), consent, entry]);
         assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
       }),
@@ -246,6 +342,55 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));
       yield* asked(() => page.waitForURL(`**/login?next=${encodeURIComponent(at("/account"))}`));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let someone sign in with a passkey, and with a recovery code on a device that has none", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const devices = yield* asked(() => context.newCDPSession(page));
+      yield* asked(() => devices.send("WebAuthn.enable"));
+      const plugIn = asked(() =>
+        devices.send("WebAuthn.addVirtualAuthenticator", {
+          options: {
+            protocol: "ctap2",
+            transport: "internal",
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+          },
+        }),
+      );
+      const { authenticatorId } = yield* plugIn;
+      const fresh = Effect.andThen(
+        asked(() => context.clearCookies()),
+        asked(() => page.goto(at("/login"), { waitUntil: "networkidle" })),
+      );
+
+      yield* signIn(context, url, "customer", joao);
+      yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
+      const adding = page.locator("main form:has([name=name]):has([name=password])");
+      yield* asked(() => adding.locator("[name=name]").fill("Work laptop"));
+      yield* asked(() => adding.locator("[name=password]").fill(password));
+      yield* asked(() => adding.locator("button[type=submit]").click());
+      const code = yield* asked(() => page.locator("main li code").first().innerText());
+
+      yield* fresh;
+      yield* asked(() => page.getByRole("button", { name: "Sign in with a passkey" }).click());
+      yield* asked(() => page.waitForURL(`${url}/`));
+
+      yield* fresh;
+      yield* asked(() => devices.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }));
+      yield* plugIn;
+      yield* asked(() => page.locator("main [name=email]").fill(joao));
+      yield* asked(() => page.locator("main [name=password]").fill(password));
+      yield* asked(() => page.locator("main form button[type=submit]").click());
+      yield* asked(() => page.getByText("No passkey was used.").waitFor());
+      yield* send(page, { code }, `${url}/`);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -322,6 +467,21 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show the time of the reader's place from the first page on", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      // Far from the operator, so that the first page is only right when it is made again in this time.
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", timezoneId: "Pacific/Honolulu" });
+      const page = yield* opened(context);
+      const shown = Effect.andThen(
+        asked(() => page.goto(at("/news"), { waitUntil: "networkidle" })),
+        asked(() => page.locator("main").innerText()),
+      );
+      const first = yield* shown;
+      assert.strictEqual(first, yield* shown);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("come again when a form was sent before they were ready, and lead to no other site", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -394,6 +554,46 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
         Array.map(seen, ({ email }) => ({ email, shown: [email] })),
       );
     }),
+  );
+
+  it.effect(
+    "let someone look at everything who may change nothing, and offer them nothing else",
+    () =>
+      Effect.gen(function* () {
+        const { recover, url } = yield* Installation;
+        const office = yield* open(url);
+        yield* enter(office, "staff", staffEmail);
+        const { admins } = office.staff;
+        const permissions = Array.filter(
+          Permission.literals,
+          (each) => each !== "all" && (!String.includes(".")(each) || String.startsWith("reports.")(each)),
+        );
+        const roleId = yield* admins.addRole({ payload: yield* given(RoleInput, { name: "Auditors", permissions }) });
+        const email = "nia@example.com";
+        yield* admins.add({
+          payload: yield* given(AdminInput, {
+            name: "Nia",
+            email,
+            language: "en",
+            timeZone: null,
+            notices: [],
+            roleId,
+            departments: [],
+            disabled: false,
+          }),
+        });
+        const token = String.split(String.trim(yield* recover(email)), "/").at(-1) ?? "";
+        yield* office.shared.entrance.resetPassword({
+          payload: yield* given(PasswordReset, { token: Redacted.make(token), password: Redacted.make(password) }),
+        });
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "staff", email);
+        const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin")]);
+        assert.deepStrictEqual(problems, []);
+        // These are about themselves.
+        assert.deepStrictEqual(offering, ["OwnKeys", "Profile", "Security"]);
+      }),
+    { timeout: 300_000 },
   );
 
   it.effect(

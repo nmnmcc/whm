@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "时间",
   activities: {
+    withKey: (key: string) => `使用密钥“${key}”`,
     ofOne: "仅显示一位客户的活动。",
+    ofPerson: "仅显示与一位用户登录有关的活动。",
+    ofKey: "此处仅显示程序使用某一个 API 密钥执行的操作。",
     ofAll: "显示所有客户的活动",
     by: "操作者",
     about: (customer: string) => `客户：${customer}`,
@@ -93,6 +96,8 @@ export const logs: StaffTexts["logs"] = {
       mail: "这是邮件服务器的返回内容。请检查收件地址，以及 wsctl 用于发送的账户。",
       mailbox: "这是邮件服务器的返回内容。邮件会留在服务器上，直到 wsctl 能够读取。请检查账户。",
       wsctl: "部分每日任务未能完成，详情见程序日志。已完成的不会重复执行。",
+      store: "这是对象存储的回应。请检查存储桶及其密钥。在能够迁移之前，文件会留在原处。",
+      backup: "无法创建或保存备份。请检查备份的保存位置，并确认本服务器已安装 pg_dump。下一次备份将在明天进行。",
     },
   },
   daily: {

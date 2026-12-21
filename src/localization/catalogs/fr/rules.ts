@@ -1,16 +1,19 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "Cette adresse e-mail appartient déjà à un compte.",
-  customers_email_taken: "Cette adresse e-mail appartient déjà à un compte.",
-  contacts_email_taken: "Cette adresse e-mail appartient déjà à un compte.",
+  users_email_taken: "Quelqu’un se connecte déjà avec cette adresse e-mail.",
+  contacts_email_taken: "Le compte a déjà un contact avec cette adresse.",
+  contacts_user_once: "Cette personne fait déjà partie du compte.",
   customers_credit_covers: "Le compte ne dispose pas d’un crédit suffisant.",
   customers_currency_final:
     "La devise ne peut plus être changée, car des commandes ou des factures existent dans cette devise.",
   customer_groups_name_taken: "Un groupe de clients porte déjà ce nom.",
+  passkeys_credential_taken: "Cette clé d’accès est déjà utilisée.",
+  mail_domains_pkey: "Ce domaine figure déjà dans la liste.",
   admins_email_taken: "Un compte d’administration utilise déjà cette adresse e-mail.",
   admins_full_access: "Au moins un compte d’administration actif doit conserver tous les droits.",
   roles_name_taken: "Un rôle porte déjà ce nom.",
+  stores_name_taken: "Un compartiment porte déjà ce nom.",
   currencies_pkey: "Cette devise est déjà proposée.",
   currencies_one_default: "Il existe déjà une devise par défaut.",
   currencies_default_stays: "Il doit y avoir une devise par défaut. Choisissez-en d’abord une autre.",
@@ -26,9 +29,16 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Il existe déjà une règle de taxe pour cette région à ce niveau.",
   servers_username: "Ce panneau a besoin d’un nom d’utilisateur.",
   tlds_pkey: "Cette extension de domaine est déjà proposée.",
+  blocks_network_taken: "Ce réseau figure déjà dans la liste.",
   categories_tree: "Une catégorie ne peut pas se trouver à l’intérieur d’elle-même.",
   departments_email_taken: "Un autre service reçoit déjà les e-mails à cette adresse.",
   ticket_statuses_name: "Un statut doit avoir un nom.",
+  project_statuses_name: "Un statut doit avoir un nom.",
+  project_statuses_meaning:
+    "wsctl attribue lui-même ce statut aux projets : sa signification ne peut donc pas changer.",
+  time_entries_order: "La fin doit venir après le début.",
+  time_entries_one_running: "Un de vos chronomètres tourne déjà. Arrêtez-le d’abord.",
+  time_entries_billed: "Ce temps a été facturé et ne peut plus être modifié.",
   ticket_statuses_meaning: "wsctl attribue lui-même ce statut : sa signification ne peut donc pas changer.",
   mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
@@ -46,6 +56,9 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "On ne peut pas reprendre d’une ligne plus que ce qu’il en reste.",
   transactions_refund_limit: "Le remboursement ne peut pas dépasser le montant payé.",
   transactions_reference_taken: "Une transaction portant cette référence est déjà enregistrée.",
+  identity_providers_slug_taken: "Un autre service utilise déjà ce nom dans son adresse.",
+  identities_taken: "Ce compte du service est déjà associé à une autre personne ici.",
+  identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
   account_closed: "Ce compte est fermé.",
   action_not_offered: "Cela ne peut pas se faire ici pour la machine. Veuillez nous écrire.",
   account_in_use:
@@ -55,11 +68,23 @@ export const rule: Messages["rule"] = {
     "Ni adresse e-mail ni domaine ne sont connus pour ce compte : il ne peut être rattaché à aucun client.",
   addon_not_offered: "Ce service complémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
+  project_customer_linked:
+    "Le projet comporte des demandes, des factures ou du temps facturé de son client : il ne peut donc pas passer à un autre client.",
+  project_other_customer: "Cet élément appartient à un autre client que le projet.",
+  project_without_tasks: "Le projet n’a encore aucune tâche.",
+  project_without_customer: "Le projet n’appartient encore à aucun client. Choisissez-en un d’abord.",
+  projects_disabled: "Les projets sont désactivés.",
+  work_of_others: "Seules les personnes autorisées à modifier les projets peuvent changer ce que d’autres ont saisi.",
+  time_in_future: "Le temps ne peut être saisi qu’une fois écoulé.",
+  time_running: "Un chronomètre tourne encore sur ce temps. Arrêtez-le d’abord.",
   amount_exceeds_balance: "Le montant dépasse ce qui reste.",
   amount_exceeds_credit: "Le montant dépasse le crédit du compte.",
   amount_not_positive: "Le montant doit être supérieur à zéro.",
   attachment_refused: "Ce fichier n’est pas accepté. Vérifiez son type et sa taille.",
   attachments_too_many: "Il y a trop de fichiers à la fois.",
+  backup_key_missing: "Créez d’abord une clé pour wsctl, puis ajoutez-la à l’utilisateur sur le serveur.",
+  contact_not_member: "Seul un contact qui a accepté l’invitation peut devenir titulaire.",
+  payer_without_address: "Une facture doit comporter une adresse. Indiquez d’abord celle du contact.",
   documents_too_many: "Un fichier peut contenir 500 factures au plus. Choisissez une période plus courte.",
   text_places_wrong:
     "Votre texte doit avoir les mêmes emplacements que celui de wsctl, chacun entre doubles accolades, et aucun autre.",
@@ -69,6 +94,10 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Ce dessin contient autre chose que des formes et du texte, par exemple un script ou un élément venant d’une autre adresse. Enregistrez-le en SVG simple ou en PNG.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  block_own_address: "Votre propre adresse fait partie de ce réseau : vous vous bloqueriez vous-même.",
+  books_not_set_up: "Les comptes de la comptabilité ne sont pas encore définis.",
+  books_rate_without_account:
+    "Une facture de cette période a un taux de taxe pour lequel aucun compte de produits n’est défini.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   credit_above_maximum: "Ce montant dépasse le crédit qui peut être ajouté actuellement.",
@@ -79,6 +108,8 @@ export const rule: Messages["rule"] = {
   currency_without_rate:
     "Le bureau d’enregistrement facture dans une devise sans taux de change ici. Ajoutez-la d’abord sous « Devises ».",
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
+  datev_not_set_up: "Les numéros de conseiller et de client pour DATEV ne sont pas encore définis.",
+  datev_span_in_two_years: "Un fichier DATEV ne couvre que des jours d’un même exercice.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
   domain_extra_missing: "Le domaine ne dispose pas de cette option.",
   domain_extra_not_offered: "Cette option n’est pas proposée pour ce domaine, ou il en dispose déjà.",
@@ -100,6 +131,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
+  invitation_not_open: "Ce contact n’a pas d’invitation en attente.",
   in_use: "Cet élément est encore utilisé et ne peut pas être supprimé.",
   reference_missing: "Un élément choisi ici n’existe plus. Veuillez recharger la page et choisir à nouveau.",
   invoice_covers_time:
@@ -114,19 +146,45 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Les factures ne peuvent être payées qu’une par une.",
   nothing_to_invoice: "Il n’y a rien à facturer pour le moment.",
   link_expired: "Ce lien a expiré ou a déjà été utilisé.",
+  entry_links_off: "Les liens de connexion sont désactivés pour ce compte.",
+  elsewhere_expired: "Cela a pris trop de temps, ou a commencé dans un autre navigateur. Veuillez réessayer.",
+  elsewhere_failed:
+    "Le service n’a pas confirmé votre identité. Veuillez réessayer plus tard ou vous connecter autrement.",
+  captcha_incomplete:
+    "hCaptcha et Turnstile ont besoin de la clé de site et de la clé secrète qu’ils vous fournissent.",
+  application_unknown:
+    "Cette application n’est pas configurée ici, ou elle veut vous renvoyer vers une adresse qu’elle n’a pas indiquée. Merci de nous le signaler.",
+  phone_pin_off: "Il n’y a pas de code téléphonique ici.",
   module_refused:
-    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie n’a pas accepté cette opération.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",
   module_unavailable:
-    "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
+    "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
-    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
+  network_blocked:
+    "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   number_given: "Ce numéro, ou un plus élevé, a déjà été attribué. Les numéros ne font qu’augmenter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
+  passkey_alone:
+    "Cette clé d’accès ne vérifie pas qui tient l’appareil. Connectez-vous avec votre mot de passe, puis utilisez-la comme deuxième étape.",
+  passkey_missing:
+    "Aucune clé d’accès n’a été utilisée. Veuillez réessayer, ou utiliser un autre appareil ou un autre navigateur.",
+  passkey_refused:
+    "Cette clé d’accès n’a pas été acceptée. Elle a peut-être été retirée, ou l’opération a pris trop de temps.",
   password_wrong: "Le mot de passe est incorrect.",
+  profile_incomplete:
+    "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
+  profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",
+  password_short: "Ce mot de passe est trop court pour cette installation. Veuillez en choisir un plus long.",
+  password_leaked:
+    "Ce mot de passe figure dans une fuite de données survenue ailleurs : c’est l’un des premiers qu’essaient les attaquants. Veuillez en choisir un autre.",
+  password_used: "Vous avez déjà utilisé ce mot de passe. Veuillez en choisir un nouveau.",
+  reset_closed:
+    "L’équipe ne peut pas demander ce lien ici. La personne qui gère les comptes d’administration peut vous en envoyer un.",
   payment_currency_wrong: "Le paiement n’est pas dans la devise de la facture.",
   payment_declined: "Le paiement a été refusé.",
   payment_by_processor:
@@ -145,9 +203,16 @@ export const rule: Messages["rule"] = {
   quote_not_sent: "Ce devis n’a pas encore été envoyé.",
   quote_without_account: "Ce devis s’adresse à une personne sans compte. Attribuez-le d’abord à un client.",
   registrant_required: "Veuillez indiquer pour qui les domaines doivent être enregistrés.",
+  email_domain_refused:
+    "Les adresses de ce fournisseur ne permettent pas de créer un compte. Veuillez utiliser une autre adresse e-mail.",
   registration_closed: "La création de comptes est actuellement fermée.",
+  registration_with_order: "Ici, un compte se crée avec une commande. Veuillez d’abord choisir un produit.",
+  second_step_demanded: "Une deuxième étape est obligatoire ici. Configurez-en une autre avant de retirer celle-ci.",
+  second_step_missing: "La connexion en deux étapes n’est pas configurée.",
   service_not_active: "Le service n’est pas actif.",
   service_not_in_state: "L’état du service ne permet pas cette opération.",
+  sign_in_blocked:
+    "Trop de tentatives ont échoué depuis votre réseau : personne ne peut s’y connecter pour le moment. Veuillez réessayer plus tard.",
   template_unreadable: "Le modèle est illisible : une balise n’est pas fermée, ou ferme ce qui n’a pas été ouvert.",
   mail_templates_name_taken: "Un modèle porte déjà ce nom.",
   template_variable_unknown: "Le modèle utilise une variable qui n’existe pas dans ce message.",
@@ -160,8 +225,7 @@ export const rule: Messages["rule"] = {
   termination_before_suspension: "Les services ne peuvent être supprimés qu’après leur suspension.",
   server_full: "Aucun serveur n’a de place pour ce service.",
   too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
-  totp_already_on: "La connexion en deux étapes est déjà activée.",
-  totp_required: "Saisissez le code de votre application d’authentification.",
+  totp_already_on: "Une application d’authentification est déjà configurée.",
   totp_wrong: "Le code est incorrect ou a déjà été utilisé.",
   upgrade_not_offered: "Le service ne peut pas être modifié de cette façon.",
   upgrade_paid_ahead:

@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "日時",
   activities: {
+    withKey: (key: string) => `キー「${key}」を使用`,
     ofOne: "1 件の顧客に関する履歴だけを表示しています。",
+    ofPerson: "1 人のユーザーのログインに関する履歴だけを表示しています。",
+    ofKey: "1 つの API キーを使ったプログラムの操作だけを表示しています。",
     ofAll: "すべての顧客の履歴を表示する",
     by: "実行者",
     about: (customer: string) => `対象：${customer}`,
@@ -99,6 +102,10 @@ export const logs: StaffTexts["logs"] = {
         "メールサーバーからの応答です。メールは、wsctl が読み込めるまでサーバーに残ります。アカウントを確認してください。",
       wsctl:
         "日次処理の一部が失敗しました。詳しくはプログラムのログを確認してください。完了した処理が二重に行われることはありません。",
+      store:
+        "オブジェクトストレージからの応答です。バケットとキーを確認してください。移動できるまで、ファイルは元の場所に残ります。",
+      backup:
+        "バックアップを作成または保管できませんでした。保存先と、このサーバーに pg_dump がインストールされていることを確認してください。次のバックアップは明日作成されます。",
     },
   },
   daily: {

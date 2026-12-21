@@ -39,6 +39,7 @@ const guarded = HttpRouter.middleware(
     const { vite } = yield* Assets.Assets;
     const { url } = yield* Site;
     const headers = {
+      // Pages say for themselves what they may load more.
       "content-security-policy": policy(vite, nobody),
       "cross-origin-opener-policy": "same-origin",
       "referrer-policy": "strict-origin-when-cross-origin",

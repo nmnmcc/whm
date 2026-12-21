@@ -61,6 +61,7 @@ import type {
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import type { RegistrarName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
@@ -358,6 +359,21 @@ export const usageDays = snakeCase.table(
     check("usage_days_sizes", sql`${t.diskMegabytes} >= 0 and ${t.trafficMegabytes} >= 0`),
   ],
 );
+
+/** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
+export const panelEntries = snakeCase.table(
+  "panel_entries",
+  {
+    digest: bytes().primaryKey(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    page: text().$type<PanelPage>().notNull(),
+  },
+  (t) => [index().on(t.serviceId)],
+);
+
 /** An add-on a service has. */
 export const serviceAddons = snakeCase.table(
   "service_addons",

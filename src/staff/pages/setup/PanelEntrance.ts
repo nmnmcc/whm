@@ -18,6 +18,7 @@ class EnterServer extends UiHttpApi.CommandService<EnterServer>()("staff/EnterSe
 
 const EnterButton = Action.make("EnterButton", ServerId, {
   command: EnterServer,
+  needs: "settings.panels",
   args: (id) => ({ params: { id } }),
 });
 

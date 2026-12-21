@@ -1,8 +1,10 @@
 /** A browser without a window: it calls the API as the scripts of the pages do, and keeps the cookies that it gets. */
 import { Effect, flow, Redacted, Ref, Schema } from "effect";
+import { Digest } from "effect/crypto";
 import { Cookies, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
+import { proving, type Solver, work } from "#components/Proving";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import { SharedSide } from "#domain/api/SharedSide";
 import { StaffSide } from "#domain/api/StaffSide";
@@ -29,9 +31,14 @@ export const keepingIn = (jar: Ref.Ref<Cookies.Cookies>) =>
     HttpClient.tap(({ cookies }) => Ref.update(jar, Cookies.merge(cookies))),
   );
 
-/** Opens a browser for the installation at an address. */
+/** Opens a browser for the installation at an address. It solves the puzzles of wsctl, and has no widgets of others. */
 export const open = Effect.fnUntraced(function* (baseUrl: string, jar?: Ref.Ref<Cookies.Cookies>) {
-  const options = { baseUrl, transformClient: keepingIn(jar ?? (yield* Ref.make(Cookies.empty))) };
+  const solve = work(yield* Digest.Digest);
+  const solver: Solver = (puzzle) => (puzzle._tag === "Work" ? Effect.asSome(solve(puzzle)) : Effect.succeedNone);
+  const options = {
+    baseUrl,
+    transformClient: flow(proving(solver), keepingIn(jar ?? (yield* Ref.make(Cookies.empty)))),
+  };
   return {
     shared: yield* HttpApiClient.make(SharedSide, options),
     customer: yield* HttpApiClient.make(CustomerSide, options),

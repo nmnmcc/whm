@@ -9,9 +9,10 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -26,7 +27,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   amount: [money],
   before: [24_000],
   by: ["INV-2049"],
-  changes: [[{ field: "department", from: "Desk", to: "Sales" }]],
+  changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
   customers: [1, 1200],
   document: DocumentKind.literals,
@@ -36,23 +37,36 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   endsOn: ["2026-03-01"],
   extensions: [1, 340],
   extra: DomainExtra.literals,
+  file: ["offer.pdf"],
   failures: [0, 1, 7],
+  fileKind: FileKind.literals,
+  files: [1, 250],
   fee: [money],
   gateway: ["Stripe"],
   hold: HoldKind.literals,
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
+  keepDays: [14],
   kind: CancelKind.literals,
+  isRight: [true, false],
   label: ["Visa 4242"],
   language: Language.literals,
+  list: ["Move of a website"],
   merged: [["TCK-1", "TCK-2"]],
+  minutes: [1, 105],
   name: ["Example"],
+  network: ["203.0.113.0/24"],
   note: ["Goodwill"],
   number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
+  owner: ["Grace Hopper"],
+  parts: [["billing", "mails"]],
+  payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
+  project: ["Website relaunch"],
+  projectTask: ["Design"],
   quote: ["QUO-3"],
   rate: [25_500],
   reason: ["insufficient funds"],
@@ -65,12 +79,18 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   sender: ["bo@example.net"],
   service: ["example.org"],
   services: [1, 75],
+  size: [52_428_800],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
+  status: CustomerStatus.literals,
+  store: [null, "Copies"],
   state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   total: [money],
+  where: [null, "sftp://backups@backup.example:22/wsctl"],
+  words: [null, "One mail a month"],
 };
 
 const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>
@@ -103,11 +123,14 @@ const inWords = HashSet.make(
   "action",
   "document",
   "extra",
+  "fileKind",
   "hold",
   "kind",
   "language",
+  "parts",
   "record",
   "state",
+  "status",
   "task",
 );
 

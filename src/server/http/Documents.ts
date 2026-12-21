@@ -26,7 +26,7 @@ import { readOwn } from "./Account.ts";
  * Sends a document to be saved. The same document is always the same file, so
  * whoever has it already is told so and does not load it again.
  */
-const send = Effect.fnUntraced(function* ({ content, name, type }: Enclosure) {
+export const send = Effect.fnUntraced(function* ({ content, name, type }: Enclosure) {
   const { headers } = yield* HttpServerRequest.HttpServerRequest;
   const digest = yield* Effect.orDie(Digest.Digest.use((crypto) => crypto.digest(Digest.sha256, content)));
   const etag = Etag.toString({ _tag: "Strong", value: Hex.encode(digest) });

@@ -26,9 +26,9 @@ import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
-import { grants } from "#domain/Access";
 import type { AdminId, ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { grants } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { maxAttachments, taggedNumber, type TicketNumber, withoutTags } from "#domain/Support";
 import { Email } from "#domain/Text";
@@ -305,23 +305,32 @@ interface Sender {
   readonly language: Language;
 }
 
-/** The account for which someone can write: their own, or one whose owner lets them ask for support. */
-const senderOf = Effect.fnUntraced(function* (email: Email) {
+/**
+ * As whom someone can write: for their own accounts, and for those whose
+ * owners let them ask for support. They are known by the address that stands
+ * in an account, and by the one with which they sign in.
+ */
+const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const { read } = yield* Database;
-  const customer = yield* read.query.customers.findFirst({
-    where: { email, status: { ne: "closed" } },
+  const isOpen = { status: { ne: "closed" } } as const;
+  const own = yield* read.query.customers.findMany({
+    where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
     columns: { id: true, language: true },
+    orderBy: { id: "asc" },
   });
-  if (customer !== undefined) {
-    return Option.some<Sender>({ customerId: customer.id, contactId: null, language: customer.language });
-  }
-  const contact = yield* read.query.contacts.findFirst({
-    where: { email, customer: { status: { ne: "closed" } } },
+  const others = yield* read.query.contacts.findMany({
+    where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
     columns: { id: true, customerId: true, language: true, permissions: true },
+    orderBy: { id: "asc" },
   });
-  return contact !== undefined && Array.contains(contact.permissions, "support")
-    ? Option.some<Sender>({ customerId: contact.customerId, contactId: contact.id, language: contact.language })
-    : Option.none<Sender>();
+  return [
+    ...Array.map(own, ({ id, language }): Sender => ({ customerId: id, contactId: null, language })),
+    ...pipe(
+      others,
+      Array.filter(({ permissions }) => Array.contains(permissions, "support")),
+      Array.map(({ customerId, id, language }): Sender => ({ customerId, contactId: id, language })),
+    ),
+  ];
 });
 
 /** The ticket that a message answers. What looks like a number may be a part of the subject, so that the thread counts then. */
@@ -335,12 +344,11 @@ const ticketOf = Effect.fnUntraced(function* ({ number, thread }: Letter) {
 const partIn = (
   { copies, customerId, guestEmail }: Support.Ticket,
   { from, isDoubtful: isForged }: Letter,
-  sender: Option.Option<Sender>,
+  senders: ReadonlyArray<Sender>,
 ): Option.Option<Support.Author> => {
   if (isForged) return Option.none();
-  if (Option.isSome(sender) && sender.value.customerId === customerId) {
-    return Option.some({ author: "customer", contactId: sender.value.contactId });
-  }
+  const sender = Array.findFirst(senders, (each) => each.customerId === customerId);
+  if (Option.isSome(sender)) return Option.some({ author: "customer", contactId: sender.value.contactId });
   if (guestEmail === from) return Option.some({ author: "guest", sender: null });
   return Array.contains(copies, from) ? Option.some({ author: "guest", sender: from }) : Option.none();
 };
@@ -387,7 +395,7 @@ const colleagueOf = Effect.fnUntraced(function* (
 /** Puts what an administrator has written into the ticket, unless somebody else works on it by now, whose work they do not see. */
 const answerAs = (adminId: AdminId, ticketId: TicketId, message: string, files: ReadonlyArray<StoredFile>) =>
   Support.answerByMail(ticketId, message, files).pipe(
-    Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "" }),
+    Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "", program: null }),
     Effect.map((replyId) => Option.some({ outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict)),
     Effect.catchTag("NotFound", () => Effect.succeedNone),
   );
@@ -417,12 +425,12 @@ const file = Effect.fnUntraced(function* (
   const filter = yield* Incoming.filterFor({ ...arrival, sender: from });
   if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
   if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
-  const sender = letter.isDoubtful ? Option.none<Sender>() : yield* senderOf(from);
+  const senders = letter.isDoubtful ? [] : yield* sendersFrom(from);
   const copies = settings.copiesByMail ? letter.others : [];
   const ticket = yield* ticketOf(letter);
   if (Option.isSome(ticket)) {
     const { customerId, id: ticketId, state } = ticket.value;
-    const author = partIn(ticket.value, letter, sender);
+    const author = partIn(ticket.value, letter, senders);
     if (Option.isNone(author)) {
       const replyId = yield* Support.hold(ticketId, from, { message }, files);
       return { outcome: "held", ticketId, replyId } satisfies Incoming.Verdict;
@@ -436,6 +444,8 @@ const file = Effect.fnUntraced(function* (
   if (Option.isNone(department)) return yield* refuse("no_department");
   const question = { departmentId: department.value.id, priority: "medium", subject, message } as const;
   if (!department.value.opensByMail) return yield* refuse("replies_only");
+  // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.
+  const sender = Array.head(senders);
   if (Option.isNone(sender) && department.value.customersOnly) return yield* refuse("customers_only");
   const opened = yield* Option.match(sender, {
     onNone: () =>
@@ -532,8 +542,11 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     if (!isWhole) return yield* refuse("too_large");
     const uploads = uploadsOf(mail, settings);
     const letter = yield* letterOf(mail, arrival, uploads, own);
-    return yield* withFiles(uploads, (files) =>
-      operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
+    return yield* withFiles(
+      uploads,
+      (files) =>
+        operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
+      "attachments",
     );
   });
   return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled, !isDoubtful(mail)));

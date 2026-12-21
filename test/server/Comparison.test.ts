@@ -28,6 +28,7 @@ const putAccount = (username: string, account: Partial<World.PanelAccount> = {})
         package: "gold",
         password: "",
         isSuspended: false,
+        links: [],
         ...account,
       }),
     ),

@@ -16,4 +16,10 @@ export const overview: StaffTexts["overview"] = {
   income: "收入",
   today: "今天",
   month: "本月",
+  newRelease: {
+    title: (version: string) => `wsctl ${version} 已发布`,
+    about: (running: string, day: string) =>
+      `发布于 ${day}。此安装运行的是 ${running}。更新由运维人员进行，步骤见手册（英文）中的“Updates”。`,
+    whatIsNew: "新功能",
+  },
 };

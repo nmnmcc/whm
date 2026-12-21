@@ -3,7 +3,7 @@ import { Array, ByteSize, Context, Effect, FileSystem, Layer, Stream } from "eff
 import { HttpServerResponse, Multipart } from "effect/http";
 
 import { FilesFor, UploadLimit } from "#domain/api/Files";
-import { type FilePurpose, limitsOf } from "#domain/Files";
+import { limitsOf } from "#domain/Files";
 
 import { type sending, type StoredFile, type Upload, withFiles } from "../Attachments.ts";
 import type { Database } from "../database/Database.ts";
@@ -52,8 +52,8 @@ export const uploadsOf = ({ files = [] }: Sent) =>
 export const keeping = <I, A, E, R>(
   form: Form<I>,
   record: (input: I, files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E, R>,
-  purpose?: FilePurpose,
-) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), purpose));
+  kind: Parameters<typeof withFiles>[2],
+) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind));
 
 /** Sends a file such that no browser shows it, or takes it for something else. */
 export const download = ({ content, disposition, mediaType, size }: Effect.Success<ReturnType<typeof sending>>) =>

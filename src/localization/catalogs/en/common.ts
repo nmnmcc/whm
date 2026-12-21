@@ -2,14 +2,16 @@
 import type { PartName } from "#domain/Places";
 import type { Problem, Shape } from "#domain/Problem";
 import type { Mode } from "#domain/Site";
+import type { SpanName } from "#domain/Spans";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 
 const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Use 4 to 8 digits.",
   area_with_country: "Choose a country for this state or province.",
   whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
@@ -18,10 +20,14 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Use {{number}} in the name, and otherwise only {{title}}, {{date}} and {{company}}.",
   country: "Choose a country or region.",
   currency: "Enter the three letters of a currency, such as EUR or JPY.",
+  data_parts: "Choose the parts among those offered.",
   date: "Enter a date.",
   email: "This is not an e-mail address.",
   end_after_start: "The end must come after the beginning.",
+  one_day: "An entry can be at most a day long.",
   extension: "Enter a domain extension, such as .com or .jp.",
+  bucket: "Enter the name of a bucket: letters, digits, dots, hyphens and underscores.",
+  host_key: "Enter a fingerprint that begins with SHA256:, as ssh-keygen -l shows it.",
   file_extension: "Enter a file extension, such as .pdf.",
   file_size: "This file is too large.",
   file_type: "This type of file is not accepted.",
@@ -46,6 +52,10 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
+  return_address:
+    "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",
+  second_code: "Enter the six digits of your authenticator, or a recovery code of 16 characters.",
+  same_length: "All accounts need the same number of digits.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   slug: "Use only letters and digits, with hyphens between them.",
@@ -88,6 +98,8 @@ export const common = {
   saved: "Saved.",
   cancel: "Cancel",
   close: "Close",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Confirm that you are a person",
   add: "Add",
   edit: "Edit",
   remove: "Remove",
@@ -105,6 +117,20 @@ export const common = {
   pages: "Pages of this list",
   newest: "Newest",
   older: "Older",
+  /** Which days something is about. */
+  spans: {
+    label: "Period",
+    names: {
+      this_month: "This month",
+      last_month: "Last month",
+      this_quarter: "This quarter",
+      this_year: "This year",
+      twelve_months: "Last 12 months",
+    } satisfies Readonly<Record<SpanName, string>>,
+    byDays: "Choose days",
+    from: "From",
+    until: "Until",
+  },
   retry: "Try again",
   loading: "Loading…",
   yes: "Yes",
@@ -161,6 +187,20 @@ export const common = {
     edited: "Edited",
     formerNumbers: "Former numbers",
   },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, { one: `${done} of ${tasks.text} task done`, other: `${done} of ${tasks.text} tasks done` }),
+    noTasks: "No tasks yet",
+    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
+    dueOn: "Due",
+    done: "Done",
+    task: "Task",
+    who: "Who",
+    began: "Began",
+    duration: "Time",
+    altogether: "Altogether",
+  },
   /** The field for a text with Markdown. */
   writing: {
     seek: "Search by name",
@@ -193,6 +233,7 @@ export const common = {
     tooMany: "That was too much at once. Please wait a moment.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
+    unproven: "We could not make sure that a person sent this. Please try again.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

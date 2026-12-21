@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Erwartete Verlängerungen",
+      about:
+        "Was aktive Dienste, Zusatzleistungen und Domains, die sich verlängern, in den nächsten zwölf Monaten einbringen, nach dem Monat ihrer Fälligkeit, wie vereinbart und abzüglich der Rabatte von Kundengruppen. Dienste, deren Kündigung beantragt ist, sind nicht enthalten.",
+    },
+    year_on_year: {
+      title: "Vergleich mit dem Vorjahr",
+      about:
+        "Nettoeinnahmen, neue Kundenkonten und Bestellungen jedes Monats neben demselben Monat ein Jahr zuvor. Kundenkonten und ihre Bestellungen zählen in der Währung des Kunden.",
+    },
+    countries: {
+      title: "Kundenkonten nach Land",
+      about:
+        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse, und wie viele davon einen aktiven Dienst haben.",
+    },
+    lifetimes: {
+      title: "Laufzeit von Diensten",
+      about:
+        "Wie viele Dienste und Domains noch laufen und wie viele beendet sind, und wie viele Monate sie im Durchschnitt liefen: von ihrer Registrierung bis zu ihrem Ende oder bis heute. Zusatzleistungen sind nicht enthalten, da der Tag, an dem eine endet, nicht gespeichert wird.",
+    },
+    daily: {
+      title: "Arbeit nach Tagen",
+      about:
+        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag.",
+    },
     income: {
       title: "Einnahmen nach Monat",
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
@@ -86,12 +111,65 @@ export const report: Messages["report"] = {
       about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
     },
     opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
+    answers: {
+      title: "Antworten pro Teammitglied",
+      about:
+        "Was jedes Teammitglied der Kundschaft in jedem Monat geantwortet hat, und in wie vielen Anfragen. Interne Notizen zählen nicht.",
+    },
+    low_scores: {
+      title: "Schlechte Bewertungen",
+      about:
+        "Bewertungen von eins oder zwei nach dem Schließen einer Anfrage, mit der letzten Antwort des bewerteten Teammitglieds.",
+    },
+    suspended: {
+      title: "Gesperrte Dienste",
+      about: "Dienste, die jetzt gesperrt sind, mit dem Grund, die am längsten gesperrten zuerst.",
+    },
+    credit_given: {
+      title: "Gutgeschriebenes Guthaben",
+      about:
+        "Was an jedem Tag dem Guthaben von Konten zugeflossen ist, und warum. Was davon verwendet wurde, ist nicht enthalten.",
+    },
+    projects: {
+      title: "Projekte",
+      about: "Im Zeitraum begonnene Projekte, wie weit sie sind und wie lange daran gearbeitet wurde.",
+    },
+    project_time: {
+      title: "Arbeitszeit",
+      about:
+        "Im Zeitraum an Projekten geleistete Arbeitszeit, nach Person und Projekt, und wie viel davon abgerechnet wurde.",
+    },
+    project_money: {
+      title: "Einnahmen aus Projekten",
+      about:
+        "Was die Kundschaft im Zeitraum für Arbeitszeit an Projekten bezahlt hat, abzüglich der Rechnungskorrekturen.",
+    },
   },
   column: {
+    renewals: "Verlängerungen",
+    expected: "Erwartet",
+    netYearBefore: "Netto im Vorjahr",
+    newCustomersYearBefore: "Neue Kundenkonten im Vorjahr",
+    ordersYearBefore: "Bestellungen im Vorjahr",
+    customers: "Kundenkonten",
+    live: "Laufen noch",
+    ended: "Beendet",
+    months: "Monate im Durchschnitt",
+    newOrders: "Aufgegebene Bestellungen",
+    acceptedOrders: "Angenommene Bestellungen",
+    invoicesIssued: "Ausgestellte Rechnungen",
+    invoicesPaid: "Bezahlte Rechnungen",
+    ticketsOpened: "Eröffnete Anfragen",
+    ticketsAnswered: "Beantwortete Anfragen",
+    cancellations: "Kündigungsanträge",
     administrator: "Teammitglied",
     opinions: "Meinungen",
     givenOn: "Abgegeben am",
     comment: "Kommentar",
+    since: "Seit",
+    answers: "Antworten",
+    score: "Bewertung",
+    answer: "Letzte Antwort",
     ticket: "Anfrage",
     tag: "Schlagwort",
     month: "Monat",
@@ -146,7 +224,6 @@ export const report: Messages["report"] = {
     suspended: "Gesperrt",
     pending: "Ausstehend",
     limit: "Obergrenze",
-    day: "Abgefragt am",
     disk: "Speicher (MB)",
     diskShare: "Vom Speicherlimit",
     traffic: "Datenverkehr (MB)",
@@ -154,8 +231,44 @@ export const report: Messages["report"] = {
     department: "Abteilung",
     tickets: "Anfragen",
     stillOpen: "Noch offen",
+    project: "Projekt",
+    responsible: "Verantwortlich",
+    createdOn: "Begonnen am",
+    isDone: "Erledigt",
+    tasks: "Aufgaben",
+    tasksDone: "Erledigte Aufgaben",
+    hours: "Stunden",
+    billedHours: "Abgerechnete Stunden",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",
+    company: "Firma",
+    phone: "Telefon",
+    language: "Sprache",
+    group: "Kundengruppe",
+    status: "Status",
+    marketing: "Möchte Neuigkeiten und Angebote",
+    registeredOn: "Registriert am",
+    lastSignIn: "Letzte Anmeldung",
+    nextDue: "Nächste Fälligkeit",
+    recurring: "Wiederkehrender Betrag",
+    number: "Nummer",
+    issuedOn: "Ausgestellt am",
+    dueOn: "Fällig am",
+    paidOn: "Bezahlt am",
+    subtotal: "Zwischensumme",
+    taxes: "Steuern",
+    total: "Gesamtbetrag",
+    paid: "Bezahlt",
+    cycle: "Abrechnungszeitraum",
+    day: "Datum",
+    invoice: "Rechnung",
+    reference: "Referenz",
+    amount: "Betrag",
+    fee: "Gebühr",
+    description: "Buchungstext",
+    document: "Beleg",
+    debitAccount: "Sollkonto",
+    creditAccount: "Habenkonto",
     leading: "Führt zu",
     addresses: "Adressen",
     certificate: "Zertifikat",

@@ -34,7 +34,7 @@ layer(World.layer, { buildPerTest: true })("Accounts at panels", (test) => {
   test.effect("get passwords as long as the operator wants, with signs or without", () =>
     Effect.gen(function* () {
       assert.match((yield* madeFor("first.example")).password, /^(?=.*[!@#%^*\-_=+])[A-Za-z2-9!@#%^*\-_=+]{20}$/);
-      yield* World.setRules({ passwordLength: 32, passwordSigns: false });
+      yield* World.setRules({ panelPasswordLength: 32, panelPasswordSigns: false });
       const { password } = yield* madeFor("second.example");
       assert.match(password, /^(?=.*[a-z])(?=.*[A-Z])(?=.*[2-9])[A-Za-z2-9]{32}$/);
     }),

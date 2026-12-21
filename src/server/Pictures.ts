@@ -1,4 +1,4 @@
-/** Pictures that the texts of the operator show. Their files lie where those of messages do. */
+/** Pictures that the texts of the operator show. */
 import { eq } from "drizzle-orm";
 import { Effect, Option, Stream } from "effect";
 
@@ -7,16 +7,16 @@ import type { PictureId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { pictureTypeOf } from "#domain/Pictures";
 
-import { Storage, type StoredFile } from "./Attachments.ts";
+import type { StoredFile } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { pictures } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import * as Stores from "./stores/Stores.ts";
 
 /** Keeps a picture. What it is, its bytes say and not its name. */
 export const add = Effect.fn("Pictures.add")(function* (file: StoredFile) {
   const writer = yield* Writer;
-  const { read } = yield* Storage;
-  const beginning = yield* Stream.runHead(read(file.storedAs));
+  const beginning = yield* Stream.runHead(Stores.contentOf(file));
   const type = Option.flatMap(beginning, pictureTypeOf);
   if (Option.isNone(type)) return yield* new Refused({ rule: "attachment_refused", detail: file.name });
   const { id } = yield* known(
@@ -38,7 +38,7 @@ export const list = Effect.fn("Pictures.list")(function* (before?: PictureId) {
     where: before === undefined ? {} : { id: { lt: before } },
     orderBy: { id: "desc" },
     limit: size + 1,
-    columns: { storedAs: false, type: false },
+    columns: { storedAs: false, storeId: false, type: false },
   });
   return pageOf(found);
 });
@@ -55,8 +55,11 @@ export const remove = Effect.fn("Pictures.remove")(function* (id: PictureId) {
 /** A picture to be shown to anybody who has its address. */
 export const sending = Effect.fn("Pictures.sending")(function* (id: PictureId) {
   const { read } = yield* Database;
-  const { storedAs, ...picture } = yield* asked(
-    read.query.pictures.findFirst({ where: { id }, columns: { size: true, storedAs: true, type: true } }),
+  const { storeId, storedAs, ...picture } = yield* asked(
+    read.query.pictures.findFirst({
+      where: { id },
+      columns: { size: true, storedAs: true, storeId: true, type: true },
+    }),
   );
-  return { ...picture, content: (yield* Storage).read(storedAs) };
+  return { ...picture, content: yield* Stores.opened({ storeId, storedAs }) };
 });

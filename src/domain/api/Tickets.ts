@@ -17,7 +17,7 @@ import {
   TicketNumber,
   TicketView,
 } from "../Support.ts";
-import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman, VisitorAccess } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -37,7 +37,10 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       payload: withFiles(TicketInput),
       success: OpenedTicket,
       error,
-    }).middleware(UploadLimit),
+    })
+      .middleware(UploadLimit)
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "ticket"),
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
     HttpApiEndpoint.post("reply", "/tickets/:number/replies", {
       params,
@@ -69,7 +72,10 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       payload: withFiles(GuestTicketInput),
       success: OpenedTicket,
       error,
-    }).middleware(UploadLimit),
+    })
+      .middleware(UploadLimit)
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "contact"),
     HttpApiEndpoint.get("get", "/guest-tickets/:number", { params, query, success: TicketView, error }),
     HttpApiEndpoint.post("reply", "/guest-tickets/:number/replies", {
       params,

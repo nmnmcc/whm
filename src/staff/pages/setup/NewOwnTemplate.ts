@@ -62,7 +62,7 @@ export const NewOwnTemplate = Html.component({
               onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
-                return form.root(h.form.class("stack stack-l")).children(
+                return fields.sections(
                   NameFields(h, texts, fields, true),
                   TextFields(h, texts, words, {
                     form,

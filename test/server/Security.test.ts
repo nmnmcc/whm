@@ -1,12 +1,15 @@
-import { NodeCrypto } from "@effect/platform-node";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
-import { ConfigProvider, Effect, Equal, Layer, Option, Redacted, Schema } from "effect";
+import { ConfigProvider, Context, Effect, Equal, Layer, Option, Redacted, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
+import { Leaks } from "#server/security/Leaks";
 import { Passwords } from "#server/security/Passwords";
 import * as Tokens from "#server/security/Tokens";
 import * as Totp from "#server/security/Totp";
 import { Vault } from "#server/security/Vault";
+
+import { simulate } from "../support/http.ts";
 
 const oldKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
 const newKey = "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=";
@@ -64,6 +67,48 @@ describe("Vault", () => {
       assert.isFalse(yield* after.isMark("answer", "a text", new Uint8Array()));
       assert.isFalse(yield* others.isMark("answer", "a text", mark));
     }),
+  );
+});
+
+describe("Leaked passwords", () => {
+  const leaks = Effect.fnUntraced(function* (body: string, status = 200) {
+    const { http, received } = yield* simulate(() => ({ status, body }));
+    const services = yield* Layer.build(Leaks.layer.pipe(Layer.provide([http, NodeCrypto.layer, NodeServices.layer])));
+    return { ...Context.get(services, Leaks), received };
+  });
+
+  it.effect("are known without a network, however they are written", () =>
+    Effect.gen(function* () {
+      const { isKnown, received } = yield* leaks("");
+      assert.isTrue(yield* isKnown(Redacted.make("qwertyuiop1234567890")));
+      assert.isTrue(yield* isKnown(Redacted.make("QwertyUiop1234567890")));
+      assert.isFalse(yield* isKnown(Redacted.make("correct horse battery staple")));
+      assert.isEmpty(yield* received);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are asked for by the beginning of a digest that many share", () =>
+    Effect.gen(function* () {
+      // The digest is 21BD1 2DC183F740EE76F27B78EB39C8AD972A757.
+      const { isReported, received } = yield* leaks(
+        "0018A45C4D1DEF81644B54AB7F969B88D65:3\r\n2DC183F740EE76F27B78EB39C8AD972A757:86453\r\n",
+      );
+      assert.isTrue(yield* isReported(Redacted.make("P@ssw0rd")));
+      const [request] = yield* received;
+      assert.strictEqual(request?.url.href, "https://api.pwnedpasswords.com/range/21BD1");
+      assert.strictEqual(request?.body, "");
+      assert.isTrue(request?.isVerified);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are not taken from a line that was made up, nor from a service that fails", () =>
+    Effect.gen(function* () {
+      const password = Redacted.make("P@ssw0rd");
+      const madeUp = yield* leaks("2DC183F740EE76F27B78EB39C8AD972A757:0\r\n");
+      assert.isFalse(yield* madeUp.isReported(password));
+      const broken = yield* leaks("2DC183F740EE76F27B78EB39C8AD972A757:86453", 503);
+      assert.isFalse(yield* broken.isReported(password));
+    }).pipe(Effect.scoped),
   );
 });
 

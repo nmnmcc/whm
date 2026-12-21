@@ -39,10 +39,16 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
     HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
 
-    HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }),
+    HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     /** Does to the machine what its module offers, such as restarting it. */
-    HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }),
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** What it used on each of the last 30 days on which its panel was asked. */
     HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
@@ -52,15 +58,18 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       query: SignInTo,
       success: Schema.URLFromString,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.passwords"),
     /** Changes the password at the panel. */
-    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }),
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
+      NeedsOfStaff,
+      "services.passwords",
+    ),
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,
       success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.passwords"),
 
     HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
       query: CancelRequestFilter,

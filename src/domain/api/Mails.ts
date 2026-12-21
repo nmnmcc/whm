@@ -17,7 +17,7 @@ export class OwnMailsApi extends HttpApiGroup.make("ownMails")
     HttpApiEndpoint.get("list", "/mails", { query, success: Page(MailEntry), error }),
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
   )
-  .annotate(NeedsOfCustomer, "owner")
+  .annotate(NeedsOfCustomer, "mails")
   .middleware(CustomerAccess) {}
 
 const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(200))) };

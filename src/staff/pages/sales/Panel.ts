@@ -6,6 +6,8 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
+import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { ServiceAction } from "#domain/Activity";
 import { ServiceId } from "#domain/Ids";
@@ -35,10 +37,12 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
 
 const WorkButton = Action.make("WorkButton", Schema.Struct({ id: ServiceId, work: PanelWork }), {
   command: WorkAtPanel,
+  needs: "services.commands",
   args: ({ id, work }) => ({ params: { id }, payload: work }),
 });
 const SignInButton = Action.make("SignInButton", ServiceId, {
   command: SignInToPanel,
+  needs: "services.passwords",
   args: (id) => ({ params: { id }, query: {} }),
 });
 
@@ -55,7 +59,7 @@ export const Panel = Html.component({
   }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, rights: Rights },
   queries: {
     abilities: {
       query: GetAbilities,
@@ -67,17 +71,21 @@ export const Panel = Html.component({
     init: () => null,
     update: { SignedIn: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { rights, texts, words } = h.reads;
       const { actions: title, service: own } = texts.sales;
       const { actions, id, name, panel } = h.props;
       const may = new Set(actions);
+      const mayWork = rights.may("services.commands");
 
       const opening = (form: "password" | "suspend", label: string) =>
-        h.a
-          .key(form)
-          .class("button")
-          .attr("href", StaffRoute.Service.href({ params: { id }, search: { form } }))
-          .children(label);
+        Opening(h, {
+          key: form,
+          props: {
+            label,
+            href: StaffRoute.Service.href({ params: { id }, search: { form } }),
+            needs: form === "password" ? "services.passwords" : "services.commands",
+          },
+        });
       const unsuspending = () =>
         may.has("unsuspend") &&
         WorkButton(h, {
@@ -117,7 +125,7 @@ export const Panel = Html.component({
         h.h2(own.server),
         Loaded(h, words, h.queries.abilities, ({ actions: machine, login, password, usage }) =>
           h.div.class("stack").children(
-            may.has("create") && h.p(own.createHint),
+            mayWork && may.has("create") && h.p(own.createHint),
             h.div.class("row").children(
               may.has("create") &&
                 WorkButton(h, {
@@ -149,7 +157,7 @@ export const Panel = Html.component({
                   },
                 }),
             ),
-            may.has("change") && h.p.class("faint small").children(own.changeHint),
+            mayWork && may.has("change") && h.p.class("faint small").children(own.changeHint),
             Array.isReadonlyArrayNonEmpty(machine) && Machine(h, { props: { id, title: name, actions: machine } }),
             // It can only be asked of an account that runs, and those are the ones one can sign in to.
             may.has("login") && usage && Usage(h, { props: { id } }),

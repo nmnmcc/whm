@@ -59,9 +59,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
       query: SignInTo,
       success: Schema.URLFromString,
       error,
-    }),
-    /** Makes a mailbox for the domain of the service at its panel. */
-    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }),
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
+    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),
@@ -74,27 +77,27 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       success: Schema.Array(ChangeQuote),
       error,
-    }).annotate(NeedsOfCustomer, "orders"),
+    }).annotate(NeedsOfCustomer, "services.change"),
     /** The options that its plan has in its cycle. */
     HttpApiEndpoint.get("options", "/services/:id/options", {
       params,
       success: Schema.Array(ServiceOption),
       error,
-    }).annotate(NeedsOfCustomer, "orders"),
+    }).annotate(NeedsOfCustomer, "services.change"),
     /** What a change costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: ServiceChange,
       success: ChangeQuote,
       error,
-    }).annotate(NeedsOfCustomer, "orders"),
+    }).annotate(NeedsOfCustomer, "services.change"),
     /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
       payload: ServiceChange,
       success: Schema.NullOr(InvoiceName),
       error,
-    }).annotate(NeedsOfCustomer, "orders"),
+    }).annotate(NeedsOfCustomer, "services.change"),
     /** The add-ons that it can still get. */
     HttpApiEndpoint.get("addons", "/services/:id/addons", {
       params,

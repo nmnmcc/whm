@@ -15,7 +15,7 @@ import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
 import { find, type Found } from "#domain/Translated";
 
-import { enclosed, type Storage } from "./Attachments.ts";
+import { enclosed } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { exclusively } from "./Lease.ts";
@@ -32,6 +32,7 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import type { Storage } from "./stores/Storage.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */

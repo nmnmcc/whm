@@ -1,0 +1,338 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { TestClock } from "effect/testing";
+
+import type { Realm } from "#domain/Access";
+import type { SignIn } from "#domain/Credentials";
+import { Refused } from "#domain/Errors";
+import type { PasskeyProof, PasskeyRequest } from "#domain/Passkeys";
+import type { Person } from "#domain/Person";
+import { Email } from "#domain/Text";
+import type { SignInChange } from "#domain/Vocabulary";
+import * as Accounts from "#server/Accounts";
+import { Actor } from "#server/Actor";
+import * as Credentials from "#server/Credentials";
+import { Database } from "#server/database/Database";
+import { inquiry, known, operation } from "#server/Operation";
+import * as SecondSteps from "#server/SecondSteps";
+import * as Totp from "#server/security/Totp";
+import * as Sessions from "#server/Sessions";
+import * as Staff from "#server/Staff";
+
+import * as Device from "../support/device.ts";
+import * as World from "../support/world.ts";
+
+const ada = Email.make("ada@example.com");
+const root = Email.make("root@example.com");
+const password = Redacted.make("correct horse battery");
+const other = Redacted.make("staple battery horse");
+
+const here = "198.51.100.7";
+const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as const);
+
+const register = (email = ada) =>
+  Effect.gen(function* () {
+    yield* Accounts.register({
+      name: "Ada Lovelace",
+      company: "",
+      address: World.registrant.address,
+      phone: null,
+      taxId: "",
+      language: "en",
+      timeZone: "Europe/London",
+      marketing: false,
+      email,
+      password,
+      currency: World.usd,
+    }).pipe(fromHere);
+    const { read } = yield* Database;
+    const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
+    return { _tag: "User", id } satisfies Person;
+  });
+
+const install = World.installed({ name: "Root", email: root, password });
+
+const signIn = (values: Partial<SignIn> = {}, realm: Realm = "customer", ip = here) =>
+  Credentials.signIn(realm, { email: ada, password, code: null, ...values }).pipe(
+    Effect.provideService(Actor, { _tag: "Guest", ip }),
+  );
+
+/** Why something was refused, or else how far someone has come. */
+const answer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.match(effect, {
+    onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : "failed"),
+    onSuccess: (value): string => {
+      const isAsked = typeof value === "object" && value !== null && "_tag" in value && value._tag === "SecondStep";
+      return isAsked ? "asked" : "done";
+    },
+  });
+
+/** What a browser is asked for once the password was right. */
+const requested = (values: Partial<SignIn> = {}, realm: Realm = "customer") =>
+  Effect.flatMap(signIn(values, realm), (found) =>
+    found._tag === "SecondStep" && found.passkey !== null
+      ? Effect.succeed(found.passkey)
+      : Effect.die("Nobody asks for a passkey"),
+  );
+
+const withPasskey = (proof: PasskeyProof) => answer(signIn({ passkey: proof }));
+const alone = (proof: PasskeyProof, realm: Realm = "customer") =>
+  Credentials.signInWithPasskey(realm, proof).pipe(fromHere);
+
+/** Has a device make a passkey for someone. Answers their recovery codes, if it is the first one. */
+const adding = (person: Person, device: Device.Device, changes: object = {}) =>
+  Effect.gen(function* () {
+    const offer = yield* SecondSteps.proposePasskey(person, password);
+    const created = device.create(offer, changes);
+    return yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created }));
+  });
+
+const passkeyOf = (person: Person) =>
+  Effect.flatMap(inquiry(Credentials.view(person)), ({ passkeys }) => known(Effect.succeed(passkeys[0])));
+
+/** What someone was told of, in order. */
+const told = Effect.gen(function* () {
+  yield* World.work;
+  const { mails } = yield* World.Outside;
+  return Array.flatMap(yield* Ref.get(mails), (message): ReadonlyArray<SignInChange> =>
+    message._tag === "SignInChanged" ? [message.change] : [],
+  );
+});
+
+const code = (secret: Redacted.Redacted) => Effect.map(Totp.code(secret), (digits) => Redacted.make(digits));
+
+const withAuthenticator = (person: Person) =>
+  Effect.gen(function* () {
+    const { secret, uri } = yield* inquiry(SecondSteps.proposeTotp(person));
+    const codes = yield* SecondSteps.enableTotp(person, { secret, code: yield* code(secret), password });
+    return { codes, secret, uri };
+  });
+
+layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
+  test.effect("asks for the code of an authenticator, which works once", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const { secret, uri } = yield* withAuthenticator(person);
+      assert.include(Redacted.value(uri), encodeURIComponent(ada));
+      const again = SecondSteps.enableTotp(person, { secret, code: yield* code(secret), password });
+      assert.strictEqual(yield* answer(again), "totp_already_on");
+      assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
+      World.isWith(yield* signIn(), { _tag: "SecondStep", hasAuthenticator: true, passkey: null });
+      const withCode = Effect.flatMap(code(secret), (typed) => answer(signIn({ code: typed })));
+      // The code that turned it on was used by that.
+      assert.strictEqual(yield* withCode, "totp_wrong");
+      yield* TestClock.adjust("1 minute");
+      assert.strictEqual(yield* withCode, "done");
+      assert.strictEqual(yield* withCode, "totp_wrong");
+      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, other)), "password_wrong");
+      yield* SecondSteps.disableTotp(person, password);
+      assert.strictEqual(yield* answer(signIn()), "done");
+      assert.deepStrictEqual(yield* told, ["authenticator_added", "authenticator_removed"]);
+    }),
+  );
+
+  test.effect("takes each recovery code once, however it is typed", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const { codes } = yield* withAuthenticator(person);
+      assert.lengthOf(codes, 10);
+      const [first, second, third] = codes;
+      const using = (typed: Redacted.Redacted | undefined) => answer(signIn({ code: typed ?? null }));
+      assert.isDefined(first);
+      // Two at the same time get in only once.
+      const both = yield* Effect.all([using(first), using(first)], { concurrency: 2 });
+      assert.sameMembers(both, ["done", "totp_wrong"]);
+      assert.isDefined(second);
+      const typed = Redacted.make(String.toUpperCase(String.replaceAll("-", " ")(Redacted.value(second))));
+      assert.strictEqual(yield* using(typed), "done");
+      World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 8 });
+
+      assert.strictEqual(yield* answer(SecondSteps.renewCodes(person, other)), "password_wrong");
+      const [fresh] = yield* SecondSteps.renewCodes(person, password);
+      assert.strictEqual(yield* using(third), "totp_wrong");
+      assert.strictEqual(yield* using(fresh), "done");
+
+      // Without a second step there is nothing that they could stand in for.
+      yield* SecondSteps.disableTotp(person, password);
+      World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 0 });
+      assert.strictEqual(yield* answer(SecondSteps.renewCodes(person, password)), "second_step_missing");
+    }),
+  );
+
+  test.effect("cannot be guessed for long", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      yield* withAuthenticator(person);
+      // It does not help to come from elsewhere each time.
+      const guesses = yield* Effect.forEach(Array.range(1, 11), (visitor) =>
+        answer(signIn({ code: Redacted.make("abcd-efgh-jkmn-pqrs") }, "customer", `198.51.100.${visitor}`)),
+      );
+      assert.deepStrictEqual(guesses, [...Array.replicate("totp_wrong", 10), "too_many_attempts"]);
+    }),
+  );
+
+  test.effect("takes a passkey of every kind that devices make", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      yield* Effect.forEach([-7, -8, -257] as const, (algorithm, index) =>
+        Effect.gen(function* () {
+          const device = Device.make(`device ${algorithm}`, { algorithm });
+          const codes = yield* adding(person, device);
+          assert.lengthOf(codes, index === 0 ? 10 : 0);
+          const proof = device.show(yield* requested());
+          assert.strictEqual(yield* withPasskey(proof), "done");
+          // Whoever has seen it cannot use it again.
+          assert.strictEqual(yield* withPasskey(proof), "passkey_refused");
+          const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+          const token = yield* alone(device.show(request));
+          assert.isTrue(Option.isSome(yield* Sessions.customerOf(token)));
+        }),
+      );
+      const { lastUsedAt, name } = yield* passkeyOf(person);
+      assert.strictEqual(name, "Laptop");
+      assert.isNotNull(lastUsedAt);
+    }),
+  );
+
+  test.effect("does without the password only where the device knows who holds it", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const simple = Device.make("simple", { verifies: false });
+      yield* adding(person, simple);
+      const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      assert.strictEqual(yield* answer(alone(simple.show(request))), "passkey_alone");
+      assert.strictEqual(yield* withPasskey(simple.show(yield* requested())), "done");
+    }),
+  );
+
+  test.effect("refuses what was made for another place, purpose, person or time", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const device = Device.make("laptop");
+      const refused = (changes: object) => answer(adding(person, device, changes));
+      assert.strictEqual(yield* refused({ origin: "https://my.example.evil.com" }), "passkey_refused");
+      assert.strictEqual(yield* refused({ type: "webauthn.get" }), "passkey_refused");
+      assert.strictEqual(yield* refused({ crossOrigin: true }), "passkey_refused");
+      yield* adding(person, device);
+      // Nobody else can have it too.
+      const charles = Email.make("charles@example.com");
+      const stranger = yield* register(charles);
+      assert.strictEqual(yield* answer(adding(stranger, device)), "passkeys_credential_taken");
+      const own = Device.make("other laptop");
+      yield* adding(stranger, own);
+
+      const showing = (request: PasskeyRequest, changes: object = {}) => withPasskey(device.show(request, changes));
+      assert.strictEqual(yield* showing(yield* requested(), { origin: "https://evil.com" }), "passkey_refused");
+      assert.strictEqual(yield* showing({ ...(yield* requested()), host: "evil.com" }), "passkey_refused");
+      // What was asked of somebody else, of whoever comes along, or for a new passkey.
+      assert.strictEqual(yield* showing(yield* requested({ email: charles })), "passkey_refused");
+      const anyone = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      assert.strictEqual(yield* showing(anyone), "passkey_refused");
+      const offer = yield* SecondSteps.proposePasskey(person, password);
+      assert.strictEqual(yield* showing({ ...anyone, challenge: offer.challenge }), "passkey_refused");
+      assert.strictEqual(yield* showing({ ...anyone, challenge: new Uint8Array(60) }), "passkey_refused");
+      // The passkey of one person does not help who knows the password of another.
+      assert.strictEqual(yield* withPasskey(own.show(yield* requested())), "passkey_refused");
+
+      yield* TestClock.adjust("15 minutes");
+      const late = yield* requested();
+      yield* TestClock.adjust("6 minutes");
+      assert.strictEqual(yield* showing(late), "passkey_refused");
+      assert.strictEqual(yield* showing(yield* requested()), "done");
+    }),
+  );
+
+  test.effect("keeps staff and customers apart", () =>
+    Effect.gen(function* () {
+      const admin = yield* install;
+      const device = Device.make("key");
+      yield* adding(admin, device);
+      const forCustomers = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      assert.strictEqual(yield* answer(alone(device.show(forCustomers))), "passkey_refused");
+      const forStaff = yield* Credentials.requestPasskey("staff").pipe(fromHere);
+      const proof = device.show(forStaff);
+      assert.strictEqual(yield* answer(alone(proof)), "passkey_refused");
+      const token = yield* alone(proof, "staff");
+      assert.isTrue(Option.isSome(yield* Sessions.staffOf(token)));
+    }),
+  );
+
+  test.effect("notices that somebody has a copy of a device", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const device = Device.make("key", { counts: true });
+      yield* adding(person, device);
+      assert.strictEqual(yield* withPasskey(device.show(yield* requested())), "done");
+      device.recount(0);
+      assert.strictEqual(yield* withPasskey(device.show(yield* requested())), "passkey_refused");
+      device.recount(9);
+      assert.strictEqual(yield* withPasskey(device.show(yield* requested())), "done");
+    }),
+  );
+
+  test.effect("forgets a passkey that was removed, but not that of somebody else", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      const stranger = yield* register(Email.make("charles@example.com"));
+      const device = Device.make("laptop");
+      yield* adding(person, device);
+      const { id } = yield* passkeyOf(person);
+      assert.strictEqual(yield* answer(SecondSteps.removePasskey(stranger, id, password)), "failed");
+      const proof = device.show(yield* requested());
+      yield* SecondSteps.removePasskey(person, id, password);
+      assert.strictEqual(yield* withPasskey(proof), "done");
+      const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      assert.strictEqual(yield* answer(alone(device.show(request))), "passkey_refused");
+      assert.deepStrictEqual(yield* told, ["passkey_added", "passkey_removed"]);
+    }),
+  );
+
+  test.effect("comes before everything else where it is demanded", () =>
+    Effect.gen(function* () {
+      const admin = yield* install;
+      const person = yield* register();
+      const ownToken = yield* World.entered("customer", { email: ada, password, code: null }).pipe(fromHere);
+      const staffToken = yield* World.entered("staff", { email: root, password, code: null }).pipe(fromHere);
+      const needs = Effect.gen(function* () {
+        const user = yield* Sessions.userOf(ownToken);
+        const staff = yield* Sessions.staffOf(staffToken);
+        return {
+          customer: Option.exists(user, ({ needsSecondStep }) => needsSecondStep),
+          isInAccount: Option.isSome(yield* Sessions.customerOf(ownToken)),
+          staff: Option.exists(staff, ({ needsSecondStep }) => needsSecondStep),
+        };
+      });
+      assert.deepStrictEqual(yield* needs, { customer: false, isInAccount: true, staff: false });
+      yield* World.setRules({ customerSecondStep: true, staffSecondStep: true });
+      assert.deepStrictEqual(yield* needs, { customer: true, isInAccount: false, staff: true });
+      // Programs have nothing to show.
+      const { key } = yield* operation(
+        Staff.addKey(admin.id, { description: "Script", permissions: [], networks: [] }),
+      );
+      World.isWith(Option.getOrUndefined(yield* Staff.ofKey(key, "192.0.2.9"))?.session, { needsSecondStep: false });
+
+      yield* withAuthenticator(person);
+      const device = Device.make("key");
+      yield* adding(admin, device);
+      assert.deepStrictEqual(yield* needs, { customer: false, isInAccount: true, staff: false });
+      const { id } = yield* passkeyOf(admin);
+      assert.strictEqual(yield* answer(SecondSteps.removePasskey(admin, id, password)), "second_step_demanded");
+      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, password)), "second_step_demanded");
+      // Another one may take its place.
+      yield* adding(person, Device.make("phone"));
+      assert.strictEqual(yield* answer(SecondSteps.disableTotp(person, password)), "done");
+    }),
+  );
+
+  test.effect("can be removed by staff for who has lost everything", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      yield* withAuthenticator(person);
+      yield* adding(person, Device.make("phone"));
+      yield* operation(SecondSteps.removeAll(person));
+      assert.strictEqual(yield* answer(signIn()), "done");
+      World.isWith(yield* inquiry(Credentials.view(person)), { hasTotp: false, passkeys: [], codesLeft: 0 });
+      assert.deepStrictEqual(yield* told, ["authenticator_added", "passkey_added", "second_steps_removed"]);
+    }),
+  );
+});

@@ -69,10 +69,13 @@ and memory, and a larger disk for containers, and the password of virtual machin
 their next start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its
 password.
 
+Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
+
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
 answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
-wsctl, and asked again the next day.
+wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
+asked for this either.
 
 If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between
 wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
@@ -100,6 +103,21 @@ its password and, if they like, its space.
 
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
+
+#### Links back to wsctl
+
+cPanel can show links to pages of wsctl in each account, such as to the invoices or to contact support. Choose them
+under **Links in the panels of services** in the settings of services, in the order in which cPanel shows them. Each has
+the usual name in the language of the owner of the account, unless you give it another one in that language. When you
+save, wsctl puts them into every account that runs, and into each new one when it is set up.
+
+Each link has a token of its own, which changes whenever the links are put into the account again. When somebody follows
+one, cPanel asks wsctl with the token at `/panel/entrance` where to send them. If **Links that sign customers in** is
+switched on and the customer has not refused them, they come in as the owner of the account, without a password and
+without a second step, and the log has an entry for that. Otherwise they come to the page and sign in themselves. So
+whoever can sign in to the account at cPanel can then do in wsctl what its owner can: switch those links on only if that
+is what you want. The links of other programs in cPanel stay as they are. The API token needs the right to manage
+integration links.
 
 ### DirectAdmin
 
@@ -366,7 +384,8 @@ browsers trust it and until when it is valid.
 The page of the service shows both to staff and to its customer. **Sales → Hosted domains** has all of them, or those that
 lead astray or whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an
 hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443,
-and nothing is changed anywhere: the certificates themselves come from the panels.
+and nothing is changed anywhere: the certificates themselves come from the panels. **Look at hosted domains every day** in
+**Setup → Automation** switches the daily looks off; what was seen before stays.
 
 ## Registrars
 

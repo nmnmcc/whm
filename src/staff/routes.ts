@@ -9,16 +9,20 @@ import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { DataQuery } from "#domain/CustomerData";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { HostedFilter } from "#domain/Hosted";
 import {
   AddonId,
+  ActivityId,
   AdminId,
   AffiliateId,
+  ApplicationId,
   AnnouncementId,
   ArticleId,
+  BlockId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -26,10 +30,12 @@ import {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  ExportId,
   DepartmentId,
   DomainId,
   DownloadId,
   EmailLogId,
+  IdentityProviderId,
   ExtensionCategoryId,
   IncomingMailId,
   InvoiceId,
@@ -38,6 +44,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
   PictureId,
@@ -47,13 +54,19 @@ import {
   QuoteId,
   RoleId,
   ServerId,
+  StoreId,
   ServiceId,
   TaxRuleId,
+  ProjectId,
+  ProjectTaskId,
+  TaskListId,
+  TimeEntryId,
   TicketId,
   TicketReplyId,
   TicketRuleId,
   TransactionId,
   TemplateId,
+  UserId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -63,18 +76,22 @@ import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
+import { type Need, neededTo, Permission } from "#domain/Permission";
+import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
-import { ReportFilter, ReportName } from "#domain/Reports";
+import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { Section } from "#domain/Settings";
+import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
-import { DocumentKind, type Permission } from "#domain/Vocabulary";
+import { UserFilter } from "#domain/Users";
+import { DocumentKind } from "#domain/Vocabulary";
 
 const text = Schema.optional(Schema.String);
 
@@ -106,8 +123,14 @@ export const StaffRoute = Route.union({
   }),
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
-    search: CreditFilter.fields,
+    /** `form` is the invoice for credit, while it is written. */
+    search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
   }),
+  CustomerStatement: Route.make("/admin/customers/:id/statement", {
+    params: { id: CustomerId },
+    search: SpanFilter.fields,
+  }),
+  CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
@@ -118,6 +141,9 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
+  /** The people who sign in, apart from the accounts that they get into. */
+  Users: Route.make("/admin/users", { search: UserFilter.fields }),
+  User: Route.make("/admin/users/:id", { params: { id: UserId } }),
   /** To one customer, or to those that are chosen there. */
   /** A mail to many, to one customer, or to that of a record which the mail is about. */
   Mailings: Route.make("/admin/mailing", {
@@ -126,6 +152,7 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      project: Schema.optionalKey(ProjectId),
     },
   }),
 
@@ -223,6 +250,23 @@ export const StaffRoute = Route.union({
     // The message from which somebody came, which is chosen already.
     search: { reply: Schema.optionalKey(TicketReplyId) },
   }),
+  Projects: Route.make("/admin/projects", { search: ProjectFilter.fields }),
+  NewProject: Route.make("/admin/projects/new", {
+    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
+  }),
+  Project: Route.make("/admin/projects/:id", {
+    params: { id: ProjectId },
+    search: {
+      /** What is filled in in front of the page. */
+      form: Schema.optionalKey(Schema.Literals(["edit", "bill", "keep", "link", "list"])),
+      /** The task that is added or changed. */
+      edit: editing(ProjectTaskId),
+      /** The time that is entered or changed. */
+      time: editing(TimeEntryId),
+      /** Where the log goes on. */
+      log: Schema.optionalKey(ActivityId),
+    },
+  }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
   Website: Route.make("/admin/website"),
   OwnWords: Route.make("/admin/texts", {
@@ -240,6 +284,10 @@ export const StaffRoute = Route.union({
     search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
   }),
   TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
+  ProjectStatuses: Route.make("/admin/project-statuses", {
+    search: { edit: editing(ProjectStatusId), remove: Schema.optionalKey(OwnProjectStatusId) },
+  }),
+  TaskLists: Route.make("/admin/task-lists", { search: { edit: editing(TaskListId) } }),
 
   Announcements: Route.make("/admin/announcements", {
     search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
@@ -299,6 +347,8 @@ export const StaffRoute = Route.union({
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
   Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
+  Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
+  Backups: Route.make("/admin/backups"),
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
@@ -306,6 +356,11 @@ export const StaffRoute = Route.union({
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
+  Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
+  MailDomains: Route.make("/admin/refused-mail-domains"),
+  Captcha: Route.make("/admin/captcha"),
+  IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
+  Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -319,7 +374,11 @@ export const StaffRoute = Route.union({
   ApiKeys: Route.make("/admin/keys"),
 
   Reports: Route.make("/admin/reports"),
-  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: ReportFilter.fields }),
+  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
+  Exports: Route.make("/admin/exports"),
+  Books: Route.make("/admin/books", { search: SpanFilter.fields }),
+  NewExport: Route.make("/admin/exports/new"),
+  Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
   Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
   ModuleCalls: Route.make("/admin/module-calls", {
@@ -339,24 +398,28 @@ export type StaffRoute = typeof StaffRoute.Type;
 type Tag = StaffRoute["_tag"];
 
 /** What an administrator needs to see a page. The API asks for the same once more. */
-export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> | "any">> = {
+export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any" | "self">> = {
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
   Profile: "any",
-  Security: "any",
+  Security: "self",
   OwnKeys: "any",
   Customers: "customers",
-  NewCustomer: "customers",
+  NewCustomer: "customers.change",
   Customer: "customers",
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerStatement: ["customers", "billing"],
+  CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
-  Mailings: "customers",
+  Users: "customers",
+  User: "customers",
+  Mailings: "customers.change",
   Orders: "orders",
   Order: "orders",
   Services: "services",
@@ -371,27 +434,32 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   DomainPart: "services",
   Invoices: "billing",
   InvoicesFile: "billing",
-  NewInvoice: "billing",
+  NewInvoice: "billing.change",
   Billables: "billing",
-  NewBillable: "billing",
+  NewBillable: "billing.change",
   Billable: "billing",
   Renewals: "billing",
-  MergeInvoices: "billing",
-  GatherInvoices: "billing",
+  MergeInvoices: "billing.change",
+  GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
   Transactions: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
   Quotes: "billing",
-  NewQuote: "billing",
+  NewQuote: "billing.change",
   Quote: "billing",
   Affiliates: "billing",
   Affiliate: "billing",
   Tickets: "support",
-  NewTicket: "support",
+  NewTicket: "support.change",
   Ticket: "support",
   SplitTicket: "support",
+  Projects: "projects",
+  NewProject: "projects.create",
+  Project: "projects",
+  ProjectStatuses: "settings",
+  TaskLists: "projects.edit",
   CannedReplies: "support",
   OwnWords: "settings",
   Website: "settings",
@@ -401,7 +469,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   TicketRules: "settings",
   Announcements: "content",
   Articles: "content",
-  NewArticle: "content",
+  NewArticle: "content.change",
   Article: "content",
   Categories: "content",
   Downloads: "content",
@@ -410,29 +478,29 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
-  NewProduct: "catalog",
+  NewProduct: "catalog.change",
   Product: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
-  NewAddon: "catalog",
+  NewAddon: "catalog.change",
   Addon: "catalog",
   OptionGroups: "catalog",
-  NewOptionGroup: "catalog",
+  NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",
   Promotions: "catalog",
-  NewPromotion: "catalog",
+  NewPromotion: "catalog.change",
   Promotion: "catalog",
   Extensions: "catalog",
-  NewExtension: "catalog",
+  NewExtension: "catalog.change",
   ExtensionCosts: "catalog",
-  ChangeExtensions: "catalog",
+  ChangeExtensions: "catalog.change",
   ExtensionCategories: "catalog",
   Extension: "catalog",
   // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",
   Settings: "settings",
   Servers: "settings",
-  NewServer: "settings",
+  NewServer: "settings.change",
   Server: "settings",
   ServerAccounts: "services",
   MailAccounts: "settings",
@@ -441,8 +509,16 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",
+  Files: "settings",
+  // A copy holds everything, so only who may do everything gets to it.
+  Backups: "all",
   Numbers: "settings",
   TaxRules: "settings",
+  Blocks: "settings",
+  MailDomains: "settings",
+  Captcha: "settings",
+  IdentityProviders: "settings",
+  Applications: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",
   MailTemplates: "settings",
@@ -455,12 +531,25 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ApiKeys: "admins",
   Reports: "any",
   Report: "reports",
+  Exports: "reports",
+  Books: "billing",
+  NewExport: "reports",
+  Export: "reports",
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",
   IncomingMails: "logs",
   Failures: "logs",
   NotFound: "any",
+};
+
+/** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
+export const usualOn = (tag: Tag): Need | null => {
+  const needed = needs[tag];
+  if (needed === "any" || needed === "self") return null;
+  return Array.reduce<Need, Need | null>(Array.ensure(needed), null, (_, area) =>
+    neededTo<Need>(Permission.literals, "POST", area),
+  );
 };
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword"];

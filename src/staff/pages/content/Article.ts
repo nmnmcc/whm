@@ -58,6 +58,7 @@ const CountsForm = Form.about("CountsForm", ArticleId, {
 
 const RemoveButton = Action.make("RemoveButton", ArticleId, {
   command: RemoveArticle,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 

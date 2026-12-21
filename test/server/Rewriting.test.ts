@@ -155,7 +155,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
       const { id: customerId } = yield* World.addCustomer();
       const draft = yield* raise(customerId, [100], { draft: true });
       assert.strictEqual(yield* answerOf(replace(draft.id)), "invoice_not_final");
-      const funds = yield* World.onAccount(customerId, Invoices.sellCredit(amountOf(500)));
+      const funds = yield* World.onAccount(customerId, Invoices.sellCredit(amountOf(500), false));
       yield* World.pay(funds, "funds");
       assert.strictEqual(yield* answerOf(replace(funds.id)), "invoice_sells_credit");
     }),

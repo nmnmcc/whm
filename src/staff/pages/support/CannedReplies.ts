@@ -49,6 +49,7 @@ const filled = Form.filled(CannedReplyInput);
 
 const RemoveButton = Action.make("RemoveButton", CannedReplyId, {
   command: RemoveCannedReply,
+  needs: "support.delete",
   args: (id) => ({ params: { id } }),
 });
 

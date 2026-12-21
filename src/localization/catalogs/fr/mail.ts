@@ -36,7 +36,36 @@ export const mail: Messages["mail"] = {
         "Veuillez choisir un mot de passe ici dans les 7 jours :\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Invitation au compte de {{customer}}",
+      body: letter(
+        "{{customer}} vous invite à rejoindre son compte chez {{company}}.",
+        "Veuillez ouvrir ce lien dans les 7 jours pour accepter. Si vous vous connectez déjà chez {{company}}, vous continuerez à le faire comme avant :\n{{link}}",
+        "Si vous n’attendiez pas cette invitation, vous pouvez ignorer ce message.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "Le compte de {{customer}} a changé de titulaire",
+      body: letter(
+        "Le compte de {{customer}} chez {{company}} appartient désormais à {{owner}}.",
+        "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
+      ),
+    },
     EmailChanged: {
+      subject: "Votre adresse de connexion a été modifiée",
+      body: letter(
+        "Vous vous connectez désormais chez {{company}} avec {{email}}, et non plus avec cette adresse.",
+        "Si vous n’êtes pas à l’origine de ce changement, veuillez nous contacter immédiatement : quelqu’un d’autre peut peut-être se connecter en votre nom.",
+      ),
+    },
+    SignInChanged: {
+      subject: "Votre connexion chez {{company}} a été modifiée",
+      body: letter(
+        "{{change}}",
+        "Si vous n’êtes pas à l’origine de ce changement, choisissez immédiatement un nouveau mot de passe et contactez-nous : quelqu’un d’autre peut peut-être se connecter en votre nom.",
+      ),
+    },
+    AddressChanged: {
       subject: "Votre adresse e-mail a été modifiée",
       body: letter(
         "Le compte chez {{company}} qui utilisait cette adresse utilise désormais {{email}}. Nous n’écrirons plus à l’ancienne adresse.",
@@ -269,6 +298,14 @@ export const mail: Messages["mail"] = {
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
       ),
     },
+    Statement: {
+      subject: "Relevé de votre compte : {{period}}",
+      body: letter(
+        "Vous trouverez ci-joint le relevé de votre compte pour la période {{period}}.",
+        "Solde à la fin : {{closing}}",
+        given("link", "Vous pouvez aussi le consulter ici :\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "Votre numéro de TVA n’a pas pu être confirmé",
       body: letter(
@@ -301,6 +338,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} a modifié ses informations",
+      body: paragraphs(
+        "{{customer}} a modifié les informations du compte :",
+        "{{changes}}",
+        "La fiche du client se trouve ici :\n{{link}}",
+      ),
+    },
     StaffDomains: {
       subject: "Écarts avec les bureaux d’enregistrement",
       body: paragraphs(
@@ -330,12 +375,32 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} vous cite : {{subject}}",
       body: paragraphs("{{actor}} vous cite dans une note de la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "Du nouveau : {{project}}",
+      body: paragraphs(
+        "{{actor}} est intervenu dans le projet « {{project}} », que vous suivez :",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} vous cite : {{project}}",
+      body: paragraphs("{{actor}} vous cite dans un message du projet « {{project}} » :", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
         "Cette tâche a échoué : {{task}}{{#subject}} – {{subject}}{{/subject}}",
         "Motif : {{reason}}",
         "Vous pouvez la relancer ou l’abandonner ici :\n{{link}}",
+      ),
+    },
+    StaffVisitorBlocked: {
+      subject: "Trop de connexions échouées avec {{email}}",
+      body: paragraphs(
+        "Depuis le réseau {{network}}, quelqu’un a tenté trop de fois de se connecter à l’espace de l’équipe sans y parvenir, la dernière fois avec {{email}}.",
+        "Personne ne peut s’y connecter jusqu’au {{until}}.",
+        "Si ce n’était ni vous ni un membre de l’équipe, regardez ce qui est venu d’autre de ce réseau et bloquez-le plus longtemps si nécessaire :\n{{link}}",
       ),
     },
   },
@@ -358,6 +423,7 @@ export const mail: Messages["mail"] = {
     body: letter("Cet e-mail a été envoyé par le compte de messagerie {{account}}. Tout fonctionne."),
   },
   item: (description, amount) => `${description} : ${amount}`,
+  changed: (what, before, after) => `${what} : ${before} → ${after}`,
   findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
   renewal: {
     automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
@@ -371,6 +437,8 @@ export const mail: Messages["mail"] = {
     message: "Merci pour votre message.\n\nNous avons vérifié, et tout fonctionne de nouveau.",
     name: "Camille Martin",
     product: "Hébergement web M",
+    project: "Refonte du site",
+    status: "En cours",
     reason: "Paiement en retard",
     event: "Priorité : moyenne → haute",
     rule: "Sans réponse depuis un jour",

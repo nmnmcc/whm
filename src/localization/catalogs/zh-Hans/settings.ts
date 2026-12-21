@@ -14,11 +14,14 @@ export const settings: Messages["settings"] = {
     domains: "域名",
     taxes: "税费",
     accounts: "账户",
+    security: "登录与安全",
     affiliates: "推广计划",
     support: "支持",
     content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
+    projects: "项目",
+    books: "账簿",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -191,6 +194,10 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },
     terminateAfter: { label: "删除仍未付费的服务", help: "连同全部数据一起删除。必须晚于暂停的日子。" },
     cancelOrdersAfter: { label: "取消仍未付款的订单", help: "否则，它们会一直等到有人付款或取消。" },
+    restAfter: {
+      label: "将客户标记为未使用（天）",
+      help: "没有运行中的服务、也没有未结事项的客户，在最后一次登录多少天后标记为未使用。下单后会恢复正常。留空则由员工决定。",
+    },
     creditDowngrades: {
       label: "降级时退回余额",
       help: "客户更换为更便宜的方案时，已付费的剩余时间的差额会退回到其余额。",
@@ -204,8 +211,8 @@ export const settings: Messages["settings"] = {
       help: "对于没有控制面板的产品，当服务需要开通、暂停、恢复、删除或变更时，除非工作人员已亲自完成，wsctl 会在此部门创建工单。选择“无”则不通知任何人。",
     },
     accountNames: { label: "账户名的生成方式", help: "有自身长度限制的控制面板可能会截短账户名。" },
-    passwordLength: { label: "新密码长度", help: "用于控制面板上的账户。密码包含小写字母、大写字母和数字。" },
-    passwordSigns: { label: "新密码中包含符号", help: "例如 ! 或 %。部分控制面板和客户的软件可能无法正确处理。" },
+    panelPasswordLength: { label: "新密码长度", help: "用于控制面板上的账户。密码包含小写字母、大写字母和数字。" },
+    panelPasswordSigns: { label: "新密码中包含符号", help: "例如 ! 或 %。部分控制面板和客户的软件可能无法正确处理。" },
     acceptPaidOrders: {
       label: "自动接受已付款的订单",
       help: "关闭后，每个订单都由员工接受；设为“接受订单时”开通的产品会等到那时。",
@@ -213,6 +220,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "客户可以取消服务",
       help: "客户可以自行申请终止服务，可选择立即终止或在已付费的周期结束时终止。",
+    },
+    panelLinks: {
+      label: "服务控制面板中的链接",
+      help: "cPanel 会按此顺序在每个账户中显示它们，并链接到此处的这些页面。如果允许让客户登录的链接，它们会以账户所有者的身份登录。",
     },
 
     taxes: { label: "收取税费", help: "按照税务规则计算。" },
@@ -226,9 +237,85 @@ export const settings: Messages["settings"] = {
       help: "您在账单或报价单上填写的明细是否默认计税。每条明细都可以单独更改。",
     },
 
-    registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
+    registration: {
+      label: "谁可以创建账户",
+      help: "员工随时可以为客户创建账户。",
+    },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
+    requiredFields: {
+      label: "客户必须填写的项目",
+      help: "姓名和电子邮箱始终必填。税费根据地址计算。",
+    },
+    lockedFields: {
+      label: "客户不能自行更改的项目",
+      help: "尚未填写的项目仍可由客户填写，之后只有员工可以更改。",
+    },
+    consentBox: {
+      label: "注册时是否询问接收新闻与优惠",
+      help: "在欧盟等地区，预先勾选不构成同意。",
+    },
+    consentText: {
+      label: "勾选框旁的文字",
+      help: "请说明发送的内容和频率。留空则使用 wsctl 的文字。客户记录中会保留当时显示的文字。",
+    },
+    chooseMails: {
+      label: "客户自行选择接收哪些邮件",
+      help: "账户所有者决定是否接收有关账单、服务等的邮件。有关域名的邮件必须有人接收。有关密码和登录的邮件始终发送。",
+    },
+    staffSecondStep: {
+      label: "要求员工使用两步验证",
+      help: "尚未设置的人（包括您自己）在设置之前无法进行其他操作。API 密钥不受影响。",
+    },
+    customerSecondStep: {
+      label: "要求客户使用两步验证",
+      help: "所有在客户页面登录的用户都必须先完成设置，才能进入账户。",
+    },
+    passwordLength: {
+      label: "密码的最少字符数",
+      help: "12 至 64 个字符。适用于今后设置的密码。",
+    },
+    passwordHistory: {
+      label: "不得重复使用的旧密码数量",
+      help: "始终包括当前密码，以及在它之前的这么多个。wsctl 只保存其哈希值。",
+    },
+    askForLeaks: {
+      label: "向 Have I Been Pwned 查询泄露的密码",
+      help: "它收录的数量远多于 wsctl 自带的列表。它只会收到哈希值的前五个字符（许多密码都相同），绝不会收到密码。如果没有响应，wsctl 将只使用自带的列表。",
+    },
+    entryLinks: {
+      label: "让客户直接登录的链接",
+      help: "您自己的程序（例如门户）可以通过 API 获取让客户免密码登录的链接。客户可以拒绝。",
+    },
+    phonePin: {
+      label: "电话 PIN 码",
+      help: "客户在账户中看到 PIN 码，来电时报出。员工在该人员的页面输入后，只会得知是否正确。",
+    },
+    staffReset: {
+      label: "员工可以申请重置密码的链接",
+      help: "关闭后，仅能读取邮箱的人无法借此登录。同事仍可发送链接，也可以通过命令行生成。",
+    },
+    blockStaffAfter: {
+      label: "员工登录失败多少次后暂停",
+      help: "同一网络在一次暂停的时长内失败达到该次数，即暂停登录。留空则不暂停。",
+    },
+    blockStaffFor: { label: "暂停时长（分钟）", help: "在此期间，任何人都无法从该网络登录员工后台。" },
+    trustedNetworks: {
+      label: "永不屏蔽的网络",
+      help: "每行一个，例如您办公室的网络。无论屏蔽列表如何设置，它们始终可以访问。",
+    },
 
+    projects: {
+      label: "项目",
+      help: "员工在项目中为客户安排工作，包括任务、工时、文件和消息。关闭后，任何人都看不到项目。",
+    },
+    projectRate: {
+      label: "每小时费率",
+      help: "工时计费时每小时工作的价格，除非员工另行输入费率。对于使用其他货币付款的客户，会自动换算。",
+    },
+    projectsShown: {
+      label: "向客户显示其项目",
+      help: "客户可以看到其项目的进展以及您选择的部分。员工之间的消息永远不会显示给客户。",
+    },
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {
       label: "佣金",
@@ -364,6 +451,26 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+    askForReleases: {
+      label: "向 GitHub 查询新版本",
+      help: "在 wsctl 启动时及每天一次。GitHub 只会知道查询来自何处，不会得知其他信息。关闭后，有更新的版本发布时，概览中不会提示。",
+    },
+    watchServers: {
+      label: "每分钟检查服务器",
+      help: "按每台服务器的设置，检查其是否响应以及状态地址报告的内容。关闭后，不会查询任何服务器。",
+    },
+    lookAtHostedDomains: {
+      label: "每天检查托管的域名",
+      help: "检查域名指向何处，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
+    },
+    bookAccounts: {
+      label: "账簿科目",
+      help: "日记账和 DATEV 记录各类款项所用的科目。与您的会计科目表一样，所有科目位数相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
   },
   lookFile: {
     logo: {

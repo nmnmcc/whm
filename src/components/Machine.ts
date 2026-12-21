@@ -20,6 +20,8 @@ interface Acting {
 export const make = <Sent, R>(command: Sender<Acting, Sent, R>) => {
   const ActButton = Action.make("ActButton", Schema.Struct({ id: ServiceId, action: MachineAction }), {
     command,
+    // Of staff; customers are offered only what the operator allows them.
+    needs: "services.commands",
     args: (params) => ({ params }),
   });
   return Html.component({

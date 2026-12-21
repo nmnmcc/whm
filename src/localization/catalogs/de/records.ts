@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -15,6 +15,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} Std. zu ${rate})`,
+  projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
   promotion: (code, name) => `Aktion ${code} – ${name}`,
@@ -71,6 +72,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "Zusatzleistung",
   admin: "Administrationskonto",
@@ -78,6 +83,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "Ankündigung",
   apiKey: "API-Schlüssel",
   article: "Artikel",
+  block: "gesperrtes Netz",
+  mail_domain: "abgelehnte E-Mail-Domain",
+  identity_provider: "Dienst zur Anmeldung",
+  captcha: "Schutz vor Bots",
+  application: "Anwendung",
   authority: "Steuerbehörde",
   billable: "Abrechnungsposten",
   cannedReply: "Textbaustein",
@@ -89,6 +99,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   department: "Abteilung",
   extensionCategory: "Kategorie von Endungen",
   download: "Datei zum Herunterladen",
+  export: "Export",
   gateway: "Zahlungsart",
   mailAccount: "E-Mail-Konto",
   mailFilter: "E-Mail-Filter",
@@ -97,18 +108,22 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "Bild",
   product: "Produkt",
   productGroup: "Produktgruppe",
+  projectStatus: "Status für Projekte",
   promotion: "Aktion",
   quote: "Angebot",
   registrar: "Registrar",
   role: "Rolle",
   server: "Server",
   serverGroup: "Servergruppe",
+  store: "Bucket",
   settings: "Einstellungen",
+  taskList: "Aufgabenliste",
   taxRule: "Steuerregel",
   template: "E-Mail-Vorlage",
   ticketRule: "Regel für Anfragen",
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
+  user: "Person",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -154,6 +169,9 @@ export const activity: Messages["activity"] = (format) => ({
     `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
+  StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
+  CustomerDataExported: ({ parts }) =>
+    `Daten des Kontos als Datei abgerufen: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
   PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} entfernt`,
@@ -228,6 +246,35 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
   QuoteHeld: ({ quote }) => `Angebot ${quote} zurückgestellt`,
   QuoteWithdrawn: ({ quote }) => `Angebot ${quote} zurückgezogen`,
+  ProjectCreated: ({ project }) => `Projekt „${project}“ angelegt`,
+  ProjectEdited: ({ changes, project }) =>
+    `Projekt „${project}“ bearbeitet: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
+  ProjectDeleted: ({ project }) => `Projekt „${project}“ gelöscht`,
+  TaskAdded: ({ project, projectTask: task }) => `Aufgabe „${task}“ zum Projekt „${project}“ hinzugefügt`,
+  TaskEdited: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ bearbeitet`,
+  TaskDone: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ als erledigt markiert`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Aufgabe „${task}“ im Projekt „${project}“ als nicht erledigt markiert`,
+  TaskRemoved: ({ project, projectTask: task }) => `Aufgabe „${task}“ aus dem Projekt „${project}“ entfernt`,
+  TasksArranged: ({ project }) => `Aufgaben des Projekts „${project}“ neu geordnet`,
+  TaskListTaken: ({ list, project }) => `Aufgaben der Liste „${list}“ zum Projekt „${project}“ hinzugefügt`,
+  TimerStarted: ({ project }) => `Zeitmessung im Projekt „${project}“ gestartet`,
+  TimerStopped: ({ minutes, project }) => `Zeitmessung im Projekt „${project}“ nach ${format.minutes(minutes)} beendet`,
+  TimeEntered: ({ minutes, project }) => `${format.minutes(minutes)} Arbeitszeit im Projekt „${project}“ erfasst`,
+  TimeEdited: ({ project }) => `Arbeitszeit im Projekt „${project}“ bearbeitet`,
+  TimeRemoved: ({ project }) => `Arbeitszeit im Projekt „${project}“ entfernt`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `${format.minutes(minutes)} Arbeitszeit im Projekt „${project}“ für ${format.money(amount)} abgerechnet`,
+  ProjectFileAdded: ({ file, project }) => `${file} zum Projekt „${project}“ hinzugefügt`,
+  ProjectFileRemoved: ({ file, project }) => `${file} aus dem Projekt „${project}“ entfernt`,
+  ProjectNoted: ({ project }) => `Nachricht an das Team im Projekt „${project}“ geschrieben`,
+  ProjectMessaged: ({ project }) => `Nachricht an die Kundschaft im Projekt „${project}“ geschrieben`,
+  ProjectTicketLinked: ({ project, ticket }) => `Anfrage ${ticket} mit dem Projekt „${project}“ verknüpft`,
+  ProjectTicketUnlinked: ({ project, ticket }) =>
+    `Verknüpfung der Anfrage ${ticket} mit dem Projekt „${project}“ gelöst`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `Rechnung ${number} mit dem Projekt „${project}“ verknüpft`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) =>
+    `Verknüpfung der Rechnung ${number} mit dem Projekt „${project}“ gelöst`,
   MessageSent: ({ subject, customers }) =>
     `Nachricht „${subject}“ an ${plural(format.count(customers), {
       one: `${format.number(customers)} Kundenkonto`,
@@ -257,17 +304,48 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
+  AccountMarked: ({ status }) =>
+    ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],
+  AccountEntered: () => "In dieses Konto gewechselt",
+  AccountJoined: () => "Einladung zum Konto angenommen",
+  AccountLeft: () => "Konto verlassen",
+  OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
   ProfileChanged: () => "Kontodaten geändert",
+  PayerChanged: ({ payer }) =>
+    payer === null
+      ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
+      : `Lässt Rechnungen auf ${payer} ausstellen`,
+  MailsChosen: () => "Ausgewählt, welche E-Mails ankommen sollen",
+  ConsentGiven: ({ words }) =>
+    words === null ? "Möchte Neuigkeiten und Angebote" : `Möchte Neuigkeiten und Angebote: „${words}“`,
+  ConsentWithdrawn: () => "Möchte keine Neuigkeiten und Angebote mehr",
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
   EmailVerified: () => "E-Mail-Adresse bestätigt",
   TaxIdConfirmed: ({ taxId }) => `Steuerbehörde hat die Nummer ${taxId} bestätigt`,
   TaxIdUnknown: ({ taxId }) => `Steuerbehörde kennt die Nummer ${taxId} nicht`,
   PasswordChanged: () => "Passwort geändert",
   PasswordResetRequested: () => "Zurücksetzen des Passworts angefordert",
-  TotpEnabled: () => "Anmeldung in zwei Schritten eingeschaltet",
-  TotpDisabled: () => "Anmeldung in zwei Schritten ausgeschaltet",
+  TotpEnabled: () => "Authenticator-App eingerichtet",
+  TotpDisabled: () => "Authenticator-App entfernt",
+  PasskeyAdded: ({ name }) => `Passkey ${name} hinzugefügt`,
+  PasskeyRemoved: ({ name }) => `Passkey ${name} entfernt`,
+  RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
+  RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
+  SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
   SignedIn: () => "Angemeldet",
   SignInFailed: () => "Anmeldung fehlgeschlagen",
+  EntryLinkMade: ({ name }) => `Einen Link erstellt, der ${name} anmeldet`,
+  PhonePinMade: () => "Eine Telefon-PIN erstellt",
+  IdentityConnected: ({ name }) => `Ein Konto bei ${name} verbunden`,
+  IdentityDisconnected: ({ name }) => `Das Konto bei ${name} getrennt`,
+  ApplicationAllowed: ({ name }) => `Der Anwendung ${name} die Anmeldung erlaubt`,
+  ApplicationWithdrawn: ({ name }) => `Die Erlaubnis für ${name} widerrufen`,
+  ApplicationSecretRenewed: ({ name }) => `${name} ein neues Geheimnis gegeben`,
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
+  EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),
+  VisitorBlocked: ({ network }) =>
+    `Anmeldung ans Team aus ${network} nach zu vielen Fehlversuchen vorübergehend gesperrt`,
   ActingBegun: () => "Handeln im Namen des Kunden begonnen",
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   ServerEntered: ({ name }) => `Am Panel des Servers „${name}“ angemeldet`,
@@ -291,6 +369,17 @@ export const activity: Messages["activity"] = (format) => ({
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
   HostedLooksOrdered: ({ services }) =>
     `Erneute Prüfung ${plural(format.count(services), { one: `der Domain von ${format.number(services)} Hosting-Dienst`, other: `der Domains von ${format.number(services)} Hosting-Diensten` })} angestoßen`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Tägliche Sicherungen ausgeschaltet"
+      : `Tägliche Sicherungen gehen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
+  BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
+  BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
 });
 
 export const installation: Messages["installation"] = {

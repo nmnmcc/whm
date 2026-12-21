@@ -32,7 +32,7 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ServerId, {
-  remove: More.doing({ command: RemoveServer, args: (id: ServerId) => ({ params: { id } }) }),
+  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
 });
 
 const { Servers: list } = Router.navigable(StaffRoute);
@@ -76,7 +76,7 @@ export const Server = Html.component({
                     : used,
                 ),
                 actions: [
-                  signsIn(module) && visit.may("servers.signIn") && PanelEntrance(h, { props: { id } }),
+                  signsIn(module) && PanelEntrance(h, { props: { id } }),
                   panels[module].lists &&
                     visit.sees("ServerAccounts") &&
                     LinkButton(h, {

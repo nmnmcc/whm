@@ -3,9 +3,11 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
+import type { Count } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "4～8 桁の数字で入力してください。",
   area_with_country: "この地域の国を選択してください。",
   whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
@@ -14,10 +16,14 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "{{number}} を含めてください。ほかに使えるのは {{title}}、{{date}}、{{company}} だけです。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
+  data_parts: "表示されている項目から選んでください。",
   date: "日付を入力してください。",
   email: "メールアドレスの形式が正しくありません。",
   end_after_start: "終了は開始より後にしてください。",
+  one_day: "1 件の記録は 1 日以内にしてください。",
   extension: "ドメインの拡張子を入力してください（例：.com、.jp）。",
+  bucket: "バケット名を入力してください（英数字、ピリオド、ハイフン、アンダースコア）。",
+  host_key: "ssh-keygen -l が表示する、SHA256: で始まるフィンガープリントを入力してください。",
   file_extension: "ファイルの拡張子を入力してください（例：.pdf）。",
   file_size: "ファイルサイズが大きすぎます。",
   file_type: "この形式のファイルは添付できません。",
@@ -42,6 +48,10 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
+  return_address:
+    "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",
+  second_code: "認証アプリの 6 桁の数字、または 16 文字のリカバリーコードを入力してください。",
+  same_length: "すべての勘定科目を同じ桁数にしてください。",
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
   slug: "文字と数字、その間のハイフンだけが使えます。",
@@ -82,6 +92,8 @@ export const common: Common = {
   saved: "保存しました。",
   cancel: "キャンセル",
   close: "閉じる",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "人であることを確認してください",
   add: "追加",
   edit: "編集",
   remove: "削除",
@@ -99,6 +111,20 @@ export const common: Common = {
   pages: "一覧のページ",
   newest: "最新",
   older: "以前の項目",
+  /** Which days something is about. */
+  spans: {
+    label: "期間",
+    names: {
+      this_month: "今月",
+      last_month: "先月",
+      this_quarter: "今四半期",
+      this_year: "今年",
+      twelve_months: "過去 12 か月",
+    },
+    byDays: "日付を指定",
+    from: "開始日",
+    until: "終了日",
+  },
   retry: "再試行",
   loading: "読み込み中…",
   yes: "はい",
@@ -153,6 +179,19 @@ export const common: Common = {
     edited: "編集済み",
     formerNumbers: "以前の番号",
   },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string => `${tasks.text} 件中 ${done} 件のタスクが完了`,
+    noTasks: "タスクはまだありません",
+    worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,
+    dueOn: "期日",
+    done: "完了",
+    task: "タスク",
+    who: "担当者",
+    began: "開始",
+    duration: "時間",
+    altogether: "合計",
+  },
   writing: {
     seek: "名前で検索",
     marks: "書式",
@@ -181,6 +220,7 @@ export const common: Common = {
     tooMany: "操作が多すぎます。しばらくお待ちください。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
+    unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

@@ -72,12 +72,14 @@ const filled = Form.filled(ServiceEdit);
 const SuspendForm = Form.about("SuspendForm", ServiceId, {
   input: Schema.Struct({ note: OptionalLine }),
   command: WorkAtPanel,
+  needs: "services.commands",
   args: ({ note }, id) => ({ params: { id }, payload: PanelWork.cases.Suspend.make({ note }) }),
 });
 
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
   input: Schema.Struct({ password: NewPassword }),
   command: SetPassword,
+  needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 

@@ -85,11 +85,9 @@ const Load = Command.make(
     ).pipe(Effect.map((loaded) => Message.Loaded({ counts: Array.some(loaded, (counts) => counts) }))),
 );
 
-/** The customer who is signed in. Staff who act for one are nobody to other makers. */
+/** The person who is signed in, with the address of their account. Staff who act for one are nobody to other makers. */
 const customerOf = (session: CustomerSession | null) =>
-  session === null || session.as._tag === "Staff"
-    ? null
-    : { name: session.as._tag === "Contact" ? session.as.name : session.name, email: session.email };
+  session === null || session.as._tag === "Staff" ? null : { name: session.as.name, email: session.email };
 
 const load = (scripts: ReadonlyArray<Script>, session: CustomerSession | null) =>
   Load.make({

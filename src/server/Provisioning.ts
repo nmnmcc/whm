@@ -44,6 +44,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as PanelLinks from "./PanelLinks.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
@@ -281,7 +282,10 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
     username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
     password:
       service.password ??
-      (yield* vault.seal("service", yield* Tokens.panelPassword(settings.passwordLength, settings.passwordSigns))),
+      (yield* vault.seal(
+        "service",
+        yield* Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
+      )),
   });
 });
 
@@ -305,6 +309,8 @@ export const create = (subject: Subject) =>
         // The order may have been withdrawn while the panel was at work.
         if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
         yield* Services.update(service.id, { status: "active" });
+        const { settings } = yield* Office;
+        if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
         return yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
       }),
   });
@@ -431,6 +437,28 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   });
 });
 
+/** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
+export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id }: Subject) {
+  const { account, made, place, service } = yield* inquiry(
+    ofAccount(customerId)(
+      Effect.gen(function* () {
+        const { settings } = yield* Office;
+        const situation = yield* situationOf(yield* Services.serviceOf(id));
+        return { ...situation, made: yield* PanelLinks.make(settings, situation.account.owner.language, id) };
+      }),
+    ),
+  );
+  // A panel that has no links, and an account that is gone, need none.
+  if (place?.panel.links === undefined || !isLiveService(service.status)) return;
+  yield* place.panel
+    .links(
+      account,
+      Array.map(made, ({ link }) => link),
+    )
+    .pipe(logged(place.module, "links", account.username));
+  yield* operation(PanelLinks.keep(id, made));
+});
+
 /** Makes a mailbox for the domain of a service at its panel. */
 export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
   const { account, module, panel, service } = yield* running(subject);
@@ -450,7 +478,7 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
   const { settings } = yield* inquiry(Office.use(Effect.succeed));
-  return actor._tag !== "Customer" || Array.contains(settings.customerActions, action);
+  return actor._tag !== "User" || Array.contains(settings.customerActions, action);
 });
 
 /** What can be done with the panel of a service, by whoever asks. */

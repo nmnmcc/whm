@@ -52,6 +52,24 @@ export interface Account {
   readonly data: Readonly<Record<string, string>>;
 }
 
+/** What a link in a panel is for, as the panel groups them. */
+export type LinkKind = "billing" | "customer_service" | "support" | "upgrade";
+
+/**
+ * A link in the panel to a page here. Whoever follows it comes to the page,
+ * signed in if the panel shows that it is its own link.
+ */
+export interface Link {
+  /** Which one it is among the links of wsctl in the account. */
+  readonly name: string;
+  readonly kind: LinkKind;
+  readonly label: string;
+  readonly page: URL;
+  /** Where the panel asks with the token for the address to go to. */
+  readonly entrance: URL;
+  readonly token: Redacted.Redacted;
+}
+
 export interface Created {
   /** The name under which the account can be used, if the panel wanted another one. */
   readonly username: string;
@@ -85,6 +103,8 @@ export interface Panel {
   readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
+  /** Makes the links of wsctl in the account these, in this order. The links of others stay. */
+  readonly links?: (account: Account, links: ReadonlyArray<Link>) => Effect.Effect<void, ModuleError>;
 }
 
 /** How the core reaches a panel of any kind. */

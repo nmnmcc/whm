@@ -3,12 +3,13 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Verwenden Sie 4 bis 8 Ziffern.",
   area_with_country: "Wählen Sie ein Land für diese Region.",
   whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
@@ -17,10 +18,14 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Der Name braucht {{number}} und darf sonst nur {{title}}, {{date}} und {{company}} enthalten.",
   country: "Wählen Sie ein Land oder eine Region.",
   currency: "Geben Sie die drei Buchstaben einer Währung ein, etwa EUR oder JPY.",
+  data_parts: "Wählen Sie die Teile unter den angebotenen.",
   date: "Geben Sie ein Datum ein.",
   email: "Das ist keine E-Mail-Adresse.",
   end_after_start: "Das Ende muss nach dem Anfang liegen.",
+  one_day: "Ein Eintrag darf höchstens einen Tag lang sein.",
   extension: "Geben Sie eine Domainendung ein, etwa .com oder .jp.",
+  bucket: "Geben Sie den Namen eines Buckets ein: Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.",
+  host_key: "Geben Sie einen Fingerabdruck ein, der mit SHA256: beginnt, wie ihn ssh-keygen -l zeigt.",
   file_extension: "Geben Sie eine Dateiendung ein, etwa .pdf.",
   file_size: "Diese Datei ist zu groß.",
   file_type: "Dieser Dateityp wird nicht angenommen.",
@@ -46,6 +51,11 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  return_address:
+    "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",
+  second_code:
+    "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App oder einen Wiederherstellungscode mit 16 Zeichen ein.",
+  same_length: "Alle Konten brauchen gleich viele Stellen.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
   slug: "Verwenden Sie nur Buchstaben und Ziffern, dazwischen Bindestriche.",
@@ -87,6 +97,8 @@ export const common: Common = {
   saved: "Gespeichert.",
   cancel: "Abbrechen",
   close: "Schließen",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Bestätigen Sie, dass Sie ein Mensch sind",
   add: "Hinzufügen",
   edit: "Bearbeiten",
   remove: "Entfernen",
@@ -104,6 +116,20 @@ export const common: Common = {
   pages: "Seiten dieser Liste",
   newest: "Neueste",
   older: "Ältere",
+  /** Which days something is about. */
+  spans: {
+    label: "Zeitraum",
+    names: {
+      this_month: "Dieser Monat",
+      last_month: "Letzter Monat",
+      this_quarter: "Dieses Quartal",
+      this_year: "Dieses Jahr",
+      twelve_months: "Letzte 12 Monate",
+    },
+    byDays: "Tage wählen",
+    from: "Von",
+    until: "Bis",
+  },
   retry: "Erneut versuchen",
   loading: "Wird geladen …",
   yes: "Ja",
@@ -158,6 +184,23 @@ export const common: Common = {
     edited: "Bearbeitet",
     formerNumbers: "Frühere Nummern",
   },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done} von ${tasks.text} Aufgabe erledigt`,
+        other: `${done} von ${tasks.text} Aufgaben erledigt`,
+      }),
+    noTasks: "Noch keine Aufgaben",
+    worked: (hours: string, minutes: string): string => `${hours} Std. ${minutes} Min.`,
+    dueOn: "Fällig",
+    done: "Erledigt",
+    task: "Aufgabe",
+    who: "Wer",
+    began: "Beginn",
+    duration: "Dauer",
+    altogether: "Insgesamt",
+  },
   writing: {
     seek: "Nach Namen suchen",
     marks: "Formatierung",
@@ -186,6 +229,8 @@ export const common: Common = {
     tooMany: "Das war zu viel auf einmal. Bitte warten Sie einen Moment.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
+    unproven:
+      "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

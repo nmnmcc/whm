@@ -3,18 +3,21 @@ import type { Html } from "effect/ui/html";
 
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading } from "#domain/Hosted";
+import type { ProjectStatus } from "#domain/Projects";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
+  ContactState,
   CustomerStatus,
   DomainStatus,
   InvoiceStatus,
   IssueStatus,
   OrderStatus,
+  ProjectMeaning,
   QuoteStage,
   ServiceStatus,
   TicketMeaning,
 } from "#domain/Vocabulary";
-import { statusName } from "#localization/Statuses";
+import { projectStatusName, statusName } from "#localization/Statuses";
 
 import { Badge, type Mood, Tag } from "./Show.ts";
 import type { Wording } from "./Words.ts";
@@ -33,6 +36,13 @@ export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStat
   active: "good",
   inactive: "quiet",
   closed: "quiet",
+});
+
+export const ContactBadge = badge<ContactState>((names) => names.contactState, {
+  member: "good",
+  invited: "warn",
+  missed: "bad",
+  copies: "quiet",
 });
 
 export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {
@@ -99,6 +109,15 @@ export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatu
 /** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
 export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
   TicketBadge(h, words, status.id === "customer_reply" ? { ...status, id: "open" } : status);
+
+/** A project that is done needs nobody any more. */
+const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", done: "quiet" };
+
+/** The status of a project, in the colour that the operator chose, or else the one of its meaning. */
+export const ProjectBadge = <M>(h: Html.H<M>, words: Wording, status: ProjectStatus) =>
+  status.hue === null
+    ? Badge(h, projectMoods[status.meaning], projectStatusName(words, status))
+    : Tag(h, status.hue, projectStatusName(words, status));
 
 /** A domain that leads elsewhere may do so on purpose, as its websites are elsewhere. */
 export const LeadingBadge = badge<Leading>((names) => names.leading, {

@@ -5,7 +5,7 @@ order: 16
 ---
 
 wsctl is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It
-has one process, one database, and a directory for attachments. This page is the map. The rules for changing anything
+has one process, one database, and a place for files: a directory, or buckets of object stores. This page is the map. The rules for changing anything
 are in [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md), for people as much as for agents, and [the
 pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe each module.
 
@@ -19,6 +19,7 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/server`                     | What wsctl does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`              |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
 | `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
+| `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |

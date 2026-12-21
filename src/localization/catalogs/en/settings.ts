@@ -14,11 +14,14 @@ export const settings: Messages["settings"] = {
     domains: "Domains",
     taxes: "Taxes",
     accounts: "Accounts",
+    security: "Sign-in and security",
     affiliates: "Affiliates",
     support: "Support",
     content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
+    projects: "Projects",
+    books: "Books",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -236,6 +239,10 @@ export const settings: Messages["settings"] = {
       label: "Cancel orders that stay unpaid",
       help: "Otherwise they wait until somebody pays or cancels them.",
     },
+    restAfter: {
+      label: "Mark customers as inactive (days)",
+      help: "How many days after the last sign-in customers count as inactive if nothing runs for them and nothing is open. An order makes them active again. Leave it empty to leave that to staff.",
+    },
     creditDowngrades: {
       label: "Credit for downgrades",
       help: "Customers who switch to a cheaper plan get the difference for the remaining paid time as credit.",
@@ -249,11 +256,11 @@ export const settings: Messages["settings"] = {
       help: "For a product without a panel, wsctl opens a ticket there when a service is to be set up, suspended, reactivated, deleted or changed, unless staff did it themselves. None: nobody is told.",
     },
     accountNames: { label: "How account names are made", help: "Panels that keep their own limits may shorten them." },
-    passwordLength: {
+    panelPasswordLength: {
       label: "Length of new passwords",
       help: "Of accounts at panels. They have small and capital letters and digits.",
     },
-    passwordSigns: {
+    panelPasswordSigns: {
       label: "With signs in new passwords",
       help: "Such as ! or %. Some panels and programs of customers handle them badly.",
     },
@@ -264,6 +271,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "Customers can cancel services",
       help: "Customers can request the end of a service, either immediately or at the end of the paid period.",
+    },
+    panelLinks: {
+      label: "Links in the panels of services",
+      help: "cPanel shows them in each account, in this order, and they lead to these pages here. If links that sign customers in are allowed, they sign in the owner of the account.",
     },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
@@ -286,12 +297,91 @@ export const settings: Messages["settings"] = {
       help: "Whether a line that you write on an invoice or a quote is taxed at first. You can change it at each line.",
     },
 
-    registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
+    registration: {
+      label: "Who can make an account",
+      help: "Staff can always make accounts for customers.",
+    },
     verifyEmail: {
       label: "Require a confirmed e-mail address",
       help: "Customers can order only after opening the link that was sent to their address.",
     },
+    requiredFields: {
+      label: "What customers have to fill in",
+      help: "Their name and their e-mail address are always needed. Tax is calculated from the address.",
+    },
+    lockedFields: {
+      label: "What customers cannot change by themselves",
+      help: "They can still fill in what is empty. After that, only staff change it.",
+    },
+    consentBox: {
+      label: "Question about news and offers when someone registers",
+      help: "In the European Union, among others, a box that is ticked already is no consent.",
+    },
+    consentText: {
+      label: "Words beside the box",
+      help: "Say what you send and how often. Without any, wsctl asks in its own words. The history of a customer keeps the words that were there.",
+    },
+    chooseMails: {
+      label: "Customers choose their mails",
+      help: "Owners of an account decide what is sent about invoices, services and the rest. Somebody always gets the mails about domains. Mails about passwords and sign-in always go.",
+    },
+    staffSecondStep: {
+      label: "Require two-step sign-in of staff",
+      help: "Whoever has not set it up yet, you included, can do nothing else before. API keys keep working.",
+    },
+    customerSecondStep: {
+      label: "Require two-step sign-in of customers",
+      help: "Everyone who signs in on the side of customers has to set it up before they get into an account.",
+    },
+    passwordLength: {
+      label: "Characters that a password needs",
+      help: "From 12 to 64. It counts for passwords that are chosen from now on.",
+    },
+    passwordHistory: {
+      label: "Earlier passwords that nobody may use again",
+      help: "The present one always counts, and so many before it. wsctl keeps only their hashes.",
+    },
+    askForLeaks: {
+      label: "Ask Have I Been Pwned about leaked passwords",
+      help: "It knows far more than the list that comes with wsctl. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, wsctl goes by its own list.",
+    },
+    entryLinks: {
+      label: "Links that sign customers in",
+      help: "A program of yours, such as a portal, can ask the API for a link with which a customer comes in without a password. Customers can refuse that.",
+    },
+    phonePin: {
+      label: "Telephone PIN",
+      help: "Customers see a PIN in their account and say it when they call. Staff enter it on the page of the person, and learn only whether it is right.",
+    },
+    staffReset: {
+      label: "Staff can have a link sent to choose a new password",
+      help: "Without it, whoever reads a mailbox does not get in by that alone. A colleague can still send a link, and so can the command line.",
+    },
+    blockStaffAfter: {
+      label: "Failed sign-ins of staff before a pause",
+      help: "So many failed attempts from one network within the time of a pause are too many. Leave it empty for no pause.",
+    },
+    blockStaffFor: {
+      label: "Length of the pause (minutes)",
+      help: "For this long nobody can sign in as staff from that network.",
+    },
+    trustedNetworks: {
+      label: "Networks that are never blocked",
+      help: "One on each line, such as the one of your office. They are let in whatever the list of blocked networks says.",
+    },
 
+    projects: {
+      label: "Projects",
+      help: "Staff plan work for customers in projects, with tasks, time worked, files and messages. Switched off, nobody sees anything of them.",
+    },
+    projectRate: {
+      label: "Rate per hour",
+      help: "What an hour of work costs when time is billed, unless staff enter another rate. Customers who pay in another currency get it converted.",
+    },
+    projectsShown: {
+      label: "Show customers their projects",
+      help: "They see how their projects stand, and the parts that you choose. They never see messages that staff write to each other.",
+    },
     affiliates: {
       label: "Affiliate programme",
       help: "Customers earn a commission when someone orders through their link.",
@@ -447,6 +537,26 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
+    },
+    askForReleases: {
+      label: "Ask GitHub about new releases",
+      help: "When wsctl starts and once a day. GitHub learns from where it is asked, and nothing else. Without it, the overview does not say when a newer release is out.",
+    },
+    watchServers: {
+      label: "Look at servers every minute",
+      help: "Whether they answer, and what their status address tells, as each is set up under Servers. Without it, no server is asked.",
+    },
+    lookAtHostedDomains: {
+      label: "Look at hosted domains every day",
+      help: "Where their names lead, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
+    },
+    bookAccounts: {
+      label: "Accounts of the books",
+      help: "Where the journal and DATEV put each kind of money. All have the same number of digits, as in your chart of accounts.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
     },
   },
   lookFile: {

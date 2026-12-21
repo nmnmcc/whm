@@ -27,6 +27,14 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id.pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const BlockId = id.pipe(Schema.brand("BlockId"));
+export type BlockId = typeof BlockId.Type;
+
+export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
+export type IdentityProviderId = typeof IdentityProviderId.Type;
+export const ApplicationId = id.pipe(Schema.brand("ApplicationId"));
+export type ApplicationId = typeof ApplicationId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 
@@ -71,6 +79,9 @@ export type DownloadId = typeof DownloadId.Type;
 
 export const EmailLogId = id.pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
+
+export const ExportId = id.pipe(Schema.brand("ExportId"));
+export type ExportId = typeof ExportId.Type;
 
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
@@ -120,6 +131,27 @@ export type OrderId = typeof OrderId.Type;
 
 export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
 export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
+
+export const OwnProjectStatusId = id.pipe(Schema.brand("OwnProjectStatusId"));
+export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
+
+export const ProjectId = id.pipe(Schema.brand("ProjectId"));
+export type ProjectId = typeof ProjectId.Type;
+
+export const ProjectTaskId = id.pipe(Schema.brand("ProjectTaskId"));
+export type ProjectTaskId = typeof ProjectTaskId.Type;
+
+export const TimeEntryId = id.pipe(Schema.brand("TimeEntryId"));
+export type TimeEntryId = typeof TimeEntryId.Type;
+
+export const ProjectFileId = id.pipe(Schema.brand("ProjectFileId"));
+export type ProjectFileId = typeof ProjectFileId.Type;
+
+export const ProjectMessageId = id.pipe(Schema.brand("ProjectMessageId"));
+export type ProjectMessageId = typeof ProjectMessageId.Type;
+
+export const TaskListId = id.pipe(Schema.brand("TaskListId"));
+export type TaskListId = typeof TaskListId.Type;
 
 export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
@@ -172,6 +204,11 @@ export type TaxIdCheckId = typeof TaxIdCheckId.Type;
 export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
+export const FormerPasswordId = id.pipe(Schema.brand("FormerPasswordId"));
+export type FormerPasswordId = typeof FormerPasswordId.Type;
+export const PasskeyId = id.pipe(Schema.brand("PasskeyId"));
+export type PasskeyId = typeof PasskeyId.Type;
+
 export const TicketId = id.pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
 
@@ -198,6 +235,11 @@ export type TransactionId = typeof TransactionId.Type;
 
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
+
+export const StoreId = id.pipe(Schema.brand("StoreId"));
+export type StoreId = typeof StoreId.Type;
+export const UserId = id.pipe(Schema.brand("UserId"));
+export type UserId = typeof UserId.Type;
 
 export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
 export type TemplateFileId = typeof TemplateFileId.Type;

@@ -9,7 +9,7 @@ page goes through the rest in an order in which each step finds what it needs. N
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
 
-Sign in at `/admin` first. Under your name there is **Sign-in and security**: switch on two-step sign-in there before you
+Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 
 ## 1. The company and its rules
@@ -111,8 +111,9 @@ An extension can do without a registrar. Then staff register each domain by hand
 ## 9. Colleagues
 
 **Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets
-its owner see and change one part of wsctl. Then add people in **Setup → Administrators**. Each gets a mail with a link
-to choose a password. Nobody can give away permissions that they do not have themselves.
+its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
+people in **Setup → Administrators**. Each gets a mail with a link to choose a password. Nobody can give away
+permissions that they do not have themselves.
 
 In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.

@@ -8,6 +8,7 @@ import { assert } from "@effect/vitest";
 import { sql } from "drizzle-orm";
 import {
   Array,
+  Config,
   ConfigProvider,
   Context,
   DateTime,
@@ -25,14 +26,17 @@ import {
 import { Kdf } from "effect/crypto";
 import { Headers, HttpClient } from "effect/http";
 import { RateLimiter } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
 import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
+import type { Realm } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import type { SignIn } from "#domain/Credentials";
 import type { Recurring } from "#domain/Cycle";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import {
@@ -48,6 +52,7 @@ import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { MachineAction } from "#domain/Modules";
 import { Money } from "#domain/Money";
+import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
@@ -55,14 +60,16 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Storage } from "#server/Attachments";
+import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
@@ -82,12 +89,20 @@ import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
 import * as Registration from "#server/Registration";
+import { Releases } from "#server/Releases";
+import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
+import { Storage } from "#server/stores/Storage";
+import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
+import { simulate } from "./http.ts";
+import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
 export const dollars = (cents: number): Money => ({
@@ -104,6 +119,7 @@ export interface PanelAccount {
   readonly email?: Email;
   readonly since?: CalendarDate;
   readonly reseller?: string;
+  readonly links: ReadonlyArray<Panel.Link>;
 }
 
 interface Waiting {
@@ -200,6 +216,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         package: account.options["package"] ?? plan,
         password: Redacted.value(account.password),
         isSuspended: false,
+        links: [],
       });
       return { username: account.username, data: { home: `/home/${account.username}` } };
     }),
@@ -263,7 +280,10 @@ const panel = (outside: Outer) =>
           })),
         ),
       ),
-    open: (_, { package: plan }) => played(outside, plan),
+    open: (_, { package: plan }) => ({
+      ...played(outside, plan),
+      links: (account, links) => changeAccount(outside, "links", account, { links }),
+    }),
   });
 
 const registry = (outside: Outer) => ({
@@ -577,12 +597,30 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own. */
+/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
+    const s3 = yield* S3.client;
+    return Layer.provide(
+      Storage.layer,
+      Layer.merge(
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
+        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3 })),
+      ),
+    );
+  }),
+).pipe(Layer.provide(NodeServices.layer));
+
+/** Dumps the database of the test, as the server dumps its own. */
+const dumper = Layer.unwrap(
+  Effect.gen(function* () {
+    const client = yield* SqlClient.SqlClient;
+    const [current] = yield* Effect.orDie(client<{ readonly name: string }>`SELECT current_database() AS name`);
+    const url = new URL(Redacted.value(yield* Config.Redacted("WSCTL_TEST_DATABASE_URL")));
+    url.pathname = `/${current?.name ?? ""}`;
+    return Dumper.layerOf(Redacted.make(url.href));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
@@ -597,6 +635,14 @@ const printer = Layer.succeed(
   }),
 );
 
+/** The list that comes with wsctl. Other services, which know more or say who somebody is, do not answer. */
+const leaks = Layer.unwrap(
+  Effect.map(
+    simulate(() => ({ status: 503, body: "" })),
+    ({ http }) => Layer.provideMerge(Layer.merge(Leaks.layer, OpenId.layer), http),
+  ),
+).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
+
 /** Hashes that are cheap to make. */
 const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parallelism: 1 }));
 
@@ -608,11 +654,25 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       Vault.layer,
       Site.layer,
       passwords,
+      leaks,
       limits,
       storage,
+      Ssh.layer,
+      Releases.none,
       printer,
       Layer.succeed(Actor, system),
-    ).pipe(Layer.provide(config), Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer))),
+    ).pipe(
+      Layer.provide(config),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Outside.layer,
+          S3.ObjectStore.layer,
+          database,
+          Layer.provide(dumper, database),
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
   ),
 );
 
@@ -620,22 +680,27 @@ export const layer = Layer.effectDiscard(furnish).pipe(
 export const onAccount = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R>) =>
   operation(withAccount(id)(effect));
 
+/** Who owns an account. */
+export const ownerOf = (id: CustomerId) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id }, columns: { ownerId: true } }));
+    return { _tag: "User", id: ownerId } as const;
+  });
+
 export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables.customers.$inferInsert> = {}) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const count = yield* writer.$count(tables.customers);
+      const email = values.email ?? Email.make(`customer${count}@example.com`);
+      const language = values.language ?? "en";
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
       return yield* known(
         first(
           writer
             .insert(tables.customers)
-            .values({
-              email: Email.make(`customer${count}@example.com`),
-              name,
-              currency: usd,
-              language: "en",
-              ...values,
-            })
+            .values({ name, currency: usd, ...values, email, language, ownerId })
             .returning(),
         ),
       );
@@ -988,4 +1053,26 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
         .values({ subject, holder: sql`uuidv7()`, until: sql`now() + make_interval(mins => ${20 - minutesAgo})` })
         .onConflictDoUpdate({ target: tables.leases.subject, set: { until: sql`excluded.until` } }),
     ),
+  );
+
+/** Makes the installation ready with its first administrator, who may do everything. */
+export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
+  Effect.gen(function* () {
+    yield* Installations.install({
+      companyName: "Analytical Hosting",
+      companyCountry: null,
+      language: "en",
+      timeZone: "Europe/London",
+      currency: usd,
+      admin,
+    });
+    const { read } = yield* Database;
+    const { id } = yield* known(read.query.admins.findFirst({ where: { email: admin.email } }));
+    return { _tag: "Admin", id } satisfies Person;
+  });
+
+/** Signs someone in who has nothing to show but the password. Answers the token of the session. */
+export const entered = (realm: Realm, credentials: SignIn) =>
+  Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
+    answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
   );

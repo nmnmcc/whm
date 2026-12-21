@@ -1,233 +1,80 @@
 /**
- * How people prove who they are. Administrators, the owners of accounts and
- * their contacts all have an address, a password and, if they want, an
- * authenticator, and everything here treats them alike.
- *
- * Hashing a password takes long on purpose, so that it is never done inside
- * of a transaction. A change that depends on a password is made only if the
- * hash is still the one that was checked.
+ * How people come in, and what they change about that: their password, their
+ * address, and the links that are sent to them.
  */
-import { and, eq, gt, inArray, isNull, lt } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
-import type { Activity } from "#domain/Activity";
-import type { PasswordChange, PasswordReset, SignIn, TotpActivation } from "#domain/Credentials";
+import type { EmailChange, PasswordChange, PasswordReset, SignIn } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
-import type { AdminId, ContactId, CustomerId } from "#domain/Ids";
-import { Person } from "#domain/Person";
+import type { ContactId, UserId } from "#domain/Ids";
+import type { PasskeyProof } from "#domain/Passkeys";
+import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 
-import { Actor, type ActorKind, columns } from "./Actor.ts";
+import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, audit, first, inquiry, Office, operation } from "./Operation.ts";
+import type { Login } from "./Logins.ts";
+import * as Logins from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
+import * as NewPasswords from "./NewPasswords.ts";
+import { audit, auditPerson, first, inquiry, Office, office, operation } from "./Operation.ts";
+import * as SecondSteps from "./SecondSteps.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Tokens from "./security/Tokens.ts";
-import * as Totp from "./security/Totp.ts";
-import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Site from "./Site.ts";
 
-const { admins, contacts, customers, tokens } = tables;
-
-/** What is known of someone who signs in. */
-interface Login {
-  readonly person: Person;
-  readonly email: Email;
-  readonly passwordHash: string | null;
-  readonly totpSecret: Uint8Array | null;
-  /** Whether their account is open and lets them sign in. */
-  readonly isOpen: boolean;
-}
-
-const secrets = { id: true, email: true, passwordHash: true, totpSecret: true } as const;
-
-type Key<Id> = { readonly email: Email } | { readonly id: Id };
-
-const adminBy = Effect.fnUntraced(function* (where: Key<AdminId>) {
-  const { read } = yield* Database;
-  const found = yield* read.query.admins.findFirst({ where, columns: { ...secrets, disabled: true } });
-  return Option.map(Option.fromUndefinedOr(found), ({ id, disabled, ...rest }): Login => ({
-    ...rest,
-    person: { _tag: "Admin", id },
-    isOpen: !disabled,
-  }));
-});
-
-const customerBy = Effect.fnUntraced(function* (where: Key<CustomerId>) {
-  const { read } = yield* Database;
-  const found = yield* read.query.customers.findFirst({ where, columns: { ...secrets, status: true } });
-  return Option.map(Option.fromUndefinedOr(found), ({ id, status, ...rest }): Login => ({
-    ...rest,
-    person: { _tag: "Customer", id },
-    isOpen: status !== "closed",
-  }));
-});
-
-const contactBy = Effect.fnUntraced(function* (where: Key<ContactId>) {
-  const { read } = yield* Database;
-  const found = yield* read.query.contacts.findFirst({
-    where,
-    columns: { ...secrets, customerId: true, canSignIn: true },
-    with: { customer: { columns: { status: true } } },
-  });
-  return Option.map(Option.fromUndefinedOr(found), ({ id, canSignIn, customer, customerId, ...rest }): Login => ({
-    ...rest,
-    person: { _tag: "Contact", id, customerId },
-    isOpen: canSignIn && customer.status !== "closed",
-  }));
-});
-
-/** Whoever signs in with an address. No two of one realm share one. */
-const byEmail = (realm: Realm, email: Email) =>
-  realm === "staff"
-    ? adminBy({ email })
-    : Effect.map(Effect.all([customerBy({ email }), contactBy({ email })]), Option.firstSomeOf);
-
-const byPerson = (person: Person) =>
-  Effect.flatMap(
-    Person.match(person, {
-      Admin: ({ id }) => adminBy({ id }),
-      Customer: ({ id }) => customerBy({ id }),
-      Contact: ({ id }) => contactBy({ id }),
-    }),
-    Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
-  );
+const { contacts, customers, tokens, users } = tables;
 
 /** How someone signs in. */
 export const view = (person: Person) =>
-  Effect.map(byPerson(person), ({ email, totpSecret }) => ({ email, hasTotp: Predicate.isNotNull(totpSecret) }));
-
-const realmOf = ({ _tag }: Person): Realm => (_tag === "Admin" ? "staff" : "customer");
-
-/** The account that something about a person concerns. */
-const accountOf = Person.match({
-  Admin: () => null,
-  Customer: ({ id }) => id,
-  Contact: ({ customerId }) => customerId,
-});
-
-const auditOf = (person: Person, activity: Activity) => audit(activity, accountOf(person));
-
-/** The log names those who sign in as the ones who did. */
-const asThemselves = (person: Person, ip: string) =>
-  Effect.provideService(
-    Actor,
-    Person.match(person, {
-      Admin: ({ id }): ActorKind => ({ _tag: "Admin", id, ip }),
-      Customer: ({ id }): ActorKind => ({ _tag: "Customer", id, contactId: null, ip }),
-      Contact: ({ id, customerId }): ActorKind => ({ _tag: "Customer", id: customerId, contactId: id, ip }),
-    }),
-  );
-
-interface Change {
-  readonly passwordHash?: string | undefined;
-  readonly totpSecret?: Uint8Array | null | undefined;
-  readonly lastLoginAt?: DateTime.Utc;
-}
-
-/** Changes how someone signs in, unless their password has changed since it was checked. Answers whether it did. */
-const change = Effect.fnUntraced(function* ({ passwordHash, person }: Login, values: Change) {
-  const writer = yield* Writer;
-  const isSame = (column: typeof admins.passwordHash | typeof contacts.passwordHash | typeof customers.passwordHash) =>
-    Predicate.isNull(passwordHash) ? isNull(column) : eq(column, passwordHash);
-  const changed = yield* Person.match(person, {
-    Admin: ({ id }) =>
-      Effect.map(
-        writer
-          .update(admins)
-          .set(values)
-          .where(and(eq(admins.id, id), isSame(admins.passwordHash)))
-          .returning({ id: admins.id }),
-        Array.length,
-      ),
-    Customer: ({ id }) =>
-      Effect.map(
-        writer
-          .update(customers)
-          .set(values)
-          .where(and(eq(customers.id, id), isSame(customers.passwordHash)))
-          .returning({ id: customers.id }),
-        Array.length,
-      ),
-    Contact: ({ id }) =>
-      Effect.map(
-        writer
-          .update(contacts)
-          .set(values)
-          .where(and(eq(contacts.id, id), isSame(contacts.passwordHash)))
-          .returning({ id: contacts.id }),
-        Array.length,
-      ),
+  Effect.gen(function* () {
+    const { email, passwordHash, totpSecret } = yield* Logins.byPerson(person);
+    return {
+      email,
+      hasPassword: Predicate.isNotNull(passwordHash),
+      hasTotp: Predicate.isNotNull(totpSecret),
+      ...(yield* SecondSteps.view(person)),
+    };
   });
-  return changed > 0;
-});
 
-const subjectOf = Person.match({
-  Admin: ({ id }): Partial<typeof tokens.$inferInsert> => ({ adminId: id }),
-  Customer: ({ id }): Partial<typeof tokens.$inferInsert> => ({ customerId: id }),
-  Contact: ({ id }): Partial<typeof tokens.$inferInsert> => ({ contactId: id }),
-});
-
-const isFor = Person.match({
-  Admin: ({ id }) => eq(tokens.adminId, id),
-  Customer: ({ id }) => eq(tokens.customerId, id),
-  Contact: ({ id }) => eq(tokens.contactId, id),
+/** Refuses strangers who may not sign in from where they are. */
+const refuseBlocked = Effect.fnUntraced(function* (realm: Realm, ip: string) {
+  return realm === "staff" && (yield* Blocks.isKeptOut(ip, "signing in"))
+    ? yield* refuse("sign_in_blocked")
+    : undefined;
 });
 
 const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };
-/** Whoever guesses codes knows the password already. */
-const guessesOfCodes: Limits.Limit = { limit: 10, window: "1 hour" };
 const requests: Limits.Limit = { limit: 5, window: "1 hour" };
 /** Many people may share the address of an office or a mobile network. */
 const visits: Limits.Limit = { limit: 100, window: "15 minutes" };
 
-/** Takes a code out of use, so that nobody who saw it can use it again. */
-const burn = Effect.fnUntraced(function* (person: Person, code: Redacted.Redacted) {
-  const writer = yield* Writer;
-  const { now } = yield* Office;
-  // It is remembered for longer than it is valid.
-  const expiresAt = DateTime.add(now, { minutes: 3 });
-  const burned = yield* writer
-    .insert(tokens)
-    .values({
-      ...subjectOf(person),
-      digest: yield* Tokens.digestOf(Redacted.make(`${person.id} ${Redacted.value(code)}`)),
-      purpose: "totp",
-      expiresAt,
-    })
-    .onConflictDoUpdate({ target: tokens.digest, set: { expiresAt }, setWhere: lt(tokens.expiresAt, now) })
-    .returning();
-  return Array.isReadonlyArrayEmpty(burned) ? yield* refuse("totp_wrong") : undefined;
-});
-
-/** Checks the code of an authenticator, if the person has one. */
-const checkCode = Effect.fnUntraced(function* ({ person, totpSecret }: Login, code: Redacted.Redacted | null) {
-  if (Predicate.isNull(totpSecret)) return undefined;
-  if (Predicate.isNull(code)) return yield* refuse("totp_required");
-  yield* Limits.allow(["code", person.id], guessesOfCodes);
-  const vault = yield* Vault;
-  const isRight = yield* Totp.isValid(yield* vault.open("totp", totpSecret), code);
-  if (!isRight) yield* operation(auditOf(person, { _tag: "SignInFailed" }));
-  return isRight ? undefined : yield* refuse("totp_wrong");
-});
+/** Goes on in the name of someone who has shown who they are, and writes down what that took. */
+const enter = <E, R>({ isOpen, person }: Login, settle: Effect.Effect<unknown, E, R>) =>
+  isOpen ? operation(Effect.andThen(settle, Sessions.begin(person))) : refuse("account_closed");
 
 /**
- * Signs someone in who knows the password, and the code if there is an
- * authenticator. Answers the token of the session. Neither the answer nor the
- * time it takes tells whether an address belongs to an account.
+ * Signs someone in who knows the password, and has shown what else is asked
+ * of them. Answers the token of the session, or what they still have to show.
+ * Neither the answer nor the time it takes tells whether an address belongs
+ * to someone.
  */
-export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, { email, password, code }: SignIn) {
+export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, { email, password, ...shown }: SignIn) {
   const passwords = yield* Passwords;
   const { ip } = columns(yield* Actor);
   const visitor = Limits.visitorOf(ip);
+  yield* refuseBlocked(realm, ip);
   yield* Limits.allow(["sign-in", visitor], visits);
   yield* Limits.allow(["sign-in", visitor, realm, email], guesses);
-  const found = yield* inquiry(byEmail(realm, email));
+  const found = yield* inquiry(Logins.byEmail(realm, email));
   const isRight = yield* passwords.verify(
     password,
     Option.flatMap(found, ({ passwordHash }) => Option.fromNullOr(passwordHash)),
@@ -237,39 +84,50 @@ export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, {
   const { person } = login;
   const attempt = Effect.gen(function* () {
     if (!isRight) {
-      yield* operation(auditOf(person, { _tag: "SignInFailed" }));
+      yield* operation(Blocks.noteFailure(login));
       return yield* refuse("credentials_wrong");
     }
     if (!login.isOpen) return yield* refuse("account_closed");
-    yield* checkCode(login, code);
+    const answer = yield* SecondSteps.check(login, shown);
+    if (answer._tag === "SecondStep") return answer;
     const isOutdated = Predicate.isNotNull(login.passwordHash) && (yield* passwords.isOutdated(login.passwordHash));
-    const passwordHash = isOutdated ? yield* passwords.hash(password) : undefined;
-    return yield* operation(
+    const passwordHash = isOutdated ? yield* passwords.hash(password) : (login.passwordHash ?? undefined);
+    const token = yield* enter(
+      login,
       Effect.gen(function* () {
-        const { now } = yield* Office;
-        if (Predicate.isNotNull(login.totpSecret) && Predicate.isNotNull(code)) yield* burn(person, code);
-        if (!(yield* change(login, { lastLoginAt: now, passwordHash }))) return yield* refuse("credentials_wrong");
-        yield* auditOf(person, { _tag: "SignedIn" });
-        return yield* Sessions.begin(person);
+        yield* answer.settle;
+        return (yield* Logins.change(login, { passwordHash })) ? undefined : yield* refuse("credentials_wrong");
       }),
     );
+    return { _tag: "Entered", token } as const;
   });
   return yield* attempt.pipe(asThemselves(person, ip));
 });
 
-/** Has someone who is signed in show that they are not just passing by an unattended screen. */
-export const confirm = Effect.fn("Credentials.confirm")(function* (person: Person, password: Redacted.Redacted) {
-  const passwords = yield* Passwords;
-  yield* Limits.allow(["password", person.id], guesses);
-  const login = yield* inquiry(byPerson(person));
-  if (yield* passwords.verify(password, Option.fromNullOr(login.passwordHash))) return login;
-  return yield* refuse("password_wrong");
+/** Has a browser ask for a passkey, with which someone signs in without telling who they are before. */
+export const requestPasskey = Effect.fn("Credentials.requestPasskey")(function* (realm: Realm) {
+  const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
+  yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
+  return yield* SecondSteps.requestPasskey(realm);
+});
+
+/** Signs in whoever has shown a passkey. Answers the token of the session. */
+export const signInWithPasskey = Effect.fn("Credentials.signInWithPasskey")(function* (
+  realm: Realm,
+  proof: PasskeyProof,
+) {
+  const { ip } = columns(yield* Actor);
+  yield* refuseBlocked(realm, ip);
+  yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
+  const { login, settle } = yield* SecondSteps.ownerOfPasskey(realm, proof);
+  return yield* enter(login, settle).pipe(asThemselves(login.person, ip));
 });
 
 /** Voids the links that were sent to someone. */
 const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
-  yield* writer.delete(tokens).where(and(isFor(person), inArray(tokens.purpose, ["reset", "verify"])));
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), inArray(tokens.purpose, ["reset", "verify"])));
 });
 
 /** Shuts someone out: ends their sessions and voids the links that would let them in again. */
@@ -284,57 +142,86 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
   { current, next }: PasswordChange,
   here: Redacted.Redacted,
 ) {
-  const passwords = yield* Passwords;
-  const login = yield* confirm(person, current);
-  const passwordHash = yield* passwords.hash(next);
+  const login = yield* Logins.confirm(person, current);
+  const passwordHash = yield* NewPasswords.hash(next, Option.some(login));
   return yield* operation(
     Effect.gen(function* () {
-      if (!(yield* change(login, { passwordHash }))) return yield* refuse("password_wrong");
+      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("password_wrong");
       yield* voidLinks(person);
       yield* Sessions.endAll(person, here);
-      return yield* auditOf(person, { _tag: "PasswordChanged" });
+      yield* auditPerson(person, { _tag: "PasswordChanged" });
+      return yield* SecondSteps.tell(person, "password");
     }),
   );
 });
 
-/** Makes a link that is valid once. It replaces the one made before. */
+type Purpose = "invite" | "reset" | "verify";
+
+/** A link that is valid once, for as long as its token is kept. */
+const linkWith = Effect.fnUntraced(function* (
+  subject: Partial<typeof tokens.$inferInsert>,
+  purpose: Purpose,
+  validFor: Duration.Duration,
+) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { digest, token } = yield* Tokens.make;
+  yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
+  return (yield* Site.tokenPage(purpose, token)).href;
+});
+
+/** Makes a link for someone. It replaces the one made before. */
 const makeLink = Effect.fnUntraced(function* (
   person: Person,
   purpose: "reset" | "verify",
   validFor: Duration.Duration,
 ) {
   const writer = yield* Writer;
-  const { now } = yield* Office;
-  const { digest, token } = yield* Tokens.make;
-  yield* writer.delete(tokens).where(and(isFor(person), eq(tokens.purpose, purpose)));
-  yield* writer
-    .insert(tokens)
-    .values({ ...subjectOf(person), digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
-  return (yield* Site.tokenPage(purpose, token)).href;
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), eq(tokens.purpose, purpose)));
+  return yield* linkWith(Logins.subjectOf(person), purpose, validFor);
 });
+
+const invitations: Limits.Limit = { limit: 20, window: "1 hour" };
 
 /** Asks someone for whom an account was made to choose a password. */
 export const invite = Effect.fn("Credentials.invite")(function* (person: Person) {
-  yield* Limits.allow(["invite", accountOf(person) ?? person.id], { limit: 20, window: "1 hour" });
+  yield* Limits.allow(["invite", person.id], invitations);
   const link = yield* makeLink(person, "reset", Duration.days(7));
   yield* mail({ _tag: "Person", person }, { _tag: "Invitation", link });
+});
+
+/** Voids the invitation of a contact. */
+export const withdrawInvitation = (id: ContactId) =>
+  Writer.use((writer) => writer.delete(tokens).where(eq(tokens.contactId, id)));
+
+/** Asks a contact to come into the account. The link works for whoever follows it first. */
+export const inviteContact = Effect.fn("Credentials.inviteContact")(function* ({
+  customerId,
+  id,
+}: Pick<typeof contacts.$inferSelect, "customerId" | "id">) {
+  yield* Limits.allow(["invite", customerId], invitations);
+  yield* withdrawInvitation(id);
+  const link = yield* linkWith({ contactId: id }, "invite", Duration.days(7));
+  yield* mail({ _tag: "Contact", id }, { _tag: "AccountInvitation", contactId: id, link });
 });
 
 /** Sends someone a link to choose a new password. */
 export const sendReset = Effect.fn("Credentials.sendReset")(function* (person: Person) {
   const link = yield* makeLink(person, "reset", Duration.hours(1));
   yield* mail({ _tag: "Person", person }, { _tag: "ResetPassword", link });
-  yield* auditOf(person, { _tag: "PasswordResetRequested" });
+  yield* auditPerson(person, { _tag: "PasswordResetRequested" });
 });
 
 /** Sends a link to whoever has forgotten the password. The answer does not tell whether there is an account. */
 export const requestReset = Effect.fn("Credentials.requestReset")(function* (realm: Realm, email: Email) {
   const { ip } = columns(yield* Actor);
+  const { settings } = yield* office;
+  if (realm === "staff" && !settings.staffReset) return yield* refuse("reset_closed");
   yield* Limits.allow(["reset", Limits.visitorOf(ip)], visits);
   yield* Limits.allow(["reset", realm, email], requests);
-  yield* operation(
+  return yield* operation(
     Effect.gen(function* () {
-      const found = yield* byEmail(realm, email);
+      const found = yield* Logins.byEmail(realm, email);
       if (Option.isSome(found) && found.value.isOpen) yield* sendReset(found.value.person);
     }),
   );
@@ -345,85 +232,101 @@ type Token = typeof tokens.$inferSelect;
 const isValid = (digest: Uint8Array, purpose: Token["purpose"], now: DateTime.Utc) =>
   and(eq(tokens.digest, digest), eq(tokens.purpose, purpose), gt(tokens.expiresAt, now));
 
+/** Whose a link is. */
+const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "userId"> | undefined) {
+  const found =
+    token === undefined
+      ? Option.none()
+      : Predicate.isNotNull(token.adminId)
+        ? yield* Logins.adminBy({ id: token.adminId })
+        : Predicate.isNotNull(token.userId)
+          ? yield* Logins.userBy({ id: token.userId })
+          : Option.none();
+  return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
+});
+
 /** Uses up the token of a link. Answers whose it is. */
 const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "reset" | "verify") {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
-  const taken = yield* first(
-    writer
-      .delete(tokens)
-      .where(isValid(digest, purpose, now))
-      .returning(),
-  );
-  const found =
-    taken === undefined
-      ? Option.none()
-      : Predicate.isNotNull(taken.adminId)
-        ? yield* adminBy({ id: taken.adminId })
-        : Predicate.isNotNull(taken.customerId)
-          ? yield* customerBy({ id: taken.customerId })
-          : Predicate.isNotNull(taken.contactId)
-            ? yield* contactBy({ id: taken.contactId })
-            : Option.none();
-  return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
+  const taken = writer
+    .delete(tokens)
+    .where(isValid(digest, purpose, now))
+    .returning();
+  return yield* holderOf(yield* first(taken));
 });
 
 const markVerified = Effect.fnUntraced(function* (person: Person) {
-  if (person._tag !== "Customer") return;
+  if (person._tag === "Admin") return;
   const writer = yield* Writer;
   const { now } = yield* Office;
   yield* writer
-    .update(customers)
+    .update(users)
     .set({ verifiedAt: now })
-    .where(and(eq(customers.id, person.id), isNull(customers.verifiedAt)));
+    .where(and(eq(users.id, person.id), isNull(users.verifiedAt)));
 });
 
 /** Sets the password of whoever got the link. Answers where they can sign in with it. */
 export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({ password, token }: PasswordReset) {
-  const passwords = yield* Passwords;
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const digest = yield* Tokens.digestOf(token);
   // Strangers do not make wsctl hash passwords without a link.
-  const isKnown = yield* inquiry(Office.use(({ now }) => read.$count(tokens, isValid(digest, "reset", now))));
-  if (isKnown === 0) return yield* refuse("link_expired");
-  const passwordHash = yield* passwords.hash(password);
+  const holder = yield* inquiry(
+    Effect.gen(function* () {
+      const { now } = yield* Office;
+      return yield* holderOf(
+        yield* first(
+          read
+            .select()
+            .from(tokens)
+            .where(isValid(digest, "reset", now)),
+        ),
+      );
+    }),
+  );
+  const passwordHash = yield* NewPasswords.hash(password, Option.some(holder));
   return yield* operation(
     Effect.gen(function* () {
       const login = yield* take(token, "reset");
       const { person } = login;
-      if (!(yield* change(login, { passwordHash }))) return yield* refuse("link_expired");
+      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("link_expired");
       // The link has reached the mailbox.
       yield* markVerified(person);
       yield* shutOut(person);
-      yield* auditOf(person, { _tag: "PasswordChanged" }).pipe(asThemselves(person, ip));
-      return realmOf(person);
+      yield* auditPerson(person, { _tag: "PasswordChanged" }).pipe(asThemselves(person, ip));
+      // Who chooses the first one was asked to by a mail just before.
+      if (Predicate.isNotNull(login.passwordHash)) yield* SecondSteps.tell(person, "password");
+      return Logins.realmOf(person);
     }),
   );
 });
 
-/** Asks a customer to show that the address is theirs. */
-export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (id: CustomerId) {
-  const person: Person = { _tag: "Customer", id };
+/** Asks someone to show that the address is theirs. */
+export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (person: Person) {
   const link = yield* makeLink(person, "verify", Duration.hours(24));
   yield* mail({ _tag: "Person", person }, { _tag: "VerifyEmail", link });
 });
 
-/** Sends the customer another link to verify the address. */
-export const requestVerification = Effect.fn("Credentials.requestVerification")(function* () {
-  const { customer } = yield* Account;
-  if (Predicate.isNotNull(customer.verifiedAt)) return;
-  yield* Limits.allow(["verify", customer.id], requests);
-  yield* sendVerification(customer.id);
+/** Whether someone has shown that the address is theirs with which they sign in. */
+export const isVerified = (id: UserId) =>
+  Effect.map(Logins.byPerson({ _tag: "User", id }), ({ verifiedAt }) => Predicate.isNotNull(verifiedAt));
+
+/** Sends someone another link to verify the address. */
+export const requestVerification = Effect.fn("Credentials.requestVerification")(function* (person: Person) {
+  const { verifiedAt } = yield* Logins.byPerson(person);
+  if (Predicate.isNotNull(verifiedAt)) return;
+  yield* Limits.allow(["verify", person.id], requests);
+  yield* sendVerification(person);
 });
 
-/** Notes that an address is the customer's who followed the link sent there. */
+/** Notes that an address is theirs who followed the link sent there. */
 export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (token: Redacted.Redacted) {
   const { ip } = columns(yield* Actor);
   const { person } = yield* take(token, "verify");
   yield* markVerified(person);
-  yield* auditOf(person, { _tag: "EmailVerified" }).pipe(asThemselves(person, ip));
+  yield* auditPerson(person, { _tag: "EmailVerified" }).pipe(asThemselves(person, ip));
 });
 
 /**
@@ -432,60 +335,65 @@ export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (token
  */
 export const moved = Effect.fn("Credentials.moved")(function* (person: Person, from: Email, to: Email) {
   yield* voidLinks(person);
-  yield* mail({ _tag: "Addresses", customerId: accountOf(person), to: [from] }, { _tag: "EmailChanged", email: to });
-  yield* auditOf(person, { _tag: "EmailChanged", email: to });
-});
-
-/** A new secret for an authenticator. It counts once a code has shown that it arrived there. */
-export const proposeTotp = Effect.fn("Credentials.proposeTotp")(function* (person: Person) {
-  const { email } = yield* byPerson(person);
-  const { settings } = yield* Office;
-  const secret = yield* Totp.makeSecret;
-  return { secret, uri: Redacted.make(Totp.uri(secret, settings.companyName, email)) };
-});
-
-export const enableTotp = Effect.fn("Credentials.enableTotp")(function* (
-  person: Person,
-  { code, password, secret }: TotpActivation,
-) {
-  const vault = yield* Vault;
-  const login = yield* confirm(person, password);
-  if (Predicate.isNotNull(login.totpSecret)) return yield* refuse("totp_already_on");
-  if (!(yield* Totp.isValid(secret, code))) return yield* refuse("totp_wrong");
-  const totpSecret = yield* vault.seal("totp", secret);
-  return yield* operation(
-    Effect.gen(function* () {
-      yield* burn(person, code);
-      if (!(yield* change(login, { totpSecret }))) return yield* refuse("password_wrong");
-      return yield* auditOf(person, { _tag: "TotpEnabled" });
-    }),
-  );
-});
-
-/** Does without the authenticator of someone, such as one who has lost it. */
-export const removeTotp = Effect.fn("Credentials.removeTotp")(function* (person: Person) {
-  yield* change(yield* byPerson(person), { totpSecret: null });
-  yield* auditOf(person, { _tag: "TotpDisabled" });
-});
-
-export const disableTotp = Effect.fn("Credentials.disableTotp")(function* (
-  person: Person,
-  password: Redacted.Redacted,
-) {
-  yield* confirm(person, password);
-  yield* operation(removeTotp(person));
+  yield* mail({ _tag: "Former", person, address: from }, { _tag: "EmailChanged", email: to });
+  yield* auditPerson(person, { _tag: "EmailChanged", email: to });
 });
 
 /**
- * Lets an administrator back in who can reach neither the mailbox nor the
- * authenticator. Only whoever runs wsctl can do that. Answers a link with which
+ * The accounts and contacts of someone who has moved, as far as they had the
+ * same address. Mails about them would go on to the old one otherwise.
+ */
+const moveAlong = Effect.fnUntraced(function* (userId: UserId, from: Email, to: Email) {
+  const writer = yield* Writer;
+  const accounts = yield* writer
+    .update(customers)
+    .set({ email: to })
+    .where(and(eq(customers.ownerId, userId), eq(customers.email, from)))
+    .returning({ id: customers.id });
+  yield* Effect.forEach(accounts, ({ id }) => audit({ _tag: "EmailChanged", email: to }, id));
+  // Where somebody else has the new address already, the contact keeps the old one.
+  const isFree = sql`not exists (select from ${contacts} other where other.customer_id = ${contacts.customerId} and other.email = ${to})`;
+  yield* writer
+    .update(contacts)
+    .set({ email: to })
+    .where(and(eq(contacts.userId, userId), eq(contacts.email, from), isFree));
+});
+
+/** Gives someone another address to sign in with. Nobody has shown yet that it is theirs. */
+export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId, to: Email) {
+  const writer = yield* Writer;
+  const { settings } = yield* Office;
+  const person: Person = { _tag: "User", id };
+  const { email: from, passwordHash } = yield* Logins.byPerson(person);
+  if (from === to) return;
+  yield* writer.update(users).set({ email: to, verifiedAt: null }).where(eq(users.id, id));
+  yield* moveAlong(id, from, to);
+  yield* moved(person, from, to);
+  // Whoever has chosen no password yet needs a link that still works.
+  if (Predicate.isNull(passwordHash)) yield* invite(person);
+  else if (settings.verifyEmail) yield* sendVerification(person);
+});
+
+/** Changes one's own address. */
+export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (
+  id: UserId,
+  { email, password }: EmailChange,
+) {
+  yield* Logins.confirm({ _tag: "User", id }, password);
+  yield* MailDomains.admit(email);
+  yield* operation(moveUser(id, email));
+});
+
+/**
+ * Lets an administrator back in who can reach neither the mailbox nor what
+ * they show besides the password. Only whoever runs wsctl can do that. Answers a link with which
  * they choose a password.
  */
 export const recover = Effect.fn("Credentials.recover")(function* (email: Email) {
   const { person } = yield* Effect.flatMap(
-    byEmail("staff", email),
+    Logins.byEmail("staff", email),
     Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
   );
-  yield* removeTotp(person);
+  yield* SecondSteps.removeAll(person);
   return yield* makeLink(person, "reset", Duration.hours(1));
 });

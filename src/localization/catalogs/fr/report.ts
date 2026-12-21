@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Renouvellements attendus",
+      about:
+        "Ce que les services, options supplémentaires et domaines actifs qui se renouvellent rapporteront au cours des douze prochains mois, par mois d’échéance, au montant convenu et après remise des groupes de clients. Les services dont le client a demandé la résiliation n’y figurent pas.",
+    },
+    year_on_year: {
+      title: "Comparaison avec l’année précédente",
+      about:
+        "Revenu net, nouveaux clients et commandes de chaque mois, à côté du même mois un an plus tôt. Les clients et leurs commandes comptent dans la devise du client.",
+    },
+    countries: {
+      title: "Clients par pays",
+      about:
+        "Les comptes qui ne sont pas fermés, par pays de leur adresse, et combien d’entre eux ont un service actif.",
+    },
+    lifetimes: {
+      title: "Durée de vie des services",
+      about:
+        "Combien de services et de domaines sont encore actifs et combien ont pris fin, et combien de mois ils ont duré en moyenne : de leur enregistrement jusqu’à leur fin, ou jusqu’à aujourd’hui. Les options supplémentaires n’y figurent pas, car le jour où l’une d’elles prend fin n’est pas conservé.",
+    },
+    daily: {
+      title: "Activité par jour",
+      about:
+        "Commandes passées et acceptées, factures émises et payées, demandes ouvertes et traitées, et demandes de résiliation de chaque jour.",
+    },
     income: {
       title: "Revenus par mois",
       about: "Paiements reçus, remboursements et frais des prestataires de paiement.",
@@ -82,12 +107,64 @@ export const report: Messages["report"] = {
       about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
     },
     opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
+    answers: {
+      title: "Réponses par membre de l’équipe",
+      about:
+        "Ce que chaque membre de l’équipe a répondu aux clients chaque mois, et dans combien de demandes. Les notes internes ne comptent pas.",
+    },
+    low_scores: {
+      title: "Notes basses",
+      about:
+        "Notes de un ou deux après la fermeture d’une demande, avec la dernière réponse du membre de l’équipe noté.",
+    },
+    suspended: {
+      title: "Services suspendus",
+      about: "Services suspendus en ce moment, avec le motif, les plus anciennement suspendus en premier.",
+    },
+    credit_given: {
+      title: "Crédit accordé",
+      about: "Ce qui est venu au crédit des comptes chaque jour, et pourquoi. Ce qui en a été utilisé n’y figure pas.",
+    },
+    projects: {
+      title: "Projets",
+      about: "Les projets commencés pendant la période, leur avancement et le temps passé dessus.",
+    },
+    project_time: {
+      title: "Temps passé",
+      about:
+        "Le temps passé sur les projets pendant la période, par personne et par projet, et la part qui en a été facturée.",
+    },
+    project_money: {
+      title: "Revenus des projets",
+      about:
+        "Ce que les clients ont payé pendant la période pour le temps passé sur les projets, moins ce que les avoirs ont repris.",
+    },
   },
   column: {
+    renewals: "Renouvellements",
+    expected: "Attendu",
+    netYearBefore: "Net un an plus tôt",
+    newCustomersYearBefore: "Nouveaux clients un an plus tôt",
+    ordersYearBefore: "Commandes un an plus tôt",
+    customers: "Clients",
+    live: "Encore actifs",
+    ended: "Terminés",
+    months: "Mois en moyenne",
+    newOrders: "Commandes passées",
+    acceptedOrders: "Commandes acceptées",
+    invoicesIssued: "Factures émises",
+    invoicesPaid: "Factures payées",
+    ticketsOpened: "Demandes ouvertes",
+    ticketsAnswered: "Demandes traitées",
+    cancellations: "Demandes de résiliation",
     administrator: "Membre de l’équipe",
     opinions: "Avis",
     givenOn: "Donné le",
     comment: "Commentaire",
+    since: "Depuis le",
+    answers: "Réponses",
+    score: "Note",
+    answer: "Dernière réponse",
     ticket: "Demande",
     tag: "Étiquette",
     month: "Mois",
@@ -142,7 +219,6 @@ export const report: Messages["report"] = {
     suspended: "Suspendus",
     pending: "En attente",
     limit: "Limite",
-    day: "Relevé le",
     disk: "Disque (Mo)",
     diskShare: "De la limite de disque",
     traffic: "Trafic (Mo)",
@@ -150,8 +226,44 @@ export const report: Messages["report"] = {
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
+    project: "Projet",
+    responsible: "Responsable",
+    createdOn: "Commencé le",
+    isDone: "Terminé",
+    tasks: "Tâches",
+    tasksDone: "Tâches terminées",
+    hours: "Heures",
+    billedHours: "Heures facturées",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
+    company: "Société",
+    phone: "Téléphone",
+    language: "Langue",
+    group: "Groupe de clients",
+    status: "Statut",
+    marketing: "Souhaite recevoir actualités et offres",
+    registeredOn: "Enregistré le",
+    lastSignIn: "Dernière connexion",
+    nextDue: "Prochaine échéance",
+    recurring: "Montant récurrent",
+    number: "Numéro",
+    issuedOn: "Émise le",
+    dueOn: "Échéance",
+    paidOn: "Payée le",
+    subtotal: "Sous-total",
+    taxes: "Taxes",
+    total: "Total",
+    paid: "Payé",
+    cycle: "Périodicité",
+    day: "Date",
+    invoice: "Facture",
+    reference: "Référence",
+    amount: "Montant",
+    fee: "Frais",
+    description: "Libellé",
+    document: "Pièce",
+    debitAccount: "Compte débité",
+    creditAccount: "Compte crédité",
     leading: "Mène vers",
     addresses: "Adresses",
     certificate: "Certificat",

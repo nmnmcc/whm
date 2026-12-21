@@ -43,7 +43,7 @@ export const InvoicesFile = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { billing, reports, sales, titles } = texts;
+      const { billing, sales, titles } = texts;
       const { search } = h.props.route;
       return Page(h, {
         props: { title: titles.InvoicesFile },
@@ -52,8 +52,8 @@ export const InvoicesFile = Html.component({
             page.title(h.h1),
             Filter(
               h,
-              FilterDay({ label: reports.from, name: "from", value: search.from }),
-              FilterDay({ label: reports.until, name: "until", value: search.until }),
+              FilterDay({ label: messages.common.spans.from, name: "from", value: search.from }),
+              FilterDay({ label: messages.common.spans.until, name: "until", value: search.until }),
               FilterChoice({
                 label: messages.document.method,
                 name: "gateway",

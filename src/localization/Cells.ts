@@ -1,7 +1,9 @@
 /** The values of reports as their readers see them. */
 import { Array, Predicate, Schema } from "effect";
 
+import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
+import { endonyms } from "#domain/Language";
 import {
   authorities,
   AuthorityName,
@@ -14,6 +16,7 @@ import {
 } from "#domain/Modules";
 import type { PaymentView } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
+import { Suspension } from "#domain/Suspension";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
 import type { Words } from "./Words.ts";
@@ -62,7 +65,7 @@ export const wayOf = (
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "modules" | "report" | "vocabulary">>,
+  { format, messages, translate }: Words<Pick<Messages, "credit" | "modules" | "report" | "suspension" | "vocabulary">>,
 ): string =>
   Cell.match(cell, {
     Count: ({ value }) => format.number(value),
@@ -75,11 +78,21 @@ export const cellText = (
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
     Module: ({ value }) => moduleName(value, messages.modules),
+    Gateway: ({ value }) => moduleName(value, messages.modules),
+    Registrar: ({ value }) => moduleName(value, messages.modules),
     Age: ({ value }) => messages.report.age[value],
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
+    CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],
+    ServiceStatus: ({ value }) => messages.vocabulary.serviceStatus[value],
+    DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],
+    InvoiceStatus: ({ value }) => messages.vocabulary.invoiceStatus[value],
+    Cycle: ({ value }) => messages.vocabulary.cycle[value],
+    Language: ({ value }) => endonyms[value],
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
+    Suspension: ({ value }) => Suspension.match(value, messages.suspension),
+    CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });
