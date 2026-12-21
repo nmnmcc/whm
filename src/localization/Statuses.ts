@@ -1,4 +1,5 @@
-/** What the status of a ticket is called. */
+/** What the status of a ticket or a project is called. */
+import type { ProjectStatus } from "#domain/Projects";
 import type { TicketStatus } from "#domain/TicketStatus";
 
 import type { SharedMessages } from "./Messages.ts";
@@ -10,5 +11,14 @@ export const statusName = (
   { id, name }: Pick<TicketStatus, "id" | "name">,
 ): string => {
   const usual: Readonly<Record<string, string>> = messages.vocabulary.ticketStatus;
+  return find(name)?.text ?? usual[id] ?? "";
+};
+
+/** The same for the status of a project. */
+export const projectStatusName = (
+  { find, messages }: Pick<Words<Pick<SharedMessages, "vocabulary">>, "find" | "messages">,
+  { id, name }: Pick<ProjectStatus, "id" | "name">,
+): string => {
+  const usual: Readonly<Record<string, string>> = messages.vocabulary.projectStatus;
   return find(name)?.text ?? usual[id] ?? "";
 };

@@ -1,0 +1,258 @@
+/** Work for customers, with its tasks, the time that was worked, and what was said and kept about it. */
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { Schema } from "effect";
+
+import type {
+  AdminId,
+  BillableId,
+  CustomerId,
+  InvoiceId,
+  ProjectFileId,
+  ProjectId,
+  ProjectMessageId,
+  ProjectTaskId,
+  TaskListId,
+  TicketId,
+  TimeEntryId,
+} from "#domain/Ids";
+import { type ProjectStatusId, TaskListItem } from "#domain/Projects";
+import { TranslatedNotes } from "#domain/Translated";
+import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
+
+import { day, id, instant, json } from "../columns.ts";
+import { customers } from "./customers.ts";
+import { billables, invoices } from "./sales.ts";
+import { tickets } from "./support.ts";
+import { admins } from "./system.ts";
+
+export const projectMeaning = pgEnum("project_meaning", ProjectMeaning.literals);
+
+/** How a project stands. Those that wsctl gives by itself have words for names, and always exist. */
+export const projectStatuses = snakeCase.table(
+  "project_statuses",
+  {
+    id: text()
+      .$type<ProjectStatusId>()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    name: json(TranslatedNotes).notNull(),
+    hue: text().$type<Hue>(),
+    meaning: projectMeaning().notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [
+    check("project_statuses_name", sql`${t.id} in ('open', 'done') or ${t.name} <> '{}'`),
+    check(
+      "project_statuses_meaning",
+      sql`case ${t.id} when 'open' then ${t.meaning} = 'open' when 'done' then ${t.meaning} = 'done' else true end`,
+    ),
+  ],
+);
+
+/** Work for a customer, or for one that is not known yet. */
+export const projects = snakeCase.table(
+  "projects",
+  {
+    id: id<ProjectId>(),
+    title: text().notNull(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    status: text()
+      .$type<ProjectStatusId>()
+      .notNull()
+      .default("open")
+      .references(() => projectStatuses.id),
+    dueOn: day(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId, t.id), index().on(t.assigneeId), index().on(t.status)],
+);
+
+/** Who gets a mail about everything that happens to a project, and sees it for that. */
+export const projectWatchers = snakeCase.table(
+  "project_watchers",
+  {
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.adminId] }), index().on(t.adminId)],
+);
+
+/** Something to be done in a project. */
+export const projectTasks = snakeCase.table(
+  "project_tasks",
+  {
+    id: id<ProjectTaskId>(),
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    dueOn: day(),
+    position: integer().notNull().default(0),
+    doneAt: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.projectId, t.position), index().on(t.assigneeId), unique().on(t.id, t.projectId)],
+);
+
+/**
+ * Time that somebody worked on a project, perhaps on one of its tasks. It has
+ * no end while its timer runs, and each has one timer at most.
+ */
+export const timeEntries = snakeCase.table(
+  "time_entries",
+  {
+    id: id<TimeEntryId>(),
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** A task of the same project. */
+    taskId: uuid().$type<ProjectTaskId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    startedAt: instant().notNull(),
+    endedAt: instant(),
+    /** What it was billed as. If that is deleted, the time can be billed again. */
+    billableId: uuid()
+      .$type<BillableId>()
+      .references(() => billables.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.projectId, t.startedAt),
+    index().on(t.taskId),
+    index().on(t.billableId),
+    uniqueIndex("time_entries_one_running")
+      .on(t.adminId)
+      .where(sql`${t.endedAt} is null`),
+    check("time_entries_order", sql`${t.endedAt} is null or ${t.endedAt} > ${t.startedAt}`),
+    check("time_entries_billed_ended", sql`${t.billableId} is null or ${t.endedAt} is not null`),
+    /** Time of a task that is removed stays with the project, as the migration says. */
+    foreignKey({
+      name: "time_entries_task",
+      columns: [t.taskId, t.projectId],
+      foreignColumns: [projectTasks.id, projectTasks.projectId],
+    }),
+  ],
+);
+
+/** What staff write to each other about a project, or to its customer. */
+export const projectMessages = snakeCase.table(
+  "project_messages",
+  {
+    id: id<ProjectMessageId>(),
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    message: text().notNull(),
+    toCustomer: boolean().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.projectId, t.id)],
+);
+
+/** A file of a project. It lies where the files of messages lie. */
+export const projectFiles = snakeCase.table(
+  "project_files",
+  {
+    id: id<ProjectFileId>(),
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** What the sender called it. */
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name in the directory of files. */
+    storedAs: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.projectId), unique().on(t.storedAs)],
+);
+
+/** The tickets that a project came from, or that are about it. */
+export const projectTickets = snakeCase.table(
+  "project_tickets",
+  {
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.ticketId] }), index().on(t.ticketId)],
+);
+
+/** Invoices that staff count to a project. Those with time of the project on them count by themselves. */
+export const projectInvoices = snakeCase.table(
+  "project_invoices",
+  {
+    projectId: uuid()
+      .$type<ProjectId>()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.invoiceId] }), index().on(t.invoiceId)],
+);
+
+/** Tasks that projects can begin with. */
+export const taskLists = snakeCase.table("task_lists", {
+  id: id<TaskListId>(),
+  name: text().notNull(),
+  tasks: json(Schema.Array(TaskListItem)).notNull(),
+});

@@ -3,7 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const plural = pluralOf("de");
@@ -22,6 +22,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Geben Sie ein Datum ein.",
   email: "Das ist keine E-Mail-Adresse.",
   end_after_start: "Das Ende muss nach dem Anfang liegen.",
+  one_day: "Ein Eintrag darf höchstens einen Tag lang sein.",
   extension: "Geben Sie eine Domainendung ein, etwa .com oder .jp.",
   file_extension: "Geben Sie eine Dateiendung ein, etwa .pdf.",
   file_size: "Diese Datei ist zu groß.",
@@ -211,6 +212,23 @@ export const common: Common = {
     stars: (count) => `${count} von 5 Sternen`,
     edited: "Bearbeitet",
     formerNumbers: "Frühere Nummern",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done} von ${tasks.text} Aufgabe erledigt`,
+        other: `${done} von ${tasks.text} Aufgaben erledigt`,
+      }),
+    noTasks: "Noch keine Aufgaben",
+    worked: (hours: string, minutes: string): string => `${hours} Std. ${minutes} Min.`,
+    dueOn: "Fällig",
+    done: "Erledigt",
+    task: "Aufgabe",
+    who: "Wer",
+    began: "Beginn",
+    duration: "Dauer",
+    altogether: "Insgesamt",
   },
   writing: {
     seek: "Nach Namen suchen",

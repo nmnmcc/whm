@@ -102,6 +102,20 @@ export const report: Messages["report"] = {
       about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
     },
     opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
+    projects: {
+      title: "Projets",
+      about: "Les projets commencés pendant la période, leur avancement et le temps passé dessus.",
+    },
+    project_time: {
+      title: "Temps passé",
+      about:
+        "Le temps passé sur les projets pendant la période, par personne et par projet, et la part qui en a été facturée.",
+    },
+    project_money: {
+      title: "Revenus des projets",
+      about:
+        "Ce que les clients ont payé pendant la période pour le temps passé sur les projets, moins ce que les avoirs ont repris.",
+    },
   },
   column: {
     renewals: "Renouvellements",
@@ -181,6 +195,14 @@ export const report: Messages["report"] = {
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
+    project: "Projet",
+    responsible: "Responsable",
+    createdOn: "Commencé le",
+    isDone: "Terminé",
+    tasks: "Tâches",
+    tasksDone: "Tâches terminées",
+    hours: "Heures",
+    billedHours: "Heures facturées",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
     company: "Société",

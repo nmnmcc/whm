@@ -388,6 +388,18 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} nennt Sie: {{subject}}",
       body: paragraphs("{{actor}} nennt Sie in einer Notiz zur Anfrage {{ticket}}:", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "Neues: {{project}}",
+      body: paragraphs(
+        "{{actor}} hat etwas im Projekt „{{project}}“ getan, das Sie beobachten:",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} nennt Sie: {{project}}",
+      body: paragraphs("{{actor}} nennt Sie in einer Nachricht im Projekt „{{project}}“:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -447,6 +459,8 @@ export const mail: Messages["mail"] = {
     message: "Vielen Dank für Ihre Nachricht.\n\nWir haben das geprüft. Jetzt funktioniert alles wieder.",
     name: "Kim Schneider",
     product: "Webhosting M",
+    project: "Neue Website",
+    status: "In Arbeit",
     reason: "Zahlung überfällig",
     event: "Priorität: Mittel → Hoch",
     rule: "Seit einem Tag ohne Antwort",

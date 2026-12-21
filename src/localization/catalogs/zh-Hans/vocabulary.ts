@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "查看域名",
     "domains.change": "更改域名：域名服务器、锁定、续费",
     support: "支持",
+    projects: "项目",
     affiliate: "推广计划",
   },
   signInChange: {
@@ -199,6 +200,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "等待客户回复，逾期自动关闭",
     done: "视为已关闭",
   },
+  projectStatus: { open: "进行中", done: "已完成" },
+  projectMeaning: { open: "工作进行中", done: "视为已完成" },
+  projectPart: { tasks: "任务", time: "工时", files: "文件", messages: "给客户的消息" },
+  projectField: { title: "标题", customer: "客户", status: "状态", assignee: "负责人", dueOn: "截止日期" },
   planLimit: {
     always: "无论如何都执行",
     until_reply: "仅当客户在此之前没有来信时",

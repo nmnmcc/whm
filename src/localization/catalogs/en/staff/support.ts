@@ -164,14 +164,8 @@ export const support = {
   statuses: {
     intro:
       "wsctl gives the first ones by itself. They can have another name and colour, and only “Answered” can mean something else. You can add as many as you like.",
-    add: "New status",
-    edit: "Edit status",
-    name: "Name",
     nameHint: "Customers see it as well.",
     usualNameHint: "Customers see it as well. Without a name, wsctl uses its own word in each language.",
-    hue: "Colour",
-    usualHue: "By its meaning",
-    meaning: "Meaning",
     meaningHint:
       "By this, wsctl knows which tickets to count, to show to staff first, and to close when nobody answers.",
   },

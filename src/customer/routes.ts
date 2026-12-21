@@ -20,6 +20,7 @@ import {
   NetworkIssueId,
   OrderId,
   PayoutId,
+  ProjectId,
   QuoteId,
   ServiceId,
   TicketId,
@@ -96,6 +97,8 @@ export const CustomerRoute = Route.union({
   Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),
   Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
   DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
+  Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
+  Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", { params: { id: OrderId } }),
 

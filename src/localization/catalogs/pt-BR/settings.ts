@@ -20,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "Ajuda, novidades e rede",
     mails: "E-mails",
     automation: "Automação",
+    projects: "Projetos",
     books: "Contabilidade",
   },
   setting: {
@@ -394,6 +395,18 @@ export const settings: Messages["settings"] = {
       help: "Uma por linha, como a do seu escritório. Elas sempre têm acesso, seja o que for que a lista de redes bloqueadas diga.",
     },
 
+    projects: {
+      label: "Projetos",
+      help: "A equipe organiza o trabalho para clientes em projetos, com tarefas, horas trabalhadas, arquivos e mensagens. Desativados, ninguém vê nada deles.",
+    },
+    projectRate: {
+      label: "Valor por hora",
+      help: "Quanto custa uma hora de trabalho quando o tempo é cobrado, a menos que a equipe informe outro valor. Para clientes que pagam em outra moeda, ele é convertido.",
+    },
+    projectsShown: {
+      label: "Mostrar aos clientes os projetos deles",
+      help: "Eles veem a situação dos projetos e as partes que você escolher. Nunca veem as mensagens que a equipe troca internamente.",
+    },
     affiliates: {
       label: "Programa de afiliados",
       help: "Os clientes ganham uma comissão pelos pedidos feitos por meio do seu link.",

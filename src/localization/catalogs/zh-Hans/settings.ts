@@ -20,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
+    projects: "项目",
     books: "账簿",
   },
   setting: {
@@ -316,6 +317,18 @@ export const settings: Messages["settings"] = {
       help: "每行一个，例如您办公室的网络。无论屏蔽列表如何设置，它们始终可以访问。",
     },
 
+    projects: {
+      label: "项目",
+      help: "员工在项目中为客户安排工作，包括任务、工时、文件和消息。关闭后，任何人都看不到项目。",
+    },
+    projectRate: {
+      label: "每小时费率",
+      help: "工时计费时每小时工作的价格，除非员工另行输入费率。对于使用其他货币付款的客户，会自动换算。",
+    },
+    projectsShown: {
+      label: "向客户显示其项目",
+      help: "客户可以看到其项目的进展以及您选择的部分。员工之间的消息永远不会显示给客户。",
+    },
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {
       label: "佣金",

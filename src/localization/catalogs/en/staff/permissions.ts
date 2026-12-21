@@ -14,6 +14,7 @@ export const permissions = {
     settings: "Settings",
     admins: "Administrators",
     logs: "Logs",
+    projects: "Projects",
   },
   /** What may be done in an area. To look at it is what its own name grants. */
   verbs: {
@@ -32,6 +33,10 @@ export const permissions = {
     "billing.balances": "See the balances at payment providers",
     "services.passwords": "See and set passwords and transfer codes, sign in to panels",
     "services.commands": "Have panels and registrars do something",
+    "projects.all": "All projects, not only one’s own",
+    "projects.create": "Start projects",
+    "projects.edit": "Edit projects, their links and the time of others",
+    "projects.bill": "Bill time worked",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,
 };

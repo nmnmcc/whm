@@ -29,6 +29,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { activityText } from "../logs/ActivityText.ts";
+import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { Composer } from "./Composer.ts";
 import { type Choices, choices, choicesLayer } from "./Desk.ts";
 import { ChangeButton, EditTicket, Filing, filingOf } from "./Filing.ts";
@@ -290,6 +291,11 @@ export const Talk = Html.component({
             ),
           requester._tag === "Customer" && Holdings(h, { props: { customerId: requester.id } }),
           requester._tag === "Customer" && Others(h, { props: { customerId: requester.id, ticketId: id } }),
+          ProjectsOf(h, {
+            props: {
+              of: { _tag: "Ticket", ticketId: id, customerId: requester._tag === "Customer" ? requester.id : null },
+            },
+          }),
           h.section
             .class("card")
             .children(

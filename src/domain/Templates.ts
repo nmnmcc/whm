@@ -45,6 +45,7 @@ export const Variable = Schema.Literals([
   "payment",
   "period",
   "product",
+  "project",
   "provider",
   "quote",
   "reason",
@@ -54,6 +55,7 @@ export const Variable = Schema.Literals([
   "server",
   "services",
   "signature",
+  "status",
   "subject",
   "task",
   "taxId",
@@ -140,6 +142,8 @@ const ofMessages = {
   StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
   StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
+  StaffProjectNews: ["actor", "event", "project", "link"],
+  StaffProjectMention: ["actor", "project", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
@@ -157,6 +161,7 @@ export const facts = {
   Service: ofService,
   Domain: ofDomain,
   Invoice: ofInvoice,
+  Project: ["project", "status", "dueOn", "link"],
 } as const satisfies Record<Purpose, ReadonlyArray<Variable>>;
 
 /** The variables that words for a purpose have besides the common ones. */

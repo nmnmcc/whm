@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -11,6 +11,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小時 × ${rate}）`,
+  projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 開通費`,
   promotion: (code, name) => `優惠碼 ${code} – ${name}`,
@@ -67,6 +68,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "附加項目",
   admin: "管理員",
@@ -99,12 +104,14 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "圖片",
   product: "產品",
   productGroup: "產品群組",
+  projectStatus: "專案狀態",
   promotion: "優惠",
   quote: "報價單",
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
   settings: "設定",
+  taskList: "任務清單",
   taxRule: "稅務規則",
   template: "郵件範本",
   ticketRule: "工單規則",
@@ -228,6 +235,32 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回報價單 ${quote}`,
+  ProjectCreated: ({ project }) => `建立專案「${project}」`,
+  ProjectEdited: ({ changes, project }) =>
+    `修改專案「${project}」：${Array.join(Array.map(changes, projectChanged), "；")}`,
+  ProjectDeleted: ({ project }) => `刪除專案「${project}」`,
+  TaskAdded: ({ project, projectTask: task }) => `為專案「${project}」新增任務「${task}」`,
+  TaskEdited: ({ project, projectTask: task }) => `修改專案「${project}」的任務「${task}」`,
+  TaskDone: ({ project, projectTask: task }) => `將專案「${project}」的任務「${task}」標示為已完成`,
+  TaskReopened: ({ project, projectTask: task }) => `將專案「${project}」的任務「${task}」標示為未完成`,
+  TaskRemoved: ({ project, projectTask: task }) => `從專案「${project}」中移除任務「${task}」`,
+  TasksArranged: ({ project }) => `重新排列專案「${project}」的任務`,
+  TaskListTaken: ({ list, project }) => `將任務清單「${list}」中的任務新增到專案「${project}」`,
+  TimerStarted: ({ project }) => `在專案「${project}」中啟動計時器`,
+  TimerStopped: ({ minutes, project }) => `在專案「${project}」中停止計時器，歷時 ${format.minutes(minutes)}`,
+  TimeEntered: ({ minutes, project }) => `為專案「${project}」輸入 ${format.minutes(minutes)} 工時`,
+  TimeEdited: ({ project }) => `修改專案「${project}」的工時`,
+  TimeRemoved: ({ project }) => `刪除專案「${project}」的工時`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `將專案「${project}」的 ${format.minutes(minutes)} 工時計費，金額 ${format.money(amount)}`,
+  ProjectFileAdded: ({ file, project }) => `為專案「${project}」新增 ${file}`,
+  ProjectFileRemoved: ({ file, project }) => `從專案「${project}」中移除 ${file}`,
+  ProjectNoted: ({ project }) => `在專案「${project}」中給員工留言`,
+  ProjectMessaged: ({ project }) => `在專案「${project}」中給客戶留言`,
+  ProjectTicketLinked: ({ project, ticket }) => `將工單 ${ticket} 關聯到專案「${project}」`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `解除工單 ${ticket} 與專案「${project}」的關聯`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `將帳單 ${number} 關聯到專案「${project}」`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) => `解除帳單 ${number} 與專案「${project}」的關聯`,
   MessageSent: ({ subject, customers }) => `向 ${format.number(customers)} 位客戶傳送訊息「${subject}」`,
   TicketOpened: ({ ticket }) => `建立工單 ${ticket}`,
   TicketReplied: ({ ticket }) => `回覆工單 ${ticket}`,

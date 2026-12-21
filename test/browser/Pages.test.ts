@@ -467,6 +467,21 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show the time of the reader's place from the first page on", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      // Far from the operator, so that the first page is only right when it is made again in this time.
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", timezoneId: "Pacific/Honolulu" });
+      const page = yield* opened(context);
+      const shown = Effect.andThen(
+        asked(() => page.goto(at("/news"), { waitUntil: "networkidle" })),
+        asked(() => page.locator("main").innerText()),
+      );
+      const first = yield* shown;
+      assert.strictEqual(first, yield* shown);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("come again when a form was sent before they were ready, and lead to no other site", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

@@ -3,7 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const plural = pluralOf("fr");
@@ -22,6 +22,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Saisissez une date.",
   email: "Ce n’est pas une adresse e-mail.",
   end_after_start: "La fin doit venir après le début.",
+  one_day: "Une entrée ne peut pas dépasser une journée.",
   extension: "Saisissez une extension de domaine, par exemple .com ou .jp.",
   file_extension: "Saisissez une extension de fichier, par exemple .pdf.",
   file_size: "Ce fichier est trop volumineux.",
@@ -210,6 +211,24 @@ export const common: Common = {
     stars: (count) => `${count} sur 5`,
     edited: "Modifié le",
     formerNumbers: "Anciens numéros",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done} tâche terminée sur ${tasks.text}`,
+        many: `${done} tâches terminées sur ${tasks.text}`,
+        other: `${done} tâches terminées sur ${tasks.text}`,
+      }),
+    noTasks: "Aucune tâche pour l’instant",
+    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
+    dueOn: "Échéance",
+    done: "Terminée",
+    task: "Tâche",
+    who: "Qui",
+    began: "Début",
+    duration: "Durée",
+    altogether: "Total",
   },
   writing: {
     seek: "Rechercher par nom",

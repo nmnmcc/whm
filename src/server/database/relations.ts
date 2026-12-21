@@ -330,6 +330,46 @@ export const relations = defineRelations(schema, (r) => ({
   attachments: {
     reply: r.one.ticketReplies({ from: r.attachments.replyId, to: r.ticketReplies.id, optional: false }),
   },
+  projects: {
+    customer: r.one.customers({ from: r.projects.customerId, to: r.customers.id }),
+    assignee: r.one.admins({ from: r.projects.assigneeId, to: r.admins.id }),
+    state: r.one.projectStatuses({ from: r.projects.status, to: r.projectStatuses.id, optional: false }),
+    watchers: r.many.admins({
+      from: r.projects.id.through(r.projectWatchers.projectId),
+      to: r.admins.id.through(r.projectWatchers.adminId),
+    }),
+    tasks: r.many.projectTasks(),
+    time: r.many.timeEntries(),
+    messages: r.many.projectMessages(),
+    files: r.many.projectFiles(),
+    tickets: r.many.tickets({
+      from: r.projects.id.through(r.projectTickets.projectId),
+      to: r.tickets.id.through(r.projectTickets.ticketId),
+    }),
+    invoices: r.many.invoices({
+      from: r.projects.id.through(r.projectInvoices.projectId),
+      to: r.invoices.id.through(r.projectInvoices.invoiceId),
+    }),
+  },
+  projectTasks: {
+    project: r.one.projects({ from: r.projectTasks.projectId, to: r.projects.id, optional: false }),
+    assignee: r.one.admins({ from: r.projectTasks.assigneeId, to: r.admins.id }),
+    time: r.many.timeEntries(),
+  },
+  timeEntries: {
+    project: r.one.projects({ from: r.timeEntries.projectId, to: r.projects.id, optional: false }),
+    task: r.one.projectTasks({ from: r.timeEntries.taskId, to: r.projectTasks.id }),
+    admin: r.one.admins({ from: r.timeEntries.adminId, to: r.admins.id }),
+    billable: r.one.billables({ from: r.timeEntries.billableId, to: r.billables.id }),
+  },
+  projectMessages: {
+    project: r.one.projects({ from: r.projectMessages.projectId, to: r.projects.id, optional: false }),
+    admin: r.one.admins({ from: r.projectMessages.adminId, to: r.admins.id }),
+  },
+  projectFiles: {
+    project: r.one.projects({ from: r.projectFiles.projectId, to: r.projects.id, optional: false }),
+    admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
+  },
   categories: { articles: r.many.articles() },
   articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
 }));

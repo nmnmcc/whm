@@ -42,6 +42,7 @@ const shapes = {
   number_format: "{NUMBER} once, and nothing in braces but {YEAR}, {MONTH} and {DAY}",
   number_formats: "another format than other documents have",
   number_pattern: "letters, digits and hyphens with {{number}} or {{code}}",
+  one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   one_file: "a single file",
   phone: "a telephone number that begins with + and the country calling code",

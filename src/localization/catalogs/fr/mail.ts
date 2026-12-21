@@ -390,6 +390,18 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} vous cite : {{subject}}",
       body: paragraphs("{{actor}} vous cite dans une note de la demande {{ticket}} :", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "Du nouveau : {{project}}",
+      body: paragraphs(
+        "{{actor}} est intervenu dans le projet « {{project}} », que vous suivez :",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} vous cite : {{project}}",
+      body: paragraphs("{{actor}} vous cite dans un message du projet « {{project}} » :", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -448,6 +460,8 @@ export const mail: Messages["mail"] = {
     message: "Merci pour votre message.\n\nNous avons vérifié, et tout fonctionne de nouveau.",
     name: "Camille Martin",
     product: "Hébergement web M",
+    project: "Refonte du site",
+    status: "En cours",
     reason: "Paiement en retard",
     event: "Priorité : moyenne → haute",
     rule: "Sans réponse depuis un jour",

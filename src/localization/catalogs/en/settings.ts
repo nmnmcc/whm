@@ -20,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
+    projects: "Projects",
     books: "Books",
   },
   setting: {
@@ -376,6 +377,18 @@ export const settings: Messages["settings"] = {
       help: "One on each line, such as the one of your office. They are let in whatever the list of blocked networks says.",
     },
 
+    projects: {
+      label: "Projects",
+      help: "Staff plan work for customers in projects, with tasks, time worked, files and messages. Switched off, nobody sees anything of them.",
+    },
+    projectRate: {
+      label: "Rate per hour",
+      help: "What an hour of work costs when time is billed, unless staff enter another rate. Customers who pay in another currency get it converted.",
+    },
+    projectsShown: {
+      label: "Show customers their projects",
+      help: "They see how their projects stand, and the parts that you choose. They never see messages that staff write to each other.",
+    },
     affiliates: {
       label: "Affiliate programme",
       help: "Customers earn a commission when someone orders through their link.",

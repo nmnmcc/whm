@@ -42,6 +42,9 @@ export const setup: StaffTexts["setup"] = {
       Registrars: "Wo Domains registriert werden.",
       automation:
         "Wann die täglichen Aufgaben laufen, ob sie Wechselkurse übernehmen und wie lange Protokolle aufbewahrt werden.",
+      projects: "Ob das Team Projekte führt, was eine Stunde kostet und was die Kundschaft von ihren Projekten sieht.",
+      ProjectStatuses: "Wie ein Projekt stehen kann, in Ihren eigenen Worten.",
+      TaskLists: "Aufgaben, mit denen neue Projekte beginnen können.",
       domains:
         "Ablaufhinweise, Nameserver, Verlängerungen und Premium-Namen, und was Kundinnen und Kunden mit ihren Domains selbst tun dürfen.",
       support: "Wann Anfragen von selbst geschlossen werden, wie sie nummeriert sind und welche Dateien erlaubt sind.",
@@ -71,6 +74,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Unbegrenzt",
   isOn: "Eingeschaltet",
   isOff: "Ausgeschaltet",
+  statuses: {
+    add: "Neuer Status",
+    edit: "Status bearbeiten",
+    hue: "Farbe",
+    usualHue: "Nach der Bedeutung",
+    meaning: "Bedeutung",
+  },
   settings: {
     others: {
       none: "Keine",
@@ -119,6 +129,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "Führt zu",
     ownLink: "Einer eigenen Adresse",
     addAccount: "Konto hinzufügen",
+    projectParts: "Was sie außerdem sieht",
     network: "Netzwerk",
     groups: {
       numbers: "Nummern",
@@ -712,6 +723,7 @@ export const setup: StaffTexts["setup"] = {
       payment: "Zahlung",
       period: "Zeitraum",
       product: "Produkt",
+      project: "Projekt",
       provider: "Zahlungsanbieter",
       quote: "Angebotsnummer",
       reason: "Grund",
@@ -721,6 +733,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Server",
       services: "Dienste",
       signature: "Grußformel",
+      status: "Status",
       subject: "Betreff",
       task: "Aufgabe",
       taxId: "Steuernummer",
@@ -750,6 +763,7 @@ export const setup: StaffTexts["setup"] = {
       Service: "Ein Dienst",
       Domain: "Eine Domain",
       Invoice: "Eine Rechnung",
+      Project: "Ein Projekt",
     },
     hasText: "Mit Text",
     empty: "Es gibt noch keine eigene Vorlage. Mit einer muss niemand dieselbe E-Mail zweimal schreiben.",

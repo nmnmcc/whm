@@ -6,7 +6,7 @@ import type { SpanName } from "#domain/Spans";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 
 const plural = pluralOf("en");
 
@@ -24,6 +24,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Enter a date.",
   email: "This is not an e-mail address.",
   end_after_start: "The end must come after the beginning.",
+  one_day: "An entry can be at most a day long.",
   extension: "Enter a domain extension, such as .com or .jp.",
   file_extension: "Enter a file extension, such as .pdf.",
   file_size: "This file is too large.",
@@ -212,6 +213,20 @@ export const common = {
     stars: (count: string): string => `${count} of 5 stars`,
     edited: "Edited",
     formerNumbers: "Former numbers",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, { one: `${done} of ${tasks.text} task done`, other: `${done} of ${tasks.text} tasks done` }),
+    noTasks: "No tasks yet",
+    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
+    dueOn: "Due",
+    done: "Done",
+    task: "Task",
+    who: "Who",
+    began: "Began",
+    duration: "Time",
+    altogether: "Altogether",
   },
   /** The field for a text with Markdown. */
   writing: {

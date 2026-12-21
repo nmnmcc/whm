@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "查看網域",
     "domains.change": "變更網域：名稱伺服器、鎖定、續費",
     support: "支援",
+    projects: "專案",
     affiliate: "推廣計畫",
   },
   signInChange: {
@@ -199,6 +200,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "等待客戶回覆，逾時自動關閉",
     done: "視為已關閉",
   },
+  projectStatus: { open: "進行中", done: "已完成" },
+  projectMeaning: { open: "工作進行中", done: "視為已完成" },
+  projectPart: { tasks: "任務", time: "工時", files: "檔案", messages: "給客戶的訊息" },
+  projectField: { title: "標題", customer: "客戶", status: "狀態", assignee: "負責人", dueOn: "截止日期" },
   planLimit: {
     always: "無論如何都執行",
     until_reply: "僅當客戶在此之前沒有來信時",

@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "Domains ansehen",
     "domains.change": "Domains ändern: Nameserver, Sperre, Verlängerung",
     support: "Support",
+    projects: "Projekte",
     affiliate: "Partnerprogramm",
   },
   signInChange: {
@@ -208,6 +209,21 @@ export const vocabulary: Messages["vocabulary"] = {
     held: "Offen, derzeit ist nichts zu tun",
     resting: "Wartet auf die Kundschaft und wird von selbst geschlossen",
     done: "Gilt als geschlossen",
+  },
+  projectStatus: { open: "Offen", done: "Erledigt" },
+  projectMeaning: { open: "Die Arbeit läuft", done: "Gilt als erledigt" },
+  projectPart: {
+    tasks: "Aufgaben",
+    time: "Arbeitszeit",
+    files: "Dateien",
+    messages: "Nachrichten an die Kundschaft",
+  },
+  projectField: {
+    title: "Titel",
+    customer: "Kundenkonto",
+    status: "Status",
+    assignee: "Zuständig",
+    dueOn: "Fällig am",
   },
   planLimit: {
     always: "Auf jeden Fall",

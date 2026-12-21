@@ -1,0 +1,350 @@
+/**
+ * Work for a customer, or for nobody yet: what is to be done in it, the time
+ * that was worked, what was said and kept there, and what it was billed.
+ */
+import { DateTime, Duration, Schema } from "effect";
+
+import * as Amount from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import {
+  AdminId,
+  BillableId,
+  CustomerId,
+  InvoiceId,
+  OwnProjectStatusId,
+  ProjectFileId,
+  ProjectId,
+  ProjectMessageId,
+  ProjectTaskId,
+  TaskListId,
+  TicketId,
+  TimeEntryId,
+} from "./Ids.ts";
+import { Currency, Money } from "./Money.ts";
+import { fitting } from "./Problem.ts";
+import { CustomerName, InvoiceName } from "./Reference.ts";
+import { Colleague, TicketNumber } from "./Support.ts";
+import { Body, Line, OptionalLine } from "./Text.ts";
+import { TicketStatus } from "./TicketStatus.ts";
+import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { Hue, ProjectMeaning, UsualProjectStatus } from "./Vocabulary.ts";
+
+export const ProjectStatusId = Schema.Union([UsualProjectStatus, OwnProjectStatusId]);
+export type ProjectStatusId = typeof ProjectStatusId.Type;
+
+/** The status of a project, with all that is shown of it. */
+export const ProjectStatus = Schema.Struct({
+  id: ProjectStatusId,
+  /** Is empty if wsctl has a word for it. */
+  name: TranslatedNotes,
+  hue: Schema.NullOr(Hue),
+  meaning: ProjectMeaning,
+});
+export type ProjectStatus = typeof ProjectStatus.Type;
+
+const looks = { hue: Schema.NullOr(Hue), meaning: ProjectMeaning, position: Schema.Int };
+
+/** A status that the operator adds. */
+export const ProjectStatusInput = Schema.Struct({ name: TranslatedLine, ...looks });
+export type ProjectStatusInput = typeof ProjectStatusInput.Type;
+
+/** What can be changed of any status. One that wsctl gives by itself can do without a name, and keeps its meaning. */
+export const ProjectStatusEdit = Schema.Struct({ name: TranslatedNotes, ...looks });
+export type ProjectStatusEdit = typeof ProjectStatusEdit.Type;
+
+export const ProjectStatusView = Schema.Struct({ ...ProjectStatus.fields, position: Schema.Int });
+export type ProjectStatusView = typeof ProjectStatusView.Type;
+
+/** What a status can mean. Those that wsctl gives by itself mean what their names say. */
+export const meaningsOf = (id: ProjectStatusId): ReadonlyArray<ProjectMeaning> =>
+  id === "open" ? ["open"] : id === "done" ? ["done"] : ProjectMeaning.literals;
+
+const about = {
+  title: Line,
+  customerId: Schema.NullOr(CustomerId),
+  /** Who sees to it that it gets done. */
+  assigneeId: Schema.NullOr(AdminId),
+  status: ProjectStatusId,
+  dueOn: Schema.NullOr(CalendarDate),
+};
+
+export const ProjectEdit = Schema.Struct(about);
+export type ProjectEdit = typeof ProjectEdit.Type;
+
+export const ProjectInput = Schema.Struct({
+  ...about,
+  /** The ticket that it comes from, whose customer it is for. */
+  ticketId: Schema.NullOr(TicketId),
+  /** The tasks that it begins with. */
+  taskListId: Schema.NullOr(TaskListId),
+});
+export type ProjectInput = typeof ProjectInput.Type;
+
+/** How many of the tasks are done. */
+export const Progress = Schema.Struct({ tasks: Schema.Int, done: Schema.Int });
+export type Progress = typeof Progress.Type;
+
+/** A line in the list of projects. */
+export const ProjectEntry = Schema.Struct({
+  id: ProjectId,
+  title: Schema.String,
+  customer: Schema.NullOr(CustomerName),
+  assignee: Schema.NullOr(Colleague),
+  status: ProjectStatus,
+  dueOn: Schema.NullOr(CalendarDate),
+  progress: Progress,
+  createdAt: Schema.DateTimeUtc,
+});
+export type ProjectEntry = typeof ProjectEntry.Type;
+
+export const ProjectFilter = Schema.Struct({
+  /** Part of the title, or the number of a linked ticket. */
+  search: Schema.optionalKey(OptionalLine),
+  state: Schema.optionalKey(ProjectMeaning),
+  /** Only those that the reader is given, has a task of, or watches. */
+  only: Schema.optionalKey(Schema.Literal("mine")),
+  customerId: Schema.optionalKey(CustomerId),
+  ticketId: Schema.optionalKey(TicketId),
+  invoiceId: Schema.optionalKey(InvoiceId),
+  before: Schema.optionalKey(ProjectId),
+});
+export type ProjectFilter = typeof ProjectFilter.Type;
+
+export const TaskInput = Schema.Struct({
+  title: Line,
+  assigneeId: Schema.NullOr(AdminId),
+  dueOn: Schema.NullOr(CalendarDate),
+});
+export type TaskInput = typeof TaskInput.Type;
+
+export const TaskView = Schema.Struct({
+  id: ProjectTaskId,
+  title: Schema.String,
+  assignee: Schema.NullOr(Colleague),
+  dueOn: Schema.NullOr(CalendarDate),
+  doneAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How long was worked on it. */
+  minutes: Schema.Int,
+});
+export type TaskView = typeof TaskView.Type;
+
+/** The tasks of a project in the order in which they stand from now on. */
+export const TaskOrder = Schema.Struct({ tasks: Schema.Array(ProjectTaskId).check(Schema.isUnique()) });
+export type TaskOrder = typeof TaskOrder.Type;
+
+/** How long one entry of time can be, so that a day that was typed wrong is seen. */
+export const longestEntry = Duration.hours(24);
+
+/** Time that was worked, entered afterwards. */
+export const TimeInput = Schema.Struct({
+  adminId: AdminId,
+  taskId: Schema.NullOr(ProjectTaskId),
+  startedAt: Schema.DateTimeUtc,
+  endedAt: Schema.DateTimeUtc,
+}).check(
+  fitting("endedAt", "end_after_start", ({ endedAt, startedAt }) => DateTime.isGreaterThan(endedAt, startedAt)),
+  fitting("endedAt", "one_day", ({ endedAt, startedAt }) =>
+    Duration.isLessThanOrEqualTo(DateTime.distance(startedAt, endedAt), longestEntry),
+  ),
+);
+export type TimeInput = typeof TimeInput.Type;
+
+/** A timer that begins now. */
+export const TimerInput = Schema.Struct({ taskId: Schema.NullOr(ProjectTaskId) });
+export type TimerInput = typeof TimerInput.Type;
+
+export const TimeEntryView = Schema.Struct({
+  id: TimeEntryId,
+  /** Is not known if the account of whoever worked does not exist any more. */
+  admin: Schema.NullOr(Colleague),
+  taskId: Schema.NullOr(ProjectTaskId),
+  startedAt: Schema.DateTimeUtc,
+  /** None while the timer runs. */
+  endedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** What it was billed as. Time that was billed does not change any more. */
+  billableId: Schema.NullOr(BillableId),
+});
+export type TimeEntryView = typeof TimeEntryView.Type;
+
+/** Whole minutes from one moment to another, as time is shown and billed. */
+export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
+  Math.round(Duration.toMinutes(DateTime.distance(start, end)));
+
+/** Whether time that is billed is invoiced at once, with the next invoice of the customer, or when staff decide. */
+export const Invoicing = Schema.Literals(["now", "next", "held"]);
+export type Invoicing = typeof Invoicing.Type;
+
+/** Time that becomes billable items, one for each task. */
+export const TimeBilling = Schema.Struct({
+  entries: Schema.Array(TimeEntryId).check(Schema.isMinLength(1), Schema.isUnique()),
+  /** What an hour costs, in the currency of the customer. */
+  rate: Amount.Price,
+  taxable: Schema.Boolean,
+  invoicing: Invoicing,
+});
+export type TimeBilling = typeof TimeBilling.Type;
+
+/**
+ * Hours with two decimals, as billable items count them, for some minutes.
+ *
+ * **Example** (A minute is not given away)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { hoursOf } from "#domain/Projects";
+ *
+ * deepStrictEqual(hoursOf(90), 1.5);
+ * deepStrictEqual(hoursOf(1), 0.02);
+ * deepStrictEqual(hoursOf(20), 0.34);
+ * ```
+ */
+export const hoursOf = (minutes: number): number => Math.ceil((minutes * 100) / 60) / 100;
+
+export const ProjectMessageInput = Schema.Struct({
+  message: Body,
+  /** Whether the customer reads it too, as far as the operator shows them messages. Otherwise only staff do. */
+  toCustomer: Schema.Boolean,
+});
+export type ProjectMessageInput = typeof ProjectMessageInput.Type;
+
+export const ProjectMessageView = Schema.Struct({
+  id: ProjectMessageId,
+  author: Schema.NullOr(Colleague),
+  message: Schema.String,
+  toCustomer: Schema.Boolean,
+  createdAt: Schema.DateTimeUtc,
+});
+export type ProjectMessageView = typeof ProjectMessageView.Type;
+
+export const ProjectFileView = Schema.Struct({
+  id: ProjectFileId,
+  name: Schema.String,
+  size: Schema.Int,
+  /** Who added it. */
+  admin: Schema.NullOr(Colleague),
+  createdAt: Schema.DateTimeUtc,
+});
+export type ProjectFileView = typeof ProjectFileView.Type;
+
+export const ProjectTicket = Schema.Struct({
+  id: TicketId,
+  number: TicketNumber,
+  subject: Schema.String,
+  status: TicketStatus,
+});
+export type ProjectTicket = typeof ProjectTicket.Type;
+
+export const ProjectInvoice = Schema.Struct({
+  ...InvoiceName.fields,
+  total: Money,
+  issuedOn: Schema.NullOr(CalendarDate),
+  /** Whether staff linked it, which they can undo. Otherwise it has time of the project on it. */
+  isLinked: Schema.Boolean,
+});
+export type ProjectInvoice = typeof ProjectInvoice.Type;
+
+export const TicketLink = Schema.Struct({ ticketId: TicketId });
+export type TicketLink = typeof TicketLink.Type;
+
+export const InvoiceLink = Schema.Struct({ invoiceId: InvoiceId });
+export type InvoiceLink = typeof InvoiceLink.Type;
+
+export const ProjectView = Schema.Struct({
+  ...ProjectEntry.fields,
+  watchers: Schema.Array(Colleague),
+  tasks: Schema.Array(TaskView),
+  time: Schema.Array(TimeEntryView),
+  /** The newest first. */
+  messages: Schema.Array(ProjectMessageView),
+  files: Schema.Array(ProjectFileView),
+  /** None for those who may not see tickets. */
+  tickets: Schema.NullOr(Schema.Array(ProjectTicket)),
+  /** None for those who may not see invoices, and for a project without a customer. */
+  invoices: Schema.NullOr(Schema.Array(ProjectInvoice)),
+  /** How time is billed, if there is a customer to bill it to: in their currency, at the rate of the operator. */
+  billing: Schema.NullOr(Schema.Struct({ currency: Currency, rate: Schema.NullOr(Amount.Price) })),
+});
+export type ProjectView = typeof ProjectView.Type;
+
+/** A project as its customer sees it in the list. */
+export const OwnProjectEntry = Schema.Struct({
+  id: ProjectId,
+  title: Schema.String,
+  status: ProjectStatus,
+  dueOn: Schema.NullOr(CalendarDate),
+  progress: Progress,
+  createdAt: Schema.DateTimeUtc,
+});
+export type OwnProjectEntry = typeof OwnProjectEntry.Type;
+
+export const OwnProjectFilter = Schema.Struct({ before: Schema.optionalKey(ProjectId) });
+export type OwnProjectFilter = typeof OwnProjectFilter.Type;
+
+/** A project as its customer sees it. Each part is there if the operator shows it to customers. */
+export const OwnProjectView = Schema.Struct({
+  ...OwnProjectEntry.fields,
+  tasks: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        id: ProjectTaskId,
+        title: Schema.String,
+        dueOn: Schema.NullOr(CalendarDate),
+        doneAt: Schema.NullOr(Schema.DateTimeUtc),
+      }),
+    ),
+  ),
+  /** Time that was worked, without timers that run. */
+  time: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        id: TimeEntryId,
+        name: Schema.NullOr(Schema.String),
+        task: Schema.NullOr(Schema.String),
+        startedAt: Schema.DateTimeUtc,
+        endedAt: Schema.DateTimeUtc,
+      }),
+    ),
+  ),
+  files: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({ id: ProjectFileId, name: Schema.String, size: Schema.Int, createdAt: Schema.DateTimeUtc }),
+    ),
+  ),
+  /** Only those that were written to the customer. */
+  messages: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        id: ProjectMessageId,
+        name: Schema.NullOr(Schema.String),
+        message: Schema.String,
+        createdAt: Schema.DateTimeUtc,
+      }),
+    ),
+  ),
+});
+export type OwnProjectView = typeof OwnProjectView.Type;
+
+export const TaskListItem = Schema.Struct({
+  title: Line,
+  /** How many days after the list was taken into a project the task is due. Without a number it has no day. */
+  days: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+});
+export type TaskListItem = typeof TaskListItem.Type;
+
+/** Tasks that projects can begin with, or take later. */
+export const TaskListInput = Schema.Struct({
+  name: Line,
+  tasks: Schema.Array(TaskListItem).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+});
+export type TaskListInput = typeof TaskListInput.Type;
+
+export const TaskListView = Schema.Struct({ id: TaskListId, ...TaskListInput.fields });
+export type TaskListView = typeof TaskListView.Type;
+
+export const TaskListChoice = Schema.Struct({ taskListId: TaskListId });
+export type TaskListChoice = typeof TaskListChoice.Type;
+
+/** Keeps the tasks of a project as a list for others. */
+export const TaskListOfProject = Schema.Struct({ name: Line });
+export type TaskListOfProject = typeof TaskListOfProject.Type;

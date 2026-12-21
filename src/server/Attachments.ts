@@ -209,7 +209,7 @@ export const sweep = Effect.gen(function* () {
   const storage = yield* Storage;
   const { settings } = yield* office;
   const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
-  const { attachments, downloads, pictures, templateFiles } = tables;
+  const { attachments, downloads, pictures, projectFiles, templateFiles } = tables;
   yield* Effect.forEach(Array.chunksOf(yield* storage.untouchedSince(then), 1000), (names) =>
     Effect.gen(function* () {
       const rows = yield* unionAll(
@@ -223,6 +223,10 @@ export const sweep = Effect.gen(function* () {
           .select({ storedAs: templateFiles.storedAs })
           .from(templateFiles)
           .where(inArray(templateFiles.storedAs, names)),
+        read
+          .select({ storedAs: projectFiles.storedAs })
+          .from(projectFiles)
+          .where(inArray(projectFiles.storedAs, names)),
       );
       const used = HashSet.fromIterable([
         ...Array.map(rows, (row) => row.storedAs),

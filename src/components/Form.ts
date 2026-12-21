@@ -114,12 +114,15 @@ export type Tell<Whole> = (values: Whole, draft?: Readonly<Record<string, string
 /** What controls need besides the form: the words for the reader, and to live as long as they are there. */
 type Needs = Component.Shared.Of<typeof Words> | Scope.Scope;
 
+/** What fields draw within a form. */
+export type Drawn<M> = View.Content<M, Needs | Component.Shared<string>>;
+
 /** Puts a control into a form. It is a component of its own, whose messages go to the form. */
 export type Within<Whole> = <M>(
   h: Html.H<M>,
   key: string,
   draw: (h: Html.H<Change<Whole>>, tell: Tell<Whole>) => View.Content<Change<Whole>, Needs>,
-) => View.Content<M, Needs | Component.Shared<string>>;
+) => Drawn<M>;
 
 /** What draws a control. It is a function, and every view of the form gives a new one, so it never travels with a page. */
 export type Draw<Whole> = (h: Html.H<Change<Whole>>) => View.Content<Change<Whole>, Needs>;

@@ -3,6 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
+import type { Count } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
@@ -19,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "日付を入力してください。",
   email: "メールアドレスの形式が正しくありません。",
   end_after_start: "終了は開始より後にしてください。",
+  one_day: "1 件の記録は 1 日以内にしてください。",
   extension: "ドメインの拡張子を入力してください（例：.com、.jp）。",
   file_extension: "ファイルの拡張子を入力してください（例：.pdf）。",
   file_size: "ファイルサイズが大きすぎます。",
@@ -203,6 +205,19 @@ export const common: Common = {
     stars: (count) => `5段階中${count}`,
     edited: "編集済み",
     formerNumbers: "以前の番号",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string => `${tasks.text} 件中 ${done} 件のタスクが完了`,
+    noTasks: "タスクはまだありません",
+    worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,
+    dueOn: "期日",
+    done: "完了",
+    task: "タスク",
+    who: "担当者",
+    began: "開始",
+    duration: "時間",
+    altogether: "合計",
   },
   writing: {
     seek: "名前で検索",

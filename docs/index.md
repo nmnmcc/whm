@@ -48,6 +48,8 @@ If you come from another billing system, look here first.
 - **It knows four ways to pay:** Stripe, PayPal, GoCardless and bank transfer. PayPal keeps accounts to charge later, but
   not cards, and every way is paid in the currency of the invoice. Evidence for a dispute is text: files, such as a signed contract, are
   attached at Stripe.
+- **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
+  estimates, and customers read their [projects](projects.md) but do not write in them.
 - **There is no release, no package and no container image.** You run it from the source.
 - **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub
   or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
@@ -80,8 +82,8 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), [support](support.md), [help, news and network status](content.md), [your look](customizing.md), and [languages and
-  places](languages.md).
+- [Mail](mail.md), [support](support.md), [projects](projects.md), [help, news and network status](content.md),
+  [your look](customizing.md), and [languages and places](languages.md).
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 

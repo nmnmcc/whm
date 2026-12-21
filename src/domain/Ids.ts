@@ -134,6 +134,26 @@ export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
 export const DisputeId = id.pipe(Schema.brand("DisputeId"));
 export type DisputeId = typeof DisputeId.Type;
+export const OwnProjectStatusId = id.pipe(Schema.brand("OwnProjectStatusId"));
+export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
+
+export const ProjectId = id.pipe(Schema.brand("ProjectId"));
+export type ProjectId = typeof ProjectId.Type;
+
+export const ProjectTaskId = id.pipe(Schema.brand("ProjectTaskId"));
+export type ProjectTaskId = typeof ProjectTaskId.Type;
+
+export const TimeEntryId = id.pipe(Schema.brand("TimeEntryId"));
+export type TimeEntryId = typeof TimeEntryId.Type;
+
+export const ProjectFileId = id.pipe(Schema.brand("ProjectFileId"));
+export type ProjectFileId = typeof ProjectFileId.Type;
+
+export const ProjectMessageId = id.pipe(Schema.brand("ProjectMessageId"));
+export type ProjectMessageId = typeof ProjectMessageId.Type;
+
+export const TaskListId = id.pipe(Schema.brand("TaskListId"));
+export type TaskListId = typeof TaskListId.Type;
 
 export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;

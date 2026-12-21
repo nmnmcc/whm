@@ -20,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "說明、最新消息與網路",
     mails: "郵件",
     automation: "自動化",
+    projects: "專案",
     books: "帳簿",
   },
   setting: {
@@ -316,6 +317,18 @@ export const settings: Messages["settings"] = {
       help: "每行一個，例如您辦公室的網路。無論封鎖清單如何設定，它們始終可以存取。",
     },
 
+    projects: {
+      label: "專案",
+      help: "員工在專案中為客戶安排工作，包括任務、工時、檔案和訊息。關閉後，任何人都看不到專案。",
+    },
+    projectRate: {
+      label: "每小時費率",
+      help: "工時計費時每小時工作的價格，除非員工另行輸入費率。對於使用其他貨幣付款的客戶，會自動換算。",
+    },
+    projectsShown: {
+      label: "向客戶顯示其專案",
+      help: "客戶可以看到其專案的進度以及您選擇的部分。員工之間的訊息永遠不會顯示給客戶。",
+    },
     affiliates: { label: "推廣計畫", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
     commission: {
       label: "佣金",

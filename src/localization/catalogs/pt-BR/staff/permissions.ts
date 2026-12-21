@@ -15,6 +15,7 @@ export const permissions: StaffTexts["permissions"] = {
     settings: "Configurações",
     admins: "Contas de administrador",
     logs: "Registros",
+    projects: "Projetos",
   },
   verbs: {
     look: "Ver",
@@ -32,6 +33,10 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.balances": "Ver os saldos nos provedores de pagamento",
     "services.passwords": "Ver e definir senhas e códigos de transferência, entrar nos painéis",
     "services.commands": "Dar ordens aos painéis e aos registradores",
+    "projects.all": "Todos os projetos, não só os próprios",
+    "projects.create": "Criar projetos",
+    "projects.edit": "Editar projetos, seus vínculos e as horas de outras pessoas",
+    "projects.bill": "Faturar horas trabalhadas",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,
 };

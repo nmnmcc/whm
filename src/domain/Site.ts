@@ -24,6 +24,8 @@ export const Reading = Schema.Struct({
   language: Language,
   region: Schema.NullOr(CountryCode),
   timeZone: Schema.String,
+  /** Whether that is the reader's own time, chosen in their account or told by their browser, and not the operator's. */
+  isOwnTime: Schema.Boolean,
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
   mode: Mode,
@@ -74,6 +76,9 @@ export const SiteView = Schema.Struct({
   staffReset: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
+  /** Whether staff keep projects, and whether customers see theirs. */
+  projects: Schema.Boolean,
+  projectsShown: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

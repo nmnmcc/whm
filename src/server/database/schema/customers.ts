@@ -553,6 +553,10 @@ export const activities = snakeCase.table(
     index("activities_ticket")
       .on(sql`(${t.activity}->>'ticketId')`, t.id)
       .where(sql`${t.activity} ? 'ticketId'`),
+    /** What happened to a project. */
+    index("activities_project")
+      .on(sql`(${t.activity}->>'projectId')`, t.id)
+      .where(sql`${t.activity} ? 'projectId'`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
     check("activities_program", sql`${t.program} is null or ${t.actor} = 'admin'`),
   ],
