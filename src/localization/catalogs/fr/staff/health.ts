@@ -10,13 +10,13 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "Les tâches quotidiennes sont effectuées",
       JobsWaiting: "Les tâches sont traitées à temps",
-      MailsOnlyLogged:
-        "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite wsctl de définir WSCTL_SMTP_HOST.",
+      MailsOnlyLogged: "Un serveur de messagerie est configuré",
       MailsNotSent: "Les e-mails partent",
       WorkFailed: "Aucune tâche n’a été abandonnée",
       SystemSilent: "Les autres systèmes répondent",
       HookFailing: "Les notifications arrivent",
       TestMode: "Les prestataires de paiement et les bureaux d’enregistrement fonctionnent en réel",
+      BackupLate: "Les sauvegardes sont faites",
       OneStepOnly: "Les comptes à accès complet se connectent en deux étapes",
     },
     DailyWorkLate: {
@@ -32,7 +32,7 @@ export const health: StaffTexts["health"] = {
         other: `${jobs.text} tâches attendent, la plus ancienne depuis le ${moment}. wsctl fonctionne-t-il en permanence ?`,
       }),
     MailsOnlyLogged:
-      "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. La personne qui exploite wsctl définit WSCTL_SMTP_HOST.",
+      "Aucun serveur de messagerie n’est configuré. Les e-mails sont seulement écrits dans le journal du programme. Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite wsctl de définir WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} e-mail des sept derniers jours n’est pas parti.`,
@@ -53,6 +53,10 @@ export const health: StaffTexts["health"] = {
       }),
     HookFailing: (name: string, moment: string) => `La notification « ${name} » n’arrive plus depuis le ${moment}.`,
     TestMode: (name: string) => `${name} est en mode test. Rien de ce qui y passe n’est réel.`,
+    BackupLate: {
+      never: "wsctl n’a encore fait aucune sauvegarde, alors qu’il doit en faire une chaque jour.",
+      since: (moment: string) => `La dernière sauvegarde a été faite le ${moment}. Il doit y en avoir une chaque jour.`,
+    },
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} compte d’administration a un accès complet et n’est protégé que par un mot de passe.`,
@@ -70,8 +74,15 @@ export const health: StaffTexts["health"] = {
         other: `${files.text} fichiers, ${size}`,
       }),
     jobs: "Tâches en attente",
-    backups:
-      "wsctl ne fait aucune sauvegarde. La vôtre doit contenir la base de données, le répertoire des pièces jointes et la clé secrète.",
+    lastBackup: "Dernière sauvegarde",
+    noBackup: "Aucune pour l’instant",
+    backups: {
+      unplanned:
+        "wsctl ne fait aucune sauvegarde tant que leur destination n’est pas définie. D’ici là, incluez la base de données, le répertoire des pièces jointes et la clé secrète dans les vôtres.",
+      planned:
+        "Une sauvegarde de wsctl contient la base de données et les pièces jointes qui se trouvent sur sa machine. La clé secrète n’en fait pas partie. Conservez-en une copie ailleurs.",
+      plan: "Configurer les sauvegardes",
+    },
   },
   first: {
     intro:

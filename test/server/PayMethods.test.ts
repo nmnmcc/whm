@@ -99,7 +99,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.isTrue(String.startsWith("__Host-wsctl-keeping=;")(returned.cookie));
       assert.include(returned.cookie, "Max-Age=0");
       yield* back(bob.id, "", "customer", given);
-      yield* back(ada.id, "", "customer", `${String.slice(0, -2)(given)}AA`);
+      yield* back(ada.id, "", "customer", World.forged(given));
       yield* TestClock.adjust("61 minutes");
       yield* back(ada.id, "", "customer", given);
       assert.deepStrictEqual(Array.drop(yield* Ref.get(calls), 1), [
