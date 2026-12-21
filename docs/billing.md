@@ -534,7 +534,7 @@ as many years as its extension has a price for.
 
 A renewal that was invoiced already is withdrawn when the customer orders another one, so that nothing is paid twice. When the
 order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
-its invoice is charged to a [stored card](#stored-cards) like that of any renewal.
+its invoice is charged to a [kept payment method](#kept-payment-methods) like that of any renewal.
 
 ## Domains that expire
 
