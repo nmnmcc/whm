@@ -742,7 +742,9 @@ export type PricedDomain = Effect.Success<ReturnType<typeof pricedDomain>>;
 export const about =
   (part: string) =>
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
-    Effect.mapError(effect, (error) => (error._tag === "Refused" ? new Refused({ rule: error.rule, part }) : error));
+    Effect.mapError(effect, (error) =>
+      error._tag === "Refused" ? new Refused({ ...Struct.pick(error, ["rule", "detail"]), part }) : error,
+    );
 
 /** The service that an add-on is ordered for, with its product. */
 const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {

@@ -65,10 +65,12 @@ const OrderForm = Form.about(
       products: Schema.Array(
         Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) }),
       ),
+      /** What the registry of each domain of the cart asks, in the same way. */
+      domains: Schema.Array(Schema.Struct({ questions: Questions })),
       isAgreed: Schema.Boolean.check(Schema.makeFilter(isTrue, expects("terms_accepted"))),
     }),
     command: PlaceOrder,
-    args: ({ products, ...order }, { cart, ...subject }) => ({
+    args: ({ domains, products, ...order }, { cart, ...subject }) => ({
       payload: {
         ...Struct.omit(order, ["isAgreed"]),
         ...subject,
@@ -77,6 +79,10 @@ const OrderForm = Form.about(
           products: Array.map(Array.zip(cart.products, products), ([product, { questions, ...said }]) => ({
             ...product,
             ...said,
+            answers: answersOf(questions),
+          })),
+          domains: Array.map(Array.zip(cart.domains, domains), ([domain, { questions }]) => ({
+            ...domain,
             answers: answersOf(questions),
           })),
         },
@@ -154,7 +160,7 @@ export const Checkout = Html.component({
       const { basket, texts, visit, words } = h.reads;
       const { store, titles } = texts;
       const { checkout: own } = store;
-      const { common } = words.messages;
+      const { common, registry } = words.messages;
       const { format } = words;
       const { reading, session, site } = visit;
       const { contents, isRead } = basket;
@@ -208,6 +214,9 @@ export const Checkout = Html.component({
               products: Array.map(quote.products, ({ fields }) => ({
                 questions: Array.map(fields, (field) => questionOf(field)),
               })),
+              domains: Array.map(quote.domains, ({ fields }) => ({
+                questions: Array.map(fields, (field) => questionOf(field)),
+              })),
               isAgreed: site.termsUrl === null,
             },
           },
@@ -216,6 +225,7 @@ export const Checkout = Html.component({
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
             const asked = Array.zip(Form.entriesOf(fields.cell("products")), Array.zip(quote.products, contents.items));
+            const registries = Array.zip(Form.entriesOf(fields.cell("domains")), quote.domains);
             return fields.form(
               ...Array.flatMap(asked, ([product, [{ fields: those, hasRoot }, { name }]]) =>
                 Array.isReadonlyArrayEmpty(those) && !hasRoot
@@ -245,6 +255,20 @@ export const Checkout = Html.component({
                     h.p.class("faint").children(own.registrant.hint),
                     RegistrantFields(h, words, fields, { ...cell, value: cell.value }),
                   ),
+              ...Array.flatMap(registries, ([domain, { fields: those, name }]) =>
+                Array.isReadonlyArrayEmpty(those)
+                  ? []
+                  : [
+                      h.fieldset
+                        .key(domain.path)
+                        .class("stack")
+                        .children(
+                          h.legend(h.h2(registry.asked.forDomain(format.host(name)))),
+                          h.p.class("faint").children(registry.asked.hint),
+                          ...QuestionFields(h, words, fields, Form.at(domain, "questions"), those),
+                        ),
+                    ],
+              ),
               isPaidFor &&
                 gateways.length > 1 &&
                 fields.optionalSelect(fields.cell("gateway"), {

@@ -8,7 +8,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { CartDomain } from "#domain/Cart";
+import { KeptDomain } from "#domain/Cart";
 import type { ExtensionCategoryId } from "#domain/Ids";
 import * as Problem from "#domain/Problem";
 import { type FoundDomain, WantedDomain } from "#domain/Store";
@@ -23,14 +23,14 @@ import { FindDomains, ListExtensions, lookOf, SuggestDomains } from "./Queries.t
 import { SearchForm } from "./SearchForm.ts";
 import { Trial } from "./Trial.ts";
 
-const Message = UiSchema.TaggedEnum({ Took: { domains: Schema.Array(CartDomain) } });
+const Message = UiSchema.TaggedEnum({ Took: { domains: Schema.Array(KeptDomain) } });
 
 /** The category that someone narrowed the extensions down to. */
 const within = ({ category }: { readonly category?: ExtensionCategoryId | undefined }) =>
   category === undefined ? {} : { category };
 
 const decode = Schema.decodeUnknownResult(WantedDomain, { reportInput: true });
-const filled = Form.filled(CartDomain);
+const filled = Form.filled(KeptDomain);
 
 export const DomainSearch = Html.component({
   name: "DomainSearch",

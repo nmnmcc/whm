@@ -306,32 +306,24 @@ const answered = (question: Question, answer: boolean | Redacted.Redacted): Resu
   });
 
 /**
- * Takes what was filled in for a customer, a service or a ticket. What is not
- * answered stays as it is, and has to be right all the same: a field that is
- * required cannot be passed over. Answers to fields that are not asked are
- * refused. Answers the names of the fields that changed.
+ * Puts answers into the questions of fields, over what is kept of each, and
+ * checks the whole by the rules of the fields. What is not answered stays as it
+ * is, and has to be right all the same: a field that is required cannot be
+ * passed over. Answers to fields that are not asked are refused.
  */
-export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, answers: Answers, asking: Asking) {
-  const writer = yield* Writer;
-  const owner = ownerFor(whose);
-  const rows = Option.isNone(owner) ? [] : yield* fieldsOf(owner.value, writer);
-  const fieldsAsked = Array.filter(rows, isAsked(asking));
+export const answering = Effect.fn("CustomFields.answering")(function* (
+  fieldsAsked: ReadonlyArray<readonly [AskedField, Kept | undefined]>,
+  answers: Answers,
+) {
   const unknown = Array.findFirst(
     Record.keys(answers),
-    (key) => !Array.some(fieldsAsked, (field) => field.key === key),
+    (key) => !Array.some(fieldsAsked, ([field]) => field.key === key),
   );
   if (Option.isSome(unknown)) {
     return yield* new Refused({ rule: "field_unknown", detail: unknown.value, part: `answers.${unknown.value}` });
   }
-  const stored = yield* writer
-    .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
-    .from(fieldValues)
-    .where(valuesOf(whose))
-    .for("update");
-  const keptFor = (field: Row) =>
-    keptOf(field, Array.findFirst(stored, ({ fieldId }) => fieldId === field.id).pipe(Option.getOrUndefined));
-  const questions = yield* Effect.forEach(fieldsAsked, (field) => {
-    const question = questionOf(askedOf(asking)(field), keptFor(field));
+  const questions = yield* Effect.forEach(fieldsAsked, ([field, kept]) => {
+    const question = questionOf(field, kept);
     const given = answers[field.key];
     return Effect.fromResult(given === undefined ? Result.succeed(question) : answered(question, given));
   });
@@ -345,6 +337,29 @@ export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, 
         ),
       ),
     ),
+  );
+  return questions;
+});
+
+/**
+ * Takes what was filled in for a customer, a service or a ticket, and
+ * answers the names of the fields that changed.
+ */
+export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, answers: Answers, asking: Asking) {
+  const writer = yield* Writer;
+  const owner = ownerFor(whose);
+  const rows = Option.isNone(owner) ? [] : yield* fieldsOf(owner.value, writer);
+  const fieldsAsked = Array.filter(rows, isAsked(asking));
+  const stored = yield* writer
+    .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
+    .from(fieldValues)
+    .where(valuesOf(whose))
+    .for("update");
+  const keptFor = (field: Row) =>
+    keptOf(field, Array.findFirst(stored, ({ fieldId }) => fieldId === field.id).pipe(Option.getOrUndefined));
+  const questions = yield* answering(
+    Array.map(fieldsAsked, (field) => [askedOf(asking)(field), keptFor(field)]),
+    answers,
   );
   const vault = yield* Vault;
   const changed = yield* Effect.forEach(

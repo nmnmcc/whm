@@ -182,6 +182,7 @@ export const common: Common = {
   yes: "Oui",
   no: "Non",
   none: "Aucun",
+  notGiven: "Non renseigné",
   optional: "facultatif",
   choose: "Veuillez choisir",
   stored: "Déjà enregistré – à saisir pour remplacer",

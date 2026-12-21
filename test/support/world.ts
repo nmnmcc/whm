@@ -1019,6 +1019,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   nameservers: [],
   isLocked: true,
   contacts: inRoles(onlyRegistrant(registrant), null),
+  fields: {},
   isVerified: true,
   idProtection: false,
   records: [],

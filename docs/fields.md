@@ -80,6 +80,24 @@ is the password of the service, and both go to the panel. Whoever leaves the roo
 A new product of that kind also begins with two fields for the prefixes of its name servers, `ns1_prefix` and `ns2_prefix`, such
 as `ns1` and `ns2`. They are fields like all others: change them, or remove them if you do not need them.
 
+## What registries ask
+
+Some registries give out a domain only if they learn more than its [contacts](integrations.md#contacts): why somebody may have a
+name of `.us`, the legal form behind one of `.ca`, `.uk` or `.es`, the number that entitles to one of `.com.au`. These fields work
+like yours, but you do not define them. They come with the registrar of the extension, with their texts in every language, and
+[the registrars](integrations.md#what-registries-ask) say for which extensions there are some.
+
+- Customers are asked at the checkout, once for each domain, and staff when they [order for a
+  customer](billing.md#orders-that-staff-place). Here staff cannot leave out what is required either, as the registry would
+  refuse the domain.
+- A field can be required because of another one: the number of a company once a company is chosen as the legal form.
+- What was answered stays with the domain, and goes to the registrar when it is registered or transferred. Both sides see it on the
+  page of the domain.
+- Staff change it there with **Edit**. If the domain is registered, the registrar is told at once, together with the contacts
+  that the registry has. The form names what a registry does not let anybody change: that is only noted in wsctl.
+- If you give a domain another registrar, that one may ask other fields. A domain that waits to be registered and lacks one of
+  them is in **Reports → Failed work** until staff have filled it in and chosen **Try again**.
+
 ## Where the values go
 
 - **Mails**: `{{fields.tax_office}}` is what the customer filled in, in every mail to customers, and `{{serviceFields.project}}`

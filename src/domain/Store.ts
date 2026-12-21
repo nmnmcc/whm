@@ -210,6 +210,8 @@ export const CartQuote = Schema.Struct({
       renewal: Amount,
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
+      /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
+      fields: Schema.Array(AskedField),
     }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),

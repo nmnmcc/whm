@@ -18,6 +18,7 @@ import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
+import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
@@ -34,6 +35,7 @@ import { Account, accountWording, asked, auditAccount, first, known, Office, wit
 import { addressLines, verifyArea } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Taxes from "./Taxes.ts";
 import * as Todos from "./Todos.ts";
 
@@ -511,6 +513,7 @@ const details = Effect.fnUntraced(function* (
       "registrant",
       "nameservers",
     ]),
+    registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
       status,

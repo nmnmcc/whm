@@ -11,7 +11,7 @@ import { Badge, type Mood } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { CartDomain, languageFor } from "#domain/Cart";
+import { KeptDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -315,13 +315,13 @@ export const TermFields = <M, Whole extends object>(
 
 /** A domain that comes into the cart, or is there and is changed. */
 export const DomainForm = Form.about("DomainForm", Look, {
-  input: CartDomain,
+  input: KeptDomain,
   command: Trial,
   args: (domain, look) => ({ wanted: { items: [], domains: [domain], renewals: [] }, look }),
 });
 
 /** A domain as it is wanted at first. */
-export const usualDomain = (name: HostName, kind: DomainKind): CartDomain => ({
+export const usualDomain = (name: HostName, kind: DomainKind): KeptDomain => ({
   name,
   kind,
   years: 1,

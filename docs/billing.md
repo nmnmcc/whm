@@ -574,7 +574,8 @@ as **Letters a to z only**. Transfers of such names need only the setting.
 
 Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
 for `bücher`, and can change it or leave it out. Staff correct it at the domain until it is registered; the registrar is told
-it with the registration.
+it with the registration. What else a registry asks, such as why somebody may have a name of `.us`, is [asked at the
+checkout](fields.md#what-registries-ask).
 
 ### Prices from a registrar
 

@@ -127,6 +127,11 @@ export const registry = {
     consequence:
       "Websites and mail under this name stop working at once, and someone else can register it. What was paid for it is not given back.",
   },
+  asked: {
+    title: "Details for the registry",
+    forDomain: (domain: string) => `Details for the registry of ${domain}`,
+    hint: "The registry only gives out the domain with these details, and may publish them.",
+  },
   together: {
     title: "With the ticked domains",
     ticked: (count: string) => `Ticked: ${count}`,

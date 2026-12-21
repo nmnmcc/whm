@@ -4,11 +4,14 @@
  */
 import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from "effect";
 
+import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import { recordKinds } from "#domain/Modules";
+import { isAble } from "#domain/Modules";
 import {
   apart,
+  Contacts,
   type ContactsInput,
   type DomainContacts,
   inRoles,
@@ -32,10 +35,11 @@ import {
 import { Actor } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
-import type { ModuleError } from "./modules/ModuleError.ts";
+import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
 export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
@@ -110,16 +114,18 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
   } satisfies DomainContacts;
 });
 
-/** Has the registrar give a domain these contacts. */
+/** Has the registrar give a domain these contacts, and what its registry asks beside them. */
 export const applyContacts = (subject: Subject, input: ContactsInput) =>
   perform(subject, {
     name: "contacts",
-    begin: ({ name }) =>
+    begin: ({ name, registryValues }) =>
       Effect.map(operator, ({ contact, hasOthers }) => ({
         name,
+        registryValues,
         all: inRoles(hasOthers ? input : onlyRegistrant(input.registrant), contact),
       })),
-    ask: (registrar, { all, name }) => Effect.flatMap(offered(registrar.contacts), ({ set }) => set(name, all)),
+    ask: (registrar, { all, name, registryValues }) =>
+      Effect.flatMap(offered(registrar.contacts), ({ set }) => set(name, all, registryValues)),
     record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
   });
 
@@ -129,6 +135,50 @@ export const setContacts = Effect.fn("Management.setContacts")(function* (subjec
   yield* Predicate.isNull(registrar)
     ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))
     : applyContacts(subject, input);
+});
+
+/** Tells the registry of a domain what it asks, with the contacts that it has already. */
+const applyAnswers = (subject: Subject, answers: Answers) =>
+  perform(subject, {
+    name: "contacts",
+    begin: (domain) =>
+      Effect.map(RegistryFields.answeredAt(domain, domain.registryValues, answers), ({ values }) => ({
+        name: domain.name,
+        values,
+      })),
+    ask: (registrar, { name, values }) =>
+      Effect.gen(function* () {
+        const { get, set } = yield* offered(registrar.contacts);
+        const all = yield* Schema.decodeEffect(Contacts)(yield* get(name)).pipe(
+          Effect.catchTag("SchemaError", () =>
+            refused("The registrar has contacts that are incomplete. Enter the contacts of the domain first."),
+          ),
+        );
+        yield* set(name, all, values);
+        return values;
+      }),
+    record: ({ id }, values) => Domains.update(id, { registryValues: values }),
+  });
+
+/**
+ * Keeps what a registry asks of a domain as staff answer it now. The registrar
+ * is told of it if the registry still takes it. What it does not is only kept,
+ * as is everything about a domain that is not registered yet.
+ */
+export const answerRegistry = Effect.fn("Management.answerRegistry")(function* (subject: Subject, answers: Answers) {
+  const domain = yield* domainAt(subject);
+  const { isNews } = yield* RegistryFields.answeredAt(domain, domain.registryValues, answers);
+  const isTold = isNews && Domains.isInState("contacts", domain) && isAble(domain.registrar, "contacts");
+  if (isTold) return yield* Effect.asVoid(applyAnswers(subject, answers));
+  return yield* operation(
+    withAccount(subject.customerId)(
+      Effect.gen(function* () {
+        const known = yield* Domains.domainFrom(subject.id);
+        const { values } = yield* RegistryFields.answeredAt(known, known.registryValues, answers);
+        yield* Domains.revise(known, { registryValues: values });
+      }),
+    ),
+  );
 });
 
 /** Refuses an extra of a domain that does not have it. */
@@ -284,7 +334,7 @@ export const changeMany = (
       said(changeOne(subject, change)).pipe(
         Effect.as(null),
         Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
-        Effect.map((refused): DomainOutcome => ({ id: subject.id, name, refused })),
+        Effect.map((rule): DomainOutcome => ({ id: subject.id, name, refused: rule })),
       ),
     // A registrar answers a few questions at once, and not a hundred.
     { concurrency: 4 },
