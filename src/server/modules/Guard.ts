@@ -47,11 +47,15 @@ export const lookingUp =
     });
   };
 
-/** How undici connects: only where the rule admits, also when a client follows a redirect. */
-export const connector = (admits: Admits): buildConnector.connector => {
+/**
+ * How undici connects: only where the rule admits, also when a client follows
+ * a redirect, and otherwise as the options say, such as whether the
+ * certificate has to be valid.
+ */
+export const connector = (admits: Admits, built: buildConnector.BuildOptions = {}): buildConnector.connector => {
   const connectors = {
-    open: Undici.buildConnector({ lookup: lookingUp(admits, false) }),
-    encrypted: Undici.buildConnector({ lookup: lookingUp(admits, true) }),
+    open: Undici.buildConnector({ ...built, lookup: lookingUp(admits, false) }),
+    encrypted: Undici.buildConnector({ ...built, lookup: lookingUp(admits, true) }),
   };
   return (options, callback) => {
     const isEncrypted = options.protocol === "https:";

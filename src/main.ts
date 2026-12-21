@@ -41,8 +41,16 @@ import { Storage } from "#server/stores/Storage";
 
 import packageJson from "../package.json" with { type: "json" };
 
+/**
+ * The plugins that are installed. Every command that touches the installation
+ * loads them, as whatever it does is ordered to be told to those that wait for
+ * it. They reach only what the guard admits, whatever client they take.
+ */
+const installed = Loader.layer(Installed.all).pipe(Layer.provide(Undici.guarded));
+
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
+  Layer.provideMerge(installed),
   Layer.provideMerge(
     Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
   ),
@@ -52,7 +60,6 @@ const core = Program.core.pipe(
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
-  Layer.provideMerge(Loader.layer(Installed.all)),
   Layer.provideMerge(
     Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
   ),

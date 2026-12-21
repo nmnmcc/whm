@@ -60,13 +60,14 @@ an account takes precedence.
 
 ## Where notifications may lead
 
-| Variable              | Without it | Meaning                                                                                              |
-| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) may go to as well, such as `10.0.5.0/24` |
+| Variable              | Without it | Meaning                                                                                                          |
+| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) and plugins may go to as well, such as `10.0.5.0/24` |
 
 Whoever may edit notifications chooses where they go. Without this variable they go to the internet only, and only with
 `https://`. For the networks that you list here, `http://` is allowed too. List no more than the machine that has to be reached,
-as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications.
+as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications. The
+[plugins](plugins.md#what-a-plugin-may-use) go to the same places, and no further.
 
 ## Documents and the source
 

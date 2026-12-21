@@ -220,13 +220,16 @@ which, with `taken`.
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
 
-## What a module may use
+## What a plugin may use
 
 A module is given what its `open` asks for, and nothing else:
 
 - `Http`, with the clients through which wsctl speaks to others: `verifying` demands a valid certificate, and
   `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
-  that it signed itself.
+  that it signed itself. Each goes only where wsctl lets addresses go that someone typed in: to the internet, with
+  encryption, and to the networks that whoever runs wsctl opens with
+  [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). A plugin runs with the rights of wsctl, and
+  what it may reach is for wsctl to decide.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
