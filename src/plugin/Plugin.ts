@@ -11,6 +11,7 @@ import { Array, Option, Predicate, Record, Result, String } from "effect";
 import { Language } from "#domain/Language";
 import type { InEach } from "#domain/Translated";
 
+import type { Listens } from "./Activity.ts";
 import type { Provides, Settings } from "./Kinds.ts";
 
 type Fn = (...values: never) => unknown;
@@ -153,6 +154,8 @@ export interface Plugin {
   readonly name: string;
   readonly texts: Texts<unknown>;
   readonly provides: Provides;
+  /** What it does when it hears of what happens in wsctl. */
+  readonly listens?: Listens;
   /** The folder of the migrations of its tables, beside its `package.json`, if it has tables. */
   readonly migrations?: string;
 }
@@ -169,6 +172,7 @@ export const make = <const P extends Provides, T extends Needed<P>>(plugin: {
   readonly name: string;
   readonly texts: Texts<T>;
   readonly provides: P;
+  readonly listens?: Listens;
   readonly migrations?: string;
 }): Plugin => ({ [TypeId]: TypeId, ...plugin });
 

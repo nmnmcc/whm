@@ -61,7 +61,8 @@ a call of one of its modules last failed, with a link to those calls in **Report
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
-  notification arrives, and a payment can be refunded. Its settings and tables stay.
+  notification arrives, and a payment can be refunded. It no longer [hears](#hearing-of-what-happens) of what happens.
+  Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
   plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
   name of its provider for ever.
@@ -220,9 +221,56 @@ which, with `taken`.
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
 
+## Hearing of what happens
+
+A plugin hears of what happens in wsctl: of the entries of the log of activities, under the names that
+[webhooks](notifications.md) use. `listens` names the activities that the plugin hears of, and what it does with each:
+
+```ts
+import { Plugin, Tables } from "@nmnmcc/wsctl/plugin";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+
+import { codes } from "./tables.ts";
+
+export default Plugin.make({
+  name: "counter",
+  texts,
+  provides: { gateways: { counter } },
+  migrations: "drizzle",
+  listens: {
+    // A code is of no use once its invoice is paid.
+    InvoicePaid: ({ activity }) =>
+      Effect.gen(function* () {
+        const { transaction } = yield* Tables.Database;
+        yield* transaction(
+          Tables.Writer.use((writer) => writer.delete(codes).where(eq(codes.payable, activity.invoiceId))),
+        );
+      }),
+  },
+});
+```
+
+It gets the entry as the log keeps it: its ID and its time, the activity with its data, the account and the person whom
+it concerns, and who acted (`Activity.Heard`). `Activity.Activity` is the schema of all activities.
+
+wsctl tells a plugin after the operation is done, in a job that was ordered in its transaction. So:
+
+- A plugin cannot stop or change what happened. If it fails, the invoice is paid all the same.
+- It hears of nothing that was undone, and of everything else at least once. After a failure or a restart it can hear of
+  the same entry again, so it has to cope with that. The ID of the entry stays the same.
+- It can ask other systems, as nothing waits for it. It has two minutes for each entry.
+- Entries can arrive in another order than they were written, as one that failed comes later. Read what matters as it is
+  now, and do not conclude it from the order.
+
+A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight times
+within some hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports → Failed work**
+with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not wait for
+plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later either.
+
 ## What a plugin may use
 
-A module is given what its `open` asks for, and nothing else:
+A module is given what its `open` asks for, and a plugin that hears of something what that asks for, and nothing else:
 
 - `Http`, with the clients through which wsctl speaks to others: `verifying` demands a valid certificate, and
   `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
@@ -269,7 +317,8 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
 });
 ```
 
-`problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does.
+`problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does, and `hear` tells a plugin of an
+activity as wsctl does.
 
 ## The license
 

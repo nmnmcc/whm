@@ -713,7 +713,7 @@ export const setup: StaffTexts["setup"] = {
     switchOn: "Einschalten",
     offQuestion: (name: string) => `${name} ausschalten?`,
     offConsequence:
-      "Kunden können nicht mehr über ihre Zahlungsanbieter bezahlen, und ihre Steuerbehörden werden nicht mehr gefragt. Laufende Zahlungen gehen weiterhin ein und können erstattet werden. Ihre Einstellungen und Daten bleiben erhalten.",
+      "Kunden können nicht mehr über ihre Zahlungsanbieter bezahlen, und ihre Steuerbehörden werden nicht mehr gefragt. Sie reagiert nicht mehr auf das, was in wsctl geschieht. Laufende Zahlungen gehen weiterhin ein und können erstattet werden. Ihre Einstellungen und Daten bleiben erhalten.",
     remains: "Von entfernten Erweiterungen hinterlassen",
     remainsHint:
       "Einstellungen und Daten von Erweiterungen, die nicht mehr installiert sind. Was über sie bezahlt wurde, bleibt in der Buchhaltung.",

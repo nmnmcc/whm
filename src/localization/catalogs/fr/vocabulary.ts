@@ -359,6 +359,7 @@ export const vocabulary: Messages["vocabulary"] = {
     forwards: "Arrêter la redirection d’e-mails d’un domaine",
     charge: "Prélever une facture",
     tell: "Envoyer une notification",
+    hear: "Informer une extension d’un événement",
     taxId: "Vérifier un numéro fiscal",
     taxIds: "Vérifier à nouveau les numéros fiscaux",
     taxRates: "Suivre les taux de taxe publiés",

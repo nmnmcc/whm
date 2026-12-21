@@ -30,6 +30,7 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, ofAccount, office, officeWording, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
+import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
@@ -82,6 +83,7 @@ const perform = Job.match({
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
+  Hear: ({ activityId, plugin }) => Listening.hear(plugin, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
@@ -116,7 +118,9 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
     const { rule } = error;
-    const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
+    // What a rule refuses a plugin is for its makers to see, whichever it is.
+    const isSettled =
+      job._tag !== "Hear" && Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
@@ -137,6 +141,7 @@ const subjectOf = Job.match({
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
+  Hear: ({ plugin }) => Effect.succeed(plugin),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) =>
     inquiry(
@@ -212,6 +217,7 @@ const workers: ReadonlyArray<readonly [Lane, number]> = [
   ["intake", 2],
   ["mail", 4],
   ["news", 4],
+  ["plugins", 4],
   ["upkeep", 2],
   ["work", 8],
 ];

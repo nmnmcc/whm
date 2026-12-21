@@ -64,6 +64,7 @@ type Outside =
   | "mail"
   | "mailbox"
   | "panel"
+  | "plugin"
   | "processor"
   | "rates"
   | "registrar"
@@ -97,6 +98,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   deliver: "accessPoint",
   mail: "mail",
   tell: "hook",
+  hear: "plugin",
   taxId: "authority",
   taxIds: "authority",
   taxRates: "rates",
@@ -117,6 +119,7 @@ interface Place {
     | "Gateways"
     | "Hooks"
     | "MailAccounts"
+    | "Plugins"
     | "Registrars"
     | "Servers";
   readonly href: string;
@@ -131,6 +134,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   accessPoint: { tag: "AccessPoints", href: StaffRoute.AccessPoints.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
   hook: { tag: "Hooks", href: StaffRoute.Hooks.href() },
+  plugin: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
@@ -182,7 +186,10 @@ export const Failures = Html.component({
           Fault: ({ detail }) =>
             h.div
               .class("stack stack-s")
-              .children(h.p(own.advice.fault), h.details(h.summary(own.fault), h.pre(detail))),
+              .children(
+                h.p(own.advice[outside[task] === "plugin" ? "plugin" : "fault"]),
+                h.details(h.summary(own.fault), h.pre(detail)),
+              ),
         });
 
       const failed = ({ createdAt, id, matter, subject, task, trouble }: FailureEntry) => {

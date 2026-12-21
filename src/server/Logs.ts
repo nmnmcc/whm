@@ -117,6 +117,7 @@ const matterOf = Job.match({
     recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
   // The hook is named, and its page has the attempts.
   Tell: () => null,
+  Hear: ({ customerId: id }): Matter | null => (id === null ? null : { _tag: "Customer", id }),
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,

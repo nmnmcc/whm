@@ -4,6 +4,7 @@
  *
  * @since 0.1.0
  */
+export * as Activity from "./Activity.ts";
 export * as Authority from "./Authority.ts";
 export * as Certificates from "./Certificates.ts";
 export * as Domain from "./Domain.ts";

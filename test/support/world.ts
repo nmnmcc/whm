@@ -54,6 +54,7 @@ import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
+import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
@@ -597,12 +598,23 @@ const reaching = Layer.effect(
   Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
 );
 
+/** Plugins that a test wants besides those that come with wsctl. */
+export const Others = Context.Reference<ReadonlyArray<Plugin>>("wsctl/test/Others", { defaultValue: () => [] });
+
+const candidate = (plugin: Plugin): Loader.Candidate => ({
+  source: "npm",
+  origin: `wsctl-${plugin.name}`,
+  version: "1.0.0",
+  directory: null,
+  exported: Result.succeed(plugin),
+});
+
 /**
  * The plugins that come with wsctl, with Stripe and the VIES played. The bank
  * transfer is the real one, as it speaks to nobody.
  */
 const plugins = Loader.playing(
-  Effect.succeed(bundled),
+  Effect.map(Others, (others) => [...bundled, ...Array.map(others, candidate)]),
   Effect.map(Outside, (outside) => ({
     gateways: { stripe: gateway(outside) },
     authorities: { vies: authority(outside) },

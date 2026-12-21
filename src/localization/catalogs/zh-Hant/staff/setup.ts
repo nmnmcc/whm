@@ -675,7 +675,7 @@ export const setup: StaffTexts["setup"] = {
     switchOn: "啟用",
     offQuestion: (name: string) => `要停用 ${name} 嗎？`,
     offConsequence:
-      "客戶將無法再透過其付款平台付款，也不再向其稅務機關查詢。處理中的付款仍會入帳，並可退款。其設定與記錄會保留。",
+      "客戶將無法再透過其付款平台付款，也不再向其稅務機關查詢。它也不再回應 wsctl 中發生的事件。處理中的付款仍會入帳，並可退款。其設定與記錄會保留。",
     remains: "已移除擴充功能留下的資料",
     remainsHint: "已不再安裝的擴充功能的設定與記錄。透過它們支付的款項仍保留在帳目中。",
     forget: "刪除",

@@ -674,7 +674,7 @@ export const setup: StaffTexts["setup"] = {
     switchOn: "启用",
     offQuestion: (name: string) => `要停用 ${name} 吗？`,
     offConsequence:
-      "客户将无法再通过其支付平台付款，也不再向其税务机关查询。处理中的付款仍会入账，并可退款。其设置和记录会保留。",
+      "客户将无法再通过其支付平台付款，也不再向其税务机关查询。它也不再响应 wsctl 中发生的事件。处理中的付款仍会入账，并可退款。其设置和记录会保留。",
     remains: "已移除插件留下的数据",
     remainsHint: "已不再安装的插件的设置和记录。通过它们支付的款项仍保留在账目中。",
     forget: "删除",

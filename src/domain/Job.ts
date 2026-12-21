@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
 import {
+  ActivityId,
   AdminId,
   ContactId,
   CustomerId,
@@ -18,7 +19,7 @@ import {
   ServiceId,
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
-import { AuthorityName } from "./Modules.ts";
+import { AuthorityName, ModuleName } from "./Modules.ts";
 import { Person } from "./Person.ts";
 import { FileKind } from "./Stores.ts";
 import { Email } from "./Text.ts";
@@ -97,6 +98,8 @@ export const Job = Schema.TaggedUnion({
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
   Tell: { deliveryId: HookDeliveryId },
+  /** Tells a plugin of an activity that it listens for, and whom that concerns. */
+  Hear: { plugin: ModuleName, activityId: ActivityId, customerId: Schema.NullOr(CustomerId) },
   /** Asks an authority about a number that a customer has entered. */
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
@@ -126,6 +129,7 @@ export const Task = Schema.Literals([
   "charge",
   "mail",
   "tell",
+  "hear",
   "taxId",
   "taxIds",
   "taxRates",
@@ -145,6 +149,7 @@ export const taskOf = Job.match({
   Charge: (): Task => "charge",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
+  Hear: (): Task => "hear",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",

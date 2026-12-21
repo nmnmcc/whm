@@ -703,7 +703,7 @@ export const setup = {
     switchOn: "Switch on",
     offQuestion: (name: string) => `Switch off ${name}?`,
     offConsequence:
-      "Customers can no longer pay through its payment providers, and its tax authorities are no longer asked. Payments under way still arrive and can be refunded. Its settings and records stay.",
+      "Customers can no longer pay through its payment providers, and its tax authorities are no longer asked. It no longer acts on what happens in wsctl. Payments under way still arrive and can be refunded. Its settings and records stay.",
     remains: "Left by plugins that are gone",
     remainsHint:
       "Settings and records of plugins that are no longer installed. What was paid through them stays in the books.",

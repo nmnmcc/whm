@@ -763,7 +763,7 @@ export const setup: StaffTexts["setup"] = {
     switchOn: "Ativar",
     offQuestion: (name: string) => `Desativar ${name}?`,
     offConsequence:
-      "Os clientes não podem mais pagar pelos provedores de pagamento dele, e as autoridades fiscais dele deixam de ser consultadas. Pagamentos em andamento ainda chegam e podem ser reembolsados. As configurações e os registros dele permanecem.",
+      "Os clientes não podem mais pagar pelos provedores de pagamento dele, e as autoridades fiscais dele deixam de ser consultadas. Ele não reage mais ao que acontece no wsctl. Pagamentos em andamento ainda chegam e podem ser reembolsados. As configurações e os registros dele permanecem.",
     remains: "Deixado por plugins removidos",
     remainsHint:
       "Configurações e registros de plugins que não estão mais instalados. O que foi pago por meio deles continua na contabilidade.",

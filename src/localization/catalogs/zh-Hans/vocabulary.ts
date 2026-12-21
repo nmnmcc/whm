@@ -348,6 +348,7 @@ export const vocabulary: Messages["vocabulary"] = {
     forwards: "停止域名的邮件转发",
     charge: "自动扣款",
     tell: "发送通知",
+    hear: "将事件告知插件",
     taxId: "核验税号",
     taxIds: "重新核验税号",
     taxRates: "同步已公布的税率",

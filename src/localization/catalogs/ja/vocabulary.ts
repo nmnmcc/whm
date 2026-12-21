@@ -348,6 +348,7 @@ export const vocabulary: Messages["vocabulary"] = {
     forwards: "ドメインのメール転送を終了",
     charge: "自動決済",
     tell: "通知の送信",
+    hear: "プラグインへのイベントの通知",
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",

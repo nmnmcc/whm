@@ -771,7 +771,7 @@ export const setup: StaffTexts["setup"] = {
     switchOn: "Activer",
     offQuestion: (name: string) => `Désactiver ${name} ?`,
     offConsequence:
-      "Les clients ne peuvent plus payer par ses prestataires de paiement, et ses administrations fiscales ne sont plus interrogées. Les paiements en cours arrivent encore et peuvent être remboursés. Ses paramètres et ses données sont conservés.",
+      "Les clients ne peuvent plus payer par ses prestataires de paiement, et ses administrations fiscales ne sont plus interrogées. Elle ne réagit plus à ce qui se passe dans wsctl. Les paiements en cours arrivent encore et peuvent être remboursés. Ses paramètres et ses données sont conservés.",
     remains: "Laissé par des extensions retirées",
     remainsHint:
       "Paramètres et données d’extensions qui ne sont plus installées. Ce qui a été payé par leur intermédiaire reste en comptabilité.",

@@ -13,6 +13,7 @@ import * as Drizzle from "drizzle-orm/effect-pglite";
 import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import {
   Array,
+  DateTime,
   Effect,
   Layer,
   MutableHashMap,
@@ -27,8 +28,9 @@ import {
 } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import type { Activity } from "#domain/Activity";
 import { Amount } from "#domain/Amount";
-import { CustomerId, InvoiceId } from "#domain/Ids";
+import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CurrencyCode, Email } from "#domain/Text";
@@ -39,6 +41,7 @@ import { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
 import { problems } from "#server/plugins/Loader";
 
+import { tell } from "./Activity.ts";
 import type { GatewayKind, Kind, Services, Settings } from "./Kinds.ts";
 import type { Plugin } from "./Plugin.ts";
 
@@ -357,6 +360,58 @@ export const open = Effect.fnUntraced(function* <Opened>(
       Array.map(({ method, url }) => `${method} ${url.pathname}`),
     ),
   };
+});
+
+/**
+ * Tells a plugin of an activity, as wsctl does once the operation that did it
+ * is done. Whatever system the plugin asks then answers with `answer`.
+ *
+ * **Example** (A plugin that greets those who open an account)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Http, Plugin } from "@nmnmcc/wsctl/plugin"
+ * import { database, hear, ok } from "@nmnmcc/wsctl/plugin/testing"
+ * import { Effect } from "effect"
+ *
+ * const greeter = Plugin.make({
+ *   name: "greeter",
+ *   texts: { en: { about: "Greets new customers." } },
+ *   provides: {},
+ *   listens: {
+ *     AccountCreated: ({ customerId }) =>
+ *       Effect.gen(function* () {
+ *         const { verifying } = yield* Http.Http
+ *         yield* Effect.orDie(verifying.post(`https://greetings.example/${customerId}`))
+ *       })
+ *   }
+ * })
+ *
+ * const told = await Effect.runPromise(
+ *   hear(greeter, { _tag: "AccountCreated" }, () => ok("")).pipe(Effect.provide(database()))
+ * )
+ *
+ * deepStrictEqual(told.length, 1)
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const hear = Effect.fnUntraced(function* (
+  { listens = {} }: Plugin,
+  activity: Activity,
+  answer: (received: Received) => Reply | Effect.Effect<Reply> = () => ({ status: 500, body: null }),
+) {
+  const { http, received } = yield* simulate(answer);
+  yield* tell(listens, activity._tag, {
+    id: ActivityId.make("019b3a5e-0000-7000-8000-0000000000ac"),
+    at: yield* DateTime.now,
+    activity,
+    customerId: payable.customer.id,
+    userId: null,
+    actor: "system",
+    actorId: null,
+  }).pipe(Effect.provide(yield* Layer.build(services(http))));
+  return yield* received;
 });
 
 /**

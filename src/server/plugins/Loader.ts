@@ -9,6 +9,7 @@ import {
   Array,
   Context,
   Data,
+  Duration,
   Effect,
   Equal,
   Function,
@@ -23,16 +24,20 @@ import {
   Struct,
 } from "effect";
 
+import { Activity } from "#domain/Activity";
+import type { Refused } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
 import type { PluginSource } from "#domain/Plugins";
+import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { AuthorityKind, GatewayKind, Provides, Services } from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isSetting } from "#plugin/Setting";
 
+import type { Failure } from "../database/Database.ts";
 import { type Authority, Authorities, type AuthorityModule } from "../modules/Authority.ts";
 import { type Gateway, type GatewayModule, Gateways } from "../modules/Gateway.ts";
-import type { ModuleError } from "../modules/ModuleError.ts";
+import { type ModuleError, unreachable } from "../modules/ModuleError.ts";
 
 /** A plugin to be loaded: where it comes from, and its default export, or why it has none. */
 export interface Candidate {
@@ -62,6 +67,17 @@ export class Plugins extends Context.Service<Plugins, ReadonlyArray<Loaded>>()("
 
 /** Plugins that are named and cannot be loaded, without which wsctl does not start. */
 export class Unloadable extends Data.TaggedError("Unloadable")<{ readonly message: string }> {}
+
+/** A plugin that listens for what happens. */
+export interface Listener {
+  readonly waitsFor: (activity: Activity) => boolean;
+  readonly hear: (heard: Heard) => Effect.Effect<void, ModuleError | Refused | Failure>;
+}
+
+/** The plugins that listen, by their names, in the order in which they were loaded. */
+export class Listeners extends Context.Service<Listeners, ReadonlyMap<ModuleName, Listener>>()(
+  "wsctl/server/plugins/Listeners",
+) {}
 
 const Text = Schema.NonEmptyString;
 
@@ -217,6 +233,13 @@ const check = (
         : [`The notice about notifications stands before ${notifications.before}, which is no setting.`],
     );
     const authorities = describe(exported.texts, words, "authorities", provides.authorities, () => []);
+    const listening = Array.flatMap(Record.toEntries<string, unknown>(exported.listens ?? {}), ([tag, listener]) =>
+      !Predicate.hasProperty(Activity.cases, tag)
+        ? [`It listens for ${tag}, which is no activity of wsctl.`]
+        : Predicate.isFunction(listener)
+          ? []
+          : [`What it does when it hears of ${tag} is no function.`],
+    );
     const named = [...Result.getOrElse(gateways, () => []), ...Result.getOrElse(authorities, () => [])];
     const clashes = Array.filterMap(named, ({ name }) =>
       taken.has(name) ? Result.succeed(`The name ${name} is taken by a plugin loaded before.`) : Result.failVoid,
@@ -224,6 +247,7 @@ const check = (
     const problems = [
       ...Result.match(gateways, { onFailure: Function.identity, onSuccess: () => [] }),
       ...Result.match(authorities, { onFailure: Function.identity, onSuccess: () => [] }),
+      ...listening,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
@@ -374,6 +398,7 @@ export const playing = <E, R, E2, R2>(
       return Context.make(Plugins, yield* Plugins).pipe(
         Context.add(Gateways, over(yield* Gateways, gateways)),
         Context.add(Authorities, over(yield* Authorities, authorities)),
+        Context.add(Listeners, yield* Listeners),
       );
     }),
   ).pipe(Layer.provide(layer(candidates)));
@@ -392,6 +417,23 @@ const keptOpen = <Opened>(open: (stored: Schema.Json) => Effect.Effect<Opened, M
       : Effect.tap(open(settings), (opened) => Effect.sync(() => MutableRef.set(last, { settings, opened })));
   };
 };
+
+/** How long a plugin may take for one activity. One that does not come to an end holds up the others until then. */
+const patience = Duration.minutes(2);
+
+const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Context<Services>): Listener => ({
+  waitsFor: ({ _tag }) => listens[_tag] !== undefined,
+  hear: (heard) =>
+    // What a plugin throws before it gives an effect is a defect as any other.
+    Effect.suspend(() => tell(listens, heard.activity._tag, heard)).pipe(
+      Effect.timeoutOrElse({
+        duration: patience,
+        orElse: () => unreachable("The plugin did not come to an end within two minutes."),
+      }),
+      Effect.provideContext(shared),
+      Effect.withSpan("Plugin.hear", { attributes: { plugin, activity: heard.activity._tag } }),
+    ),
+});
 
 /**
  * The plugins and their modules, from the plugins that are given in their
@@ -433,6 +475,15 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
           });
         }
       }
-      return Context.make(Plugins, loaded).pipe(Context.add(Gateways, gateways), Context.add(Authorities, authorities));
+      const listeners = new Map(
+        Array.flatMap(checked, ({ plugin: { listens, name } }) =>
+          listens === undefined ? [] : [[name, listenerOf(name, listens, shared)] as const],
+        ),
+      );
+      return Context.make(Plugins, loaded).pipe(
+        Context.add(Gateways, gateways),
+        Context.add(Authorities, authorities),
+        Context.add(Listeners, listeners),
+      );
     }),
   );

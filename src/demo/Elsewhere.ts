@@ -422,7 +422,7 @@ const authority: Authority.Authority = {
 };
 
 /** The plugins that come with wsctl, with the systems below some of them played. */
-const plugins = Loader.playing(
+const bundledPlayed = Loader.playing(
   Effect.succeed(bundled),
   Effect.map(processor, (played) => ({
     gateways: Record.fromEntries(Array.map(processors, (name) => [name, played])),
@@ -585,9 +585,18 @@ export const layer = Layer.mergeAll(
     Effect.map(registry, (played) => registrarsOf(play(played))),
   ),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
-  Layer.provide(plugins, http),
   Layer.succeed(Probe, probe),
   Layer.succeed(AccessPoint.AccessPoints, accessPoints),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)));
+
+/**
+ * The plugins that come with wsctl, which the program is built on, as they
+ * hear of what it does. They share what is remembered and the channels with
+ * the systems above, and know where the world is by themselves.
+ */
+export const plugins = Layer.provide(bundledPlayed, http).pipe(
+  Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)),
+  Layer.provide(Site.layer),
+);
