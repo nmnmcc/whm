@@ -144,14 +144,8 @@ export const projects: StaffTexts["projects"] = {
   statuses: {
     intro:
       "O wsctl atribui “Aberto” e “Concluído” sozinho. O nome e a cor deles podem mudar. Você pode acrescentar quantos quiser, cada um indicando que um projeto está aberto ou concluído.",
-    add: "Novo status",
-    edit: "Editar status",
-    name: "Nome",
     nameHint: "Os clientes também o veem, se você mostrar os projetos a eles.",
     usualNameHint: "Sem um nome, o wsctl usa a própria palavra em cada idioma.",
-    hue: "Cor",
-    usualHue: "Conforme o significado",
-    meaning: "Significado",
     meaningHint: "É assim que o wsctl sabe em quais projetos ainda há trabalho a fazer.",
     successorHint:
       "Os projetos com este status passam a ter o escolhido aqui. Sem uma escolha, só é possível remover se nenhum projeto o tiver.",

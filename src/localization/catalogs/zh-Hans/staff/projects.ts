@@ -140,14 +140,8 @@ export const projects: StaffTexts["projects"] = {
   statuses: {
     intro:
       "“进行中”和“已完成”由 wsctl 自动设置，名称和颜色可以更改。您可以添加任意数量的自定义状态，每个状态都表示项目进行中或已完成。",
-    add: "新建状态",
-    edit: "编辑状态",
-    name: "名称",
     nameHint: "如果您向客户显示其项目，客户也会看到。",
     usualNameHint: "留空时，wsctl 在每种语言中使用自己的名称。",
-    hue: "颜色",
-    usualHue: "按含义",
-    meaning: "含义",
     meaningHint: "wsctl 据此判断哪些项目仍需处理。",
     successorHint: "具有此状态的项目将改用此处选择的状态。若不选择，则仅在没有项目使用此状态时才能移除。",
   },

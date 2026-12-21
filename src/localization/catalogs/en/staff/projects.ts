@@ -140,14 +140,8 @@ export const projects = {
   statuses: {
     intro:
       "wsctl gives “Open” and “Done” by itself. They can have another name and colour. You can add as many as you like, each meaning that a project is open or done.",
-    add: "New status",
-    edit: "Edit status",
-    name: "Name",
     nameHint: "Customers see it as well, if you show them their projects.",
     usualNameHint: "Without a name, wsctl uses its own word in each language.",
-    hue: "Colour",
-    usualHue: "By its meaning",
-    meaning: "Meaning",
     meaningHint: "By this, wsctl knows which projects are still to be worked on.",
     successorHint:
       "Projects with this status get the one chosen here. Without a choice, it can only be removed if no project has it.",

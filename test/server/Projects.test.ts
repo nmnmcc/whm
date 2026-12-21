@@ -1,22 +1,30 @@
+import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Redacted, Schema, Struct } from "effect";
+import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
+import { customerCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, ProjectId, ProjectTaskId, TimeEntryId } from "#domain/Ids";
+import type { CustomerId, ProjectId, ProjectTaskId, TimeEntryId, UserId } from "#domain/Ids";
+import { Page } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
-import type { ProjectInput } from "#domain/Projects";
+import { OwnProjectEntry, OwnProjectView, type ProjectInput } from "#domain/Projects";
 import type { Cell, ReportName } from "#domain/Reports";
+import { Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as ProjectTime from "#server/ProjectTime";
 import * as Reports from "#server/Reports";
+import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
+import { proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
 /** A member of staff with a role of their own. */
@@ -326,6 +334,70 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
         { _tag: "Count", value: 0 },
         decimal(2),
       ]);
+    }),
+  );
+});
+
+/** Asks the API as a browser does in which a person is signed in to one of their accounts. */
+const ask = Effect.fnUntraced(function* (path: string, userId: UserId, customerId: CustomerId) {
+  const { answer } = yield* Backend;
+  const handle = HttpEffect.toWebHandler(answer);
+  const context = yield* Effect.context();
+  const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, customerId));
+  const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+  const response = yield* proven((proof) =>
+    Effect.promise(() =>
+      handle(new Request(new URL(path, "https://my.example.com"), { headers: { ...proof, cookie } }), context),
+    ),
+  );
+  return { status: response.status, body: yield* Effect.promise(() => response.json()) };
+});
+
+const listed = (userId: UserId, customerId: CustomerId) =>
+  Effect.flatMap(ask("/api/projects", userId, customerId), ({ body }) =>
+    Effect.map(Schema.decodeUnknownEffect(Schema.toCodecJson(Page(OwnProjectEntry)))(body), ({ entries }) =>
+      Array.map(entries, Struct.get("title")),
+    ),
+  );
+
+const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
+
+layer(services, { buildPerTest: true })("Projects of customers", (test) => {
+  test.effect("are seen by contacts who may, only in the account that they are in, with the parts that are shown", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const { id: sam } = yield* World.addCustomer("Sam");
+      const shop = yield* begin(ada, { customerId: lena, title: "Shop" });
+      const blog = yield* begin(ada, { customerId: sam, title: "Blog" });
+      yield* addTask(ada, shop, "Design");
+      yield* by(ada, (who) => Projects.post(shop, { message: "Ready.", toCustomer: true }, who));
+      // Jo works in both accounts and may see projects there. Max is in Lena's account, but may not.
+      const email = Email.make("jo@example.org");
+      const { userId: jo } = yield* Desk.addMember(lena, { name: "Jo", email, permissions: ["projects"] });
+      yield* Desk.addContact(sam, { name: "Jo", email, permissions: ["projects"], canSignIn: true, userId: jo });
+      const { userId: max } = yield* Desk.addMember(lena, {
+        name: "Max",
+        email: Email.make("max@example.org"),
+        permissions: ["services", "support"],
+      });
+
+      assert.deepStrictEqual(yield* listed(jo, lena), ["Shop"]);
+      assert.deepStrictEqual(yield* listed(jo, sam), ["Blog"]);
+      const { body, status } = yield* ask(`/api/projects/${shop}`, jo, lena);
+      assert.strictEqual(status, 200);
+      const view = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(OwnProjectView))(body);
+      assert.deepStrictEqual(Array.map(view.tasks ?? [], Struct.get("title")), ["Design"]);
+      assert.isNull(view.messages);
+      assert.isNull(view.time);
+      assert.isNull(view.files);
+      // The project of the other account is not there, wherever Jo is.
+      assert.strictEqual((yield* ask(`/api/projects/${blog}`, jo, lena)).status, 404);
+      assert.strictEqual((yield* ask(`/api/projects/${shop}`, jo, sam)).status, 404);
+      // Who may not see projects is refused, as with any part of an account that the owner keeps from them.
+      assert.strictEqual((yield* ask("/api/projects", max, lena)).status, 403);
+      assert.strictEqual((yield* ask(`/api/projects/${shop}`, max, lena)).status, 403);
     }),
   );
 });

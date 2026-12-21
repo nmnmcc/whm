@@ -17,9 +17,9 @@ import { Closers } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Succession } from "../../Succession.ts";
 import { Texts } from "../../Texts.ts";
 import { departmentsIn, ListDepartments } from "./Desk.ts";
-import { Succession } from "./Succession.ts";
 
 class AddDepartment extends UiHttpApi.CommandService<AddDepartment>()("staff/AddDepartment", {
   ...commands,
@@ -155,16 +155,14 @@ export const Departments = Html.component({
                           props: { subject: id, initial: { successor: null } },
                           onEmit: { Sent: () => Message.Saved() },
                           view: (form) =>
-                            Succession(
-                              h,
-                              h.reads,
-                              form,
-                              departmentsIn(
+                            Succession(h, h.reads, form, {
+                              options: departmentsIn(
                                 words,
                                 Array.filter(departments, (other) => other.id !== id),
                               ),
-                              StaffRoute.Departments.href(),
-                            ),
+                              hint: texts.support.succession.successorHint,
+                              back: StaffRoute.Departments.href(),
+                            }),
                         }),
                       ),
                 ),

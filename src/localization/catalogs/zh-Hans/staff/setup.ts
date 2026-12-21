@@ -71,6 +71,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "不限",
   isOn: "已启用",
   isOff: "已停用",
+  statuses: {
+    add: "新建状态",
+    edit: "编辑状态",
+    hue: "颜色",
+    usualHue: "按含义",
+    meaning: "含义",
+  },
   settings: {
     others: {
       none: "无",

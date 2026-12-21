@@ -73,6 +73,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Unbegrenzt",
   isOn: "Eingeschaltet",
   isOff: "Ausgeschaltet",
+  statuses: {
+    add: "Neuer Status",
+    edit: "Status bearbeiten",
+    hue: "Farbe",
+    usualHue: "Nach der Bedeutung",
+    meaning: "Bedeutung",
+  },
   settings: {
     others: {
       none: "Keine",

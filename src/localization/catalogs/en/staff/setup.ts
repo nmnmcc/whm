@@ -72,6 +72,14 @@ export const setup = {
   unlimited: "No limit",
   isOn: "Switched on",
   isOff: "Switched off",
+  /** What the statuses have that the operator keeps, such as those of tickets and of projects. */
+  statuses: {
+    add: "New status",
+    edit: "Edit status",
+    hue: "Colour",
+    usualHue: "By its meaning",
+    meaning: "Meaning",
+  },
   settings: {
     others: {
       none: "None",

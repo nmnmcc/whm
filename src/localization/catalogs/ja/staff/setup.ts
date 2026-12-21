@@ -71,6 +71,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "制限なし",
   isOn: "有効",
   isOff: "無効",
+  statuses: {
+    add: "新しいステータス",
+    edit: "ステータスを編集",
+    hue: "色",
+    usualHue: "意味に応じた色",
+    meaning: "意味",
+  },
   settings: {
     others: {
       none: "なし",

@@ -166,14 +166,8 @@ export const support: StaffTexts["support"] = {
   statuses: {
     intro:
       "O wsctl atribui os primeiros sozinho. O nome e a cor podem mudar, mas só “Respondido” pode ter outro significado. Você pode acrescentar quantos quiser.",
-    add: "Novo status",
-    edit: "Editar status",
-    name: "Nome",
     nameHint: "Os clientes também o veem.",
     usualNameHint: "Os clientes também o veem. Sem um nome, o wsctl usa a própria palavra em cada idioma.",
-    hue: "Cor",
-    usualHue: "Conforme o significado",
-    meaning: "Significado",
     meaningHint:
       "É assim que o wsctl sabe quais chamados contar, quais mostrar primeiro à equipe e quais encerrar sem resposta.",
   },
