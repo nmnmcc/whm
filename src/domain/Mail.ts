@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { CustomerId, EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MessageName } from "./Message.ts";
-import { Email } from "./Text.ts";
+import { Email, OptionalLine } from "./Text.ts";
 
 /** A mail in the list of those that went to an account. */
 export const MailEntry = Schema.Struct({
@@ -34,6 +34,21 @@ export const StaffMailEntry = Schema.Struct({
   error: Schema.NullOr(Schema.String),
 });
 export type StaffMailEntry = typeof StaffMailEntry.Type;
+
+/** Whether a mail has left. One is withheld while the operator has stopped all mails. */
+export const MailState = Schema.Literals(["sent", "failed", "withheld"]);
+export type MailState = typeof MailState.Type;
+
+export const mailStateOf = ({ error, sentAt }: Pick<StaffMailEntry, "error" | "sentAt">): MailState =>
+  sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
+
+export const StaffMailFilter = Schema.Struct({
+  /** Part of a subject or of an address. */
+  search: Schema.optionalKey(OptionalLine),
+  state: Schema.optionalKey(MailState),
+  before: Schema.optionalKey(EmailLogId),
+});
+export type StaffMailFilter = typeof StaffMailFilter.Type;
 
 export const StaffMailView = Schema.Struct({ ...StaffMailEntry.fields, ...content });
 export type StaffMailView = typeof StaffMailView.Type;

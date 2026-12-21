@@ -147,53 +147,46 @@ export const OrderForms = Html.component({
               (Array.isReadonlyArrayNonEmpty(waiting.services) || Array.isReadonlyArrayNonEmpty(waiting.domains)) &&
                 h.p(own.acceptHint),
               ...Array.zipWith(Form.entriesOf(fields.cell("services")), waiting.services, (cell, each) =>
-                h.fieldset
-                  .key(each.id)
-                  .class("field")
-                  .children(
-                    h.legend(serviceTitle(words, texts, each)),
-                    fields.checkbox(Form.at(cell, "isSetUp"), { label: service.create }),
-                    fields.checkbox(Form.at(cell, "isWelcomed"), { label: own.welcome }),
-                    // Without a panel there is nowhere that it could be.
-                    ...(each.panel === null
-                      ? []
-                      : [
-                          fields.optionalSelect(Form.at(cell, "serverId"), {
-                            label: titles.Server,
-                            none: own.anyServer,
-                            options: Array.map(
-                              Array.filter(places.servers, ({ module }) => module === each.panel),
-                              ({ id: value, name: label }) => ({ value, label }),
-                            ),
-                          }),
-                          fields.text(Form.at(cell, "username"), { label: sales.username, hint: own.madeUp }),
-                          fields.secret(Form.at(cell, "password"), {
-                            label: service.storedPassword,
-                            hint: own.madeUp,
-                            isStored: false,
-                          }),
-                        ]),
-                  ),
+                fields.group(
+                  cell.path,
+                  { label: serviceTitle(words, texts, each) },
+                  fields.checkbox(Form.at(cell, "isSetUp"), { label: service.create }),
+                  fields.checkbox(Form.at(cell, "isWelcomed"), { label: own.welcome }),
+                  // Without a panel there is nowhere that it could be.
+                  ...(each.panel === null
+                    ? []
+                    : [
+                        fields.optionalSelect(Form.at(cell, "serverId"), {
+                          label: titles.Server,
+                          none: own.anyServer,
+                          options: Array.map(
+                            Array.filter(places.servers, ({ module }) => module === each.panel),
+                            ({ id: value, name: label }) => ({ value, label }),
+                          ),
+                        }),
+                        fields.text(Form.at(cell, "username"), { label: sales.username, hint: own.madeUp }),
+                        fields.secret(Form.at(cell, "password"), {
+                          label: service.storedPassword,
+                          hint: own.madeUp,
+                          isStored: false,
+                        }),
+                      ]),
+                ),
               ),
-              ...Array.zipWith(
-                Form.entriesOf(fields.cell("domains")),
-                waiting.domains,
-                (cell, { id: key, kind, name }) =>
-                  h.fieldset
-                    .key(key)
-                    .class("field")
-                    .children(
-                      h.legend(words.format.host(name)),
-                      fields.checkbox(Form.at(cell, "isOrdered"), { label: domain[kind] }),
-                      fields.optionalSelect(Form.at(cell, "registrar"), {
-                        label: domains.registrar,
-                        none: domain.byHand,
-                        options: Array.map(RegistrarName.literals, (value) => ({
-                          value,
-                          label: moduleName(value, words.messages),
-                        })),
-                      }),
-                    ),
+              ...Array.zipWith(Form.entriesOf(fields.cell("domains")), waiting.domains, (cell, { kind, name }) =>
+                fields.group(
+                  cell.path,
+                  { label: words.format.host(name) },
+                  fields.checkbox(Form.at(cell, "isOrdered"), { label: domain[kind] }),
+                  fields.optionalSelect(Form.at(cell, "registrar"), {
+                    label: domains.registrar,
+                    none: domain.byHand,
+                    options: Array.map(RegistrarName.literals, (value) => ({
+                      value,
+                      label: moduleName(value, words.messages),
+                    })),
+                  }),
+                ),
               ),
               fields.submit(own.accept),
             );

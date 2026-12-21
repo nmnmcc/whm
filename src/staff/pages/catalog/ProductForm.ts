@@ -377,7 +377,6 @@ export const ProductInputs = <M>(
           ),
           payment.renewAhead !== null &&
             DaysAheadFields(
-              h,
               words,
               fields,
               {
@@ -385,7 +384,11 @@ export const ProductInputs = <M>(
                 value: payment.renewAhead,
                 set: (days) => renewing(payment, days),
               },
-              { label: own.renewAheadDays, hint: own.renewAheadDaysHint },
+              {
+                label: own.renewAheadDays,
+                hint: own.renewAheadDaysHint,
+                unit: (days) => texts.setup.settings.units.beforeDue(words.format.count(days)),
+              },
             ),
         ),
       h.div.class("form").children(

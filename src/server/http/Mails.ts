@@ -23,6 +23,7 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
     deliver: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files))),
     own: () => inquiry(Templates.own()),
+    getOwn: ({ params }) => inquiry(Templates.viewOwn(params.id)),
     add: ({ payload }) => operation(Templates.add(payload)),
     edit: ({ params, payload }) => operation(Templates.edit(params.id, payload)),
     remove: ({ params }) => operation(Templates.remove(params.id)),
@@ -40,9 +41,9 @@ export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
 
 export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => inquiry(Mails.log(undefined, query.before)),
+    list: ({ query }) => inquiry(Mails.log(query)),
     get: ({ params }) => inquiry(Mails.mail(params.id)),
-    ofCustomer: ({ params, query }) => inquiry(Mails.log(params.customerId, query.before)),
+    ofCustomer: ({ params, query }) => inquiry(Mails.log(query, params.customerId)),
     getOfCustomer: ({ params }) => inquiry(Mails.mail(params.id, params.customerId)),
     incoming: ({ query }) => inquiry(Incoming.list(query)),
     getIncoming: ({ params }) => inquiry(Incoming.view(params.id)),

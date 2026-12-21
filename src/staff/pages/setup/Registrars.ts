@@ -1,10 +1,11 @@
-import { Array, Option, pipe, Schema, SchemaTransformation } from "effect";
+import { Schema, SchemaTransformation } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { fieldsOf, RegistrarInput, RegistrarName, registrars } from "#domain/Modules";
 
@@ -12,7 +13,7 @@ import { commands, queries } from "../../Client.ts";
 import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { AccountInputs, AccountTable, valuesOf, withoutSecrets } from "./ModuleForm.ts";
+import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
 
 class ListRegistrars extends UiHttpApi.QueryService<ListRegistrars>()("staff/ListRegistrars", {
   ...queries,
@@ -64,38 +65,29 @@ export const Registrars = Html.component({
       return Page(h, {
         props: { title: texts.titles.Registrars },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), about: texts.setup.hub.about.Registrars }),
             Loaded(h, words, h.queries.registrars, (accounts) =>
               h.div.class("stack").children(
-                pipe(
-                  accounts,
-                  Array.findFirst(({ name }) => name === h.props.route.search.edit),
-                  Option.match({
-                    onNone: () => null,
-                    onSome: (account) =>
-                      h.section
-                        .key(account.name)
-                        .class("card stack")
-                        .children(
-                          h.h2(labelOf(account.name)),
-                          RegistrarForm(h, {
-                            props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
-                            onEmit: { Sent: () => Message.Saved() },
-                            view: (form) =>
-                              AccountInputs(h, words, texts, form, {
-                                account,
-                                inputs: inputs[account.name],
-                                enabled: { label: own.use, hint: own.useHint },
-                                href: StaffRoute.Registrars.href(),
-                              }),
-                          }),
-                        ),
-                  }),
-                ),
-                AccountTable(h, words, texts, accounts, {
+                h.p(own.useHint, " ", h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
+                Accounts(h, texts, accounts, {
                   label: labelOf,
+                  about: own.about,
+                  icon: "language",
+                  edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Registrars.href({ search: { edit } }),
+                  form: (account) =>
+                    RegistrarForm(h, {
+                      props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
+                      onEmit: { Sent: () => Message.Saved() },
+                      view: (form) =>
+                        AccountInputs(h, words, texts, form, {
+                          account,
+                          inputs: inputs[account.name],
+                          enabled: { label: own.use },
+                          href: StaffRoute.Registrars.href(),
+                        }),
+                    }),
                 }),
               ),
             ),

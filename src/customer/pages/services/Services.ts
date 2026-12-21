@@ -1,4 +1,5 @@
 /** The services of the customer. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -51,19 +52,19 @@ export const Services = Html.component({
         props: { title: texts.titles.Services },
         view: (page) =>
           h.section.class("stack").children(
-            h.div
-              .class("row-apart")
-              .children(
-                page.title(h.h1),
-                mayOrder &&
-                  h.div
-                    .class("row")
-                    .children(
-                      visit.site.renewAhead &&
-                        h.a.class("button").attr("href", CustomerRoute.Renewals.href()).children(texts.titles.Renewals),
-                      h.a.class("button").attr("href", CustomerRoute.Store.href()).children(own.order),
-                    ),
-              ),
+            h.div.class("row-apart").children(
+              page.title(h.h1),
+              mayOrder &&
+                h.div.class("row").children(
+                  visit.site.renewAhead &&
+                    LinkButton(h, {
+                      label: texts.titles.Renewals,
+                      href: CustomerRoute.Renewals.href(),
+                      color: "outlined",
+                    }),
+                  LinkButton(h, { label: own.order, href: CustomerRoute.Store.href() }),
+                ),
+            ),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),

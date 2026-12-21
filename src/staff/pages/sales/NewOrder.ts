@@ -11,6 +11,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { registrantOf } from "#components/Registrant";
 import { Facts } from "#components/Show";
+import { Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId, OrderId } from "#domain/Ids";
@@ -25,7 +26,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
-import { OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
+import { hasDomains, OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
 import { RegistrantFields } from "./RegistrantFields.ts";
 import { blankDomain, GetChoosable, ProductFields, ReductionFields, SoldDomainFields } from "./SoldFields.ts";
 import { WayField } from "./WayField.ts";
@@ -92,7 +93,8 @@ const OrderTotal = Html.component({
         AsyncResult.match(h.queries.quote, {
           onInitial: () => h.p.class("loading").children(common.loading),
           onFailure: (failure) =>
-            h.p.class("notice notice-bad").children(
+            Wrong(
+              h,
               Option.match(AsyncResult.error(failure), {
                 onNone: () => common.failure.broken,
                 onSome: (error) => explain(error, words),
@@ -190,7 +192,7 @@ export const NewOrder = Html.component({
                 options: Array.map(Invoicing.literals, (value) => ({ value, label: own.invoicings[value] })),
               }),
               h.h2(own.sum),
-              Option.match(decode(whole), {
+              Option.match(Option.filter(decode(whole), hasDomains(products)), {
                 onNone: () => h.p.class("faint").children(own.incomplete),
                 onSome: (input) => OrderTotal(h, { props: { id, cart: saleOf(input).cart } }),
               }),

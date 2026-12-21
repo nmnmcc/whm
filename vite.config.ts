@@ -7,7 +7,7 @@ export default defineConfig({
   publicDir: false,
   // The files name each other by where they lie, as an installation may be below any path.
   base: "./",
-  plugins: [material, smaller],
+  plugins: [material("components", "customer", "staff", "entrance"), smaller],
   build: {
     outDir: "dist/client",
     manifest: true,

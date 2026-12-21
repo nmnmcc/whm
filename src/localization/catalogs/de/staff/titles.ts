@@ -85,6 +85,8 @@ export const titles: StaffTexts["titles"] = {
   MailTemplates: "E-Mail-Vorlagen",
   MailTemplate: "E-Mail-Vorlage",
   OwnTemplates: "Eigene E-Mail-Vorlagen",
+  NewOwnTemplate: "Neue Vorlage",
+  OwnTemplate: "Eigene Vorlage",
   Admins: "Administrationskonten",
   Roles: "Rollen",
   ApiKeys: "API-Schlüssel",
@@ -94,7 +96,5 @@ export const titles: StaffTexts["titles"] = {
   ModuleCalls: "Modulaufrufe",
   Mails: "Gesendete E-Mails",
   IncomingMails: "Empfangene E-Mails",
-  IncomingMail: "Empfangene E-Mail",
-  Mail: "E-Mail",
   Failures: "Fehlgeschlagene Aufgaben",
 };

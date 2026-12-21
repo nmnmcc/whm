@@ -59,7 +59,7 @@ export const catalog: StaffTexts["catalog"] = {
     periodsHint: "この回数を終えると支払い完了になります。サービスはそのまま使え、以後は請求されません。",
     renewAhead: "期日前の更新に独自の日数を使う",
     renewAheadHint: "使わない場合は、設定の日数に従います。期日前の更新は設定で有効にしておく必要があります。",
-    renewAheadDays: "次のお支払い日の何日前から",
+    renewAheadDays: "更新できる時期",
     renewAheadDaysHint: "0にすると、そのサイクルでは前もって更新できません。",
     endless: "制限なし",
     days: "日",

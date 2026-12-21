@@ -1,4 +1,5 @@
 /** What was ordered, by whom, what came of it, and whether it is accepted. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -73,10 +74,11 @@ export const Order = Html.component({
         const { affiliate, customer, domains, id, invoice, label, number, renewals, services, status } = order;
 
         const opening = (which: NonNullable<typeof form>, said: string) =>
-          h.a
-            .class("button")
-            .attr("href", StaffRoute.Order.href({ params: { id }, search: { form: which } }))
-            .children(said);
+          LinkButton(h, {
+            label: said,
+            href: StaffRoute.Order.href({ params: { id }, search: { form: which } }),
+            color: "outlined",
+          });
         const formOf = (which: "accept" | NonNullable<typeof form>) =>
           OrderForms(h, {
             key: which,

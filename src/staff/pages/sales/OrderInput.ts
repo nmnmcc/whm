@@ -44,6 +44,16 @@ export const usual = ({ id, offers, payType }: SellableProduct): WrittenItem => 
   extras: {},
 });
 
+/** Whether each product that needs a domain has one. Without it, what the order comes to would only be refused. */
+export const hasDomains =
+  (offered: ReadonlyArray<Pick<SellableProduct, "id" | "requireDomain">>) =>
+  ({ products }: OrderInput): boolean =>
+    Array.every(
+      products,
+      ({ domain, productId }) =>
+        domain !== null || !Array.some(offered, ({ id, requireDomain }) => id === productId && requireDomain),
+    );
+
 export const saleOf = ({ domains, products, reduction, ...sale }: OrderInput): Sale => ({
   ...sale,
   cart: {

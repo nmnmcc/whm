@@ -1,5 +1,6 @@
 /** The fields for what a panel, a registrar or a payment processor has to be told, drawn from the schema of it. */
 import { Array, Match, Option, Order, pipe, Predicate, Record, Redacted, Schema } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
@@ -47,12 +48,18 @@ export const blankSettings = (inputs: Inputs): ModuleSettings =>
 const isTranslated = (setting: Setting | undefined): setting is typeof TranslatedNotes.Encoded =>
   Predicate.isObject(setting) && !Redacted.isRedacted(setting);
 
-export const ModuleFields = <M, Whole extends object>(
+export const ModuleFields = <M, Whole extends object, Before extends View.Children<M>[number] = null>(
   h: Html.H<M>,
   { modules }: StaffTexts,
   fields: Fields<M, Whole>,
   cell: Form.Cell<ModuleSettings, Whole>,
-  module: { readonly name: string; readonly inputs: Inputs; readonly stored?: ReadonlyArray<string> },
+  module: {
+    readonly name: string;
+    readonly inputs: Inputs;
+    readonly stored?: ReadonlyArray<string>;
+    /** What stands above one of the fields, such as what has to be done elsewhere before it can be filled in. */
+    readonly before?: { readonly setting: SettingName; readonly view: Before } | undefined;
+  },
 ) => {
   const guest = cell.value["guest"];
   const help: Readonly<Record<string, string>> = modules.help;
@@ -79,7 +86,7 @@ export const ModuleFields = <M, Whole extends object>(
         set: (next) => cell.set({ ...cell.value, [name]: next }),
       });
       const setting = cell.value[name];
-      return h.div.key(name).children(
+      const field = h.div.key(name).children(
         Match.valueTags(input, {
           Choice: ({ choices }) =>
             fields.select(at(Predicate.isString(setting) ? setting : ""), {
@@ -103,6 +110,9 @@ export const ModuleFields = <M, Whole extends object>(
           Translated: () => fields.translated(at(isTranslated(setting) ? setting : {}), { ...options, rows: 6 }),
         }),
       );
+      return module.before?.setting === name
+        ? h.div.key(name).class("stack").children(module.before.view, field)
+        : field;
     }),
   );
 };

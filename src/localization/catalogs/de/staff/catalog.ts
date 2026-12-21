@@ -61,7 +61,7 @@ export const catalog: StaffTexts["catalog"] = {
     renewAhead: "Eigene Grenzen für vorzeitige Verlängerungen",
     renewAheadHint:
       "Sonst gelten die Tage aus den Einstellungen. Vorzeitige Verlängerungen müssen dort eingeschaltet sein.",
-    renewAheadDays: "Tage vor der nächsten Fälligkeit",
+    renewAheadDays: "Wie früh verlängert werden kann",
     renewAheadDaysHint: "0 bedeutet, dass es in diesem Zeitraum nicht vorzeitig verlängert werden kann.",
     endless: "Unbegrenzt",
     days: "Tage",

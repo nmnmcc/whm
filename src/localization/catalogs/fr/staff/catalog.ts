@@ -63,7 +63,7 @@ export const catalog: StaffTexts["catalog"] = {
     renewAhead: "Limites propres au renouvellement anticipé",
     renewAheadHint:
       "Sinon, ce sont les jours des paramètres qui s’appliquent. Le renouvellement anticipé doit y être activé.",
-    renewAheadDays: "Jours avant la prochaine échéance",
+    renewAheadDays: "Délai du renouvellement anticipé",
     renewAheadDaysHint: "0 signifie que ce cycle ne peut pas être renouvelé à l’avance.",
     endless: "Sans limite",
     days: "jours",

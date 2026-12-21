@@ -1,4 +1,5 @@
 /** A service: what it is, what state it is in, and what can be done with it here and at its panel. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -93,11 +94,9 @@ export const Service = Html.component({
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
+        const linked = (label: string, href: string) => LinkButton(h, { label, href, color: "outlined" });
         const opening = (which: "cancel" | "edit" | "handover", label: string) =>
-          h.a
-            .class("button")
-            .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } }))
-            .children(label);
+          linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }));
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
 
@@ -135,23 +134,17 @@ export const Service = Html.component({
               opening("edit", common.edit),
               status === "active" &&
                 service.productId !== null &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.ServiceChange.href({ params: { id } }))
-                  .children(sales.change.link),
+                linked(sales.change.link, StaffRoute.ServiceChange.href({ params: { id } })),
               isOpenService(status) &&
                 parent === null &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }))
-                  .children(sales.enter.addon),
+                linked(
+                  sales.enter.addon,
+                  StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
+                ),
               isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
               visit.sees("Mailings") &&
-                h.a
-                  .class("button")
-                  .attr("href", StaffRoute.Mailings.href({ search: { service: id } }))
-                  .children(texts.customers.customer.write),
+                linked(texts.customers.customer.write, StaffRoute.Mailings.href({ search: { service: id } })),
               !isOpenService(status) &&
                 RemoveButton(h, {
                   props: {

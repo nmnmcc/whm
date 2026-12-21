@@ -60,7 +60,7 @@ export const catalog: StaffTexts["catalog"] = {
     periodsHint: "Depois disso, ele está quitado: continua ativo e não é mais faturado.",
     renewAhead: "Limites próprios para renovação antecipada",
     renewAheadHint: "Caso contrário, valem os dias das configurações. A renovação antecipada precisa estar ativada lá.",
-    renewAheadDays: "Dias antes do próximo vencimento",
+    renewAheadDays: "Antecedência da renovação",
     renewAheadDaysHint: "0 significa que nesse ciclo não há renovação antecipada.",
     endless: "Sem limite",
     days: "dias",

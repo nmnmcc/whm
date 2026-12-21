@@ -59,7 +59,7 @@ export const catalog = {
     periodsHint: "After that it is paid in full. It goes on running and is not invoiced any more.",
     renewAhead: "Limits of its own for early renewals",
     renewAheadHint: "Otherwise the days from the settings apply. Early renewals have to be switched on there.",
-    renewAheadDays: "Days before the next due date",
+    renewAheadDays: "How early customers can renew",
     renewAheadDaysHint: "0 means that it cannot be renewed early in this cycle.",
     endless: "No limit",
     days: "days",

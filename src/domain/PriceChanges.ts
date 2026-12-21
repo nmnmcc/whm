@@ -60,7 +60,7 @@ export type PriceChange = typeof PriceChange.Type;
  * ```ts
  * import { deepStrictEqual } from "node:assert/strict";
  *
- * import { Amount, type Price } from "#domain/Amount";
+ * import { Amount } from "#domain/Amount";
  * import { agree } from "#domain/Discount";
  * import { NewPrice, changed } from "#domain/PriceChanges";
  * import { Rate } from "#domain/Rate";

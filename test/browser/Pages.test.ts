@@ -275,6 +275,28 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp), {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("offer what a mail can say to those who type a brace", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const text = page.getByRole("textbox", { name: "Text" });
+      const { keyboard } = page;
+      yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceCreated"), { waitUntil: "networkidle" }));
+      yield* asked(() => text.fill("Pay by "));
+      yield* asked(() => text.press("End"));
+      yield* asked(() => keyboard.type("{due"));
+      yield* asked(() => page.getByRole("option", { name: "Due date" }).waitFor());
+      yield* asked(() => keyboard.press("Enter"));
+      yield* asked(() => keyboard.type(", in all "));
+      yield* asked(() => page.getByRole("button", { name: "Total" }).click());
+      assert.strictEqual(yield* asked(() => text.inputValue()), "Pay by {{dueOn}}, in all {{total}}");
+      // What has been typed is not lost between the keys, and shows at once how it arrives.
+      yield* asked(() => page.frameLocator("iframe").getByText("Pay by Jan").waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are asked for as a whole when an update has replaced their scripts", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

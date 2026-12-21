@@ -45,10 +45,7 @@ export const settings: Messages["settings"] = {
     },
 
     invoicePrefix: { label: "Präfix der Rechnungsnummern", help: "Darauf folgt eine fortlaufende Nummer ohne Lücken." },
-    invoiceDaysBefore: {
-      label: "Rechnung im Voraus (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit eine Verlängerung in Rechnung gestellt wird.",
-    },
+    invoiceDaysBefore: { label: "Verlängerungen berechnen", help: "Damit Zeit bleibt, sie zu bezahlen." },
     billOnRegistrationDay: {
       label: "Am Tag der Registrierung abrechnen",
       help: "Alle bezahlen ihre Dienste an dem Tag des Monats, an dem sie sich registriert haben. Das geht dem Abrechnungstag eines Produkts vor und gilt nicht für Domains und Zusatzleistungen.",
@@ -58,45 +55,39 @@ export const settings: Messages["settings"] = {
       help: "Kundinnen und Kunden können den nächsten Zeitraum eines Dienstes bezahlen, bevor die Rechnung dafür kommt. Das geht nicht, solange eine Rechnung für den Dienst offen oder seine Kündigung beantragt ist.",
     },
     renewAheadDays: {
-      label: "Wie früh verlängert werden kann (Tage vor der nächsten Fälligkeit)",
+      label: "Wie früh verlängert werden kann",
       help: "Für jeden Abrechnungszeitraum. 0 bedeutet, dass Dienste mit diesem Zeitraum nicht vorzeitig verlängert werden können. Ein Produkt kann eigene Grenzen haben.",
     },
     remindDaysBefore: {
-      label: "Zahlungserinnerung (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit an eine offene Rechnung erinnert wird. Lassen Sie das Feld leer, um keine Erinnerung zu senden.",
+      label: "Vor der Fälligkeit erinnern",
+      help: "Eine E-Mail erinnert an eine Rechnung, die noch offen ist.",
     },
     overdueNoticeDays: {
-      label: "Mahnungen (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit gemahnt wird, zum Beispiel 1, 3 und 7. An diesen Tagen werden hinterlegte Zahlungsmittel erneut belastet.",
+      label: "Mahnungen",
+      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt und ein hinterlegtes Zahlungsmittel erneut belastet. Ohne Tage wird nichts gesendet.",
     },
     applyCredit: {
       label: "Mit Guthaben bezahlen",
       help: "Neue Rechnungen werden aus dem Guthaben des Kundenkontos bezahlt, soweit es reicht.",
     },
-    chargeDaysBefore: {
-      label: "Abbuchung im Voraus (Tage)",
-      help: "Wie viele Tage vor der Fälligkeit ein hinterlegtes Zahlungsmittel belastet wird. Bei 0 geschieht das am Fälligkeitstag.",
-    },
-    lateFee: {
-      label: "Mahngebühr",
-      help: "Kommt einmal zu einer überfälligen Rechnung hinzu: ein Anteil des Gesamtbetrags oder ein fester Betrag in der Standardwährung.",
-    },
+    chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
+    lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
 
     suspendAfter: {
-      label: "Dienste sperren (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit ein unbezahlter Dienst gesperrt wird. Lassen Sie das Feld leer, um nichts automatisch zu sperren.",
+      label: "Unbezahlte Dienste sperren",
+      help: "Ein gesperrter Dienst funktioniert nicht mehr und behält seine Daten.",
     },
     unsuspendWhenPaid: {
       label: "Nach Zahlung entsperren",
       help: "Ein wegen Zahlungsverzugs gesperrter Dienst wird entsperrt, sobald er bezahlt ist.",
     },
     terminateAfter: {
-      label: "Dienste löschen (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit ein gesperrter Dienst mit allen Daten gelöscht wird. Das muss später sein als die Sperre. Lassen Sie das Feld leer, um nichts automatisch zu löschen.",
+      label: "Dienste löschen, die unbezahlt bleiben",
+      help: "Sie werden mit allen Daten gelöscht. Das muss später sein als die Sperre.",
     },
     cancelOrdersAfter: {
-      label: "Unbezahlte Bestellungen stornieren (Tage)",
-      help: "Wie viele Tage nach der Fälligkeit der Rechnung eine unbezahlte Bestellung storniert wird. Lassen Sie das Feld leer, um unbezahlte Bestellungen zu behalten.",
+      label: "Bestellungen stornieren, die unbezahlt bleiben",
+      help: "Andernfalls warten sie, bis sie bezahlt oder storniert werden.",
     },
     creditDowngrades: {
       label: "Guthaben bei kleinerem Tarif",
@@ -119,7 +110,7 @@ export const settings: Messages["settings"] = {
       help: "Ob die Rechnung einer Bestellung auch per E-Mail kommt. Sonst steht sie auf ihrer Seite und in der Bestellbestätigung.",
     },
     firstInvoiceDays: {
-      label: "Tage zum Bezahlen einer Bestellung",
+      label: "Zeit zum Bezahlen einer Bestellung",
       help: "Wie viele Tage nach der Bestellung ihre Rechnung fällig ist.",
     },
     cancellation: {
@@ -171,18 +162,15 @@ export const settings: Messages["settings"] = {
       help: "Ein Anteil jeder Zahlung oder ein fester Betrag in der Standardwährung. Gilt für alle, die ab jetzt beitreten.",
     },
     commissionMaturesAfter: {
-      label: "Wartezeit (Tage)",
-      help: "Nach wie vielen Tagen eine Provision ausgezahlt werden kann. Bis dahin kommt es noch zu Erstattungen.",
+      label: "Wartezeit",
+      help: "Erst danach kann eine Provision ausgezahlt werden, da es manchmal zu Erstattungen kommt.",
     },
     minimumPayout: {
       label: "Mindestauszahlung",
       help: "Ab welchem Stand in der Standardwährung Provisionen ausgezahlt werden können.",
     },
 
-    closeTicketsAfter: {
-      label: "Beantwortete Anfragen schließen (Stunden)",
-      help: "Wie viele Stunden nach Ihrer Antwort eine Anfrage geschlossen wird, wenn keine Rückmeldung kommt. Lassen Sie das Feld leer, um Anfragen offen zu lassen.",
-    },
+    closeTicketsAfter: { label: "Beantwortete Anfragen schließen", help: "Wenn keine Rückmeldung kommt." },
     reopenByMail: {
       label: "Eine E-Mail öffnet eine geschlossene Anfrage wieder",
       help: "Sonst wird die E-Mail abgewiesen, mit der Bitte, eine neue zu schreiben.",
@@ -196,7 +184,7 @@ export const settings: Messages["settings"] = {
       help: "Endungen der Dateien, die an Anfragen angehängt werden können, zum Beispiel .pdf.",
     },
     attachmentMegabytes: {
-      label: "Maximale Dateigröße (MB)",
+      label: "Maximale Dateigröße",
       help: "Gilt für jede Datei, die an eine Anfrage angehängt wird.",
     },
 
@@ -229,20 +217,20 @@ export const settings: Messages["settings"] = {
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
     },
     syncDomainsEvery: {
-      label: "Domains abgleichen (Stunden)",
-      help: "Nach wie vielen Stunden eine Domain erneut mit dem Registrar abgeglichen wird.",
+      label: "Domains prüfen alle",
+      help: "Jede Domain wird mit den Angaben ihres Registrars verglichen.",
     },
     nameservers: {
       label: "Standard-Nameserver",
       help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",
     },
     keepModuleLogs: {
-      label: "Modulprotokoll aufbewahren (Tage)",
-      help: "Wie lange Aufrufe von Panels, Registraren und Zahlungsanbietern im Protokoll bleiben.",
+      label: "Modulprotokoll aufbewahren",
+      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern.",
     },
     keepIncomingMails: {
-      label: "Empfangene E-Mails aufbewahren (Tage)",
-      help: "Wie lange E-Mails an die Abteilungen im Protokoll bleiben. Was in einer Anfrage steht, bleibt dort.",
+      label: "Empfangene E-Mails aufbewahren",
+      help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
     },
   },
 };

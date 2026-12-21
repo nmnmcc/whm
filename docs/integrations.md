@@ -27,9 +27,9 @@ What happens then depends on the answer:
 What was given up is in **Reports → Failed work**, and the staff get a mail about it. Once the cause is gone, press **Try
 again**. If you did it by hand, press **Dismiss**.
 
-Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the
-module log (days)** says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done,
-so that no account is made twice and no domain is ordered twice.
+Each call and its answer is in **Reports → Module calls**, without passwords and keys, for as many days as **Keep the module log for**
+says. wsctl waits a minute for an answer. If one got lost, it finds out whether the thing was done, so that no account
+is made twice and no domain is ordered twice.
 
 ## Panels
 
@@ -151,7 +151,7 @@ enter it in wsctl as well.
   Register those domains by hand.
 - Names that the registrar calls premium cannot be ordered. Customers are asked to write to you.
 
-Once a day, or as often as **Check domains (hours)** says, wsctl compares each domain with its registrar and takes over
+Once a day, or as often as **Check domains every** says, wsctl compares each domain with its registrar and takes over
 the day when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A
 renewal that was paid and did not happen is ordered again with each daily work.
 

@@ -1,4 +1,5 @@
 /** Work on several things of a list at once: the boxes by which they are chosen, and what was not done. */
+import { Button } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
@@ -6,6 +7,7 @@ import type { Html } from "effect/ui/html";
 import { explain } from "#components/Failure";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
+import { Wrong } from "#components/Submission";
 import type { Wording } from "#components/Words";
 import { Refused, type Rule } from "#domain/Errors";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -36,9 +38,7 @@ export const ChooseAll = <M, Whole extends object>(
 ) => {
   const isEach = Array.every(shown, (id) => Array.contains(value, id));
   return h.div(
-    form
-      .changes(h.button.class("button button-plain"), set(isEach ? [] : shown))
-      .children(isEach ? several.none : several.all),
+    form.changes(Button(h, { label: isEach ? several.none : several.all, color: "text" }), set(isEach ? [] : shown)),
   );
 };
 
@@ -48,7 +48,7 @@ export const NothingChosen = <M, Whole extends object>(
   { sales: { several } }: StaffTexts,
   { problem }: Fields.Parts<Whole>,
   { path }: Form.Cell<ReadonlyArray<string>, Whole>,
-) => problem(path) !== undefined && h.p.class("notice notice-bad").attr("role", "alert").children(several.nothing);
+) => problem(path) !== undefined && Wrong(h, several.nothing);
 
 /** What was refused, each with its name and the reason. */
 export const Refusals = <M>(

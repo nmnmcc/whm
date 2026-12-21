@@ -1,4 +1,5 @@
 /** The services that can be paid for one period more before they are invoiced, each with what brings it into the cart. */
+import { Button } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -87,22 +88,14 @@ export const RenewalOffers = Html.component({
                 cell: (offer) =>
                   isIn(offer)
                     ? h.a.attr("href", CustomerRoute.Cart.href()).children(texts.store.cart.inside)
-                    : h.button
-                        .class("button")
-                        .attrs({ type: "button", "aria-label": own.put(nameOf(offer.service)) })
-                        .on("click", putting([offer]))
-                        .children(texts.store.put),
+                    : Button(h, { label: texts.store.put, color: "outlined", onPress: putting([offer]) }).attr(
+                        "aria-label",
+                        own.put(nameOf(offer.service)),
+                      ),
               },
             ],
           }),
-          rest.length > 1 &&
-            h.div.children(
-              h.button
-                .class("button button-primary")
-                .attr("type", "button")
-                .on("click", putting(rest))
-                .children(own.all),
-            ),
+          rest.length > 1 && h.div.children(Button(h, { label: own.all, color: "tonal", onPress: putting(rest) })),
         );
       });
     },
