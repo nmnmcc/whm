@@ -221,7 +221,7 @@ layer(services)("What visitors find", (test) => {
       assert.include(yield* asked("/look/statistics.js"), '"url":"https://stats.example/matomo"');
       assert.strictEqual(yield* asked("/look/own.js"), "window.chat = 1;");
       const forStaff = yield* answered("/admin/login");
-      assert.isNull(forStaff.headers.get("content-security-policy"));
+      assert.notInclude(forStaff.headers.get("content-security-policy") ?? "", "example");
       assert.notInclude(forStaff.text, "/look/own.js");
     }),
   );

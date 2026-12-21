@@ -16,7 +16,7 @@ export const ticketNumber = "ABCD2345";
 
 /** A fact for every variable but those that every message has, and those that only the entries of lists have. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
-  const { settings, today } = yield* Office;
+  const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
   const { item, renewal, sample } = messages.mail;
@@ -37,6 +37,8 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     balance,
     closing: money(-8),
     actor: sample.customer,
+    change: messages.vocabulary.signInChange.password,
+    changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
     customer: sample.customer,
     domain,
     domains: [{ domain, expiresOn, link }],
@@ -55,9 +57,11 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    network: "203.0.113.10/32",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
     opinion: link,
     order: "4820175536",
+    owner: sample.customer,
     password: "Example-Password-1",
     period: format.span({ from: addDays(today, -30), until: today }),
     product,
@@ -74,6 +78,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     ticket: ticketNumber,
     total: money(32),
     unpaid: balance,
+    until: format.instantWithZone(now),
     username: "example",
     validUntil: format.day(addDays(today, 30)),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number] | "description">>;

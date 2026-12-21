@@ -18,5 +18,5 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     HttpApiEndpoint.post("accept", "/quotes/:id/acceptance", { params, success: InvoiceId, error }),
     HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }),
   )
-  .annotate(NeedsOfCustomer, "billing")
+  .annotate(NeedsOfCustomer, "quotes")
   .middleware(CustomerAccess) {}

@@ -94,7 +94,12 @@ const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URL } });
 
 export const Panel = Html.component({
   name: "Panel",
-  props: Schema.Struct({ id: ServiceId }),
+  props: Schema.Struct({
+    id: ServiceId,
+    /** Whether the reader may be signed in to the panel, and change its password. */
+    mayOpen: Schema.Boolean,
+    mayChange: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
@@ -106,8 +111,12 @@ export const Panel = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { panel: own } = texts.services;
-      const { id } = h.props;
-      const found = AsyncResult.value(h.queries.abilities);
+      const { id, mayChange, mayOpen } = h.props;
+      const found = Option.map(AsyncResult.value(h.queries.abilities), ({ login, password, usage }) => ({
+        login: login && mayOpen,
+        password: password && mayChange,
+        usage,
+      }));
       const hasNone = Option.exists(found, ({ login, password, usage }) => !(login || password || usage));
       if (hasNone) return h.section.attr("hidden", "");
       return h.section.class("stack").children(

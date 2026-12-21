@@ -401,6 +401,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             company: true,
             address: true,
             taxId: true,
+            payerId: true,
             confirmedTaxId: true,
             taxExempt: true,
             language: true,
@@ -421,7 +422,9 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
       ? side.customer
       : { ...side.prospect, confirmedTaxId: null, taxExempt: false, timeZone: null };
   const wording = wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
-  const policy = Predicate.isNull(invoice) ? (yield* Taxes.of(buyer)).taxes : Corrections.policyOf(invoice);
+  const policy = Predicate.isNull(invoice)
+    ? (yield* side._tag === "Customer" ? Taxes.ofAccount(side.customer) : Taxes.of(buyer)).taxes
+    : Corrections.policyOf(invoice);
   const lines = Array.map(items, (line) => ({ ...line, amount: amountOf(line) }));
   const { subtotal, total } = Tax.compute(policy, lines);
   const deposit = depositOf(quote);

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, type Schema } from "effect";
+import { Effect, Redacted, type Schema } from "effect";
 
 import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
@@ -216,6 +216,60 @@ describe("cPanel", () => {
       assert.strictEqual(yield* login(url), url);
       assert.strictEqual((yield* failureOf(login("javascript:alert(1)"))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(login("/login"))).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("puts links back to wsctl into an account, and leaves those of others", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        list_integration_links: accepted(
+          '{"links":[{"app":"billing_tickets"},{"app":"billing_invoices"},{"app":"forum"}]}',
+        ),
+        remove_integration_link: accepted(),
+        create_integration_link: accepted(),
+      });
+      const entrance = new URL("https://my.example/panel/entrance");
+      yield* (
+        panel.links?.(account, [
+          {
+            name: "invoices",
+            kind: "billing",
+            label: "Invoices",
+            page: new URL("https://my.example/invoices"),
+            entrance,
+            token: Redacted.make("T1"),
+          },
+          {
+            name: "upgrade",
+            kind: "upgrade",
+            label: "More room",
+            page: new URL("https://my.example/services/1/upgrade"),
+            entrance,
+            token: Redacted.make("T2"),
+          },
+        ]) ?? Effect.die("There are no links.")
+      );
+      const made = (app: string, implements_: string, label: string, order: string, url: string, token: string) =>
+        [
+          "create_integration_link",
+          {
+            user: "joshop",
+            app,
+            implements: implements_,
+            label,
+            order,
+            url,
+            autologin_token_url: entrance.href,
+            token,
+            subscriber_unique_id: account.id,
+          },
+        ] as const;
+      assert.deepStrictEqual(yield* calls, [
+        ["list_integration_links", { user: "joshop" }],
+        ["remove_integration_link", { user: "joshop", app: "billing_tickets" }],
+        made("billing_invoices", "billing", "Invoices", "1", "https://my.example/invoices", "T1"),
+        made("billing_upgrade", "upgrade", "More room", "2", "https://my.example/services/1/upgrade", "T2"),
+      ]);
     }),
   );
 });

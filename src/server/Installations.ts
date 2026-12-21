@@ -1,5 +1,5 @@
 /** Makes an empty database an installation that someone can sign in to. */
-import { Effect, Predicate, Record } from "effect";
+import { Effect, Option, Predicate, Record } from "effect";
 
 import type { Installation } from "#domain/Installation";
 import { usualDecimals } from "#domain/Money";
@@ -10,8 +10,8 @@ import type { Messages } from "#localization/Messages";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as NewPasswords from "./NewPasswords.ts";
 import { first, known, operation } from "./Operation.ts";
-import { Passwords } from "./security/Passwords.ts";
 
 const inEachLanguage = (text: (messages: Messages) => string) => Record.map(catalogs, text);
 
@@ -26,8 +26,7 @@ export const install = Effect.fn("Installations.install")(function* ({
   currency,
   ...rules
 }: Installation) {
-  const passwords = yield* Passwords;
-  const passwordHash = yield* passwords.hash(password);
+  const passwordHash = yield* NewPasswords.hash(password, Option.none());
   const { language } = rules;
   const { full, support } = catalogs[language].installation;
   return yield* operation(
@@ -48,7 +47,10 @@ export const install = Effect.fn("Installations.install")(function* ({
             .returning(),
         ),
       );
-      yield* writer.insert(tables.roles).values({ name: support, permissions: ["customers", "services", "support"] });
+      yield* writer.insert(tables.roles).values({
+        name: support,
+        permissions: ["customers.change", "services.change", "services.commands", "support.change"],
+      });
       yield* writer
         .insert(tables.admins)
         .values({ ...admin, roleId, passwordHash, language, notices: StaffNotice.literals });

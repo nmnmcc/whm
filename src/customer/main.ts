@@ -35,14 +35,14 @@ const page = Effect.gen(function* () {
     PictureRoute.setBase(base);
   });
 
+  const catalog = reworded(visit, yield* Effect.promise(load[visit.reading.language]));
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));
-    const catalog = reworded(visit, yield* Effect.promise(load[visit.reading.language]));
     const props = Effect.map(Router.props(CustomerRoute), ({ route }) => ({ route, visit, ...catalog }));
     yield* replaceWhenOutdated(yield* HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });
   const clients = Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer).pipe(
-    Layer.provide(http(base)),
+    Layer.provide(http(base, catalog.shared.common)),
   );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: CustomerRoute, base }), clients, storage]),

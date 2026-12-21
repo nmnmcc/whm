@@ -78,6 +78,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "annonce",
   apiKey: "clé d’API",
   article: "article",
+  block: "réseau bloqué",
+  mail_domain: "domaine e-mail refusé",
+  identity_provider: "service de connexion",
+  captcha: "protection contre les robots",
+  application: "application",
   authority: "administration fiscale",
   billable: "élément à facturer",
   cannedReply: "réponse type",
@@ -110,6 +115,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "règle pour les demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
+  user: "personne",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -252,17 +258,50 @@ export const activity: Messages["activity"] = (format) => ({
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  AccountMarked: ({ status }) =>
+    ({ active: "A marqué le client comme actif", inactive: "A marqué le client comme inactif" })[status],
+  AccountEntered: () => "Passage à ce compte",
+  AccountJoined: () => "Acceptation de l’invitation au compte",
+  AccountLeft: () => "Départ du compte",
+  OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
+  PayerChanged: ({ payer }) =>
+    payer === null
+      ? "Fait de nouveau établir les factures au nom du client"
+      : `Fait établir les factures au nom de ${payer}`,
+  MailsChosen: () => "A choisi les e-mails à recevoir",
+  ConsentGiven: ({ words }) =>
+    words === null
+      ? "Souhaite recevoir les actualités et les offres"
+      : `Souhaite recevoir les actualités et les offres : « ${words} »`,
+  ConsentWithdrawn: () => "Ne souhaite plus recevoir les actualités et les offres",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",
   TaxIdConfirmed: ({ taxId }) => `Confirmation du numéro ${taxId} par l’administration fiscale`,
   TaxIdUnknown: ({ taxId }) => `Numéro ${taxId} inconnu de l’administration fiscale`,
   PasswordChanged: () => "Changement du mot de passe",
   PasswordResetRequested: () => "Demande de réinitialisation du mot de passe",
-  TotpEnabled: () => "Activation de la connexion en deux étapes",
-  TotpDisabled: () => "Désactivation de la connexion en deux étapes",
+  TotpEnabled: () => "Configuration d’une application d’authentification",
+  TotpDisabled: () => "Retrait de l’application d’authentification",
+  PasskeyAdded: ({ name }) => `Ajout de la clé d’accès ${name}`,
+  PasskeyRemoved: ({ name }) => `Retrait de la clé d’accès ${name}`,
+  RecoveryCodesRenewed: () => "Création de nouveaux codes de récupération",
+  RecoveryCodeUsed: () => "Utilisation d’un code de récupération",
+  SecondStepsRemoved: () => "Retrait de la connexion en deux étapes",
   SignedIn: () => "Connexion",
   SignInFailed: () => "Échec de la connexion",
+  EntryLinkMade: ({ name }) => `A créé un lien qui connecte ${name}`,
+  PhonePinMade: () => "A créé un code téléphonique",
+  IdentityConnected: ({ name }) => `A associé un compte ${name}`,
+  IdentityDisconnected: ({ name }) => `A dissocié le compte ${name}`,
+  ApplicationAllowed: ({ name }) => `A autorisé l’application ${name}`,
+  ApplicationWithdrawn: ({ name }) => `A retiré l’autorisation de ${name}`,
+  ApplicationSecretRenewed: ({ name }) => `A donné un nouveau secret à ${name}`,
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
+  EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),
+  VisitorBlocked: ({ network }) =>
+    `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,

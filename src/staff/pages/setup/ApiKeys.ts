@@ -13,6 +13,7 @@ import { commands, queries } from "../../Client.ts";
 import { KeyTable } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 const group = "admins";
 
@@ -25,6 +26,7 @@ class RemoveKey extends UiHttpApi.CommandService<RemoveKey>()("staff/RemoveKey",
 
 const RemoveButton = Action.make("RemoveButton", ApiKeyId, {
   command: RemoveKey,
+  needs: "admins.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -33,14 +35,14 @@ export const ApiKeys = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["ApiKeys"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { keys: { query: ListKeys, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { setup, titles } = texts;
       return Page(h, {
         props: { title: titles.ApiKeys },
@@ -51,6 +53,7 @@ export const ApiKeys = Html.component({
             Loaded(h, words, h.queries.keys, (keys) =>
               KeyTable(h, words, texts, keys, {
                 hasOwners: true,
+                hasLog: visit.sees("Activities"),
                 remove: (id, props) => RemoveButton(h, { key: id, props: { subject: id, ...props } }),
               }),
             ),

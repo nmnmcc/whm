@@ -13,5 +13,6 @@ export const ForgotPassword = Html.component({
 }).make({
   init: () => null,
   update: ($) => $.model,
-  view: (h) => Entrance.ForgotPassword(h, { props: { realm: "customer", signIn: CustomerRoute.SignIn.href() } }),
+  view: (h) =>
+    Entrance.ForgotPassword(h, { props: { realm: "customer", signIn: CustomerRoute.SignIn.href(), isOpen: true } }),
 });

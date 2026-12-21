@@ -18,7 +18,7 @@ import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DomainExtra } from "../Vocabulary.ts";
 import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
-import { registrarEndpoints } from "./Registrar.ts";
+import { registrarEndpoints, showAuthCode } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -40,6 +40,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
     ...registrarEndpoints,
+    showAuthCode,
     /** What a domain can still get beside its name, with what each costs until the domain is renewed. */
     HttpApiEndpoint.get("extras", "/domains/:id/extras", {
       params,

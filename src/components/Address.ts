@@ -112,3 +112,23 @@ export const AddressFields = <M, Whole extends object>(
       ),
   });
 };
+
+/** The fields of an address that may also be unknown. */
+export const OptionalAddressFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  address: Form.Cell<typeof Address.Encoded | null, Whole>,
+  { blank, label }: { readonly blank: typeof Address.Encoded; readonly label: string },
+) =>
+  h.div.class("stack").children(
+    fields.checkbox(
+      {
+        path: `${address.path}.isKnown`,
+        value: address.value !== null,
+        set: (isKnown) => address.set(isKnown ? blank : null),
+      },
+      { label },
+    ),
+    address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
+  );

@@ -51,6 +51,7 @@ const filled = Form.filled(CategoryInput);
 
 const RemoveButton = Action.make("RemoveButton", CategoryId, {
   command: RemoveCategory,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 

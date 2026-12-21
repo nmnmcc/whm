@@ -44,6 +44,8 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "請輸入以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、數字、連字號和底線。",
   readable: "包含無法識別的字元。",
+  return_address: "請輸入以 https:// 開頭的位址（在您自己的電腦上也可以用 http://localhost），且不含 #。",
+  second_code: "請輸入驗證器的六位數字，或 16 個字元的復原碼。",
   same_length: "所有科目的位數必須相同。",
   share: "請輸入 0 到 100 之間的百分比。",
   single_line: "這裡只能填寫一行。",
@@ -85,6 +87,8 @@ export const common: Common = {
   saved: "已儲存。",
   cancel: "取消",
   close: "關閉",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "請確認您是真人",
   add: "新增",
   edit: "編輯",
   remove: "移除",
@@ -195,6 +199,7 @@ export const common: Common = {
     tooMany: "操作過於頻繁，請稍候再試。",
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
+    unproven: "無法確認這是由真人送出的。請再試一次。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "請填寫此項。",

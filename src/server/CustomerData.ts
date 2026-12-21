@@ -38,6 +38,7 @@ const {
   ticketReplies,
   tickets,
   transactions,
+  users,
 } = tables;
 
 /** A table of a part, and which of its rows are the customer's. */
@@ -66,6 +67,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   return {
     profile: {
       customer: own(customers, customers.id),
+      // The person who signs in as its owner. What they sign in with is sealed or named so, and stays out.
+      owner: of(users, users.id, sql`select ${customers.ownerId} from ${customers} where ${customers.id} = ${id}`),
       contacts: own(contacts, contacts.customerId),
       payMethods: own(payMethods, payMethods.customerId),
       taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),

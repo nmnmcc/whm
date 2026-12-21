@@ -6,7 +6,9 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity } from "#domain/Activity";
+import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
+import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
@@ -20,6 +22,7 @@ import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
@@ -31,6 +34,7 @@ import type {
   CancelKind,
   Closers,
   ContactPermission,
+  ContactState,
   CustomerStatus,
   DomainExtra,
   DomainKind,
@@ -50,7 +54,6 @@ import type {
   PayType,
   PlanLimit,
   PlanState,
-  Permission,
   Priority,
   ProductKind,
   QuoteStage,
@@ -58,10 +61,13 @@ import type {
   RefusedMail,
   ServerCheck,
   ServiceStatus,
+  ProviderKind,
+  SignInChange,
   Setup,
   TicketField,
   TicketMeaning,
   UsualTicketStatus,
+  LockableField,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -212,8 +218,15 @@ export interface Vocabulary {
   readonly cycle: Names<Cycle>;
   readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
+  readonly contactState: Names<ContactState>;
+  /** Whole sentences, as they stand in a mail. */
+  readonly signInChange: Names<SignInChange>;
+  readonly providerKind: Names<ProviderKind>;
+  readonly captchaKind: Names<CaptchaKind>;
+  readonly captchaPlace: Names<CaptchaPlace>;
+  readonly scope: Names<Scope>;
+  readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
-  readonly permission: Names<Permission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
   readonly setup: Names<Setup>;
@@ -249,6 +262,7 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
   readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
@@ -275,6 +289,8 @@ export interface MailWords {
   readonly trial: Draft;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
+  /** What something was and what it is now. */
+  readonly changed: (what: string, before: string, after: string) => string;
   /** What becomes of a domain that expires if nobody does anything. */
   readonly renewal: {
     readonly automatic: (price: string) => string;

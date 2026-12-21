@@ -59,7 +59,7 @@ const blank: typeof CurrencyInput.Encoded = { code: "", decimals: 2, rate: noNum
 const args = (code: CurrencyCode) => ({ params: { code } });
 const Menu = More.make("Menu", CurrencyCode, {
   standard: More.doing({ command: MakeStandard, args }),
-  remove: More.doing({ command: RemoveCurrency, args }),
+  remove: More.doing({ command: RemoveCurrency, needs: "settings.delete", args }),
 });
 
 const { Currencies: address } = Router.navigable(StaffRoute);

@@ -1,5 +1,4 @@
 /** Where files are kept: on this server, or in buckets of object stores, chosen for each kind of file. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, SchemaTransformation, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Empty } from "#components/Show";
@@ -142,7 +142,7 @@ const StoreInputs = <M>(
 };
 
 const Menu = More.make("Menu", StoreId, {
-  remove: More.doing({ command: RemoveStore, args: (id: StoreId) => ({ params: { id } }) }),
+  remove: More.doing({ command: RemoveStore, needs: "settings.delete", args: (id: StoreId) => ({ params: { id } }) }),
 });
 const MoveButton = Action.make("MoveButton", Schema.Null, { command: MoveFiles, args: () => ({}) });
 
@@ -236,11 +236,12 @@ export const Files = Html.component({
                     title: own.buckets,
                     more:
                       stores.length > 0 &&
-                      LinkButton(h, {
-                        label: own.add,
-                        icon: "add",
-                        color: "tonal",
-                        href: StaffRoute.Files.href({ search: { edit: "new" } }),
+                      Opening(h, {
+                        props: {
+                          label: own.add,
+                          icon: "add",
+                          href: StaffRoute.Files.href({ search: { edit: "new" } }),
+                        },
                       }),
                   },
                   stores.length === 0

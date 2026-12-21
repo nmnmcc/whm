@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "Konto",
   },
   terms: "Geschäftsbedingungen",
+  switchAccount: "Konto wechseln",
   privacy: "Datenschutzerklärung",
   others: {
     title: "Dienste anderer Anbieter",

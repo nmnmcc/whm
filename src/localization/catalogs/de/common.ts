@@ -49,6 +49,10 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  return_address:
+    "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",
+  second_code:
+    "Geben Sie die sechs Ziffern aus Ihrer Authenticator-App oder einen Wiederherstellungscode mit 16 Zeichen ein.",
   same_length: "Alle Konten brauchen gleich viele Stellen.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
@@ -91,6 +95,8 @@ export const common: Common = {
   saved: "Gespeichert.",
   cancel: "Abbrechen",
   close: "Schließen",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Bestätigen Sie, dass Sie ein Mensch sind",
   add: "Hinzufügen",
   edit: "Bearbeiten",
   remove: "Entfernen",
@@ -204,6 +210,8 @@ export const common: Common = {
     tooMany: "Das war zu viel auf einmal. Bitte warten Sie einen Moment.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
+    unproven:
+      "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

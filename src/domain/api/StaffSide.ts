@@ -2,12 +2,14 @@
 import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
+import { ApplicationsApi } from "./Applications.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { CustomerDataApi } from "./CustomerData.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { StaffHostedApi } from "./Hosted.ts";
+import { IdentityProvidersApi } from "./Identities.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
 import { PlacesApi } from "./Places.ts";
@@ -25,6 +27,7 @@ import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
 import { StaffStatementsApi } from "./Statements.ts";
 import { StoresApi } from "./Stores.ts";
+import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
 export const openapiPath = "/api/openapi.json";
@@ -40,6 +43,7 @@ export class StaffSide extends HttpApi.make("staff")
     StaffSignInApi,
     AdminsApi,
     CustomersApi,
+    UsersApi,
     MailTemplatesApi,
     MailingsApi,
     MailLogApi,
@@ -49,7 +53,7 @@ export class StaffSide extends HttpApi.make("staff")
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
   .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi)
-  .add(StaffStatementsApi, CustomerDataApi, StoresApi)
+  .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

@@ -17,6 +17,7 @@ import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { foreign, Prose } from "#components/Prose";
+import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
 import { catalog, Words } from "#components/Words";
 import { CustomerVisit, Mode } from "#domain/Site";
@@ -37,7 +38,7 @@ import { Visit } from "./Visit.ts";
 
 class AskForLink extends UiHttpApi.CommandService<AskForLink>()("customer/AskForLink", {
   ...commands,
-  group: "account",
+  group: "self",
   endpoint: "requestVerification",
 }) {}
 const SendAgain = Action.make("SendAgain", Schema.Null, { command: AskForLink, args: () => ({}) });
@@ -95,7 +96,7 @@ const Frame = Html.component({
   ],
   view: (h, { hasSentLink, menu, mode, route }) => {
     const { texts, visit, words } = h.reads;
-    const { closed, frame: own, session, site } = visit;
+    const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
     const { frame, titles } = texts;
 
@@ -150,7 +151,7 @@ const Frame = Html.component({
             ),
           ),
         ),
-      session === null && Languages(h, words, CustomerRoute.print(route)),
+      session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
       h.div.class("row").children(
         site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
         own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
@@ -164,6 +165,36 @@ const Frame = Html.component({
         h.a.attr("href", site.sourceUrl).children(common.source),
       ),
     );
+
+    /** Who has signed in, but has not confirmed their address yet. */
+    const unconfirmed =
+      person !== null &&
+      site.verification &&
+      !person.isVerified &&
+      route._tag !== "VerifyEmail" &&
+      h.div
+        .class("notice notice-warn")
+        .attr("role", "status")
+        .children(
+          Icon(h, "mark_email_unread"),
+          h.p(hasSentLink ? frame.sent : frame.unverified),
+          !hasSentLink &&
+            SendAgain(h, {
+              props: { subject: null, label: frame.sendAgain },
+              onEmit: { Done: () => Message.SentLink() },
+            }),
+        );
+    const accountMenu = (
+      links: ReadonlyArray<{ readonly label: string; readonly icon: string; readonly href: string }>,
+    ) =>
+      person !== null &&
+      AccountMenu(h, {
+        props: { realm: "customer", name: person.name, email: person.email, links, mode, hasSignOut: true },
+        onEmit: {
+          ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
+          SignedOut: () => Message.SignedOut(),
+        },
+      });
 
     if (closed !== null) {
       return Telling(h, words, () =>
@@ -211,12 +242,15 @@ const Frame = Html.component({
                     .children(Ripple(h), label),
                 ),
               ),
-            h.div
-              .class("bar-end")
-              .children(
-                cart,
-                LinkButton(h, { label: common.signIn, color: "tonal", href: CustomerRoute.SignIn.href() }),
-              ),
+            h.div.class("bar-end").children(
+              cart,
+              person === null
+                ? LinkButton(h, { label: common.signIn, color: "tonal", href: CustomerRoute.SignIn.href() })
+                : accountMenu([
+                    { label: titles.Accounts, icon: "switch_account", href: CustomerRoute.Accounts.href() },
+                    { label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() },
+                  ]),
+            ),
           ),
           NavigationRail(h, {
             label: common.menu,
@@ -229,9 +263,9 @@ const Frame = Html.component({
           }),
           above,
           h.main
-            .class("content")
+            .class("content stack")
             .id("content")
-            .children(show(h, words, route)),
+            .children(unconfirmed, show(h, words, route)),
           foot,
         ),
       );
@@ -268,24 +302,13 @@ const Frame = Html.component({
             brand,
             h.div.class("bar-end").children(
               cart,
-              AccountMenu(h, {
-                props: {
-                  realm: "customer",
-                  name: session.name,
-                  email: session.email,
-                  links: Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
-                    label: titles[tag],
-                    icon,
-                    href: href(),
-                  })),
-                  mode,
-                  hasSignOut: session.as._tag !== "Staff",
-                },
-                onEmit: {
-                  ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
-                  SignedOut: () => Message.SignedOut(),
-                },
-              }),
+              accountMenu(
+                Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
+                  label: titles[tag],
+                  icon,
+                  href: href(),
+                })),
+              ),
             ),
           ),
           here !== null &&
@@ -313,22 +336,7 @@ const Frame = Html.component({
                     onEmit: { Done: () => Message.StoppedActing() },
                   }),
                 ),
-              session.as._tag === "Owner" &&
-                site.verification &&
-                !session.isVerified &&
-                route._tag !== "VerifyEmail" &&
-                h.div
-                  .class("notice notice-warn")
-                  .attr("role", "status")
-                  .children(
-                    Icon(h, "mark_email_unread"),
-                    h.p(hasSentLink ? frame.sent : frame.unverified),
-                    !hasSentLink &&
-                      SendAgain(h, {
-                        props: { subject: null, label: frame.sendAgain },
-                        onEmit: { Done: () => Message.SentLink() },
-                      }),
-                  ),
+              unconfirmed,
               show(h, words, route),
             ),
           foot,
@@ -353,6 +361,7 @@ export const App = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  Rights,
   Basket.Basket,
   Basket.layer,
   Address.layer,

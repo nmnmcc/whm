@@ -1,17 +1,44 @@
 /** What people type to sign in and to change how they do. */
 import { Schema } from "effect";
 
-import { NewPassword, Password, TotpCode } from "./Password.ts";
+import { PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
+import { NewPassword, Password, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
 import { Email } from "./Text.ts";
 
 export const SignIn = Schema.Struct({
   email: Email,
   password: Password,
-  /** Asked for once the password was right, if the account wants one. */
-  code: Schema.NullOr(TotpCode),
+  /** One of these two is asked for once the password was right, if the person has set up a second step. */
+  code: Schema.NullOr(SecondCode),
+  passkey: Schema.optionalKey(PasskeyProof),
 });
 export type SignIn = typeof SignIn.Type;
+
+/** Whether someone who knew the password is signed in, or what they still have to show. */
+export const SignInAnswer = Schema.TaggedUnion({
+  Entered: {},
+  SecondStep: {
+    hasAuthenticator: Schema.Boolean,
+    /** With which a browser asks for one of their passkeys, if they have any. */
+    passkey: Schema.NullOr(PasskeyRequest),
+  },
+});
+export type SignInAnswer = typeof SignInAnswer.Type;
+
+/** How someone signs in. */
+export const SignInView = Schema.Struct({
+  email: Email,
+  /** Someone who came in another way may have none yet. */
+  hasPassword: Schema.Boolean,
+  hasTotp: Schema.Boolean,
+  passkeys: Schema.Array(PasskeyView),
+  /** How many of the recovery codes were not used yet. */
+  codesLeft: Schema.Int,
+  /** Whether the operator demands a second step. */
+  isDemanded: Schema.Boolean,
+});
+export type SignInView = typeof SignInView.Type;
 
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
@@ -21,7 +48,7 @@ export const ResetRequest = Schema.Struct({ email: Email });
 export const PasswordReset = Schema.Struct({ token: LinkToken, password: NewPassword });
 export type PasswordReset = typeof PasswordReset.Type;
 
-/** Whoever changes how an account is signed in to shows that they know its password. */
+/** Whoever changes how they sign in shows that they know the password. */
 export const PasswordChange = Schema.Struct({ current: Password, next: NewPassword });
 export type PasswordChange = typeof PasswordChange.Type;
 

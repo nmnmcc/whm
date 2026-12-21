@@ -39,7 +39,11 @@ const Entries = More.make("TicketEntries", Subject, {
     command: AddMailFilter,
     args: ({ sender }: Subject) => ({ payload: { kind: "sender" as const, value: sender } }),
   }),
-  remove: More.doing({ command: RemoveTicket, args: ({ id }: Subject) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveTicket,
+    needs: "support.delete",
+    args: ({ id }: Subject) => ({ params: { id } }),
+  }),
 });
 
 const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
@@ -81,7 +85,7 @@ export const TicketMenu = Html.component({
                 doubt: { question: own.block.question(requester.email), consequence: own.block.consequence },
                 success: own.block.blocked,
               },
-              visit.may("support.delete") && {
+              {
                 name: "remove",
                 label: own.remove,
                 icon: "delete",

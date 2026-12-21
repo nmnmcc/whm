@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Failure } from "#components/Failure";
 import type { Sender } from "#components/Form";
+import { Rights } from "#components/Rights";
 import { done, failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 
@@ -37,7 +38,7 @@ export const make = <Id extends string, IdCode, Sent, R>(
       place: Schema.Int,
     }),
     message: Message,
-    reads: { words: Words, texts: Texts },
+    reads: { words: Words, texts: Texts, rights: Rights },
   }).make({
     init: () => ({ submission: idle, place: 0 }),
     update: ($, message) =>
@@ -61,7 +62,8 @@ export const make = <Id extends string, IdCode, Sent, R>(
         Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       }),
     view: (h, { place, submission }) => {
-      const { texts, words } = h.reads;
+      const { rights, texts, words } = h.reads;
+      if (!rights.may()) return h.span.attr("hidden", "");
       const { order } = texts.catalog;
       const { all, id: own, label } = h.props;
       const { count } = words.format;

@@ -1,5 +1,5 @@
 /** What administrators may do, by their roles. Nobody can give away more than they have. */
-import { Array, pipe, Schema } from "effect";
+import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,12 +11,12 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { covers } from "#domain/Access";
 import { RoleId } from "#domain/Ids";
+import { covers } from "#domain/Permission";
 import { RoleInput } from "#domain/Staff";
-import { Permission } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
+import { PermissionList, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -50,6 +50,7 @@ type Values = typeof RoleInput.Encoded;
 
 const RemoveButton = Action.make("RemoveButton", RoleId, {
   command: RemoveRole,
+  needs: "admins.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -72,30 +73,17 @@ export const Roles = Html.component({
       const { texts, visit, words } = h.reads;
       const { catalog, setup, titles } = texts;
       const own = setup.roles;
-      const { common, vocabulary } = words.messages;
+      const { common } = words.messages;
       const mine = visit.session?.permissions ?? [];
 
       const inputs = (form: Fields.Parts<Values>) => {
         const fields = Fields.of(h, words, form);
-        const permissions = fields.cell("permissions");
-        const hasAll = Array.contains(permissions.value, "all");
         return fields.form(
           fields.text(fields.cell("name"), { label: setup.name }),
-          fields.checks(
-            // Whoever may do everything needs nothing else.
-            { ...permissions, set: (next) => permissions.set(Array.contains(next, "all") ? ["all"] : next) },
-            {
-              label: own.permissions,
-              options: pipe(
-                Permission.literals,
-                Array.filter((each) => (each === "all" || !hasAll) && visit.may(each)),
-                Array.map((value) => ({
-                  value,
-                  label: value === "all" ? own.everything : vocabulary.permission[value],
-                })),
-              ),
-            },
-          ),
+          permissionFields(h, fields, texts, fields.cell("permissions"), {
+            label: own.permissions,
+            may: visit.may,
+          }),
           fields.finish(common.save, StaffRoute.Roles.href()),
         );
       };
@@ -140,16 +128,7 @@ export const Roles = Html.component({
                     },
                     {
                       name: own.permissions,
-                      cell: ({ permissions }) =>
-                        Array.isReadonlyArrayEmpty(permissions)
-                          ? own.nothing
-                          : h.div
-                              .class("row")
-                              .children(
-                                ...Array.map(permissions, (each) =>
-                                  h.span.key(each).class("badge").children(vocabulary.permission[each]),
-                                ),
-                              ),
+                      cell: ({ permissions }) => PermissionList(h, words, texts, permissions),
                     },
                     {
                       name: null,

@@ -1,5 +1,5 @@
 /** The order itself: what is in it, for whom its domains are, how it is paid, and the button that places it. */
-import { Array, Match, Option, Result, Schema, Struct } from "effect";
+import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -138,11 +138,11 @@ export const Checkout = Html.component({
         return h.div
           .class("stack")
           .children(
-            h.p(site.registration ? own.strangers : own.strangersOnly),
+            h.p(site.registration === "closed" ? own.strangersOnly : own.strangers),
             h.div
               .class("row")
               .children(
-                site.registration &&
+                site.registration !== "closed" &&
                   h.a
                     .class("button button-primary")
                     .attr("href", CustomerRoute.Register.href({ search }))
@@ -164,7 +164,11 @@ export const Checkout = Html.component({
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,
-              gateway: Option.getOrNull(Array.head(gateways)),
+              gateway: pipe(
+                Array.findFirst(gateways, (gateway) => gateway === visit.session?.gateway),
+                Option.orElse(() => Array.head(gateways)),
+                Option.getOrNull,
+              ),
               notes: "",
               isAgreed: site.termsUrl === null,
             },

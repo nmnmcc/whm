@@ -14,6 +14,7 @@ export const settings: Messages["settings"] = {
     domains: "Domínios",
     taxes: "Impostos",
     accounts: "Contas",
+    security: "Acesso e segurança",
     affiliates: "Afiliados",
     support: "Suporte",
     content: "Ajuda, novidades e rede",
@@ -249,6 +250,10 @@ export const settings: Messages["settings"] = {
       label: "Cancelar pedidos que continuam sem pagamento",
       help: "Caso contrário, eles esperam até que alguém pague ou cancele.",
     },
+    restAfter: {
+      label: "Marcar clientes como inativos (dias)",
+      help: "Quantos dias após o último acesso um cliente sem nada ativo nem em aberto passa a contar como inativo. Um pedido o torna ativo de novo. Deixe vazio para que só a equipe decida.",
+    },
     creditDowngrades: {
       label: "Crédito na troca por um plano menor",
       help: "Clientes que mudam para um plano mais barato recebem como crédito a diferença referente ao período já pago.",
@@ -260,6 +265,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "Cancelamento pelos clientes",
       help: "Os clientes podem solicitar o fim de um serviço, imediatamente ou ao fim do período pago.",
+    },
+    panelLinks: {
+      label: "Links nos painéis dos serviços",
+      help: "O cPanel os mostra em cada conta, nesta ordem, e eles levam a estas páginas daqui. Se os links que fazem o login de clientes estiverem permitidos, eles fazem o login do titular da conta.",
     },
 
     taxes: { label: "Cobrar impostos", help: "São calculados de acordo com as regras de impostos." },
@@ -289,12 +298,76 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Cadastro aberto",
-      help: "Caso contrário, somente a equipe pode criar contas de clientes.",
+      label: "Quem pode criar uma conta",
+      help: "A equipe sempre pode criar contas para clientes.",
     },
     verifyEmail: {
       label: "Exigir e-mail confirmado",
       help: "Os clientes só podem fazer pedidos depois de abrir o link enviado ao seu endereço.",
+    },
+    requiredFields: {
+      label: "O que os clientes precisam informar",
+      help: "Nome e e-mail são sempre necessários. O imposto é calculado pelo endereço.",
+    },
+    lockedFields: {
+      label: "O que os clientes não podem alterar por conta própria",
+      help: "Eles ainda podem preencher o que está vazio. Depois disso, só a equipe altera.",
+    },
+    consentBox: {
+      label: "Pergunta sobre novidades e ofertas no cadastro",
+      help: "Na União Europeia, entre outros lugares, uma caixa já marcada não vale como consentimento.",
+    },
+    consentText: {
+      label: "Texto ao lado da caixa",
+      help: "Diga o que você envia e com que frequência. Sem texto, o wsctl pergunta com as próprias palavras. O histórico do cliente guarda o texto exibido.",
+    },
+    chooseMails: {
+      label: "Os clientes escolhem seus e-mails",
+      help: "O proprietário da conta decide o que é enviado sobre faturas, serviços e o restante. Os e-mails sobre domínios sempre vão para alguém. Os que tratam de senhas e de acesso sempre são enviados.",
+    },
+    staffSecondStep: {
+      label: "Exigir acesso em duas etapas da equipe",
+      help: "Quem ainda não configurou, inclusive você, não pode fazer mais nada antes disso. As chaves de API continuam funcionando.",
+    },
+    customerSecondStep: {
+      label: "Exigir acesso em duas etapas dos clientes",
+      help: "Todas as pessoas que entram no lado dos clientes precisam configurá-lo antes de acessar uma conta.",
+    },
+    passwordLength: {
+      label: "Tamanho mínimo de uma senha",
+      help: "De 12 a 64 caracteres. Vale para as senhas escolhidas a partir de agora.",
+    },
+    passwordHistory: {
+      label: "Senhas anteriores que não podem voltar",
+      help: "A atual sempre conta, e mais tantas antes dela. O wsctl guarda só os hashes.",
+    },
+    askForLeaks: {
+      label: "Consultar o Have I Been Pwned sobre senhas vazadas",
+      help: "Ele conhece muito mais do que a lista que vem com o wsctl. Recebe só os cinco primeiros caracteres de um hash, que muitas senhas têm em comum, e nunca a senha. Se não responder, vale a lista do próprio wsctl.",
+    },
+    entryLinks: {
+      label: "Links que conectam clientes",
+      help: "Um programa seu, como um portal, pode pedir à API um link com o qual o cliente entra sem senha. Os clientes podem recusar isso.",
+    },
+    phonePin: {
+      label: "PIN de telefone",
+      help: "Os clientes veem um PIN na conta e o informam ao telefonar. A equipe o digita na página da pessoa e fica sabendo apenas se está certo.",
+    },
+    staffReset: {
+      label: "A equipe pode pedir um link para escolher uma nova senha",
+      help: "Sem isso, ler uma caixa de correio não basta para entrar. Um colega ou a linha de comando ainda pode gerar um link.",
+    },
+    blockStaffAfter: {
+      label: "Tentativas de acesso da equipe antes de uma pausa",
+      help: "Tantas tentativas sem sucesso da mesma rede, dentro do tempo de uma pausa, são demais. Deixe em branco para não haver pausa.",
+    },
+    blockStaffFor: {
+      label: "Duração da pausa (minutos)",
+      help: "Durante esse tempo, ninguém pode entrar como equipe a partir dessa rede.",
+    },
+    trustedNetworks: {
+      label: "Redes que nunca são bloqueadas",
+      help: "Uma por linha, como a do seu escritório. Elas sempre têm acesso, seja o que for que a lista de redes bloqueadas diga.",
     },
 
     affiliates: {

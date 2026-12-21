@@ -21,7 +21,7 @@ const modeCookie = "wsctl_mode";
 export interface Preferences {
   readonly language: Language;
   readonly region?: CountryCode | null;
-  readonly timeZone: string | null;
+  readonly timeZone?: string | null;
 }
 
 /** What a link asks for, as those do with which search engines find each translation. */

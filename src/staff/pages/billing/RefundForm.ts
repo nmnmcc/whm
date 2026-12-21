@@ -25,6 +25,7 @@ class PayBack extends UiHttpApi.CommandService<PayBack>()("staff/PayBack", {
 const About = Form.about("RefundForm", TransactionId, {
   input: Refund,
   command: PayBack,
+  needs: "billing.refunds",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 

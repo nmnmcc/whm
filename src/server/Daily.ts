@@ -15,8 +15,9 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
 import { AuthorityName } from "#domain/Modules";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
+import * as Accounts from "./Accounts.ts";
 import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -35,6 +36,7 @@ import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxRules from "./TaxRules.ts";
+import * as Users from "./Users.ts";
 
 /** How often something went wrong. */
 type Failures = number;
@@ -189,7 +191,7 @@ const charges = part(
         ...pursued,
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
-        customer: { payMethods: true },
+        customer: { payMethods: true, chargeExempt: false },
       },
     });
     return pipe(
@@ -218,7 +220,11 @@ const reminders = part(
     const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
-      where: { ...pursued, dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
+      where: {
+        ...pursued,
+        dueOn: { lte: CalendarDate.addDays(today, before ?? 0) },
+        OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
+      },
     });
     return pipe(
       invoices,
@@ -481,6 +487,38 @@ const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules
 const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
 
+/** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
+const resting = part(
+  "inactive customers",
+  onlyIf(
+    ({ settings }) => settings.restAfter,
+    (after, { now }) =>
+      Database.use(({ read }) =>
+        read.query.customers.findMany({
+          columns: { id: true },
+          where: {
+            status: "active",
+            staysActive: false,
+            createdAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) },
+            OR: [
+              { lastLoginAt: { isNull: true } },
+              { lastLoginAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) } },
+            ],
+            NOT: {
+              OR: [
+                { services: { status: { in: [...OpenServiceStatus.literals] } } },
+                { domains: { status: { in: ["pending", "pending_transfer", ...LiveDomainStatus.literals] } } },
+                { invoices: { status: { in: ["draft", "unpaid"] } } },
+                { orders: { status: "pending" } },
+              ],
+            },
+          },
+        }),
+      ),
+  ),
+  ({ id }) => onAccount(id, Accounts.mark("inactive")),
+);
+
 const domainFindings = changeAll("findings about domains", Findings.sumUp);
 
 const hostedLooks = changeAll(
@@ -495,6 +533,9 @@ const leftovers = changeAll(
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
     const {
+      accessTokens,
+      authorizationCodes,
+      blocks,
       changes,
       domainFindings: findings,
       failures,
@@ -509,7 +550,10 @@ const leftovers = changeAll(
     const read = DateTime.subtractDuration(now, Duration.days(settings.keepIncomingMails));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
+    yield* writer.delete(blocks).where(lt(blocks.until, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
+    yield* writer.delete(authorizationCodes).where(lt(authorizationCodes.expiresAt, now));
+    yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
     yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
@@ -518,6 +562,7 @@ const leftovers = changeAll(
       .delete(incomingMails)
       .where(and(lt(incomingMails.createdAt, read), ne(incomingMails.outcome, "held")));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
+    yield* Users.removeIdle;
     yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
   }),
 );
@@ -545,6 +590,7 @@ export const run = Effect.gen(function* () {
     missedRenewals,
     domainFindings,
     hostedLooks,
+    resting,
     taxIds,
     leftovers,
     reported(Stores.sweep, "files"),

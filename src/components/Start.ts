@@ -1,11 +1,14 @@
 /** Takes over a page that the server has made, in the browser. */
 import { Effect, Layer, Logger, Schema } from "effect";
+import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import type { SiteView } from "#domain/Site";
 
 import { tell } from "./Cookie.ts";
+import { proving } from "./Proving.ts";
+import { type Said, solver } from "./Widgets.ts";
 
 /** What the server has put into the page under a name. It is as whole as the page is. */
 export const embedded = <A, I>(id: string, schema: Schema.Codec<A, I>) =>
@@ -24,18 +27,21 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
 /**
  * Calls the API of the installation, which is below `base`. Only the end of a
  * session makes it answer 401. The server then knows best where to go on, so
- * that the page is asked for again.
+ * that the page is asked for again. Where wsctl wants to know that a person is
+ * there, the puzzle is solved and the request sent again.
  */
-export const http = (base: string) =>
+export const http = (base: string, said: Said) =>
   Layer.effect(
     HttpClient.HttpClient,
-    Effect.map(HttpClient.HttpClient, (client) =>
-      client.pipe(
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+      return client.pipe(
+        proving(yield* solver(said)),
         HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
         HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
-      ),
-    ),
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+      );
+    }),
+  ).pipe(Layer.provide([FetchHttpClient.layer, Digest.layerWebCrypto]));
 
 /** What goes wrong stands in the console as what it is, where browsers and tests look for it. */
 export const logging = Logger.layer([Logger.withLeveledConsole(Logger.formatSimple)]);

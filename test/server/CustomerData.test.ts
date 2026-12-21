@@ -35,6 +35,9 @@ const invoiced = (id: CustomerId, amount: number) =>
     }),
   );
 
+/** Stands for what is sealed, as only its bytes matter here. */
+const sealed = (text: string) => new TextEncoder().encode(text);
+
 layer(World.layer, { buildPerTest: true })("What is kept about a customer", (test) => {
   test.effect("is one file of the parts that are asked for, with nothing of other customers", () =>
     Effect.gen(function* () {
@@ -73,13 +76,18 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
   test.effect("never has a secret, and the log says who took which parts", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
+      const owner = yield* World.ownerOf(id);
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
           yield* writer
-            .update(tables.customers)
-            .set({ passwordHash: "hash-of-the-password", totpSecret: new TextEncoder().encode("totp-secret") })
-            .where(eq(tables.customers.id, id));
+            .update(tables.users)
+            .set({
+              passwordHash: "hash-of-the-password",
+              totpSecret: sealed("totp-secret"),
+              phonePin: sealed("pin-4711"),
+            })
+            .where(eq(tables.users.id, owner.id));
           yield* writer
             .insert(tables.payMethods)
             .values({ customerId: id, gateway: "stripe", token: "pm_secret_token", label: "Visa •••• 4242" });
@@ -87,10 +95,20 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       );
 
       const text = yield* fileOf(id, ["profile"]);
-      for (const secret of ["hash-of-the-password", "totp-secret", "pm_secret_token", "password", "token", "totp"]) {
+      const secrets = [
+        "hash-of-the-password",
+        "totp-secret",
+        "pin-4711",
+        "pm_secret_token",
+        "password",
+        "token",
+        "totp",
+      ];
+      for (const secret of secrets) {
         assert.isFalse(String.includes(secret)(text), secret);
       }
       assert.isTrue(String.includes("Visa •••• 4242")(text));
+      assert.isTrue(String.includes(owner.id)(text));
 
       const { read } = yield* Database;
       const logged = yield* read.query.activities.findMany({ where: { customerId: id } });

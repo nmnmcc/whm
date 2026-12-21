@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -480,7 +480,20 @@ const abouts = {
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
   Invitation: ({ link }) =>
     Effect.succeed({ facts: (_, { address }) => ({ email: address, link: Redacted.make(link) }) }),
+  AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
+    const { read } = yield* Database;
+    const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
+    return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
+  }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  SignInChanged: ({ change }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ change: messages.vocabulary.signInChange[change] }) }),
+  AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
+    const { read } = yield* Database;
+    const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
+    return { facts: () => ({ customer: name, owner: owner.name }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;
@@ -613,6 +626,24 @@ const abouts = {
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
+  StaffProfileChanged: Effect.fnUntraced(function* ({ changes, customerId: id }) {
+    const { read } = yield* Database;
+    const { name: customer } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffCustomerPage(id);
+    return {
+      facts: ({ messages: { mail, vocabulary } }) => ({
+        customer,
+        changes: pipe(
+          changes,
+          Array.map(({ after, before, field }) =>
+            mail.changed(vocabulary.profileField[field], before || "–", after || "–"),
+          ),
+          Array.join("\n"),
+        ),
+        link,
+      }),
+    };
+  }),
   StaffDomains: Effect.fnUntraced(function* ({ day }) {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({
@@ -667,6 +698,10 @@ const abouts = {
         link,
       }),
     };
+  }),
+  StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
+    const { href: link } = yield* Site.staffBlocksPage;
+    return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
   }),
 } satisfies {
   readonly [Name in Exclude<Message["_tag"], "Custom">]: (

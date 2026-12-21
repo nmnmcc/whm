@@ -46,7 +46,11 @@ const EditForm = Form.about("EditForm", TemplateId, {
 });
 
 const Menu = More.make("Menu", TemplateId, {
-  remove: More.doing({ command: RemoveTemplate, args: (id: TemplateId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveTemplate,
+    needs: "settings.delete",
+    args: (id: TemplateId) => ({ params: { id } }),
+  }),
 });
 
 const { OwnTemplates: list } = Router.navigable(StaffRoute);
@@ -101,7 +105,7 @@ export const OwnTemplate = Html.component({
                 props: { subject: id, initial: { name, topic, drafts } },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  return form.root(h.form.class("stack stack-l")).children(
+                  return fields.sections(
                     NameFields(h, texts, fields, false),
                     TextFields(h, texts, words, {
                       form,

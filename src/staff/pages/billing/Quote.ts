@@ -8,6 +8,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
@@ -75,7 +76,7 @@ const SetBackButton = Action.make("SetBackButton", Schema.Struct({ id: QuoteId, 
   args: ({ id, stage }) => ({ params: { id }, payload: { stage } }),
 });
 const DuplicateButton = Action.make("DuplicateButton", QuoteId, { command: DuplicateQuote, args });
-const RemoveButton = Action.make("RemoveButton", QuoteId, { command: RemoveQuote, args });
+const RemoveButton = Action.make("RemoveButton", QuoteId, { command: RemoveQuote, needs: "billing.delete", args });
 
 const EditForm = Form.about("QuoteForm", QuoteId, {
   input: QuoteInput,
@@ -175,10 +176,8 @@ export const Quote = Html.component({
               color: "outlined",
             }),
           stage !== "accepted" &&
-            LinkButton(h, {
-              label: common.edit,
-              href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
-              color: "outlined",
+            Opening(h, {
+              props: { label: common.edit, href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }) },
             }),
           DuplicateButton(h, {
             props: { subject: id, label: own.duplicate },

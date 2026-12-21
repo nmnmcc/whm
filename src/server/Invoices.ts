@@ -162,7 +162,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const { separateLines } = yield* termsOf(customer);
-  const { taxes: policy } = yield* Taxes.of(customer);
+  const { taxes: policy } = yield* Taxes.ofAccount(customer);
   const { id } = yield* known(
     first(
       writer

@@ -1,0 +1,88 @@
+/**
+ * What the role of an administrator grants. The first word names a part of
+ * wsctl, and alone it lets its owner look at that. A name with a dot goes
+ * further than the one before its dot, and includes that.
+ */
+import { Array, Option, Schema, String } from "effect";
+
+import { ReportName } from "./Reports.ts";
+
+export const Permission = Schema.Literals([
+  /** Everything there is, now and in the future. */
+  "all",
+  "customers",
+  "customers.change",
+  "customers.delete",
+  "customers.close",
+  /** Who can sign in and as whom: addresses, second steps, the owners of accounts. */
+  "customers.access",
+  /** To be in the account of a customer, and do there what its owner can. */
+  "customers.act",
+  "orders",
+  "orders.change",
+  "billing",
+  "billing.change",
+  "billing.delete",
+  "billing.refunds",
+  "services",
+  "services.change",
+  /** To see and set the passwords of services and the transfer codes of domains, and to get into panels without any. */
+  "services.passwords",
+  /** To have a panel or a registrar do something. */
+  "services.commands",
+  "support",
+  "support.change",
+  "support.delete",
+  "catalog",
+  "catalog.change",
+  "catalog.delete",
+  "content",
+  "content.change",
+  "content.delete",
+  /** One for each report, as some have figures that not everyone shall know. */
+  ...Array.map(ReportName.literals, (name) => `reports.${name}` as const),
+  "settings",
+  "settings.change",
+  "settings.delete",
+  "admins",
+  "admins.change",
+  "admins.delete",
+  "logs",
+]);
+export type Permission = typeof Permission.Type;
+
+/** What something may need. Who may see any report gets to the list of them. */
+export const Need = Schema.Union([Permission, Schema.Literal("reports")]);
+export type Need = typeof Need.Type;
+
+/** Whether one of these names is the one that is needed, or goes further. */
+export const includes = (permissions: ReadonlyArray<string>, needed: string): boolean =>
+  Array.some(permissions, (each) => each === needed || String.startsWith(`${needed}.`)(each));
+
+/** Whether someone with these permissions may do what needs `needed`. */
+export const grants = (permissions: ReadonlyArray<Permission>, needed: Need): boolean =>
+  Array.contains(permissions, "all") || includes(permissions, needed);
+
+/** Whether someone with these permissions may do all that others with `theirs` may. */
+export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyArray<Permission>): boolean =>
+  Array.every(theirs, (each) => grants(permissions, each));
+
+/** What both of them grant. */
+export const common = (some: ReadonlyArray<Permission>, others: ReadonlyArray<Permission>): ReadonlyArray<Permission> =>
+  Array.contains(some, "all")
+    ? others
+    : Array.filter(Permission.literals, (each) => grants(some, each) && grants(others, each));
+
+/**
+ * What a call of the API needs that belongs to a part of wsctl. To look at
+ * something is what the part itself allows. To delete something is its
+ * `delete`, and everything else its `change`, if there are any, so that nobody
+ * has to think of it for each call.
+ */
+export const neededTo = <P extends string>(all: ReadonlyArray<P>, method: string, area: P): P => {
+  const verbs = method === "GET" ? [] : method === "DELETE" ? ["delete", "change"] : ["change"];
+  return Option.getOrElse(
+    Array.findFirst(verbs, (verb) => Array.findFirst(all, (each) => each === `${area}.${verb}`)),
+    () => area,
+  );
+};

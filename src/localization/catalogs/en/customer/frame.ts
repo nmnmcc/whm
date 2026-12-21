@@ -8,6 +8,7 @@ export const frame = {
     account: "Account",
   },
   terms: "Terms of service",
+  switchAccount: "Switch account",
   privacy: "Privacy policy",
   others: {
     title: "Services of other makers",

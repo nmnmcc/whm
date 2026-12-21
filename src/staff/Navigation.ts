@@ -1,7 +1,8 @@
 /** How the pages for staff belong together, and who sees the links to them. */
 import { Array, Schema, String } from "effect";
 
-import { grants, type StaffSession } from "#domain/Access";
+import type { StaffSession } from "#domain/Access";
+import { grants } from "#domain/Permission";
 import { Section as Rules } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -31,7 +32,7 @@ interface Linked extends Entry {
   readonly icon: string;
 }
 
-type Session = Pick<StaffSession, "permissions">;
+type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
 type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. The rules of the operator are one page for each of their sections. */
@@ -106,6 +107,17 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
     ],
   },
   {
+    group: "security",
+    places: [
+      rules("security", "shield"),
+      place("Blocks", StaffRoute.Blocks, "block"),
+      place("MailDomains", StaffRoute.MailDomains, "unsubscribe"),
+      place("Captcha", StaffRoute.Captcha, "smart_toy"),
+      place("IdentityProviders", StaffRoute.IdentityProviders, "login"),
+      place("Applications", StaffRoute.Applications, "apps"),
+    ],
+  },
+  {
     group: "contact",
     places: [
       rules("support", "support_agent"),
@@ -142,6 +154,7 @@ const all: ReadonlyArray<Section> = [
     entries: [
       entry("Customers", StaffRoute.Customers),
       entry("CustomerGroups", StaffRoute.CustomerGroups),
+      entry("Users", StaffRoute.Users),
       entry("Mailings", StaffRoute.Mailings),
     ],
   },
@@ -218,9 +231,12 @@ const all: ReadonlyArray<Section> = [
 ];
 
 /** Whether an administrator may see a page. */
-export const maySee = ({ permissions }: Session, tag: StaffRoute["_tag"]): boolean => {
+export const maySee = ({ needsSecondStep, permissions }: Session, tag: StaffRoute["_tag"]): boolean => {
   const needed = needs[tag];
-  return needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each));
+  if (needed === "self") return true;
+  return (
+    !needsSecondStep && (needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each)))
+  );
 };
 
 /** The places that an administrator gets to. */
@@ -247,11 +263,14 @@ export const setupFor = (session: Session): typeof setup =>
 export const logsFor = (session: Session): typeof logs => Array.filter(logs, ({ tag }) => maySee(session, tag));
 
 /** The pages about whoever is signed in. */
-export const own: ReadonlyArray<Linked> = [
+const own: ReadonlyArray<Linked> = [
   { ...entry("Profile", StaffRoute.Profile), icon: "person" },
   { ...entry("Security", StaffRoute.Security), icon: "lock" },
   { ...entry("OwnKeys", StaffRoute.OwnKeys), icon: "key" },
 ];
+
+/** Those of them that the administrator may see. */
+export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
 const made: ReadonlyArray<Linked> = [
   { ...entry("NewCustomer", StaffRoute.NewCustomer), icon: "person_add" },

@@ -54,6 +54,7 @@ const onService = {
   terminateOverdue: (subject) => Provisioning.terminate(subject, "overdue"),
   terminateRequested: (subject) => Provisioning.terminate(subject, "requested"),
   terminateWithdrawn: (subject) => Provisioning.terminate(subject, "withdrawn"),
+  links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 
 const perform = Job.match({

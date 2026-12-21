@@ -15,7 +15,7 @@ import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
-import { CancelKind, DocumentKind, DomainExtra, PlanState, TicketField } from "./Vocabulary.ts";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState, TicketField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -58,6 +58,11 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "block",
+  "mail_domain",
+  "identity_provider",
+  "captcha",
+  "application",
   "authority",
   "billable",
   "cannedReply",
@@ -90,6 +95,7 @@ export const RecordKind = Schema.Literals([
   "ticketRule",
   "ticketStatus",
   "tld",
+  "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
 
@@ -217,7 +223,22 @@ export const Activity = Schema.TaggedUnion({
 
   AccountCreated: {},
   AccountClosed: {},
+  /** Staff, the daily work or an order has changed whether the customer counts as one that is there. */
+  AccountMarked: { status: CustomerStatus.pick(["active", "inactive"]) },
+  /** Someone who can get into several accounts went on in this one. */
+  AccountEntered: {},
+  /** Someone has followed an invitation into the account. */
+  AccountJoined: {},
+  AccountLeft: {},
+  /** The account belongs to somebody else from now on. */
+  OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Invoices are written to a contact from now on, or to the customer again. */
+  PayerChanged: { payer: Schema.NullOr(Text) },
+  MailsChosen: {},
+  /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
+  ConsentGiven: { words: Schema.NullOr(Text) },
+  ConsentWithdrawn: {},
   EmailChanged: { email: Text },
   EmailVerified: {},
   /** What an authority said about the number of the customer. */
@@ -227,8 +248,29 @@ export const Activity = Schema.TaggedUnion({
   PasswordResetRequested: {},
   TotpEnabled: {},
   TotpDisabled: {},
+  PasskeyAdded: { name: Text },
+  PasskeyRemoved: { name: Text },
+  RecoveryCodesRenewed: {},
+  RecoveryCodeUsed: {},
+  /** Staff let someone in who has lost everything that they could show besides the password. */
+  SecondStepsRemoved: {},
   SignedIn: {},
   SignInFailed: {},
+  /** Someone can come into the account with a link, for some minutes. */
+  EntryLinkMade: { name: Text },
+  /** An account at another service with which they sign in. */
+  IdentityConnected: { name: Text },
+  IdentityDisconnected: { name: Text },
+  /** Another program of the operator, which learns who they are. */
+  ApplicationAllowed: { name: Text },
+  ApplicationWithdrawn: { name: Text },
+  ApplicationSecretRenewed: { name: Text },
+  PhonePinMade: {},
+  /** Staff compared what somebody said on the phone with the PIN of this person. */
+  PhonePinCompared: { isRight: Schema.Boolean },
+  EntryLinksAllowed: { on: Schema.Boolean },
+  /** Nobody signs in as staff from there for a while, as too many have failed. */
+  VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */
   ActingBegun: {},
 

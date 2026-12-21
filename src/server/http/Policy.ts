@@ -9,6 +9,12 @@ export interface Admitted {
 
 export const nobody: Admitted = { hosts: [], isStyled: false };
 
+/** What both admit. */
+export const alongside = (one: Admitted, other: Admitted): Admitted => ({
+  hosts: [...one.hosts, ...other.hosts],
+  isStyled: one.isStyled || other.isStyled,
+});
+
 /**
  * Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page.
  */

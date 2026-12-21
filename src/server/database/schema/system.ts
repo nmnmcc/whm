@@ -6,6 +6,7 @@ import {
   check,
   customType,
   index,
+  integer,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -19,6 +20,7 @@ import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import type {
   AdminId,
   ApiKeyId,
+  BlockId,
   ExportId,
   FailureId,
   ModuleLogId,
@@ -30,12 +32,13 @@ import type {
 import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
+import { Permission } from "#domain/Permission";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
-import type { Email } from "#domain/Text";
-import { type AfterAnswer, Counter, DocumentKind, Permission, StaffNotice } from "#domain/Vocabulary";
+import type { Email, HostName } from "#domain/Text";
+import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -140,6 +143,7 @@ export const apiKeys = snakeCase.table(
       .references(() => admins.id, { onDelete: "cascade" }),
     digest: bytes().notNull(),
     description: text().notNull(),
+    permissions: json(Schema.Array(Permission)).notNull(),
     /** The networks the key may be used from; none means any. */
     networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
     createdAt: instant()
@@ -148,6 +152,30 @@ export const apiKeys = snakeCase.table(
     lastUsedAt: instant(),
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],
+);
+
+/** Nobody makes an account with an address at such a domain or below it. */
+export const mailDomains = snakeCase.table("mail_domains", {
+  domain: text().$type<HostName>().primaryKey(),
+  attempts: integer().notNull().default(0),
+  lastAttemptAt: instant(),
+});
+
+/** Networks that are kept out, or only from signing in as staff if wsctl found out by itself that it should. */
+export const blocks = snakeCase.table(
+  "blocks",
+  {
+    id: id<BlockId>(),
+    network: network().notNull(),
+    reason: text().notNull(),
+    isAutomatic: boolean().notNull(),
+    /** Without an end it lasts until it is removed. */
+    until: instant(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("blocks_network_taken").on(t.network)],
 );
 
 /**

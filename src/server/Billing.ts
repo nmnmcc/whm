@@ -155,7 +155,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
-        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
+        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true, gateway: true } },
         orders: { ...ofOrder, orderBy: { id: "asc" } },
         replacedBy: ofInvoice,
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
@@ -170,12 +170,13 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
 type Found = Effect.Success<ReturnType<typeof find>>;
 
 const waysFor = Effect.fnUntraced(function* (
-  customer: Pick<Found["customer"], "credit" | "id">,
+  customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
 ) {
   const gateways = yield* Payments.available;
   const methods = yield* Payments.methodsOf(customer.id);
-  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => gateway === name);
+  // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
+  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
     gateways: Array.sort(
       gateways,

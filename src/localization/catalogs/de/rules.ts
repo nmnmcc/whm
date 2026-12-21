@@ -1,13 +1,15 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
-  customers_email_taken: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
-  contacts_email_taken: "Diese E-Mail-Adresse gehört bereits zu einem Konto.",
+  users_email_taken: "Mit dieser E-Mail-Adresse meldet sich bereits jemand an.",
+  contacts_email_taken: "Das Konto hat bereits einen Kontakt mit dieser Adresse.",
+  contacts_user_once: "Diese Person gehört bereits zu dem Konto.",
   customers_credit_covers: "So viel Guthaben hat das Konto nicht.",
   customers_currency_final:
     "Die Währung kann nicht mehr geändert werden, weil es Bestellungen oder Rechnungen in ihr gibt.",
   customer_groups_name_taken: "Es gibt bereits eine Kundengruppe mit diesem Namen.",
+  passkeys_credential_taken: "Dieser Passkey wird bereits verwendet.",
+  mail_domains_pkey: "Diese Domain steht bereits in der Liste.",
   admins_email_taken: "Es gibt bereits ein Administrationskonto mit dieser E-Mail-Adresse.",
   admins_full_access: "Mindestens ein aktives Administrationskonto muss alle Rechte behalten.",
   roles_name_taken: "Es gibt bereits eine Rolle mit diesem Namen.",
@@ -27,6 +29,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "Für dieses Gebiet gibt es auf dieser Ebene bereits eine Steuerregel.",
   servers_username: "Dieses Panel braucht einen Benutzernamen.",
   tlds_pkey: "Diese Domainendung wird bereits angeboten.",
+  blocks_network_taken: "Dieses Netz steht bereits in der Liste.",
   categories_tree: "Eine Kategorie kann nicht in sich selbst liegen.",
   departments_email_taken: "Eine andere Abteilung empfängt bereits E-Mails an dieser Adresse.",
   ticket_statuses_name: "Ein Status braucht einen Namen.",
@@ -48,6 +51,9 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "Von einem Posten kann nicht mehr zurückgenommen werden, als davon übrig ist.",
   transactions_refund_limit: "Es kann nicht mehr erstattet werden, als gezahlt wurde.",
   transactions_reference_taken: "Eine Buchung mit dieser Referenz ist bereits erfasst.",
+  identity_providers_slug_taken: "Ein anderer Dienst hat diesen Namen bereits in seiner Adresse.",
+  identities_taken: "Dieses Konto bei dem Dienst ist hier bereits mit jemand anderem verbunden.",
+  identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
   account_closed: "Dieses Konto ist geschlossen.",
   account_in_use:
     "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
@@ -59,6 +65,8 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Der Betrag muss größer als null sein.",
   attachment_refused: "Diese Datei wird nicht angenommen. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "Das sind zu viele Dateien auf einmal.",
+  contact_not_member: "Das Konto kann nur ein Kontakt übernehmen, der die Einladung angenommen hat.",
+  payer_without_address: "Rechnungen brauchen eine Adresse. Bitte geben Sie zuerst die des Kontakts ein.",
   documents_too_many: "Eine Datei kann höchstens 500 Rechnungen enthalten. Wählen Sie einen kürzeren Zeitraum.",
   text_places_wrong:
     "Ihr Text braucht dieselben Platzhalter wie der von wsctl, jeden in doppelten geschweiften Klammern, und keine anderen.",
@@ -68,6 +76,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Diese Zeichnung enthält mehr als Formen und Text, etwa ein Skript oder etwas von einer anderen Adresse. Speichern Sie sie als einfaches SVG oder als PNG.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  block_own_address: "Ihre eigene Adresse liegt in diesem Netz. Sie würden sich selbst aussperren.",
   books_not_set_up: "Die Konten der Buchhaltung sind noch nicht festgelegt.",
   books_rate_without_account:
     "Eine Rechnung dieses Zeitraums hat einen Steuersatz, für den kein Erlöskonto festgelegt ist.",
@@ -105,6 +114,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
+  invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
   reference_missing:
     "Etwas, das hier ausgewählt ist, gibt es nicht mehr. Bitte laden Sie die Seite neu und wählen Sie erneut.",
@@ -120,17 +130,44 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "Rechnungen können nur einzeln bezahlt werden.",
   nothing_to_invoice: "Derzeit gibt es nichts in Rechnung zu stellen.",
   link_expired: "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
+  entry_links_off: "Links, die jemanden anmelden, sind für dieses Konto abgeschaltet.",
+  elsewhere_expired:
+    "Das hat zu lange gedauert oder wurde in einem anderen Browser begonnen. Bitte versuchen Sie es noch einmal.",
+  elsewhere_failed:
+    "Der Dienst hat nicht bestätigt, wer Sie sind. Bitte versuchen Sie es später noch einmal oder melden Sie sich anders an.",
+  captcha_incomplete:
+    "hCaptcha und Turnstile brauchen den Websiteschlüssel und den geheimen Schlüssel, die Sie dort erhalten.",
+  application_unknown:
+    "Diese Anwendung ist hier nicht eingerichtet, oder sie möchte Sie zu einer Adresse zurückschicken, die sie nicht angegeben hat. Bitte teilen Sie uns das mit.",
+  phone_pin_off: "Hier gibt es keine Telefon-PIN.",
   module_refused: "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",
   module_unavailable: "Das Panel, der Registrar oder der Mailserver unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  network_blocked:
+    "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   number_given: "Diese oder eine höhere Nummer wurde bereits vergeben. Nummern steigen nur.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
+  passkey_alone:
+    "Dieser Passkey prüft nicht, wer das Gerät in der Hand hat. Bitte melden Sie sich mit Ihrem Passwort an und verwenden Sie ihn danach als zweiten Schritt.",
+  passkey_missing:
+    "Es wurde kein Passkey verwendet. Bitte versuchen Sie es noch einmal, oder nehmen Sie ein anderes Gerät oder einen anderen Browser.",
+  passkey_refused:
+    "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
+  profile_incomplete:
+    "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
+  profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",
+  password_short: "Dieses Passwort ist für diese Installation zu kurz. Bitte wählen Sie ein längeres.",
+  password_leaked:
+    "Dieses Passwort ist aus einem Datenleck an anderer Stelle bekannt. Solche Passwörter probieren Angreifer zuerst. Bitte wählen Sie ein anderes.",
+  password_used: "Dieses Passwort haben Sie schon einmal benutzt. Bitte wählen Sie ein neues.",
+  reset_closed:
+    "Das Team kann hier keinen solchen Link anfordern. Wer die Administrationskonten verwaltet, kann Ihnen einen schicken.",
   payment_currency_wrong: "Die Zahlung ist nicht in der Währung der Rechnung.",
   payment_declined: "Die Zahlung wurde abgelehnt.",
   payment_by_processor: "Diese Zahlung hat der Zahlungsanbieter gemeldet. Ändern lässt sich nur Ihr Vermerk.",
@@ -148,9 +185,17 @@ export const rule: Messages["rule"] = {
   quote_not_sent: "Dieses Angebot wurde noch nicht versandt.",
   quote_without_account: "Dieses Angebot ist für jemanden ohne Konto. Ordnen Sie es zuerst einem Kundenkonto zu.",
   registrant_required: "Bitte geben Sie an, für wen die Domains registriert werden sollen.",
+  email_domain_refused:
+    "Mit Adressen dieses Anbieters lassen sich keine Konten anlegen. Bitte verwenden Sie eine andere E-Mail-Adresse.",
   registration_closed: "Zurzeit können keine neuen Konten angelegt werden.",
+  registration_with_order: "Ein Konto entsteht hier zusammen mit einer Bestellung. Bitte wählen Sie zuerst etwas aus.",
+  second_step_demanded:
+    "Hier ist ein zweiter Schritt vorgeschrieben. Richten Sie einen anderen ein, bevor Sie diesen entfernen.",
+  second_step_missing: "Die Anmeldung in zwei Schritten ist nicht eingerichtet.",
   service_not_active: "Der Dienst ist nicht aktiv.",
   service_not_in_state: "Der Status des Dienstes lässt das nicht zu.",
+  sign_in_blocked:
+    "Aus Ihrem Netz gab es zu viele Fehlversuche. Deshalb kann sich von dort im Moment niemand anmelden. Bitte versuchen Sie es später noch einmal.",
   template_unreadable:
     "Die Vorlage ist nicht lesbar: Eine Markierung wird nicht geschlossen oder schließt etwas, das nicht geöffnet wurde.",
   mail_templates_name_taken: "Eine Vorlage mit diesem Namen gibt es bereits.",
@@ -164,8 +209,7 @@ export const rule: Messages["rule"] = {
   termination_before_suspension: "Dienste können erst gelöscht werden, nachdem sie gesperrt wurden.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
   too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
-  totp_already_on: "Die Anmeldung in zwei Schritten ist bereits eingeschaltet.",
-  totp_required: "Bitte geben Sie den Code Ihrer Authentifizierungs-App ein.",
+  totp_already_on: "Eine Authenticator-App ist bereits eingerichtet.",
   totp_wrong: "Der Code ist falsch oder wurde bereits verwendet.",
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:

@@ -11,7 +11,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -44,15 +44,19 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
   kind: CancelKind.literals,
+  isRight: [true, false],
   label: ["Visa 4242"],
   language: Language.literals,
   merged: [["TCK-1", "TCK-2"]],
   name: ["Example"],
+  network: ["203.0.113.0/24"],
   note: ["Goodwill"],
   number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
+  owner: ["Grace Hopper"],
   parts: [["billing", "mails"]],
+  payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
   quote: ["QUO-3"],
   rate: [25_500],
@@ -65,14 +69,16 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
-  span: [{ from: "2026-01-01", until: "2026-03-31" }],
   services: [1, 75],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
+  status: CustomerStatus.literals,
   state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   total: [money],
+  words: [null, "One mail a month"],
 };
 
 const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>
@@ -111,6 +117,7 @@ const inWords = HashSet.make(
   "parts",
   "record",
   "state",
+  "status",
   "task",
 );
 

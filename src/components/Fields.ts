@@ -15,6 +15,7 @@ import * as Amount from "#domain/Amount";
 import type { FileLimits } from "#domain/Files";
 import { endonyms, Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
+import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
@@ -31,6 +32,8 @@ import { type Ready, Writing } from "./Writing.ts";
 export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly submission: Submission;
+  readonly maySend: boolean;
+  readonly isRecord: boolean;
   readonly id: (path: string) => string;
   readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
@@ -441,7 +444,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
-  /** Any number of entries that have the same fields. */
+  /** Any number of entries that have the same fields, in an order that can be changed. */
   const entries = <A, C extends View.Content<M, any>>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     {
@@ -515,6 +518,19 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     cell: Form.Cell<Redacted.Redacted, Whole>,
     options: Labelled & { readonly autocomplete: "current-password" | "new-password" | "off" },
   ) => hidden(cell, options, true, { autocomplete: options.autocomplete });
+
+  /** A password that someone chooses for themselves, with how hard it is to guess. */
+  const newPassword = (cell: Form.Cell<Redacted.Redacted, Whole>, label: string) => {
+    const { hint, strength } = messages.entrance.choose;
+    const chosen = Redacted.value(cell.value);
+    return h.div.class("stack").children(
+      password(cell, { label, hint: hint(format.number(words.passwordLength)), autocomplete: "new-password" }),
+      h.p
+        .class("group-hint")
+        .attr("role", "status")
+        .children(chosen.length >= words.passwordLength && strength[strengthOf(chosen)]),
+    );
+  };
 
   /** A secret of the operator at another system. One that is stored is never shown, and stays if none is typed. */
   const secret = (
@@ -720,12 +736,31 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       hint !== undefined && h.p.class("group-hint").children(hint),
     );
 
+  const around =
+    (look: string) =>
+    <C extends View.Children<M>>(...children: C) => {
+      const root = form.root(h.form.class(look));
+      if (form.maySend) return root.children(...children);
+      // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
+      return form.isRecord
+        ? root.attr("tabindex", "0").children(
+            h.fieldset
+              .class(look)
+              .attr("disabled", "")
+              .children(...children),
+          )
+        : root.attr("hidden", "");
+    };
+
   return {
+    /** Whether whoever looks may send the form, or only sees what it holds. */
+    maySend: form.maySend,
     /** The form itself, around its fields. */
-    form: <C extends View.Children<M>>(...children: C) => form.root(h.form.class("form")).children(...children),
+    form: around("form"),
+    /** A long form, around the sections that it has. */
+    sections: around("stack stack-l"),
     /** A form whose groups are cards, beside each other where there is room. */
-    sheet: <C extends View.Children<M>>(...children: C) =>
-      form.root(h.form.class("form form-sheet")).children(...children),
+    sheet: around("form form-sheet"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string) =>
       h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
@@ -762,6 +797,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       moment(cell, true, (next) => Option.getOrElse(format.parseLocalTime(next), () => cell.value), options),
     optionalMoment: (cell: Form.Cell<DateTime.Utc | null, Whole>, options: Labelled) =>
       moment<DateTime.Utc | null>(cell, false, (next) => Option.getOrNull(format.parseLocalTime(next)), options),
+    newPassword,
     password,
     secret,
     series,

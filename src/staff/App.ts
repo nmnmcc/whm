@@ -16,6 +16,7 @@ import { Brand, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
+import { Rights } from "#components/Rights";
 import { catalog, Words } from "#components/Words";
 import { Mode, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -24,7 +25,7 @@ import type { SharedMessages } from "#localization/Messages";
 import { outside } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
-import { StaffRoute } from "./routes.ts";
+import { StaffRoute, usualOn } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 import { CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
@@ -181,12 +182,16 @@ const Frame = Html.component({
           sections: [
             {
               destinations: [
-                {
-                  value: "overview",
-                  label: titles.Overview,
-                  icon: "space_dashboard",
-                  href: StaffRoute.Overview.href(),
-                },
+                ...(Navigation.maySee(session, "Overview")
+                  ? [
+                      {
+                        value: "overview",
+                        label: titles.Overview,
+                        icon: "space_dashboard",
+                        href: StaffRoute.Overview.href(),
+                      },
+                    ]
+                  : []),
                 ...Array.flatMap(sections, ({ area, entries, home, icon }) =>
                   Option.match(Array.head(entries), {
                     onNone: () => [],
@@ -214,7 +219,11 @@ const Frame = Html.component({
                 realm: "staff",
                 name: session.name,
                 email: session.email,
-                links: Array.map(Navigation.own, ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() })),
+                links: Array.map(Navigation.ownFor(session), ({ href, icon, tag }) => ({
+                  label: titles[tag],
+                  icon,
+                  href: href(),
+                })),
                 mode,
                 hasSignOut: true,
               },
@@ -252,20 +261,25 @@ const Frame = Html.component({
                         .children(texts.settings.section.maintenance),
                   ),
             ),
-          main.children(
-            here?.home !== undefined &&
-              path !== here.home() &&
-              h.nav
-                .class("up")
-                .children(h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area])),
-            Navigation.maySee(session, route._tag)
-              ? show(h, words, route)
-              : Page(h, {
-                  key: "forbidden",
-                  props: { title: common.forbiddenPage.title },
-                  view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
-                }),
-          ),
+          Rights(h, {
+            props: { granted: session.permissions, usual: usualOn(route._tag) },
+            view: () =>
+              main.children(
+                here?.home !== undefined &&
+                  path !== here.home() &&
+                  h.nav
+                    .class("up")
+                    .children(h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area])),
+                Navigation.maySee(session, route._tag)
+                  ? show(h, words, route)
+                  : Page(h, {
+                      key: "forbidden",
+                      props: { title: common.forbiddenPage.title },
+                      view: (page) =>
+                        h.section.class("stack").children(page.title(h.h1), h.p(common.forbiddenPage.text)),
+                    }),
+              ),
+          }),
           h.footer.class("foot").children(h.a.attr("href", site.sourceUrl).children(common.source)),
         ),
       ),
@@ -281,6 +295,7 @@ const Provided = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  Rights,
   Address.layer,
   GetCounts.layer,
   CountTickets.layer,

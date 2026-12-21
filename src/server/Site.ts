@@ -1,5 +1,5 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Array, Config, Context, Effect, Layer, Redacted, Schema, SchemaTransformation, String } from "effect";
+import { Array, Config, Context, Effect, Layer, Option, Redacted, Schema, SchemaTransformation, String } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
@@ -7,6 +7,7 @@ import { CustomerRoute } from "#customer/routes";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type {
   AnnouncementId,
+  CustomerId,
   DomainId,
   InvoiceId,
   JointPaymentId,
@@ -24,6 +25,7 @@ import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
+import type { Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -89,6 +91,12 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** Any page for customers. */
+export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.print(page));
+
+/** Where a panel asks where someone goes who follows one of the links in it. */
+export const panelEntrance = call("/panel/entrance");
+
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
 
@@ -141,13 +149,40 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
-/** Where a link leads that lets someone choose a password, or verify an address. */
-export const tokenPage = (purpose: "reset" | "verify", token: Redacted.Redacted) =>
-  link(() =>
-    CustomerRoute[purpose === "reset" ? "ChoosePassword" : "VerifyEmail"].href({
-      params: { token: Redacted.value(token) },
-    }),
+const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
+
+/** Where someone is asked whether a program may learn of them what it wants. */
+export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
+
+/** Where a service with which customers sign in sends them back to. */
+export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
+
+/** Where a link leads that lets someone into an account, choose a password, or verify an address. */
+export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
+  link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where a link leads that signs someone in, and the page to which it leads them then. */
+export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>
+  Effect.map(
+    link(() =>
+      CustomerRoute.Enter.href({
+        params: { token: Redacted.value(token) },
+        search: { next: CustomerRoute.print(page) },
+      }),
+    ),
+    ({ href }) => Redacted.make(href),
   );
+
+/** The page for customers that has an address below that of the installation, such as `/invoices`. */
+export const pageAt = (path: string) =>
+  Effect.map(Site, ({ url }) => {
+    const found = URL.parse(String.replace(/^\/+/, "./")(path), url);
+    return found?.origin === url.origin
+      ? Option.filter(CustomerRoute.parse(`${found.pathname}${found.search}`), ({ _tag }) => _tag !== "NotFound")
+      : Option.none();
+  });
