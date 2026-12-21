@@ -8,12 +8,12 @@ import { Loaded } from "#components/Loaded";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import type { Wording } from "#components/Words";
+import { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { Currency } from "#domain/Money";
 import { Renewed, type SettingsForm } from "#domain/Settings";
 import { charges, compute, isFree } from "#domain/Tax";
 import { taxation } from "#domain/TaxRules";
-import { CountryCode } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
@@ -130,7 +130,8 @@ export const DueDates = <M>(
 export const TaxExample = Html.component({
   name: "TaxExample",
   props: Schema.Struct({
-    country: CountryCode,
+    /** Where the company is. */
+    home: Address.mapFields(Struct.pick(["area", "country"])),
     currency: Currency,
     taxCompound: Schema.Boolean,
     taxInclusive: Schema.Boolean,
@@ -147,15 +148,15 @@ export const TaxExample = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { example } = texts.setup.settings;
-      const { country, currency, ...rules } = h.props;
-      const place = words.format.country(country);
+      const { currency, home, ...rules } = h.props;
+      const place = words.format.country(home.country);
       const money = (amount: Amount) => words.format.money({ amount, currency });
       const price = Amount.make(100 * 10 ** currency.decimals);
       const lines = [{ amount: price, taxable: true }];
       return h.section.class("stack").children(
         h.h2(example.title),
         Loaded(h, words, h.queries.rules, (all) => {
-          const policy = taxation(all, { ...rules, taxes: true, companyCountry: country }, {}).policyFor({
+          const policy = taxation(all, { ...rules, taxes: true, companyAddress: home }, {}).policyFor({
             address: null,
             taxExempt: false,
             taxId: "",

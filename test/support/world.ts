@@ -1267,7 +1267,6 @@ export const installed = (admin: Parameters<typeof Installations.install>[0]["ad
   Effect.gen(function* () {
     yield* Installations.install({
       companyName: "Analytical Hosting",
-      companyCountry: null,
       language: "en",
       timeZone: "Europe/London",
       currency: usd,

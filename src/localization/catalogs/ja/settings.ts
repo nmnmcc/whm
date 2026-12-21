@@ -30,9 +30,11 @@ export const settings: Messages["settings"] = {
       label: "会社のメールアドレス",
       help: "顧客からの返信と、ほかに受け取る人がいないスタッフ宛ての通知が届きます。",
     },
-    companyAddress: { label: "会社の住所", help: "請求書と各メールの末尾に、入力した行のとおりに記載されます。" },
+    companyAddress: {
+      label: "会社の住所",
+      help: "請求書と各メールの末尾に、入力した行のとおりに記載されます。同じ国・地域の住所には、その名称を記載しません。",
+    },
     companyTaxId: { label: "税務上の登録番号", help: "請求書に記載されます。ない場合は空欄にしてください。" },
-    companyCountry: { label: "国・地域", help: "この国・地域の住所には、その名称を記載しません。" },
     language: {
       label: "既定の言語",
       help: "対応していない言語の閲覧者、翻訳のない文章、および記録に使われます。",

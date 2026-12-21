@@ -88,19 +88,18 @@ Every answer can be given on the command line as well. Then nothing is asked:
 ```bash
 export WSCTL_ADMIN_PASSWORD='at least twelve characters'
 node src/main.ts install \
-  --company 'Example Hosting' --country DE --language en --time-zone Europe/Berlin --currency EUR \
+  --company 'Example Hosting' --language en --time-zone Europe/Berlin --currency EUR \
   --name 'Ada Example' --email ada@example.com
 ```
 
-| Option        | Meaning                                                                                             |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| `--company`   | The name of the company                                                                             |
-| `--country`   | Its country, as two letters of ISO 3166. It is never asked for, as it can be set on the pages later |
-| `--language`  | The default language: `en`, `de`, `fr`, `ja`, `pt-BR`, `zh-Hans` or `zh-Hant`                       |
-| `--time-zone` | Decides when a day begins, such as `Europe/Berlin`                                                  |
-| `--currency`  | The default currency, as three letters of ISO 4217                                                  |
-| `--name`      | Your name. Customers see it beside your answers to their tickets                                    |
-| `--email`     | The address that you sign in with                                                                   |
+| Option        | Meaning                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `--company`   | The name of the company                                                       |
+| `--language`  | The default language: `en`, `de`, `fr`, `ja`, `pt-BR`, `zh-Hans` or `zh-Hant` |
+| `--time-zone` | Decides when a day begins, such as `Europe/Berlin`                            |
+| `--currency`  | The default currency, as three letters of ISO 4217                            |
+| `--name`      | Your name. Customers see it beside your answers to their tickets              |
+| `--email`     | The address that you sign in with                                             |
 
 The command ends with the address to sign in at. Run a second time, it changes nothing and says that there is an
 administrator.

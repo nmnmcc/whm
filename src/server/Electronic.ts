@@ -46,10 +46,7 @@ const sellerOf = (settings: Settings): SellerSource => ({
   name: settings.companyName,
   taxId: settings.companyTaxId,
   registration: settings.companyRegistration,
-  address:
-    settings.companyAddress === null || settings.companyCountry === null
-      ? null
-      : placed({ ...settings.companyAddress, country: settings.companyCountry }),
+  address: settings.companyAddress === null ? null : placed(settings.companyAddress),
   contact: { name: settings.invoiceContact, phone: settings.invoicePhone ?? "", email: settings.companyEmail ?? "" },
   peppolId: settings.peppolId,
 });

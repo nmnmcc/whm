@@ -23,6 +23,7 @@ import * as Support from "#server/Support";
 import * as Users from "#server/Users";
 
 import { addDepartment, addMember } from "../support/desk.ts";
+import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const ip = "198.51.100.7";
@@ -269,7 +270,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
         Writer.use((writer) =>
           writer
             .insert(tables.taxRules)
-            .values({ name: { en: "VAT" }, level: 1, rate: Rate.make(20_000), country: CountryCode.make("GB") }),
+            .values({ name: { en: "VAT" }, level: 1, rate: Rate.make(20_000), country: wholeCountry("GB") }),
         ),
       );
       const address = { ...World.registrant.address, country: CountryCode.make("GB") };

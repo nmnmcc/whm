@@ -106,7 +106,6 @@ export class Installation extends Context.Service<
           [
             "install",
             "--company=Aoi Hosting",
-            "--country=JP",
             "--language=en",
             "--time-zone=Asia/Tokyo",
             "--currency=EUR",

@@ -32,15 +32,11 @@ export const settings: Messages["settings"] = {
     },
     companyAddress: {
       label: "Adresse des Unternehmens",
-      help: "Steht zeilenweise auf Rechnungen und am Ende jeder E-Mail.",
+      help: "Steht zeilenweise auf Rechnungen und am Ende jeder E-Mail. Adressen in seinem Land werden ohne den Namen des Landes geschrieben.",
     },
     companyTaxId: {
       label: "Steuernummer",
       help: "Steht auf Rechnungen. Lassen Sie das Feld leer, wenn Sie keine haben.",
-    },
-    companyCountry: {
-      label: "Land oder Region",
-      help: "Adressen dort werden ohne den Namen des Landes geschrieben.",
     },
     language: {
       label: "Standardsprache",

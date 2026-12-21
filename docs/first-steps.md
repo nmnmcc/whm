@@ -16,7 +16,8 @@ enter the credentials of your servers.
 
 Two pages in **Setup** should be right before the first invoice:
 
-- **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
+- **Company**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
+  country of the address is yours: addresses there are written without its name, and its taxes are those of home.
   Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
 - **Invoices**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a

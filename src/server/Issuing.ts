@@ -6,7 +6,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
-import type { Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -22,7 +22,7 @@ export const sellerOf = (settings: Settings): Party => ({
   name: settings.companyName,
   company: "",
   taxId: settings.companyTaxId,
-  country: settings.companyCountry,
+  country: companyCountry(settings),
   address: companyLines(settings),
 });
 

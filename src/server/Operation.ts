@@ -20,25 +20,22 @@ import type { CustomerId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import { Registrant } from "#domain/Registrant";
-import { setting, Settings } from "#domain/Settings";
+import { companyCountry, setting, Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { KeptArea } from "./Places.ts";
+import { KeptArea, KeptCountry } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
 
-/** An address as it was saved, with its area known. */
-const KeptAddress = Address.mapFields(Struct.assign({ area: KeptArea }));
+/** An address as it was saved, with an area of its country. */
+const KeptAddress = Address.mapFields(Struct.assign({ country: KeptCountry, area: KeptArea }));
 
-/**
- * The rules as they are kept. The addresses in them were saved with their areas known, as only the rules that
- * `Settings` verifies are saved.
- */
+/** The rules as they are kept, which `Settings` saves only with the areas of their addresses known. */
 export const KeptSettings = Settings.mapFields(
   Struct.assign({
-    companyAddress: setting(Schema.NullOr(KeptAddress.mapFields(Struct.omit(["country"]))), null),
+    companyAddress: setting(Schema.NullOr(KeptAddress), null),
     domainContact: setting(Schema.NullOr(Registrant.mapFields(Struct.assign({ address: KeptAddress }))), null),
   }),
 );
@@ -176,7 +173,7 @@ export const accountWording = Effect.gen(function* () {
 
 /** The operator's own language, for names that the log keeps. */
 export const officeWording = Effect.map(Office, ({ settings }) =>
-  wordingFor({ language: settings.language, region: settings.companyCountry, timeZone: null }, settings),
+  wordingFor({ language: settings.language, region: companyCountry(settings), timeZone: null }, settings),
 );
 
 /** An amount in the currency of the account. */

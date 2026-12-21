@@ -130,13 +130,9 @@ export const addressLines = (address: Address, recipient?: Recipient): ReadonlyA
   );
 };
 
-/** The address of the company as lines, in the order of its country. Without a country, its lines are all there is. */
-export const companyLines = ({ companyAddress, companyCountry }: Pick<Settings, "companyAddress" | "companyCountry">) =>
-  companyAddress === null
-    ? []
-    : companyCountry === null
-      ? companyAddress.lines
-      : addressLines({ ...companyAddress, country: companyCountry });
+/** The address of the company as lines, in the order of its country. */
+export const companyLines = ({ companyAddress }: Pick<Settings, "companyAddress">) =>
+  companyAddress === null ? [] : addressLines(companyAddress);
 
 const nameOf = (type: string | undefined, usualName: PartName): PartName =>
   Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);
@@ -174,39 +170,50 @@ export const placeOf = (country: CountryCode, language: Language): Place => {
   };
 };
 
-/** Where something is: in a country, if it is known, and in an area of it, if it is told. */
+/** Where something is: in a country, and in an area of it, if it is told. */
 interface Located {
-  readonly country: CountryCode | null;
+  readonly country: CountryCode;
   readonly area: string;
 }
 
 /**
- * An area that is one of those of its country, by its code, where the country has a list of them. Elsewhere it is
- * written freely, and it may be left out. Only `verifyArea` makes one of what somebody sends.
+ * An area that is one of those of the country beside it, by its code, where the country has a list of them. Elsewhere
+ * it is written freely, and it may be left out. Only `verifyArea` makes one of what somebody sends.
  */
 export type KnownArea = Brand.Branded<string, "KnownArea">;
 const knownArea = Brand.nominal<KnownArea>();
 
+/** A country that `verifyArea` saw with the area beside it, so that neither of them changes alone. */
+export type KnownCountry = Brand.Branded<CountryCode, "KnownCountry">;
+const knownCountry = Brand.nominal<KnownCountry>();
+
 /** An area as it was saved. The database gives it back as `verifyArea` made it, so it is not checked again. */
 export const KeptArea = OptionalLine.pipe(Schema.brand("KnownArea"));
 
-/** Something whose area is known, as whatever keeps an address or hands it on takes it. */
-export type Placed<A extends { readonly area: string }> = A & { readonly area: KnownArea };
+/** A country as it was saved, beside its area. */
+export const KeptCountry = CountryCode.pipe(Schema.brand("KnownCountry"));
 
-/** Whoever a domain is for, with an address whose area is known. */
+/** Something whose area is one of its country, as whatever keeps an address or hands it on takes it. */
+export type Placed<A extends Located> = A & { readonly country: KnownCountry; readonly area: KnownArea };
+
+/** Whoever a domain is for, with an address whose area is one of its country. */
 export type PlacedRegistrant = Registrant & { readonly address: Placed<Address> };
 
 const isKnown = ({ area, country }: Located): boolean => {
-  const areas = country === null ? [] : (dataOf(country)?.sub_regions ?? []);
+  const areas = dataOf(country)?.sub_regions ?? [];
   return area === "" || Array.isReadonlyArrayEmpty(areas) || Array.some(areas, ({ key }) => key === area);
 };
 
-/** Answers a place with its area known, or refuses an area that its country does not have. */
+/** Answers a place whose area is one of its country, or refuses an area that its country does not have. */
 export function verifyArea<A extends Located>(place: A): Effect.Effect<Placed<A>, Refused>;
 export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused>;
 export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused> {
   if (place === null) return Effect.succeed(null);
   return isKnown(place)
-    ? Effect.succeed({ ...place, area: knownArea(place.area) })
+    ? Effect.succeed({ ...place, country: knownCountry(place.country), area: knownArea(place.area) })
     : Effect.fail(new Refused({ rule: "address_area_unknown" }));
 }
+
+/** Answers whoever a domain is for, with an address whose area is one of its country. */
+export const verifyRegistrant = (registrant: Registrant): Effect.Effect<PlacedRegistrant, Refused> =>
+  Effect.map(verifyArea(registrant.address), (address) => ({ ...registrant, address }));

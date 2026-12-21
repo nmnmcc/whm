@@ -10,7 +10,7 @@ import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { NewPassword } from "#domain/Password";
 import { addressIn } from "#domain/Site";
-import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
+import { CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Dumper } from "#server/database/Dumper";
@@ -111,11 +111,6 @@ const install = Command.make(
   "install",
   {
     companyName: asked("company", Line, { description: "Name of the company", message: "Name of the company" }),
-    companyCountry: Flag.String("country").pipe(
-      Flag.withDescription("Where the company is, as a code of ISO 3166 such as DE"),
-      Flag.withSchema(CountryCode),
-      Flag.optional,
-    ),
     language: Flag.Literals("language", Language.literals).pipe(
       Flag.withDescription("Language of the company, for visitors whose own wsctl does not speak"),
       Flag.withFallbackPrompt(
@@ -137,13 +132,11 @@ const install = Command.make(
     name: asked("name", Line, { description: "Name of the first administrator", message: "Your name" }),
     email: asked("email", Email, { description: "E-mail address to sign in with", message: "Your e-mail address" }),
   },
-  ({ companyCountry, email, name, ...company }) =>
+  ({ email, name, ...company }) =>
     Effect.gen(function* () {
       yield* Postgres.migrations;
       const admin = { name, email, password: yield* newPassword };
-      const isNew = yield* Installations.install(
-        Installation.make({ ...company, companyCountry: Option.getOrNull(companyCountry), admin }),
-      );
+      const isNew = yield* Installations.install(Installation.make({ ...company, admin }));
       const { url } = yield* Site;
       yield* Console.log(
         isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",

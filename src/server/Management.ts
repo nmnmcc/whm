@@ -35,7 +35,7 @@ import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
-import { type PlacedRegistrant, verifyArea } from "./Places.ts";
+import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
@@ -124,15 +124,12 @@ export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>
     record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
   });
 
-const placed = Effect.fnUntraced(function* (contact: Registrant) {
-  return { ...contact, address: yield* verifyArea(contact.address) };
-});
-
-const placedOrNone = (contact: Registrant | null) => (contact === null ? Effect.succeed(null) : placed(contact));
+const placedOrNone = (contact: Registrant | null) =>
+  contact === null ? Effect.succeed(null) : verifyRegistrant(contact);
 
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
   const kept = yield* Effect.all({
-    registrant: placed(input.registrant),
+    registrant: verifyRegistrant(input.registrant),
     admin: placedOrNone(input.admin),
     tech: placedOrNone(input.tech),
     billing: placedOrNone(input.billing),

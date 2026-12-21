@@ -60,31 +60,26 @@ describe("The area of an address", () => {
 });
 
 layer(World.layer, { buildPerTest: true })("An address in an area that its country does not have", (test) => {
-  test.effect(
-    "is refused where it would be kept or handed on, and a country that its area does not belong to too",
-    () =>
-      Effect.gen(function* () {
-        const { read } = yield* Database;
-        const address = tokyo("JP-13");
-        const { customer, domain } = yield* World.holding();
-        const profile = Struct.pick(customer, Struct.keys(Profile.fields));
-        yield* World.addPayMethod(customer.id);
-        const method = yield* known(read.query.payMethods.findFirst({ where: { customerId: customer.id } }));
-        yield* operation(
-          Settings.save({ companyCountry: japan, companyAddress: Struct.omit(tokyo("13"), ["country"]) }),
-        );
-        const answers = [
-          yield* answerOf(World.onAccount(customer.id, Accounts.changeProfile({ ...profile, address }))),
-          yield* answerOf(Payments.edit(customer.id, method.id, { name: "", expires: null, address })),
-          yield* answerOf(
-            Management.setContacts(domain, {
-              ...onlyRegistrant(World.registrant),
-              tech: { ...World.registrant, address },
-            }),
-          ),
-          yield* answerOf(operation(Settings.save({ companyCountry: CountryCode.make("US") }))),
-        ];
-        assert.deepStrictEqual(answers, Array.replicate("address_area_unknown", answers.length));
-      }),
+  test.effect("is refused where it would be kept or handed on", () =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const address = tokyo("JP-13");
+      const { customer, domain } = yield* World.holding();
+      const profile = Struct.pick(customer, Struct.keys(Profile.fields));
+      yield* World.addPayMethod(customer.id);
+      const method = yield* known(read.query.payMethods.findFirst({ where: { customerId: customer.id } }));
+      const answers = [
+        yield* answerOf(World.onAccount(customer.id, Accounts.changeProfile({ ...profile, address }))),
+        yield* answerOf(Payments.edit(customer.id, method.id, { name: "", expires: null, address })),
+        yield* answerOf(
+          Management.setContacts(domain, {
+            ...onlyRegistrant(World.registrant),
+            tech: { ...World.registrant, address },
+          }),
+        ),
+        yield* answerOf(operation(Settings.save({ companyAddress: address }))),
+      ];
+      assert.deepStrictEqual(answers, Array.replicate("address_area_unknown", answers.length));
+    }),
   );
 });

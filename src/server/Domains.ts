@@ -30,7 +30,7 @@ import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
-import { addressLines, verifyArea } from "./Places.ts";
+import { addressLines, verifyRegistrant } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
@@ -367,7 +367,7 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
   yield* revise(domain, {
     ...values,
-    registrant: { ...values.registrant, address: yield* verifyArea(values.registrant.address) },
+    registrant: yield* verifyRegistrant(values.registrant),
     recurringAmount: agreed,
     ...(Predicate.isNull(premium) || premiumRenewal === undefined
       ? {}

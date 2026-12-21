@@ -28,11 +28,12 @@ export const list = Database.use(({ read }) =>
 /** A rule that follows the published rate does not keep another one that was typed in. */
 const followSoon = ({ follows }: TaxRuleInput) => (follows ? askTaxRates : Effect.void);
 
-/** A rule as it is kept, with its area one of those of its country, as that of an address is. */
+/** A rule as it is kept, with its country checked with its area, as that of an address is. */
 const placed = Effect.fnUntraced(function* (input: TaxRuleInput) {
-  const { area, country } = input;
-  const place = yield* verifyArea(Predicate.isNull(area) ? null : { area, country });
-  return { ...input, area: place?.area ?? null };
+  // A rule for everywhere has no area either.
+  if (input.country === null) return { ...input, country: null, area: null };
+  const { area, country } = yield* verifyArea({ country: input.country, area: input.area ?? "" });
+  return { ...input, country, area: input.area === null ? null : area };
 });
 
 export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
@@ -93,10 +94,11 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translat
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { areas, countries } = yield* missing;
+      const states = yield* Effect.forEach(countries, (country) => verifyArea({ country, area: "" }));
       const untaxed = yield* Effect.forEach(areas, (place) => verifyArea(place));
       const rules = [
         ...Array.getSomes(
-          Array.map(countries, (country) =>
+          Array.map(states, ({ country }) =>
             Option.map(HashMap.get(rates, country), (rate) => ({ country, area: null, rate, follows: true })),
           ),
         ),

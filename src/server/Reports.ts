@@ -15,6 +15,7 @@ import {
   reports,
   type ReportView,
 } from "#domain/Reports";
+import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
 
 import { encode } from "./Csv.ts";
@@ -96,7 +97,7 @@ export const file = Effect.fn("Reports.file")(function* (
 ) {
   const { settings } = yield* Office;
   const question = yield* questionOf(name, filter);
-  const wording = wordingFor({ language, timeZone, region: settings.companyCountry }, settings);
+  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const titles = Array.map(Struct.keys(reports[name].columns), (column) => wording.messages.report.column[column]);
   return {
     name: `${name}-${question.until}.csv`,

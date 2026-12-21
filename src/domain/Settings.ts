@@ -31,7 +31,7 @@ import { Registrant } from "./Registrant.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { type CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import {
   AfterOrder,
@@ -142,10 +142,6 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
 };
 
-/** The address of the company, in the country that is its own. */
-export const CompanyAddress = Address.mapFields(Struct.omit(["country"]));
-export type CompanyAddress = typeof CompanyAddress.Type;
-
 /** An exemption has to be explained, as the standard has no code for each reason. */
 const explainsExemption = fitting<{
   readonly untaxedCategory: Untaxed | null;
@@ -170,10 +166,9 @@ const rules = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
-  companyAddress: setting(Schema.NullOr(CompanyAddress), null),
+  /** Where the company is. Addresses in its country are written without its name, and it has the taxes of home. */
+  companyAddress: setting(Schema.NullOr(Address), null),
   companyTaxId: setting(OptionalLine, ""),
-  /** Addresses there are written without the country. */
-  companyCountry: setting(Schema.NullOr(CountryCode), null),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** Decides when a day begins. */
@@ -494,6 +489,10 @@ export const Settings = Schema.Struct({
 }).check(suspendsFirst, numbersDiffer, explainsExemption);
 export type Settings = typeof Settings.Type;
 
+/** The country of the company, whose addresses are written without its name. */
+export const companyCountry = ({ companyAddress }: Pick<Settings, "companyAddress">): CountryCode | null =>
+  companyAddress?.country ?? null;
+
 interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
   readonly "~lambda.out": this["~lambda.in"] extends { readonly to: infer S } ? S : never;
@@ -540,7 +539,6 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   companyEmail: "company",
   companyAddress: "company",
   companyTaxId: "company",
-  companyCountry: "company",
   language: "company",
   timeZone: "company",
   termsUrl: "company",

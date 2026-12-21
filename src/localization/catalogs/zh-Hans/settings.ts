@@ -27,9 +27,11 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
     companyEmail: { label: "公司电子邮箱", help: "接收客户的回复，以及没有其他人会收到的员工通知。" },
-    companyAddress: { label: "公司地址", help: "按您输入的行显示在账单和每封邮件的末尾。" },
+    companyAddress: {
+      label: "公司地址",
+      help: "按您输入的行显示在账单和每封邮件的末尾。位于同一国家或地区的地址不写出其名称。",
+    },
     companyTaxId: { label: "税号", help: "显示在账单上。如果没有，请留空。" },
-    companyCountry: { label: "国家或地区", help: "位于该处的地址不写出国家或地区名称。" },
     language: { label: "默认语言", help: "用于访客的语言不受支持时、没有翻译的文字以及日志。" },
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
