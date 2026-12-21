@@ -429,7 +429,8 @@ export const setup: StaffTexts["setup"] = {
     accessKey: "Chave de acesso",
     hestiaKeyHint: "Criada pelo primeiro administrador em “Access Keys”, para todos os comandos.",
     verified: "Verificar o certificado",
-    verifiedHint: "Desative somente se o próprio servidor criou o certificado.",
+    verifiedHint:
+      "Desative somente se o próprio servidor criou o certificado. Então o wsctl pergunta se você confia no certificado que ele apresenta.",
     forCustomers: "O que os clientes recebem",
     ip: "Endereço IP",
     ipHint: "Os domínios das contas compartilhadas apontam para lá.",
@@ -469,6 +470,13 @@ export const setup: StaffTexts["setup"] = {
         "Confira o nome do host e a porta, se o servidor está funcionando e se o firewall dele deixa passar esta máquina.",
       checkUser: "Confira abaixo o nome de usuário e o segredo, e se podem ser usados a partir desta máquina.",
       again: "Enquanto esta página estiver aberta, o wsctl tenta de novo a cada 30 segundos.",
+      untrusted: (hostname: string) => `${hostname} apresenta um certificado em que você não confia.`,
+      compare:
+        "O certificado dele não é verificado, por isso o wsctl só se comunica com ele por um certificado em que você confia. Compare esta impressão digital SHA-256 com a do certificado no servidor e confie nele somente se forem iguais.",
+      changed:
+        "Se você confiava em outro antes, o servidor tem um certificado novo ou alguém está entre o wsctl e o servidor.",
+      trust: "Confiar neste certificado",
+      trusted: "O wsctl confia apenas no certificado com esta impressão digital SHA-256:",
     },
     network: "Status da rede",
     publicName: "Nome para os clientes",

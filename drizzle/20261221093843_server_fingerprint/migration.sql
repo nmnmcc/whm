@@ -1,0 +1,3 @@
+ALTER TABLE "servers" ADD COLUMN "fingerprint" text;--> statement-breakpoint
+ALTER TABLE "servers" ADD CONSTRAINT "servers_fingerprint" CHECK (not "verified" or "fingerprint" is null);--> statement-breakpoint
+ALTER TABLE "servers" DROP CONSTRAINT "servers_username", ADD CONSTRAINT "servers_username" CHECK ("username" <> '' or "module" in ('hetzner', 'interworx', 'plesk', 'pterodactyl', 'solusvm2'));

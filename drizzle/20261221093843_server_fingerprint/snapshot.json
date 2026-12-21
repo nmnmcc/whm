@@ -1,0 +1,105 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f471f188-dd97-4d08-b68b-2c2c27206337",
+  "prevIds": [
+    "65d11193-edb1-4ac7-bbcb-5707fc5bfbf3",
+    "389bf76e-f931-4711-ab7c-42cfb9f13915"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "fingerprint"
+      ],
+      "writes": [
+        "s|col|public.servers.fingerprint",
+        "n|col|public.servers.fingerprint",
+        "e|col|public.servers.fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_fingerprint",
+        "n|ck|public.servers.servers_fingerprint",
+        "e|ck|public.servers.servers_fingerprint",
+        "n|con|public.servers.servers_fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.verified",
+        "n|col|public.servers.fingerprint"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_username"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.username",
+        "n|col|public.servers.module",
+        "e|col|public.servers.username",
+        "e|col|public.servers.module"
+      ],
+      "sqlHash": "60e1125a6f401e95"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_fingerprint",
+        "value": "not \"verified\" or \"fingerprint\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"servers\",\"servers_username\"]",
+      "set": {
+        "value": "\"username\" <> '' or \"module\" in ('hetzner', 'interworx', 'plesk', 'pterodactyl', 'solusvm2')"
+      }
+    }
+  ]
+}

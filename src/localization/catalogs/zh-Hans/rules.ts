@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   books_not_set_up: "尚未设置账簿的会计科目。",
   books_rate_without_account: "此期间有账单使用了未设置收入科目的税率。",
   cancellation_not_offered: "此处无法取消服务，请与我们联系。",
+  certificate_checked: "此服务器的证书必须有效，因此 wsctl 不信任其他证书。",
   credentials_wrong: "电子邮箱或密码错误。",
   credit_above_maximum: "超过了当前可充值的金额。",
   credit_below_minimum: "低于单次充值的最低金额。",

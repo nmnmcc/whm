@@ -77,8 +77,18 @@ answered in the last week, those nearest to their limits first. A server that do
 wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
 asked for this either.
 
-If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between
-wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
+If a server has a certificate that it made itself, switch off **Check its certificate** for it. wsctl then speaks to it
+only through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint
+of the certificate that the server shows, and **Trust this certificate** takes it. Compare it first with what the server
+itself says, at the port of its panel:
+
+```bash
+openssl s_client -connect localhost:2087 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+A server that later shows another certificate, such as a new one of its own, is not reached until you trust that one.
+The page of the server asks for it again, and the log keeps who trusted which. Its status address is read in the same way,
+so it has to show the same certificate. A real certificate spares you all of that.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
 rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,

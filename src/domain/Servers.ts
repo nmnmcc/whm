@@ -9,6 +9,12 @@ import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
+/** The SHA-256 fingerprint of a certificate, as Node.js writes it: pairs of hexadecimal digits with colons between them. */
+export const Fingerprint = Schema.String.check(Schema.isPattern(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/)).pipe(
+  Schema.brand("Fingerprint"),
+);
+export type Fingerprint = typeof Fingerprint.Type;
+
 const server = {
   name: Line,
   hostname: HostName,
@@ -100,6 +106,8 @@ export const ServerView = Schema.Struct({
   module: PanelName,
   /** How many services it has, with those that are still to be set up. */
   accounts: Schema.Int,
+  /** The certificate that staff trust, where its validity is not checked. */
+  fingerprint: Schema.NullOr(Fingerprint),
   ...ServerHealth.fields,
 });
 export type ServerView = typeof ServerView.Type;
@@ -109,6 +117,8 @@ export const ServerTrouble = Schema.Struct({
   /** Whether nobody answered, or somebody did who does not let wsctl in. */
   reason: Schema.Literals(["Unreachable", "Refused"]),
   detail: Schema.String,
+  /** The certificate that it showed, if that is not the one that staff trust. */
+  certificate: Schema.NullOr(Fingerprint),
 });
 export type ServerTrouble = typeof ServerTrouble.Type;
 

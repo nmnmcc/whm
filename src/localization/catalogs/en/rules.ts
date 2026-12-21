@@ -96,6 +96,7 @@ export const rule: Messages["rule"] = {
   books_not_set_up: "The accounts of the books are not set yet.",
   books_rate_without_account: "An invoice of this time has a tax rate for which no revenue account is set.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
+  certificate_checked: "The certificate of this server has to be valid, so wsctl trusts no other.",
   credentials_wrong: "The address or the password is wrong.",
   credit_above_maximum: "This is more credit than can be added now.",
   credit_below_minimum: "This is less credit than can be added at once.",

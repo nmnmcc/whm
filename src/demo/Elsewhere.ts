@@ -443,7 +443,7 @@ const nowhere = HttpClient.make((request) =>
 /** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
-  Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),
+  Layer.succeed(Http, Http.of({ verifying: nowhere, pinned: () => nowhere })),
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
     Registrar.Registrars,

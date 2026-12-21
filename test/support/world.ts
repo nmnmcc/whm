@@ -539,7 +539,7 @@ const outer = Layer.mergeAll(
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
-  Layer.succeed(Http, Http.of({ verifying: unplayed, trusting: unplayed })),
+  Layer.succeed(Http, Http.of({ verifying: unplayed, pinned: () => unplayed })),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -680,7 +680,7 @@ const storage = Layer.unwrap(
       Storage.layer,
       Layer.merge(
         ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3 })),
+        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3 })),
       ),
     );
   }),

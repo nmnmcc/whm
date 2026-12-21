@@ -46,7 +46,7 @@ export const EditForm = Form.about("EditForm", ServerId, {
 });
 const encoded = Form.filled(ServerValues);
 export const filled = (server: ServerView): Values =>
-  encoded(Struct.omit(server, ["id", "accounts", "answers", "vitals"]));
+  encoded(Struct.omit(server, ["id", "accounts", "fingerprint", "answers", "vitals"]));
 
 export const blank: Values = {
   module: "cpanel",

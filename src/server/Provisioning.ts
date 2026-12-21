@@ -81,7 +81,7 @@ type Server = typeof tables.servers.$inferSelect;
 const serverOf = Effect.fnUntraced(function* ({ secret, ...server }: Server) {
   const vault = yield* Vault;
   return {
-    ...Struct.pick(server, ["hostname", "ip", "port", "verified", "username", "nameservers"]),
+    ...Struct.pick(server, ["hostname", "ip", "port", "verified", "fingerprint", "username", "nameservers"]),
     secret: yield* vault.open("server", secret),
   } satisfies Panel.Server;
 });
@@ -780,6 +780,7 @@ export const connection = Effect.fn("Provisioning.connection")(function* (id: Se
 export const troubleOf = (failure: ModuleError): ServerTrouble => ({
   reason: isRefusal(failure) ? "Refused" : "Unreachable",
   detail: failure.detail,
+  certificate: failure.certificate ?? null,
 });
 
 /** All accounts that a server has, whoever made them. */

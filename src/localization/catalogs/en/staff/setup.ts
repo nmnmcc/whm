@@ -388,7 +388,8 @@ export const setup = {
     accessKey: "Access key",
     hestiaKeyHint: "Made by the first administrator under Access Keys, for all commands.",
     verified: "Check its certificate",
-    verifiedHint: "Switch this off only for a certificate that the server made itself.",
+    verifiedHint:
+      "Switch this off only for a certificate that the server made itself. wsctl then asks you whether you trust the one that it shows.",
     forCustomers: "What customers get",
     ip: "IP address",
     ipHint: "Domains of shared accounts lead there.",
@@ -419,6 +420,13 @@ export const setup = {
         "Check the host name and the port, whether the server is running, and whether its firewall lets this machine in.",
       checkUser: "Check the user name and the secret below, and whether they may be used from this machine.",
       again: "wsctl tries again every half a minute while you look at this page.",
+      untrusted: (hostname: string) => `${hostname} shows a certificate that you do not trust.`,
+      compare:
+        "Its certificate is not checked, so wsctl speaks to it only with one that you trust. Compare this SHA-256 fingerprint with that of the certificate on the server, and trust it only if they are the same.",
+      changed:
+        "If you trusted another one before, the server has a new certificate, or somebody is between wsctl and the server.",
+      trust: "Trust this certificate",
+      trusted: "wsctl trusts only the certificate with this SHA-256 fingerprint:",
     },
     network: "Network status",
     publicName: "Name for customers",

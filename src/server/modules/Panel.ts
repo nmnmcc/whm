@@ -9,6 +9,7 @@ import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
+import type { Fingerprint } from "#domain/Servers";
 import type { NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -23,6 +24,8 @@ export interface Server {
   readonly port: number | null;
   /** Whether the certificate of the panel must be valid. Fresh panels have one that they signed themselves. */
   readonly verified: boolean;
+  /** Where it need not be, the certificate that staff trust. Without one, wsctl does not speak to the panel. */
+  readonly fingerprint: Fingerprint | null;
   /** Empty if the secret lets wsctl in by itself. */
   readonly username: string;
   /** A password, an API token, or a secret key. */

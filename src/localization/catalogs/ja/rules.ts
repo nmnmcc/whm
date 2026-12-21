@@ -97,6 +97,7 @@ export const rule: Messages["rule"] = {
   books_not_set_up: "帳簿の勘定科目がまだ設定されていません。",
   books_rate_without_account: "この期間の請求書に、売上勘定が設定されていない税率があります。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
+  certificate_checked: "このサーバーの証明書は有効である必要があるため、wsctl はほかの証明書を信頼しません。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
   credit_above_maximum: "現在追加できる残高の上限を超えています。",
   credit_below_minimum: "1 回に追加できる残高の最低額を下回っています。",

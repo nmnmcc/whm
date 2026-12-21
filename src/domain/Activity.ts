@@ -379,6 +379,8 @@ export const Activity = Schema.TaggedUnion({
   RecordSaved: { record: RecordKind, name: Text },
   /** Staff were signed in to the panel of a server. */
   ServerEntered: { name: Text },
+  /** Staff trust a certificate of a server that is not valid, and wsctl takes no other there. */
+  CertificateTrusted: { name: Text, fingerprint: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },

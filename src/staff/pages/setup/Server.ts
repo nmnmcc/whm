@@ -102,7 +102,7 @@ export const Server = Html.component({
                   }),
                 ],
               }),
-              Connection(h, { key: id, props: { id, hostname } }),
+              Connection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
               (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
                 Part(
                   h,

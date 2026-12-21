@@ -14,6 +14,7 @@ export const server: Server = {
   ip: "192.0.2.10",
   port: null,
   verified: true,
+  fingerprint: null,
   username: "reseller",
   secret: Redacted.make("TOKEN123"),
   nameservers: [],

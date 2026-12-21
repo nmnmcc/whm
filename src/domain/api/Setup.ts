@@ -20,7 +20,7 @@ import {
 } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
-import { ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
+import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
@@ -65,6 +65,12 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** The groups that servers name, and how each of them fills. */
     HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
     HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }),
+    /** Takes this certificate as that of a server whose certificate is not checked, and no other from then on. */
+    HttpApiEndpoint.put("trustCertificate", "/servers/:id/certificate", {
+      params: server,
+      payload: Schema.Struct({ certificate: Fingerprint }),
+      error,
+    }),
     /** Finds out whether the panel can be reached and lets wsctl in. */
     HttpApiEndpoint.get("serverConnection", "/servers/:id/connection", {
       params: server,
