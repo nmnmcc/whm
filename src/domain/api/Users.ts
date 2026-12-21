@@ -76,14 +76,17 @@ export class UsersApi extends HttpApiGroup.make("users")
       "customers.access",
     ),
     HttpApiEndpoint.delete("remove", "/users/:id", { params, error }),
-    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }),
+    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
     /** Says whether somebody on the phone has said the right PIN. */
     HttpApiEndpoint.post("comparePhonePin", "/users/:id/phone-pin", {
       params,
       payload: HeardPin,
       success: PinVerdict,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error }).annotate(
       NeedsOfStaff,
       "customers.access",

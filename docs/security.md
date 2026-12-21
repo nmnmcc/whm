@@ -297,6 +297,13 @@ What wsctl has to read again, such as the token of a server, is [sealed with you
 It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
 right permission can look at, and the log keeps that they did, and the transfer code of a domain.
 
+The token of a kept payment method is sealed too. Only its digest is kept for finding it, and it is opened only at the
+boundary that speaks to the payment provider. Jobs waiting in the database, and jobs that failed, are sealed as a whole,
+so a one-time link in a mail is not stored as text. Only the task and the record it is about are kept beside a failed job
+for staff to read; its sealed payload is opened only to retry it. The cause of a defect is not written to a failed job or
+an automation plan, since it may contain a secret. The key of a guest ticket is derived from the ticket and the secret key
+when it is needed, rather than stored.
+
 Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).

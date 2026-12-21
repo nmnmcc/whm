@@ -157,8 +157,7 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain", (test) =>
       assert.deepStrictEqual<unknown>(told, [{ _tag: "DomainTransferFailed", domainId: domain.id, reason }]);
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 1);
 
-      const { read } = yield* Database;
-      const [failure, ...others] = yield* read.query.failures.findMany();
+      const [failure, ...others] = yield* World.failures;
       assert(failure !== undefined);
       assert.lengthOf(others, 0);
       World.isWith(failure, { subject: name, trouble: { _tag: "Elsewhere", detail: reason } });

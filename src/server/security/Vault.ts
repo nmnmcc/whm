@@ -20,8 +20,10 @@ export type Purpose =
   | "elsewhere"
   | "forwarding"
   | "keeping"
+  | "job"
   | "mail"
   | "passkey"
+  | "payment"
   | "phonePin"
   | "plugin"
   | "provider"
@@ -31,6 +33,7 @@ export type Purpose =
   | "store"
   | "signing"
   | "totp"
+  | "ticket"
   | "unsubscribe";
 
 const Key = Schema.Uint8ArrayFromBase64.check(

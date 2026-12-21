@@ -17,6 +17,8 @@ import type { StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
+import * as GuestKeys from "#server/GuestKeys";
+import * as JobStore from "#server/JobStore";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -61,6 +63,7 @@ const foundBy = (filter: StaffMailFilter) => Effect.map(inquiry(Mails.log(filter
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
 
 const toStaff = (notice: StaffNotice): Recipient => ({ _tag: "Staff", notice });
+const noOpen = () => Effect.die("A staff mail opened a sealed job.");
 
 const entries = Database.use(({ read }) => read.query.emailLogs.findMany({ orderBy: { id: "asc" } }));
 const onlyEntry = Effect.map(entries, (all) => {
@@ -116,7 +119,7 @@ const converse = Effect.fnUntraced(function* (
   );
 });
 
-const guest = { guestName: "Bo", guestEmail: email("bo@example.net"), accessKey: "the key" };
+const guest = { guestName: "Bo", guestEmail: email("bo@example.net") };
 
 layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("are written in the language and by the conventions of each reader", () =>
@@ -410,6 +413,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         { ...guest, language: "fr", copies: [copied] },
         { author: "staff", message: "It works again." },
       );
+      const key = Redacted.value(yield* GuestKeys.forTicket(ticketId));
       yield* Post.deliver(
         { _tag: "Addresses", customerId: null, to: [guest.guestEmail, copied, copied] },
         { _tag: "TicketReplied", replyId },
@@ -424,12 +428,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\nBonjour Bo,/);
       assert.include(own.html, "au-dessus de cette ligne");
-      assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
+      assert.include(own.text, `https://my.example/tickets/ABCD2345?key=${key}`);
       const copy = yield* Post.letterTo(copied);
       assert.include(copy.text, "It works again.");
       assert.include(copy.text, "Bonjour,");
       assert.notInclude(copy.text, "https://");
-      for (const { body } of yield* entries) assert.notInclude(body, "the+key");
+      for (const { body } of yield* entries) assert.notInclude(body, key);
     }),
   );
 
@@ -628,6 +632,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ companyEmail: "office@example.com" });
       const { id } = yield* World.addCustomer();
       const { invoice } = yield* bill(id);
+      const sealed = yield* JobStore.seal({ _tag: "Charge", invoiceId: invoice.id });
       const { id: failureId } = yield* operation(
         Writer.use((writer) =>
           known(
@@ -635,20 +640,24 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
               writer
                 .insert(tables.failures)
                 .values({
-                  job: { _tag: "Charge", invoiceId: invoice.id },
+                  job: sealed,
+                  task: "charge",
+                  matter: { _tag: "Invoice", id: invoice.id },
                   subject: "INV-1",
-                  trouble: { _tag: "Fault", detail: "Broken\n    at file.ts:1" },
+                  trouble: { _tag: "Fault" },
                 })
                 .returning(),
             ),
           ),
         ),
       );
-      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId });
+      const vault = yield* Vault;
+      yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId }).pipe(
+        Effect.provideService(Vault, Vault.of({ ...vault, open: noOpen, tryOpen: noOpen })),
+      );
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "INV-1");
-      assert.include(text, "Reason: Broken\n");
-      assert.notInclude(text, "file.ts");
+      assert.include(text, "Reason: Something in wsctl went wrong.");
       // Someone has seen to it.
       const gone = FailureId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toStaff("failures"), { _tag: "StaffFailure", failureId: gone });

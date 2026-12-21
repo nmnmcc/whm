@@ -47,6 +47,7 @@
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "imapflow": "catalog:",
+    "ip-address": "catalog:",
     "lib-address": "catalog:",
     "libphonenumber-js": "catalog:",
     "mustache": "catalog:",

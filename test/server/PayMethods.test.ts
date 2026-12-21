@@ -13,6 +13,7 @@ import { Backend } from "#server/http/Backend";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import { keptPage } from "#server/Site";
 
 import * as World from "../support/world.ts";
@@ -62,6 +63,21 @@ const tokyo = Address.make({
 });
 
 layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
+  test.effect("does not store the processor token as plain text", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.tell({
+        _tag: "Kept",
+        customerId: id,
+        kept: { token: Redacted.make("tok_1"), label: "Visa •••• 4242", expires: "2030-01" },
+      });
+      const [method] = yield* methodsOf(id);
+      assert(method !== undefined);
+      assert.notDeepEqual(Array.fromIterable(method.token), Array.fromIterable(new TextEncoder().encode("tok_1")));
+      assert.strictEqual(Redacted.value(yield* PaymentTokens.open(method.token)), "tok_1");
+    }),
+  );
+
   test.effect("begins at the processor and is kept when the customer comes back, once", () =>
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
@@ -74,7 +90,9 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.isTrue(String.endsWith("/payment-methods?kept=kept")((yield* back(id, "?session=tok_1")).location));
       assert.isTrue(String.endsWith("/payment-methods?kept=kept")((yield* back(id, "?session=tok_1")).location));
       const [method, ...others] = yield* methodsOf(id);
-      World.isWith(method, { token: "tok_1", label: "Visa •••• 4242", expires: "2030-01", isDefault: true, name: "" });
+      assert(method !== undefined);
+      World.isWith(method, { label: "Visa •••• 4242", expires: "2030-01", isDefault: true, name: "" });
+      assert.strictEqual(Redacted.value(yield* PaymentTokens.open(method.token)), "tok_1");
       assert.lengthOf(others, 0);
       assert.deepStrictEqual(yield* loggedOf(id), ["PayMethodKept"]);
       assert.deepStrictEqual(yield* Ref.get(calls), [
@@ -153,7 +171,9 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       // What nobody keeps here stays unknown.
       yield* World.tell({ _tag: "Renewed", kept: { ...kept, token: Redacted.make("tok_3") } });
       const [method, ...others] = yield* methodsOf(id);
-      World.isWith(method, { token: "tok_2", label: "Visa •••• 1881", expires: "2031-09" });
+      assert(method !== undefined);
+      World.isWith(method, { label: "Visa •••• 1881", expires: "2031-09" });
+      assert.strictEqual(Redacted.value(yield* PaymentTokens.open(method.token)), "tok_2");
       assert.lengthOf(others, 0);
       assert.deepStrictEqual(yield* loggedOf(id), ["PayMethodKept", "PayMethodChanged"]);
     }),

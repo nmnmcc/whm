@@ -16,6 +16,7 @@ import * as Gateway from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
@@ -252,10 +253,9 @@ layer(World.layer, { buildPerTest: true })("Cards that end", (test) => {
       assert.lengthOf(yield* methodsOf(id), 2);
       yield* World.setRules({ keepExpiredMethods: false });
       yield* World.liveThrough("2025-03-02");
-      assert.deepStrictEqual(
-        Array.map(yield* methodsOf(id), ({ token }) => token),
-        ["tok_2"],
-      );
+      const remaining = yield* methodsOf(id);
+      const tokens = yield* Effect.forEach(remaining, ({ token }) => PaymentTokens.open(token));
+      assert.deepStrictEqual(Array.map(tokens, Redacted.value), ["tok_2"]);
       assert.include(yield* Ref.get(calls), "forget tok_1");
     }),
   );

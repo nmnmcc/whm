@@ -66,6 +66,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
+import * as PaymentTokens from "./security/PaymentTokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { forwardPage, keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
 import * as Ways from "./Ways.ts";
@@ -82,12 +83,13 @@ const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, 
   const { customer } = yield* Account;
   const { payMethods } = tables;
   const isFirst = (yield* writer.$count(payMethods, eq(payMethods.customerId, customer.id))) === 0;
+  const stored = yield* PaymentTokens.stored(token);
   const added = yield* (
     writer
       .insert(payMethods)
-      .values({ customerId: customer.id, gateway, token: Redacted.value(token), label, expires, isDefault: isFirst })
+      .values({ customerId: customer.id, gateway, ...stored, label, expires, isDefault: isFirst })
       .onConflictDoUpdate({
-        target: [payMethods.customerId, payMethods.gateway, payMethods.token],
+        target: [payMethods.customerId, payMethods.gateway, payMethods.digest],
         // Whoever was told that it ends is told again of another end.
         set: {
           label,
@@ -105,7 +107,15 @@ const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, 
 const renew = Effect.fnUntraced(function* (gateway: GatewayName, { expires, label, token }: Kept) {
   const { read } = yield* Database;
   const { payMethods } = tables;
-  const found = yield* inquiry(read.query.payMethods.findFirst({ where: { gateway, token: Redacted.value(token) } }));
+  const digest = yield* PaymentTokens.digestOf(token);
+  const found = yield* inquiry(
+    first(
+      read
+        .select()
+        .from(payMethods)
+        .where(and(eq(payMethods.gateway, gateway), eq(payMethods.digest, digest))),
+    ),
+  );
   if (found === undefined) return;
   yield* operation(
     withAccount(found.customerId)(
@@ -125,7 +135,15 @@ const renew = Effect.fnUntraced(function* (gateway: GatewayName, { expires, labe
 const lapse = Effect.fnUntraced(function* (gateway: GatewayName, token: Redacted.Redacted) {
   const { read } = yield* Database;
   const { payMethods } = tables;
-  const found = yield* inquiry(read.query.payMethods.findFirst({ where: { gateway, token: Redacted.value(token) } }));
+  const digest = yield* PaymentTokens.digestOf(token);
+  const found = yield* inquiry(
+    first(
+      read
+        .select()
+        .from(payMethods)
+        .where(and(eq(payMethods.gateway, gateway), eq(payMethods.digest, digest))),
+    ),
+  );
   if (found === undefined) return;
   yield* operation(
     withAccount(found.customerId)(
@@ -554,9 +572,8 @@ const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token
   const opened = yield* Modules.gateway(gateway);
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
   const payable = yield* beginning(subject, gateway);
-  const events = yield* opened
-    .charge(payable, Redacted.make(token), started)
-    .pipe(Modules.logged(gateway, "charge", payable.number));
+  const secret = yield* PaymentTokens.open(token);
+  const events = yield* opened.charge(payable, secret, started).pipe(Modules.logged(gateway, "charge", payable.number));
   return yield* book(gateway, events);
 });
 
@@ -953,9 +970,8 @@ export const edit = Effect.fn("Payments.edit")(function* (
   const told = method.expires === changed.expires && sameAddress(method.address, changed.address);
   const opened = yield* Modules.formerGateway(method.gateway);
   if (!told && opened.change !== undefined) {
-    yield* opened
-      .change(Redacted.make(method.token), changed)
-      .pipe(Modules.logged(method.gateway, "change", method.label));
+    const token = yield* PaymentTokens.open(method.token);
+    yield* opened.change(token, changed).pipe(Modules.logged(method.gateway, "change", method.label));
   }
   const { payMethods } = tables;
   yield* operation(
@@ -1006,13 +1022,14 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
               .returning(),
           ),
         );
+        const secret = yield* PaymentTokens.open(removed.token);
         yield* auditAccount({ _tag: "PayMethodRemoved", label: removed.label });
-        return removed;
+        return { gateway: removed.gateway, token: secret };
       }),
     ),
   );
   yield* Modules.formerGateway(gateway).pipe(
-    Effect.flatMap((opened) => opened.forget?.(Redacted.make(token)) ?? Effect.void),
+    Effect.flatMap((opened) => opened.forget?.(token) ?? Effect.void),
     Effect.catchTag(["ModuleError", "Refused"], (error) =>
       Effect.logWarning("A payment method was not forgotten", error),
     ),

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "848aae34-031d-4928-ac74-1d8c4f0d2536",
+  "prevIds": [
+    "df36d5e1-83f4-436d-b66d-2a197e52c2b0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "task"
+      ],
+      "writes": [
+        "s|col|public.failures.task",
+        "n|col|public.failures.task",
+        "e|col|public.failures.task"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "matter"
+      ],
+      "writes": [
+        "s|col|public.failures.matter",
+        "n|col|public.failures.matter",
+        "e|col|public.failures.matter"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "task",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "matter",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

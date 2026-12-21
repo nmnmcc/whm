@@ -85,7 +85,6 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Tarefas de que o wsctl desistiu após várias tentativas. Quando a causa estiver resolvida, mande tentar de novo.",
     none: "Nenhuma tarefa falhou.",
-    fault: "Um erro no wsctl:",
     dismiss: "Descartar",
     question: "Descartar esta tarefa?",
     consequence: "Ela não será tentada de novo. O que ainda for necessário terá de ser feito à mão.",
@@ -94,7 +93,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Mude o que impede e tente de novo.",
-      fault: "Algo deu errado no wsctl. Tente de novo. Se acontecer outra vez, relate com o texto abaixo.",
+      fault: "Algo deu errado no wsctl. Tente de novo. Se acontecer outra vez, relate o problema.",
       panel: "É a resposta do servidor. Verifique se ele está no ar, se o wsctl consegue entrar e se a conta existe.",
       registrar: "É a resposta do registrador. Verifique seu saldo e se o wsctl pode usar sua conta.",
       processor:

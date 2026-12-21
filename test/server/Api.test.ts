@@ -467,6 +467,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("gives sign-in operations to customer access, not customer change", () =>
+    Effect.gen(function* () {
+      const id = "01948a3e-0000-7000-8000-000000000000";
+      const changing = yield* staffSession(yield* makeAdmin("customer-change", ["customers.change"]));
+      const accessing = yield* staffSession(yield* makeAdmin("customer-access", ["customers.access"]));
+      const reset = (headers: Readonly<Record<string, string>>) =>
+        send(`/api/staff/users/${id}/password`, { method: "POST", headers });
+      const pin = (headers: Readonly<Record<string, string>>) =>
+        send(`/api/staff/users/${id}/phone-pin`, { method: "POST", headers, body: { pin: "0000" } });
+      assert.strictEqual((yield* reset(changing)).status, 403);
+      assert.notStrictEqual((yield* reset(accessing)).status, 403);
+      assert.strictEqual((yield* pin(changing)).status, 403);
+      assert.notStrictEqual((yield* pin(accessing)).status, 403);
+    }),
+  );
+
   test.effect("signs in and out", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);

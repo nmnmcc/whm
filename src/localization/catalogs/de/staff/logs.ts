@@ -86,7 +86,6 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Aufgaben, die wsctl nach mehreren Versuchen aufgegeben hat. Ist die Ursache behoben, lassen Sie sie wiederholen.",
     none: "Keine Aufgabe ist fehlgeschlagen.",
-    fault: "Ein Fehler in wsctl:",
     dismiss: "Verwerfen",
     question: "Diese Aufgabe verwerfen?",
     consequence: "Sie wird nicht wiederholt. Was noch nötig ist, muss von Hand erledigt werden.",
@@ -95,8 +94,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Ändern Sie, was dagegensteht, und versuchen Sie es dann erneut.",
-      fault:
-        "In wsctl ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es mit dem folgenden Text.",
+      fault: "In wsctl ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es.",
       panel:
         "Das ist die Antwort des Servers. Prüfen Sie, ob er läuft, ob wsctl Zugang hat und ob das Konto dort vorhanden ist.",
       registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob wsctl Ihr Konto nutzen darf.",

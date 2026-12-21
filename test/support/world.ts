@@ -73,6 +73,7 @@ import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
+import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
@@ -96,6 +97,7 @@ import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import * as PaymentTokens from "#server/security/PaymentTokens";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
@@ -967,10 +969,21 @@ export const addAddon = (productId: ProductId, price: number, setupFee: number, 
 
 export const addPayMethod = (customerId: CustomerId, token = "card") =>
   operation(
-    Writer.use((writer) =>
-      writer.insert(tables.payMethods).values({ customerId, gateway: "stripe", token, label: "4242", isDefault: true }),
+    Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
+      Writer.use((writer) =>
+        writer
+          .insert(tables.payMethods)
+          .values({ customerId, gateway: "stripe", ...stored, label: "4242", isDefault: true }),
+      ),
     ),
   );
+
+/** The failed jobs, opened for assertions that are about their work rather than their storage. */
+export const failures = Database.use(({ read }) => read.query.failures.findMany({ orderBy: { id: "asc" } })).pipe(
+  Effect.flatMap((found) =>
+    Effect.forEach(found, (failure) => Effect.map(JobStore.open(failure.job), (job) => ({ ...failure, job }))),
+  ),
+);
 
 /** The domain of a test that has one. */
 export const onlyDomain = Database.use(({ read }) => known(read.query.domains.findFirst({ with: Domains.withExtras })));

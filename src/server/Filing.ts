@@ -188,7 +188,7 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
       if (!isSame) {
         yield* nameWriters(ticket);
         // Whoever had the ticket has no way into it any more.
-        yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, id));
+        yield* writer.update(ticketAliases).set({ isOfSame: false }).where(eq(ticketAliases.ticketId, id));
       }
       yield* changing(
         ticket,
@@ -196,7 +196,6 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
           ...owner,
           guestName: null,
           guestEmail: null,
-          accessKey: null,
           serviceId: isSame ? ticket.serviceId : null,
         }),
       );
@@ -299,7 +298,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
         Array.filter(others, (other) => !isOfSame(ticket, other)),
         Struct.get("id"),
       );
-      yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
+      yield* writer.update(ticketAliases).set({ isOfSame: false }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
       const watching = yield* writer
@@ -317,7 +316,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
         Array.map(others, (other) => ({
           id: other.id,
           number: other.number,
-          accessKey: isOfSame(ticket, other) ? other.accessKey : null,
+          isOfSame: isOfSame(ticket, other),
           ticketId: id,
         })),
       );
@@ -376,7 +375,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
       yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
       yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
-      return openedOf(made);
+      return yield* openedOf(made);
     }),
   );
 });

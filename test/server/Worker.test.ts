@@ -13,7 +13,7 @@ import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
-const failures = Database.use(({ read }) => read.query.failures.findMany());
+const failures = World.failures;
 
 /** A paid order whose service is not set up yet. */
 const paid = Effect.gen(function* () {

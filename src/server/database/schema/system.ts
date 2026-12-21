@@ -31,7 +31,7 @@ import type {
   TemplateFileId,
   TemplateId,
 } from "#domain/Ids";
-import { Job, Trouble } from "#domain/Job";
+import { Matter, Task, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -317,7 +317,11 @@ export const templateFiles = snakeCase.table(
 /** A job that was given up. Staff have it done again, or do without. */
 export const failures = snakeCase.table("failures", {
   id: id<FailureId>(),
-  job: json(Job).notNull(),
+  /** Sealed for `job`, since a mail job can hold a one-time link. */
+  job: bytes().notNull(),
+  /** What staff read without opening the sealed job. */
+  task: json(Task).notNull(),
+  matter: json(Matter),
   /** What it was about: the name of a service or domain, or the number of an invoice. */
   subject: text().notNull(),
   trouble: json(Trouble).notNull(),

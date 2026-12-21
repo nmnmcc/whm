@@ -5,15 +5,17 @@
  * network of wsctl itself.
  */
 import { lookup as resolve, type LookupAddress } from "node:dns";
-import type { LookupFunction } from "node:net";
+import { isIP, type LookupFunction } from "node:net";
 import { connect } from "node:tls";
 
 import { NodeHttpClient, NodeSocket } from "@effect/platform-node";
+import { buildConnector } from "@effect/platform-node/Undici";
 import { Array, Context, Duration, Effect, Exit, HashMap, Layer, Option, Result, Schema, Stream, String } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as IpNetwork from "effect/net/IpNetwork";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Socket from "effect/socket/Socket";
+import { Address4, Address6 } from "ip-address";
 
 import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
@@ -52,17 +54,40 @@ const setAside = Array.map(
     "3fff::/20",
     "fc00::/7",
     "fe80::/10",
+    "fec0::/10",
     "ff00::/8",
   ],
   IpNetwork.fromStringUnsafe,
 );
 
+/** The current IANA registries also reject special allocations that the explicit list above does not name. */
+const isGlobal = (ip: NetAddress.IpAddress): boolean =>
+  NetAddress.isIpv4Address(ip)
+    ? new Address4(NetAddress.formatIp(ip)).isGlobal()
+    : new Address6(NetAddress.formatIp(ip)).isGlobal();
+
+/** The address of an IP literal, including the forms that a URL or Node accepts as one. */
+const ipLiteral = (host: string): string | null => {
+  const address = String.startsWith("[")(host) && String.endsWith("]")(host) ? String.slice(1, -1)(host) : host;
+  if (isIP(address) !== 0) return address;
+  const parsed = URL.parse(`http://${String.includes(":")(address) ? `[${address}]` : address}/`);
+  if (parsed === null) return null;
+  const hostname = String.startsWith("[")(parsed.hostname) ? String.slice(1, -1)(parsed.hostname) : parsed.hostname;
+  return isIP(hostname) === 0 ? null : hostname;
+};
+
 /** Whether an address is one on the internet. */
 export const isPublic = (address: string): boolean =>
-  Result.match(NetAddress.ipFromString(address), {
+  Result.match(NetAddress.ipFromString(ipLiteral(address) ?? address), {
     onFailure: () => false,
-    onSuccess: (ip) => !Array.some(setAside, (network) => IpNetwork.contains(network, ip)),
+    onSuccess: (ip) => isGlobal(ip) && !Array.some(setAside, (network) => IpNetwork.contains(network, ip)),
   });
+
+/** A name still has to be resolved, but an IP literal must be public before Node can dial it. */
+const canConnect = (host: string): boolean => {
+  const literal = ipLiteral(host);
+  return literal === null || isPublic(literal);
+};
 
 /** Resolves names as usual, and keeps only addresses on the internet. */
 export const publicOnly: LookupFunction = (hostname, options, callback) =>
@@ -77,6 +102,18 @@ export const publicOnly: LookupFunction = (hostname, options, callback) =>
       callback(null, first.address, first.family);
     }
   });
+
+/** Undici does not call `lookup` for an IP literal, so the literal and the scheme are checked here too. */
+const outwardConnector = (() => {
+  const dial = buildConnector({ lookup: publicOnly });
+  return ((options, callback) => {
+    if (options.protocol !== "https:" || !canConnect(options.hostname)) {
+      callback(new Error("The connection failed."), null);
+      return;
+    }
+    return dial(options, callback);
+  }) satisfies ReturnType<typeof buildConnector>;
+})();
 
 /** IANA's list of RDAP servers (RFC 9224). */
 const bootstrap = "https://data.iana.org/rdap/dns.json";
@@ -96,7 +133,10 @@ const isClosed = ({ reason }: Socket.SocketError) => reason._tag === "SocketClos
 export const whoisOver =
   ({ lookup, port }: { readonly lookup: LookupFunction; readonly port: number }) =>
   (server: string, name: HostName) =>
-    NodeSocket.makeNet({ host: server, port, lookup, openTimeout: patience }).pipe(
+    (canConnect(server)
+      ? NodeSocket.makeNet({ host: server, port, lookup, openTimeout: patience })
+      : unreachable("The connection failed.")
+    ).pipe(
       Effect.tap(beyond),
       Effect.flatMap((socket) =>
         // Nothing more is sent, but the connection stays open both ways: some servers stop when the asker does.
@@ -118,7 +158,7 @@ export const whoisOver =
     );
 
 const make = Effect.gen(function* () {
-  const services = yield* Layer.build(NodeHttpClient.layerUndiciOptions({ connect: { lookup: publicOnly } }));
+  const services = yield* Layer.build(NodeHttpClient.layerUndiciOptions({ connect: outwardConnector }));
   const client = HttpClient.followRedirects(Context.get(services, HttpClient.HttpClient), 3);
   const get = (address: URL, accept: string) =>
     Effect.andThen(

@@ -3,13 +3,11 @@ import { eq, sql } from "drizzle-orm";
 import { Array, Effect } from "effect";
 
 import type { CustomerId, FailureId } from "#domain/Ids";
-import { Job, taskOf } from "#domain/Job";
 import type {
   ActivityEntry,
   ActivityFilter,
   FailureEntry,
   FailureFilter,
-  Matter,
   ModuleLogEntry,
   ModuleLogFilter,
 } from "#domain/Logs";
@@ -19,6 +17,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
+import * as JobStore from "./JobStore.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
@@ -105,38 +104,16 @@ export const calls = Effect.fn("Logs.calls")(function* ({ before, module, only, 
   return pageOf<ModuleLogEntry>(found);
 });
 
-/** The record that a job is about, if it is about one. */
-const matterOf = Job.match({
-  Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
-  Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
-  Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
-  Mail: ({ recipient }): Matter | null =>
-    recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
-  TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
-  TaxIds: () => null,
-  TaxRates: () => null,
-  Look: () => null,
-  Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
-  Daily: () => null,
-  Move: () => null,
-  Backup: () => null,
-});
-
-/** The jobs that were given up, the latest first. What a job says stays here: it may hold the link to an account. */
+/** The jobs that were given up, the latest first. Listing them never opens a sealed job. */
 export const failures = Effect.fn("Logs.failures")(function* ({ before }: FailureFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.failures.findMany({
+    columns: { id: true, task: true, subject: true, matter: true, trouble: true, createdAt: true },
     where: { id: after(before) },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(
-    Array.map(found, ({ job, ...failure }): FailureEntry => ({
-      ...failure,
-      task: taskOf(job),
-      matter: matterOf(job),
-    })),
-  );
+  return pageOf<FailureEntry>(found);
 });
 
 /** Takes a job off the list. */
@@ -148,9 +125,10 @@ const take = Effect.fnUntraced(function* (id: FailureId) {
 /** Has a job done again that was given up. */
 export const retry = Effect.fn("Logs.retry")(function* (id: FailureId) {
   const jobs = yield* Jobs;
-  const { job, subject } = yield* take(id);
+  const { job: sealed, task, subject } = yield* take(id);
+  const job = yield* JobStore.open(sealed);
   yield* jobs.offer(job);
-  yield* audit({ _tag: "JobRetried", task: taskOf(job), subject });
+  yield* audit({ _tag: "JobRetried", task, subject });
 });
 
 /** The same with all of them, as after a server was away for an hour. */
@@ -162,8 +140,8 @@ export const retryAll = Effect.gen(function* () {
 
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
-  const { job, subject } = yield* take(id);
-  yield* audit({ _tag: "JobDismissed", task: taskOf(job), subject });
+  const { task, subject } = yield* take(id);
+  yield* audit({ _tag: "JobDismissed", task, subject });
 });
 
 /** Has the daily work done now, whether or not it was done today. */

@@ -87,7 +87,6 @@ export const logs: StaffTexts["logs"] = {
     intro:
       "Des tâches que wsctl a abandonnées après plusieurs essais. Une fois la cause corrigée, faites-les reprendre.",
     none: "Aucune tâche n’a échoué.",
-    fault: "Une erreur dans wsctl :",
     dismiss: "Abandonner",
     question: "Abandonner cette tâche ?",
     consequence: "Elle ne sera plus tentée. Ce qui reste nécessaire devra être fait à la main.",
@@ -96,7 +95,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task} : ${subject}`,
     advice: {
       rule: "Modifiez ce qui s’y oppose, puis réessayez.",
-      fault: "Une erreur s’est produite dans wsctl. Réessayez. Si elle revient, signalez-la avec le texte ci-dessous.",
+      fault: "Une erreur s’est produite dans wsctl. Réessayez. Si elle revient, signalez-la.",
       panel: "C’est la réponse du serveur. Vérifiez qu’il fonctionne, que wsctl y a accès et que le compte existe.",
       registrar:
         "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que wsctl peut utiliser votre compte.",

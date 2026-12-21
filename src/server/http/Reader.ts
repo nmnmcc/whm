@@ -74,7 +74,7 @@ export const readingOf = (
   };
 };
 
-const kept = { path: "/", sameSite: "lax", maxAge: Duration.days(365) } as const;
+const kept = { path: "/", sameSite: "lax", secure: true, maxAge: Duration.days(365) } as const;
 
 /** Keeps the language and the currency that a link asked for. */
 export const remembering = (

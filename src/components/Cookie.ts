@@ -3,5 +3,5 @@ import { Effect } from "effect";
 
 export const tell = (name: "wsctl_mode" | "wsctl_time_zone", value: string) =>
   Effect.sync(() => {
-    document.cookie = `${name}=${value}; Path=/; SameSite=Lax; Max-Age=31536000`;
+    document.cookie = `${name}=${value}; Path=/; SameSite=Lax; Secure; Max-Age=31536000`;
   });

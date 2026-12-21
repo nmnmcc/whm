@@ -448,6 +448,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}: ${amount}`,
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
+  fault: "Something in wsctl went wrong.",
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",

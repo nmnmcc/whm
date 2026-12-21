@@ -38,9 +38,19 @@ layer(internet, { excludeTestServices: true })("Registries on the internet", (te
       const alsoInward = [
         "::1",
         "::",
+        "::8.8.8.8",
+        "::127.0.0.1",
+        "4000::1",
         "fd00::1",
         "fe80::1",
+        "fec0::1",
+        "5f00::1",
+        "100:0:0:1::1",
         "::ffff:10.0.0.1",
+        "::ffff:8.8.8.8",
+        "64:ff9b::808:808",
+        "2001:1::1",
+        "192.88.99.1",
         "2001:db8::1",
         "224.0.0.1",
         "not an address",
@@ -57,6 +67,27 @@ layer(internet, { excludeTestServices: true })("Registries on the internet", (te
         const answer = yield* whoisOver({ lookup, port })("localhost", name);
         assert.strictEqual(answer, "Domain Name: EXAMPLE.COM\r\nRegistrar: Example Registrar\r\n");
         assert.deepStrictEqual(heard, ["example.com\r\n"]);
+      }),
+    ),
+  );
+
+  test.effect("cannot be reached at an IP literal in one's own network", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { heard, port } = yield* listening;
+        const registries = yield* Registries;
+        const rdap = yield* Effect.flip(registries.rdap(new URL(`https://127.0.0.1:${port}/`), name));
+        assert.strictEqual(rdap.reason, "Unreachable");
+        const plain = yield* Effect.flip(registries.rdap(new URL(`http://127.0.0.1:${port}/`), name));
+        assert.strictEqual(plain.reason, "Unreachable");
+        assert.deepStrictEqual(heard, []);
+        const whois = yield* Effect.flip(whoisOver({ lookup: publicOnly, port })("127.0.0.1", name));
+        assert.strictEqual(whois.reason, "Unreachable");
+        const shortened = yield* Effect.flip(whoisOver({ lookup: publicOnly, port })("127.1", name));
+        assert.strictEqual(shortened.reason, "Unreachable");
+        const ipv6 = yield* Effect.flip(whoisOver({ lookup: publicOnly, port })("::1", name));
+        assert.strictEqual(ipv6.reason, "Unreachable");
+        assert.deepStrictEqual(heard, []);
       }),
     ),
   );

@@ -85,7 +85,6 @@ export const logs: StaffTexts["logs"] = {
   failures: {
     intro: "何度か試しても完了しなかった処理です。原因を取り除いてから、もう一度実行してください。",
     none: "失敗した処理はありません。",
-    fault: "wsctl の内部エラー：",
     dismiss: "破棄する",
     question: "この処理を破棄しますか？",
     consequence: "再実行されなくなります。必要な作業は手動で行ってください。",
@@ -94,8 +93,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
     advice: {
       rule: "妨げになっているものを変更してから、再試行してください。",
-      fault:
-        "wsctl の内部でエラーが発生しました。再試行してください。繰り返し起こる場合は、下のテキストを添えて報告してください。",
+      fault: "wsctl の内部でエラーが発生しました。再試行してください。繰り返し起こる場合は報告してください。",
       panel: "サーバーからの応答です。稼働しているか、wsctl が接続できるか、アカウントがあるかを確認してください。",
       registrar: "レジストラからの応答です。残高と、wsctl がアカウントを利用できるかを確認してください。",
       processor: "決済サービスからの応答です。接続設定を確認してください。請求書は、ほかの方法でも支払えます。",

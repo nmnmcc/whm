@@ -8,7 +8,7 @@
  */
 import { and, count, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
-import { Digest, SecureRandom } from "effect/crypto";
+import { Digest, Mac, SecureRandom } from "effect/crypto";
 import { Base64, Base64Url } from "effect/encoding";
 import { Jwk, Jwt } from "effect/jose";
 
@@ -459,7 +459,7 @@ const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string
   const application = id === undefined ? undefined : yield* applicationOf(id);
   if (application === undefined) return undefined;
   const shown = yield* Tokens.digestOf(Redacted.make(credentials.secret));
-  return Base64.encode(shown) === Base64.encode(application.digest) ? application : undefined;
+  return Mac.timingSafeEqual(shown, application.digest) ? application : undefined;
 });
 
 const fail = (error: TokenError) => Effect.succeed(Result.fail(error));

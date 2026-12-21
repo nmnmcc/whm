@@ -252,6 +252,19 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
     }),
   );
 
+  test.effect("does not keep the key of a guest as it is given", () =>
+    Effect.gen(function* () {
+      const ticket = yield* openAsGuest(yield* addDepartment("Desk"));
+      const key = yield* known(Effect.succeed(ticket.key ?? undefined));
+      const row: unknown = yield* Database.use(({ read }) =>
+        read.query.tickets.findFirst({ where: { id: ticket.id } }),
+      );
+      const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(row);
+      assert.notInclude(serialized, Redacted.value(key));
+      assert.strictEqual(yield* look(ticket.number, key), "done");
+    }),
+  );
+
   test.effect("lets a guest in with the key of the ticket and nothing else", () =>
     Effect.gen(function* () {
       const desk = yield* addDepartment("Desk");

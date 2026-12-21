@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, Duration, Effect, Layer, Schedule } from "effect";
+import { Cause, Context, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 
@@ -20,6 +20,9 @@ import {
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 import type { AuthorityName } from "#domain/Modules";
+
+import * as JobStore from "./JobStore.ts";
+import { Vault } from "./security/Vault.ts";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
 export type Lane = "files" | "intake" | "mail" | "upkeep" | "work";
@@ -45,14 +48,22 @@ export const maxAttempts = 8;
 const laneQueue = (name: Lane) =>
   PersistedQueue.make({
     name,
-    schema: Job,
+    schema: Schema.String,
     maxAttempts,
     retrySchedule: Schedule.exponential("10 seconds", 3).pipe(
       Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, Duration.hours(6)))),
     ),
   });
 
-type Queue = Effect.Success<ReturnType<typeof laneQueue>>;
+type Queue = PersistedQueue.PersistedQueue<Job>;
+
+/** The store writes `Cause.pretty` into `last_failure`; no decrypted value may cross this boundary. */
+const concealed = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.catchCauseIf(
+    effect,
+    (cause) => !Cause.hasInterruptsOnly(cause),
+    () => Effect.die("A job failed; its details are not persisted."),
+  );
 
 export class Jobs extends Context.Service<
   Jobs,
@@ -74,6 +85,7 @@ export class Jobs extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
+      const vault = yield* Vault;
       const queues = yield* Effect.all({
         files: laneQueue("files"),
         intake: laneQueue("intake"),
@@ -83,15 +95,22 @@ export class Jobs extends Context.Service<
       });
       return yield* make({
         offer: (job, options) =>
-          queues[laneOf(job)]
-            .offer(
-              job,
+          Effect.flatMap(JobStore.encode(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
+            queues[laneOf(job)].offer(
+              stored,
               options === undefined
                 ? {}
                 : { id: options.id, deduplicate: options.once === true ? "untilRemoved" : "untilExecuted" },
-            )
-            .pipe(Effect.orDie, Effect.asVoid),
-        take: (lane) => queues[lane].take,
+            ),
+          ).pipe(Effect.orDie, Effect.asVoid),
+        take: (lane) => (handler) =>
+          queues[lane].take((stored, metadata) =>
+            concealed(
+              Effect.flatMap(JobStore.decode(stored).pipe(Effect.provideService(Vault, vault)), (job) =>
+                handler(job, metadata),
+              ),
+            ),
+          ),
       });
     }),
   );

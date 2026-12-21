@@ -98,6 +98,7 @@ else reads it.
   server of the [backups](operating.md#backups-by-wsctl),
 - the passwords of services at their panels,
 - transfer codes of domains,
+- the tokens of kept payment methods, and the whole payloads of queued or failed jobs,
 - the secrets of authenticators for two-step sign-in,
 - the customer in the links to unsubscribe, at the end of mails with news.
 
@@ -131,8 +132,11 @@ registrar or a payment provider when you save them, the secret key of a bucket w
 backups when you make a new one, the password of a service when it is changed, an authenticator when someone sets it up
 again. No command does this for everything at once.
 
-So keep the old key in the list for as long as anything is sealed with it. Without it, links to unsubscribe in old mails stop
-working too. This query counts what each key has sealed, apart from the settings of registrars and payment providers:
+So keep the old key in the list for as long as anything is sealed with it. Before removing it, let every queued job finish
+and deal with every failed job: a queue row whose key is gone can no longer be opened or delivered. A failed job whose key
+is gone can still be listed and dismissed, but not retried. Without the old key, links to unsubscribe and guest tickets in
+old mails stop working too, as do one-time links in queued mails. This query counts what each key has sealed, apart from
+the settings of registrars and payment providers and the queue itself:
 
 ```sql
 select left(encode(sealed, 'hex'), 8) as key, count(*)
@@ -146,6 +150,8 @@ from (
   union all select totp_secret from users
   union all select secret_key from stores
   union all select private_key from backup_plan
+  union all select token from pay_methods
+  union all select job from failures
 ) as secrets (sealed)
 where sealed is not null
 group by 1;

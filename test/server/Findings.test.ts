@@ -5,7 +5,6 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { DomainFacts } from "#domain/Domains";
 import type { AdminId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
-import { Database } from "#server/database/Database";
 import * as Findings from "#server/Findings";
 import { inquiry } from "#server/Operation";
 import * as Registration from "#server/Registration";
@@ -149,8 +148,7 @@ layer(World.layer, { buildPerTest: true })("A registration that the registry fin
       World.isWith(yield* World.domainNow(domain.id), { status: "pending" });
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 1);
       assert.strictEqual(yield* World.mailsOf("DomainTransferFailed"), 0);
-      const { read } = yield* Database;
-      World.isWith(yield* read.query.failures.findFirst(), {
+      World.isWith((yield* World.failures)[0], {
         subject: slow,
         job: { _tag: "Registrar", domainId: domain.id, work: "register" },
       });
