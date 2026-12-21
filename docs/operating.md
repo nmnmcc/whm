@@ -24,7 +24,8 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
 16. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
-    [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped.
+    [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped,
+17. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -143,9 +144,8 @@ No other format is written.
 
 ## Where files are kept
 
-Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look lie on
-the machine in
-`WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
+Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look
+lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
 Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
 describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
 
