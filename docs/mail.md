@@ -21,8 +21,12 @@ sent later. The links to reset a password are held back as well.
 | Mail                                                                      | When                                                                                                                         |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Welcome to a new customer                                                 | Somebody has registered                                                                                                      |
-| Invitation to an account                                                  | Staff made an account, or somebody lets a contact sign in                                                                    |
-| Confirm the e-mail address, Reset the password, E-mail address changed    | As the names say                                                                                                             |
+| Invitation to an account                                                  | Staff made an account, or added a colleague                                                                                  |
+| Invitation to somebody else’s account                                     | A contact may sign in                                                                                                        |
+| Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
+| Address for signing in changed                                            | As the name says. It goes to the old address                                                                                 |
+| Sign-in changed                                                           | A password or a second step was changed, or a recovery code used                                                             |
+| Address of the account changed, New owner of the account                  | As the names say                                                                                                             |
 | Order confirmation                                                        | An order was placed                                                                                                          |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                      |
 | Payment reminder, Overdue notice                                          | [By your rules](billing.md#a-renewal-from-invoice-to-suspension)                                                             |
@@ -49,9 +53,14 @@ sent later. The links to reset a password are held back as well.
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
-services, domains and support. Mails with a link to a password go to the person alone.
+services, domains and support. Mails about signing in go to the person alone.
 
-**Staff** choose in their profile what they get mails about: messages in tickets, new orders, and failed tasks. Everybody reads
+With **Customers choose their mails** in the settings, the owner of an account says in it which kinds go to its address. What
+staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
+them, as a domain can be lost if nobody reads them.
+
+**Staff** choose in their profile what they get mails about: messages in tickets, new orders, failed tasks, and
+[too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the

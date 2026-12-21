@@ -1,4 +1,5 @@
 /** The support desk of a test: staff, departments, and who was told what. */
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
@@ -21,13 +22,14 @@ import * as tables from "#server/database/schema/index";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
+import * as Users from "#server/Users";
 
 import * as World from "./world.ts";
 
 export const ip = "192.0.2.1";
 
 export const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
-export const asAdmin = (id: AdminId) => as({ _tag: "Admin", id, ip });
+export const asAdmin = (id: AdminId) => as({ _tag: "Admin", id, ip, program: null });
 
 export const addDepartment = (name: string, values: Partial<DepartmentInput> = {}) =>
   operation(
@@ -101,6 +103,19 @@ export const addContact = (customerId: CustomerId, values: Partial<typeof tables
       ),
     ),
   );
+
+/** Adds a contact who has followed the invitation, and can sign in. */
+export const addMember = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  values: Partial<typeof tables.contacts.$inferInsert>,
+) {
+  const { email, id, language, name } = yield* addContact(customerId, { canSignIn: true, ...values });
+  const { id: userId } = yield* operation(Users.add({ email, language, name }));
+  yield* operation(
+    Writer.use((writer) => writer.update(tables.contacts).set({ userId }).where(eq(tables.contacts.id, id))),
+  );
+  return { id, email, userId };
+});
 
 const addressed = (recipient: Recipient) =>
   recipient._tag === "Addresses" ? Array.join(recipient.to, " ") : recipient._tag;

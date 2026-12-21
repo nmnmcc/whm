@@ -48,6 +48,9 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Enter the number with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
   readable: "This contains characters that cannot be read.",
+  return_address:
+    "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",
+  second_code: "Enter the six digits of your authenticator, or a recovery code of 16 characters.",
   same_length: "All accounts need the same number of digits.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
@@ -91,6 +94,8 @@ export const common = {
   saved: "Saved.",
   cancel: "Cancel",
   close: "Close",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "Confirm that you are a person",
   add: "Add",
   edit: "Edit",
   remove: "Remove",
@@ -238,6 +243,7 @@ export const common = {
     tooMany: "That was too much at once. Please wait a moment.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
+    unproven: "We could not make sure that a person sent this. Please try again.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

@@ -1,10 +1,10 @@
 /** What staff can do with an invoice now: issue it, get it paid, send it again, or end it. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Opening } from "#components/Opening";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import { InvoiceId, PayMethodId } from "#domain/Ids";
@@ -109,9 +109,12 @@ export const InvoiceActions = Html.component({
       const opening = (
         form: "await" | "cancel" | "credit" | "debit" | "defer" | "edit" | "payment" | "replace" | "split" | "way",
         label: string,
-        color: "filled" | "outlined" = "outlined",
+        look: "bad" | "primary" | "usual" = "usual",
       ) =>
-        LinkButton(h, { label, color, href: StaffRoute.Invoice.href({ params: { id }, search: { form } }) }).key(form);
+        Opening(h, {
+          key: form,
+          props: { label, look, href: StaffRoute.Invoice.href({ params: { id }, search: { form } }) },
+        });
       const resending = (label: string) => ResendButton(h, { props: { subject: id, label, success: own.resent } });
       // What an invoice says is final as soon as it is issued.
       const correcting = () => [
@@ -125,7 +128,7 @@ export const InvoiceActions = Html.component({
           : [opening("defer", own.defer), ...correcting()]),
         opening("way", messages.common.payMethods.chooseWay),
         // It destroys what was asked for.
-        h.span.key("cancel").class("danger").children(opening("cancel", own.cancel)),
+        opening("cancel", own.cancel, "bad"),
       ];
 
       if (status === "draft") {
@@ -172,7 +175,7 @@ export const InvoiceActions = Html.component({
         h.p(h.strong((dueOn < today ? own.wasDue : own.due)(sum, format.day(dueOn)))),
         hold !== null && h.p.class("notice").children(hold._tag === "Payment" ? own.awaitHint : own.collectHint),
         h.div.class("row").children(
-          opening("payment", own.enter, "filled"),
+          opening("payment", own.enter, "primary"),
           ways.credit > 0 &&
             !isPaying(hold) &&
             CreditButton(h, {
@@ -197,17 +200,21 @@ export const InvoiceActions = Html.component({
           resending(own.resend),
           ...holding(),
           hold === null &&
-            LinkButton(h, {
-              label: own.merge,
-              href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
-              color: "outlined",
-            }).key("merge"),
+            Opening(h, {
+              key: "merge",
+              props: {
+                label: own.merge,
+                href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+              },
+            }),
           hold?._tag !== "Payment" &&
-            LinkButton(h, {
-              label: own.gather,
-              href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
-              color: "outlined",
-            }).key("gather"),
+            Opening(h, {
+              key: "gather",
+              props: {
+                label: own.gather,
+                href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+              },
+            }),
           ...changing(),
         ),
       );

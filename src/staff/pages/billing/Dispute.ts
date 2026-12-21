@@ -42,10 +42,12 @@ class AcceptDispute extends UiHttpApi.CommandService<AcceptDispute>()("staff/Acc
 const AnswerForm = Form.about("DisputeAnswerForm", DisputeId, {
   input: Schema.Struct({ ...Evidence.fields, submit: Schema.Boolean }),
   command: AnswerDispute,
+  needs: "billing.disputes.answer",
   args: ({ submit, ...evidence }, id) => ({ params: { id }, payload: { evidence, submit } }),
 });
 const AcceptButton = Action.make("AcceptDisputeButton", DisputeId, {
   command: AcceptDispute,
+  needs: "billing.disputes.close",
   args: (id) => ({ params: { id } }),
 });
 

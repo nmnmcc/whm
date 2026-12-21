@@ -241,7 +241,7 @@ export const Mailings = Html.component({
             );
           });
 
-          return form.root(h.form.class("stack stack-l")).children(
+          return fields.sections(
             Step(h, 1, own.audience, h.div.class("form").children(...audienceFields)),
             Step(
               h,

@@ -63,6 +63,7 @@ import type {
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
+import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
@@ -336,6 +337,20 @@ export const services = snakeCase.table(
       .where(sql`${t.status} in ('active', 'suspended')`),
     ...billed("services", t),
   ],
+);
+
+/** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
+export const panelEntries = snakeCase.table(
+  "panel_entries",
+  {
+    digest: bytes().primaryKey(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    page: text().$type<PanelPage>().notNull(),
+  },
+  (t) => [index().on(t.serviceId)],
 );
 
 /** An add-on a service has. */

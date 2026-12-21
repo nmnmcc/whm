@@ -85,7 +85,7 @@ const operator = Effect.gen(function* () {
   const { settings } = yield* Office;
   const actor = yield* Actor;
   const { domainContact } = settings;
-  return { contact: domainContact, hasOthers: Predicate.isNull(domainContact) || actor._tag !== "Customer" };
+  return { contact: domainContact, hasOthers: Predicate.isNull(domainContact) || actor._tag !== "User" };
 });
 
 const written = Schema.encodeEffect(Registrant);

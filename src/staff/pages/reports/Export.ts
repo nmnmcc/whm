@@ -1,5 +1,5 @@
 import { LinkButton } from "@nmnmcc/material/Button";
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,7 +9,9 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
+import { changingOf, ExportKind } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
@@ -63,42 +65,55 @@ export const Export = Html.component({
         Page(h, {
           props: { title: wanted.name },
           view: (page) =>
-            h.section.class("stack stack-l").children(
-              Head(h, {
-                title: page.title(h.h1),
-                about: own.kinds[wanted.kind],
-                actions: [
-                  LinkButton(h, {
-                    label: own.download,
-                    icon: "download",
-                    color: "outlined",
-                    href: addressIn(visit.site, addresses.reports.exportFile({ params: { id: wanted.id } })),
-                  }).attr("rel", "external"),
-                  Menu(h, {
-                    props: {
-                      subject: wanted.id,
-                      entries: [
-                        {
-                          name: "remove",
-                          label: words.messages.common.remove,
-                          icon: "delete",
-                          isBad: true,
-                          doubt: {
-                            question: texts.catalog.question(wanted.name),
-                            consequence: texts.catalog.consequence,
-                          },
+            // What can be done with it is what may be done with its kind of records.
+            Rights(h, {
+              props: { granted: visit.session?.permissions ?? [], usual: changingOf(wanted.kind) },
+              view: () =>
+                h.section.class("stack stack-l").children(
+                  Head(h, {
+                    title: page.title(h.h1),
+                    about: own.kinds[wanted.kind],
+                    actions: [
+                      LinkButton(h, {
+                        label: own.download,
+                        icon: "download",
+                        color: "outlined",
+                        href: addressIn(visit.site, addresses.reports.exportFile({ params: { id: wanted.id } })),
+                      }).attr("rel", "external"),
+                      Menu(h, {
+                        props: {
+                          subject: wanted.id,
+                          entries: [
+                            {
+                              name: "remove",
+                              label: words.messages.common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: {
+                                question: texts.catalog.question(wanted.name),
+                                consequence: texts.catalog.consequence,
+                              },
+                            },
+                          ],
                         },
-                      ],
-                    },
-                    onEmit: { Done: () => Message.Removed() },
+                        onEmit: { Done: () => Message.Removed() },
+                      }),
+                    ],
                   }),
-                ],
-              }),
-              EditForm(h, {
-                props: { subject: wanted.id, initial: filled(wanted) },
-                view: (form) => ExportInputs(h, words, texts, form, { codes }),
-              }),
-            ),
+                  EditForm(h, {
+                    props: { subject: wanted.id, initial: filled(wanted) },
+                    view: (form) =>
+                      ExportInputs(h, words, texts, form, {
+                        codes,
+                        // It keeps its own, which those who may change no other still see.
+                        kinds: Array.filter(
+                          ExportKind.literals,
+                          (kind) => kind === wanted.kind || visit.may(changingOf(kind)),
+                        ),
+                      }),
+                  }),
+                ),
+            }),
         }),
       );
     },

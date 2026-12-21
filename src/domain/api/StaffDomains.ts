@@ -17,7 +17,7 @@ import { Page } from "../Page.ts";
 import { HostName } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
-import { registrarEndpoints } from "./Registrar.ts";
+import { registrarEndpoints, showAuthCode } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
 const params = { id: DomainId };
@@ -33,7 +33,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       params,
       payload: Schema.Struct({ work: DomainJob }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
     HttpApiEndpoint.get("findings", "/domain-findings", {
       query: DomainFindingFilter,
@@ -43,6 +43,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     /** What the registry of its extension says of any name, whoever has it. */
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     ...registrarEndpoints,
+    showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
   )
   .annotate(NeedsOfStaff, "services")
   .middleware(StaffAccess)

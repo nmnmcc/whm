@@ -7,6 +7,7 @@ import type { Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
 import * as Currencies from "./Currencies.ts";
+import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
 import { Office } from "./Operation.ts";
 import { Site } from "./Site.ts";
@@ -20,27 +21,36 @@ const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView
       };
 
 export const siteView = (settings: Settings) =>
-  Effect.map(Effect.all([Currencies.list, Site]), ([currencies, { source, url: address }]): SiteView => ({
-    url: address.href,
-    companyName: settings.companyName,
-    companyCountry: settings.companyCountry,
-    corners: settings.brandCorners,
-    logo: logoOf(settings, address),
-    language: settings.language,
-    timeZone: settings.timeZone,
-    currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
-    isClosed: settings.maintenance,
-    termsUrl: settings.termsUrl?.href ?? null,
-    files: limitsOf(settings),
-    networkReaders: settings.networkReaders,
-    shareOn: settings.shareOn,
-    sourceUrl: source.href,
-    registration: settings.registration,
-    affiliates: settings.affiliates,
-    cancellation: settings.cancellation,
-    verification: settings.verifyEmail,
-    jointPayments: settings.jointPayments,
-  }));
+  Effect.map(
+    Effect.all([Currencies.list, Site, Identities.offered]),
+    ([currencies, { source, url: address }, signInWith]): SiteView => ({
+      url: address.href,
+      companyName: settings.companyName,
+      companyCountry: settings.companyCountry,
+      corners: settings.brandCorners,
+      logo: logoOf(settings, address),
+      language: settings.language,
+      timeZone: settings.timeZone,
+      currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
+      isClosed: settings.maintenance,
+      termsUrl: settings.termsUrl?.href ?? null,
+      files: limitsOf(settings),
+      networkReaders: settings.networkReaders,
+      shareOn: settings.shareOn,
+      sourceUrl: source.href,
+      registration: settings.registration,
+      requiredFields: settings.requiredFields,
+      consent: { box: settings.consentBox, text: settings.consentText },
+      affiliates: settings.affiliates,
+      cancellation: settings.cancellation,
+      verification: settings.verifyEmail,
+      jointPayments: settings.jointPayments,
+      passwordLength: settings.passwordLength,
+      phonePin: settings.phonePin,
+      signInWith,
+      staffReset: settings.staffReset,
+    }),
+  );
 
 /** The same for a page that is already open, and what has come of whoever looks at it. */
 export const forStaff = (session: StaffSession) =>

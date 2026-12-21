@@ -69,11 +69,12 @@ export const Reports = Html.component({
           Directory(h, {
             props: {
               label: own.find,
-              groups: Array.map(visit.sees("Report") ? areas : [], (area) => ({
+              groups: Array.map(areas, (area) => ({
                 title: own.areas[area],
                 places: pipe(
                   Struct.keys(listed),
-                  Array.filter((name) => listed[name].area === area),
+                  // Some reports have figures that not everyone shall know.
+                  Array.filter((name) => listed[name].area === area && visit.may(`reports.${name}`)),
                   Array.map((name) => {
                     const { about, title } = report.report[name];
                     return {

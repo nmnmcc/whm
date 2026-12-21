@@ -11,19 +11,29 @@ import type { ApiKeyId } from "#domain/Ids";
 import type { ApiKeyView } from "#domain/Staff";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { PermissionList } from "./Permissions.ts";
+import { StaffRoute } from "./routes.ts";
+
 type Key = typeof ApiKeyView.Type;
+
+/** What programs did with a key. */
+const usesOf = ({ admin, description }: Key): string =>
+  StaffRoute.Activities.href({ search: { adminId: admin.id, program: description } });
 
 export const KeyTable = <M, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
-  { profile, setup }: StaffTexts,
+  texts: StaffTexts,
   keys: ReadonlyArray<Key>,
   {
     hasOwners,
     remove,
+    hasLog,
   }: {
     /** Whether they belong to different people. */
     readonly hasOwners: boolean;
+    /** Whether whoever looks gets to what was done with them. */
+    readonly hasLog: boolean;
     /** The button that removes one. */
     readonly remove: (
       id: ApiKeyId,
@@ -35,6 +45,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
     ) => C;
   },
 ) => {
+  const { profile, setup } = texts;
   const { keys: own } = profile;
   return Table(h, words, {
     rows: keys,
@@ -42,6 +53,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
     columns: [
       { name: own.description, cell: ({ description }) => description },
       ...(hasOwners ? [{ name: setup.keys.admin, cell: ({ admin }: Key) => admin.name }] : []),
+      { name: own.permissions, cell: ({ permissions }: Key) => PermissionList(h, words, texts, permissions) },
       {
         name: own.networks,
         cell: ({ networks }: Key) =>
@@ -53,7 +65,11 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
       {
         name: own.lastUsedAt,
         needsName: true,
-        cell: ({ lastUsedAt }: Key) => (lastUsedAt === null ? own.never : Moment(h, words, lastUsedAt)),
+        cell: (key: Key) =>
+          h.div(
+            key.lastUsedAt === null ? own.never : Moment(h, words, key.lastUsedAt),
+            hasLog && h.div(h.a.attr("href", usesOf(key)).children(own.uses)),
+          ),
       },
       {
         name: null,

@@ -3,14 +3,15 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { BooksView } from "../Books.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportInput, ExportView } from "../Exports.ts";
 import { ExportId } from "../Ids.ts";
 import { ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
-const error = [Refused, NotFound];
+/** Each report has a permission of its own. Without it the answer is `Forbidden`. */
+const error = [Refused, NotFound, Forbidden];
 const params = { name: ReportName };
 const anExport = { id: ExportId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
@@ -32,11 +33,21 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }),
     /** All rows of an export, in the language of whoever asks. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
-    HttpApiEndpoint.get("books", "/books", { query: SpanFilter, success: BooksView, error }),
+    /** The books are what billing has posted, and belong to it. */
+    HttpApiEndpoint.get("books", "/books", { query: SpanFilter, success: BooksView, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
     /** The postings of some days, in the language of whoever asks. */
-    HttpApiEndpoint.get("journal", "/books/journal", { query: SpanFilter, success: csv, error }),
+    HttpApiEndpoint.get("journal", "/books/journal", { query: SpanFilter, success: csv, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
     /** The postings of some days as a batch for DATEV, in German. */
-    HttpApiEndpoint.get("datev", "/books/datev", { query: SpanFilter, success: csv, error }),
+    HttpApiEndpoint.get("datev", "/books/datev", { query: SpanFilter, success: csv, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
   )
   .annotate(NeedsOfStaff, "reports")
   .middleware(StaffAccess)

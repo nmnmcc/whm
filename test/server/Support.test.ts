@@ -15,6 +15,7 @@ import * as Support from "#server/Support";
 import {
   addAdmin,
   addContact,
+  addMember,
   addDepartment,
   addStatus,
   answer,
@@ -355,13 +356,13 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const customer = yield* World.addCustomer();
       const desk = yield* addDepartment("Desk");
       const admin = yield* addAdmin("Grace");
-      const contact = yield* addContact(customer.id, { language: "fr" });
+      const contact = yield* addMember(customer.id, { language: "fr" });
       const informed = yield* addContact(customer.id, {
         email: Email.make("informed@example.com"),
         copies: ["support"],
       });
       const ticket = yield* open(customer.id, desk).pipe(
-        as({ _tag: "Customer", id: customer.id, contactId: contact.id, ip }),
+        as({ _tag: "User", id: contact.userId, contactId: contact.id, ip }),
       );
       assert.deepStrictEqual(yield* told, [
         "TicketOpened to Customer",

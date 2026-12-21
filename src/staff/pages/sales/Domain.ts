@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Day, Facts, Moment } from "#components/Show";
@@ -144,10 +145,12 @@ export const Domain = Html.component({
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
             h.div.class("row").children(
-              h.a
-                .class("button")
-                .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }))
-                .children(common.edit),
+              Opening(h, {
+                props: {
+                  label: common.edit,
+                  href: StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }),
+                },
+              }),
               visit.sees("Mailings") &&
                 h.a
                   .class("button")

@@ -188,8 +188,9 @@ const play = Effect.gen(function* () {
   yield* next("guests");
   yield* signedIn;
   yield* Effect.gen(function* () {
-    const { account } = browser.customer;
+    const { account, self } = browser.customer;
     yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
+    yield* self.edit({ payload: { ...(yield* self.get()), language } });
     const { staffSelf } = browser.staff;
     yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
   }).pipe(Effect.orDie);
@@ -213,9 +214,13 @@ const play = Effect.gen(function* () {
     }, Effect.orDie),
     // Sessions end while nobody is there, so that the visitor signs in each day.
     passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn)),
-    // A guest has no account, and sees what everyone does who is not signed in.
+    // Who is a guest, or only invited so far, sees what everyone does who is not signed in.
     welcome: (email: string) =>
-      Browser.signIn(browser, "customer", email).pipe(Effect.andThen(Ref.set(customer, email)), Effect.ignore),
+      Browser.signIn(browser, "customer", email).pipe(
+        Effect.andThen(Ref.set(customer, email)),
+        Effect.catch(() => browser.shared.entrance.signOut({ params: { realm: "customer" } })),
+        Effect.ignore,
+      ),
   };
 });
 

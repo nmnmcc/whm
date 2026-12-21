@@ -76,21 +76,22 @@ export const CustomerCredit = Html.component({
       Invoiced: ($, { id }) => $.run(invoiceAddress.push({ params: { id } }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { credit: own } = texts.customers;
       const { params, search } = h.props.route;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
         h.div.class("stack-l stack").children(
           h.div(h.p.class("figure").children(format.money(credit)), h.p.class("faint").children(own.intro)),
-          h.div.class("row").children(
-            LinkButton(h, {
-              label: own.invoice,
-              icon: "request_quote",
-              color: "tonal",
-              href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
-            }),
-          ),
+          visit.may("billing.change") &&
+            h.div.class("row").children(
+              LinkButton(h, {
+                label: own.invoice,
+                icon: "request_quote",
+                color: "tonal",
+                href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
+              }),
+            ),
           Front(h, {
             props: { title: search.form === undefined ? null : own.invoice, name: "form" },
             slots: {
@@ -108,20 +109,21 @@ export const CustomerCredit = Html.component({
               }),
             },
           }),
-          h.section.class("card stack").children(
-            h.h2(own.change),
-            ChangeForm(h, {
-              props: { subject: id, initial: { amount: noNumber, note: "" } },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  fields.amount(fields.cell("amount"), credit.currency, { label: own.amount, hint: own.amountHint }),
-                  fields.text(fields.cell("note"), { label: own.note, hint: own.noteHint }),
-                  fields.submit(own.change),
-                );
-              },
-            }),
-          ),
+          visit.may("billing.change") &&
+            h.section.class("card stack").children(
+              h.h2(own.change),
+              ChangeForm(h, {
+                props: { subject: id, initial: { amount: noNumber, note: "" } },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.amount(fields.cell("amount"), credit.currency, { label: own.amount, hint: own.amountHint }),
+                    fields.text(fields.cell("note"), { label: own.note, hint: own.noteHint }),
+                    fields.submit(own.change),
+                  );
+                },
+              }),
+            ),
           Loaded(h, words, h.queries.changes, (changes) =>
             h.div.class("stack").children(
               Table(h, words, {

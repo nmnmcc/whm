@@ -90,7 +90,7 @@ export const Home = Html.component({
     },
     quotes: {
       query: ListOffers,
-      args: ({ reads: { visit } }) => permitted(visit.session, "billing", { query: { stage: "delivered" as const } }),
+      args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { stage: "delivered" as const } }),
     },
     services: {
       query: ListRunning,
@@ -338,7 +338,7 @@ export const Home = Html.component({
                   ? text === null
                     ? h.p(own.about(site.companyName))
                     : h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text))
-                  : h.p(own.hello(session.as._tag === "Contact" ? session.as.name : session.name)),
+                  : h.p(own.hello(visit.person?.name ?? session.name)),
               ),
             Array.isReadonlyArrayNonEmpty(trouble) &&
               Brief(h, words, AsyncResult.success({ entries: trouble }), {

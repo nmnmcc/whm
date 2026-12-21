@@ -45,7 +45,9 @@ class RemoveMailAccount extends UiHttpApi.CommandService<RemoveMailAccount>()("s
 const args = (id: MailAccountId) => ({ params: { id } });
 const ConsentButton = Action.make("ConsentButton", MailAccountId, { command: AskConsent, args });
 const TestButton = Action.make("TestButton", MailAccountId, { command: TestMailAccount, args });
-const Menu = More.make("Menu", MailAccountId, { remove: More.doing({ command: RemoveMailAccount, args }) });
+const Menu = More.make("Menu", MailAccountId, {
+  remove: More.doing({ command: RemoveMailAccount, needs: "settings.delete", args }),
+});
 
 const { MailAccounts: list } = Router.navigable(StaffRoute);
 

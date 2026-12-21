@@ -3,17 +3,21 @@
  */
 import { ErrorReporter, Schema } from "effect";
 
+import { Puzzle } from "./Captcha.ts";
+
 /**
  * Rules the database enforces, named as the constraints and triggers that do.
  * Nothing checks them in advance: the database has the last word.
  */
 export const StoredRule = Schema.Literals([
-  "logins_pkey",
-  "customers_email_taken",
+  "users_email_taken",
   "customers_credit_covers",
   "customers_currency_final",
   "customer_groups_name_taken",
   "contacts_email_taken",
+  "contacts_user_once",
+  "mail_domains_pkey",
+  "passkeys_credential_taken",
   "admins_email_taken",
   "admins_full_access",
   "roles_name_taken",
@@ -34,6 +38,7 @@ export const StoredRule = Schema.Literals([
   "tlds_pkey",
   "categories_tree",
   "departments_email_taken",
+  "blocks_network_taken",
   "ticket_statuses_meaning",
   "ticket_statuses_name",
   "mail_accounts_read_once",
@@ -51,6 +56,9 @@ export const StoredRule = Schema.Literals([
   "invoices_transition",
   "transactions_refund_limit",
   "transactions_reference_taken",
+  "identity_providers_slug_taken",
+  "identities_taken",
+  "identities_one_each",
   "in_use",
 ]);
 
@@ -69,9 +77,12 @@ export const ProgramRule = Schema.Literals([
   "documents_too_many",
   "text_places_wrong",
   "auth_code_required",
+  "block_own_address",
   "books_not_set_up",
   "books_rate_without_account",
   "cancellation_not_offered",
+  "contact_not_member",
+  "payer_without_address",
   "correction_exceeds_invoice",
   "credentials_wrong",
   "credit_above_maximum",
@@ -100,6 +111,7 @@ export const ProgramRule = Schema.Literals([
   "due_too_early",
   "email_not_verified",
   "gateway_disabled",
+  "invitation_not_open",
   "invoice_covers_time",
   "invoice_not_draft",
   "invoice_not_final",
@@ -111,15 +123,28 @@ export const ProgramRule = Schema.Literals([
   "invoice_sells_credit",
   "joint_payments_disabled",
   "link_expired",
+  "entry_links_off",
+  "elsewhere_expired",
+  "elsewhere_failed",
+  "captcha_incomplete",
+  "application_unknown",
+  "phone_pin_off",
   "module_refused",
   "module_settings_incomplete",
   "module_unavailable",
   "module_unreachable",
+  "network_blocked",
   "nothing_to_invoice",
   "number_given",
   "only_staff",
   "option_quantity_out_of_range",
   "order_not_pending",
+  "passkey_alone",
+  "passkey_missing",
+  "passkey_refused",
+  "password_leaked",
+  "password_short",
+  "password_used",
   "password_wrong",
   "pay_method_removal_closed",
   "gateway_not_chosen",
@@ -141,13 +166,21 @@ export const ProgramRule = Schema.Literals([
   "quote_without_account",
   "reference_missing",
   "registrant_required",
+  "email_domain_refused",
+  "profile_incomplete",
+  "profile_locked",
   "picture_too_large",
   "picture_unreadable",
   "picture_unsafe",
   "registration_closed",
+  "registration_with_order",
+  "reset_closed",
+  "second_step_demanded",
+  "second_step_missing",
   "service_not_active",
   "service_not_in_state",
   "server_full",
+  "sign_in_blocked",
   "template_unreadable",
   "template_variable_unknown",
   "ticket_changed",
@@ -157,7 +190,6 @@ export const ProgramRule = Schema.Literals([
   "termination_before_suspension",
   "too_many_attempts",
   "totp_already_on",
-  "totp_required",
   "totp_wrong",
   "upgrade_changes_nothing",
   "upgrade_not_offered",
@@ -196,6 +228,15 @@ export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly br
   "Unauthorized",
   {},
   { httpApiStatus: 401 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
+/** A person has to show that they are one first, with the puzzle that comes along. */
+export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: unique symbol }>()(
+  "Unproven",
+  { puzzle: Puzzle },
+  { httpApiStatus: 428 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }

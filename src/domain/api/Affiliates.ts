@@ -24,7 +24,7 @@ export class AffiliateApi extends HttpApiGroup.make("affiliate")
     /** Turns all that can be paid out into credit. */
     HttpApiEndpoint.post("payOut", "/affiliate/payouts", { error }),
   )
-  .annotate(NeedsOfCustomer, "billing")
+  .annotate(NeedsOfCustomer, "affiliate")
   .middleware(CustomerAccess) {}
 
 export class AffiliateLinksApi extends HttpApiGroup.make("affiliateLinks")

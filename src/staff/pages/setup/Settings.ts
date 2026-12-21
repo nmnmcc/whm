@@ -18,11 +18,12 @@ import type { Charge } from "#domain/Charge";
 import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
+import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
-import { Restart } from "#domain/Vocabulary";
+import { ConsentBox, LockableField, ProfileField, RegistrationMode, Restart } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { countries } from "#localization/Names";
 
@@ -99,6 +100,7 @@ export const Settings = Html.component({
       const { texts, visit, words } = h.reads;
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
+      const { vocabulary } = words.messages;
       const { section } = h.props.route.params;
 
       /** The rules of the section, those that belong together in a group. */
@@ -337,6 +339,26 @@ export const Settings = Html.component({
               fields.checkbox(cell("cancellation"), said("cancellation")),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
             ),
+            group(
+              "panel",
+              fields.entries(cell("panelLinks"), {
+                ...said("panelLinks"),
+                add: own.addPanelLink,
+                blank: { page: "invoices", name: {} },
+                isOrdered: true,
+                entry: (link) =>
+                  h.div.class("stack").children(
+                    fields.select(Form.at(link, "page"), {
+                      label: own.panelPage,
+                      options: Array.map(PanelPage.literals, (value) => ({
+                        value,
+                        label: vocabulary.panelPage[value],
+                      })),
+                    }),
+                    fields.translated(Form.at(link, "name"), { label: own.panelName, hint: own.panelNameHint }),
+                  ),
+              }),
+            ),
           ],
           domains: () => [
             group(
@@ -432,12 +454,64 @@ export const Settings = Html.component({
                 ]
               : []),
           ],
+          security: () => [
+            group(
+              "signIn",
+              fields.checkbox(cell("staffSecondStep"), said("staffSecondStep")),
+              fields.checkbox(cell("customerSecondStep"), said("customerSecondStep")),
+              fields.checkbox(cell("entryLinks"), said("entryLinks")),
+              fields.checkbox(cell("phonePin"), said("phonePin")),
+              fields.checkbox(cell("staffReset"), said("staffReset")),
+            ),
+            group(
+              "passwords",
+              fields.integer(cell("passwordLength"), said("passwordLength")),
+              fields.integer(cell("passwordHistory"), said("passwordHistory")),
+              fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
+            ),
+            group(
+              "pauses",
+              fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
+              fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
+              fields.lines(cell("trustedNetworks"), said("trustedNetworks")),
+            ),
+            h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
+            h.p(h.a.attr("href", StaffRoute.Captcha.href()).children(titles.Captcha)),
+          ],
           accounts: () => [
             group(
               "signUp",
-              fields.checkbox(cell("registration"), said("registration")),
+              fields.select(cell("registration"), {
+                ...said("registration"),
+                options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
+              }),
               fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
+              fields.checks(cell("requiredFields"), {
+                ...said("requiredFields"),
+                options: Array.map(ProfileField.literals, (value) => ({
+                  value,
+                  label: vocabulary.profileField[value],
+                })),
+              }),
+              fields.select(cell("consentBox"), {
+                ...said("consentBox"),
+                options: Array.map(ConsentBox.literals, (value) => ({ value, label: setup.consentBox[value] })),
+              }),
+              fields.translated(cell("consentText"), said("consentText")),
             ),
+            group(
+              "profile",
+              fields.checks(cell("lockedFields"), {
+                ...said("lockedFields"),
+                options: Array.map(LockableField.literals, (value) => ({
+                  value,
+                  label: vocabulary.profileField[value],
+                })),
+              }),
+              fields.checkbox(cell("chooseMails"), said("chooseMails")),
+            ),
+            h.p(h.a.attr("href", StaffRoute.MailDomains.href()).children(titles.MailDomains)),
+            group("inactive", fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never })),
           ],
           affiliates: () => [
             fields.checkbox(cell("affiliates"), said("affiliates")),

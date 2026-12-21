@@ -58,14 +58,29 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout"),
 
   SignIn: Route.make("/login", { search: { next: text } }),
-  Register: Route.make("/register", { search: { next: text } }),
+  /** Whoever comes back from another service with which they sign in may make an account with it. */
+  Register: Route.make("/register", { search: { next: text, with: Schema.optionalKey(Schema.Literal("elsewhere")) } }),
+  /** Where another service sends back whoever signs in there. */
+  SignInWith: Route.make("/login/with/:slug", {
+    params: { slug: Slug },
+    search: { code: text, state: text, error: text },
+  }),
   ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
+  /** Where the invitation into the account of somebody else leads. */
+  Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
+  /** Where a link leads with which a program of the operator signs someone in. */
+  Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
+  /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
+  Accounts: Route.make("/accounts", { search: { next: text } }),
+  NewAccount: Route.make("/accounts/new"),
   Account: Route.make("/account"),
   Security: Route.make("/account/security"),
+  /** Where someone allows another program of the operator to learn who they are. */
+  Consent: Route.make("/consent", { search: { request: Schema.String } }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
@@ -130,9 +145,12 @@ const open: ReadonlyArray<Name> = [
   "Checkout",
   "SignIn",
   "Register",
+  "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
   "VerifyEmail",
+  "Invitation",
+  "Enter",
   "Unsubscribe",
   "NewTicket",
   "Help",
@@ -146,6 +164,15 @@ const open: ReadonlyArray<Name> = [
 /** Whether a page is there for visitors. A ticket is, for whoever has its key from a mail. */
 export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
+
+/** The pages for who is signed in, whether or not they have chosen an account. */
+const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent"];
+export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
+
+/** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
+const either: ReadonlyArray<Name> = ["Home", "Checkout"];
+export const needsChoice = (route: CustomerRoute): boolean =>
+  Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route));
 
 /** The pages that make no sense to someone who is signed in. */
 const entrances: ReadonlyArray<Name> = ["SignIn", "Register", "ForgotPassword"];

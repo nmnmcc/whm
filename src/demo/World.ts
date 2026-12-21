@@ -22,6 +22,7 @@ import { Digest, Kdf } from "effect/crypto";
 import {
   HttpBody,
   HttpClient,
+  HttpClientError,
   HttpClientRequest,
   HttpEffect,
   HttpRouter,
@@ -30,13 +31,17 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
+import { Refused } from "#domain/Errors";
 import { Storage } from "#server/Attachments";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
+import { Http } from "#server/modules/Http";
 import * as Program from "#server/Program";
+import { Leaks } from "#server/security/Leaks";
+import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 
 import * as Counter from "./Counter.ts";
@@ -53,6 +58,29 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
+
+/** Whoever plays with the demo signs in as someone who was there before, so it has no list to show around. */
+const leaks = Layer.succeed(
+  Leaks,
+  Leaks.of({ isKnown: () => Effect.succeed(false), isReported: () => Effect.succeed(false) }),
+);
+
+/** The demo speaks to no other service, so nobody signs in with one. */
+const elsewhere = Effect.fail(new Refused({ rule: "elsewhere_failed" }));
+const openId = Layer.succeed(
+  OpenId,
+  OpenId.of({ depart: () => elsewhere, redeem: () => elsewhere, check: () => elsewhere }),
+);
+
+/** Nor can it reach hCaptcha or Turnstile, if somebody chooses one. */
+const offline = HttpClient.make((request) =>
+  Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({ request, description: "The demo has no network." }),
+    }),
+  ),
+);
+const http = Layer.succeed(Http, Http.of({ verifying: offline, trusting: offline }));
 
 /** Keeps files for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
@@ -151,7 +179,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

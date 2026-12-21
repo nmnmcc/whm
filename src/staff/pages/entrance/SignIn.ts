@@ -5,12 +5,14 @@ import { within } from "#components/Leave";
 import * as Entrance from "#entrance/SignIn";
 
 import { StaffRoute } from "../../routes.ts";
+import { Visit } from "../../Visit.ts";
 
 export const SignIn = Html.component({
   name: "SignInPage",
   props: Schema.Struct({ route: StaffRoute.subset(["SignIn"]) }),
   model: Schema.Null,
   message: Schema.Never,
+  reads: { visit: Visit },
 }).make({
   init: () => null,
   update: ($) => $.model,
@@ -20,7 +22,7 @@ export const SignIn = Html.component({
       props: {
         realm: "staff",
         next: within(next, StaffRoute.Overview.href()),
-        forgotten: StaffRoute.ForgotPassword.href(),
+        forgotten: h.reads.visit.site.staffReset ? StaffRoute.ForgotPassword.href() : null,
         register: null,
       },
     });

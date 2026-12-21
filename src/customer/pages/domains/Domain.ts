@@ -12,7 +12,7 @@ import { PartyLines } from "#components/PartyLines";
 import { Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { DomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
@@ -62,7 +62,7 @@ export const Domain = Html.component({
         years: yearsOf,
       } = texts.domains;
       const { session } = visit;
-      const may = (needed: "billing" | "orders") => session !== null && mayAccess(session, needed);
+      const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
 
       const renewNow = (name: HostName) =>
         may("orders") &&
@@ -109,25 +109,27 @@ export const Domain = Html.component({
           ),
           isPremium && h.p.class("faint").children(renewal.premium),
           h.div.class("row").children(
-            autoRenew
-              ? RenewalButton(h, {
-                  key: "off",
-                  props: {
-                    subject: { id, isAutomatic: false },
-                    label: renewal.turnOff,
-                    doubt: { question: renewal.question(format.host(name)), consequence: renewal.consequence },
-                  },
-                })
-              : RenewalButton(h, {
-                  key: "on",
-                  props: { subject: { id, isAutomatic: true }, label: renewal.turnOn },
-                }),
+            may("domains.change") &&
+              (autoRenew
+                ? RenewalButton(h, {
+                    key: "off",
+                    props: {
+                      subject: { id, isAutomatic: false },
+                      label: renewal.turnOff,
+                      doubt: { question: renewal.question(format.host(name)), consequence: renewal.consequence },
+                    },
+                  })
+                : RenewalButton(h, {
+                    key: "on",
+                    props: { subject: { id, isAutomatic: true }, label: renewal.turnOn },
+                  })),
             renewNow(name),
           ),
         );
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { actions, expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
+        const { expiresOn, id, name, nameservers, order, postal, registeredOn, registrant, status } = domain;
+        const actions = may("domains.change") ? domain.actions : [];
         return Page(h, {
           props: { title: format.host(name), isPrivate: true },
           view: (page) =>
@@ -162,7 +164,7 @@ export const Domain = Html.component({
               }),
               Array.isReadonlyArrayNonEmpty(actions) &&
                 Registrar(h, {
-                  props: Struct.pick(domain, ["actions", "id", "name", "nameservers", "registrant"]),
+                  props: { actions, ...Struct.pick(domain, ["id", "name", "nameservers", "registrant"]) },
                 }),
               h.section.class("stack").children(
                 h.h2(ownRegistrant.title),

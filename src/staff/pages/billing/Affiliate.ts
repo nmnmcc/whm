@@ -1,5 +1,4 @@
 /** An affiliate: what they earn and have earned, the commissions to look at, and what was paid out. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +7,7 @@ import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
 import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
 import { Badge, Facts, Moment, Pager } from "#components/Show";
@@ -212,8 +212,15 @@ export const Affiliate = Html.component({
                 title: page.title(h.h1),
                 about: CustomerLink(h, visit, customer),
                 actions: [
-                  LinkButton(h, { label: common.edit, icon: "edit", color: "outlined", href: opening("edit") }),
-                  payable.amount > 0 && LinkButton(h, { label: own.settle, icon: "payments", href: opening("settle") }),
+                  Opening(h, {
+                    key: "edit",
+                    props: { label: common.edit, icon: "edit", href: opening("edit") },
+                  }),
+                  payable.amount > 0 &&
+                    Opening(h, {
+                      key: "settle",
+                      props: { label: own.settle, icon: "payments", look: "primary", href: opening("settle") },
+                    }),
                 ],
               }),
               details(affiliate),

@@ -64,7 +64,7 @@ const Subject = Schema.Struct({ id: CustomerId, method: PayMethodId });
 const args = (params: typeof Subject.Type) => ({ params });
 const Menu = More.make("Menu", Subject, {
   prefer: More.doing({ command: PreferPayMethod, args }),
-  remove: More.doing({ command: RemovePayMethod, args }),
+  remove: More.doing({ command: RemovePayMethod, needs: "billing.delete", args }),
 });
 
 const EditForm = Form.about("EditForm", Subject, {

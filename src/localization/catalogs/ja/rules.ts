@@ -1,12 +1,14 @@
 import type { Messages } from "../../Messages.ts";
 
 export const rule: Messages["rule"] = {
-  logins_pkey: "このメールアドレスは別のアカウントで使用されています。",
-  customers_email_taken: "このメールアドレスは別のアカウントで使用されています。",
-  contacts_email_taken: "このメールアドレスは別のアカウントで使用されています。",
+  users_email_taken: "このメールアドレスは、すでにログインに使用されています。",
+  contacts_email_taken: "このアドレスの担当者は、すでにアカウントに登録されています。",
+  contacts_user_once: "この方は、すでにアカウントに参加しています。",
   customers_credit_covers: "アカウントの残高が不足しています。",
   customers_currency_final: "この通貨での注文または請求書があるため、通貨は変更できません。",
   customer_groups_name_taken: "同じ名前の顧客グループがすでにあります。",
+  passkeys_credential_taken: "このパスキーはすでに使用されています。",
+  mail_domains_pkey: "このドメインはすでに登録されています。",
   admins_email_taken: "このメールアドレスの管理者がすでにいます。",
   admins_full_access: "すべての権限を持つ有効な管理者が少なくとも 1 人必要です。",
   roles_name_taken: "同じ名前の役割がすでにあります。",
@@ -24,6 +26,7 @@ export const rule: Messages["rule"] = {
   tax_rules_region_taken: "この地域の同じ階層の税規則はすでにあります。",
   servers_username: "このパネルにはユーザー名が必要です。",
   tlds_pkey: "このドメイン拡張子はすでに登録されています。",
+  blocks_network_taken: "このネットワークはすでに一覧にあります。",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません。",
   departments_email_taken: "このアドレスは別の部署の受信に使用されています。",
   ticket_statuses_name: "ステータスには名前が必要です。",
@@ -42,6 +45,9 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "明細の残額を超えて取り消すことはできません。",
   transactions_refund_limit: "支払われた金額を超えて返金することはできません。",
   transactions_reference_taken: "この参照番号の取引はすでに記録されています。",
+  identity_providers_slug_taken: "この名前は、すでに別のサービスのアドレスに使われています。",
+  identities_taken: "このサービスのアカウントは、すでに別の方と連携されています。",
+  identities_one_each: "このサービスのアカウントはすでに連携済みです。先に連携を解除してください。",
   account_closed: "このアカウントは閉鎖されています。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
@@ -53,6 +59,8 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "0 より大きい金額を入力してください。",
   attachment_refused: "このファイルは受け付けられません。形式とサイズをご確認ください。",
   attachments_too_many: "一度に送信できるファイルの数を超えています。",
+  contact_not_member: "所有者にできるのは、招待を承諾した担当者のみです。",
+  payer_without_address: "請求書には住所が必要です。先に担当者の住所を入力してください。",
   documents_too_many: "1 つのファイルに入れられる請求書は 500 件までです。期間を短くしてください。",
   text_places_wrong: "wsctl の文言と同じ {{ }} をすべて残し、それ以外は追加しないでください。",
   picture_too_large: "ファイルが大きすぎます。ページを開くたびに読み込まれるため、1 MB までです。",
@@ -60,6 +68,8 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "この画像には、スクリプトや外部のアドレスへの参照など、図形と文字以外のものが含まれています。プレーン SVG または PNG で保存し直してください。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
+  block_own_address:
+    "ご自身のアドレスがこのネットワークに含まれています。ブロックすると、ご自身がアクセスできなくなります。",
   books_not_set_up: "帳簿の勘定科目がまだ設定されていません。",
   books_rate_without_account: "この期間の請求書に、売上勘定が設定されていない税率があります。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
@@ -91,6 +101,7 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "この下書きには明細を 1 行以上残してください。",
   email_not_verified: "先にメールアドレスを確認してください。",
   gateway_disabled: "このお支払い方法は利用できません。",
+  invitation_not_open: "この担当者には、承諾待ちの招待がありません。",
   in_use: "使用中のため削除できません。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",
   invoice_covers_time:
@@ -106,19 +117,41 @@ export const rule: Messages["rule"] = {
   joint_payments_disabled: "請求書は 1 件ずつお支払いください。",
   nothing_to_invoice: "現在、請求するものはありません。",
   link_expired: "このリンクは期限切れか、すでに使用されています。",
+  entry_links_off: "このアカウントでは、自動でログインするリンクが無効になっています。",
+  elsewhere_expired: "時間がかかりすぎたか、別のブラウザーで開始されました。もう一度お試しください。",
+  elsewhere_failed:
+    "サービスで本人確認ができませんでした。後でもう一度お試しいただくか、別の方法でログインしてください。",
+  captcha_incomplete: "hCaptcha と Turnstile には、各サービスで発行されるサイトキーとシークレットキーが必要です。",
+  application_unknown:
+    "このアプリケーションはここに登録されていないか、登録されていないアドレスに戻ろうとしています。お手数ですが、当社までお知らせください。",
+  phone_pin_off: "電話用 PIN は利用できません。",
   module_refused: "コントロールパネル、レジストラ、決済サービスまたはメールサーバーがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",
   module_unavailable: "コントロールパネル、レジストラまたはメールサーバーがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービスまたはメールサーバーに接続できません。しばらくしてからもう一度お試しください。",
+  network_blocked:
+    "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   only_staff: "この操作は当社でのみ承ります。お問い合わせください。",
   number_given: "この番号、またはより大きい番号がすでに使われています。番号は増やすことしかできません。",
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",
+  passkey_alone:
+    "このパスキーは、端末を持っている人が本人かどうかを確認しません。パスワードでログインしてから、2 段階目としてお使いください。",
+  passkey_missing:
+    "パスキーが使用されませんでした。もう一度お試しいただくか、別の端末またはブラウザーをお使いください。",
+  passkey_refused: "このパスキーは受け付けられませんでした。削除されたか、時間がかかりすぎた可能性があります。",
   password_wrong: "パスワードが正しくありません。",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます。お問い合わせください。",
   gateway_not_chosen: "この請求書は、指定された方法でお支払いいただきます。変更をご希望の場合はお問い合わせください。",
+  profile_incomplete: "必要な項目が入力されていません。「任意」と表示されていない項目をすべて入力してください。",
+  profile_locked: "一部の項目はスタッフだけが変更できます。お問い合わせください。",
+  password_short: "このパスワードは短すぎます。より長いパスワードを選んでください。",
+  password_leaked:
+    "このパスワードは他所での漏えいで知られており、攻撃者が真っ先に試すものです。別のパスワードを選んでください。",
+  password_used: "このパスワードは以前に使用されています。新しいパスワードを選んでください。",
+  reset_closed: "スタッフはここからリンクを請求できません。管理者を管理する担当者に送信を依頼してください。",
   payment_currency_wrong: "お支払いの通貨が請求書の通貨と異なります。",
   payment_declined: "お支払いが承認されませんでした。",
   payment_by_processor: "この入金は決済サービスから通知されたものです。変更できるのはメモだけです。",
@@ -136,9 +169,16 @@ export const rule: Messages["rule"] = {
   quote_not_sent: "この見積書はまだ送付されていません。",
   quote_without_account: "この見積書の宛先にはアカウントがありません。先に顧客を選択してください。",
   registrant_required: "ドメインの登録者情報を入力してください。",
+  email_domain_refused:
+    "このプロバイダーのメールアドレスではアカウントを作成できません。別のメールアドレスをご利用ください。",
   registration_closed: "現在、新規アカウントは作成できません。",
+  registration_with_order: "アカウントはご注文と同時に作成します。先に商品をお選びください。",
+  second_step_demanded: "ここでは 2 段階認証が必須です。解除する前に、別の手段を設定してください。",
+  second_step_missing: "2 段階認証が設定されていません。",
   service_not_active: "このサービスは有効ではありません。",
   service_not_in_state: "サービスの現在の状態では、この操作はできません。",
+  sign_in_blocked:
+    "お使いのネットワークからのログイン失敗が続いたため、現在そこからはログインできません。しばらくしてからもう一度お試しください。",
   template_unreadable:
     "テンプレートを解釈できません。閉じられていないタグ、または対応する開始タグのない終了タグがあります。",
   mail_templates_name_taken: "同じ名前のテンプレートがすでにあります。",
@@ -152,8 +192,7 @@ export const rule: Messages["rule"] = {
   termination_before_suspension: "サービスは停止した後でなければ削除できません。",
   server_full: "このサービスを収容できるサーバーがありません。",
   too_many_attempts: "試行回数が多すぎます。数分後にもう一度お試しください。",
-  totp_already_on: "2 段階認証はすでに有効です。",
-  totp_required: "認証アプリのコードを入力してください。",
+  totp_already_on: "認証アプリはすでに設定されています。",
   totp_wrong: "コードが正しくないか、すでに使用されています。",
   upgrade_not_offered: "サービスをこのように変更することはできません。",
   upgrade_paid_ahead:

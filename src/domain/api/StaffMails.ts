@@ -23,7 +23,7 @@ import {
   TemplateState,
   TemplateView,
 } from "../Templates.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { isHarmless, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -44,7 +44,7 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.put("deliver", "/mail-templates/:template/delivery", {
       params: { template: TemplateKey },
       payload: withFiles(DeliveryInput),
@@ -77,7 +77,10 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
     HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
     /** Sends nothing. It says who would get it. */
-    HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }),
+    HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }).annotate(
+      isHarmless,
+      true,
+    ),
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)

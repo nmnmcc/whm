@@ -105,7 +105,9 @@ semicolon between the fields where the decimal sign is a comma. Days are written
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
-Saving, changing and removing an export are in the **Activity log**. Downloading it is not.
+Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
+kind, such as invoices without **See** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
+that part, and the books belong to billing too.
 
 ## Books for your accountant
 
@@ -218,7 +220,7 @@ For an update, stop all of them, and migrate once.
 
 ## Locked out
 
-If nobody can sign in any more, because the password or the authenticator is lost:
+If nobody can sign in any more, because the password, or the authenticator with the recovery codes, is lost:
 
 ```bash
 sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts recover ada@example.com'

@@ -1,7 +1,7 @@
 /** What only HTTP adds to tickets: forms with files, and files that are sent back. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema, String } from "effect";
+import { Array, Effect, Layer, Record, Redacted, Schema, String } from "effect";
 import { HttpEffect } from "effect/http";
 
 import { customerCookie } from "#domain/api/Access";
@@ -12,15 +12,24 @@ import { operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
 import { addDepartment, stored } from "../support/desk.ts";
+import { proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
 
+/** Sends a request as a browser does, which shows that a person is there where it is asked to. */
 const ask = Effect.fnUntraced(function* (path: string, request: RequestInit = {}) {
   const { answer } = yield* Backend;
   const handle = HttpEffect.toWebHandler(answer);
   const context = yield* Effect.context();
-  return yield* Effect.promise(() => handle(new Request(new URL(path, "https://my.example.com"), request), context));
+  const url = new URL(path, "https://my.example.com");
+  return yield* proven((proof) =>
+    Effect.promise(() => {
+      const headers = new Headers(request.headers);
+      Array.forEach(Record.toEntries(proof), ([name, value]) => headers.set(name, value));
+      return handle(new Request(url, { ...request, headers }), context);
+    }),
+  );
 });
 
 /** A form with what a page has in JSON, and some files. */
@@ -53,7 +62,7 @@ const guest = (departmentId: DepartmentId) => ({
 });
 
 const cookieOf = (id: CustomerId) =>
-  Effect.map(operation(Sessions.begin({ _tag: "Customer", id })), (token) => ({
+  Effect.map(operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)), (token) => ({
     cookie: `${customerCookie.key}=${Redacted.value(token)}`,
     "sec-fetch-site": "same-origin",
   }));

@@ -1,0 +1,63 @@
+import { Effect, Option } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { CurrentUser } from "#domain/api/Access";
+import { Api } from "#domain/api/Api";
+import type { UserId } from "#domain/Ids";
+
+import * as Accounts from "../Accounts.ts";
+import * as Credentials from "../Credentials.ts";
+import { inquiry, operation } from "../Operation.ts";
+import * as PhonePins from "../PhonePins.ts";
+import * as SecondSteps from "../SecondSteps.ts";
+import * as Sessions from "../Sessions.ts";
+import * as Users from "../Users.ts";
+import { asStranger, enter } from "./Entrance.ts";
+import { signIn } from "./SignIn.ts";
+
+/** Does something for whoever is signed in. */
+const own = <A, E, R>(run: (id: UserId) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(CurrentUser, ({ session }) => run(session.id));
+
+export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
+  handlers.handleAll({
+    ...signIn,
+    get: () => Effect.map(CurrentUser, ({ session: { language, name } }) => ({ language, name })),
+    edit: ({ payload }) => own((id) => operation(Users.changeProfile(id, payload))),
+    changeEmail: ({ payload }) => own((id) => Credentials.changeEmail(id, payload)),
+    requestVerification: () => own((id) => operation(Credentials.requestVerification({ _tag: "User", id }))),
+    phonePin: () => own((id) => Effect.map(inquiry(PhonePins.of(id)), (pin) => ({ pin: Option.getOrNull(pin) }))),
+    renewPhonePin: () => own((id) => Effect.map(operation(PhonePins.renew(id)), (pin) => ({ pin }))),
+    remove: ({ payload }) => own((id) => Users.removeSelf(id, payload.password)),
+    accounts: () => own((id) => inquiry(Sessions.memberships(id))),
+    openAccount: ({ payload }) =>
+      Effect.flatMap(CurrentUser, ({ session: { id }, token }) =>
+        operation(Effect.flatMap(Accounts.open(id, payload), (customerId) => Sessions.choose(id, token, customerId))),
+      ),
+    choose: ({ params }) =>
+      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Sessions.choose(session.id, token, params.id))),
+    leave: ({ params }) => own((id) => operation(Users.leave(id, params.id))),
+    accept: ({ payload }) =>
+      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Users.accept(session.id, token, payload.token))),
+  }),
+);
+
+export const InvitationsLive = HttpApiBuilder.group(Api, "invitations", (handlers) =>
+  handlers.handleAll({
+    get: ({ query }) => inquiry(Users.invitation(query.token)),
+    answer: ({ payload }) => Effect.flatMap(asStranger(Users.answer(payload)), (token) => enter("customer", token)),
+  }),
+);
+
+export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
+  handlers.handleAll({
+    list: ({ query }) => inquiry(Users.list(query)),
+    get: ({ params }) => inquiry(Users.view(params.id)),
+    edit: ({ params, payload }) => operation(Users.edit(params.id, payload)),
+    remove: ({ params }) => operation(Users.remove(params.id)),
+    sendReset: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.sendReset)),
+    comparePhonePin: ({ params, payload }) =>
+      Effect.map(operation(PhonePins.compare(params.id, payload.pin)), (isRight) => ({ isRight })),
+    removeSecondSteps: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), SecondSteps.removeAll)),
+  }),
+);

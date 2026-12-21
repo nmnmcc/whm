@@ -222,36 +222,34 @@ export const OptionGroupInputs = <M>(
   const add = (kind: Option["kind"], label: string) =>
     form.changes(h.button.class("button"), Form.added(options, blankOptions[kind])).children(label);
 
-  return form
-    .root(h.form.class("stack stack-l"))
-    .children(
-      h.section
-        .class("form")
-        .children(
-          fields.translated(fields.cell("name"), { label: catalog.name, hint: own.nameHint }),
-          fields.translated(fields.cell("description"), { label: own.notes, rows: 2 }),
-        ),
-      ProductChecks(h, words, fields, fields.cell("products"), shelves, { label: catalog.forProducts }),
-      h.section
-        .class("stack")
-        .children(
-          h.h2(own.options),
-          options.value.length === 0 && h.p.class("faint").children(own.empty),
-          ...Array.map(Form.entriesOf(options), (each, index) =>
-            entry(
-              options,
-              index,
-              each.value,
-              own.unnamed,
-              words.messages.vocabulary.optionKind[each.value.kind],
-              false,
-              () => option(each),
-            ),
+  return fields.sections(
+    h.section
+      .class("form")
+      .children(
+        fields.translated(fields.cell("name"), { label: catalog.name, hint: own.nameHint }),
+        fields.translated(fields.cell("description"), { label: own.notes, rows: 2 }),
+      ),
+    ProductChecks(h, words, fields, fields.cell("products"), shelves, { label: catalog.forProducts }),
+    h.section
+      .class("stack")
+      .children(
+        h.h2(own.options),
+        options.value.length === 0 && h.p.class("faint").children(own.empty),
+        ...Array.map(Form.entriesOf(options), (each, index) =>
+          entry(
+            options,
+            index,
+            each.value,
+            own.unnamed,
+            words.messages.vocabulary.optionKind[each.value.kind],
+            false,
+            () => option(each),
           ),
-          h.div
-            .class("row")
-            .children(add("select", own.addSelect), add("toggle", own.addToggle), add("quantity", own.addQuantity)),
         ),
-      fields.submit(save),
-    );
+        h.div
+          .class("row")
+          .children(add("select", own.addSelect), add("toggle", own.addToggle), add("quantity", own.addQuantity)),
+      ),
+    fields.submit(save),
+  );
 };

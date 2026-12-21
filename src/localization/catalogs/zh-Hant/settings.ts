@@ -14,6 +14,7 @@ export const settings: Messages["settings"] = {
     domains: "網域",
     taxes: "稅項",
     accounts: "帳戶",
+    security: "登入與安全",
     affiliates: "推廣計畫",
     support: "支援",
     content: "說明、最新消息與網路",
@@ -212,6 +213,10 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "付款後恢復服務", help: "因逾期而暫停的服務會在付款後立即恢復。" },
     terminateAfter: { label: "刪除仍未付款的服務", help: "連同所有資料一併刪除。必須晚於暫停的日子。" },
     cancelOrdersAfter: { label: "取消仍未付款的訂單", help: "否則，它們會一直等到有人付款或取消。" },
+    restAfter: {
+      label: "將客戶標記為未使用（天）",
+      help: "沒有執行中的服務、也沒有未結事項的客戶，在最後一次登入多少天後標記為未使用。下單後會恢復正常。留空則由員工決定。",
+    },
     creditDowngrades: {
       label: "降級時退回餘額",
       help: "客戶改用較便宜的方案時，已付款的剩餘時間的差額會退回至其餘額。",
@@ -223,6 +228,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "客戶可以取消服務",
       help: "客戶可以自行申請終止服務，並選擇立即終止，或在已付款的週期結束時終止。",
+    },
+    panelLinks: {
+      label: "服務控制面板中的連結",
+      help: "cPanel 會依此順序在每個帳戶中顯示它們，並連結到此處的這些頁面。如果允許讓客戶登入的連結，它們會以帳戶擁有者的身分登入。",
     },
 
     taxes: { label: "收取稅項", help: "依稅務規則計算。" },
@@ -236,8 +245,72 @@ export const settings: Messages["settings"] = {
       help: "您在帳單或報價單上填寫的明細是否預設計稅。每條明細都可以單獨更改。",
     },
 
-    registration: { label: "開放註冊", help: "關閉後，只有員工可以建立客戶帳戶。" },
+    registration: {
+      label: "誰可以建立帳戶",
+      help: "員工隨時可以為客戶建立帳戶。",
+    },
     verifyEmail: { label: "要求驗證電子郵件地址", help: "客戶開啟寄至其電子郵件地址的連結後，才能下單。" },
+    requiredFields: {
+      label: "客戶必須填寫的項目",
+      help: "姓名和電子郵件地址一律必填。稅金依地址計算。",
+    },
+    lockedFields: {
+      label: "客戶不能自行變更的項目",
+      help: "尚未填寫的項目仍可由客戶填寫，之後只有員工可以變更。",
+    },
+    consentBox: {
+      label: "註冊時是否詢問接收最新消息與優惠",
+      help: "在歐盟等地區，預先勾選不構成同意。",
+    },
+    consentText: {
+      label: "核取方塊旁的文字",
+      help: "請說明寄送的內容與頻率。留空則使用 wsctl 的文字。客戶記錄中會保留當時顯示的文字。",
+    },
+    chooseMails: {
+      label: "客戶自行選擇接收哪些郵件",
+      help: "帳戶擁有者決定是否接收有關帳單、服務等的郵件。有關網域的郵件必須有人接收。有關密碼和登入的郵件一律寄送。",
+    },
+    staffSecondStep: {
+      label: "要求員工使用兩步驟驗證",
+      help: "尚未設定的人（包括您自己）在設定之前無法進行其他操作。API 金鑰不受影響。",
+    },
+    customerSecondStep: {
+      label: "要求客戶使用兩步驟驗證",
+      help: "所有在客戶頁面登入的使用者都必須先完成設定，才能進入帳戶。",
+    },
+    passwordLength: {
+      label: "密碼的最少字元數",
+      help: "12 至 64 個字元。適用於今後設定的密碼。",
+    },
+    passwordHistory: {
+      label: "不得重複使用的舊密碼數量",
+      help: "一律包括目前的密碼，以及在它之前的這麼多個。wsctl 只保存其雜湊值。",
+    },
+    askForLeaks: {
+      label: "向 Have I Been Pwned 查詢外洩的密碼",
+      help: "它收錄的數量遠多於 wsctl 內建的清單。它只會收到雜湊值的前五個字元（許多密碼都相同），絕不會收到密碼。如果沒有回應，wsctl 將只使用內建的清單。",
+    },
+    entryLinks: {
+      label: "讓客戶直接登入的連結",
+      help: "您自己的程式（例如入口網站）可以透過 API 取得讓客戶免密碼登入的連結。客戶可以拒絕。",
+    },
+    phonePin: {
+      label: "電話 PIN 碼",
+      help: "客戶在帳戶中看到 PIN 碼，來電時報出。員工在該人員的頁面輸入後，只會得知是否正確。",
+    },
+    staffReset: {
+      label: "員工可以申請重設密碼的連結",
+      help: "關閉後，僅能讀取信箱的人無法藉此登入。同事仍可傳送連結，也可以透過命令列產生。",
+    },
+    blockStaffAfter: {
+      label: "員工登入失敗多少次後暫停",
+      help: "同一網路在一次暫停的時長內失敗達到該次數，即暫停登入。留空則不暫停。",
+    },
+    blockStaffFor: { label: "暫停時長（分鐘）", help: "在此期間，任何人都無法從該網路登入員工後台。" },
+    trustedNetworks: {
+      label: "永不封鎖的網路",
+      help: "每行一個，例如您辦公室的網路。無論封鎖清單如何設定，它們始終可以存取。",
+    },
 
     affiliates: { label: "推廣計畫", help: "他人透過客戶的連結下單時，客戶可獲得佣金。" },
     commission: {

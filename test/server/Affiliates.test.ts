@@ -40,8 +40,9 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
   test.effect("earn a share of what those they bring pay, when that can no longer be refunded", () =>
     Effect.gen(function* () {
       const { seller } = yield* earned;
+      const { id: ownerId } = yield* World.ownerOf(seller);
       const payOut = World.onAccount(seller, Affiliates.payOut()).pipe(
-        Effect.provideService(Actor, { _tag: "Customer", id: seller, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
       );
       World.isWith(yield* Effect.flip(payOut), { rule: "payout_below_minimum" });
       yield* World.setDay("2025-02-20");

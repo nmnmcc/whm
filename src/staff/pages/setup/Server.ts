@@ -30,7 +30,7 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ServerId, {
-  remove: More.doing({ command: RemoveServer, args: (id: ServerId) => ({ params: { id } }) }),
+  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
 });
 
 const { Servers: list } = Router.navigable(StaffRoute);

@@ -55,7 +55,7 @@ export interface Buyer {
 export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
   const { settings } = yield* Office;
   const { discount } = yield* termsOf(customer);
-  const { relief, taxes } = yield* Taxes.of(customer);
+  const { relief, taxes } = yield* Taxes.ofAccount(customer);
   return {
     id: customer.id,
     currency: customer.currency,

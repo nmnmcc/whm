@@ -28,6 +28,7 @@ class RemoveOptionGroup extends UiHttpApi.CommandService<RemoveOptionGroup>()("s
 
 const RemoveButton = Action.make("RemoveButton", OptionGroupId, {
   command: RemoveOptionGroup,
+  needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
 });
 

@@ -22,8 +22,10 @@ import type { Registrant } from "#domain/Registrant";
 import { resolve } from "#domain/Translated";
 import { isLiveService, type ServiceStatus } from "#domain/Vocabulary";
 
+import * as Accounts from "./Accounts.ts";
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import { isVerified } from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
@@ -193,7 +195,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
-  if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
+  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
@@ -223,6 +225,8 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
         .returning(),
     ),
   );
+  // Whoever orders is there again.
+  if (customer.status === "inactive") yield* Accounts.mark("active");
   const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, gateway, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
   yield* Renewals.take(renewals);

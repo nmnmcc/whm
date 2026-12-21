@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
@@ -43,6 +44,7 @@ class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>(
 
 const StoredPassword = Revealed.make("StoredPassword", ServiceId, {
   command: ShowPassword,
+  needs: "services.passwords",
   args: (id) => ({ params: { id } }),
   secretOf: ({ password }) => password,
 });
@@ -81,10 +83,10 @@ export const Service = Html.component({
         const product = translate(service.product);
         const title = domain === null ? product : sales.named(product, format.host(domain));
         const opening = (which: "cancel" | "edit" | "move", label: string) =>
-          h.a
-            .class("button")
-            .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } }))
-            .children(label);
+          Opening(h, {
+            key: which,
+            props: { label, href: StaffRoute.Service.href({ params: { id }, search: { form: which } }) },
+          });
 
         const details = () => [
           h.section.class("stack").children(
@@ -131,6 +133,7 @@ export const Service = Html.component({
             ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
+            (service.panel !== null || visit.may("services.commands")) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
           // Only the domains of services that run are looked at.
           status === "active" && domain !== null && ServiceLook(h, { props: { id } }),

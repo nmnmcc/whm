@@ -52,6 +52,8 @@ export const pages = {
   CustomerGroups: Component.lazy("CustomerGroups", () =>
     import("./pages/customers/CustomerGroups.ts").then((file) => file.CustomerGroups),
   ),
+  Users: Component.lazy("Users", () => import("./pages/customers/Users.ts").then((file) => file.Users)),
+  User: Component.lazy("User", () => import("./pages/customers/User.ts").then((file) => file.User)),
   Mailings: Component.lazy("Mailings", () => import("./pages/customers/Mailings.ts").then((file) => file.Mailings)),
   Orders: Component.lazy("Orders", () => import("./pages/sales/Orders.ts").then((file) => file.Orders)),
   Order: Component.lazy("Order", () => import("./pages/sales/Order.ts").then((file) => file.Order)),
@@ -223,6 +225,17 @@ export const pages = {
     import("./pages/setup/Authorities.ts").then((file) => file.Authorities),
   ),
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
+  Blocks: Component.lazy("Blocks", () => import("./pages/setup/Blocks.ts").then((file) => file.Blocks)),
+  Captcha: Component.lazy("Captcha", () => import("./pages/setup/Captcha.ts").then((file) => file.Captcha)),
+  Applications: Component.lazy("Applications", () =>
+    import("./pages/setup/Applications.ts").then((file) => file.Applications),
+  ),
+  IdentityProviders: Component.lazy("IdentityProviders", () =>
+    import("./pages/setup/IdentityProviders.ts").then((file) => file.IdentityProviders),
+  ),
+  MailDomains: Component.lazy("MailDomains", () =>
+    import("./pages/setup/MailDomains.ts").then((file) => file.MailDomains),
+  ),
   MailTemplates: Component.lazy("MailTemplates", () =>
     import("./pages/setup/MailTemplates.ts").then((file) => file.MailTemplates),
   ),
@@ -284,6 +297,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),
     CustomerGroups: (route) => pages.CustomerGroups(h, of(route)),
+    Users: (route) => pages.Users(h, of(route)),
+    User: (route) => pages.User(h, of(route)),
     Mailings: (route) => pages.Mailings(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),
@@ -371,6 +386,11 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Currencies: (route) => pages.Currencies(h, of(route)),
     Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
+    Blocks: (route) => pages.Blocks(h, of(route)),
+    MailDomains: (route) => pages.MailDomains(h, of(route)),
+    IdentityProviders: (route) => pages.IdentityProviders(h, of(route)),
+    Captcha: (route) => pages.Captcha(h, of(route)),
+    Applications: (route) => pages.Applications(h, of(route)),
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     Authorities: (route) => pages.Authorities(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),

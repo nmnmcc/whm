@@ -64,6 +64,7 @@ const filled = Form.filled(NetworkIssueInput);
 
 const RemoveButton = Action.make("RemoveButton", NetworkIssueId, {
   command: RemoveNetworkIssue,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 

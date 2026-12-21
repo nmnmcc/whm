@@ -31,7 +31,7 @@ export const Overview = Html.component({
   queries: {
     counts: { query: GetCounts, args: () => ({}) },
     tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
-    income: { query: GetIncome, args: ({ reads: { visit } }) => (visit.sees("Report") ? {} : undefined) },
+    income: { query: GetIncome, args: ({ reads: { visit } }) => (visit.may("reports.income") ? {} : undefined) },
   },
 })
   .make({
@@ -138,7 +138,7 @@ export const Overview = Html.component({
                     h.section.class("stack").children(h.h2(own.running), tiles(running, false)),
                 );
             }),
-            visit.sees("Report") &&
+            visit.may("reports.income") &&
               h.section.class("stack").children(
                 h.div
                   .class("row-apart")

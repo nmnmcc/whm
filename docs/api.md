@@ -15,11 +15,15 @@ There is no release of wsctl yet, so calls may still change without notice.
 
 ## A key
 
-A key belongs to an administrator, and a program with it may do what its owner may do. So make an administrator for each
-program, with a role that has only what the program needs. Then sign in as this one and make the key in **Your API keys**:
+A key belongs to an administrator. Sign in as the one for whom the program works, and make the key in **Your API keys**:
 
+- **What it may do** takes [the same permissions as a role](security.md#roles). Choose only what the program needs: one that shows
+  your products on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Where it may be used from** takes addresses or networks. Enter them if the program has a fixed place.
 - The key is shown once. wsctl keeps only a digest of it.
+
+The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
+it did.
 
 A key has no end date. It is dead as soon as you remove it, or if its owner is marked as **Cannot sign in**. Two things a key
 can never do: change how its owner signs in, and make other keys.
@@ -38,8 +42,8 @@ The answer says who you are and what you may do.
 Below `WSCTL_URL`, everything for staff begins with `/api/staff`. Bodies are JSON and need the header
 `Content-Type: application/json`, which curl sends with `--json`.
 
-Make a customer. The answer is the ID of the new record, as a string in JSON. The customer gets a mail with a link to choose
-a password.
+Make a customer. The answer is the ID of the new record, as a string in JSON. The account belongs to the person with that
+address. Somebody new gets a mail with a link to choose a password.
 
 ```bash
 curl "$WSCTL/api/staff/customers" --header "Authorization: Bearer $KEY" --json '{
@@ -140,7 +144,8 @@ harmless. What helps:
 - `GET` changes nothing, and can be repeated.
 - A payment with the same `gateway` and `reference` is booked only once. The second call is refused with
   `transactions_reference_taken`, so take a reference that belongs to the payment and not to the call.
-- An address of a customer belongs to one account. A second call to make it is refused.
+- One person can own several accounts, so a second call to make a customer makes another one. Look with `?search=` whether
+  the first one is there.
 - An invoice is a draft until it is issued, and it cannot be issued twice. Look for the draft before you write another one.
 
 ## Limits
@@ -154,8 +159,8 @@ little.
 ## As a customer
 
 Customers have no keys. What they do on their pages, such as placing an order, is another part of the API, below `/api`
-without `staff`, and needs the session of a customer. A program of the staff with the permission for customers can begin one,
-and then acts for that customer:
+without `staff`, and needs the session of a customer. A program of the staff whose key may act as a
+customer can begin one, and then acts for that customer:
 
 ```bash
 curl --silent --cookie-jar session --request POST "$WSCTL/api/staff/customers/$CUSTOMER/session" \
@@ -169,3 +174,22 @@ browsers send it. They are refused with 403 otherwise.
 
 The session ends when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
+
+## Lead someone in from a portal
+
+If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch
+on **Links that sign customers in** under **Sign-in and security** in the settings. A key that may act as a customer
+then asks for a link when somebody wants to go on:
+
+```bash
+curl --request POST "$WSCTL/api/staff/customers/$CUSTOMER/entry-links" \
+  --header "Authorization: Bearer $KEY" --json '{ "to": "/invoices" }'
+```
+
+The answer has the `url` to which the portal redirects the browser. It signs in the owner of the account, or whoever of its
+contacts `userId` names, and leads to the page in `to`, which can be any page for customers, such as `/cart` or
+`/services/…`. It works once, for five minutes.
+
+Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
+The [links in cPanel](integrations.md#links-back-to-wsctl) ask for such links by themselves.
+Customers can refuse such links on the page of their account, and for an account that is closed there are none.

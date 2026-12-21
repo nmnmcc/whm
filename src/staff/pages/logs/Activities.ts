@@ -57,6 +57,14 @@ export const Activities = Html.component({
       const { activities: own } = texts.logs;
       const { vocabulary } = words.messages;
       const { before, ...filter } = h.props.route.search;
+      const part =
+        filter.userId !== undefined
+          ? own.ofPerson
+          : filter.customerId !== undefined
+            ? own.ofOne
+            : filter.program === undefined
+              ? undefined
+              : own.ofKey;
       const by = (admins: ReadonlyArray<{ readonly id: string; readonly name: string }>) =>
         Filter(
           h,
@@ -84,28 +92,35 @@ export const Activities = Html.component({
             Head(h, { title: page.title(h.h1), about: texts.reports.logs.Activities }),
             h.div.class("stack").children(
               visit.sees("Admins") ? Loaded(h, words, h.queries.admins, by) : by([]),
-              filter.customerId !== undefined &&
-                h.p(own.ofOne, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll)),
+              part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Activities.href()).children(own.ofAll)),
               Loaded(h, words, h.queries.activities, (activities) =>
                 h.div.class("stack").children(
                   Array.isReadonlyArrayNonEmpty(activities.entries)
-                    ? Days(h, h.reads, activities.entries, ({ activity, actor, createdAt, customer, id, ip, name }) =>
-                        LogLine(h, words, {
+                    ? Days(h, h.reads, activities.entries, (entry) => {
+                        const { activity, actor, createdAt, customer, id, ip, name, person, program } = entry;
+                        // The account says enough. What is about how someone signs in may be about nobody's account.
+                        const whom = customer ?? person;
+                        const href =
+                          customer !== null
+                            ? visit.sees("Customer") && StaffRoute.Customer.href({ params: { id: customer.id } })
+                            : person !== null &&
+                              visit.sees("User") &&
+                              StaffRoute.User.href({ params: { id: person.id } });
+                        return LogLine(h, words, {
                           id,
                           title: activityText(h.reads, activity),
                           about: [
                             name ?? vocabulary.actorKind[actor],
+                            program === null ? "" : own.withKey(program),
                             // Who changes the own account is named once.
-                            customer === null || customer.name === name ? "" : own.about(customer.name),
+                            whom === null || whom.name === name ? "" : own.about(whom.name),
                             ip,
                           ],
                           createdAt,
                           icon: icons[actor],
-                          ...(customer === null || !visit.sees("Customer")
-                            ? {}
-                            : { href: StaffRoute.Customer.href({ params: { id: customer.id } }) }),
-                        }),
-                      )
+                          ...(href === false ? {} : { href }),
+                        });
+                      })
                     : NoEntries(h, words, filter, "history"),
                   Pager(h, words, before, nextOf(activities), (more) =>
                     StaffRoute.Activities.href({ search: { ...filter, ...more } }),

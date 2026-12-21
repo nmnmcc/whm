@@ -4,7 +4,6 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import {
   ContactInput,
-  ContactView,
   CustomerCard,
   CustomerEdit,
   CustomerEntry,
@@ -14,12 +13,16 @@ import {
   GroupInput,
   GroupView,
   NewCustomer,
+  PayerChoice,
+  StaffContactView,
 } from "../Accounts.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
+import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
+import { EntryLink, EntryRequest } from "../Users.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -45,26 +48,50 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.close",
     ),
-    HttpApiEndpoint.post("sendReset", "/customers/:id/password", { params, error }),
-    HttpApiEndpoint.delete("removeTotp", "/customers/:id/authenticator", { params, error }),
-    HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }),
-    HttpApiEndpoint.get("contacts", "/customers/:id/contacts", { params, success: Schema.Array(ContactView), error }),
+    HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
+      params,
+      payload: Schema.Struct({ contactId: ContactId }),
+      error,
+    }).annotate(NeedsOfStaff, "customers.access"),
+    HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
+    /** Makes a link with which a program of the operator, such as a portal, lets someone in whom it knows already. */
+    HttpApiEndpoint.post("makeEntryLink", "/customers/:id/entry-links", {
+      params,
+      payload: EntryRequest,
+      success: EntryLink,
+      error,
+    }).annotate(NeedsOfStaff, "customers.act"),
+    HttpApiEndpoint.get("consents", "/customers/:id/consents", {
+      params,
+      success: Schema.Array(ActivityEntry),
+      error,
+    }),
+    /** Says to whom invoices are written from now on. Their mails still go to the account. */
+    HttpApiEndpoint.put("choosePayer", "/customers/:id/payer", { params, payload: PayerChoice, error }),
+    HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
+      params,
+      success: Schema.Array(StaffContactView),
+      error,
+    }),
     HttpApiEndpoint.post("addContact", "/customers/:id/contacts", {
       params,
       payload: ContactInput,
       success: ContactId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.put("editContact", "/customers/:id/contacts/:contactId", {
       params: contact,
       payload: ContactInput,
       error,
-    }),
-    HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }),
-    HttpApiEndpoint.delete("removeContactTotp", "/customers/:id/contacts/:contactId/authenticator", {
+    }).annotate(NeedsOfStaff, "customers.access"),
+    HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
+    HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", {
       params: contact,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.access"),
     /** What tax authorities have answered about the numbers of the customer. */
     HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
       params,
