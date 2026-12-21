@@ -131,6 +131,12 @@ export const billing = {
   },
   billables: {
     hint: "Note here what you want to be paid for, such as work by the hour. It is invoiced when you say so.",
+    invoicing: "When it is invoiced",
+    invoicings: {
+      now: "At once, on an invoice of its own",
+      next: "With the next invoice",
+      held: "When staff decide",
+    },
     worth: "Price",
     fixed: "An amount",
     byHours: "Hours at a rate",

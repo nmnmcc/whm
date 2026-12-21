@@ -107,12 +107,6 @@ export const projects: StaffTexts["projects"] = {
     former: "元スタッフ",
     rate: "時間単価",
     rateHint: "顧客の通貨で入力します。",
-    invoicing: "請求時期",
-    invoicings: {
-      now: "すぐに単独の請求書で",
-      next: "次回の請求書と一緒に",
-      held: "スタッフが決めたとき",
-    },
     bill: "請求",
     billed: "作業時間を請求しました。",
     keepHint: "新しいプロジェクトをこれらのタスクから始められます。期日は、リストを取り込んだ日から数えます。",

@@ -219,6 +219,8 @@ export const Activity = Schema.TaggedUnion({
   TicketReplied: Ticket,
   /** Staff wrote something that only staff see. */
   TicketNoted: Ticket,
+  /** Staff billed the customer for something while they answered. It became a billable item. */
+  TicketBilled: { ...Ticket, description: Text, amount: Money },
   /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },

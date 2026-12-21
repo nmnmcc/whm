@@ -65,6 +65,7 @@ export const rule: Messages["rule"] = {
   project_other_customer: "これはプロジェクトとは別の顧客のものです。",
   project_without_tasks: "このプロジェクトにはまだタスクがありません。",
   project_without_customer: "このプロジェクトはまだ顧客に割り当てられていません。先に顧客を選んでください。",
+  ticket_without_customer: "このお問い合わせは顧客に属していません。請求できるのは顧客だけです。",
   projects_disabled: "プロジェクト機能はオフになっています。",
   work_of_others: "ほかのスタッフが入力した内容を変更できるのは、プロジェクトの編集権限を持つスタッフだけです。",
   time_in_future: "作業時間は、その時間が過ぎてから記録できます。",

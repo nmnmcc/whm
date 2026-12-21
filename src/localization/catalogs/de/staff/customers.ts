@@ -68,7 +68,7 @@ export const customers: StaffTexts["customers"] = {
     textHint: "Wen Sie mit @ nennen, erhält darüber eine E-Mail.",
     mention: "Kollegin oder Kollegen nennen",
     stick: "Immer im Blick",
-    stickHint: "Auf jeder Seite dieses Kundenkontos und in allen seinen Tickets.",
+    stickHint: "Auf jeder Seite dieses Kundenkontos und in allen seinen Anfragen.",
     sticky: "Angeheftet",
     stickyNote: "Angeheftete Notiz",
     before: "Team",

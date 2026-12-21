@@ -342,6 +342,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountFileChanged: ({ shared, title }) =>
     shared ? `修改了客戶可見的檔案「${title}」` : `修改了僅員工可見的檔案「${title}」`,
   AccountFileRemoved: ({ title }) => `刪除了檔案「${title}」`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });
 
 export const installation: Messages["installation"] = {

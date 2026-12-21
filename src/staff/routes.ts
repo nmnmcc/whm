@@ -249,7 +249,7 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },

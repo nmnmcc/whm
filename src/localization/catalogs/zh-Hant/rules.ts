@@ -63,6 +63,7 @@ export const rule: Messages["rule"] = {
   project_other_customer: "此項屬於與該專案不同的客戶。",
   project_without_tasks: "此專案還沒有任務。",
   project_without_customer: "此專案尚未屬於任何客戶，請先選擇一位客戶。",
+  ticket_without_customer: "此工單不屬於任何客戶。只能向客戶計費。",
   projects_disabled: "專案功能已關閉。",
   work_of_others: "只有可以編輯專案的員工才能變更其他人輸入的內容。",
   time_in_future: "工時只能在時間過去之後輸入。",

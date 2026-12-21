@@ -387,6 +387,8 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Modification du fichier « ${title} », visible par le client`
       : `Modification du fichier « ${title} », visible par l’équipe seulement`,
   AccountFileRemoved: ({ title }) => `Suppression du fichier « ${title} »`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `Facturation de ${format.money(amount)} pour « ${description} » dans la demande ${ticket}`,
 });
 
 export const installation: Messages["installation"] = {

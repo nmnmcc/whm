@@ -352,6 +352,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountFileChanged: ({ shared, title }) =>
     shared ? `顧客に表示されるファイル「${title}」を変更` : `スタッフだけに表示されるファイル「${title}」を変更`,
   AccountFileRemoved: ({ title }) => `ファイル「${title}」を削除`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
 
 export const installation: Messages["installation"] = {

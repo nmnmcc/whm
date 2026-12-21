@@ -95,6 +95,7 @@ export const support = {
     meanwhile: "Since you opened this page, something has happened to the ticket:",
     noticed: "I have seen it",
     move: "Give to another customer or contact",
+    bill: "Bill the customer",
     moveHint: "Whoever had the ticket before has no access to it any more. What they wrote stays, with their address.",
     noContact: "The account itself",
     rewrite: "Message",
@@ -219,6 +220,12 @@ export const support = {
     drop: "Give up",
     by: (name: string): string => `by ${name}`,
     again: "It does not work yet, and is tried again.",
+  },
+  billing: {
+    title: "Bill the customer",
+    hint: "The amount becomes a billable item of the customer, and stands in the history of the ticket.",
+    bill: "Bill",
+    billed: "The amount is billed.",
   },
   mailFilters: {
     intro:

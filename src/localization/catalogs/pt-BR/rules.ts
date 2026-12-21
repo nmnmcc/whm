@@ -67,6 +67,7 @@ export const rule: Messages["rule"] = {
   project_other_customer: "Isto pertence a outro cliente, não ao do projeto.",
   project_without_tasks: "O projeto ainda não tem tarefas.",
   project_without_customer: "O projeto ainda não pertence a nenhum cliente. Escolha um primeiro.",
+  ticket_without_customer: "O chamado não pertence a nenhum cliente. Só é possível cobrar de um cliente.",
   projects_disabled: "Os projetos estão desativados.",
   work_of_others: "Só quem pode editar projetos consegue alterar o que outras pessoas registraram.",
   time_in_future: "Só é possível registrar um tempo depois que ele passou.",

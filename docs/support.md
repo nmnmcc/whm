@@ -79,6 +79,14 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
 the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
 
+## Billing from a ticket
+
+**Bill the customer**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
+the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
+the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
+which can be changed in **Billing → Billable items** until it is invoiced, and the ticket shows under **What has happened** who
+billed what.
+
 ## Notes about a customer
 
 Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a

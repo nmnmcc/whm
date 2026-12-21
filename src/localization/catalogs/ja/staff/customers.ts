@@ -67,7 +67,7 @@ export const customers: StaffTexts["customers"] = {
     textHint: "@ で指名したスタッフにメールが届きます。",
     mention: "スタッフを指名",
     stick: "常に表示する",
-    stickHint: "この顧客のすべてのページと、すべてのチケットに表示されます。",
+    stickHint: "この顧客のすべてのページと、すべてのお問い合わせに表示されます。",
     sticky: "ピン留め",
     stickyNote: "ピン留めしたメモ",
     before: "スタッフ",

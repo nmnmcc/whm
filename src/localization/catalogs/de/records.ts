@@ -378,6 +378,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountFileChanged: ({ shared, title }) =>
     shared ? `Datei „${title}“ geändert, die der Kunde sieht` : `Datei „${title}“ geändert, die nur das Team sieht`,
   AccountFileRemoved: ({ title }) => `Datei „${title}“ entfernt`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });
 
 export const installation: Messages["installation"] = {

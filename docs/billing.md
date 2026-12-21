@@ -130,8 +130,9 @@ page has a button for what the daily work would invoice today, for example after
 ### Work by the hour, and whatever else you are paid for
 
 **Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
-in words of your own or with the name and price of a product, and the time worked on [projects](projects.md#time) becomes
-such items when it is billed. Each has a plan:
+in words of your own or with the name and price of a product. The time worked on [projects](projects.md#time) becomes
+such items when it is billed, and so does an amount that staff [bill from a ticket](support.md#billing-from-a-ticket). Each
+has a plan:
 
 - **Not yet** keeps it until you decide.
 - **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.

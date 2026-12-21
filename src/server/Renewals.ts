@@ -2,7 +2,7 @@
 import { Array, Effect, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { costOf } from "#domain/Billables";
+import { type BillableInput, costOf, type Invoicing, type PlanInput } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
@@ -601,6 +601,21 @@ export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen
     Array.flatten(yield* Effect.forEach(chosen.billables, Billables.now)),
   );
   yield* atLeastOne(invoices);
+});
+
+/**
+ * Makes billable items of what staff bill while they work on something else,
+ * and invoices them at once if they want it so. Otherwise they wait for the
+ * next invoice, or for staff to decide.
+ */
+export const charge = Effect.fn("Renewals.charge")(function* (
+  items: ReadonlyArray<Omit<BillableInput, "plan">>,
+  invoicing: Invoicing,
+) {
+  const plan: PlanInput = invoicing === "next" ? { _tag: "NextInvoice" } : { _tag: "Held" };
+  const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, plan }));
+  if (invoicing === "now") yield* invoiceAhead({ services: [], addons: [], domains: [], billables });
+  return billables;
 });
 
 /**

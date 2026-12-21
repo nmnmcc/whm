@@ -133,6 +133,12 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     hint: "Notieren Sie hier, was Sie abrechnen möchten, zum Beispiel Arbeit nach Stunden. In Rechnung gestellt wird es, wann Sie es bestimmen.",
+    invoicing: "Wann abgerechnet wird",
+    invoicings: {
+      now: "Sofort, auf einer eigenen Rechnung",
+      next: "Mit der nächsten Rechnung",
+      held: "Wann das Team es bestimmt",
+    },
     worth: "Preis",
     fixed: "Ein Betrag",
     byHours: "Stunden zu einem Satz",

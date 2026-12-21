@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { TicketPlanInput, TicketRuleInput, TicketRuleView } from "../Automation.ts";
+import { TicketBill } from "../Billables.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   ActivityId,
@@ -113,6 +114,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: latest,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
+    /** Bills the customer of the ticket for something, which becomes a billable item. */
+    HttpApiEndpoint.post("bill", "/tickets/:id/bills", {
+      params,
+      payload: TicketBill,
+      success: latest,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Plans something that is done with the ticket later. */
     HttpApiEndpoint.post("plan", "/tickets/:id/plans", { params, payload: TicketPlanInput, success: latest, error }),
     HttpApiEndpoint.delete("dropPlan", "/tickets/:id/plans/:planId", {

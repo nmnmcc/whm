@@ -320,6 +320,8 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Changed the file “${title}”, which the customer sees`
       : `Changed the file “${title}”, which only staff see`,
   AccountFileRemoved: ({ title }) => `Removed the file “${title}”`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
 });
 
 /** What was there before is named if there was something. */
