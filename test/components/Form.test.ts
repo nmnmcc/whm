@@ -57,7 +57,7 @@ const site: SiteView = {
 /** Who looks at the pages reads German. */
 const reader: Component.Props<typeof Words> = {
   site,
-  reading: { language: "de", region: null, timeZone: "Europe/Berlin", currency: null, mode: "system" },
+  reading: { language: "de", region: null, timeZone: "Europe/Berlin", isOwnTime: true, currency: null, mode: "system" },
   openedAt: DateTime.makeUnsafe("2026-03-01T12:00:00Z"),
   messages: shared,
 };
