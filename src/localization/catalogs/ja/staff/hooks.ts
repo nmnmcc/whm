@@ -169,6 +169,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountCreated: "アカウントの作成",
     AccountClosed: "アカウントの閉鎖",
     ProfileChanged: "アカウント情報の変更",
+    FieldPasswordShown: "カスタムフィールドのパスワードの表示",
     EmailChanged: "メールアドレスの変更",
     EmailVerified: "メールアドレスの確認",
     TaxIdConfirmed: "税務当局による VAT 番号の確認",

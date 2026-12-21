@@ -1,5 +1,5 @@
 /** Conditions on customers and on what they have: how staff enter them, and how they read them back. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,9 +14,11 @@ import {
   type Choices,
   type CustomerConditions,
   type DomainsOwned,
+  type FieldCondition,
   type ServiceConditions,
   type ServicesOwned,
 } from "#domain/Conditions";
+import { choiceText } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { endonyms, Language } from "#domain/Language";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "#domain/Vocabulary";
@@ -114,6 +116,61 @@ export const ServiceInputs = <M, Whole extends object>(
 };
 
 type TypedCustomers = typeof CustomerConditions.Encoded;
+type Offered = Choices["fields"];
+
+const labelOf = ({ translate }: Wording, shape: Offered[number]["shape"], value: string): string => {
+  const text = choiceText(shape, value);
+  return Predicate.isString(text) ? text : translate(text);
+};
+
+/** What a custom field has to hold: one of its choices, a text, or for a box only that it is ticked. */
+const FieldInputs = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  own: StaffTexts["campaigns"],
+  fields: Fields.Fields<M, Whole>,
+  condition: Form.Cell<typeof FieldCondition.Encoded, Whole>,
+  offered: Offered,
+) => {
+  const is = Form.at(condition, "is");
+  const shape = Array.findFirst(offered, ({ id }) => id === condition.value.field).pipe(
+    Option.map((field) => field.shape),
+  );
+  return h.div.class("stack").children(
+    fields.select(
+      {
+        path: `${condition.path}.field`,
+        value: condition.value.field,
+        // Values of one field mean nothing for another.
+        set: (field) => condition.set({ field, is: [] }),
+      },
+      {
+        label: own.field,
+        options: Array.map(offered, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+      },
+    ),
+    Option.match(shape, {
+      onNone: () => null,
+      onSome: (known) => {
+        if (known._tag === "Tick") return null;
+        if (known._tag === "Choice") {
+          return fields.checks(is, {
+            label: own.fieldIs,
+            options: Array.map(known.choices, ({ value }) => ({ value, label: labelOf(words, known, value) })),
+          });
+        }
+        return fields.text(
+          {
+            path: `${is.path}.0`,
+            value: Option.getOrElse(Array.head(is.value), () => ""),
+            set: (text) => is.set(text === "" ? [] : [text]),
+          },
+          { label: own.fieldIs },
+        );
+      },
+    }),
+  );
+};
 
 const blankServices: typeof ServicesOwned.Encoded = { ...anyService, statuses: ["active"], atLeast: 1, atMost: null };
 const blankDomains: typeof DomainsOwned.Encoded = { extensions: [], statuses: ["active"], atLeast: 1, atMost: null };
@@ -199,6 +256,17 @@ export const CustomerInputs = <M, Whole extends object>(
             quantity(each),
           ),
     }),
+    Option.match(Array.head(choices.fields), {
+      onNone: () => null,
+      onSome: (first) =>
+        fields.entries(of("fields"), {
+          label: own.fields,
+          hint: own.fieldsHint,
+          add: own.addField,
+          blank: { field: first.id, is: [] },
+          entry: (each) => FieldInputs(h, words, own, fields, each, choices.fields),
+        }),
+    }),
   );
 };
 
@@ -270,6 +338,25 @@ export const CustomerFacts = <M>(
           ...between(words, own, owned),
         ]),
       ),
+    ],
+    [
+      own.fields,
+      each(conditions.fields, ({ field, is }) => {
+        const known = Array.findFirst(choices.fields, ({ id }) => id === field);
+        return Facts(h, [
+          [
+            Option.match(known, { onNone: () => own.field, onSome: ({ name }) => words.translate(name) }),
+            Array.isReadonlyArrayEmpty(is)
+              ? own.filledIn
+              : format.list(
+                  Option.match(known, {
+                    onNone: () => is,
+                    onSome: ({ shape }) => Array.map(is, (value) => labelOf(words, shape, value)),
+                  }),
+                ),
+          ],
+        ]);
+      }),
     ],
   ]);
 };

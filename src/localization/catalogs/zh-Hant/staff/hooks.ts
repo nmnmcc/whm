@@ -164,6 +164,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountCreated: "已建立帳戶",
     AccountClosed: "已關閉帳戶",
     ProfileChanged: "已修改帳戶資料",
+    FieldPasswordShown: "已查看自訂欄位的密碼",
     EmailChanged: "已變更電子郵件地址",
     EmailVerified: "已驗證電子郵件地址",
     TaxIdConfirmed: "稅務機關已確認增值稅號",

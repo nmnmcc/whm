@@ -16,6 +16,7 @@ import type { Email } from "#domain/Text";
 import { find, type Found } from "#domain/Translated";
 
 import { enclosed } from "./Attachments.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { exclusively } from "./Lease.ts";
@@ -137,7 +138,11 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
   const unsubscribe = isCopy ? noUnsubscribing : yield* unsubscribing(message, reader);
-  const facts = subject.facts(wording, reader);
+  const fields =
+    reader.customerId === null
+      ? {}
+      : yield* CustomFields.textsOf({ _tag: "Customer", customerId: reader.customerId }, "customer");
+  const facts = { ...subject.facts(wording, reader), fields };
   const { rendition, record } = compose(
     {
       purpose: purposeOf(message),

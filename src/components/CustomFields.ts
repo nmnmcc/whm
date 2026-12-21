@@ -1,8 +1,8 @@
 /** Custom fields in forms, each with the control that its kind of value needs, and what is kept of them. */
-import { Array, Match, Option, pipe, Redacted, Schema, Struct } from "effect";
+import { Array, Match, Option, pipe, Predicate, Redacted, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { AskedField, Choice, FilledField, Question } from "#domain/CustomFields";
+import type { AskedField, Choice, FieldKey, FilledField, Question } from "#domain/CustomFields";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
@@ -117,3 +117,14 @@ export const keptFacts = (
   filled: ReadonlyArray<FilledField>,
 ): ReadonlyArray<readonly [name: string, value: string]> =>
   Array.map(filled, (field) => [words.translate(field.name), keptText(words, field)]);
+
+/** The same for staff, with a way to see each password that is stored. */
+export const keptFactsWith = <Shown>(
+  words: Wording,
+  filled: ReadonlyArray<FilledField>,
+  password: (key: FieldKey) => Shown,
+): ReadonlyArray<readonly [name: string, value: string | Shown]> =>
+  Array.map(filled, (field) => [
+    words.translate(field.name),
+    Predicate.isObject(field.value) && field.value.isStored ? password(field.key) : keptText(words, field),
+  ]);

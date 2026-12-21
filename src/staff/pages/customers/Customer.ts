@@ -6,12 +6,15 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
+import { keptFactsWith } from "#components/CustomFields";
 import { peppolIdText } from "#components/Electronic";
 import { Leave } from "#components/Leave";
+import * as Revealed from "#components/Revealed";
 import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
+import { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { moduleName } from "#localization/Cells";
@@ -43,6 +46,20 @@ const ActButton = Action.make("ActButton", CustomerId, {
   command: Act,
   needs: "customers.act",
   args: (id) => ({ params: { id } }),
+});
+
+class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowCustomerPassword", {
+  ...commands,
+  invalidates: () => [],
+  group: "customers",
+  endpoint: "showPassword",
+}) {}
+
+const FieldPassword = Revealed.make("CustomerFieldPassword", Schema.Struct({ id: CustomerId, key: FieldKey }), {
+  command: ShowPassword,
+  needs: "customers.access",
+  args: (params) => ({ params }),
+  secretOf: ({ password }) => password,
 });
 
 const Message = UiSchema.TaggedEnum({ Acting: {} });
@@ -209,6 +226,15 @@ export const Customer = Html.component({
                   ),
           ],
           [labels.language, endonyms[language]],
+          ...keptFactsWith(words, found.fields, (key) =>
+            FieldPassword(h, {
+              props: {
+                id: { id: params.id, key },
+                label: texts.sales.service.showPassword,
+                hint: texts.sales.shownHint,
+              },
+            }),
+          ),
           [labels.group, group],
           [labels.payer, found.payer?.name ?? null],
           [
@@ -329,6 +355,7 @@ export const Customer = Html.component({
   .pipe(
     Component.provide([
       Act.layer,
+      ShowPassword.layer,
       GetCustomer.layer,
       ListGroups.layer,
       Records.ListCustomerServices.layer,

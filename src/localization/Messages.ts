@@ -399,6 +399,12 @@ export interface Messages {
     readonly onHold: string;
     readonly inProgress: string;
   };
+  /** What a product of servers asks when it is ordered, from the start: its custom fields, which staff can change. */
+  readonly serverFields: {
+    readonly firstPrefix: string;
+    readonly secondPrefix: string;
+    readonly prefixHint: string;
+  };
   /** The rules of the operator. */
   readonly settings: {
     readonly section: Names<Section>;

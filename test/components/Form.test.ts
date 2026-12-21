@@ -1,4 +1,4 @@
-import { assert, layer } from "@effect/vitest";
+import { assert, it, layer } from "@effect/vitest";
 import { Array, Context, DateTime, Deferred, Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
@@ -41,6 +41,7 @@ const site: SiteView = {
   sourceUrl: "https://example.com/source",
   registration: "open",
   requiredFields: [],
+  signUpFields: [],
   consent: { box: "unticked", text: {} },
   affiliates: true,
   cancellation: true,
@@ -229,6 +230,12 @@ const problem = HtmlLocator.role("alert");
 
 const setup = { name: "Setup", price: 123_450, aliases: [] };
 const setupFee = Fee.make({ ...setup, price: Amount.Positive.make(setup.price) });
+
+it("A field of a record that is given nothing is left out, as one that may be missing has no other blank", () => {
+  const whole: { readonly name: string; readonly secret?: string | undefined } = { name: "Ada", secret: "typed" };
+  const secret = Form.at({ path: "", value: whole, set: (value: typeof whole) => value }, "secret");
+  assert.deepStrictEqual(secret.set(undefined), { name: "Ada" });
+});
 
 layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A form", ({ effect }) => {
   effect("says what is wrong once it is sent, and gives nothing away", () =>

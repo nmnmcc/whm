@@ -344,6 +344,8 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff looked up a password that was filled in for a custom field. */
+  FieldPasswordShown: { field: Text },
   /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
   NoteAdded: { sticky: Schema.Boolean },
   NoteEdited: { sticky: Schema.Boolean },

@@ -26,6 +26,9 @@ export const NewPassword = Password.check(
   }),
 );
 
+/** A password that is stored, for someone who asked to see it. */
+export const ShownPassword = Schema.Struct({ password: Schema.Redacted(Schema.String) });
+
 /** The code of six digits that an authenticator shows. */
 export const TotpCode = Schema.Redacted(Code).check(secretly((text) => /^\d{6}$/.test(text), expects("totp_code")));
 

@@ -338,6 +338,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "アカウントから退出",
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
+  FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
   MailsChosen: () => "受け取るメールを選びました",
@@ -415,6 +416,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "1 番目のネームサーバーのプレフィックス",
+  secondPrefix: "2 番目のネームサーバーのプレフィックス",
+  prefixHint: "例えば ns1 とすると、ホスト名が server1.example.com の場合は ns1.example.com になります。",
+};
 
 export const installation: Messages["installation"] = {
   full: "フルアクセス",

@@ -2,7 +2,15 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AccountView, ContactInput, ContactView, Handover, MailChoice, PayerChoice, Profile } from "../Accounts.ts";
+import {
+  AccountView,
+  ContactInput,
+  ContactView,
+  Handover,
+  MailChoice,
+  PayerChoice,
+  ProfileChange,
+} from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -15,7 +23,7 @@ const params = { id: ContactId };
 export class AccountApi extends HttpApiGroup.make("account")
   .add(
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
-    HttpApiEndpoint.put("edit", "/account", { payload: Profile, error }).annotate(NeedsOfCustomer, "profile"),
+    HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
     HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
       NeedsOfCustomer,
