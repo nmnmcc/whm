@@ -69,6 +69,11 @@ export const services: CustomerTexts["services"] = {
       `Mindestens ${least} Zeichen. Programme mit dem alten Passwort, etwa für FTP, brauchen danach das neue.`,
     passwordSave: "Passwort ändern",
     passwordDone: "Das neue Passwort gilt ab sofort.",
+    newPassword: "Neues Passwort erzeugen",
+    newPasswordHint: "Es wird für Sie gewählt und hier nur einmal angezeigt.",
+    newPasswordQuestion: (name: string) => `Neues Passwort für ${name} erzeugen?`,
+    newPasswordConsequence:
+      "Das bisherige Passwort gilt dann nicht mehr. Notieren Sie das neue, denn es wird nur einmal angezeigt.",
   },
   addons: {
     title: "Zusatzleistungen",

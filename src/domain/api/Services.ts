@@ -78,6 +78,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: Schema.Struct({ password: NewPassword }),
       error,
     }),
+    /** Has the panel choose a new password, where it does that itself, and answers with it. */
+    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
+      params,
+      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
+      error,
+    }),
 
     HttpApiEndpoint.get("upgrades", "/upgrades", { query: UpgradeFilter, success: Page(UpgradeEntry), error }),
     /** What the service can be changed to as it is, with what each change costs. */

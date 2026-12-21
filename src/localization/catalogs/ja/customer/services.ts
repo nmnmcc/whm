@@ -68,6 +68,11 @@ export const services: CustomerTexts["services"] = {
       `${least} 文字以上。FTP など、以前のパスワードを使うソフトの設定も変更してください。`,
     passwordSave: "変更する",
     passwordDone: "新しいパスワードが有効になりました。",
+    newPassword: "新しいパスワードを発行する",
+    newPasswordHint: "パスワードは自動で決まり、ここに一度だけ表示されます。",
+    newPasswordQuestion: (name: string) => `${name} の新しいパスワードを発行しますか？`,
+    newPasswordConsequence:
+      "現在のパスワードは使えなくなります。新しいパスワードは一度しか表示されないため、控えておいてください。",
   },
   addons: {
     title: "追加オプション",

@@ -69,6 +69,11 @@ export const services: CustomerTexts["services"] = {
       `Au moins ${least} caractères. Les programmes qui utilisent l’ancien, par exemple pour le FTP, auront besoin du nouveau.`,
     passwordSave: "Modifier le mot de passe",
     passwordDone: "Le nouveau mot de passe est actif.",
+    newPassword: "Générer un nouveau mot de passe",
+    newPasswordHint: "Il est choisi pour vous et n’est affiché ici qu’une seule fois.",
+    newPasswordQuestion: (name: string) => `Générer un nouveau mot de passe pour ${name} ?`,
+    newPasswordConsequence:
+      "L’ancien mot de passe ne fonctionne plus. Notez le nouveau, car il n’est affiché qu’une seule fois.",
   },
   addons: {
     title: "Options supplémentaires",

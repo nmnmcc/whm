@@ -66,8 +66,9 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 
 cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain, except for a reseller at Plesk. Proxmox VE changes cores
 and memory, and a larger disk for containers, and the password of virtual machines only if they have cloud-init, from
-their next start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its
-password.
+their next start. Virtualizor changes neither the plan nor the password of a machine. SolusVM 2 and Hetzner Cloud choose a
+new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as the password of the
+service, and the customer who asked sees it once.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
@@ -238,7 +239,8 @@ those of the plan, if they are given.
 - What a machine uses is what Virtualizor counts on its active server.
 
 wsctl cannot set the password of a machine later, as Virtualizor changes it only together with settings that it would
-reset. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
+reset to their defaults, such as ACPI and the firmware. Nor can it sign customers in: the single sign-on of Virtualizor
+needs an API pair of the customer's own user. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
 the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
 in the list of all machines, and tries again later if it is not there yet.
 
@@ -261,7 +263,7 @@ ID**, the **Location ID** and the **Operating system ID** of the image.
 - What a machine uses is its disk and the traffic in both directions. SolusVM does not document the units of its
   traffic limits, so wsctl shows none.
 
-wsctl cannot set the password of a machine later, as SolusVM only makes a new one of its own. A change of the plan
+A new password of root is one that SolusVM chooses. A change of the plan
 resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
 may still be being made, or deleted, for a while.
 
@@ -282,15 +284,16 @@ as `nbg1`.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
   `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
   password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
-  signed in.
+  signed in, or have Hetzner choose a new one.
+- A new password of root is one that Hetzner chooses. It can set it only on a machine that runs, with the QEMU guest
+  agent.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
 - To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
   image of the product; what was on its disk is lost.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
-wsctl cannot set the password of a machine later, as Hetzner only makes a new one of its own. It does not show what a
-machine uses: Hetzner tells its traffic, but not how full its disk is.
+wsctl does not show what a machine uses: Hetzner tells its traffic, but not how full its disk is.
 
 ### Pterodactyl
 

@@ -7,7 +7,7 @@ import type { Account, Listed } from "#server/modules/Panel";
 import { directadmin } from "#server/modules/panels/DirectAdmin";
 
 import type { Reply } from "../../support/http.ts";
-import { account, failureOf, play, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, play, server } from "../../support/panels.ts";
 
 const done: Reply = { body: "error=0&text=Done&details=\n" };
 const denied: Reply = { body: "error=1&text=Unable%20to%20do%20this&details=That%20is%20not%20possible" };
@@ -249,7 +249,7 @@ describe("DirectAdmin", () => {
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);
@@ -485,7 +485,7 @@ describe("A reseller at DirectAdmin", () => {
   it.effect("gets a password as a user does", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done }, resellers);
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);

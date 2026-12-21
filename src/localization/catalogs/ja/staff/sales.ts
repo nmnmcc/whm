@@ -187,6 +187,11 @@ export const sales: StaffTexts["sales"] = {
     suspendHint: "顧客にメールが届き、この理由が表示されます。",
     password: "パスワードを変更する",
     passwordHint: "サーバー上のパスワードがすぐに変わります。",
+    newPassword: "新しいパスワード",
+    newPasswordQuestion: (name: string) => `${name} の新しいパスワードをサーバーに決めさせますか？`,
+    newPasswordConsequence:
+      "パスワードはサーバーが決め、以前のものは使えなくなります。新しいパスワードはここに保存され、表示できます。",
+    newPasswordDone: "新しいパスワードをサービスに保存しました。",
     showPassword: "パスワードを表示する",
     storedPassword: "コントロールパネルのパスワード",
     terminate: "削除する",

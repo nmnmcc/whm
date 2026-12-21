@@ -202,6 +202,11 @@ export const sales: StaffTexts["sales"] = {
     suspendHint: "Le client reçoit un e-mail et lit ce motif.",
     password: "Modifier le mot de passe",
     passwordHint: "Il change aussitôt sur le serveur.",
+    newPassword: "Nouveau mot de passe",
+    newPasswordQuestion: (name: string) => `Faire choisir un nouveau mot de passe pour ${name} ?`,
+    newPasswordConsequence:
+      "Le serveur le choisit et l’ancien ne fonctionne plus. Il est conservé ici, où vous pouvez l’afficher.",
+    newPasswordDone: "Le nouveau mot de passe est conservé avec le service.",
     showPassword: "Afficher le mot de passe",
     storedPassword: "Mot de passe du panneau",
     terminate: "Supprimer",

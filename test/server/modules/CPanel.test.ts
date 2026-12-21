@@ -8,7 +8,7 @@ import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
 
 import type { Reply } from "../../support/http.ts";
-import { account, failureOf, play, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, play, server } from "../../support/panels.ts";
 
 const accepted = (data = "{}"): Reply => ({
   body: `{"metadata":{"version":1,"result":1,"reason":"OK"},"data":${data}}`,
@@ -272,7 +272,7 @@ describe("cPanel", () => {
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ passwd: accepted() });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [["passwd", { user: "joshop", password: "s3cret&=x" }]]);
     }),
   );

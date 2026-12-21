@@ -276,6 +276,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
         }),
       ),
     );
+    return answer;
   });
 
 /** Does something to a service while nothing else is done to the account that it is about. */
@@ -627,19 +628,48 @@ const running = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
   return place === undefined ? yield* refuse("module_unavailable") : { account, service, ...place };
 });
 
+/** Gives the account of a service the password that whoever asks has chosen, and keeps it as the password of the service. */
 export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   subject: Subject,
   password: Redacted.Redacted,
 ) {
-  yield* running(subject);
+  const { panel } = yield* running(subject);
+  const give = panel.setPassword;
+  if (give === undefined) return yield* refuse("module_unavailable");
   const sealed = yield* Vault.use((vault) => vault.seal("service", password));
-  yield* perform(subject, {
+  return yield* perform(subject, {
     name: "password",
     begin: allowFor("password"),
-    ask: (panel, account) => panel.setPassword({ ...account, password }),
+    ask: (_, account) => give({ ...account, password }),
     otherwise: undefined,
     record: ({ id }) => Services.update(id, { password: sealed }),
   });
+});
+
+/**
+ * Has the panel of a service choose a new password for its account, which is
+ * kept as the password of the service. Answers with it.
+ */
+export const newPassword = Effect.fn("Provisioning.newPassword")(function* (subject: Subject) {
+  const { panel } = yield* running(subject);
+  const make = panel.newPassword;
+  if (make === undefined) return yield* refuse("module_unavailable");
+  const made = yield* perform(subject, {
+    name: "password",
+    begin: allowFor("password"),
+    ask: (_, account) => Effect.asSome(make(account)),
+    otherwise: Option.none<Redacted.Redacted>(),
+    record: ({ id }, answer) =>
+      Option.match(answer, {
+        onNone: () => Effect.void,
+        onSome: (password) =>
+          Effect.flatMap(
+            Vault.use((vault) => vault.seal("service", password)),
+            (sealed) => Services.update(id, { password: sealed }),
+          ),
+      }),
+  });
+  return Option.isSome(made) ? made.value : yield* refuse("module_unavailable");
 });
 
 /** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
@@ -695,12 +725,12 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
         mailboxes: panel.addMailbox !== undefined,
         shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
         usage: panel.usage !== undefined,
-        password: true,
+        password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
         actions,
       })),
     ),
     Effect.catchTag(["ModuleError", "Refused"], () =>
-      Effect.succeed({ login: false, mailboxes: false, shortcuts: [], usage: false, password: false, actions: [] }),
+      Effect.succeed({ login: false, mailboxes: false, shortcuts: [], usage: false, password: null, actions: [] }),
     ),
   );
 });
@@ -790,10 +820,12 @@ export const accounts = Effect.fn("Provisioning.accounts")(function* (id: Server
 
 /** Has done at the panel what staff ask for. */
 export const work = (subject: Subject, wanted: PanelWork) =>
-  PanelWork.match(wanted, {
-    Create: () => create(subject, { isWelcomed: true }),
-    Suspend: ({ note }) => suspend(subject, { _tag: "Staff", note }),
-    Unsuspend: () => unsuspend(subject, "any"),
-    Terminate: () => terminate(subject, "asked"),
-    Change: () => change(subject),
-  });
+  Effect.asVoid(
+    PanelWork.match(wanted, {
+      Create: () => create(subject, { isWelcomed: true }),
+      Suspend: ({ note }) => suspend(subject, { _tag: "Staff", note }),
+      Unsuspend: () => unsuspend(subject, "any"),
+      Terminate: () => terminate(subject, "asked"),
+      Change: () => change(subject),
+    }),
+  );

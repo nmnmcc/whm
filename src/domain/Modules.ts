@@ -105,7 +105,8 @@ const resourcesTogether = Schema.makeFilter(
  * with the services, and where `signsIn` is, staff can be signed in to the
  * panel; `plan` is the setting that names the plan of an account. Where
  * `keyAlone` is, a secret key lets a program in, which elsewhere belongs to
- * a user.
+ * a user. Where `choosesPasswords` is, the panel chooses a new password when
+ * it is asked for one, and takes none from outside.
  * Options of a product may set what `options` names: settings, which they
  * override, and `limits`. `actions` is what staff, and customers where the
  * operator allows it, can do to a machine.
@@ -289,6 +290,7 @@ export const panels = {
     label: "SolusVM 2",
     lists: false,
     keyAlone: true,
+    choosesPasswords: true,
     plan: null,
     options: ["planId", "locationId", "osId"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -305,6 +307,7 @@ export const panels = {
     label: "Hetzner Cloud",
     lists: false,
     keyAlone: true,
+    choosesPasswords: true,
     plan: null,
     options: ["serverType", "image", "location"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -641,6 +644,7 @@ const described: {
     readonly actions: ReadonlyArray<MachineAction>;
     readonly signsIn?: boolean;
     readonly keyAlone?: boolean;
+    readonly choosesPasswords?: boolean;
     readonly shortcuts?: ReadonlyArray<Shortcut>;
   };
 } = panels;

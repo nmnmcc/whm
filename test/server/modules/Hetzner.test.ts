@@ -357,12 +357,34 @@ describe("A machine of Hetzner Cloud", () => {
     }),
   );
 
-  it.effect("does not get a password from outside, a link to sign in, nor what it uses", () =>
+  it.effect("gets a new password of root that Hetzner chooses while it runs, once the action has succeeded", () =>
     Effect.gen(function* () {
-      const { assertHeard, hypervisor } = yield* converse([]);
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn("POST /servers/42/actions/reset_password", {
+          status: 201,
+          data: { root_password: "zCWbFhnu950dUTko5f40", action: action(13, "reset_password") },
+        }),
+        turn("GET /actions/13", { data: { action: action(13, "reset_password", "success") } }),
+        reading(),
+        turn("POST /servers/42/actions/reset_password", {
+          status: 201,
+          data: { root_password: "zCWbFhnu950dUTko5f40", action: action(13, "reset_password") },
+        }),
+        turn("GET /actions/13", {
+          data: { action: action(13, "reset_password", "error", { code: "action_failed", message: "Action failed" }) },
+        }),
+        reading(machine({ status: "off" })),
+      ]);
+      const renew = hypervisor.newPassword ?? (() => Effect.die("Hetzner chooses passwords."));
+      assert.strictEqual(Redacted.value(yield* renew(account)), "zCWbFhnu950dUTko5f40");
+      assert.deepStrictEqual(yield* failureOf(renew(account)), { reason: "Refused", detail: "Action failed" });
+      assert.deepStrictEqual(yield* failureOf(renew(account)), {
+        reason: "Refused",
+        detail: "Hetzner makes a new password only while the machine runs.",
+      });
+      assert.isUndefined(hypervisor.setPassword);
       assert.isUndefined(hypervisor.login);
-      assert.isUndefined(hypervisor.usage);
       yield* assertHeard;
     }),
   );

@@ -65,6 +65,10 @@ export const services: CustomerTexts["services"] = {
     passwordHint: (least: string) => `至少 ${least} 个字符。使用旧密码的程序（如 FTP）也需要改用新密码。`,
     passwordSave: "更改密码",
     passwordDone: "新密码已生效。",
+    newPassword: "生成新密码",
+    newPasswordHint: "密码将自动生成，仅在此处显示一次。",
+    newPasswordQuestion: (name: string) => `要为 ${name} 生成新密码吗？`,
+    newPasswordConsequence: "旧密码将立即失效。新密码仅显示一次，请您记下。",
   },
   addons: {
     title: "附加服务",

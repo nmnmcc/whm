@@ -415,10 +415,11 @@ describe("A machine of Virtualizor", () => {
     }),
   );
 
-  it.effect("does not get a password from outside", () =>
+  it.effect("changes no password, and gives no link to sign in", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([]);
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      assert.isUndefined(hypervisor.setPassword);
+      assert.isUndefined(hypervisor.newPassword);
       assert.isUndefined(hypervisor.login);
       yield* assertHeard;
     }),

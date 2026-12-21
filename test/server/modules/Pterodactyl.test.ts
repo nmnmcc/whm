@@ -7,7 +7,7 @@ import type { Account, Panel, Server } from "#server/modules/Panel";
 import { pterodactyl } from "#server/modules/panels/Pterodactyl";
 
 import { type Received, simulate } from "../../support/http.ts";
-import { failureOf, server as other, account as shop } from "../../support/panels.ts";
+import { account as shop, failureOf, givePassword, server as other } from "../../support/panels.ts";
 
 const server: Server = {
   ...other,
@@ -369,7 +369,7 @@ describe("A server of Pterodactyl", () => {
           },
         ),
       ]);
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.isUndefined(panel.login);
       yield* assertHeard;
     }),

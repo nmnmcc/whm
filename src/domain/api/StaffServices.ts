@@ -72,6 +72,11 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.passwords",
     ),
+    /** Has the panel choose a new password, where it does that itself. It is kept, and shown like any other. */
+    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.passwords",
+    ),
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,

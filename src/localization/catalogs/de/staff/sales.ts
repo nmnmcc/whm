@@ -196,6 +196,11 @@ export const sales: StaffTexts["sales"] = {
     suspendHint: "Dieser Grund steht in der E-Mail und im Kundenkonto.",
     password: "Passwort ändern",
     passwordHint: "Es ändert sich sofort auf dem Server.",
+    newPassword: "Neues Passwort",
+    newPasswordQuestion: (name: string) => `Neues Passwort für ${name} wählen lassen?`,
+    newPasswordConsequence:
+      "Der Server wählt es, und das bisherige gilt nicht mehr. Es wird hier gespeichert und lässt sich anzeigen.",
+    newPasswordDone: "Das neue Passwort ist beim Dienst gespeichert.",
     showPassword: "Passwort anzeigen",
     storedPassword: "Passwort im Panel",
     terminate: "Löschen",
