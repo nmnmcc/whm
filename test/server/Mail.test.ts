@@ -807,7 +807,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, `https://my.example/unsubscribe/${token}`);
       assert.notInclude((yield* onlyEntry).body, token);
 
-      World.isWith(yield* Effect.flip(Mails.unsubscribe(`${String.slice(0, -2)(token)}AA`)), { rule: "link_expired" });
+      World.isWith(yield* Effect.flip(Mails.unsubscribe(World.forged(token))), { rule: "link_expired" });
       World.isWith(yield* Effect.flip(Mails.unsubscribe("made up")), { rule: "link_expired" });
       yield* Mails.unsubscribe(token);
       yield* Mails.unsubscribe(token);

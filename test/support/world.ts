@@ -22,6 +22,7 @@ import {
   Ref,
   Result,
   Schema,
+  String,
   Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
@@ -1313,3 +1314,13 @@ export const entered = (realm: Realm, credentials: SignIn) =>
   Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
     answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
   );
+
+/**
+ * What wsctl sealed or signed, with one letter changed, so that it must be turned away. The letter is well inside: the
+ * last one of a note may hold nothing but padding, and then the changed note reads the same as the true one.
+ */
+export const forged = (sealed: string): string => {
+  const at = sealed.length - 10;
+  const letter = sealed[at] === "A" ? "B" : "A";
+  return `${String.slice(0, at)(sealed)}${letter}${String.slice(at + 1)(sealed)}`;
+};
