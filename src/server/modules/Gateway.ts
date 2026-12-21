@@ -183,6 +183,14 @@ export type Begun = (Redirect | Posted | Embedded) & {
 /** What the customer does to pay: goes to a page of the processor, fills in its form on the page, or reads how to. */
 export type Checkout = Redirect | Posted | Embedded | { readonly _tag: "Instructions"; readonly text: Translated };
 
+/**
+ * Who started a charge of a kept payment method, which processors tell the
+ * banks. A customer who pays with it on a page of wsctl starts it. wsctl
+ * starts a renewal by itself on its days, and tries it again. Anything else
+ * that wsctl or staff charge without the customer is unscheduled.
+ */
+export type Started = "customer" | "renewal" | "unscheduled";
+
 /** A notification of the processor, as it arrived. */
 export interface Notification {
   readonly headers: Headers.Headers;
@@ -207,10 +215,19 @@ export interface Gateway {
     parameters: Readonly<Record<string, string>>,
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
-   * Charges a kept payment method without the customer. Repeating it for the
-   * same payable and amount charges once.
+   * Charges a kept payment method, saying who started it as the processor
+   * documents it. Repeating it for the same payable and amount charges once.
    */
-  readonly charge?: (payable: Payable, token: Redacted.Redacted) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  readonly charge?: (
+    payable: Payable,
+    token: Redacted.Redacted,
+    started: Started,
+  ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * What it keeps can be charged only without its holder, who pays on a page
+   * of the processor instead.
+   */
+  readonly chargesAbsentOnly?: boolean;
   /**
    * Pays money back. `key` tells a repeated call from a second refund of the
    * same amount. Nothing is reported while it is pending.

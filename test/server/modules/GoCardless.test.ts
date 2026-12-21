@@ -292,7 +292,7 @@ describe("GoCardless", () => {
       const { calls, gateway, received } = yield* play(gocardless, settings, {
         "POST /payments": payment("pending_submission"),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("MD123")), [pending]);
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("MD123"), "renewal"), [pending]);
       const [[, body] = []] = yield* calls;
       assert.deepInclude(body, {
         payments: {

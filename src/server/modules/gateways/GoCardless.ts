@@ -385,6 +385,7 @@ export const gocardless: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = E
         return Array.flatten(yield* Effect.forEach(events, news));
       }),
 
+      // A debit from a mandate is the same whoever starts it: GoCardless has no word for that.
       charge: Effect.fn("GoCardless.charge")(function* (payable, token) {
         const mandate = yield* named(Name, Redacted.value(token));
         const units = yield* toGoCardless(payable.amount);

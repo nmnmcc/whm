@@ -49,7 +49,7 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Event, Holder, Keeping, Kept, Notification, Payable, Posted } from "./modules/Gateway.ts";
+import type { Event, Holder, Keeping, Kept, Notification, Payable, Posted, Started } from "./modules/Gateway.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -550,12 +550,12 @@ const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
   );
 
 /** Charges a payment method. Answers whether the payment is booked already. */
-const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token }: Method) {
+const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token }: Method, started: Started) {
   const opened = yield* Modules.gateway(gateway);
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
   const payable = yield* beginning(subject, gateway);
   const events = yield* opened
-    .charge(payable, Redacted.make(token))
+    .charge(payable, Redacted.make(token), started)
     .pipe(Modules.logged(gateway, "charge", payable.number));
   return yield* book(gateway, events);
 });
@@ -607,12 +607,13 @@ export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, ga
  * nobody answered is tried again.
  */
 export const charge = Effect.fn("Payments.charge")(function* (
-  subject: Subject & { readonly gateway: GatewayName | null },
+  subject: Subject & { readonly id: InvoiceId; readonly gateway: GatewayName | null },
 ) {
   const { customerId, gateway, id } = subject;
   const method = yield* inquiry(methodFor(customerId, gateway));
   if (method === undefined) return;
-  yield* chargeBy(subject, method).pipe(
+  const started = (yield* inquiry(renews(id))) ? "renewal" : "unscheduled";
+  yield* chargeBy(subject, method, started).pipe(
     Effect.catchTag(
       "ModuleError",
       Effect.fnUntraced(function* (error) {
@@ -623,10 +624,23 @@ export const charge = Effect.fn("Payments.charge")(function* (
   );
 }, alone);
 
+/**
+ * Whether an invoice pays for a time of something that runs on, which a
+ * renewal does, other than the days until a due day that was moved. Others
+ * that are charged by themselves were written by staff.
+ */
+const renews = (invoiceId: InvoiceId) =>
+  Database.use(({ read }) =>
+    read.query.invoiceItems.findFirst({
+      columns: { id: true },
+      where: { invoiceId, periodStart: { isNotNull: true }, moves: false },
+    }),
+  ).pipe(Effect.map(Predicate.isNotUndefined));
+
 /** Pays with a kept payment method while someone waits for the answer, which is whether it is booked. */
-const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, id: PayMethodId) {
+const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, id: PayMethodId, started: Started) {
   const method = yield* inquiry(asked(methodOf(subject.customerId, id)));
-  return yield* chargeBy(subject, method).pipe(
+  return yield* chargeBy(subject, method, started).pipe(
     Effect.tapErrorTag("ModuleError", (error) =>
       isRefusal(error) ? declined(subject, method, error, Effect.void) : Effect.void,
     ),
@@ -637,8 +651,9 @@ const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, i
 export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: PayMethodId) {
   yield* allow(subject.customerId);
   const { gateway } = yield* inquiry(asked(methodOf(subject.customerId, id)));
+  if (!Array.contains(yield* payingWays, gateway)) return yield* Ledger.refuse("gateway_disabled");
   yield* inquiry(holdTo(subject, gateway));
-  return yield* chargeNow(subject, id).pipe(
+  return yield* chargeNow(subject, id, "customer").pipe(
     Effect.mapError((error) =>
       error._tag === "ModuleError" && isRefusal(error) ? new Refused({ rule: "payment_declined" }) : error,
     ),
@@ -647,7 +662,7 @@ export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: Pa
 
 /** Has staff charge a payment method of the customer. */
 export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, methodId: PayMethodId) {
-  return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id }, methodId);
+  return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id }, methodId, "unscheduled");
 });
 
 const refundThroughGateway = Effect.fnUntraced(function* (
@@ -785,6 +800,22 @@ const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; read
 );
 
 export const keepers = Effect.map(keepingWays, Array.map(Struct.get("name")));
+
+/**
+ * The ways whose kept payment methods their holder can pay with on a page of
+ * wsctl. Some processors charge what they keep only without the holder.
+ */
+export const payingWays = remembering<ReadonlyArray<GatewayName>>()(
+  "payingWays",
+  Effect.flatMap(available, (names) =>
+    Effect.filter(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map((opened) => opened.charge !== undefined && opened.chargesAbsentOnly !== true),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
+  ).pipe(Effect.withSpan("Payments.payingWays")),
+);
 
 /**
  * What someone on a side can do to the kept payment methods of a customer.

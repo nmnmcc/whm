@@ -63,6 +63,7 @@ const missing = () => Effect.die("The gateway has no such function.");
 const complete = (gateway: Gateway): Required<Gateway> => ({
   hosts: [],
   keepsFromHolder: false,
+  chargesAbsentOnly: false,
   trial: missing(),
   notified: missing,
   returned: missing,

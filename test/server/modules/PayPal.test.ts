@@ -869,12 +869,18 @@ describe("Keeping PayPal accounts", () => {
     }),
   );
 
-  it.effect("charges a kept account as the operator, for an amount that changes from time to time", () =>
+  it.effect("charges a kept account, saying whether the customer or the operator started it", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* openKeeping({ [create]: order("COMPLETED", capture("COMPLETED")) });
-      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k")), [paid]);
-      assert.deepStrictEqual(yield* calls, [
-        [
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k"), "renewal"), [paid]);
+      yield* gateway.charge(payable, Redacted.make("jwgvx8k"), "unscheduled");
+      yield* gateway.charge(payable, Redacted.make("jwgvx8k"), "customer");
+      const sources = Array.map(["MERCHANT", "MERCHANT", "CUSTOMER"], (initiator) => ({
+        paypal: { vault_id: "jwgvx8k", stored_credential: { payment_initiator: initiator, usage: "SUBSEQUENT" } },
+      }));
+      assert.deepStrictEqual(
+        yield* calls,
+        Array.map(sources, (source) => [
           create,
           {
             intent: "CAPTURE",
@@ -886,19 +892,10 @@ describe("Keeping PayPal accounts", () => {
                 amount: { currency_code: "USD", value: "123.45" },
               },
             ],
-            payment_source: {
-              paypal: {
-                vault_id: "jwgvx8k",
-                stored_credential: {
-                  payment_initiator: "MERCHANT",
-                  usage: "SUBSEQUENT",
-                  usage_pattern: "RECURRING_PREPAID",
-                },
-              },
-            },
+            payment_source: source,
           },
-        ],
-      ]);
+        ]),
+      );
     }),
   );
 
@@ -907,8 +904,8 @@ describe("Keeping PayPal accounts", () => {
       const { gateway } = yield* openKeeping({
         [create]: [order("COMPLETED", capture("DECLINED")), order("PAYER_ACTION_REQUIRED")],
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k")), [declined]);
-      assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, Redacted.make("jwgvx8k"))), {
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k"), "renewal"), [declined]);
+      assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, Redacted.make("jwgvx8k"), "customer")), {
         reason: "Refused",
         detail: "PayPal wants the customer to do something first: PAYER_ACTION_REQUIRED.",
       });

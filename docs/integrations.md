@@ -321,6 +321,10 @@ card. With a publishable key, they pay in a form of Stripe on the page of the in
 as well. Without one, they go to a page of Stripe. Staff who add a payment method for a customer always go to a page of
 Stripe, since the pages for staff load nothing from other makers.
 
+A kept payment method that wsctl or staff charge is charged as one whose holder is not there to confirm it (`off_session`).
+One that the customer pays an invoice with on its page is charged as theirs. If their bank wants them to confirm it, the
+payment is declined, as the pages of wsctl cannot ask them to, and they pay in the form or on the page of Stripe instead.
+
 The form is Stripe's own: its fields are frames of Stripe, and what is typed in them goes to Stripe alone. The pages for
 customers let in the addresses of Stripe for it only while a publishable key is entered. Stripe documents that its page
 (Checkout) as well as its form (Elements) qualify for the shortest self-assessment of the card industry, SAQ A, in
@@ -354,10 +358,12 @@ Preferences, apply to save PayPal and Venmo payment methods. In the developer da
 options of the app, and for live payments PayPal has to set up your account for billing agreements. wsctl tries it when you
 save, and says so if PayPal does not let the app keep payment methods yet.
 
-A customer then approves their account on a page of PayPal, from their page of payment methods, and PayPal keeps it for you.
-wsctl charges it as you, the operator, for renewals and also when the customer pays an invoice with it, as it does at
-Stripe. wsctl does not keep cards at PayPal: its form for cards needs scripts in the page that the pages of wsctl do not let
-in.
+A customer then approves their account on a page of PayPal, from their page of payment methods, and PayPal keeps it for
+you. wsctl charges it as you, the operator, for renewals and when staff charge it. When the customer pays an invoice
+with it on its page, PayPal is told that the customer started the payment. PayPal wants data about the device of a
+customer who is there, which its scripts collect in the page; the pages of wsctl do not let them in, so PayPal may
+decline such a payment, and the customer then pays on a page of PayPal. wsctl does not keep cards at PayPal: its form
+for cards needs scripts in the page as well.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
 up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
@@ -380,11 +386,13 @@ seconds. A bank transfer at Mollie takes days, in which the invoice shows **Paym
 fee for each payment, so payments are booked without one. wsctl does not capture what Mollie only authorizes, as for ways to
 pay later: switch those off at Mollie, or their payments stay under way.
 
-With **Keep payment methods for renewals**, every payment is the first of a series. Mollie then offers only the ways to pay
-that it can charge again: cards, PayPal, and bank payments such as iDEAL that leave a mandate for SEPA Direct Debit, if that
-is switched on at Mollie as well. Renewals are charged from the mandate. A card can also be added without paying: Mollie
-checks it with a payment of nothing. Each kept payment method has a customer of its own at Mollie, and its mandate is revoked
-when it is removed.
+With **Keep payment methods for renewals**, every payment is the first of a series. Mollie then offers only the ways to
+pay that it can charge again: cards, PayPal, and bank payments such as iDEAL that leave a mandate for SEPA Direct Debit,
+if that is switched on at Mollie as well. Renewals and invoices that staff wrote are charged from the mandate as
+recurring payments, and staff can charge it as well. Mollie charges a mandate only without the customer, so a customer
+who pays an invoice by hand does so on a page of Mollie. A card can also be added without paying: Mollie checks it with
+a payment of nothing. Each kept payment method has a customer of its own at Mollie, and its mandate is revoked when it
+is removed.
 
 A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
 Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which shows **Won** if
@@ -430,9 +438,11 @@ notification, mostly within seconds. One that your fraud filters hold is under w
 Merchant Interface. Authorize.net tells no fee for each payment, so payments are booked without one.
 
 With **Keep payment methods for renewals**, each customer has a profile at Authorize.net, its page offers to save what
-they pay with, and renewals are charged from it as recurring payments. Customers can also add a card or a bank account on
-a page of their profile without paying. A kept payment method is deleted from the profile when it is removed in wsctl,
-and removed from wsctl when it is deleted at Authorize.net.
+they pay with, and renewals are charged from it as recurring payments. Each charge says who started it, as its guide to
+stored payment methods asks: a renewal is recurring, an invoice that staff wrote and a charge by staff are started by
+you without a schedule, and an invoice that the customer pays with it on its page is started by the customer. Customers
+can also add a card or a bank account on a page of their profile without paying. A kept payment method is deleted from
+the profile when it is removed in wsctl, and removed from wsctl when it is deleted at Authorize.net.
 
 A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can only
 be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and booked
@@ -455,9 +465,9 @@ self-assessment of the card industry, SAQ A.
 
 Customers give a mandate for direct debits on a page of GoCardless, where they also enter their bank details, and come
 back. wsctl then collects the invoice from it, which takes some days, in which the invoice shows **Payment under way**.
-The mandate is kept as a payment method, and renewals are collected from it as from a kept card. GoCardless collects
-Australian, Canadian and US dollars, Danish and Swedish kronor, euros, pounds and New Zealand dollars; customers choose
-the way of debit where their bank and the currency allow more than one.
+The mandate is kept as a payment method, and renewals are collected from it as from a kept card. GoCardless does not ask
+who started a debit. GoCardless collects Australian, Canadian and US dollars, Danish and Swedish kronor, euros, pounds
+and New Zealand dollars; customers choose the way of debit where their bank and the currency allow more than one.
 
 A debit that the bank refuses is unpaid again, and the customer gets a mail. One that fails after GoCardless said it had
 arrived, and one that the customer takes back at their bank, take the payment back as a lost

@@ -12,9 +12,11 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
+import * as Gateway from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -37,6 +39,9 @@ const renewing = Effect.fnUntraced(function* (gateway: GatewayName | null = null
 
 const methodsOf = (customerId: CustomerId) =>
   Database.use(({ read }) => read.query.payMethods.findMany({ where: { customerId } }));
+
+const firstMethodOf = (customerId: CustomerId) =>
+  Effect.flatMap(methodsOf(customerId), (all) => Effect.orDie(Effect.fromNullishOr(all[0])));
 
 const keepCard = (customerId: CustomerId, token: string, expires: string) =>
   World.tell({ _tag: "Kept", customerId, kept: { token: Redacted.make(token), label: "Visa •••• 4242", expires } });
@@ -159,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe"));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_not_chosen" });
       yield* World.addPayMethod(customerId);
-      const method = yield* Effect.flatMap(methodsOf(customerId), (all) => Effect.orDie(Effect.fromNullishOr(all[0])));
+      const method = yield* firstMethodOf(customerId);
       assert.deepInclude(yield* Effect.flip(Payments.pay(subject, method.id)), { rule: "gateway_not_chosen" });
 
       yield* transfer(false);
@@ -252,6 +257,75 @@ layer(World.layer, { buildPerTest: true })("Cards that end", (test) => {
         ["tok_2"],
       );
       assert.include(yield* Ref.get(calls), "forget tok_1");
+    }),
+  );
+});
+
+/** An invoice that staff wrote, due on the first of February. */
+const written = (customerId: CustomerId) =>
+  World.onAccount(
+    customerId,
+    Effect.gen(function* () {
+      const line = { description: "Work", amount: Amount.make(1000), taxable: false };
+      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      yield* Invoices.publish(draft, false);
+      return draft;
+    }),
+  );
+
+/** The processor of the world, as one that charges what it keeps only without its holder. */
+const absentOnly = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const drivers = yield* Gateway.Gateways;
+    const stripe: Gateway.GatewayDriver = {
+      open: (settings) =>
+        Effect.map(drivers.stripe.open(settings), (opened) => ({ ...opened, chargesAbsentOnly: true })),
+    };
+    return yield* Effect.provideService(effect, Gateway.Gateways, { ...drivers, stripe });
+  });
+
+layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
+  const charges = Effect.flatMap(World.Outside, ({ calls }) =>
+    Effect.map(Ref.get(calls), Array.filter(String.startsWith("charge"))),
+  );
+
+  test.effect("is told to the provider: the customer who pays, or wsctl and staff without them", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.addPayMethod(customerId);
+      const { id: method } = yield* firstMethodOf(customerId);
+      const [byHand, byStaff, byItself] = yield* Effect.all([
+        written(customerId),
+        written(customerId),
+        written(customerId),
+      ]);
+      yield* Payments.pay({ customerId, id: byHand }, method);
+      yield* Payments.collect(byStaff, method);
+      yield* Worker.handle({ _tag: "Charge", invoiceId: byItself }, 1);
+      const numbers = yield* Effect.forEach([byHand, byStaff, byItself], (id) =>
+        Effect.map(World.invoiceNow(id), Struct.get("number")),
+      );
+      // Renewals, which wsctl charges on their days, say so as well.
+      assert.deepStrictEqual(
+        yield* charges,
+        Array.zipWith(numbers, ["customer", "unscheduled", "unscheduled"], (number, by) => `charge ${number} as ${by}`),
+      );
+    }),
+  );
+
+  test.effect("is never the customer with a provider that charges only without them", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.addPayMethod(customerId);
+      const { id: method } = yield* firstMethodOf(customerId);
+      const id = yield* written(customerId);
+      const offered = yield* absentOnly(World.onAccount(customerId, Billing.view(id)));
+      assert.deepStrictEqual(offered.ways?.payMethods, []);
+      const refusal = yield* Effect.flip(absentOnly(Payments.pay({ customerId, id }, method)));
+      assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_disabled" });
+      yield* absentOnly(Worker.handle({ _tag: "Charge", invoiceId: id }, 1));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid" });
+      assert.lengthOf(yield* charges, 1);
     }),
   );
 });

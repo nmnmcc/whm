@@ -31,6 +31,7 @@ import {
   type Keeping,
   type Kept,
   type Payable,
+  type Started,
 } from "../Gateway.ts";
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
@@ -241,7 +242,13 @@ export const mollie: Effect.Effect<GatewayDriver, never, Http> = Effect.gen(func
 
     const keeps = keepMethods
       ? {
-          charge: Effect.fn("Mollie.charge")(function* (payable: Payable, token: Redacted.Redacted) {
+          // A mandate of a first payment is for recurring payments, which Mollie charges without the customer.
+          chargesAbsentOnly: true,
+          charge: Effect.fn("Mollie.charge")(function* (payable: Payable, token: Redacted.Redacted, started: Started) {
+            if (started === "customer")
+              return yield* refused(
+                "Mollie charges a mandate only without the customer, who pays on its page instead.",
+              );
             const { customer, mandate } = yield* mandateOf(token);
             const amount = yield* toMollie(payable.amount);
             // Mollie charges at once, so a request that is repeated must not charge again. It knows a key for an hour.

@@ -386,8 +386,8 @@ const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Typ
 /** Says what a payment is for: to us, and to people who look at it at Stripe. */
 const metadataOf = (payable: Payable) => ({ wsctl: payable.payableId, invoice: payable.number });
 
-/** Marks a payment that was made without the customer. */
-const automatically = "automatically";
+/** Marks a payment that wsctl charged from a kept payment method, which it can confirm again, unlike one of the page of Stripe. */
+const fromKept = "kept";
 
 /** At once, not some time later, so that the fee is known as soon as the payment is. */
 const capture = { capture_method: "automatic" };
@@ -735,7 +735,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         return yield* disputed(yield* post(Dispute, `/disputes/${id}/close`, {}));
       }),
 
-      charge: Effect.fn("Stripe.charge")(function* (payable, token) {
+      charge: Effect.fn("Stripe.charge")(function* (payable, token, started) {
         const { amount, description, returnUrl } = payable;
         const [customer, , method] = yield* named(Token, Redacted.value(token));
         const units = yield* toStripe(amount);
@@ -756,11 +756,12 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         // succeed only once. Those of its own page cannot be tried from here.
         const declined = Array.findFirst(
           same,
-          (intent) => intent.status !== "canceled" && intent.metadata["charged"] === automatically,
+          (intent) => intent.status !== "canceled" && intent.metadata["charged"] === fromKept,
         );
+        // A customer who pays on the page is in the flow of the payment, but cannot confirm it to their bank there.
         const trial = {
           payment_method: method,
-          off_session: true,
+          ...(started === "customer" ? { error_on_requires_action: true } : { off_session: true }),
           return_url: returnUrl.href,
           "expand[]": details,
         };
@@ -778,7 +779,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
                 amount: units,
                 currency: String.toLowerCase(amount.currency.code),
                 description,
-                metadata: { ...metadata, charged: automatically },
+                metadata: { ...metadata, charged: fromKept },
               },
               once(`charge/${metadata.wsctl}/${units}`),
             ),

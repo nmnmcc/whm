@@ -443,7 +443,7 @@ describe("Authorize.net", () => {
     }),
   );
 
-  it.effect("charges a payment profile as a recurring payment, and tells what became of it", () =>
+  it.effect("charges a payment profile, saying who started it, and tells what became of it", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(authorizenet, keeping, {
         [asked("createTransaction")]: [
@@ -461,15 +461,27 @@ describe("Authorize.net", () => {
         ],
         [asked("getCustomerProfile")]: profile(),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, card.token), [{ ...paid, kept: card }]);
-      assert.deepStrictEqual(yield* gateway.charge(payable, card.token), [
+      assert.deepStrictEqual(yield* gateway.charge(payable, card.token, "renewal"), [{ ...paid, kept: card }]);
+      assert.deepStrictEqual(yield* gateway.charge(payable, card.token, "customer"), [
         { _tag: "Failed", payableId: invoiceId, reference: transId, reason: "declined" },
       ]);
-      assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, card.token)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, card.token, "unscheduled")), {
         reason: "Refused",
         detail: "Authorize.net took the charge for a repeat of another one.",
       });
-      const [[, body] = []] = yield* calls;
+      const charges = Array.filter(yield* calls, ([command]) => command === asked("createTransaction"));
+      const [[, body] = [], [, byCustomer] = [], [, unscheduled] = []] = charges;
+      // The guide to cards on file: stored credentials that the customer uses, or a merchant who charges them unscheduled.
+      assert.include(
+        written(byCustomer),
+        `"transactionSettings":{"setting":[{"settingName":"duplicateWindow","settingValue":"28800"}]},` +
+          `"processingOptions":{"isStoredCredentials":"true"}`,
+      );
+      assert.include(
+        written(unscheduled),
+        `"transactionSettings":{"setting":[{"settingName":"duplicateWindow","settingValue":"28800"}]},` +
+          `"processingOptions":{"isSubsequentAuth":"true"}`,
+      );
       assert.strictEqual(
         written(body),
         written({
@@ -487,12 +499,11 @@ describe("Authorize.net", () => {
                   { settingName: "recurringBilling", settingValue: "true" },
                 ],
               },
-              processingOptions: { isSubsequentAuth: "true" },
             },
           },
         }),
       );
-      const forged = yield* failureOf(gateway.charge(payable, Redacted.make("1/../2")));
+      const forged = yield* failureOf(gateway.charge(payable, Redacted.make("1/../2"), "renewal"));
       assert.strictEqual(forged.reason, "Refused");
     }),
   );

@@ -176,6 +176,7 @@ const waysFor = Effect.fnUntraced(function* (
   const fixed = yield* Payments.fixedWayOf(invoices);
   const gateways = Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed);
   const methods = yield* Payments.methodsOf(customer.id);
+  const paying = yield* Payments.payingWays;
   // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
   const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
@@ -183,7 +184,10 @@ const waysFor = Effect.fnUntraced(function* (
       yield* Payments.seen(gateways),
       Order.mapInput(Order.Boolean, ({ gateway }: WayToPay) => !isChosen(gateway)),
     ),
-    payMethods: Array.filter(methods, ({ gateway }) => Array.contains(gateways, gateway)),
+    payMethods: Array.filter(
+      methods,
+      ({ gateway }) => Array.contains(gateways, gateway) && Array.contains(paying, gateway),
+    ),
     credit: Amount.min(
       customer.credit,
       Amount.sumAll(Array.map(invoices, (invoice) => Ledger.creditFor(invoice, customer.credit))),

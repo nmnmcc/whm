@@ -118,7 +118,7 @@ const none = { "GET /v1/payment_intents": listOf() };
 /** Why Stripe does not charge the card, if it answers so. */
 const chargeInVain = (reply: Reply) =>
   Effect.flatMap(play(stripe, settings, { ...none, "POST /v1/payment_intents": reply }), ({ gateway }) =>
-    failureOf(gateway.charge(payable, token)),
+    failureOf(gateway.charge(payable, token, "renewal")),
   );
 
 const amount = money(10_00, "USD", 2);
@@ -543,7 +543,7 @@ describe("Coming back from Stripe", () => {
 
 describe("Charging a card that Stripe keeps", () => {
   const declined = { status: '"requires_payment_method"', amount_received: "0", latest_charge: "null" };
-  const automatic = { metadata: `{"wsctl":"${invoiceId}","charged":"automatically"}` };
+  const automatic = { metadata: `{"wsctl":"${invoiceId}","charged":"kept"}` };
 
   it.effect("takes the amount without the customer", () =>
     Effect.gen(function* () {
@@ -551,7 +551,7 @@ describe("Charging a card that Stripe keeps", () => {
         ...none,
         "POST /v1/payment_intents": ok(intent()),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, token), [paid]);
+      assert.deepStrictEqual(yield* gateway.charge(payable, token, "renewal"), [paid]);
       assert.deepStrictEqual(yield* calls, [
         ["GET /v1/payment_intents", { customer: "cus_1", limit: "100" }],
         [
@@ -569,7 +569,7 @@ describe("Charging a card that Stripe keeps", () => {
             description: "Invoice 2026-0042",
             "metadata[wsctl]": invoiceId,
             "metadata[invoice]": "2026-0042",
-            "metadata[charged]": "automatically",
+            "metadata[charged]": "kept",
           },
         ],
       ]);
@@ -579,13 +579,23 @@ describe("Charging a card that Stripe keeps", () => {
     }),
   );
 
+  it.effect("takes it in the flow of a customer who pays on the page", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, { ...none, "POST /v1/payment_intents": ok(intent()) });
+      assert.deepStrictEqual(yield* gateway.charge(payable, token, "customer"), [paid]);
+      const [, [, body] = []] = yield* calls;
+      assert.notProperty(body, "off_session");
+      assert.deepInclude(body, { payment_method: "pm_1", error_on_requires_action: "true", confirm: "true" });
+    }),
+  );
+
   it.effect("charges once, however often it is asked to", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, settings, {
         "GET /v1/payment_intents": listOf(intent()),
         "GET /v1/payment_intents/pi_1": ok(intent()),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, token), [paid]);
+      assert.deepStrictEqual(yield* gateway.charge(payable, token, "renewal"), [paid]);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["GET /v1/payment_intents", "GET /v1/payment_intents/pi_1"],
@@ -606,7 +616,7 @@ describe("Charging a card that Stripe keeps", () => {
         ),
         "POST /v1/payment_intents": ok(intent()),
       });
-      yield* gateway.charge(payable, token);
+      yield* gateway.charge(payable, token, "renewal");
       const [, [command] = []] = yield* calls;
       assert.strictEqual(command, "POST /v1/payment_intents");
     }),
@@ -618,7 +628,7 @@ describe("Charging a card that Stripe keeps", () => {
         "GET /v1/payment_intents": listOf(intent({ ...declined, ...automatic })),
         "POST /v1/payment_intents/pi_1/confirm": ok(intent(automatic)),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("cus_1|pm_2")), [paid]);
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("cus_1|pm_2"), "renewal"), [paid]);
       const [, [, parameters] = []] = yield* calls;
       assert.deepInclude(parameters, { payment_method: "pm_2", off_session: "true" });
     }),
@@ -630,7 +640,7 @@ describe("Charging a card that Stripe keeps", () => {
         ...none,
         "POST /v1/payment_intents": ok(intent({ status: '"processing"', amount_received: "0" })),
       });
-      assert.deepStrictEqual(yield* gateway.charge(payable, token), [
+      assert.deepStrictEqual(yield* gateway.charge(payable, token, "renewal"), [
         { _tag: "Pending", payableId: payable.payableId, reference: "pi_1" },
       ]);
     }),
@@ -655,7 +665,7 @@ describe("Charging a card that Stripe keeps", () => {
       const tokens = ["pm_1", "cus_|pm_1", "cus_1|", "cus_1|pm_1|x", "pm_1|cus_1", "cus_1&amount=1|pm_1", ""];
       yield* Effect.forEach(tokens, (text) =>
         Effect.gen(function* () {
-          const failure = yield* failureOf(gateway.charge(payable, Redacted.make(text)));
+          const failure = yield* failureOf(gateway.charge(payable, Redacted.make(text), "renewal"));
           assert.deepStrictEqual(failure, { reason: "Refused", detail: "The processor does not use such names." });
         }),
       );

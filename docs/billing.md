@@ -316,6 +316,11 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
+Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
+a kept payment method, or you, when wsctl charges by itself or staff charge one.
+[Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged
+only without the customer, so it is not offered on the page of an invoice; customers pay there on a page of Mollie.
+
 **Tell customers whose card ends this month** sends a mail for each card in its last month, on the day of the month that
 you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
 at the provider on the first of the next month, unless **Keep cards that have ended** is on.

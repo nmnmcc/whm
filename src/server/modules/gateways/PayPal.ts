@@ -73,9 +73,6 @@ const PaymentToken = Schema.Struct({
   }),
 });
 
-/** Renewals are charged before the time that they pay for, of an amount that can change. */
-const usagePattern = "RECURRING_PREPAID";
-
 const Sum = Schema.Struct({ currency_code: CurrencyCode, value: Schema.String });
 
 const Failure = Schema.Struct({
@@ -453,7 +450,8 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
                     customer: { merchant_customer_id: customer.id },
                     payment_source: {
                       paypal: {
-                        usage_pattern: usagePattern,
+                        // Renewals are charged before the time that they pay for, of an amount that can change.
+                        usage_pattern: "RECURRING_PREPAID",
                         usage_type: "MERCHANT",
                         permit_multiple_payment_tokens: false,
                         experience_context: {
@@ -485,7 +483,7 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
               return [event];
             }),
 
-            charge: Effect.fn("PayPal.charge")(function* (payable, token) {
+            charge: Effect.fn("PayPal.charge")(function* (payable, token, started) {
               const { amount, description, number, payableId } = payable;
               const value = yield* toPayPal(amount);
               const order = yield* ask(
@@ -506,10 +504,10 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
                     payment_source: {
                       paypal: {
                         vault_id: yield* named(VaultName, Redacted.value(token)),
+                        // The pattern stays the one that the account was kept with, so a charge does not name it again.
                         stored_credential: {
-                          payment_initiator: "MERCHANT",
+                          payment_initiator: started === "customer" ? "CUSTOMER" : "MERCHANT",
                           usage: "SUBSEQUENT",
-                          usage_pattern: usagePattern,
                         },
                       },
                     },

@@ -33,6 +33,7 @@ import {
   type Keeping,
   type Kept,
   type Payable,
+  type Started,
 } from "../Gateway.ts";
 import { exchange, Http, isSuccess } from "../Http.ts";
 import { ModuleError, refused, unreachable } from "../ModuleError.ts";
@@ -183,6 +184,17 @@ const keptOf = (profile: string, { customerPaymentProfileId: id, payment }: type
     expires: null,
   };
 };
+
+/**
+ * What a charge of a payment profile says of who started it, as the guide to
+ * cards on file has it: the customer with what the merchant stored, a
+ * recurring payment, or one that the merchant starts otherwise.
+ */
+const storedAs = {
+  customer: { transactionSettings: { setting: [repeats] }, processingOptions: { isStoredCredentials: "true" } },
+  renewal: { transactionSettings: { setting: [repeats, { settingName: "recurringBilling", settingValue: "true" }] } },
+  unscheduled: { transactionSettings: { setting: [repeats] }, processingOptions: { isSubsequentAuth: "true" } },
+} satisfies Record<Started, object>;
 
 /** Statuses of a payment whose money is coming or has come. One that could not be voided is still there. */
 const collected = ["capturedPendingSettlement", "settledSuccessfully", "couldNotVoid"];
@@ -401,7 +413,11 @@ export const authorizenet: Effect.Effect<GatewayDriver, never, Http> = Effect.ge
 
     const keeps = keepMethods
       ? {
-          charge: Effect.fn("AuthorizeNet.charge")(function* (payable: Payable, token: Redacted.Redacted) {
+          charge: Effect.fn("AuthorizeNet.charge")(function* (
+            payable: Payable,
+            token: Redacted.Redacted,
+            started: Started,
+          ) {
             const [profile, payment = ""] = String.split(Redacted.value(token), "/");
             const customerProfileId = yield* named(Id, profile);
             const paymentProfileId = yield* named(Id, payment);
@@ -411,8 +427,7 @@ export const authorizenet: Effect.Effect<GatewayDriver, never, Http> = Effect.ge
               currencyCode: currency,
               profile: { customerProfileId, paymentProfile: { paymentProfileId } },
               order: orderOf(payable),
-              transactionSettings: { setting: [repeats, { settingName: "recurringBilling", settingValue: "true" }] },
-              processingOptions: { isSubsequentAuth: "true" },
+              ...storedAs[started],
             });
             const transaction = yield* detailsOf(transId);
             if (Option.isNone(transaction)) return yield* unreachable("Authorize.net does not know its own payment.");

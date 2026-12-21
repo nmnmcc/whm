@@ -46,11 +46,12 @@ If you come from another billing system, look here first.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
-  accounts to charge later, but not cards. Chargebacks at Mollie cannot be answered from wsctl, Authorize.net tells none,
-  and the fees of both are not booked. Authorize.net takes one currency, and pays back bank payments only in its
-  Merchant Interface. A way that takes another currency is booked in the currency of the invoice, and the gain or loss
-  of exchange until the payout is not booked. Evidence for a dispute is text: files, such as a signed contract, are
-  attached at Stripe.
+  accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
+  on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
+  cannot be answered from wsctl, Authorize.net tells none, and the fees of both are not booked. Authorize.net takes one
+  currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in
+  the currency of the invoice, and the gain or loss of exchange until the payout is not booked. Evidence for a dispute
+  is text: files, such as a signed contract, are attached at Stripe.
 - **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates, and customers read their [projects](projects.md) but do not write in them.
 - **There is no release, no package and no container image.** You run it from the source. It does not update itself:

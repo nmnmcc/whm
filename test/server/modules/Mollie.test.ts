@@ -228,34 +228,42 @@ describe("Mollie", () => {
     }),
   );
 
-  it.effect("charges a mandate at once, and once for a request that is repeated on the same day", () =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(Date.parse("2026-11-20T10:00:00Z"));
-      const { calls, gateway, received } = yield* play(mollie, keeping, {
-        "POST /v2/payments": [
-          payment({ status: "paid", sequenceType: "recurring" }),
-          payment({ status: "pending", sequenceType: "recurring" }),
-        ],
-      });
-      assert.deepStrictEqual(yield* gateway.charge(payable, card.token), [paid]);
-      assert.deepStrictEqual(yield* gateway.charge(payable, card.token), [
-        { _tag: "Pending", payableId: invoiceId, reference: id },
-      ]);
-      const [[, body] = []] = yield* calls;
-      assert.deepStrictEqual(body, {
-        amount: { currency: "USD", value: "123.45" },
-        description: "Invoice 2026-0042",
-        sequenceType: "recurring",
-        customerId: "cst_8wmqcHMN4U",
-        mandateId: "mdt_h3gAaD5zP",
-        webhookUrl: "https://my.example.com/api/gateways/any/notifications",
-        metadata: { wsctl: invoiceId },
-      });
-      const [sent] = yield* received;
-      assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/123.45/2026-11-20`);
-      const forged = yield* failureOf(gateway.charge(payable, Redacted.make("cst_1/../payments")));
-      assert.strictEqual(forged.reason, "Refused");
-    }),
+  it.effect(
+    "charges a mandate as a recurring payment without the customer, and once for a request repeated that day",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse("2026-11-20T10:00:00Z"));
+        const { calls, gateway, received } = yield* play(mollie, keeping, {
+          "POST /v2/payments": [
+            payment({ status: "paid", sequenceType: "recurring" }),
+            payment({ status: "pending", sequenceType: "recurring" }),
+          ],
+        });
+        assert.deepStrictEqual(yield* gateway.charge(payable, card.token, "renewal"), [paid]);
+        assert.deepStrictEqual(yield* gateway.charge(payable, card.token, "unscheduled"), [
+          { _tag: "Pending", payableId: invoiceId, reference: id },
+        ]);
+        // A mandate of a first payment is not for a customer who is there, whom Mollie has on its page instead.
+        assert.isTrue(gateway.chargesAbsentOnly);
+        assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, card.token, "customer")), {
+          reason: "Refused",
+          detail: "Mollie charges a mandate only without the customer, who pays on its page instead.",
+        });
+        const [[, body] = []] = yield* calls;
+        assert.deepStrictEqual(body, {
+          amount: { currency: "USD", value: "123.45" },
+          description: "Invoice 2026-0042",
+          sequenceType: "recurring",
+          customerId: "cst_8wmqcHMN4U",
+          mandateId: "mdt_h3gAaD5zP",
+          webhookUrl: "https://my.example.com/api/gateways/any/notifications",
+          metadata: { wsctl: invoiceId },
+        });
+        const [sent] = yield* received;
+        assert.strictEqual(sent?.headers["idempotency-key"], `charge/${invoiceId}/123.45/2026-11-20`);
+        const forged = yield* failureOf(gateway.charge(payable, Redacted.make("cst_1/../payments"), "renewal"));
+        assert.strictEqual(forged.reason, "Refused");
+      }),
   );
 
   it.effect("pays back through Mollie, which tells some hours later that it has", () =>
