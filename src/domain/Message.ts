@@ -14,6 +14,8 @@ import {
   InvoiceId,
   OrderId,
   PayableId,
+  ProjectId,
+  ProjectMessageId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -43,6 +45,7 @@ export const matters = {
   Service: { id: ServiceId },
   Domain: { id: DomainId },
   Invoice: { id: InvoiceId },
+  Project: { id: ProjectId },
 };
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
@@ -125,6 +128,10 @@ export const Message = Schema.TaggedUnion({
   StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
   /** A colleague has named the reader in a note. */
   StaffMention: { replyId: TicketReplyId },
+  /** Something has happened to a project that the reader watches. */
+  StaffProjectNews: { activityId: ActivityId, projectId: ProjectId },
+  /** A colleague has named the reader in a message of a project. */
+  StaffProjectMention: { messageId: ProjectMessageId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
@@ -199,6 +206,7 @@ export const kinds: Record<Purpose, MailKind> = {
   Service: "product",
   Domain: "domain",
   Invoice: "invoice",
+  Project: "general",
   StaffNewOrder: "staff",
   StaffTicket: "staff",
   StaffHeldMail: "staff",
@@ -206,6 +214,8 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
   StaffMention: "staff",
+  StaffProjectNews: "staff",
+  StaffProjectMention: "staff",
   StaffFailure: "staff",
   StaffDomains: "staff",
 };

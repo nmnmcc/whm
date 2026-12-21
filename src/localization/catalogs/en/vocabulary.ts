@@ -50,6 +50,12 @@ export const vocabulary: Messages["vocabulary"] = {
     settings: "Settings",
     admins: "Administrators",
     logs: "Logs",
+    projects: "Projects",
+    "projects.all": "See all projects",
+    "projects.create": "Create projects",
+    "projects.edit": "Edit projects",
+    "projects.delete": "Delete projects",
+    "projects.bill": "Bill time",
   },
   productKind: {
     hosting: "Web hosting",
@@ -159,6 +165,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "Waits for the customer, and closes by itself",
     done: "Counts as closed",
   },
+  projectStatus: { open: "Open", done: "Done" },
+  projectMeaning: { open: "Work goes on", done: "Counts as done" },
+  projectPart: { tasks: "Tasks", time: "Time worked", files: "Files", messages: "Messages to the customer" },
+  projectField: { title: "Title", customer: "Customer", status: "Status", assignee: "Assigned to", dueOn: "Due" },
   planLimit: {
     always: "In any case",
     until_reply: "Only if the customer does not write before",

@@ -195,6 +195,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "此服務的客戶",
       Domain: "此網域的客戶",
       Invoice: "此帳單的客戶",
+      Project: "此專案的客戶",
     },
     template: "從範本開始",
     noTemplate: "不使用範本",

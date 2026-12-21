@@ -6,15 +6,16 @@ import { texts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "#staff/Navigation";
 
 const all = { permissions: ["all"] } as const;
+const everything = { projects: true };
 
 /** Where the menu leads, as the manual says it, such as "Setup → Servers". */
 const places: ReadonlyArray<string> = pipe(
-  Navigation.sectionsFor(all),
+  Navigation.sectionsFor(all, everything),
   Array.flatMap(({ area, entries }) =>
     Array.map(entries, ({ tag }) => `${texts.frame.areas[area]} → ${texts.titles[tag]}`),
   ),
   Array.appendAll(
-    Array.flatMap(Navigation.setupFor(all), ({ places: set }) =>
+    Array.flatMap(Navigation.setupFor(all, everything), ({ places: set }) =>
       Array.map(set, (place) => `${texts.frame.areas.setup} → ${Navigation.placeName(texts, place)}`),
     ),
   ),

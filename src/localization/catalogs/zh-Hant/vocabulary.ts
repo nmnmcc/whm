@@ -50,6 +50,12 @@ export const vocabulary: Messages["vocabulary"] = {
     settings: "設定",
     admins: "管理員",
     logs: "紀錄",
+    projects: "專案",
+    "projects.all": "檢視所有專案",
+    "projects.create": "建立專案",
+    "projects.edit": "編輯專案",
+    "projects.delete": "刪除專案",
+    "projects.bill": "工時計費",
   },
   productKind: {
     hosting: "虛擬主機",
@@ -154,6 +160,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "等待客戶回覆，逾時自動關閉",
     done: "視為已關閉",
   },
+  projectStatus: { open: "進行中", done: "已完成" },
+  projectMeaning: { open: "工作進行中", done: "視為已完成" },
+  projectPart: { tasks: "任務", time: "工時", files: "檔案", messages: "給客戶的訊息" },
+  projectField: { title: "標題", customer: "客戶", status: "狀態", assignee: "負責人", dueOn: "截止日期" },
   planLimit: {
     always: "無論如何都執行",
     until_reply: "僅當客戶在此之前沒有來信時",

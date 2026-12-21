@@ -17,6 +17,7 @@ import type {
   InvoiceId,
   OrderId,
   PayableId,
+  ProjectId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -38,6 +39,7 @@ import {
   ServiceStatus,
 } from "#domain/Vocabulary";
 import { differencesOf } from "#localization/Cells";
+import { projectStatusName } from "#localization/Statuses";
 
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
@@ -59,7 +61,7 @@ import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import type { Fact, Facts, FactsFor } from "./Letter.ts";
-import { passageOf } from "./Passage.ts";
+import { drawn, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
@@ -613,6 +615,37 @@ const abouts = {
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
+  StaffProjectNews: Effect.fnUntraced(function* ({ activityId: id, projectId }) {
+    const { read } = yield* Database;
+    const { title } = yield* asked(
+      read.query.projects.findFirst({ where: { id: projectId }, columns: { title: true } }),
+    );
+    const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
+    const { href: link } = yield* Site.staffProjectPage(projectId);
+    return {
+      facts: ({ format, messages }) => ({
+        actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
+        event: Activity.match(event.activity, messages.activity(format)),
+        project: title,
+        link,
+      }),
+    };
+  }),
+  StaffProjectMention: Effect.fnUntraced(function* ({ messageId }) {
+    const { read } = yield* Database;
+    const { admin, message, project } = yield* asked(
+      read.query.projectMessages.findFirst({
+        where: { id: messageId },
+        with: { project: { columns: { id: true, title: true } }, admin: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffProjectPage(project.id);
+    const { settings } = yield* Office;
+    const passage = yield* drawn(message, { isOwn: true });
+    return {
+      facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
+    };
+  }),
   StaffDomains: Effect.fnUntraced(function* ({ day }) {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({
@@ -674,12 +707,29 @@ const abouts = {
   ) => Uses<Name>;
 };
 
+/** A project, with a link to it if the operator shows customers their projects. */
+const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { dueOn, state, title } = yield* asked(read.query.projects.findFirst({ where: { id }, with: { state: true } }));
+  const link = settings.projectsShown === null ? "" : (yield* Site.projectPage(id)).href;
+  return {
+    facts: (wording: Wording) => ({
+      project: title,
+      status: projectStatusName(wording, state),
+      dueOn: dueOn === null ? "" : wording.format.day(dueOn),
+      link,
+    }),
+  };
+});
+
 /** What staff write about. They can write of what is over as well, but not of an invoice that nobody has got yet. */
 const aboutMatter = {
   Customer: ({ id }) => aboutCustomer(id),
   Service: ({ id }) => aboutAccess(...ServiceStatus.literals)(id),
   Domain: ({ id }) => aboutDomain({ domainId: id }),
   Invoice: ({ id }) => aboutInvoice(...IssuedStatus.literals)({ invoiceId: id }),
+  Project: ({ id }) => aboutProject(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
 /** What staff have written. Who sends it and what goes along is in the template with which they began. */

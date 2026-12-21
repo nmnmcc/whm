@@ -3,6 +3,7 @@ import { Array, Schema, String } from "effect";
 
 import { grants, type StaffSession } from "#domain/Access";
 import { Section as Rules } from "#domain/Settings";
+import type { SiteView } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { needs, StaffRoute } from "./routes.ts";
@@ -103,6 +104,9 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("Registrars", StaffRoute.Registrars, "language"),
       rules("domains", "public"),
       rules("automation", "schedule"),
+      rules("projects", "assignment"),
+      place("ProjectStatuses", StaffRoute.ProjectStatuses, "label_important"),
+      place("TaskLists", StaffRoute.TaskLists, "checklist"),
     ],
   },
   {
@@ -175,6 +179,7 @@ const all: ReadonlyArray<Section> = [
     icon: "support_agent",
     entries: [
       entry("Tickets", StaffRoute.Tickets),
+      entry("Projects", StaffRoute.Projects),
       entry("CannedReplies", StaffRoute.CannedReplies),
       entry("Announcements", StaffRoute.Announcements),
       entry("Articles", StaffRoute.Articles),
@@ -222,22 +227,37 @@ export const maySee = ({ permissions }: Session, tag: StaffRoute["_tag"]): boole
   return needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each));
 };
 
+type Installation = Pick<SiteView, "projects">;
+
+/** The pages of projects, which nobody sees while the operator does without them. Their rules stay to be found. */
+const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
+  "Projects",
+  "NewProject",
+  "Project",
+  "ProjectStatuses",
+  "TaskLists",
+];
+
+/** Whether the installation has a page, as the operator has set it up. */
+export const isThere = (site: Installation, tag: StaffRoute["_tag"]): boolean =>
+  site.projects || !Array.contains(ofProjects, tag);
+
 /** The places that an administrator gets to. */
-export const sectionsFor = (session: Session): ReadonlyArray<Section> =>
+export const sectionsFor = (session: Session, site: Installation): ReadonlyArray<Section> =>
   Array.filter(
     Array.map(all, (section) => ({
       ...section,
-      entries: Array.filter(section.entries, ({ tag }) => maySee(session, tag)),
+      entries: Array.filter(section.entries, ({ tag }) => maySee(session, tag) && isThere(site, tag)),
     })),
     ({ entries }) => Array.isReadonlyArrayNonEmpty(entries),
   );
 
 /** The places to set something up that an administrator gets to. */
-export const setupFor = (session: Session): typeof setup =>
+export const setupFor = (session: Session, site: Installation): typeof setup =>
   Array.filter(
     Array.map(setup, ({ group, places }) => ({
       group,
-      places: Array.filter(places, ({ tag }) => maySee(session, tag)),
+      places: Array.filter(places, ({ tag }) => maySee(session, tag) && isThere(site, tag)),
     })),
     ({ places }) => Array.isReadonlyArrayNonEmpty(places),
   );

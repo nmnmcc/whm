@@ -15,6 +15,7 @@ import { DownloadFilter } from "#domain/Downloads";
 import { HostedFilter } from "#domain/Hosted";
 import {
   AddonId,
+  ActivityId,
   AdminId,
   AffiliateId,
   AnnouncementId,
@@ -39,6 +40,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
   PictureId,
@@ -50,6 +52,10 @@ import {
   ServerId,
   ServiceId,
   TaxRuleId,
+  ProjectId,
+  ProjectTaskId,
+  TaskListId,
+  TimeEntryId,
   TicketId,
   TicketReplyId,
   TicketRuleId,
@@ -64,6 +70,7 @@ import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TransactionFilter } from "#domain/Payments";
+import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
@@ -134,6 +141,7 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      project: Schema.optionalKey(ProjectId),
     },
   }),
 
@@ -231,6 +239,23 @@ export const StaffRoute = Route.union({
     // The message from which somebody came, which is chosen already.
     search: { reply: Schema.optionalKey(TicketReplyId) },
   }),
+  Projects: Route.make("/admin/projects", { search: ProjectFilter.fields }),
+  NewProject: Route.make("/admin/projects/new", {
+    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
+  }),
+  Project: Route.make("/admin/projects/:id", {
+    params: { id: ProjectId },
+    search: {
+      /** What is filled in in front of the page. */
+      form: Schema.optionalKey(Schema.Literals(["edit", "bill", "keep", "link", "list"])),
+      /** The task that is added or changed. */
+      edit: editing(ProjectTaskId),
+      /** The time that is entered or changed. */
+      time: editing(TimeEntryId),
+      /** Where the log goes on. */
+      log: Schema.optionalKey(ActivityId),
+    },
+  }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
   Website: Route.make("/admin/website"),
   OwnWords: Route.make("/admin/texts", {
@@ -248,6 +273,10 @@ export const StaffRoute = Route.union({
     search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
   }),
   TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
+  ProjectStatuses: Route.make("/admin/project-statuses", {
+    search: { edit: editing(ProjectStatusId), remove: Schema.optionalKey(OwnProjectStatusId) },
+  }),
+  TaskLists: Route.make("/admin/task-lists", { search: { edit: editing(TaskListId) } }),
 
   Announcements: Route.make("/admin/announcements", {
     search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
@@ -402,6 +431,11 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   NewTicket: "support",
   Ticket: "support",
   SplitTicket: "support",
+  Projects: "projects",
+  NewProject: ["projects", "projects.create"],
+  Project: "projects",
+  ProjectStatuses: "settings",
+  TaskLists: ["projects", "projects.edit"],
   CannedReplies: "support",
   OwnWords: "settings",
   Website: "settings",

@@ -22,6 +22,7 @@ import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
+import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReportsLive } from "./Reports.ts";
 import { ServicesLive, StaffServicesLive } from "./Services.ts";
@@ -80,6 +81,9 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffStatementsLive,
     CustomerDataLive,
     LookLive,
+    ProjectsLive,
+    ProjectSetupLive,
+    OwnProjectsLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

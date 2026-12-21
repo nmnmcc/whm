@@ -46,7 +46,13 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   tags: { area: "operations", icon: "label" },
   scores: { area: "operations", icon: "star_half" },
   opinions: { area: "operations", icon: "reviews" },
+  projects: { area: "operations", icon: "assignment" },
+  project_time: { area: "operations", icon: "schedule" },
+  project_money: { area: "money", icon: "request_quote" },
 };
+
+/** Reports about projects, which nobody sees while the operator does without them. */
+const ofProjects: ReadonlyArray<ReportName> = ["projects", "project_time", "project_money"];
 
 export const Reports = Html.component({
   name: "Reports",
@@ -73,7 +79,9 @@ export const Reports = Html.component({
                 title: own.areas[area],
                 places: pipe(
                   Struct.keys(listed),
-                  Array.filter((name) => listed[name].area === area),
+                  Array.filter(
+                    (name) => listed[name].area === area && (visit.site.projects || !Array.contains(ofProjects, name)),
+                  ),
                   Array.map((name) => {
                     const { about, title } = report.report[name];
                     return {

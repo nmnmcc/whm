@@ -12,6 +12,7 @@ import { frame } from "./frame.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
 import { profile } from "./profile.ts";
+import { projects } from "./projects.ts";
 import { reports } from "./reports.ts";
 import { sales } from "./sales.ts";
 import { setup } from "./setup.ts";
@@ -35,6 +36,7 @@ export const texts: StaffTexts = {
   logs,
   overview,
   profile,
+  projects,
   reports,
   sales,
   setup,

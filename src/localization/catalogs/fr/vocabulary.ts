@@ -50,6 +50,12 @@ export const vocabulary: Messages["vocabulary"] = {
     settings: "Paramètres",
     admins: "Comptes d’administration",
     logs: "Journaux",
+    projects: "Projets",
+    "projects.all": "Voir tous les projets",
+    "projects.create": "Créer des projets",
+    "projects.edit": "Modifier des projets",
+    "projects.delete": "Supprimer des projets",
+    "projects.bill": "Facturer le temps",
   },
   productKind: {
     hosting: "Hébergement web",
@@ -159,6 +165,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "Attend le client, puis se ferme d’elle-même",
     done: "Compte comme fermée",
   },
+  projectStatus: { open: "Ouvert", done: "Terminé" },
+  projectMeaning: { open: "Le travail continue", done: "Compte comme terminé" },
+  projectPart: { tasks: "Tâches", time: "Temps passé", files: "Fichiers", messages: "Messages au client" },
+  projectField: { title: "Titre", customer: "Client", status: "Statut", assignee: "Attribué à", dueOn: "Échéance" },
   planLimit: {
     always: "Dans tous les cas",
     until_reply: "Seulement si le client n’écrit pas d’ici là",

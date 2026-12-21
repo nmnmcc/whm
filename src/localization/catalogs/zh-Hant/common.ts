@@ -3,6 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
+import type { Count } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
@@ -19,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "請輸入日期。",
   email: "這不是電子郵件地址。",
   end_after_start: "結束時間必須晚於開始時間。",
+  one_day: "一筆紀錄最長為一天。",
   extension: "請輸入網域後綴，例如 .com 或 .jp。",
   file_extension: "請輸入副檔名，例如 .pdf。",
   file_size: "此檔案過大。",
@@ -164,6 +166,19 @@ export const common: Common = {
     stars: (count) => `${count} 星（滿分 5 星）`,
     edited: "已編輯",
     formerNumbers: "原編號",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string => `已完成 ${done}/${tasks.text} 項任務`,
+    noTasks: "尚無任務",
+    worked: (hours: string, minutes: string): string => `${hours} 小時 ${minutes} 分鐘`,
+    dueOn: "截止日期",
+    done: "已完成",
+    task: "任務",
+    who: "人員",
+    began: "開始",
+    duration: "時長",
+    altogether: "合計",
   },
   writing: {
     seek: "依名稱搜尋",

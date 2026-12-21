@@ -61,6 +61,9 @@ export const SiteView = Schema.Struct({
   verification: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
+  /** Whether staff keep projects, and whether customers see theirs. */
+  projects: Schema.Boolean,
+  projectsShown: Schema.Boolean,
 });
 export type SiteView = typeof SiteView.Type;
 

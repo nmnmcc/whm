@@ -1,0 +1,287 @@
+/** What is filled in in front of a project: what it is about, the billing of its time, its tasks as a list, and links. */
+import { Array, Option, Schema } from "effect";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { Loaded } from "#components/Loaded";
+import { worked } from "#components/Projects";
+import { Words } from "#components/Words";
+import { ProjectId } from "#domain/Ids";
+import {
+  InvoiceLink,
+  Invoicing,
+  minutesBetween,
+  ProjectStatusView,
+  ProjectView,
+  TaskListChoice,
+  TaskListOfProject,
+  TaskListView,
+  TicketLink,
+  TimeBilling,
+} from "#domain/Projects";
+import { Colleague } from "#domain/Support";
+
+import { commands } from "../../Client.ts";
+import { customerQueries } from "../../CustomerField.ts";
+import { StaffRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { ListCustomerInvoices, ListCustomerTickets } from "../customers/Records.ts";
+import { customerOf, ProjectAbout, ProjectFields } from "./ProjectFields.ts";
+import { isEnded } from "./ProjectTime.ts";
+
+const of = { ...commands, group: "projects" } as const;
+
+class EditProject extends UiHttpApi.CommandService<EditProject>()("staff/EditProject", { ...of, endpoint: "edit" }) {}
+class BillTime extends UiHttpApi.CommandService<BillTime>()("staff/BillTime", { ...of, endpoint: "bill" }) {}
+class KeepList extends UiHttpApi.CommandService<KeepList>()("staff/KeepList", { ...of, endpoint: "keepList" }) {}
+class TakeList extends UiHttpApi.CommandService<TakeList>()("staff/TakeList", { ...of, endpoint: "takeList" }) {}
+class LinkTicket extends UiHttpApi.CommandService<LinkTicket>()("staff/LinkTicket", {
+  ...of,
+  endpoint: "linkTicket",
+}) {}
+class LinkInvoice extends UiHttpApi.CommandService<LinkInvoice>()("staff/LinkInvoice", {
+  ...of,
+  endpoint: "linkInvoice",
+}) {}
+
+const about = <A, Whole extends object, Args, Sent, R>(
+  name: string,
+  input: Schema.Codec<A, Whole>,
+  command: Form.Sender<Args, Sent, R>,
+  args: (payload: A, id: ProjectId) => Args,
+) => Form.about(name, ProjectId, { input, command, args });
+
+const EditForm = about("EditProjectForm", ProjectAbout, EditProject, ({ customerId, ...payload }, id) => ({
+  params: { id },
+  payload: { ...payload, customerId: customerOf(customerId) },
+}));
+const BillForm = about("BillTimeForm", TimeBilling, BillTime, (payload, id) => ({ params: { id }, payload }));
+const KeepForm = about("KeepListForm", TaskListOfProject, KeepList, (payload, id) => ({ params: { id }, payload }));
+const TakeForm = about("TakeListForm", TaskListChoice, TakeList, (payload, id) => ({ params: { id }, payload }));
+const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, (payload, id) => ({ params: { id }, payload }));
+const InvoiceForm = about("LinkInvoiceForm", InvoiceLink, LinkInvoice, (payload, id) => ({ params: { id }, payload }));
+
+const filled = Form.filled(ProjectAbout);
+
+export const ProjectForm = Schema.Literals(["edit", "bill", "keep", "link", "list"]);
+export type ProjectForm = typeof ProjectForm.Type;
+
+const Message = UiSchema.TaggedEnum({ Finished: {} });
+const Events = UiSchema.TaggedEnum({ Finished: {} });
+
+export const ProjectForms = Html.component({
+  name: "ProjectForms",
+  props: Schema.Struct({
+    project: ProjectView,
+    form: ProjectForm,
+    statuses: Schema.Array(ProjectStatusView),
+    workers: Schema.Array(Colleague),
+    lists: Schema.Array(TaskListView),
+  }),
+  model: Schema.Null,
+  message: Message,
+  events: Events,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    tickets: {
+      query: ListCustomerTickets,
+      args: ({ props: { form, project }, reads: { visit } }) =>
+        form === "link" && project.customer !== null && visit.may("support")
+          ? { query: { customerId: project.customer.id } }
+          : undefined,
+    },
+    invoices: {
+      query: ListCustomerInvoices,
+      args: ({ props: { form, project }, reads: { visit } }) =>
+        form === "link" && project.customer !== null && visit.may("billing")
+          ? { query: { customerId: project.customer.id } }
+          : undefined,
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: { Finished: ($) => $.emit(Events.Finished()) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
+      const { common } = messages;
+      const { forms: own } = texts.projects;
+      const { form, lists, project, statuses, workers } = h.props;
+      const { assignee, billing, customer, dueOn, id, status, tasks, time, title } = project;
+      const back = StaffRoute.Project.href({ params: { id } });
+      const finished = { Sent: () => Message.Finished() };
+
+      const editing = () =>
+        EditForm(h, {
+          props: {
+            subject: id,
+            initial: filled({
+              title,
+              customerId: customer?.id ?? "",
+              assigneeId: assignee?.id ?? null,
+              status: status.id,
+              dueOn,
+            }),
+          },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              ...ProjectFields(h, { texts, words, session: visit.session }, sent, sent.whole, { statuses, workers }),
+              fields.finish(common.save, back),
+            );
+          },
+        });
+
+      const billingForm = () => {
+        if (billing === null) return h.div();
+        const unbilled = Array.filter(Array.filter(time, isEnded), (entry) => entry.billableId === null);
+        const labelOf = (entry: (typeof unbilled)[number]) =>
+          Array.join(
+            [
+              entry.admin?.name ?? own.former,
+              ...Option.toArray(
+                Option.map(
+                  Array.findFirst(tasks, (task) => task.id === entry.taskId),
+                  (task) => task.title,
+                ),
+              ),
+              format.instant(entry.startedAt),
+              worked(words, minutesBetween(entry.startedAt, entry.endedAt)),
+            ],
+            " · ",
+          );
+        return BillForm(h, {
+          props: {
+            subject: id,
+            success: own.billed,
+            initial: {
+              entries: Array.map(unbilled, (entry) => entry.id),
+              rate: billing.rate ?? 0,
+              taxable: true,
+              invoicing: "next",
+            },
+          },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              h.p(own.billHint),
+              fields.checks(fields.cell("entries"), {
+                label: own.entries,
+                options: Array.map(unbilled, (entry) => ({ value: entry.id, label: labelOf(entry) })),
+              }),
+              fields.amount(fields.cell("rate"), billing.currency, { label: own.rate, hint: own.rateHint }),
+              fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
+              fields.radios(fields.cell("invoicing"), {
+                label: own.invoicing,
+                options: Array.map(Invoicing.literals, (value) => ({ value, label: own.invoicings[value] })),
+              }),
+              fields.finish(own.bill, back),
+            );
+          },
+        });
+      };
+
+      const keeping = () =>
+        KeepForm(h, {
+          props: { subject: id, success: own.kept, initial: { name: title } },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              h.p(own.keepHint),
+              fields.text(fields.cell("name"), { label: own.listName }),
+              fields.finish(own.keep, back),
+            );
+          },
+        });
+
+      const taking = () =>
+        TakeForm(h, {
+          props: { subject: id, initial: { taskListId: lists[0]?.id ?? "" } },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              h.p(own.takeHint),
+              fields.select(fields.cell("taskListId"), {
+                label: own.list,
+                options: Array.map(lists, (list) => ({ value: list.id, label: list.name })),
+              }),
+              fields.finish(own.take, back),
+            );
+          },
+        });
+
+      const linking = () =>
+        h.div.class("stack stack-l").children(
+          visit.may("support") &&
+            Loaded(h, words, h.queries.tickets, ({ entries }) =>
+              TicketForm(h, {
+                props: { subject: id, success: own.linked, initial: { ticketId: "" } },
+                onEmit: finished,
+                view: (sent) => {
+                  const fields = Fields.of(h, words, sent);
+                  return fields.form(
+                    fields.select(fields.cell("ticketId"), {
+                      label: texts.titles.Ticket,
+                      options: Array.map(entries, (ticket) => ({
+                        value: ticket.id,
+                        label: `${ticket.number} · ${ticket.subject}`,
+                      })),
+                    }),
+                    fields.submit(own.linkTicket),
+                  );
+                },
+              }),
+            ),
+          visit.may("billing") &&
+            Loaded(h, words, h.queries.invoices, ({ entries }) =>
+              InvoiceForm(h, {
+                props: { subject: id, success: own.linked, initial: { invoiceId: "" } },
+                onEmit: finished,
+                view: (sent) => {
+                  const fields = Fields.of(h, words, sent);
+                  return fields.form(
+                    fields.select(fields.cell("invoiceId"), {
+                      label: texts.titles.Invoice,
+                      options: Array.map(entries, (invoice) => ({
+                        value: invoice.id,
+                        label: `${invoice.number ?? messages.document.invoice} · ${format.money(invoice.total)}`,
+                      })),
+                    }),
+                    fields.submit(own.linkInvoice),
+                  );
+                },
+              }),
+            ),
+        );
+
+      const shown = {
+        edit: editing,
+        bill: billingForm,
+        keep: keeping,
+        list: taking,
+        link: () => (customer === null ? h.div() : linking()),
+      } satisfies Record<ProjectForm, unknown>;
+      return shown[form]();
+    },
+  })
+  .pipe(
+    Component.provide([
+      EditProject.layer,
+      BillTime.layer,
+      KeepList.layer,
+      TakeList.layer,
+      LinkTicket.layer,
+      LinkInvoice.layer,
+      ListCustomerTickets.layer,
+      ListCustomerInvoices.layer,
+      customerQueries,
+    ]),
+  );

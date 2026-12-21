@@ -50,6 +50,12 @@ export const vocabulary: Messages["vocabulary"] = {
     settings: "设置",
     admins: "管理员",
     logs: "日志",
+    projects: "项目",
+    "projects.all": "查看所有项目",
+    "projects.create": "创建项目",
+    "projects.edit": "编辑项目",
+    "projects.delete": "删除项目",
+    "projects.bill": "工时计费",
   },
   productKind: {
     hosting: "虚拟主机",
@@ -154,6 +160,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "等待客户回复，逾期自动关闭",
     done: "视为已关闭",
   },
+  projectStatus: { open: "进行中", done: "已完成" },
+  projectMeaning: { open: "工作进行中", done: "视为已完成" },
+  projectPart: { tasks: "任务", time: "工时", files: "文件", messages: "给客户的消息" },
+  projectField: { title: "标题", customer: "客户", status: "状态", assignee: "负责人", dueOn: "截止日期" },
   planLimit: {
     always: "无论如何都执行",
     until_reply: "仅当客户在此之前没有来信时",

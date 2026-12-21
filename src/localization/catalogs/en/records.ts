@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -14,6 +14,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h at ${rate})`,
+  projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – setup fee`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
@@ -180,6 +181,33 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
   QuoteWithdrawn: ({ quote }) => `Withdrew quote ${quote}`,
+  ProjectCreated: ({ project }) => `Created the project “${project}”`,
+  ProjectEdited: ({ changes, project }) =>
+    `Edited the project “${project}”: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
+  ProjectDeleted: ({ project }) => `Deleted the project “${project}”`,
+  TaskAdded: ({ project, task }) => `Added the task “${task}” to the project “${project}”`,
+  TaskEdited: ({ project, task }) => `Edited the task “${task}” in the project “${project}”`,
+  TaskDone: ({ project, task }) => `Marked the task “${task}” in the project “${project}” as done`,
+  TaskReopened: ({ project, task }) => `Marked the task “${task}” in the project “${project}” as not done`,
+  TaskRemoved: ({ project, task }) => `Removed the task “${task}” from the project “${project}”`,
+  TasksArranged: ({ project }) => `Put the tasks of the project “${project}” in a new order`,
+  TaskListTaken: ({ list, project }) => `Added the tasks of the list “${list}” to the project “${project}”`,
+  TimerStarted: ({ project }) => `Started a timer in the project “${project}”`,
+  TimerStopped: ({ minutes, project }) =>
+    `Stopped a timer in the project “${project}” after ${format.minutes(minutes)}`,
+  TimeEntered: ({ minutes, project }) => `Entered ${format.minutes(minutes)} of work in the project “${project}”`,
+  TimeEdited: ({ project }) => `Edited time worked in the project “${project}”`,
+  TimeRemoved: ({ project }) => `Removed time worked in the project “${project}”`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `Billed ${format.minutes(minutes)} of work in the project “${project}” for ${format.money(amount)}`,
+  ProjectFileAdded: ({ file, project }) => `Added ${file} to the project “${project}”`,
+  ProjectFileRemoved: ({ file, project }) => `Removed ${file} from the project “${project}”`,
+  ProjectNoted: ({ project }) => `Wrote to staff in the project “${project}”`,
+  ProjectMessaged: ({ project }) => `Wrote to the customer in the project “${project}”`,
+  ProjectTicketLinked: ({ project, ticket }) => `Linked ticket ${ticket} to the project “${project}”`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `Unlinked ticket ${ticket} from the project “${project}”`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `Linked invoice ${number} to the project “${project}”`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) => `Unlinked invoice ${number} from the project “${project}”`,
   MessageSent: ({ subject, customers }) =>
     `Sent the message “${subject}” to ${plural(format.count(customers), {
       one: `${format.number(customers)} customer`,
@@ -250,6 +278,10 @@ export const activity: Messages["activity"] = (format) => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "add-on",
   admin: "administrator",
@@ -277,12 +309,14 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "picture",
   product: "product",
   productGroup: "product group",
+  projectStatus: "status of projects",
   promotion: "promotion",
   quote: "quote",
   registrar: "registrar",
   role: "role",
   server: "server",
   settings: "settings",
+  taskList: "task list",
   taxRule: "tax rule",
   template: "mail template",
   ticketRule: "rule for tickets",

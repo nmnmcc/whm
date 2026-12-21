@@ -303,6 +303,14 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{subject}}",
       body: paragraphs("{{actor}} 在工單 {{ticket}} 的備註中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "動態：{{project}}",
+      body: paragraphs("{{actor}} 更新了您關注的專案「{{project}}」：", "{{event}}", "{{link}}"),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} 提到了您：{{project}}",
+      body: paragraphs("{{actor}} 在專案「{{project}}」的訊息中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -339,6 +347,8 @@ export const mail: Messages["mail"] = {
     message: "感謝您的來信。\n\n我們已檢查並處理，現在一切恢復正常。",
     name: "陳曉",
     product: "網站代管 M",
+    project: "網站改版",
+    status: "進行中",
     reason: "逾期未付款",
     event: "優先順序：中 → 高",
     rule: "一天無人回覆",

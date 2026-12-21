@@ -50,6 +50,12 @@ export const vocabulary: Messages["vocabulary"] = {
     settings: "設定",
     admins: "管理者",
     logs: "記録",
+    projects: "プロジェクト",
+    "projects.all": "すべてのプロジェクトの閲覧",
+    "projects.create": "プロジェクトの作成",
+    "projects.edit": "プロジェクトの編集",
+    "projects.delete": "プロジェクトの削除",
+    "projects.bill": "作業時間の請求",
   },
   productKind: {
     hosting: "レンタルサーバー",
@@ -154,6 +160,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "顧客の返信待ち（返信がなければ自動で終了）",
     done: "終了として扱う",
   },
+  projectStatus: { open: "進行中", done: "完了" },
+  projectMeaning: { open: "作業を継続", done: "完了として扱う" },
+  projectPart: { tasks: "タスク", time: "作業時間", files: "ファイル", messages: "顧客へのメッセージ" },
+  projectField: { title: "タイトル", customer: "顧客", status: "ステータス", assignee: "担当者", dueOn: "期限" },
   planLimit: {
     always: "必ず実行する",
     until_reply: "それまでに顧客から返信がない場合のみ",

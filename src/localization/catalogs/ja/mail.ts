@@ -334,6 +334,22 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProjectNews: {
+      subject: "更新：{{project}}",
+      body: paragraphs(
+        "ウォッチ中のプロジェクト「{{project}}」に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} からの指名：{{project}}",
+      body: paragraphs(
+        "プロジェクト「{{project}}」のメッセージで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -375,6 +391,8 @@ export const mail: Messages["mail"] = {
     message: "お問い合わせいただき、ありがとうございます。\n\n確認のうえ対応し、現在はすべて正常に動作しています。",
     name: "佐藤 薫",
     product: "ウェブホスティング M",
+    project: "Web サイトのリニューアル",
+    status: "作業中",
     reason: "お支払い期限を過ぎているため",
     event: "優先度：中 → 高",
     rule: "1日以上返信がない",

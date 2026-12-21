@@ -14,6 +14,7 @@ import type {
   OrderId,
   PayableId,
   PictureId,
+  ProjectId,
   QuoteId,
   ServiceId,
   TicketId,
@@ -91,6 +92,7 @@ const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
+export const projectPage = (id: ProjectId) => link(() => CustomerRoute.Project.href({ params: { id } }));
 
 /** Where several invoices are paid at once. */
 export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
@@ -141,6 +143,7 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 

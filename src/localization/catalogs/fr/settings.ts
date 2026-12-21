@@ -19,6 +19,7 @@ export const settings: Messages["settings"] = {
     content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
+    projects: "Projets",
     books: "Comptabilité",
   },
   setting: {
@@ -297,6 +298,18 @@ export const settings: Messages["settings"] = {
       help: "Les clients ne peuvent commander qu’après avoir ouvert le lien envoyé à leur adresse.",
     },
 
+    projects: {
+      label: "Projets",
+      help: "L’équipe organise le travail pour les clients en projets, avec des tâches, du temps passé, des fichiers et des messages. Désactivés, personne n’en voit rien.",
+    },
+    projectRate: {
+      label: "Taux horaire",
+      help: "Le prix d’une heure de travail lorsque le temps est facturé, sauf si l’équipe saisit un autre taux. Il est converti pour les clients qui paient dans une autre devise.",
+    },
+    projectsShown: {
+      label: "Montrer aux clients leurs projets",
+      help: "Ils voient où en sont leurs projets et les parties que vous choisissez. Ils ne voient jamais les messages que l’équipe échange en interne.",
+    },
     affiliates: {
       label: "Programme d’affiliation",
       help: "Les clients touchent une commission sur les commandes passées grâce à leur lien.",

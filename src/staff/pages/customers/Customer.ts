@@ -22,6 +22,7 @@ import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { activityText } from "../logs/ActivityText.ts";
+import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
@@ -262,6 +263,7 @@ export const Customer = Html.component({
                   ),
                 state: ({ status }) => TicketBadge(h, words, status),
               }),
+            ProjectsOf(h, { props: { of: { _tag: "Customer", customerId: params.id } } }),
             visit.sees("Billables") &&
               Brief(h, words, billables, {
                 title: titles.Billables,

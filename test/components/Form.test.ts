@@ -43,6 +43,8 @@ const site: SiteView = {
   cancellation: true,
   verification: false,
   jointPayments: true,
+  projects: false,
+  projectsShown: false,
 };
 
 /** Who looks at the pages reads German. */

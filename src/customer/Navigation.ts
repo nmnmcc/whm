@@ -24,6 +24,7 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   services: [
     { tag: "Services", icon: "dns", href: CustomerRoute.Services.href, needs: "services" },
     { tag: "Orders", icon: "receipt", href: CustomerRoute.Orders.href, needs: "orders" },
+    { tag: "Projects", icon: "assignment", href: CustomerRoute.Projects.href, needs: "services" },
   ],
   domains: [{ tag: "Domains", icon: "language", href: CustomerRoute.Domains.href, needs: "domains" }],
   billing: [
@@ -64,6 +65,8 @@ const areaOf: Partial<Record<Tag, Area>> = {
   ServiceUpgrade: "services",
   Orders: "services",
   Order: "services",
+  Projects: "services",
+  Project: "services",
   Domains: "domains",
   Domain: "domains",
   DomainPart: "domains",
@@ -99,8 +102,12 @@ export interface Place {
   readonly entries: ReadonlyArray<Entry>;
 }
 
+/** Pages that the operator can do without. */
+const isThere = (site: SiteView, tag: Entry["tag"]): boolean =>
+  tag === "Affiliate" ? site.affiliates : tag === "Projects" ? site.projectsShown : true;
+
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>
-  Array.filter(tabs[area], ({ needs, tag }) => mayAccess(session, needs) && (tag !== "Affiliate" || site.affiliates));
+  Array.filter(tabs[area], ({ needs, tag }) => mayAccess(session, needs) && isThere(site, tag));
 
 /** The areas that someone who is signed in gets to, each with its pages. */
 export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: CustomerRoute): ReadonlyArray<Place> =>

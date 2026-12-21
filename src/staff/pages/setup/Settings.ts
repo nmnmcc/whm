@@ -22,7 +22,7 @@ import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
-import { Restart } from "#domain/Vocabulary";
+import { ProjectPart, Restart } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { countries } from "#localization/Names";
 
@@ -111,7 +111,7 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, companyCountry, companyEmail, companyName, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, projects, taxes } = form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -458,6 +458,23 @@ export const Settings = Html.component({
               ),
               fields.integer(cell("attachmentMegabytes"), { ...said("attachmentMegabytes"), unit: own.megabytes }),
             ),
+          ],
+          projects: () => [
+            fields.checkbox(cell("projects"), said("projects")),
+            ...(projects
+              ? [
+                  fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
+                  fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
+                    fields.checks(parts, {
+                      label: own.projectParts,
+                      options: Array.map(ProjectPart.literals, (value) => ({
+                        value,
+                        label: words.messages.vocabulary.projectPart[value],
+                      })),
+                    }),
+                  ),
+                ]
+              : []),
           ],
           content: () => [
             group(

@@ -40,6 +40,8 @@ export const siteView = (settings: Settings) =>
     cancellation: settings.cancellation,
     verification: settings.verifyEmail,
     jointPayments: settings.jointPayments,
+    projects: settings.projects,
+    projectsShown: settings.projects && settings.projectsShown !== null,
   }));
 
 /** The same for a page that is already open, and what has come of whoever looks at it. */

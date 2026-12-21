@@ -24,7 +24,7 @@ import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
-import { type DocumentKind, Readers } from "./Vocabulary.ts";
+import { type DocumentKind, ProjectPart, Readers } from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -281,6 +281,13 @@ const rules = {
   /** The networks on which readers can tell others about the news. */
   shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
 
+  /** Whether staff keep projects here at all. */
+  projects: setting(Schema.Boolean, false),
+  /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
+  projectRate: setting(Schema.NullOr(Amount.Price), null),
+  /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
+  projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
+
   /** How large a file can be that customers can download. */
   downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
 
@@ -385,6 +392,7 @@ export const Section = Schema.Literals([
   "accounts",
   "affiliates",
   "support",
+  "projects",
   "content",
   "mails",
   "automation",
@@ -494,6 +502,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   spotlight: "domains",
   suggestions: "domains",
   suggestedExtensions: "domains",
+  projects: "projects",
+  projectRate: "projects",
+  projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
