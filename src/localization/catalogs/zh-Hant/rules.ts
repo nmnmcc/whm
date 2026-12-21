@@ -110,6 +110,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "我們不提供此網域或所選年限。",
   domain_required: "此產品需要填寫網域。",
   download_empty: "請選擇檔案，或填寫檔案所在的網址。",
+  file_missing: "請選擇一個檔案。",
   draft_keeps_no_line: "此草稿至少須保留一個項目。",
   email_not_verified: "請先驗證您的電子郵件地址。",
   gateway_disabled: "此付款方式無法使用。",

@@ -338,6 +338,10 @@ export const activity: Messages["activity"] = (format) => ({
   NoteAdded: ({ sticky }) => (sticky ? "添加了置顶备注" : "添加了备注"),
   NoteEdited: ({ sticky }) => (sticky ? "修改了置顶备注" : "修改了备注"),
   NoteRemoved: () => "删除了备注",
+  AccountFileAdded: ({ shared, title }) => (shared ? `与客户共享了文件“${title}”` : `保存了文件“${title}”`),
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `修改了客户可见的文件“${title}”` : `修改了仅员工可见的文件“${title}”`,
+  AccountFileRemoved: ({ title }) => `删除了文件“${title}”`,
 });
 
 export const installation: Messages["installation"] = {

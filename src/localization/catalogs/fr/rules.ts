@@ -125,6 +125,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",
   download_empty: "Choisissez un fichier ou indiquez l’adresse où il se trouve.",
+  file_missing: "Choisissez un fichier.",
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",

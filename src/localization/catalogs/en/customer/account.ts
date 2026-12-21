@@ -157,4 +157,10 @@ export const account = {
     to: "To",
     date: "Date",
   },
+  files: {
+    intro: "Files that we keep for you, such as contracts.",
+    file: "File",
+    added: "Added",
+    empty: "There are no files for you yet.",
+  },
 };

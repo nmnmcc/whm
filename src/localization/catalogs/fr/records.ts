@@ -380,6 +380,13 @@ export const activity: Messages["activity"] = (format) => ({
   NoteAdded: ({ sticky }) => (sticky ? "Ajout d’une note épinglée" : "Ajout d’une note"),
   NoteEdited: ({ sticky }) => (sticky ? "Modification d’une note épinglée" : "Modification d’une note"),
   NoteRemoved: () => "Suppression d’une note",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Partage du fichier « ${title} » avec le client` : `Ajout du fichier « ${title} »`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Modification du fichier « ${title} », visible par le client`
+      : `Modification du fichier « ${title} », visible par l’équipe seulement`,
+  AccountFileRemoved: ({ title }) => `Suppression du fichier « ${title} »`,
 });
 
 export const installation: Messages["installation"] = {

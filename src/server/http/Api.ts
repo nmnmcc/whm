@@ -14,6 +14,7 @@ import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomerDataLive } from "./CustomerData.ts";
+import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
 import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
@@ -103,6 +104,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     ConsentsLive,
     ApplicationsLive,
     CustomerNotesLive,
+    CustomerFilesLive,
+    OwnFilesLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

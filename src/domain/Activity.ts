@@ -286,6 +286,10 @@ export const Activity = Schema.TaggedUnion({
   NoteAdded: { sticky: Schema.Boolean },
   NoteEdited: { sticky: Schema.Boolean },
   NoteRemoved: {},
+  /** Staff keep a file with the account. The customer sees those that are shared. */
+  AccountFileAdded: { title: Text, shared: Schema.Boolean },
+  AccountFileChanged: { title: Text, shared: Schema.Boolean },
+  AccountFileRemoved: { title: Text },
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},

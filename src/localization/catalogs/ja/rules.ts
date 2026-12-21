@@ -114,6 +114,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "このドメインまたは年数は取り扱っていません。",
   domain_required: "この商品にはドメイン名が必要です。",
   download_empty: "ファイルを選ぶか、ファイルのあるURLを入力してください。",
+  file_missing: "ファイルを選んでください。",
   draft_keeps_no_line: "この下書きには明細を 1 行以上残してください。",
   email_not_verified: "先にメールアドレスを確認してください。",
   gateway_disabled: "このお支払い方法は利用できません。",

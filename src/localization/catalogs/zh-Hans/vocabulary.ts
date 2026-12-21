@@ -312,6 +312,7 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "下载文件",
     pictures: "图片",
     look: "徽标、图标和字体",
+    accounts: "客户账户的文件",
   },
   leading: {
     here: "指向其服务器",

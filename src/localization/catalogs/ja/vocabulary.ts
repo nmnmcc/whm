@@ -312,6 +312,7 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "ダウンロード",
     pictures: "画像",
     look: "ロゴ、アイコン、フォント",
+    accounts: "顧客アカウントのファイル",
   },
   leading: {
     here: "自社サーバー",

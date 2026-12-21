@@ -313,6 +313,13 @@ export const activity: Messages["activity"] = (format) => ({
   NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
   NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
   NoteRemoved: () => "Removed a note",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Shared the file “${title}” with the customer` : `Kept the file “${title}”`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Changed the file “${title}”, which the customer sees`
+      : `Changed the file “${title}”, which only staff see`,
+  AccountFileRemoved: ({ title }) => `Removed the file “${title}”`,
 });
 
 /** What was there before is named if there was something. */

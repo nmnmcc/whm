@@ -86,6 +86,14 @@ customer pays only by bank transfer. Each note has who wrote it and when. Custom
 sight** stands above every page of the customer and in each of its tickets, until somebody takes the tick away. Whoever is
 named in a note with an @ gets a mail with it, as in a note in a ticket; who is named only once a note is changed gets it then.
 
+## Files of an account
+
+Under **Files** among the pages of a customer, staff keep files with the account, such as a signed contract, each with a
+title. Only staff see a file, unless **The customer sees it too** is ticked. Then it is also in the account of the customer,
+under **Files**, for the owner and for contacts who may change the details of the account. Any type of file is taken, up to
+the **Maximum size of files to download** in the settings. Files of accounts lie where the other files of wsctl lie, and can have
+[a bucket of their own](operating.md#where-files-are-kept).
+
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.

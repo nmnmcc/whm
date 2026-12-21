@@ -373,6 +373,11 @@ export const activity: Messages["activity"] = (format) => ({
   NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),
   NoteEdited: ({ sticky }) => (sticky ? "Angeheftete Notiz geändert" : "Notiz geändert"),
   NoteRemoved: () => "Notiz entfernt",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Datei „${title}“ für den Kunden freigegeben` : `Datei „${title}“ abgelegt`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `Datei „${title}“ geändert, die der Kunde sieht` : `Datei „${title}“ geändert, die nur das Team sieht`,
+  AccountFileRemoved: ({ title }) => `Datei „${title}“ entfernt`,
 });
 
 export const installation: Messages["installation"] = {

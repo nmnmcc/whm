@@ -27,6 +27,7 @@ import {
   CommissionId,
   BillableId,
   ContactId,
+  CustomerFileId,
   CustomerGroupId,
   CustomerId,
   CustomerNoteId,
@@ -133,6 +134,10 @@ export const StaffRoute = Route.union({
   CustomerNotes: Route.make("/admin/customers/:id/notes", {
     params: { id: CustomerId },
     search: { edit: editing(CustomerNoteId) },
+  }),
+  CustomerFiles: Route.make("/admin/customers/:id/files", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerFileId) },
   }),
   CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
@@ -413,6 +418,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerCredit: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
   CustomerNotes: "customers",
+  CustomerFiles: "customers",
   CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",

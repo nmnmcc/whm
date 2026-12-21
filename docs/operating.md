@@ -145,8 +145,8 @@ No other format is written.
 
 ## Where files are kept
 
-Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look
-lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
+Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, and the logos and
+fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
 Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
 describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
 
