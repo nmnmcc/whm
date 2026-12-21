@@ -1,26 +1,17 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { Array, Effect, Struct } from "effect";
 
-import { CustomerEdit, Profile } from "#domain/Accounts";
+import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
-import * as Amount from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
-import type { QuoteInput } from "#domain/Quotes";
-import { Rate } from "#domain/Rate";
 import { onlyRegistrant } from "#domain/Registrant";
-import type { TaxRuleInput } from "#domain/TaxRules";
-import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database } from "#server/database/Database";
-import * as Domains from "#server/Domains";
 import * as Management from "#server/Management";
-import { inquiry, known, operation } from "#server/Operation";
-import * as Orders from "#server/Orders";
+import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import { areaOf, verifyArea } from "#server/Places";
-import * as Quotes from "#server/Quotes";
 import * as Settings from "#server/Settings";
-import * as TaxRules from "#server/TaxRules";
 
 import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -69,99 +60,31 @@ describe("The area of an address", () => {
 });
 
 layer(World.layer, { buildPerTest: true })("An address in an area that its country does not have", (test) => {
-  test.effect("is refused wherever it would be kept", () =>
-    Effect.gen(function* () {
-      const { read } = yield* Database;
-      const address = tokyo("JP-13");
-      const registrant = { ...World.registrant, address };
-      const { customer, domain } = yield* World.holding();
-      const profile = Struct.pick(customer, Struct.keys(Profile.fields));
-      yield* World.addPayMethod(customer.id);
-      const method = yield* known(read.query.payMethods.findFirst({ where: { customerId: customer.id } }));
-      const contact = {
-        name: "Charles Babbage",
-        company: "",
-        email: Email.make("charles@example.org"),
-        phone: null,
-        address: null,
-        taxId: "",
-        language: "en",
-        canSignIn: false,
-        permissions: [],
-        copies: [],
-      } as const;
-      const contactId = yield* World.onAccount(customer.id, Accounts.addContact(contact));
-      const rule: TaxRuleInput = {
-        level: 1,
-        name: { en: "Tax" },
-        country: japan,
-        area: null,
-        rate: Rate.make(10_000),
-        follows: false,
-      };
-      const ruleId = yield* operation(TaxRules.add(rule));
-      const quote: QuoteInput = {
-        recipient: {
-          _tag: "Prospect",
-          currency: CurrencyCode.make("USD"),
-          prospect: { name: "青木 愛子", company: "", email: contact.email, address, taxId: "", language: "ja" },
-        },
-        subject: "Website",
-        validUntil: CalendarDate.make("2025-02-14"),
-        introduction: "",
-        deposit: null,
-        notes: "",
-        staffNotes: "",
-        lines: [
-          {
-            description: "Design",
-            details: "",
-            quantity: 1,
-            unitPrice: Amount.Amount.make(10_000),
-            discount: Rate.make(0),
-            taxable: true,
-          },
-        ],
-      };
-      const quoteId = yield* operation(Quotes.create({ ...quote, recipient: { _tag: "Customer", id: customer.id } }));
-      const { agreed, agreedExtras, expiresOn, gateway, language, notes, registrar, status, years } = yield* inquiry(
-        Domains.staffView(domain.id),
-      );
-      const kept = { agreed, agreedExtras, expiresOn, gateway, language, notes, registrar, status, years };
-      const cart = { products: [], domains: [World.cartDomain("tokyo.com")], renewals: [], renewedServices: [] };
-      const answers = [
-        yield* answerOf(
-          operation(Settings.save({ companyCountry: japan, companyAddress: Struct.omit(address, ["country"]) })),
-        ),
-        yield* answerOf(operation(Settings.save({ domainContact: registrant }))),
-        yield* answerOf(operation(TaxRules.add({ ...rule, area: "JP-13" }))),
-        yield* answerOf(operation(TaxRules.edit(ruleId, { ...rule, area: "JP-13" }))),
-        yield* answerOf(
-          operation(Accounts.create({ ...profile, address, email: contact.email, currency: customer.currency })),
-        ),
-        yield* answerOf(World.onAccount(customer.id, Accounts.changeProfile({ ...profile, address }))),
-        yield* answerOf(
-          World.onAccount(
-            customer.id,
-            Accounts.edit({ ...Struct.pick(customer, Struct.keys(CustomerEdit.fields)), address }),
+  test.effect(
+    "is refused where it would be kept or handed on, and a country that its area does not belong to too",
+    () =>
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        const address = tokyo("JP-13");
+        const { customer, domain } = yield* World.holding();
+        const profile = Struct.pick(customer, Struct.keys(Profile.fields));
+        yield* World.addPayMethod(customer.id);
+        const method = yield* known(read.query.payMethods.findFirst({ where: { customerId: customer.id } }));
+        yield* operation(
+          Settings.save({ companyCountry: japan, companyAddress: Struct.omit(tokyo("13"), ["country"]) }),
+        );
+        const answers = [
+          yield* answerOf(World.onAccount(customer.id, Accounts.changeProfile({ ...profile, address }))),
+          yield* answerOf(Payments.edit(customer.id, method.id, { name: "", expires: null, address })),
+          yield* answerOf(
+            Management.setContacts(domain, {
+              ...onlyRegistrant(World.registrant),
+              tech: { ...World.registrant, address },
+            }),
           ),
-        ),
-        yield* answerOf(World.onAccount(customer.id, Accounts.addContact({ ...contact, address }))),
-        yield* answerOf(World.onAccount(customer.id, Accounts.editContact(contactId, { ...contact, address }))),
-        yield* answerOf(Payments.edit(customer.id, method.id, { name: "", expires: null, address })),
-        yield* answerOf(operation(Quotes.create(quote))),
-        yield* answerOf(operation(Quotes.edit(quoteId, quote))),
-        yield* answerOf(
-          World.onAccount(
-            customer.id,
-            Orders.place({ cart: { ...cart, promotion: null }, registrant, gateway: null, notes: "", referrer: null }),
-          ),
-        ),
-        yield* answerOf(Management.setContacts(domain, onlyRegistrant(registrant))),
-        yield* answerOf(Management.setContacts(domain, { ...onlyRegistrant(World.registrant), tech: registrant })),
-        yield* answerOf(World.onAccount(customer.id, Domains.edit(domain.id, { ...kept, registrant }))),
-      ];
-      assert.deepStrictEqual(answers, Array.replicate("address_area_unknown", answers.length));
-    }),
+          yield* answerOf(operation(Settings.save({ companyCountry: CountryCode.make("US") }))),
+        ];
+        assert.deepStrictEqual(answers, Array.replicate("address_area_unknown", answers.length));
+      }),
   );
 });

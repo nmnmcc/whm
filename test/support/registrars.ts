@@ -6,17 +6,19 @@ import { UrlParams } from "effect/http";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
 import { Phone } from "#domain/Phone";
-import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
+import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
 import type { RegistrarDriver, Registration, Transfer } from "#server/modules/Registrar";
+import type { PlacedRegistrant } from "#server/Places";
 
 import { type Received, type Reply, simulate } from "./http.ts";
+import { placedRegistrant } from "./places.ts";
 
 /** The same person in every role. */
-export const everyRole = (registrant: Registrant) => inRoles(onlyRegistrant(registrant), null);
+export const everyRole = (registrant: PlacedRegistrant) => inRoles(onlyRegistrant(registrant), null);
 
-export const ada: Registrant = {
+export const ada = placedRegistrant({
   givenName: "Ada",
   familyName: "Lovelace",
   organization: "Analytical Engines Ltd",
@@ -31,10 +33,10 @@ export const ada: Registrant = {
     sortingCode: "",
     lines: ["12 St James's Square"],
   },
-};
+});
 
 /** Looks after the domain for its registrant. */
-export const grace: Registrant = {
+export const grace: PlacedRegistrant = {
   ...ada,
   givenName: "Grace",
   familyName: "Hopper",

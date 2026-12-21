@@ -4,14 +4,15 @@
  * formatter refuses addresses that it thinks are wrong, and people know their
  * address better.
  */
-import { Array, Effect, Function, HashSet, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Brand, Effect, Function, HashSet, Option, pipe, Record, Result, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
 import { Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
 import { PartName, type Place } from "#domain/Places";
+import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
-import { CountryCode } from "#domain/Text";
+import { CountryCode, OptionalLine } from "#domain/Text";
 
 import { library } from "./Countries.ts";
 
@@ -173,14 +174,39 @@ export const placeOf = (country: CountryCode, language: Language): Place => {
   };
 };
 
-const isKnown = ({ area, country }: Pick<Address, "area" | "country">): boolean => {
-  const areas = dataOf(country)?.sub_regions ?? [];
+/** Where something is: in a country, if it is known, and in an area of it, if it is told. */
+interface Located {
+  readonly country: CountryCode | null;
+  readonly area: string;
+}
+
+/**
+ * An area that is one of those of its country, by its code, where the country has a list of them. Elsewhere it is
+ * written freely, and it may be left out. Only `verifyArea` makes one of what somebody sends.
+ */
+export type KnownArea = Brand.Branded<string, "KnownArea">;
+const knownArea = Brand.nominal<KnownArea>();
+
+/** An area as it was saved. The database gives it back as `verifyArea` made it, so it is not checked again. */
+export const KeptArea = OptionalLine.pipe(Schema.brand("KnownArea"));
+
+/** Something whose area is known, as whatever keeps an address or hands it on takes it. */
+export type Placed<A extends { readonly area: string }> = A & { readonly area: KnownArea };
+
+/** Whoever a domain is for, with an address whose area is known. */
+export type PlacedRegistrant = Registrant & { readonly address: Placed<Address> };
+
+const isKnown = ({ area, country }: Located): boolean => {
+  const areas = country === null ? [] : (dataOf(country)?.sub_regions ?? []);
   return area === "" || Array.isReadonlyArrayEmpty(areas) || Array.some(areas, ({ key }) => key === area);
 };
 
-/**
- * Refuses an area that is not one of those that its country has, by its code, where the country has a list of them.
- * Other areas are written freely, and an address may leave it out.
- */
-export const verifyArea = (place: Pick<Address, "area" | "country"> | null): Effect.Effect<void, Refused> =>
-  place === null || isKnown(place) ? Effect.void : Effect.fail(new Refused({ rule: "address_area_unknown" }));
+/** Answers a place with its area known, or refuses an area that its country does not have. */
+export function verifyArea<A extends Located>(place: A): Effect.Effect<Placed<A>, Refused>;
+export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused>;
+export function verifyArea<A extends Located>(place: A | null): Effect.Effect<Placed<A> | null, Refused> {
+  if (place === null) return Effect.succeed(null);
+  return isKnown(place)
+    ? Effect.succeed({ ...place, area: knownArea(place.area) })
+    : Effect.fail(new Refused({ rule: "address_area_unknown" }));
+}

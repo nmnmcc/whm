@@ -44,7 +44,8 @@ import {
   RegistrationMode,
 } from "./Vocabulary.ts";
 
-const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
+/** A rule with the value that it has until somebody chooses another. */
+export const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
 export const AccountNames = Schema.Literals(["domain", "random"]);

@@ -59,6 +59,7 @@ import {
   Setup,
 } from "#domain/Vocabulary";
 
+import type { KnownArea } from "../../Places.ts";
 import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
 
@@ -581,8 +582,8 @@ export const taxRules = snakeCase.table(
     level: integer().$type<TaxLevel>().notNull(),
     name: json(TranslatedLine).notNull(),
     country: text().$type<CountryCode>(),
-    /** The area of an address: its ISO 3166-2 code if it has one. */
-    area: text(),
+    /** The area of an address, by its code where its country has a list of them. */
+    area: text().$type<KnownArea>(),
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     follows: boolean().notNull().default(false),
   },

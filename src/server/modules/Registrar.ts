@@ -5,12 +5,16 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
 import type { Information, Verification } from "#domain/Domains";
 import { type abilities, type RegistrarName, registrars, type RegistrarSettings } from "#domain/Modules";
-import type { Contacts, RecordedContacts } from "#domain/Registrant";
+import type { RecordedContacts, Role } from "#domain/Registrant";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
+import type { PlacedRegistrant } from "../Places.ts";
 import type { ModuleError } from "./ModuleError.ts";
 import { refused } from "./ModuleError.ts";
+
+/** Whoever a domain is for in each role, with addresses in areas of their countries. */
+export type Contacts = Readonly<Record<Role, PlacedRegistrant>>;
 
 export interface Registration {
   readonly name: HostName;

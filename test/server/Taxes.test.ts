@@ -6,7 +6,6 @@ import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
-import type { TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as Daily from "#server/Daily";
@@ -16,6 +15,7 @@ import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { type KnownArea, verifyArea } from "#server/Places";
 import * as Reports from "#server/Reports";
 import * as Services from "#server/Services";
 import * as Store from "#server/Store";
@@ -302,9 +302,9 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
   test.effect("cannot be followed by a rule for an area, whoever writes it", () =>
     Effect.gen(function* () {
       const values = { level: 1 as const, name: { en: "VAT" }, rate: Rate.make(0), follows: true };
-      const write = (place: Pick<TaxRuleInput, "area" | "country">) =>
+      const write = (place: { readonly country: CountryCode | null; readonly area: KnownArea | null }) =>
         Effect.exit(operation(Writer.use((writer) => writer.insert(tables.taxRules).values({ ...values, ...place }))));
-      assert.isTrue(Exit.isFailure(yield* write({ country: CountryCode.make("ES"), area: "GC" })));
+      assert.isTrue(Exit.isFailure(yield* write(yield* verifyArea({ country: CountryCode.make("ES"), area: "GC" }))));
       assert.isTrue(Exit.isFailure(yield* write({ country: null, area: null })));
       assert.isTrue(Exit.isSuccess(yield* write({ country: CountryCode.make("ES"), area: null })));
     }),

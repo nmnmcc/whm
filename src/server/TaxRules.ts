@@ -28,14 +28,17 @@ export const list = Database.use(({ read }) =>
 /** A rule that follows the published rate does not keep another one that was typed in. */
 const followSoon = ({ follows }: TaxRuleInput) => (follows ? askTaxRates : Effect.void);
 
-/** The area of a rule is one of its country, as that of an address is. */
-const placed = ({ area, country }: TaxRuleInput) =>
-  verifyArea(Predicate.isNull(area) || Predicate.isNull(country) ? null : { area, country });
+/** A rule as it is kept, with its area one of those of its country, as that of an address is. */
+const placed = Effect.fnUntraced(function* (input: TaxRuleInput) {
+  const { area, country } = input;
+  const place = yield* verifyArea(Predicate.isNull(area) ? null : { area, country });
+  return { ...input, area: place?.area ?? null };
+});
 
 export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
   const writer = yield* Writer;
-  yield* placed(input);
-  const { id } = yield* known(first(writer.insert(taxRules).values(input).returning({ id: taxRules.id })));
+  const rule = yield* placed(input);
+  const { id } = yield* known(first(writer.insert(taxRules).values(rule).returning({ id: taxRules.id })));
   yield* logged("RecordSaved", "taxRule", input.name);
   yield* followSoon(input);
   return id;
@@ -43,8 +46,8 @@ export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
 
 export const edit = Effect.fn("TaxRules.edit")(function* (id: TaxRuleId, input: TaxRuleInput) {
   const writer = yield* Writer;
-  yield* placed(input);
-  yield* asked(first(writer.update(taxRules).set(input).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
+  const rule = yield* placed(input);
+  yield* asked(first(writer.update(taxRules).set(rule).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
   yield* logged("RecordSaved", "taxRule", input.name);
   yield* followSoon(input);
 });
@@ -90,13 +93,14 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translat
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { areas, countries } = yield* missing;
+      const untaxed = yield* Effect.forEach(areas, (place) => verifyArea(place));
       const rules = [
         ...Array.getSomes(
           Array.map(countries, (country) =>
             Option.map(HashMap.get(rates, country), (rate) => ({ country, area: null, rate, follows: true })),
           ),
         ),
-        ...Array.map(areas, (place) => ({ ...place, rate: zero, follows: false })),
+        ...Array.map(untaxed, (place) => ({ ...place, rate: zero, follows: false })),
       ];
       if (!Array.isReadonlyArrayNonEmpty(rules)) return;
       yield* writer.insert(taxRules).values(Array.map(rules, (rule) => ({ ...rule, name, level: 1 as const })));

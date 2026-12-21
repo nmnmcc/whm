@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
@@ -91,6 +92,7 @@ import {
   Standing,
 } from "#domain/Vocabulary";
 
+import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
 import { customers } from "./customers.ts";
@@ -518,7 +520,7 @@ export const domains = snakeCase.table(
     authCode: bytes(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
-    registrant: json(Registrant).notNull(),
+    registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     /** The language of a name in other letters than a to z, as its registry is told. */
     language: text().$type<NameLanguage>(),
@@ -1059,7 +1061,7 @@ export const quotes = snakeCase.table(
       .$type<CustomerId>()
       .references(() => customers.id),
     /** Whom it is for, if not for a customer, and in which currency. A customer has one in the account. */
-    prospect: json(Prospect),
+    prospect: json(Prospect).$type<Prospect & { readonly address: Placed<Address> | null }>(),
     currency: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),

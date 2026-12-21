@@ -1,17 +1,17 @@
 /** The rules of the operator, which are read as a whole and saved in parts. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Schema, Struct } from "effect";
 
-import { Settings, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
+import { type Settings, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { audit, decodeSettings, Office, officeWording, settingsKey } from "./Operation.ts";
+import { audit, decodeSettings, KeptSettings, Office, officeWording, settingsKey } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyArea } from "./Places.ts";
 
-const encode = Schema.encodeEffect(Settings);
+const encode = Schema.encodeEffect(KeptSettings);
 
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings }) => settings);
@@ -30,10 +30,21 @@ const locked = Effect.gen(function* () {
   return yield* decodeSettings(stored);
 });
 
+/** Keeps the rules as a whole, with the areas of their addresses known, so that a change of the country is seen too. */
 const store = Effect.fnUntraced(function* (rules: Settings) {
   const writer = yield* Writer;
   const { settings } = tables;
-  const value = yield* Effect.orDie(encode(rules));
+  const { companyAddress, companyCountry, domainContact } = rules;
+  const company = yield* verifyArea(companyAddress === null ? null : { ...companyAddress, country: companyCountry });
+  const contact =
+    domainContact === null ? null : { ...domainContact, address: yield* verifyArea(domainContact.address) };
+  const value = yield* Effect.orDie(
+    encode({
+      ...rules,
+      companyAddress: company === null ? null : Struct.omit(company, ["country"]),
+      domainContact: contact,
+    }),
+  );
   yield* writer
     .insert(settings)
     .values({ key: settingsKey, value })
@@ -55,13 +66,6 @@ export const save = Effect.fn("Settings.save")(function* (given: SettingsChange)
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...given };
   if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
-  const { companyAddress, companyCountry, domainContact } = next;
-  yield* verifyArea(
-    Predicate.isNull(companyAddress) || Predicate.isNull(companyCountry)
-      ? null
-      : { ...companyAddress, country: companyCountry },
-  );
-  yield* verifyArea(domainContact?.address ?? null);
   const after = yield* store(next);
   const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;

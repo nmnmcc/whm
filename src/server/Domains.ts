@@ -365,9 +365,9 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   const { premium } = domain;
   yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
   yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
-  yield* verifyArea(input.registrant.address);
   yield* revise(domain, {
     ...values,
+    registrant: { ...values.registrant, address: yield* verifyArea(values.registrant.address) },
     recurringAmount: agreed,
     ...(Predicate.isNull(premium) || premiumRenewal === undefined
       ? {}

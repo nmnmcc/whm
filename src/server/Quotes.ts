@@ -89,17 +89,32 @@ const addLines = Effect.fnUntraced(function* (quoteId: QuoteId, lines: ReadonlyA
   yield* writer.insert(quoteItems).values(Array.map(lines, (line) => ({ ...line, quoteId })));
 });
 
-const valuesOf = ({ deposit, introduction, notes, recipient, staffNotes, subject, validUntil }: QuoteInput) => ({
-  subject,
-  validUntil,
+/** What a quote keeps. The address of whoever has no account yet decides about the taxes. */
+const valuesOf = Effect.fnUntraced(function* ({
+  deposit,
   introduction,
   notes,
+  recipient,
   staffNotes,
-  depositShare: deposit?.share ?? null,
-  restAfter: deposit?.restAfter ?? null,
-  ...(recipient._tag === "Customer"
-    ? { customerId: recipient.id, prospect: null, currency: null }
-    : { customerId: null, prospect: recipient.prospect, currency: recipient.currency }),
+  subject,
+  validUntil,
+}: QuoteInput) {
+  return {
+    subject,
+    validUntil,
+    introduction,
+    notes,
+    staffNotes,
+    depositShare: deposit?.share ?? null,
+    restAfter: deposit?.restAfter ?? null,
+    ...(recipient._tag === "Customer"
+      ? { customerId: recipient.id, prospect: null, currency: null }
+      : {
+          customerId: null,
+          prospect: { ...recipient.prospect, address: yield* verifyArea(recipient.prospect.address) },
+          currency: recipient.currency,
+        }),
+  };
 });
 
 const insert = Effect.fnUntraced(function* (
@@ -121,13 +136,9 @@ const insert = Effect.fnUntraced(function* (
   return id;
 });
 
-/** The address of whoever has no account yet decides about the taxes, and is kept with the quote. */
-const placed = ({ recipient }: QuoteInput) =>
-  verifyArea(recipient._tag === "Prospect" ? recipient.prospect.address : null);
-
 /** Writes a quote, which only staff see until it is sent. */
 export const create = Effect.fn("Quotes.create")((input: QuoteInput) =>
-  Effect.andThen(placed(input), insert(valuesOf(input), input.lines)),
+  Effect.flatMap(valuesOf(input), (values) => insert(values, input.lines)),
 );
 
 /** Changes a quote. One that was sent already changes for its reader too. */
@@ -136,9 +147,8 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
     id,
     Effect.fnUntraced(function* (quote) {
       yield* unlessAccepted(quote);
-      yield* placed(input);
       const writer = yield* Writer;
-      const values = valuesOf(input);
+      const values = yield* valuesOf(input);
       yield* writer.update(quotes).set(values).where(eq(quotes.id, id));
       yield* writer.delete(quoteItems).where(eq(quoteItems.quoteId, id));
       yield* addLines(id, input.lines);

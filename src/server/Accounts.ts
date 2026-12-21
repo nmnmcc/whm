@@ -77,9 +77,16 @@ const noteConsent = Effect.fnUntraced(function* (
 
 const insert = Effect.fnUntraced(function* (values: NewCustomer & { readonly ownerId: UserId }) {
   const writer = yield* Writer;
-  yield* verifyArea(values.address);
+  const address = yield* verifyArea(values.address);
   yield* currencyOf(values.currency);
-  const { id } = yield* known(first(writer.insert(customers).values(values).returning({ id: customers.id })));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(customers)
+        .values({ ...values, address })
+        .returning({ id: customers.id }),
+    ),
+  );
   yield* audit({ _tag: "AccountCreated" }, id);
   yield* noteConsent(id, values.marketing, false, values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
@@ -190,8 +197,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   const locked = lockedOf(customer, settings);
   if (Array.some(changes, ({ field }) => Array.contains(locked, field))) return yield* refuse("profile_locked");
   if (!isComplete(profile, settings.requiredFields)) return yield* refuse("profile_incomplete");
-  yield* verifyArea(profile.address);
-  yield* update(profile);
+  yield* update({ ...profile, address: yield* verifyArea(profile.address) });
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
@@ -222,8 +228,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ email, ...values }: 
   const { read } = yield* Database;
   const { customer } = yield* Account;
   yield* currencyOf(values.currency);
-  yield* verifyArea(values.address);
-  yield* update(values);
+  yield* update({ ...values, address: yield* verifyArea(values.address) });
   yield* auditAccount({ _tag: "ProfileChanged" });
   yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
   yield* TaxIds.order({ ...customer, taxId: values.taxId });
@@ -313,12 +318,12 @@ export const addContact = Effect.fn("Accounts.addContact")(function* (input: Con
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* requireOwn(input.permissions);
-  yield* verifyArea(input.address);
+  const address = yield* verifyArea(input.address);
   const contact = yield* known(
     first(
       writer
         .insert(contacts)
-        .values({ ...input, customerId: customer.id })
+        .values({ ...input, address, customerId: customer.id })
         .returning(),
     ),
   );
@@ -332,14 +337,14 @@ export const editContact = Effect.fn("Accounts.editContact")(function* (id: Cont
   const before = yield* managed(id);
   const { customer } = yield* Account;
   yield* requireOwn(input.permissions);
-  yield* verifyArea(input.address);
+  const address = yield* verifyArea(input.address);
   if (customer.payerId === id) {
-    if (Predicate.isNull(input.address)) return yield* refuse("payer_without_address");
+    if (Predicate.isNull(address)) return yield* refuse("payer_without_address");
     if (!Equal.equals(written(before), written(input))) yield* requireUnlocked;
   }
   yield* writer
     .update(contacts)
-    .set(input.canSignIn ? input : { ...input, userId: null })
+    .set({ ...input, address, ...(input.canSignIn ? {} : { userId: null }) })
     .where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: input.name });
   if (!input.canSignIn) yield* Credentials.withdrawInvitation(id);

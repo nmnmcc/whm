@@ -108,7 +108,7 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: N
   const offered =
     extension._tag === "Some" && (yield* read.query.tlds.findFirst({ where: { tld: extension.value } })) !== undefined;
   if (!offered) return yield* refuse("domain_not_offered");
-  yield* verifyArea(values.registrant.address);
+  const address = yield* verifyArea(values.registrant.address);
   if (Predicate.isNotNull(language) && !isInternational(name)) return yield* refuse("domain_language");
   if (!Array.every(agreedExtras, ({ extra }) => canHave(registrar, extra)))
     return yield* refuse("domain_extra_not_offered");
@@ -118,6 +118,7 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: N
         .insert(tables.domains)
         .values({
           ...values,
+          registrant: { ...values.registrant, address },
           customerId: customer.id,
           kind: "register",
           recurringAmount: agreed,
