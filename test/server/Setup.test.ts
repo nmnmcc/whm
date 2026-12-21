@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Ref, Schema } from "effect";
 
+import { Price } from "#domain/Amount";
 import { GatewayView, RegistrarView } from "#domain/Modules";
 import { Fingerprint, ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
@@ -32,6 +33,7 @@ const server: ServerInput = {
   disabled: false,
   groupName: "",
   location: "",
+  monthlyCost: Price.make(4500),
   publicName: "",
   checks: [],
   statusUrl: null,

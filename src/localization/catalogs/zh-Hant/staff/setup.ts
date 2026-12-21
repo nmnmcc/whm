@@ -353,6 +353,8 @@ export const setup: StaffTexts["setup"] = {
     groupHint: "產品可在群組內的任一伺服器上開通。群組的分配方式見伺服器列表下方。",
     location: "資料中心",
     locationHint: "伺服器所在的位置，僅員工可見。",
+    monthlyCost: "每月成本",
+    monthlyCostHint: "此伺服器的成本，以您的貨幣計。報表「伺服器負載」會將其與服務帶來的收入進行對比。",
     groups: "群組",
     enter: "登入控制面板",
     groupsHint: "各群組為新服務選擇伺服器的方式。已停用和已滿的伺服器不參與分配。",

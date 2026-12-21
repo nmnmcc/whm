@@ -401,6 +401,9 @@ export const setup: StaffTexts["setup"] = {
       "Um produto pode ser configurado em qualquer servidor de um grupo. Como o grupo é preenchido aparece abaixo da lista de servidores.",
     location: "Data center",
     locationHint: "Onde o servidor fica, visível só para a equipe.",
+    monthlyCost: "Custo por mês",
+    monthlyCostHint:
+      "Quanto o servidor custa para você, na sua moeda. O relatório Carga dos servidores compara isso com o que os serviços dele rendem.",
     groups: "Grupos",
     enter: "Entrar no painel",
     groupsHint: "Como cada grupo escolhe o servidor de um novo serviço. Servidores desativados e cheios ficam de fora.",

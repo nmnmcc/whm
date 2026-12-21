@@ -353,6 +353,8 @@ export const setup: StaffTexts["setup"] = {
     groupHint: "产品可在分组内的任一服务器上开通。分组的分配方式见服务器列表下方。",
     location: "数据中心",
     locationHint: "服务器所在的位置，仅员工可见。",
+    monthlyCost: "每月成本",
+    monthlyCostHint: "此服务器的成本，以您的货币计。报表“服务器负载”会将其与服务带来的收入进行对比。",
     groups: "分组",
     enter: "登录控制面板",
     groupsHint: "各分组为新服务选择服务器的方式。已停用和已满的服务器不参与分配。",

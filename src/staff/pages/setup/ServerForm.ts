@@ -1,5 +1,5 @@
 /** The form for a server, whether it is new or there already. */
-import { Array, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Option, Schema, SchemaTransformation, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -9,6 +9,7 @@ import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { PanelName, panels } from "#domain/Modules";
+import type { Currency } from "#domain/Money";
 import { hasUser, ServerEdit, ServerInput, type ServerView } from "#domain/Servers";
 import { ServerCheck } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -61,6 +62,7 @@ export const blank: Values = {
   disabled: false,
   groupName: "",
   location: "",
+  monthlyCost: null,
   publicName: "",
   checks: [],
   statusUrl: null,
@@ -91,6 +93,8 @@ export const ServerInputs = <M>(
   { setup }: StaffTexts,
   form: Fields.Parts<Values>,
   isNew: boolean,
+  /** That of the operator, in which a server costs. */
+  currency: Option.Option<Currency>,
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.servers;
@@ -148,6 +152,14 @@ export const ServerInputs = <M>(
       fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
       fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
       fields.text(fields.cell("location"), { label: own.location, hint: own.locationHint }),
+      Option.getOrNull(
+        Option.map(currency, (standard) =>
+          fields.optionalAmount(fields.cell("monthlyCost"), standard, {
+            label: own.monthlyCost,
+            hint: own.monthlyCostHint,
+          }),
+        ),
+      ),
       fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
         fields.integer(cell, { label: own.maxAccounts }),
       ),

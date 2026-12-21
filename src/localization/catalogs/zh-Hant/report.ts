@@ -58,7 +58,7 @@ export const report: Messages["report"] = {
       title: "代管的網域",
       about: "上次檢查時代管網域的指向，以及其網站提供的憑證。需要處理的排在前面。",
     },
-    servers: { title: "伺服器負載", about: "每台伺服器上的服務數量。" },
+    servers: { title: "伺服器負載", about: "每台伺服器上的服務數量，以及每月帶來的收入和伺服器的成本，以您的貨幣計。" },
     usage: {
       title: "用量最高的帳戶",
       about: "過去一週內，每個運作中的服務在最近一次查詢其控制面板時的用量。大小以 MB 為單位，比例相對於限額。",
@@ -166,6 +166,9 @@ export const report: Messages["report"] = {
     suspended: "已暫停",
     pending: "待處理",
     limit: "上限",
+    income: "每月收入",
+    cost: "每月成本",
+    margin: "每月利潤",
     disk: "磁碟（MB）",
     diskShare: "占磁碟限額",
     traffic: "流量（MB）",

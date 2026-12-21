@@ -133,6 +133,8 @@ export const servers = snakeCase.table(
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
+    /** In the currency of the operator. */
+    monthlyCost: bigint({ mode: "number" }).$type<Amount>(),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -152,6 +154,7 @@ export const servers = snakeCase.table(
     check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
+    check("servers_monthly_cost", sql`${t.monthlyCost} >= 0`),
   ],
 );
 

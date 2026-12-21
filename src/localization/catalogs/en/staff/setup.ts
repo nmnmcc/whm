@@ -360,6 +360,9 @@ export const setup = {
       "A product can be set up on any server of a group. How the group fills is said below the list of servers.",
     location: "Data centre",
     locationHint: "Where the server stands, for staff only.",
+    monthlyCost: "Cost per month",
+    monthlyCostHint:
+      "What the server costs you, in your currency. The report Server load sets it against what its services bring.",
     groups: "Groups",
     enter: "Sign in to the panel",
     groupsHint: "How each group chooses the server for a new service. Disabled and full servers are left out.",

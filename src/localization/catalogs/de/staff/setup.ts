@@ -365,6 +365,9 @@ export const setup: StaffTexts["setup"] = {
       "Ein Produkt kann auf jedem Server einer Gruppe eingerichtet werden. Wie sich die Gruppe füllt, steht unter der Liste der Server.",
     location: "Rechenzentrum",
     locationHint: "Wo der Server steht. Nur für das Team sichtbar.",
+    monthlyCost: "Kosten pro Monat",
+    monthlyCostHint:
+      "Was der Server Sie kostet, in Ihrer Währung. Der Bericht Serverauslastung stellt das dem gegenüber, was seine Dienste einbringen.",
     groups: "Gruppen",
     enter: "Am Panel anmelden",
     groupsHint:

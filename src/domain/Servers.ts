@@ -2,6 +2,7 @@
 import { Result, Schema, SchemaIssue } from "effect";
 import { NetAddress } from "effect/net";
 
+import { Price } from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { ServerId } from "./Ids.ts";
 import { hasSecretKeys, PanelName, Secret } from "./Modules.ts";
@@ -37,6 +38,8 @@ const server = {
   groupName: OptionalLine,
   /** The data centre where it stands, for staff. */
   location: OptionalLine,
+  /** What it costs a month, in the currency of the operator, to be set against what its services bring. */
+  monthlyCost: Schema.NullOr(Price),
   /** By which customers know it on the page with the state of the network. Without one it is not there. */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */
