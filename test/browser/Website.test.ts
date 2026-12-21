@@ -1,21 +1,32 @@
 /** The website without the demo, which has a test of its own. `docgen` runs the examples in the comments for it. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer } from "effect";
+import { Array, Context, Effect, FileSystem, Layer, String } from "effect";
 
 import { Host } from "#website/Host";
+import * as Links from "#website/Links";
+import { site } from "#website/Project";
 import * as Website from "#website/Website";
 
 import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
+
+/** The folder that the pages are written to. */
+class Pages extends Context.Service<Pages, string>()("Pages") {}
 
 const host = Layer.unwrap(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const root = yield* fs.makeTempDirectoryScoped();
     yield* Website.pages(root);
-    return Host.layer(root, "/wsctl");
+    return Layer.merge(Host.layer(root, "/wsctl"), Layer.succeed(Pages, root));
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
+
+/** The demo and the pictures taken of it are made by the test of the demo. */
+const isMadeElsewhere = ({ link, page }: { readonly link: string; readonly page: string }) => {
+  const { pathname } = new URL(link, new URL(page, site));
+  return Array.some(["demo/", "pictures/"], (folder) => String.startsWith(`${site.pathname}${folder}`)(pathname));
+};
 
 /** One page of each kind, and the first page in scripts and lengths of words that differ. */
 const places = [
@@ -51,6 +62,19 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
         }).pipe(Effect.scoped, Effect.map(Array.map((problem) => `${place}: ${problem}`))),
       );
       assert.deepStrictEqual(Array.flatten(found), []);
+    }),
+  );
+
+  it.effect("leads somewhere with every link", () =>
+    Effect.gen(function* () {
+      const dead = yield* Links.check(yield* Pages).pipe(
+        Effect.as(Array.empty<Links.DeadLinks["links"][number]>()),
+        Effect.catchTag("DeadLinks", ({ links }) => Effect.succeed(links)),
+      );
+      assert.deepStrictEqual(
+        Array.filter(dead, (link) => !isMadeElsewhere(link)),
+        [],
+      );
     }),
   );
 
