@@ -2,20 +2,15 @@
  * How someone who asks for a page reads: in which language, by the conventions
  * of which place, in what time, and prices in which currency.
  */
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Schema } from "effect";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Array, DateTime, Option, pipe, Predicate, Schema } from "effect";
+import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { Language } from "#domain/Language";
+import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
 import type { Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
 import { type CountryCode, CurrencyCode } from "#domain/Text";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
-
-/** The browser keeps what a visitor has chosen, and says what time it is there. */
-const languageCookie = "wsctl_language";
-const currencyCookie = "wsctl_currency";
-const timeZoneCookie = "wsctl_time_zone";
-const modeCookie = "wsctl_mode";
 
 /** What someone has in their account. */
 export interface Preferences {
@@ -49,7 +44,7 @@ export const readingOf = (
 ): Reading => {
   const tags = accepted(request.headers["accept-language"]);
   const ownTime = pipe(
-    Array.make(account?.timeZone, request.cookies[timeZoneCookie]),
+    Array.make(account?.timeZone, request.cookies[cookieNames.timeZone]),
     Array.filter(Predicate.isNotNullish),
     Array.findFirst(isZone),
   );
@@ -57,7 +52,7 @@ export const readingOf = (
     account?.language ??
     pipe(
       askedLanguage(request),
-      Option.orElse(() => Option.liftPredicate(request.cookies[languageCookie], isLanguage)),
+      Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.language], isLanguage)),
       Option.getOrElse(() => languageFor(tags, settings.language)),
     );
   return {
@@ -67,32 +62,26 @@ export const readingOf = (
     isOwnTime: Option.isSome(ownTime),
     currency: pipe(
       askedCurrency(request),
-      Option.orElse(() => Option.liftPredicate(request.cookies[currencyCookie], isCurrency)),
+      Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.currency], isCurrency)),
       Option.getOrNull,
     ),
-    mode: Option.getOrElse(Option.liftPredicate(request.cookies[modeCookie], isMode), () => "system"),
+    mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
   };
 };
-
-const kept = { path: "/", sameSite: "lax", secure: true, maxAge: Duration.days(365) } as const;
 
 /** Keeps the language and the currency that a link asked for. */
 export const remembering = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
-) => {
-  const choices: ReadonlyArray<readonly [cookie: string, asked: Option.Option<string>]> = [
-    [languageCookie, askedLanguage(request)],
-    [currencyCookie, askedCurrency(request)],
+): HttpServerResponse.HttpServerResponse => {
+  const asked: ReadonlyArray<readonly [Preference, Option.Option<string>]> = [
+    ["language", askedLanguage(request)],
+    ["currency", askedCurrency(request)],
   ];
-  const remembered = Effect.reduce(
-    choices,
-    () => response,
-    (so, [cookie, asked]) =>
-      Option.match(asked, {
-        onNone: () => Effect.succeed(so),
-        onSome: (value) => HttpServerResponse.setCookie(so, cookie, value, kept),
-      }),
+  const cookies = Array.flatMap(asked, ([preference, value]) =>
+    Option.toArray(Option.map(value, (chosen) => cookieOf(preference, chosen))),
   );
-  return Effect.orDie(remembered);
+  return HttpServerResponse.updateCookies(response, (kept) =>
+    Array.reduce(cookies, kept, (all, cookie) => Cookies.setCookie(all, cookie)),
+  );
 };
