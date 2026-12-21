@@ -232,14 +232,12 @@ const shown = Effect.fnUntraced(function* <A, E>(
   if (Option.isNone(found)) return yield* Effect.orDie(decode(unset));
   const { enabled, settings } = found.value;
   const view = { name, enabled, settings, secrets: Array.filter(secrets, (secret) => Record.has(settings, secret)) };
-  // What an older version stored may not fit any more. It is filled in anew then.
-  return yield* decode(view).pipe(Effect.catch(() => Effect.orDie(decode(unset))));
+  return yield* Effect.orDie(decode(view));
 });
 
 /**
  * What a form shows of a module of a plugin: its words, its fields, and its
- * settings without the secrets, which are named. What an older version of the
- * plugin stored may not fit any more; it is filled in anew then.
+ * settings without the secrets, which are named.
  */
 const moduleView = Effect.fnUntraced(function* (record: "authority" | "gateway", module: Module<unknown, unknown>) {
   const { about, fields, label, name, plugin, secrets } = module;
@@ -247,15 +245,15 @@ const moduleView = Effect.fnUntraced(function* (record: "authority" | "gateway",
   const found = yield* settingsOf(`${record}:${name}`);
   if (Option.isNone(found)) return unset;
   const { enabled, settings } = found.value;
-  const fits = Option.isSome(Schema.decodeOption(accountOf(module))({ name, settings }));
-  const open = Schema.decodeOption(Schema.toCodecJson(ModuleSettings))(
-    Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
+  const open = yield* Effect.orDie(
+    Schema.decodeEffect(Schema.toCodecJson(ModuleSettings))(
+      Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
+    ),
   );
-  if (!fits || Option.isNone(open)) return unset;
   return {
     ...unset,
     enabled,
-    settings: open.value,
+    settings: open,
     secrets: Array.filter(secrets, (secret) => Record.has(settings, secret)),
   };
 });

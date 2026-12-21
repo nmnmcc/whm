@@ -5,7 +5,7 @@ import { GatewayView, RegistrarView } from "#domain/Modules";
 import { ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
-import { Database, Writer } from "#server/database/Database";
+import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -160,6 +160,11 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
           { name: "gocardless", plugin: "gocardless", enabled: false, settings: null, secrets: [] },
           { name: "mollie", plugin: "mollie", enabled: false, settings: null, secrets: [] },
           { name: "authorizenet", plugin: "authorize-net", enabled: false, settings: null, secrets: [] },
+          { name: "alipay", plugin: "alipay", enabled: false, settings: null, secrets: [] },
+          { name: "alipay-global", plugin: "alipay-global", enabled: false, settings: null, secrets: [] },
+          { name: "wechat-pay", plugin: "wechat-pay", enabled: false, settings: null, secrets: [] },
+          { name: "wechat-pay-global", plugin: "wechat-pay", enabled: false, settings: null, secrets: [] },
+          { name: "unionpay", plugin: "unionpay", enabled: false, settings: null, secrets: [] },
         ],
       );
       const registrars = yield* inquiry(Modules.registrarList);
@@ -213,21 +218,6 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const namesilo = { name: "namesilo", enabled: true, settings: { sandbox: true } } as const;
       yield* Modules.saveRegistrar(namesilo);
       assert.deepStrictEqual(yield* Ref.get(calls), ["trial", "check"]);
-    }),
-  );
-
-  test.effect("are filled in anew if what is stored does not fit any more", () =>
-    Effect.gen(function* () {
-      const sealed = yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(`{"key":"old"}`)));
-      yield* operation(
-        Writer.use((writer) =>
-          writer
-            .insert(tables.settings)
-            .values({ key: "gateway:paypal", value: { enabled: true, sealed: sealed.toBase64() } }),
-        ),
-      );
-      const paypal = Array.findFirst(yield* inquiry(Modules.gatewayList), ({ name }) => name === "paypal");
-      World.isWith(Option.getOrUndefined(paypal), { enabled: false, settings: null, secrets: [] });
     }),
   );
 
