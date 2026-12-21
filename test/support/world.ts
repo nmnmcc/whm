@@ -34,6 +34,7 @@ import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
 import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import type { Realm } from "#domain/Access";
+import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
@@ -51,7 +52,7 @@ import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
-import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
+import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Plugin } from "#plugin/Plugin";
@@ -86,6 +87,7 @@ import { StandardRates } from "#server/modules/StandardRates";
 import { known, first, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
+import { verifyArea } from "#server/Places";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
 import { Postman } from "#server/Postman";
@@ -104,6 +106,7 @@ import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
 import { simulate } from "./http.ts";
+import { placedRegistrant } from "./places.ts";
 import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
@@ -901,7 +904,16 @@ export const ownerOf = (id: CustomerId) =>
     return { _tag: "User", id: ownerId } as const;
   });
 
-export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables.customers.$inferInsert> = {}) =>
+/** Adds an account as it is kept, with the area of its address known. */
+export const addCustomer = (
+  name = "Ada Lovelace",
+  {
+    address = null,
+    ...values
+  }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
+    readonly address?: Address | null;
+  } = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -909,11 +921,12 @@ export const addCustomer = (name = "Ada Lovelace", values: Partial<typeof tables
       const email = values.email ?? Email.make(`customer${count}@example.com`);
       const language = values.language ?? "en";
       const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
+      const kept = yield* Effect.orDie(verifyArea(address));
       return yield* known(
         first(
           writer
             .insert(tables.customers)
-            .values({ name, currency: usd, ...values, email, language, ownerId })
+            .values({ name, currency: usd, ...values, address: kept, email, language, ownerId })
             .returning(),
         ),
       );
@@ -999,7 +1012,7 @@ export const makeExchangeable = (one: ProductId, other: ProductId) =>
     ),
   );
 
-export const registrant: Registrant = {
+export const registrant = placedRegistrant({
   givenName: "Ada",
   familyName: "Lovelace",
   organization: "",
@@ -1014,7 +1027,7 @@ export const registrant: Registrant = {
     sortingCode: "",
     lines: ["12 St James's Square"],
   },
-};
+});
 
 /** A domain as the registrar knows it, such as one that somebody else has. */
 export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDomain => ({
@@ -1312,7 +1325,6 @@ export const installed = (admin: Parameters<typeof Installations.install>[0]["ad
   Effect.gen(function* () {
     yield* Installations.install({
       companyName: "Analytical Hosting",
-      companyCountry: null,
       language: "en",
       timeZone: "Europe/London",
       currency: usd,

@@ -66,8 +66,8 @@ tickets](support.md#tickets-left-waiting), does what [was planned](support.md#pl
 
 ## Work in the background
 
-Mails, calls to panels and registrars, and charges are jobs in the database. Each process of wsctl does them beside the
-requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
+Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
+happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
 page of the staff shows how many there are.
 
 Each entry says why it failed and what to look at, and leads there. **Reports → Module calls** has the question and the

@@ -13,6 +13,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import * as Rewriting from "#server/Rewriting";
 
+import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const line = (description: string, unitPrice: number, values: Partial<QuoteLine> = {}): QuoteLine => ({
@@ -86,7 +87,7 @@ const taxed = Effect.gen(function* () {
     Writer.use((writer) =>
       writer.insert(tables.taxRules).values({
         level: 1,
-        country: CountryCode.make("DE"),
+        country: wholeCountry("DE"),
         name: { en: "VAT", de: "USt." },
         rate: Rate.Rate.make(19_000),
       }),

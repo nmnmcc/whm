@@ -15,7 +15,7 @@ import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { paperLogoOf } from "#domain/Look";
 import type { Party } from "#domain/Party";
-import type { Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
@@ -364,7 +364,7 @@ export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted:
 /** A made-up invoice, on which staff see how their documents look. */
 export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: Language) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor({ language, region: settings.companyCountry, timeZone: null }, settings);
+  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const { customer, product } = messages.mail.sample;
@@ -373,7 +373,7 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
   const total = Amount.Amount.make(20 * 10 ** currency.decimals);
   return yield* publish(null, {
     ...letterhead({
-      buyer: { name: customer, company: "", taxId: "", country: settings.companyCountry, address: [] },
+      buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
       seller: Issuing.sellerOf(settings),
       language,
       settings,

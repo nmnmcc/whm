@@ -5,7 +5,7 @@ whichever place they are from, so a word that only one of them uses is not in it
 
 ## The name
 
-Web System Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
+WebSystem Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
 that introduces it says the whole name once, and everything else says `wsctl`.
 
 ## What customers have

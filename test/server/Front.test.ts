@@ -1,9 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted, Schema, String } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import type { Address } from "#domain/Address";
+import * as Amount from "#domain/Amount";
 import { staffCookie } from "#domain/api/Access";
-import { Slug } from "#domain/Text";
+import { CountryCode, Slug } from "#domain/Text";
+import { invoicePdf } from "#server/documents/Documents";
 import * as Front from "#server/Front";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
@@ -12,6 +15,7 @@ import * as Others from "#server/http/Others";
 import * as Pages from "#server/http/Pages";
 import * as Robots from "#server/http/Robots";
 import * as Websites from "#server/http/Websites";
+import * as Invoices from "#server/Invoices";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
@@ -262,6 +266,55 @@ layer(services)("What visitors find", (test) => {
       assert.include(script, '"store":"https://my.example/api/store/"');
       assert.include(script, "textContent");
       assert.notInclude(script, "innerHTML");
+    }),
+  );
+});
+
+/** The address of the company on an invoice at home, and in the preview beside the rules of the company. */
+const writtenFor = Effect.fnUntraced(function* (address: Address, staff: Readonly<Record<string, string>>) {
+  yield* World.setRules({ companyAddress: address });
+  const { id } = yield* World.addCustomer("Ada", { address });
+  const work = { kind: "manual" as const, description: "Work", amount: Amount.Amount.make(100), taxable: true };
+  const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [work], due: World.begin }));
+  const { content } = yield* inquiry(invoicePdf(invoice.id));
+  const { sheets } = yield* Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content));
+  const { text } = yield* answered("/admin/settings/company", staff);
+  const preview = Option.map(String.match(/<p class="written"[^>]*>([^<]*)<\/p>/u)(text), ([, lines = ""]) =>
+    String.split("\n")(lines),
+  );
+  return { printed: sheets[0]?.seller.lines, preview: Option.getOrNull(preview) };
+});
+
+layer(services, { buildPerTest: true })("The address of the company", (test) => {
+  test.effect("stands in the preview of its rules as it stands on invoices", () =>
+    Effect.gen(function* () {
+      const anywhere = { area: "", district: "", sortingCode: "" };
+      const written = [
+        [
+          {
+            ...anywhere,
+            country: "JP",
+            area: "13",
+            locality: "千代田区",
+            postcode: "100-0005",
+            lines: ["丸の内1-1-1"],
+          },
+          ["〒100-0005", "東京都", "千代田区丸の内1-1-1"],
+        ],
+        [
+          { ...anywhere, country: "US", area: "CA", locality: "Oakland", postcode: "94607", lines: ["1 Broadway"] },
+          ["1 Broadway", "Oakland, CA 94607"],
+        ],
+        [
+          { ...anywhere, country: "DE", locality: "Berlin", postcode: "10115", lines: ["Invalidenstraße 1"] },
+          ["Invalidenstraße 1", "10115 Berlin"],
+        ],
+      ] as const;
+      const staff = yield* asStaff;
+      for (const [{ country, ...parts }, lines] of written) {
+        const { preview, printed } = yield* writtenFor({ ...parts, country: CountryCode.make(country) }, staff);
+        assert.deepStrictEqual({ preview, printed }, { preview: lines, printed: lines }, country);
+      }
     }),
   );
 });

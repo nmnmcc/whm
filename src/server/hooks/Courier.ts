@@ -9,6 +9,7 @@ import { Array, DateTime, Effect, pipe, Result, Schema, String } from "effect";
 import type { NotFound, Refused } from "#domain/Errors";
 import { type Attempt, Event } from "#domain/Hooks";
 import { type HookDeliveryId, MailId } from "#domain/Ids";
+import { companyCountry } from "#domain/Settings";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
@@ -64,7 +65,7 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
     });
   }
   const { settings } = yield* Office;
-  const wording = wordingFor({ language: hook.language, region: settings.companyCountry, timeZone: null }, settings);
+  const wording = wordingFor({ language: hook.language, region: companyCountry(settings), timeZone: null }, settings);
   const result = yield* Effect.result(
     Channels.send(destination, {
       id: event.id,

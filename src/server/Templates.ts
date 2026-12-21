@@ -9,6 +9,7 @@ import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { type Draft, isAnswerable, kinds, Message, type Topic } from "#domain/Message";
+import { companyCountry } from "#domain/Settings";
 import { maxAttachments } from "#domain/Support";
 import {
   type Attempt,
@@ -191,7 +192,7 @@ const attempt = Effect.fnUntraced(function* (
   const { url } = yield* Site;
   const variables = variablesOf(purpose);
   yield* check(draft, variables);
-  const wording = wordingFor({ language, region: settings.companyCountry, timeZone: reader.timeZone }, settings);
+  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: reader.timeZone }, settings);
   return compose(
     {
       purpose,

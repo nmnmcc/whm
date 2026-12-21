@@ -1,10 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a payment provider or a tax authority to wsctl, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a payment provider or a tax authority to wsctl or acts on what happens there, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
-A plugin is a package that brings payment providers and tax authorities to wsctl. Every payment provider and every tax
+A plugin is a package that brings payment providers and tax authorities to wsctl, or [acts on what
+happens](#hearing-of-what-happens) there. Every payment provider and every tax
 authority of wsctl is one, so that there is one way for all of them: those that come with wsctl are plugins of its source,
 and others are installed beside them by whoever runs the server. A plugin is a part of wsctl as much as they are: it
 keeps what it needs in tables of its own, beside those of wsctl and through the same database, and what it does fails as
@@ -70,7 +71,7 @@ a call of one of its modules last failed, with a link to those calls in **Report
 Each payment provider and tax authority of a plugin is set up and switched on by itself, in **Setup → Payment
 providers** and **Setup → Tax authorities**.
 
-## Beginning one
+## Beginning a plugin
 
 `wsctl plugins new` writes a plugin to go on from into a new folder of its name:
 
@@ -242,7 +243,7 @@ which, with `taken`.
 ## Hearing of what happens
 
 A plugin hears of what happens in wsctl: of the entries of the log of activities, under the names that
-[webhooks](notifications.md) use. `listens` names the activities that the plugin hears of, and what it does with each:
+[web hooks](notifications.md) use. `listens` names the activities that the plugin hears of, and what it does with each:
 
 ```ts
 import { Plugin, Tables } from "@nmnmcc/wsctl/plugin";
@@ -281,10 +282,11 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
 - Entries can arrive in another order than they were written, as one that failed comes later. Read what matters as it is
   now, and do not conclude it from the order.
 
-A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight times
-within some hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports → Failed work**
-with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not wait for
-plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later either.
+A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
+times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in **Reports →
+Failed work** with what the plugin said, where staff have it done again or do without. Mails, panels and payments do not
+wait for plugins, which have workers of their own. A plugin that is switched off hears nothing, and is not told later
+either.
 
 ## What a plugin may use
 

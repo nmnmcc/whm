@@ -79,12 +79,15 @@ const none: Level = { name: {}, rate: zero };
 export const taxation = (
   all: ReadonlyArray<Rule>,
   {
-    companyCountry,
+    companyAddress,
     taxCompound: compound,
     taxes,
     taxInclusive,
     taxPerLine: perLine,
-  }: Pick<Settings, "companyCountry" | "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine">,
+  }: Pick<Settings, "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine"> & {
+    /** Whose taxes prices contain, and whoever has no address pays. */
+    readonly companyAddress: Pick<Address, "area" | "country"> | null;
+  },
   reverseCharge: Translated,
 ) => {
   const rules = taxes ? all : [];
@@ -96,7 +99,7 @@ export const taxation = (
       Array.head,
       Option.match({ onNone: () => none, onSome: ({ name, rate }) => ({ name, rate }) }),
     );
-  const home: Region = { country: companyCountry, area: "" };
+  const home: Region = companyAddress ?? { country: null, area: "" };
   const at = (region: Region): Policy => {
     const levels = { tax1: levelAt(region, 1), tax2: levelAt(region, 2) };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
@@ -105,7 +108,7 @@ export const taxation = (
   const exempt: Policy = { tax1: none, tax2: none, compound, perLine, inclusive: false, reverseCharge: false };
   const reversed: Policy = { ...exempt, tax1: { name: reverseCharge, rate: zero }, reverseCharge: true };
   const contained = taxInclusive ? at(home) : null;
-  const isAbroad = (country: CountryCode) => companyCountry !== null && country !== companyCountry;
+  const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
 
   /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
   const isReversed = ({ address, ...who }: Taxed): boolean =>

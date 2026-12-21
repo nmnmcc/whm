@@ -9,7 +9,7 @@ import { CountryCode, type HostName } from "#domain/Text";
 import { isComingDomain } from "#domain/Vocabulary";
 import type { ZoneRecord } from "#domain/Zone";
 
-import { addressLines, placeOf } from "../../Places.ts";
+import { linesOf, placeOf } from "../../Places.ts";
 import { isRefusal, type ModuleError } from "../ModuleError.ts";
 
 /** The first label of a domain and what follows it: `example` and `co.uk`. */
@@ -34,7 +34,7 @@ export const contactOf = ({ address, email, familyName, givenName, organization,
   // Of an address with nothing but an area the name of the area is left, or
   // its code where that is what the post of the country wants.
   const nothingElse = { locality: "", district: "", postcode: "", sortingCode: "", lines: [] };
-  const area = Array.join(addressLines({ ...address, ...nothingElse }), " ");
+  const area = Array.join(linesOf({ ...address, ...nothingElse }), " ");
   const city = address.locality || area || (countries.of(address.country) ?? address.country);
   const others = [...Array.drop(address.lines, 1), address.district, address.sortingCode];
   return {
@@ -62,9 +62,9 @@ export const recordedOf = (
     contact;
   const areas = Option.match(Schema.decodeOption(CountryCode)(country), {
     onNone: () => [],
-    onSome: (code) => placeOf(code, "en").areas,
+    onSome: (code) => placeOf(code).areas,
   });
-  const area = Array.findFirst(areas, ({ code, name }) => code === state || name === state);
+  const area = Array.findFirst(areas, ({ code, latinName, name }) => Array.contains([code, name, latinName], state));
   return {
     givenName,
     familyName: familyName === givenName ? "" : familyName,

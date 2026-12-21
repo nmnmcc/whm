@@ -1,17 +1,17 @@
 /** The rules of the operator, which are read as a whole and saved in parts. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Schema, Struct } from "effect";
 
-import { Settings, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
+import { type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { audit, decodeSettings, Office, officeWording, settingsKey } from "./Operation.ts";
+import { audit, decodeSettings, KeptSettings, Office, officeWording, settingsKey } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyArea, verifyRegistrant } from "./Places.ts";
 
-const encode = Schema.encodeEffect(Settings);
+const encode = Schema.encodeEffect(KeptSettings);
 
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings }) => settings);
@@ -30,7 +30,7 @@ const locked = Effect.gen(function* () {
   return yield* decodeSettings(stored);
 });
 
-const store = Effect.fnUntraced(function* (rules: Settings) {
+const store = Effect.fnUntraced(function* (rules: KeptSettings) {
   const writer = yield* Writer;
   const { settings } = tables;
   const value = yield* Effect.orDie(encode(rules));
@@ -42,10 +42,21 @@ const store = Effect.fnUntraced(function* (rules: Settings) {
 });
 
 /** Changes the rules as they are at this moment, and answers how they were. */
-export const change = Effect.fn("Settings.change")(function* (modify: (settings: Settings) => Settings) {
+export const change = Effect.fn("Settings.change")(function* (modify: (settings: KeptSettings) => KeptSettings) {
   const before = yield* locked;
   yield* store(modify(before));
   return before;
+});
+
+/** A change of the rules, with areas of their countries in its addresses. */
+const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: SettingsChange) {
+  return {
+    ...given,
+    ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyArea(companyAddress) }),
+    ...(domainContact === undefined
+      ? {}
+      : { domainContact: domainContact === null ? null : yield* verifyRegistrant(domainContact) }),
+  };
 });
 
 /** Saves some of the rules, or all. The log names those that are others than before. */
@@ -53,15 +64,8 @@ export const save = Effect.fn("Settings.save")(function* (given: SettingsChange)
   const { format, messages } = yield* officeWording;
   const now = yield* locked;
   const before = yield* Effect.orDie(encode(now));
-  const next = { ...now, ...given };
+  const next = { ...now, ...(yield* placed(given)) };
   if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
-  const { companyAddress, companyCountry, domainContact } = next;
-  yield* verifyArea(
-    Predicate.isNull(companyAddress) || Predicate.isNull(companyCountry)
-      ? null
-      : { ...companyAddress, country: companyCountry },
-  );
-  yield* verifyArea(domainContact?.address ?? null);
   const after = yield* store(next);
   const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;

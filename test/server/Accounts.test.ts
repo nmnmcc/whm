@@ -384,7 +384,6 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
 const install = Installations.install({
   companyName: "Analytical Hosting",
-  companyCountry: null,
   language: "ja",
   timeZone: "Asia/Tokyo",
   currency: World.usd,

@@ -7,6 +7,7 @@ import {
   money,
   ok,
   payable,
+  placed,
   play,
   problemsOf,
   type Reply,
@@ -1117,7 +1118,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
         "GET /v1/payment_methods/pm_1": ok(visa),
         "POST /v1/payment_methods/pm_1": ok(visa),
       });
-      const address = {
+      const address = yield* placed({
         country: Domain.CountryCode.make("JP"),
         area: "13",
         locality: "Chiyoda-ku",
@@ -1125,7 +1126,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
         postcode: "100-0005",
         sortingCode: "",
         lines: ["1-1-1"],
-      };
+      });
       yield* gateway.change(token, { expires: "2030-11", address });
       yield* gateway.change(token, { expires: "2030-11", address: null });
       const sent = Array.filter(yield* calls, ([command]) => command === "POST /v1/payment_methods/pm_1");

@@ -35,13 +35,12 @@ export const settings: Messages["settings"] = {
     },
     companyAddress: {
       label: "Adresse de l’entreprise",
-      help: "Figure ligne par ligne sur les factures et à la fin de chaque e-mail.",
+      help: "Figure ligne par ligne sur les factures et à la fin de chaque e-mail. Les adresses de son pays sont écrites sans le nom du pays.",
     },
     companyTaxId: {
       label: "Numéro fiscal",
       help: "Figure sur les factures. Laissez ce champ vide si vous n’en avez pas.",
     },
-    companyCountry: { label: "Pays ou région", help: "Les adresses qui s’y trouvent sont écrites sans son nom." },
     language: {
       label: "Langue par défaut",
       help: "Pour les visiteurs dont la langue n’est pas disponible, pour les textes sans traduction et pour le journal.",

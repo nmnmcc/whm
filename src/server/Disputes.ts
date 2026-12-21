@@ -24,7 +24,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import type { Event } from "./modules/Gateway.ts";
 import { Account, asked, auditAccount, first, inquiry, known, operation, withAccount } from "./Operation.ts";
-import { addressLines } from "./Places.ts";
+import { linesOf } from "./Places.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 
 type Disputed = Extract<Event, { readonly _tag: "Disputed" }>;
@@ -172,7 +172,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
     ),
     customerName: name,
     customerEmailAddress: email,
-    billingAddress: address === null ? "" : Array.join(addressLines(address), "\n"),
+    billingAddress: address === null ? "" : Array.join(linesOf(address), "\n"),
   };
   return {
     ...entryOf(found),

@@ -12,40 +12,55 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
+import { Address } from "#domain/Address";
 import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
-import { Settings } from "#domain/Settings";
+import { Registrant } from "#domain/Registrant";
+import { companyCountry, setting, Settings } from "#domain/Settings";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { KeptArea, KeptCountry } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
+
+/** An address as it was saved, with an area of its country. */
+const KeptAddress = Address.mapFields(Struct.assign({ country: KeptCountry, area: KeptArea }));
+
+/** The rules as they are kept, which `Settings` saves only with the areas of their addresses known. */
+export const KeptSettings = Settings.mapFields(
+  Struct.assign({
+    companyAddress: setting(Schema.NullOr(KeptAddress), null),
+    domainContact: setting(Schema.NullOr(Registrant.mapFields(Struct.assign({ address: KeptAddress }))), null),
+  }),
+);
+export type KeptSettings = typeof KeptSettings.Type;
 
 /** The rules of the operator and the day, as they were when the operation began. */
 export class Office extends Context.Service<
   Office,
-  { readonly settings: Settings; readonly today: CalendarDate; readonly now: DateTime.Utc }
+  { readonly settings: KeptSettings; readonly today: CalendarDate; readonly now: DateTime.Utc }
 >()("wsctl/server/Office") {}
 
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
 
 export const decodeSettings = (stored: ReadonlyArray<{ readonly value: Schema.Json }>) =>
-  Schema.decodeUnknownEffect(Settings)(
+  Schema.decodeUnknownEffect(KeptSettings)(
     Option.match(Array.head(stored), { onNone: () => ({}), onSome: Struct.get("value") }),
   ).pipe(Effect.orDie);
 
-const officeOf = (settings: Settings) =>
+const officeOf = (settings: KeptSettings) =>
   Effect.map(DateTime.now, (now) =>
     Office.of({ settings, now, today: ofInstant(DateTime.setZone(now, settings.timeZone)) }),
   );
 
-const rules = remembering<Settings>()(
+const rules = remembering<KeptSettings>()(
   settingsKey,
   Database.use(({ read }) =>
     read
@@ -216,7 +231,7 @@ export const accountWording = Effect.gen(function* () {
 
 /** The operator's own language, for names that the log keeps. */
 export const officeWording = Effect.map(Office, ({ settings }) =>
-  wordingFor({ language: settings.language, region: settings.companyCountry, timeZone: null }, settings),
+  wordingFor({ language: settings.language, region: companyCountry(settings), timeZone: null }, settings),
 );
 
 /** An amount in the currency of the account. */

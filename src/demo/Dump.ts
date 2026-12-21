@@ -53,7 +53,6 @@ const furnished = Effect.gen(function* () {
   yield* Installations.install(
     yield* given(Installation, {
       companyName: "Aoi Hosting",
-      companyCountry: "JP",
       language: "en",
       timeZone: "Asia/Tokyo",
       currency: "EUR",

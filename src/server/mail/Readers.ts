@@ -8,7 +8,7 @@ import { kinds, type Message, purposeOf } from "#domain/Message";
 import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
-import type { Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
@@ -53,20 +53,20 @@ const contactOf = ({ email, name, language, customerId }: Contact, customer: Cus
 });
 
 /** People read for themselves in their own language. They have no other conventions than the operator. */
-const userOf = ({ email, language, name }: User, { companyCountry }: Settings): Reader => ({
+const userOf = ({ email, language, name }: User, settings: Settings): Reader => ({
   address: email,
   name,
-  reads: { language, region: companyCountry, timeZone: null },
+  reads: { language, region: companyCountry(settings), timeZone: null },
   customerId: null,
 });
 
 const adminOf = (
   { email, name, language, timeZone }: typeof tables.admins.$inferSelect,
-  { companyCountry }: Settings,
+  settings: Settings,
 ): Reader => ({
   address: email,
   name,
-  reads: { language, region: companyCountry, timeZone },
+  reads: { language, region: companyCountry(settings), timeZone },
   customerId: null,
 });
 
@@ -250,7 +250,7 @@ const ofStaff = Effect.fnUntraced(function* (
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??
     (Array.isReadonlyArrayEmpty(told) ? yield* readByPeople(settings.companyEmail) : null);
-  const reads = { language: settings.language, region: settings.companyCountry, timeZone: null };
+  const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
   return [
     ...Array.map(told, (admin) => adminOf(admin, settings)),
     ...Array.map(Array.fromNullishOr(office), (address): Reader => ({ address, name: null, reads, customerId: null })),

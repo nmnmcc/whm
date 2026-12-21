@@ -4,7 +4,7 @@ import { Array, Effect, HashMap, Ref } from "effect";
 import * as Amount from "#domain/Amount";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CurrencyCode } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
@@ -14,6 +14,7 @@ import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import * as Ways from "#server/Ways";
 
+import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const work = (amount: number): Invoices.Line => ({
@@ -76,7 +77,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       yield* operation(
         Writer.use((writer) =>
           writer.insert(tables.taxRules).values([
-            { level: 1, name: { en: "VAT" }, country: CountryCode.make("GB"), rate: Rate.Rate.make(20_000) },
+            { level: 1, name: { en: "VAT" }, country: wholeCountry("GB"), rate: Rate.Rate.make(20_000) },
             { level: 1, name: { en: "None" }, rate: Rate.Rate.make(0) },
           ]),
         ),

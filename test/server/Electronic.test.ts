@@ -147,6 +147,7 @@ const office = (invoiceFormat: Receiving["format"] & string) =>
       taxes: true,
       companyName: "Beispiel GmbH",
       companyAddress: {
+        country: "DE",
         area: "",
         locality: "Berlin",
         district: "",
@@ -154,7 +155,6 @@ const office = (invoiceFormat: Receiving["format"] & string) =>
         sortingCode: "",
         lines: ["Weg 1"],
       },
-      companyCountry: "DE",
       companyTaxId: "DE123456789",
       companyEmail: "rechnung@beispiel.example",
       invoiceContact: "Buchhaltung",

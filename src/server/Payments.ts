@@ -1134,9 +1134,12 @@ export const edit = Effect.fn("Payments.edit")(function* (
   change: PayMethodEdit,
 ) {
   const method = yield* inquiry(asked(methodOf(customerId, id)));
-  yield* verifyArea(change.address);
   // A bank account has no end, and a card never loses its end.
-  const changed = { ...change, expires: method.expires === null ? null : (change.expires ?? method.expires) };
+  const changed = {
+    ...change,
+    address: yield* verifyArea(change.address),
+    expires: method.expires === null ? null : (change.expires ?? method.expires),
+  };
   const told = method.expires === changed.expires && sameAddress(method.address, changed.address);
   const opened = yield* Modules.formerGateway(method.gateway);
   if (!told && opened.change !== undefined) {

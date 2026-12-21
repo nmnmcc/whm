@@ -29,6 +29,7 @@ import {
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { Activity } from "#domain/Activity";
+import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
@@ -39,6 +40,7 @@ import { relations } from "#server/database/relations";
 import type { Gateway, Payable, Visitor } from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
+import { type Placed, verifyArea } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
 import { tell } from "./Activity.ts";
@@ -192,6 +194,14 @@ export const payable: Payable = {
   cancelUrl: new URL("https://my.example.com/invoices/42"),
   notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),
 };
+
+/**
+ * An address as wsctl keeps one. One whose area its country does not have
+ * stops the test.
+ *
+ * @since 0.1.0
+ */
+export const placed = (address: Address): Effect.Effect<Placed<Address>> => Effect.orDie(verifyArea(address));
 
 /**
  * Someone at a computer, and someone at a telephone.

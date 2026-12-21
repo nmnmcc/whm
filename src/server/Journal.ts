@@ -25,7 +25,7 @@ import { InvoiceId } from "#domain/Ids";
 import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
-import type { BookAccounts, Datev } from "#domain/Settings";
+import { type BookAccounts, companyCountry, type Datev } from "#domain/Settings";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
@@ -275,7 +275,7 @@ export const journal = Effect.fn("Journal.journal")(function* (
 ) {
   const { settings, today } = yield* Office;
   const span = spanOf(filter, today);
-  const wording = wordingFor({ language, timeZone, region: settings.companyCountry }, settings);
+  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const postings = yield* postingsIn(span, false, wording);
   const rows = Array.map(postings, ({ amount, credit, currency, day, debit, document, text }): ReadonlyArray<Cell> => [
     { _tag: "Day", value: day },
