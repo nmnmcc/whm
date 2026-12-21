@@ -10,13 +10,13 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "每日工作正常執行",
       JobsWaiting: "工作按時處理",
-      MailsOnlyLogged:
-        "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
+      MailsOnlyLogged: "已設定郵件伺服器",
       MailsNotSent: "郵件正常寄出",
       WorkFailed: "沒有被放棄的工作",
       SystemSilent: "外部系統有回應",
       HookFailing: "通知正常送達",
       TestMode: "付款平台和註冊商處於正式環境",
+      BackupLate: "備份正常進行",
       OneStepOnly: "擁有完整存取權限的人使用兩步驟驗證",
     },
     DailyWorkLate: {
@@ -26,13 +26,18 @@ export const health: StaffTexts["health"] = {
     },
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, { other: `有 ${jobs.text} 個工作自 ${moment} 起一直在等待。wsctl 是否一直在執行？` }),
-    MailsOnlyLogged: "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請由執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
+    MailsOnlyLogged:
+      "尚未設定郵件伺服器。郵件只會寫入程式的記錄。請新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人設定 WSCTL_SMTP_HOST。",
     MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封郵件未能寄出。` }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 個工作已被放棄。` }),
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 上次沒有回應，一天內共 ${calls.text} 次。` }),
     HookFailing: (name: string, moment: string) => `通知「${name}」自 ${moment} 起未能送達。`,
     TestMode: (name: string) => `${name} 處於測試模式。經過它的一切都不是真實的。`,
+    BackupLate: {
+      never: "wsctl 應當每天備份一次，但至今尚未進行過備份。",
+      since: (moment: string) => `上次備份完成於 ${moment}。備份應當每天進行一次。`,
+    },
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `有 ${admins.text} 位管理員擁有完整存取權限，卻只用密碼登入。` }),
     vitals: "執行環境",
@@ -41,7 +46,14 @@ export const health: StaffTexts["health"] = {
     attachments: "附件",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 個檔案，${size}` }),
     jobs: "等待中的工作",
-    backups: "wsctl 不會進行備份。請在您的備份中包含資料庫、附件目錄和密鑰。",
+    lastBackup: "上次備份",
+    noBackup: "尚無",
+    backups: {
+      unplanned:
+        "尚未設定備份的存放位置，因此 wsctl 不會進行備份。在設定之前，請在您自己的備份中包含資料庫、附件目錄和密鑰。",
+      planned: "wsctl 的備份包含資料庫以及存放在其伺服器上的附件，但不包含密鑰。請將密鑰另行保存在別處。",
+      plan: "設定備份",
+    },
   },
   first: {
     intro: "從空白安裝到第一筆訂單。所需內容就緒後，該步驟即完成，您以後可以隨時返回任一步驟。",

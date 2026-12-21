@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0b778e4e-687e-45e8-a767-b27288efc0f9",
+  "prevIds": [
+    "628bee58-fa80-44a4-bf61-dac67649ff5f",
+    "2b139c3c-d746-4169-9c90-de57494a3b15"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "saved_at"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.saved_at",
+        "n|col|public.backup_plan.saved_at",
+        "e|col|public.backup_plan.saved_at"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "made_at"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.made_at",
+        "n|col|public.backup_plan.made_at",
+        "e|col|public.backup_plan.made_at"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "saved_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "made_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

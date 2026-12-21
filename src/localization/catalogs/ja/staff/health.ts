@@ -10,13 +10,13 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "日次処理が実行されている",
       JobsWaiting: "処理が時間どおりに進んでいる",
-      MailsOnlyLogged:
-        "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST を設定してもらってください。",
+      MailsOnlyLogged: "メールサーバーが設定されている",
       MailsNotSent: "メールが送信されている",
       WorkFailed: "断念した処理がない",
       SystemSilent: "外部システムが応答している",
       HookFailing: "通知が届いている",
       TestMode: "決済サービスとレジストラが本番で動いている",
+      BackupLate: "バックアップが作成されている",
       OneStepOnly: "フルアクセスの管理者が 2 段階認証を使っている",
     },
     DailyWorkLate: {
@@ -28,7 +28,7 @@ export const health: StaffTexts["health"] = {
     JobsWaiting: (jobs: Count, moment: string) =>
       plural(jobs, { other: `${jobs.text} 件の処理が ${moment} から待機しています。wsctl は常に動いていますか？` }),
     MailsOnlyLogged:
-      "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。wsctl の運用担当者が WSCTL_SMTP_HOST を設定してください。",
+      "メールサーバーが設定されていません。メールはプログラムのログに書き出されるだけです。送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST を設定してもらってください。",
     MailsNotSent: (mails: Count) =>
       plural(mails, { other: `過去 7 日間のメール ${mails.text} 通が送信できませんでした。` }),
     WorkFailed: (jobs: Count) => plural(jobs, { other: `${jobs.text} 件の処理を断念しました。` }),
@@ -38,6 +38,11 @@ export const health: StaffTexts["health"] = {
       }),
     HookFailing: (name: string, moment: string) => `通知「${name}」は ${moment} から届いていません。`,
     TestMode: (name: string) => `${name} はテストモードです。ここを通る処理はすべて本物ではありません。`,
+    BackupLate: {
+      never: "wsctl は毎日バックアップを作成するはずですが、まだ一度も作成していません。",
+      since: (moment: string) =>
+        `最後のバックアップは ${moment} に作成されました。バックアップは毎日作成されるはずです。`,
+    },
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `フルアクセスの管理者 ${admins.text} 人がパスワードだけでログインしています。` }),
     vitals: "動作環境",
@@ -46,8 +51,15 @@ export const health: StaffTexts["health"] = {
     attachments: "添付ファイル",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
     jobs: "待機中の処理",
-    backups:
-      "wsctl はバックアップを作成しません。データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
+    lastBackup: "最後のバックアップ",
+    noBackup: "まだありません",
+    backups: {
+      unplanned:
+        "保存先が設定されていないため、wsctl はバックアップを作成していません。設定するまでは、データベース、添付ファイルのディレクトリ、秘密鍵をご自身のバックアップに含めてください。",
+      planned:
+        "wsctl のバックアップには、データベースと、wsctl のサーバーにある添付ファイルが含まれます。秘密鍵は含まれません。別の場所に控えを保管してください。",
+      plan: "バックアップを設定",
+    },
   },
   first: {
     intro:
