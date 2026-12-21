@@ -163,6 +163,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     payload: yield* given(SettingsChange, {
       shareOn: ["facebook", "linkedin", "line"],
       companyEmail: "hello@example.com",
+      // The example of the tax office, which no company has, as its check digit is wrong.
+      companyRegistration: "1234567890123",
+      companyTaxId: "T1234567890123",
       companyAddress: {
         area: "13",
         locality: "千代田区",

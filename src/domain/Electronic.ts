@@ -2,7 +2,8 @@
  * Electronic invoices: what an invoice, a credit note or a debit note says, as the European standard EN 16931 describes
  * it, apart from the syntax of a file. The files in UBL and in CII are both written from one such description, which is
  * made when the document is issued and kept as it was. One that would break a rule of the standard, or of what the
- * customer receives, is never made: the document is refused instead, with the rule that stands against it.
+ * customer receives, is never made: the document is refused instead, with the rule that stands against it. For a
+ * customer who receives the PDF alone, it is made for staff where the rules allow it, and nothing is refused for it.
  *
  * The comments name the business terms of the standard, such as BT-1 for the number of an invoice.
  */
@@ -26,7 +27,7 @@ import type { DocumentKind } from "./Vocabulary.ts";
 /**
  * What a customer receives of a document:
  *
- * - `pdf`: the PDF alone.
+ * - `pdf`: the PDF alone. Staff have the description as the standard alone has it.
  * - `facturx`: the PDF with the description inside in CII, as Factur-X and ZUGFeRD specify it.
  * - `xrechnung`: the description as XRechnung, which public buyers in Germany want.
  * - `peppol`: the description as Peppol BIS Billing 3.0, delivered over the Peppol network.
@@ -38,16 +39,15 @@ export type Format = typeof Format.Type;
 export const offeredFormats = ({ peppolId }: { readonly peppolId: ParticipantId | null }): ReadonlyArray<Format> =>
   peppolId === null ? Format.pick(["pdf", "facturx", "xrechnung"]).literals : Format.literals;
 
-/** The formats that have a description. */
-export const Described = Format.pick(["facturx", "xrechnung", "peppol"]);
-export type Described = typeof Described.Type;
+const standardAlone = { customization: "urn:cen.eu:en16931:2017", process: "" };
 
 /**
  * BT-24, the specification that a description follows, and BT-23, the process in which it is sent. Factur-X follows the
- * standard alone.
+ * standard alone, as the description does that only staff have.
  */
-export const identifiers: Readonly<Record<Described, { readonly customization: string; readonly process: string }>> = {
-  facturx: { customization: "urn:cen.eu:en16931:2017", process: "" },
+export const identifiers: Readonly<Record<Format, { readonly customization: string; readonly process: string }>> = {
+  pdf: standardAlone,
+  facturx: standardAlone,
   xrechnung: {
     customization: "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
     process: "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
@@ -246,7 +246,7 @@ const typeCodes: Readonly<Record<Exclude<DocumentKind, "proforma">, TypeCode>> =
 };
 
 export const Description = Schema.Struct({
-  format: Described,
+  format: Format,
   type: TypeCode,
   /** BT-1. */
   number: Schema.String,
@@ -312,7 +312,7 @@ export interface BuyerSource {
 
 /** Everything that a description is made from, in the language of the document. */
 export interface Source {
-  readonly format: Described;
+  readonly format: Format;
   readonly kind: Exclude<DocumentKind, "proforma">;
   readonly number: string;
   readonly issuedOn: CalendarDate.CalendarDate;
@@ -340,7 +340,7 @@ export interface Source {
 }
 
 /** Peppol knows no addresses of e-mail, which the list of the EAS has for everyone else. */
-const mailbox = (format: Described, address: string): Endpoint | null =>
+const mailbox = (format: Format, address: string): Endpoint | null =>
   format === "xrechnung" && address !== "" ? { scheme: "EM", value: address } : null;
 
 /**
@@ -377,11 +377,11 @@ const paymentOf = (
 };
 
 /** Where the operator receives documents, if they do. */
-const sellerEndpoint = (format: Described, { contact, peppolId }: SellerSource): Endpoint | null =>
+const sellerEndpoint = (format: Format, { contact, peppolId }: SellerSource): Endpoint | null =>
   peppolId ?? mailbox(format, contact.email);
 
 /** A Leitweg-ID is where a public buyer in Germany receives, but through Peppol only if it is their participant ID. */
-const buyerEndpoint = (format: Described, { email, leitwegId, peppolId }: BuyerSource): Endpoint | null =>
+const buyerEndpoint = (format: Format, { email, leitwegId, peppolId }: BuyerSource): Endpoint | null =>
   peppolId ??
   (format === "peppol" ? null : leitwegId === null ? mailbox(format, email) : { scheme: "0204", value: leitwegId });
 
@@ -420,34 +420,34 @@ const standard: ReadonlyArray<readonly [Rule, (description: Description) => bool
 ];
 
 /** What the specification of each format adds. */
-const specifications: Readonly<
-  Record<Described, ReadonlyArray<readonly [Rule, (description: Description) => boolean]>>
-> = {
-  facturx: [],
-  xrechnung: [
-    // BR-DE-3, BR-DE-4.
-    ["einvoice_seller_address", ({ seller }) => !isKnown(seller.address)],
-    // BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7.
-    [
-      "einvoice_seller_contact",
-      ({ seller: { contact } }) => contact.name === "" || contact.phone === "" || contact.email === "",
+const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (description: Description) => boolean]>>> =
+  {
+    pdf: [],
+    facturx: [],
+    xrechnung: [
+      // BR-DE-3, BR-DE-4.
+      ["einvoice_seller_address", ({ seller }) => !isKnown(seller.address)],
+      // BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7.
+      [
+        "einvoice_seller_contact",
+        ({ seller: { contact } }) => contact.name === "" || contact.phone === "" || contact.email === "",
+      ],
+      // BR-DE-8, BR-DE-9.
+      ["einvoice_buyer_address", ({ buyer }) => !isKnown(buyer.address)],
+      // BR-DE-15.
+      ["einvoice_buyer_reference", ({ buyerReference }) => buyerReference === ""],
+      // BR-DE-1.
+      ["einvoice_payment", ({ payment }) => payment === null],
     ],
-    // BR-DE-8, BR-DE-9.
-    ["einvoice_buyer_address", ({ buyer }) => !isKnown(buyer.address)],
-    // BR-DE-15.
-    ["einvoice_buyer_reference", ({ buyerReference }) => buyerReference === ""],
-    // BR-DE-1.
-    ["einvoice_payment", ({ payment }) => payment === null],
-  ],
-  peppol: [
-    // PEPPOL-EN16931-R020.
-    ["einvoice_seller_peppol", ({ seller }) => seller.endpoint === null],
-    // PEPPOL-EN16931-R010.
-    ["einvoice_buyer_peppol", ({ buyer }) => buyer.endpoint === null],
-    // PEPPOL-EN16931-R003.
-    ["einvoice_buyer_reference", ({ buyerReference }) => buyerReference === ""],
-  ],
-};
+    peppol: [
+      // PEPPOL-EN16931-R020.
+      ["einvoice_seller_peppol", ({ seller }) => seller.endpoint === null],
+      // PEPPOL-EN16931-R010.
+      ["einvoice_buyer_peppol", ({ buyer }) => buyer.endpoint === null],
+      // PEPPOL-EN16931-R003.
+      ["einvoice_buyer_reference", ({ buyerReference }) => buyerReference === ""],
+    ],
+  };
 
 type Classified = Source["lines"][number] & { readonly category: Category };
 

@@ -201,7 +201,10 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
-    corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
+    corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
+      ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
+      einvoice: electronic?.format ?? null,
+    })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,

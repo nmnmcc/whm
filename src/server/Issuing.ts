@@ -93,10 +93,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
   return number;
 });
 
-/**
- * Makes a draft or a proforma an invoice of today, which nothing changes any more, with its description for an account
- * that receives electronic invoices.
- */
+/** Makes a draft or a proforma an invoice of today, which nothing changes any more, with its description. */
 export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;

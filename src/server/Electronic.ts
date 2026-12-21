@@ -88,8 +88,12 @@ interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" |
 /** The invoice whose taxes, language and way to pay a document has. */
 type Billed = Pick<Invoice, "gateway" | "groupsLines" | "language">;
 
+/**
+ * The description of a document, or the rule that it would break. For an account that receives the PDF alone, there is
+ * none then, and nothing is refused: its customer never wanted one.
+ */
 const described = Effect.fnUntraced(function* (
-  format: Exclude<Format, "pdf">,
+  format: Format,
   invoice: Billed,
   policy: Tax.Policy,
   payer: Payer,
@@ -114,14 +118,14 @@ const described = Effect.fnUntraced(function* (
     lines: shown(invoice, document.lines, wording),
   };
   return yield* Result.match(describe(source), {
-    onFailure: (rule) => Effect.fail(new Refused({ rule })),
+    onFailure: (rule) => (format === "pdf" ? Effect.succeed(null) : Effect.fail(new Refused({ rule }))),
     onSuccess: Effect.succeed,
   });
 });
 
 /**
- * The description of an invoice that is issued now, if its account receives one. What it holds already, as a proforma
- * that was paid does, was paid before. It is refused if it would break a rule.
+ * The description of an invoice that is issued now, if it can have one. What it holds already, as a proforma that was
+ * paid does, was paid before. It is refused if it would break a rule.
  */
 export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
   invoice: Invoice,
@@ -135,9 +139,7 @@ export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const format = formatOf(customer.receiving, settings);
-  if (format === "pdf") return null;
-  return yield* described(format, invoice, policy, payer, {
+  return yield* described(formatOf(customer.receiving, settings), invoice, policy, payer, {
     kind: "invoice",
     number,
     issuedOn,
@@ -173,6 +175,7 @@ export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
     preceding: { number: electronic.number, issuedOn: electronic.issuedOn },
     paid: Amount.zero,
   });
+  if (description === null) return null;
   return {
     ...description,
     seller: electronic.seller,

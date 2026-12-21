@@ -22,7 +22,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { Described, Source, Syntax } from "#domain/Electronic";
+import type { Format, Source, Syntax } from "#domain/Electronic";
 import { LeitwegId } from "#domain/LeitwegId";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
@@ -36,7 +36,7 @@ const schema = (file: string): Check => ({ _tag: "Schema", file: `${here}/${file
 const rules = (file: string): Check => ({ _tag: "Rules", file });
 
 /** What a file has to pass, by its syntax, its root and the specification that it follows. */
-const checksOf = (syntax: Syntax, format: Described, isCreditNote: boolean): ReadonlyArray<Check> =>
+const checksOf = (syntax: Syntax, format: Format, isCreditNote: boolean): ReadonlyArray<Check> =>
   syntax === "ubl"
     ? [
         schema(isCreditNote ? "ubl/maindoc/UBL-CreditNote-2.1.xsd" : "ubl/maindoc/UBL-Invoice-2.1.xsd"),
@@ -74,7 +74,7 @@ const brokenIn = (report: string): ReadonlyArray<string> =>
 /** Every rule that a document breaks, and every way in which it misses its schema. None, if it is right. */
 export const problems = Effect.fn("problems")(function* (
   xml: string,
-  { format, syntax, type }: { readonly format: Described; readonly syntax: Syntax; readonly type: string },
+  { format, syntax, type }: { readonly format: Format; readonly syntax: Syntax; readonly type: string },
 ) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -129,7 +129,7 @@ export const taxedAt = (
  * A German operator who bills a public buyer in Germany for hosting with tax, a domain without, and a discount: 10.00,
  * 12.00 and -1.00, of which 9.00 are taxed at 19 %.
  */
-export const sample = (format: Described, kind: Source["kind"]): Source => ({
+export const sample = (format: Format, kind: Source["kind"]): Source => ({
   format,
   kind,
   number: { invoice: "RE-2026-0001", credit_note: "GS-2026-0001", debit_note: "NB-2026-0001" }[kind],

@@ -847,8 +847,9 @@ What an account gives there goes into each of its documents:
 - **Receives through Peppol** is the Peppol ID of the buyer, a scheme and a number, as their access point registered it.
 
 An e-invoice is described once when its document is issued, from the same lines, taxes and totals as the PDF, and kept
-with it, so that both say the same to the cent and the file never changes. Staff and customers download it at the
-invoice, as **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes.
+with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
+**XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
+too, unless their account receives PDF only.
 
 What it says of you is in **Setup → E-invoices** too: the number in the trade register, a contact with telephone, the
 bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
@@ -857,7 +858,8 @@ to your bank account. A credit note names no way, as its money goes to the accou
 came.
 
 A document that would break a rule of its format is not issued, and nothing of it is written. Whoever issues it is told
-which rule, in their language. What wsctl issues by itself, such as a renewal, is left out of the daily work and tried
+which rule, in their language. For an account that receives PDF only, nothing is refused: a document whose e-invoice
+would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by itself, such as a renewal, is left out of the daily work and tried
 again the next day, and **Reports → Failed work** says that some of the work could not be done. wsctl cannot write an
 e-invoice in a currency with more than two decimals, with a second tax, or with lines that are not subject to VAT beside
 other lines. For those, choose PDF only for the account.

@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import {
-  Described,
+  Format,
   describe,
   type Description,
   grossOf,
@@ -116,7 +116,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
 ];
 
 const documents: ReadonlyArray<readonly [string, Source]> = [
-  ...Array.flatMap(Described.literals, (format) =>
+  ...Array.flatMap(Format.literals, (format) =>
     Array.map(
       ["invoice", "credit_note", "debit_note"] as const,
       (kind) => [`${format} ${kind}`, sample(format, kind)] as const,
@@ -255,14 +255,24 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
     }).pipe(Effect.scoped),
   );
 
-  it.effect("is not there for an account that receives the PDF alone", () =>
-    Effect.gen(function* () {
-      yield* office("pdf");
-      const { id: customerId } = yield* publicBuyer();
-      const { id } = yield* raise(customerId);
-      assert.isNull(yield* electronicOf(id));
-      World.isWith(yield* Effect.flip(inquiry(invoiceXml(id, "ubl"))), { _tag: "NotFound" });
-    }),
+  it.effect(
+    "is kept for staff for an account that receives the PDF alone, if the rules allow one, and refuses nothing",
+    () =>
+      Effect.gen(function* () {
+        yield* office("pdf");
+        const { id: customerId } = yield* publicBuyer();
+        const { id } = yield* raise(customerId);
+        const description = yield* known(Effect.map(electronicOf(id), (found) => found ?? undefined));
+        World.isWith(description, { format: "pdf", type: "380" });
+        assert.deepStrictEqual(yield* broken(description, "ubl"), []);
+        assert.strictEqual(read(yield* inquiry(invoiceXml(id, "ubl"))), ubl(description));
+        assert.isNull((yield* printed(id)).facturX);
+        // Without an address of its buyer, an invoice cannot have one, and is issued all the same.
+        const { id: unknown } = yield* World.addCustomer("Ada");
+        const { id: plain } = yield* raise(unknown);
+        assert.isNull(yield* electronicOf(plain));
+        World.isWith(yield* Effect.flip(inquiry(invoiceXml(plain, "ubl"))), { _tag: "NotFound" });
+      }),
   );
 
   it.effect("refuses an invoice that would break a rule before it is issued", () =>

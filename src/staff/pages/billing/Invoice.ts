@@ -157,7 +157,7 @@ export const Invoice = Html.component({
         );
       };
 
-      const corrections = ({ corrections: all, einvoice, total: { currency } }: StaffInvoiceView) =>
+      const corrections = ({ corrections: all, total: { currency } }: StaffInvoiceView) =>
         h.section.class("stack").children(
           h.h2(titles.Corrections),
           Table(h, words, {
@@ -176,17 +176,18 @@ export const Invoice = Html.component({
               },
               { name: document.issuedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
               { name: billing.corrections.reason, cell: ({ reason }) => reason },
-              ...(einvoice === null
-                ? []
-                : [
+              ...(Array.some(all, ({ einvoice }) => einvoice !== null)
+                ? [
                     {
                       name: words.messages.common.einvoice.file,
-                      cell: ({ id }: (typeof all)[number]) =>
+                      cell: ({ einvoice, id }: (typeof all)[number]) =>
+                        einvoice !== null &&
                         ElectronicLinks(h, words, (syntax) =>
                           addressIn(visit.site, addresses.staffDocuments.correctionXml({ params: { id, syntax } })),
                         ),
                     },
-                  ]),
+                  ]
+                : []),
               { name: document.amount, isNumber: true, cell: ({ total }) => format.money({ amount: total, currency }) },
             ],
           }),
