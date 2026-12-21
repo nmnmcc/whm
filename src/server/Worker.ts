@@ -13,6 +13,7 @@ import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
+import * as Backups from "./Backups.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database } from "./database/Database.ts";
@@ -73,6 +74,7 @@ const perform = Job.match({
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
   Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
   Move: ({ kind }) => Stores.move(kind),
+  Backup: () => Backups.make,
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -138,6 +140,7 @@ const subjectOf = Job.match({
         ),
     ),
   Move: ({ kind }) => Effect.succeed(kind),
+  Backup: () => Effect.succeed(""),
 });
 
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {

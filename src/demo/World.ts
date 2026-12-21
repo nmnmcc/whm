@@ -34,15 +34,17 @@ import {
 import { Refused } from "#domain/Errors";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
-import { refused, unreachable } from "#server/modules/ModuleError";
+import { refused, unreachable, unsupported } from "#server/modules/ModuleError";
 import * as Program from "#server/Program";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import { Sftp } from "#server/stores/Sftp";
 import { type Place, Storage } from "#server/stores/Storage";
 
 import * as Counter from "./Counter.ts";
@@ -124,6 +126,12 @@ const storage = Layer.sync(Storage, () => {
   });
 });
 
+/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. */
+const copies = Layer.merge(
+  Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
+  Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
+);
+
 export class World extends Context.Service<
   World,
   {
@@ -199,7 +207,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
-    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, database)),
+    Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, copies, database)),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),
     Layer.provide(configuration(url)),

@@ -94,7 +94,8 @@ else reads it.
 
 `WSCTL_SECRET_KEY` seals, with AES-256-GCM, what wsctl has to be able to read again:
 
-- what wsctl signs in with at panels, registrars, payment providers and mail accounts,
+- what wsctl signs in with at panels, registrars, payment providers, mail accounts and buckets, and its key for the SFTP
+  server of the [backups](operating.md#backups-by-wsctl),
 - the passwords of services at their panels,
 - transfer codes of domains,
 - the secrets of authenticators for two-step sign-in,
@@ -111,8 +112,8 @@ A key is 32 random bytes in Base64. Make one with:
 node src/main.ts keygen
 ```
 
-**If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars, payment providers and
-mail accounts anew, set new passwords for services, and remove two-step sign-in from everyone who has an authenticator.
+**If the key is lost**, what it sealed is lost. You would enter the credentials of panels, registrars, payment providers,
+mail accounts and buckets anew, make a new key for the backups, set new passwords for services, and remove two-step sign-in from everyone who has an authenticator.
 Invoices and everything else, passkeys too, are not affected. Keep the key apart from the backups of the database: whoever has
 both has everything.
 
@@ -126,8 +127,9 @@ WSCTL_SECRET_KEY="new key,old key"
 
 After a restart, wsctl seals with the first key and opens with all of them. What was sealed before stays as it is until
 it is saved anew: the secret of a server or a mail account when you enter it again in its form, the settings of a
-registrar or a payment provider when you save them, the password of a service when it is changed, an authenticator when
-someone sets it up again. No command does this for everything at once.
+registrar or a payment provider when you save them, the secret key of a bucket when you enter it again, the key for the
+backups when you make a new one, the password of a service when it is changed, an authenticator when someone sets it up
+again. No command does this for everything at once.
 
 So keep the old key in the list for as long as anything is sealed with it. Without it, links to unsubscribe in old mails stop
 working too. This query counts what each key has sealed, apart from the settings of registrars and payment providers:
@@ -142,6 +144,8 @@ from (
   union all select auth_code from domains
   union all select totp_secret from admins
   union all select totp_secret from users
+  union all select secret_key from stores
+  union all select private_key from backup_plan
 ) as secrets (sealed)
 where sealed is not null
 group by 1;

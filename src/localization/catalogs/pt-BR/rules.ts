@@ -61,6 +61,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "O valor deve ser maior que zero.",
   attachment_refused: "Este arquivo não é aceito. Verifique o tipo e o tamanho.",
   attachments_too_many: "São arquivos demais de uma vez.",
+  backup_key_missing: "Crie primeiro uma chave para o wsctl e adicione-a ao usuário no servidor.",
   contact_not_member: "Só um contato que aceitou o convite pode se tornar titular.",
   payer_without_address: "Faturas precisam de um endereço. Informe primeiro o do contato.",
   documents_too_many: "Um arquivo pode ter no máximo 500 faturas. Escolha um período mais curto.",
@@ -127,11 +128,12 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "Este aplicativo não está configurado aqui, ou quer enviar você de volta para um endereço que não informou. Por favor, avise-nos.",
   phone_pin_off: "Aqui não há PIN de telefone.",
-  module_refused: "O painel, o registrador, o provedor de pagamento ou o servidor de e-mail não aceitou esta operação.",
+  module_refused:
+    "O painel, o registrador, o provedor de pagamento, o servidor de e-mail ou o armazenamento não aceitou esta operação.",
   module_settings_incomplete: "Preencha todas as configurações, inclusive as secretas.",
-  module_unavailable: "O painel, o registrador ou o servidor de e-mail não oferece esta operação.",
+  module_unavailable: "O painel, o registrador, o servidor de e-mail ou o armazenamento não oferece esta operação.",
   module_unreachable:
-    "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento ou ao servidor de e-mail. Tente novamente mais tarde.",
+    "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
   network_blocked:
     "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
   only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",

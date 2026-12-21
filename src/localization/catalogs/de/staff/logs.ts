@@ -109,6 +109,8 @@ export const logs: StaffTexts["logs"] = {
         "Ein Teil der täglichen Aufgaben ist fehlgeschlagen. Das Protokoll des Programms nennt die Einzelheiten. Erledigtes wird nicht doppelt ausgeführt.",
       store:
         "Das ist die Antwort des Objektspeichers. Prüfen Sie den Bucket und seine Schlüssel. Die Dateien bleiben, wo sie sind, bis sie sich verschieben lassen.",
+      backup:
+        "Die Sicherung konnte nicht erstellt oder abgelegt werden. Prüfen Sie, wohin Sicherungen gehen und ob pg_dump auf diesem Server installiert ist. Die nächste wird morgen erstellt.",
     },
   },
   daily: {

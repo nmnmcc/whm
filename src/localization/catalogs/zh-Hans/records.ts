@@ -297,6 +297,11 @@ export const activity: Messages["activity"] = (format) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `更改了文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动了 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null ? "关闭了每日备份" : `每日备份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupKeyMade: () => "创建了登录备份服务器的新密钥",
+  BackupMade: ({ name, size }) => `创建了备份：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `下载了备份：${name}`,
 });
 
 export const installation: Messages["installation"] = {

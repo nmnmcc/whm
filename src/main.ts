@@ -13,6 +13,7 @@ import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
+import { Dumper } from "#server/database/Dumper";
 import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
 import * as Server from "#server/http/Server";
@@ -30,13 +31,16 @@ import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 
 import packageJson from "../package.json" with { type: "json" };
 
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
-  Layer.provideMerge(Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Postgres.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
+  ),
   Layer.provideMerge(Undici.layer),
   Layer.provideMerge(Postgres.layerClient),
 );

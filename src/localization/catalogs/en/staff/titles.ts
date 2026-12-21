@@ -100,6 +100,7 @@ export const titles = {
   Registrars: "Registrars",
   Currencies: "Currencies",
   Files: "File storage",
+  Backups: "Backups",
   TaxRules: "Tax rules",
   Blocks: "Blocked networks",
   MailDomains: "Refused e-mail domains",

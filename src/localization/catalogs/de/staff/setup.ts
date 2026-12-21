@@ -37,6 +37,8 @@ export const setup: StaffTexts["setup"] = {
       Authorities: "Wer Umsatzsteuer-Identifikationsnummern bestätigt.",
       Currencies: "Womit bezahlt werden kann und zu welchen Wechselkursen.",
       Files: "Ob Dateien auf diesem Server bleiben oder in Buckets eines Objektspeichers wie S3 liegen.",
+      Backups:
+        "Jeden Tag eine Sicherung von allem, auf einem SFTP-Server oder in einem Bucket, so lange aufbewahrt, wie Sie möchten.",
       Gateways: "Karten, PayPal, Überweisung und andere Zahlungswege.",
       affiliates: "Was verdient, wer neue Kundschaft bringt.",
       services: "Was nach einer Bestellung geschieht und wann ein Dienst gesperrt oder beendet wird.",
@@ -540,6 +542,44 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `Bucket ${name} entfernen?`,
     consequence:
       "wsctl vergisst, wie es ihn erreicht. Nur ein Bucket ohne Dateien von wsctl lässt sich entfernen, und der Bucket selbst bleibt, wie er ist.",
+  },
+  backups: {
+    where: "Wohin Sicherungen gehen",
+    kind: "Ziel",
+    nowhere: "Keines",
+    sftp: "SFTP-Server",
+    inBucket: "Bucket der Dateiablage",
+    bucket: "Bucket",
+    bucketHint: "Sicherungen liegen dort unter backups/. Buckets fügen Sie unter Einrichtung → Dateiablage hinzu.",
+    host: "Server",
+    port: "Port",
+    user: "Benutzer",
+    directory: "Ordner",
+    directoryHint:
+      "Relativ zum Home-Verzeichnis des Benutzers, außer er beginnt mit /. Er muss vorhanden sein. Leer für das Home-Verzeichnis selbst.",
+    hostKey: "Fingerabdruck des Servers",
+    hostKeyHint:
+      "Wie ihn ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub auf dem Server zeigt. Sicherungen gehen an keinen anderen Server.",
+    noKey:
+      "wsctl meldet sich mit einem eigenen Schlüssel an. Erstellen Sie einen und hinterlegen Sie ihn beim Benutzer auf dem Server.",
+    keyHint: "Fügen Sie diese Zeile in ~/.ssh/authorized_keys des Benutzers auf dem Server ein:",
+    makeKey: "Schlüssel erstellen",
+    newKey: "Neuen Schlüssel erstellen",
+    newKeyQuestion: "Neuen Schlüssel erstellen?",
+    newKeyConsequence:
+      "Der bisherige Schlüssel funktioniert dann nicht mehr. Sicherungen erreichen den Server wieder, sobald er den neuen kennt.",
+    keepDays: "Tage aufbewahren",
+    keepDaysHint: "Ältere Sicherungen werden entfernt. Die neueste bleibt in jedem Fall.",
+    trial: "Vor dem Speichern schreibt wsctl dort eine Datei, liest sie, listet sie auf und entfernt sie wieder.",
+    backups: "Sicherungen",
+    makeBackup: "Jetzt sichern",
+    ordered: "Die Sicherung wird erstellt. Sie erscheint hier, sobald sie fertig ist.",
+    holds:
+      "Eine Sicherung enthält die ganze Datenbank mit den Geheimnissen, die wsctl versiegelt aufbewahrt, und die Dateien auf diesem Server. Den Schlüssel, der sie versiegelt, WSCTL_SECRET_KEY, enthält sie nicht: Bewahren Sie ihn anderswo auf, denn ohne ihn sind die Geheimnisse nicht lesbar.",
+    noBackups: "Noch keine Sicherungen. Die erste wird heute Nacht erstellt.",
+    made: "Erstellt",
+    size: "Größe",
+    download: "Herunterladen",
   },
   taxRules: {
     add: "Neue Steuerregel",

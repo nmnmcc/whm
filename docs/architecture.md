@@ -19,7 +19,7 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/server`                     | What wsctl does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`              |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
 | `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
-| `src/server/stores`              | Where files lie, on the machine or in buckets, and how they move from one to another           |
+| `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |

@@ -327,6 +327,13 @@ export const activity: Messages["activity"] = (format) => ({
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Tägliche Sicherungen ausgeschaltet"
+      : `Tägliche Sicherungen gehen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
+  BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
+  BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
 });
 
 export const installation: Messages["installation"] = {

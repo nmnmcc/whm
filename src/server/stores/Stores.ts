@@ -21,6 +21,7 @@ import {
   Result,
   Schema,
   Stream,
+  String,
   Struct,
 } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -81,6 +82,16 @@ const bucketOf = Effect.fnUntraced(function* (id: StoreId) {
 export const placeOf = Effect.fnUntraced(function* (storeId: StoreId | null) {
   const storage = yield* Storage;
   return storeId === null ? storage.disk : storage.bucket(yield* Effect.orDie(bucketOf(storeId)));
+});
+
+/** A folder of its own in a store, under its prefix, where the files of wsctl never lie. */
+export const within = Effect.fnUntraced(function* (storeId: StoreId, folder: string) {
+  const { prefix, ...bucket } = yield* bucketOf(storeId);
+  const storage = yield* Storage;
+  return storage.bucket({
+    ...bucket,
+    prefix: Array.join(Array.filter([String.replace(/\/+$/u, "")(prefix), folder], String.isNonEmpty), "/"),
+  });
 });
 
 /** The store into which new files of a kind go. */

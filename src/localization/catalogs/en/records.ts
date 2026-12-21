@@ -275,6 +275,13 @@ export const activity: Messages["activity"] = (format) => ({
     `Changed where files are kept: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Switched off daily backups"
+      : `Daily backups go to ${where}, kept for ${plural(format.count(keepDays), { one: `${format.number(keepDays)} day`, other: `${format.number(keepDays)} days` })}`,
+  BackupKeyMade: () => "Made a new key for signing in to the backup server",
+  BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
 });
 
 /** What was there before is named if there was something. */

@@ -14,6 +14,7 @@ export type Purpose =
   | "answer"
   | "application"
   | "authCode"
+  | "backup"
   | "captcha"
   | "consent"
   | "elsewhere"

@@ -298,6 +298,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "讀取信箱",
     daily: "每日工作",
     move: "移動檔案",
+    backup: "建立備份",
     look: "檢查代管的網域",
   },
   fileKind: {

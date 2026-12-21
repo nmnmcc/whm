@@ -171,25 +171,70 @@ With every kind in a bucket, processes on [several machines](#several-processes)
 Three things belong together:
 
 1. **The database.** It has everything but the files.
-2. **The directory in `WSCTL_DATA_DIR`**, with the attachments of tickets, the files that customers can download, and
-   pictures. Files in [buckets](#where-files-are-kept) are not there: keep copies of them as the service allows, many keep
-   versions of what is changed or deleted.
+2. **The directory `attachments` in `WSCTL_DATA_DIR`**, with the attachments of tickets and mails, the files that customers
+   can download, pictures, and the logos and fonts of the look. Files in [buckets](#where-files-are-kept) are not there:
+   keep copies of them as the service allows, many keep versions of what is changed or deleted.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
+
+### Backups by wsctl
+
+On **Setup → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends it to a server by
+SFTP or into a bucket of the [file storage](#where-files-are-kept). Before it saves where they go, it writes a file there,
+reads it, lists it and removes it again. It keeps each backup for as many days as you choose, and the newest in any case.
+**Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a button
+to download it, and each download is in the activity log.
+
+A backup is one tar archive, named after the moment at which it was made, such as `wsctl-20261221T030000Z.tar`:
+
+- `database.dump` is the whole database as `pg_dump --format=custom --no-owner` writes it. It holds everything: customers,
+  invoices, tickets, the hashes of passwords, and the secrets that wsctl keeps sealed, such as the passwords of panels and
+  the keys of payment providers and buckets.
+- `attachments/` holds the files that lie on this server. Files in buckets are not in it.
+
+It does not hold the [secret key](configuration.md#the-secret-key). Without the key, the sealed secrets in a backup cannot be read; with the key and a backup,
+anybody can read them. So keep the key elsewhere, and guard the backups as you guard the server.
+
+`pg_dump` has to be on the machine of wsctl, of the version of PostgreSQL or a newer one. It gets the password of the
+database in its environment, where other users of the machine cannot see it.
+
+For SFTP, wsctl signs in with a key of its own. **Make a key** shows the line that goes into `~/.ssh/authorized_keys` of the
+user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows it
+there, so that the backups reach no other server. The folder has to exist. In a bucket, backups lie under `backups/` after
+the beginning of the names of the bucket, apart from the files of wsctl. That bucket cannot be removed while backups go
+there.
+
+A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in **Reports →
+Failed work**.
+
+### Backups by hand
+
+Without wsctl, or more often than once a day:
 
 ```bash
 sudo -u postgres pg_dump --format=custom --file=/var/backups/wsctl.dump wsctl
 tar --create --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl attachments
 ```
 
-Save the database first and the files after it. Then no attachment is missing that the database knows. A dump is as old as
-the last time you made one. If you cannot lose a day of payments, let PostgreSQL archive its log as well, for recovery to a
-point in time.
+Save the database first and the files after it, as wsctl does. Then no file is missing that the database knows. A backup is
+as old as the last time one was made. If you cannot lose a day of payments, let PostgreSQL archive its log as well, for
+recovery to a point in time.
 
 ### Restore
 
 1. Stop wsctl, so that it does not work on an old state.
-2. Restore the database into an empty one, and the files:
+2. Restore the database into an empty one, and the files. From a backup that wsctl made:
+
+   ```bash
+   mkdir /tmp/restore
+   tar --extract --file=wsctl-20261221T030000Z.tar --directory=/tmp/restore
+   sudo -u postgres createdb --owner=wsctl wsctl
+   sudo -u postgres pg_restore --no-owner --role=wsctl --dbname=wsctl /tmp/restore/database.dump
+   sudo -u wsctl cp --recursive /tmp/restore/attachments /var/lib/wsctl/
+   rm --recursive /tmp/restore
+   ```
+
+   From a backup by hand:
 
    ```bash
    sudo -u postgres createdb --owner=wsctl wsctl
@@ -197,17 +242,18 @@ point in time.
    tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
    ```
 
-3. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
+3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made.
+4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
      Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
    - Payments that Stripe or PayPal took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
-4. Start wsctl. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.
+5. Start wsctl. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.
 
 **Try a restore** before you need one, on another machine. Give that copy no way to the world: it would send mails, call your
 panels, registrars and payment providers, and take the messages out of your mailboxes. Cut it off from the network, or only
-look at the database.
+look at the database. The tests of wsctl restore a backup that it made, but only yours shows that yours can be restored.
 
 ## Updates
 

@@ -314,6 +314,7 @@ export const StaffRoute = Route.union({
   Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
+  Backups: Route.make("/admin/backups"),
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
@@ -469,6 +470,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Registrars: "settings",
   Currencies: "settings",
   Files: "settings",
+  // A copy holds everything, so only who may do everything gets to it.
+  Backups: "all",
   Numbers: "settings",
   TaxRules: "settings",
   Blocks: "settings",

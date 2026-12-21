@@ -37,6 +37,8 @@ export const setup: StaffTexts["setup"] = {
       Authorities: "Qui confirme les numéros de TVA.",
       Currencies: "Les devises de paiement et leurs taux de change.",
       Files: "Si les fichiers restent sur ce serveur ou vont dans les compartiments d’un stockage d’objets comme S3.",
+      Backups:
+        "Chaque jour, une sauvegarde de tout, sur un serveur SFTP ou dans un compartiment, conservée aussi longtemps que vous le souhaitez.",
       Gateways: "Cartes, PayPal, virement et autres moyens de paiement.",
       affiliates: "Ce que gagnent ceux qui amènent des clients.",
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
@@ -591,6 +593,44 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `Supprimer le compartiment ${name} ?`,
     consequence:
       "wsctl oublie comment l’atteindre. Seul un compartiment sans fichiers de wsctl peut être supprimé, et le compartiment lui-même reste tel quel.",
+  },
+  backups: {
+    where: "Où vont les sauvegardes",
+    kind: "Destination",
+    nowhere: "Aucune",
+    sftp: "Serveur SFTP",
+    inBucket: "Compartiment du stockage des fichiers",
+    bucket: "Compartiment",
+    bucketHint:
+      "Les sauvegardes s’y trouvent sous backups/. Les compartiments s’ajoutent sous Configuration → Stockage des fichiers.",
+    host: "Serveur",
+    port: "Port",
+    user: "Utilisateur",
+    directory: "Dossier",
+    directoryHint:
+      "Relatif au dossier personnel de l’utilisateur, sauf s’il commence par /. Il doit exister. Vide pour le dossier personnel lui-même.",
+    hostKey: "Empreinte du serveur",
+    hostKeyHint:
+      "Telle que ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub l’affiche sur le serveur. Les sauvegardes ne vont à aucun autre serveur.",
+    noKey: "wsctl se connecte avec sa propre clé. Créez-en une, puis ajoutez-la à l’utilisateur sur le serveur.",
+    keyHint: "Ajoutez cette ligne à ~/.ssh/authorized_keys de l’utilisateur sur le serveur :",
+    makeKey: "Créer une clé",
+    newKey: "Créer une nouvelle clé",
+    newKeyQuestion: "Créer une nouvelle clé ?",
+    newKeyConsequence:
+      "La clé actuelle cesse de fonctionner. Les sauvegardes atteignent à nouveau le serveur dès qu’il connaît la nouvelle.",
+    keepDays: "Jours de conservation",
+    keepDaysHint: "Les sauvegardes plus anciennes sont supprimées. La plus récente reste dans tous les cas.",
+    trial: "Avant l’enregistrement, wsctl y écrit un fichier, le lit, le liste puis le supprime.",
+    backups: "Sauvegardes",
+    makeBackup: "Sauvegarder maintenant",
+    ordered: "La sauvegarde est en cours. Elle apparaît ici une fois terminée.",
+    holds:
+      "Une sauvegarde contient toute la base de données, avec les secrets que wsctl conserve scellés, et les fichiers de ce serveur. Elle ne contient pas la clé qui les scelle, WSCTL_SECRET_KEY : conservez-la ailleurs, car sans elle les secrets sont illisibles.",
+    noBackups: "Aucune sauvegarde pour l’instant. La première est faite cette nuit.",
+    made: "Faite le",
+    size: "Taille",
+    download: "Télécharger",
   },
   taxRules: {
     add: "Nouvelle règle de taxation",

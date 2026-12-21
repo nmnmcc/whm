@@ -46,6 +46,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
+  keepDays: [14],
   kind: CancelKind.literals,
   isRight: [true, false],
   label: ["Visa 4242"],
@@ -73,6 +74,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   sender: ["bo@example.net"],
   service: ["example.org"],
   services: [1, 75],
+  size: [52_428_800],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
   status: CustomerStatus.literals,
   store: [null, "Copies"],
@@ -82,6 +84,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   text: ["Store"],
   ticket: ["TCK-8"],
   total: [money],
+  where: [null, "sftp://backups@backup.example:22/wsctl"],
   words: [null, "One mail a month"],
 };
 

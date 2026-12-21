@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "Ler uma caixa de correio",
     daily: "Tarefas diárias",
     move: "Mover arquivos",
+    backup: "Fazer backup",
     look: "Verificar domínios hospedados",
   },
   fileKind: {

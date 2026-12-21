@@ -65,6 +65,8 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Der Betrag muss größer als null sein.",
   attachment_refused: "Diese Datei wird nicht angenommen. Prüfen Sie Dateityp und Größe.",
   attachments_too_many: "Das sind zu viele Dateien auf einmal.",
+  backup_key_missing:
+    "Erstellen Sie zuerst einen Schlüssel für wsctl und hinterlegen Sie ihn beim Benutzer auf dem Server.",
   contact_not_member: "Das Konto kann nur ein Kontakt übernehmen, der die Einladung angenommen hat.",
   payer_without_address: "Rechnungen brauchen eine Adresse. Bitte geben Sie zuerst die des Kontakts ein.",
   documents_too_many: "Eine Datei kann höchstens 500 Rechnungen enthalten. Wählen Sie einen kürzeren Zeitraum.",
@@ -140,11 +142,12 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "Diese Anwendung ist hier nicht eingerichtet, oder sie möchte Sie zu einer Adresse zurückschicken, die sie nicht angegeben hat. Bitte teilen Sie uns das mit.",
   phone_pin_off: "Hier gibt es keine Telefon-PIN.",
-  module_refused: "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver hat das nicht angenommen.",
+  module_refused:
+    "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher hat das nicht angenommen.",
   module_settings_incomplete: "Bitte füllen Sie alle Einstellungen aus, auch die geheimen.",
-  module_unavailable: "Das Panel, der Registrar oder der Mailserver unterstützt das nicht.",
+  module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
-    "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+    "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
   network_blocked:
     "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",

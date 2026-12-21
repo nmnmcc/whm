@@ -298,6 +298,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "メールボックスの読み込み",
     daily: "日次処理",
     move: "ファイルを移動",
+    backup: "バックアップを作成",
     look: "ホスティング中のドメインを確認",
   },
   fileKind: {

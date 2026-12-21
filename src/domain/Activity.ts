@@ -300,5 +300,12 @@ export const Activity = Schema.TaggedUnion({
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
+  BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int },
+  /** wsctl signs in to SFTP servers with a new key from then on. */
+  BackupKeyMade: {},
+  BackupMade: { name: Text, size: Schema.Int },
+  /** Somebody downloaded a copy of everything. */
+  BackupTaken: { name: Text },
 });
 export type Activity = typeof Activity.Type;

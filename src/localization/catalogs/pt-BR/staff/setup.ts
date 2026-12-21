@@ -37,6 +37,8 @@ export const setup: StaffTexts["setup"] = {
       Authorities: "Quem confirma números de IVA.",
       Currencies: "As moedas de pagamento e as taxas de câmbio.",
       Files: "Se os arquivos ficam neste servidor ou vão para buckets de um armazenamento de objetos como o S3.",
+      Backups:
+        "Um backup de tudo a cada dia, em um servidor SFTP ou em um bucket, guardado pelo tempo que você escolher.",
       Gateways: "Cartões, PayPal, transferência e outras formas de pagamento.",
       affiliates: "Quanto ganha quem traz clientes.",
       services: "O que acontece depois de um pedido, e quando um serviço é suspenso ou encerrado.",
@@ -586,6 +588,44 @@ export const setup: StaffTexts["setup"] = {
     question: (name: string) => `Remover o bucket ${name}?`,
     consequence:
       "O wsctl esquece como acessá-lo. Só um bucket sem arquivos do wsctl pode ser removido, e o bucket em si fica como está.",
+  },
+  backups: {
+    where: "Para onde vão os backups",
+    kind: "Destino",
+    nowhere: "Nenhum",
+    sftp: "Servidor SFTP",
+    inBucket: "Bucket do armazenamento de arquivos",
+    bucket: "Bucket",
+    bucketHint:
+      "Os backups ficam em backups/ dentro dele. Buckets são adicionados em Configuração → Armazenamento de arquivos.",
+    host: "Servidor",
+    port: "Porta",
+    user: "Usuário",
+    directory: "Pasta",
+    directoryHint:
+      "Relativa à pasta pessoal do usuário, a menos que comece com /. Ela precisa existir. Vazia para a própria pasta pessoal.",
+    hostKey: "Impressão digital do servidor",
+    hostKeyHint:
+      "Como o ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub a mostra no servidor. Os backups não vão para nenhum outro servidor.",
+    noKey: "O wsctl entra com uma chave própria. Crie uma e depois adicione-a ao usuário no servidor.",
+    keyHint: "Adicione esta linha ao ~/.ssh/authorized_keys do usuário no servidor:",
+    makeKey: "Criar uma chave",
+    newKey: "Criar uma nova chave",
+    newKeyQuestion: "Criar uma nova chave?",
+    newKeyConsequence:
+      "A chave atual deixa de funcionar. Os backups voltam a chegar ao servidor assim que ele conhecer a nova.",
+    keepDays: "Dias para guardar",
+    keepDaysHint: "Backups mais antigos são removidos. O mais recente fica em qualquer caso.",
+    trial: "Antes de salvar, o wsctl grava um arquivo lá, lê, lista e remove de novo.",
+    backups: "Backups",
+    makeBackup: "Fazer backup agora",
+    ordered: "O backup está sendo feito. Ele aparece aqui quando estiver pronto.",
+    holds:
+      "Um backup contém o banco de dados inteiro, com os segredos que o wsctl guarda selados, e os arquivos deste servidor. Ele não contém a chave que os sela, WSCTL_SECRET_KEY: guarde-a em outro lugar, pois sem ela os segredos não podem ser lidos.",
+    noBackups: "Ainda não há backups. O primeiro é feito esta noite.",
+    made: "Feito em",
+    size: "Tamanho",
+    download: "Baixar",
   },
   taxRules: {
     add: "Nova regra de impostos",

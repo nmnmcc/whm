@@ -297,6 +297,11 @@ export const activity: Messages["activity"] = (format) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `變更了檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動了 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null ? "關閉了每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupKeyMade: () => "建立了登入備份伺服器的新金鑰",
+  BackupMade: ({ name, size }) => `建立了備份：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `下載了備份：${name}`,
 });
 
 export const installation: Messages["installation"] = {

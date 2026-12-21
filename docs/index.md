@@ -46,6 +46,8 @@ If you come from another billing system, look here first.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **There is no release, no package and no container image.** You run it from the source.
+- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server or in a bucket, but
+  [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
 - **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub
   or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
 - **As a provider of identities it is small.** Your [other applications](security.md#in-your-other-applications) can let

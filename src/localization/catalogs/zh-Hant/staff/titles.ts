@@ -101,6 +101,7 @@ export const titles: StaffTexts["titles"] = {
   Registrars: "註冊商",
   Currencies: "貨幣",
   Files: "檔案儲存",
+  Backups: "備份",
   TaxRules: "稅務規則",
   Blocks: "封鎖的網路",
   MailDomains: "拒絕的電子郵件網域",

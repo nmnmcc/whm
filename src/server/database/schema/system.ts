@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { SftpTarget } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import type {
   AdminId,
@@ -248,6 +249,29 @@ export const storeOf = () =>
   uuid()
     .$type<StoreId>()
     .references(() => stores.id);
+
+/**
+ * How copies of everything are made, in one row once somebody has said where
+ * they go, or wsctl has made a key for SFTP.
+ */
+export const backupPlan = snakeCase.table(
+  "backup_plan",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    storeId: storeOf(),
+    sftp: json(SftpTarget),
+    keepDays: integer().notNull(),
+    /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
+    privateKey: bytes(),
+    publicKey: text(),
+  },
+  (t) => [
+    check("backup_plan_one", sql`${t.id}`),
+    check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
+    check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
+  ],
+);
 
 /** A file that goes along with every mail of a template. */
 export const templateFiles = snakeCase.table(

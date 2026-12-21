@@ -18,6 +18,7 @@ import { AuthorityName } from "#domain/Modules";
 import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -595,6 +596,7 @@ export const run = Effect.gen(function* () {
     leftovers,
     reported(Stores.sweep, "files"),
     reported(Stores.resume, "moves"),
+    reported(Backups.order, "backups"),
   ]);
   const total = Number.sumAll(failures);
   yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));

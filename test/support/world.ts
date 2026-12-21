@@ -8,6 +8,7 @@ import { assert } from "@effect/vitest";
 import { sql } from "drizzle-orm";
 import {
   Array,
+  Config,
   ConfigProvider,
   Context,
   DateTime,
@@ -25,6 +26,7 @@ import {
 import { Kdf } from "effect/crypto";
 import { Headers, HttpClient } from "effect/http";
 import { RateLimiter } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import * as Internet from "#demo/Internet";
@@ -60,6 +62,7 @@ import { Actor, system } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
@@ -90,6 +93,7 @@ import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
@@ -544,6 +548,17 @@ const storage = Layer.unwrap(
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
+/** Dumps the database of the test, as the server dumps its own. */
+const dumper = Layer.unwrap(
+  Effect.gen(function* () {
+    const client = yield* SqlClient.SqlClient;
+    const [current] = yield* Effect.orDie(client<{ readonly name: string }>`SELECT current_database() AS name`);
+    const url = new URL(Redacted.value(yield* Config.Redacted("WSCTL_TEST_DATABASE_URL")));
+    url.pathname = `/${current?.name ?? ""}`;
+    return Dumper.layerOf(Redacted.make(url.href));
+  }),
+).pipe(Layer.provide(NodeServices.layer));
+
 export const Printed = Schema.fromJsonString(Printable);
 
 /** Leaves sheets as they are, so that a test can read what would be on the paper. */
@@ -577,11 +592,20 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       leaks,
       limits,
       storage,
+      Ssh.layer,
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
       Layer.provide(config),
-      Layer.provideMerge(Layer.mergeAll(Outside.layer, S3.ObjectStore.layer, database, NodeCrypto.layer)),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Outside.layer,
+          S3.ObjectStore.layer,
+          database,
+          Layer.provide(dumper, database),
+          NodeCrypto.layer,
+        ),
+      ),
     ),
   ),
 );
