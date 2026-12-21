@@ -425,7 +425,7 @@ export const mail: Messages["mail"] = {
       ),
     },
     StaffDelivery: {
-      subject: "{{event}}",
+      subject: "{{customer}} 的电子账单：{{event}}",
       body: paragraphs(
         "{{event}}",
         "客户：{{customer}}",

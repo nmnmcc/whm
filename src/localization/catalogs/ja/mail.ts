@@ -471,7 +471,7 @@ export const mail: Messages["mail"] = {
       ),
     },
     StaffDelivery: {
-      subject: "{{event}}",
+      subject: "{{customer}} の電子請求書：{{event}}",
       body: paragraphs(
         "{{event}}",
         "顧客：{{customer}}",

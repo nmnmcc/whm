@@ -469,7 +469,7 @@ export const mail: Messages["mail"] = {
       ),
     },
     StaffDelivery: {
-      subject: "{{event}}",
+      subject: "E-Rechnung für {{customer}}: {{event}}",
       body: paragraphs(
         "{{event}}",
         "Kundenkonto: {{customer}}",

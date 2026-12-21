@@ -468,7 +468,7 @@ export const mail: Messages["mail"] = {
       ),
     },
     StaffDelivery: {
-      subject: "{{event}}",
+      subject: "E-invoice for {{customer}}: {{event}}",
       body: paragraphs(
         "{{event}}",
         "Customer: {{customer}}",
