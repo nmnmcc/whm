@@ -12,6 +12,8 @@ const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d�
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Facture ${number} – ${company}`,
+  keeping: (company) => `Moyen de paiement pour ${company}`,
+  onward: "Continuer vers le prestataire de paiement",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h à ${rate})`,
@@ -143,6 +145,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Facture ${number} payée`,
   LateFeeAdded: ({ invoice: number, fee }) => `Ajout de frais de retard de ${format.money(fee)} à la facture ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Report de l’échéance de la facture ${number} au ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `Facture ${number} payable de toute manière` : `Facture ${number} à payer via ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
@@ -178,6 +182,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,
   PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
+  PayMethodChanged: ({ label }) => `Modification du moyen de paiement ${label}`,
+  PayMethodLapsed: ({ label }) => `Le moyen de paiement ${label} ne peut plus être débité et a été supprimé`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `Le client conteste ${format.money(amount)} du paiement ${payment} (${reference})`,
+  DisputeChanged: ({ reference, state }) => `Litige ${reference} : ${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `Envoi des preuves pour le litige ${reference}` : `Rédaction des preuves pour le litige ${reference}`,
+  DisputeAccepted: ({ reference }) => `Abandon du litige ${reference}`,
   OrderPlaced: ({ order }) => `Commande ${order} passée`,
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
   OrderCancelled: ({ order }) => `Commande ${order} annulée`,
@@ -358,6 +370,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Modification groupée de ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })} de domaine`,
   UnionRulesAdded: ({ rules }) =>
     `Ajout de ${format.number(rules)} ${plural(format.count(rules), { one: "règle de taxe", many: "de règles de taxe", other: "règles de taxe" })} pour l’Union européenne`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Taux de change de la Banque centrale européenne du ${format.day(day)} repris, et suivis par les prix`
+      : `Taux de change de la Banque centrale européenne du ${format.day(day)} repris`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,

@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
+import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
@@ -153,6 +154,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReduced: Invoice,
   InvoiceCancelled: Invoice,
   InvoiceDeferred: { ...Invoice, due: CalendarDate },
+  /** Empty if it may be paid in any way. */
+  InvoiceWayChosen: { ...Invoice, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
@@ -187,6 +190,15 @@ export const Activity = Schema.TaggedUnion({
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },
   PayMethodRemoved: { label: Text },
+  /** Its name, its end or the address of its bills, or what its processor knows of it. */
+  PayMethodChanged: { label: Text },
+  /** Its processor can charge it no more, such as a bank account whose mandate was revoked. */
+  PayMethodLapsed: { label: Text },
+  DisputeOpened: { reference: Text, payment: Text, amount: Money },
+  DisputeChanged: { reference: Text, state: DisputeState },
+  /** Evidence was written down. Until it is submitted, it can still change. */
+  DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
+  DisputeAccepted: { reference: Text },
 
   OrderPlaced: Order,
   OrderAccepted: Order,
@@ -347,6 +359,8 @@ export const Activity = Schema.TaggedUnion({
   UnionRulesAdded: { rules: Schema.Int },
   /** A rule has followed the rate that its state publishes. */
   TaxRateChanged: { country: CountryCode, before: Rate, rate: Rate },
+  /** The rates of a central bank were taken, and the prices in other currencies made from them if they follow them. */
+  ExchangeRatesTaken: { day: CalendarDate, pricesFollowed: Schema.Boolean },
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },

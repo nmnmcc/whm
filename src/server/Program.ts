@@ -5,6 +5,7 @@
 import { Layer } from "effect";
 import { PersistedQueue, RateLimiter } from "effect/persistence";
 
+import { Told } from "./Balances.ts";
 import * as Documents from "./documents/Documents.ts";
 import * as Fulfilment from "./Fulfilment.ts";
 import * as Herald from "./hooks/Herald.ts";
@@ -23,6 +24,7 @@ export const queue = PersistedQueue.layer.pipe(
 /** What everything works with that touches the installation. */
 export const core = Layer.mergeAll(
   Herald.layer,
+  Told.layer,
   Fulfilment.layer,
   Vault.layer,
   RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),

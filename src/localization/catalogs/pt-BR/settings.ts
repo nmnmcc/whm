@@ -192,7 +192,7 @@ export const settings: Messages["settings"] = {
     },
     overdueNoticeDays: {
       label: "Avisos de atraso",
-      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado e a forma de pagamento salva é cobrada de novo. Sem nenhum dia, nada é enviado.",
+      help: "Em cada um desses dias, por exemplo 1, 3 e 7, um aviso é enviado. Sem nenhum dia, nada é enviado.",
     },
     applyCredit: {
       label: "Pagar com crédito",
@@ -225,6 +225,26 @@ export const settings: Messages["settings"] = {
     chargeDaysBefore: {
       label: "Cobrar formas de pagamento salvas",
       help: "Com 0, elas são cobradas no dia do vencimento.",
+    },
+    chargeAgain: {
+      label: "Cobrar de novo após uma recusa",
+      help: "Contado a partir da primeira tentativa. Os provedores de pagamento contam as tentativas recusadas, por isso elas não acontecem todos os dias.",
+    },
+    gatewayChoice: {
+      label: "Permitir que os clientes escolham outro provedor de pagamento para uma fatura",
+      help: "A fatura de um serviço ou de um pedido é paga pelo provedor escolhido para ele. Se isto estiver desligado, os clientes pagam por esse provedor, e só a equipe pode mudá-lo.",
+    },
+    payMethodsRemovable: {
+      label: "Permitir que os clientes removam formas de pagamento salvas",
+      help: "Caso contrário, só a equipe pode removê-las, para que as renovações sejam cobradas como combinado. Os clientes sempre podem adicionar outras e escolher qual é cobrada.",
+    },
+    endingNoticeDay: {
+      label: "Avisar os clientes cujo cartão vence este mês",
+      help: "Com um e-mail para cada cartão, neste dia do mês.",
+    },
+    keepExpiredMethods: {
+      label: "Manter cartões vencidos",
+      help: "Caso contrário, um cartão é removido no mês seguinte ao último, aqui e no provedor de pagamento.",
     },
     lateFee: {
       label: "Cobrar multa por atraso",
@@ -470,6 +490,14 @@ export const settings: Messages["settings"] = {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
     },
+    ratesDaily: {
+      label: "Adotar todos os dias as taxas de câmbio do Banco Central Europeu",
+      help: "Junto com as tarefas diárias. Ele publica cerca de 30 moedas nos dias úteis. As demais mantêm a taxa que você informar.",
+    },
+    pricesFollowRates: {
+      label: "Fazer os preços acompanharem as taxas de câmbio",
+      help: "Sempre que as taxas são adotadas, os preços em outras moedas são recalculados a partir dos preços na sua moeda padrão: de produtos, complementos, opções e domínios. Um preço que só existe em outra moeda fica como está.",
+    },
     domainNoticesBefore: {
       label: "Avisos antes da expiração",
       help: "Quantos dias antes da expiração de um domínio o cliente e o titular são avisados, por exemplo 30 e 7. Para domínios genéricos, a ICANN exige um aviso cerca de um mês antes e outro cerca de uma semana antes.",
@@ -606,8 +634,10 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "Transferência bancária",
   setting: {
+    accessToken: "Token de acesso",
     account: "Conta",
     apiKey: "Chave de API",
+    apiLoginId: "ID de login da API",
     apiUser: "Usuário da API",
     bridge: "Ponte de rede",
     clientId: "ID do cliente da API",
@@ -616,38 +646,56 @@ export const modules: Messages["modules"] = {
     clone: "Máquina virtual a ser clonada",
     cloudInit: "Usar cloud-init",
     cores: "Núcleos de CPU",
+    currency: "Moeda",
     customerId: "ID do cliente",
     dedicatedIp: "Endereço IP dedicado",
     diskGigabytes: "Disco (GB)",
     guest: "Tipo de convidado",
     instructions: "Instruções de pagamento",
     ip: "Endereço IP",
+    keepMethods: "Salvar formas de pagamento para renovações",
     memoryMegabytes: "Memória (MB)",
     node: "Nó",
     package: "Pacote",
     plan: "Plano de serviço",
+    publishableKey: "Chave publicável",
     reseller: "Conta de revenda",
     resellerId: "ID de revenda",
     sandbox: "Ambiente de testes",
-    saveCards: "Salvar cartões para renovações",
     secret: "Segredo",
     secretKey: "Chave secreta",
     start: "Iniciar após a criação",
     storage: "Armazenamento",
     template: "Modelo de contêiner",
+    transactionKey: "Chave de transação",
     webhookId: "ID do webhook",
     webhookSecret: "Chave de assinatura do webhook",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Na Merchant Interface, em Account › Settings › API Credentials and Keys, junto com uma nova chave de transação.",
+    "authorizenet.currency":
+      "A única moeda da sua conta no Authorize.net. Faturas em outras moedas só podem ser pagas assim se essa forma as converter.",
+    "authorizenet.keepMethods":
+      "Cartões e contas bancárias salvos ficam em perfis de cliente no Authorize.net, e as renovações passam a ser cobradas automaticamente.",
+    "authorizenet.sandbox": "Usa apitest.authorize.net, que exige uma conta separada.",
     "banktransfer.instructions":
       "Banco, titular, agência e número da conta ou IBAN, e o que mais for necessário para a transferência.",
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "gocardless.accessToken": "Um token de acesso da GoCardless com permissão de leitura e escrita.",
+    "gocardless.sandbox": "Usa api-sandbox.gocardless.com, que exige uma conta separada.",
+    "gocardless.webhookSecret":
+      "Crie na GoCardless um endpoint de webhook com o endereço acima. Depois, copie o segredo dele.",
     "hmrc.clientId":
       "No Developer Hub do HMRC, no seu aplicativo, junto com o segredo. Ele precisa da API “Check a UK VAT number”, versão 2.",
     "hmrc.sandbox": "Usa test-api.service.hmrc.gov.uk, que só conhece números fictícios.",
+    "mollie.apiKey":
+      "No painel do Mollie, em Developers › API keys. Uma chave de teste, que começa com test_, faz pagamentos apenas de teste.",
+    "mollie.keepMethods":
+      "O primeiro pagamento de um cliente deixa um mandato no Mollie, pelo qual as renovações passam a ser cobradas automaticamente. O Mollie então oferece só as formas de pagar que ele pode cobrar de novo, e verifica um cartão adicionado sem pagamento com um pagamento de zero.",
     "namecheap.account": "A conta em que os domínios são registrados. Deixe em branco se for a do usuário da API.",
     "namecheap.apiKey": "Na sua conta da Namecheap, em Profile > Tools > API Access.",
     "namecheap.clientIp":
@@ -655,6 +703,8 @@ export const modules: Messages["modules"] = {
     "namecheap.sandbox": "Usa sandbox.namecheap.com, que exige uma conta separada.",
     "namesilo.apiKey": "Na sua conta da NameSilo, em API Manager. Restrinja a chave ao endereço IP deste servidor.",
     "namesilo.sandbox": "Usa ote.namesilo.com, que exige uma chave de API separada.",
+    "paypal.keepMethods":
+      "As contas PayPal que os clientes autorizam ficam guardadas no PayPal, e as renovações delas passam a ser cobradas automaticamente. O PayPal precisa permitir que o app salve formas de pagamento.",
     "paypal.clientId": "No PayPal Developer Dashboard, em Apps & Credentials, junto com o segredo.",
     "paypal.webhookId":
       "Crie um webhook no mesmo aplicativo com o endereço e os eventos acima. Depois, copie o ID dele.",
@@ -667,8 +717,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
     "resellerclub.resellerId": "Aparece no seu perfil no painel da ResellerClub.",
     "resellerclub.sandbox": "Usa test.httpapi.com, que exige uma conta de demonstração.",
-    "stripe.saveCards":
-      "Os clientes podem salvar o cartão ao pagar, e as renovações passam a ser cobradas automaticamente.",
+    "stripe.keepMethods":
+      "Os cartões e as contas bancárias com que os clientes pagam ficam salvos na Stripe, e as renovações passam a ser cobradas automaticamente.",
+    "stripe.publishableKey":
+      "Ao lado da chave secreta, começa com pk_. Com ela, os clientes pagam em um formulário da Stripe nas suas páginas, com tudo o que a Stripe oferece para o valor e o país deles. Sem ela, pagam em uma página da Stripe.",
     "stripe.secretKey": "No painel da Stripe, em Developers > API keys. Começa com sk_ ou rk_.",
     "stripe.webhookSecret":
       "Crie um endpoint de webhook no painel da Stripe com o endereço e os eventos acima. Depois, copie a chave de assinatura, que começa com whsec_.",

@@ -139,6 +139,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Zahlung", payout: "Auszahlung", refund: "Erstattung", strike: "Storno" },
   standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
   hold: { Payment: "Zahlung unterwegs", Collections: "Im Inkasso" },
+  disputeState: { answer: "Zu beantworten", waits: "Wartet", won: "Gewonnen", lost: "Verloren" },
   restart: { never: "Immer weiterzählen", yearly: "Jedes Jahr bei 1 beginnen", monthly: "Jeden Monat bei 1 beginnen" },
   quoteStage: {
     draft: "Entwurf",
@@ -309,10 +310,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Veröffentlichte Steuersätze übernommen",
+    exchange_rates: "Wechselkurse von der Europäischen Zentralbank übernommen",
     reprice: "Preise von Premium-Domains aktualisiert",
     invoice: "Rechnungen gestellt",
     lapse: "Warten auf zugesagte Zahlungen beendet",
-    charge: "Hinterlegte Karten belastet",
+    charge: "Hinterlegte Zahlungsmittel belastet",
+    warn_card: "Kunden über das Ablaufen ihrer Karte informiert",
+    forget_card: "Abgelaufene Karten entfernt",
     remind: "Erinnerungen und Mahnungen gesendet",
     late_fee: "Verzugsgebühren berechnet",
     give_up: "Lange unbezahlte Rechnungen storniert",

@@ -43,6 +43,7 @@ import type { Language } from "#domain/Language";
 import type { MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
+import type { Month } from "#domain/Payments";
 import type { Phone } from "#domain/Phone";
 import type { CurrencyCode, Email, Slug } from "#domain/Text";
 import {
@@ -241,8 +242,16 @@ export const payMethods = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     gateway: text().$type<GatewayName>().notNull(),
     token: text().notNull(),
+    /** What the gateway tells about it, such as the brand and the last digits of a card. */
     label: text().notNull(),
-    expires: text().notNull().default(""),
+    /** What the customer calls it. */
+    name: text().notNull().default(""),
+    /** The last month in which it is valid, written `YYYY-MM`. A bank account has none. */
+    expires: text().$type<Month>(),
+    /** Whether its holder was told that it ends this month. */
+    endingTold: boolean().notNull().default(false),
+    /** Where its bills go, if not to the address of the account. */
+    address: json(Address),
     isDefault: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -251,6 +260,7 @@ export const payMethods = snakeCase.table(
   (t) => [
     index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.token),
+    check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
     uniqueIndex("pay_methods_one_default")
       .on(t.customerId)
       .where(sql`${t.isDefault}`),

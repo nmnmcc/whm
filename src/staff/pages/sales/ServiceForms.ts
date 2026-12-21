@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Cycle, isRecurring } from "#domain/Cycle";
@@ -212,6 +213,7 @@ export const ServiceForms = Html.component({
               fields.text(fields.cell("ip"), { label: sales.ip }),
               ...billingFields(fields, fields.cell("billing"), service.recurring.currency),
               fields.checkbox(fields.cell("overdueExempt"), { label: own.overdueExempt }),
+              WayField(fields, words, fields.cell("gateway")),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
               fields.finish(common.save, back),
             );

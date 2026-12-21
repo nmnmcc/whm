@@ -26,10 +26,10 @@ import { ListTodos } from "./List.ts";
 
 const group = "planning";
 
-class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {
+class ListAssignees extends UiHttpApi.QueryService<ListAssignees>()("staff/ListAssignees", {
   ...queries,
   group,
-  endpoint: "colleagues",
+  endpoint: "assignees",
 }) {}
 class AddTodo extends UiHttpApi.CommandService<AddTodo>()("staff/AddTodo", {
   ...commands,
@@ -72,7 +72,7 @@ export const Todos = Html.component({
       query: ListTodos,
       args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
     },
-    colleagues: { query: ListColleagues, args: () => ({}) },
+    assignees: { query: ListAssignees, args: () => ({}) },
   },
 })
   .make({
@@ -133,7 +133,7 @@ export const Todos = Html.component({
             Loaded(
               h,
               words,
-              AsyncResult.all({ colleagues: h.queries.colleagues, todos: h.queries.todos }),
+              AsyncResult.all({ colleagues: h.queries.assignees, todos: h.queries.todos }),
               ({ colleagues, todos }) =>
                 h.div.class("stack").children(
                   Editing(h, edit, todos.entries, {
@@ -219,4 +219,4 @@ export const Todos = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTodos.layer, ListColleagues.layer, AddTodo.layer, EditTodo.layer, RemoveTodo.layer]));
+  .pipe(Component.provide([ListTodos.layer, ListAssignees.layer, AddTodo.layer, EditTodo.layer, RemoveTodo.layer]));

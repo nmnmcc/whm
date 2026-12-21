@@ -19,7 +19,8 @@ export interface Received {
 export interface Reply {
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
-  readonly body: string;
+  /** Nothing, for a status that has no content. */
+  readonly body: string | null;
 }
 
 const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>

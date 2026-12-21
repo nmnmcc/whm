@@ -66,14 +66,14 @@ const seen = Effect.fnUntraced(function* (id: TodoId) {
 });
 
 /** Those to whom something can be given. */
-export const colleagues = Effect.gen(function* () {
+export const assignees = Effect.gen(function* () {
   const { read } = yield* Database;
   return yield* read.query.admins.findMany({
     where: { disabled: false },
     columns: { id: true, name: true },
     orderBy: { name: "asc" },
   });
-}).pipe(Effect.withSpan("Todos.colleagues"));
+}).pipe(Effect.withSpan("Todos.assignees"));
 
 /** Writes to whoever has something to do now because a colleague says so. */
 const hand = Effect.fnUntraced(function* (todoId: TodoId, assigneeId: TodoInput["assigneeId"]) {

@@ -42,9 +42,10 @@ says that the invoice is paid.
 
 ## Who may do this
 
-Whoever may see the settings sees the notifications, and whoever may change the settings can make and change them. Besides that, nobody can have something sent elsewhere that they may not see
-themselves: whoever wants to be told of payments needs the permission for billing too. A notification that tells more than you
-may see can only be changed by somebody who may see all of it.
+Whoever may see the settings sees the notifications, and whoever may change the settings can make and change them.
+Besides that, nobody can have something sent elsewhere that they may not see themselves: whoever wants to be told of
+payments needs the permission for billing too, and of disputes the one for disputes. A notification that tells more than
+you may see can only be changed by somebody who may see all of it.
 
 **Where they can lead.** An address that somebody types in must not become a way into your network. So wsctl goes to
 addresses of the internet only, and with encryption only. It looks at the very address that it connects to, so a name

@@ -18,7 +18,7 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     addEvent: ({ payload }) => operation(Calendar.add(payload)),
     editEvent: ({ params, payload }) => operation(Calendar.edit(params.id, payload)),
     removeEvent: ({ params }) => operation(Calendar.remove(params.id)),
-    colleagues: () => inquiry(Todos.colleagues),
+    assignees: () => inquiry(Todos.assignees),
     board: () => inquiry(Notes.board),
     boardRoles: () => inquiry(Notes.roles),
     addNote: ({ payload }) => operation(Notes.add(payload)),

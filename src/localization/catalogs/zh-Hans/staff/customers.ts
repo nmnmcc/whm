@@ -165,6 +165,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "查询编号",
     checkedAt: "查询时间",
   },
+  payMethods: {
+    intro:
+      "支付平台保管这些付款方式。客户的账单到期时，会从默认扣款的付款方式中扣款。在这里添加的银行卡或银行账户由支付平台核验，客户可能需要确认。",
+    empty: "此客户没有已保存的付款方式。",
+  },
   credit: {
     intro: "余额会自动用于支付新账单。",
     change: "调整余额",

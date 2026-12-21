@@ -140,6 +140,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Paiement", payout: "Versement", refund: "Remboursement", strike: "Annulation" },
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
   hold: { Payment: "Paiement en cours", Collections: "En recouvrement" },
+  disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
   restart: { never: "Compter sans fin", yearly: "Repartir de 1 chaque année", monthly: "Repartir de 1 chaque mois" },
   quoteStage: {
     draft: "Brouillon",
@@ -299,10 +300,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Taux de taxe publiés repris",
+    exchange_rates: "Taux de change repris de la Banque centrale européenne",
     reprice: "Prix des domaines premium mis à jour",
     invoice: "Factures émises",
     lapse: "Attentes de paiements promis terminées",
-    charge: "Cartes enregistrées débitées",
+    charge: "Moyens de paiement enregistrés débités",
+    warn_card: "Clients prévenus de l’expiration de leur carte",
+    forget_card: "Cartes expirées supprimées",
     remind: "Rappels et relances envoyés",
     late_fee: "Pénalités de retard ajoutées",
     give_up: "Factures impayées depuis longtemps annulées",

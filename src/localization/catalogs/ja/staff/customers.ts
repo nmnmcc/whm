@@ -168,6 +168,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "参照番号",
     checkedAt: "照会日時",
   },
+  payMethods: {
+    intro:
+      "決済サービスが保管しています。顧客の請求書のお支払い期限になると、既定の決済方法で決済されます。ここで追加したカードや銀行口座は決済サービスが確認し、顧客による承認が必要な場合があります。",
+    empty: "この顧客のお支払い方法は保存されていません。",
+  },
   credit: {
     intro: "残高は、新しい請求書の支払いに自動で充てられます。",
     change: "残高の変更",

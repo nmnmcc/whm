@@ -8,6 +8,8 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 账单 ${number}`,
+  keeping: (company) => `${company} – 付款方式`,
+  onward: "前往支付平台",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小时 × ${rate}）`,
@@ -139,6 +141,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `账单 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `为账单 ${number} 加收逾期费用 ${format.money(fee)}`,
   InvoiceDeferred: ({ invoice: number, due }) => `将账单 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `账单 ${number} 可以任意方式付款` : `账单 ${number} 须通过 ${gateway} 付款`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换了账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
@@ -173,6 +177,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
+  PayMethodChanged: ({ label }) => `修改付款方式 ${label}`,
+  PayMethodLapsed: ({ label }) => `付款方式 ${label} 已无法扣款，已移除`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `客户对付款 ${payment} 中的 ${format.money(amount)} 提出争议（${reference}）`,
+  DisputeChanged: ({ reference, state }) => `争议 ${reference}：${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `提交争议 ${reference} 的证据` : `撰写争议 ${reference} 的证据`,
+  DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
   OrderPlaced: ({ order }) => `提交订单 ${order}`,
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
   OrderCancelled: ({ order }) => `取消订单 ${order}`,
@@ -326,6 +338,10 @@ export const activity: Messages["activity"] = (format) => ({
   PricesAdopted: ({ registrar, extensions }) => `从 ${registrar} 导入了 ${format.number(extensions)} 个后缀的价格`,
   ExtensionsChanged: ({ extensions }) => `批量修改了 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加了 ${format.number(rules)} 条税务规则`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `采用了欧洲中央银行 ${format.day(day)} 的汇率，价格随之调整`
+      : `采用了欧洲中央银行 ${format.day(day)} 的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,

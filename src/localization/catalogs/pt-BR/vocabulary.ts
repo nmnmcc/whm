@@ -144,6 +144,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
   hold: { Payment: "Pagamento em andamento", Collections: "Em cobrança externa" },
+  disputeState: { answer: "A responder", waits: "Aguardando", won: "Ganha", lost: "Perdida" },
   restart: { never: "Contar sem recomeçar", yearly: "Recomeçar em 1 a cada ano", monthly: "Recomeçar em 1 a cada mês" },
   quoteStage: {
     draft: "Rascunho",
@@ -303,10 +304,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Alíquotas publicadas aplicadas",
+    exchange_rates: "Taxas de câmbio obtidas do Banco Central Europeu",
     reprice: "Preços de domínios premium atualizados",
     invoice: "Faturas emitidas",
     lapse: "Esperas por pagamentos prometidos encerradas",
-    charge: "Cartões salvos cobrados",
+    charge: "Formas de pagamento salvas cobradas",
+    warn_card: "Clientes avisados de que o cartão vai vencer",
+    forget_card: "Cartões vencidos removidos",
     remind: "Lembretes e avisos de atraso enviados",
     late_fee: "Multas por atraso adicionadas",
     give_up: "Faturas não pagas há muito tempo canceladas",

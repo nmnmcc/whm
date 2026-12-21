@@ -123,6 +123,21 @@ export const mail: Messages["mail"] = {
         "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie hier:\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "Nichts hinterlegt für {{invoice}}",
+      body: letter(
+        "Wir wollten {{invoice}} automatisch abbuchen, aber dafür ist kein Zahlungsmittel hinterlegt.",
+        "Noch zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
+        "Bitte bezahlen Sie hier. Dort können Sie auch ein Zahlungsmittel für das nächste Mal hinterlegen:\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "Ihre Karte {{description}} läuft diesen Monat ab",
+      body: letter(
+        "Ihre Karte {{description}} ist bis {{validUntil}} gültig. Danach können wir Verlängerungen nicht mehr darüber abbuchen.",
+        "Wenn Ihre Bank Ihnen eine neue Karte geschickt hat, hinterlegen Sie sie bitte oder tragen Sie hier das neue Ablaufdatum ein:\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "Gemeinsam bezahlen: {{invoice}}",
       body: letter(
@@ -418,6 +433,14 @@ export const mail: Messages["mail"] = {
         "Diese Aufgabe ist fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
         "Grund: {{reason}}",
         "Hier können Sie die Aufgabe wiederholen oder verwerfen:\n{{link}}",
+      ),
+    },
+    StaffDispute: {
+      subject: "Angefochten: {{amount}} von {{customer}}",
+      body: paragraphs(
+        "{{customer}} ficht {{amount}} der Zahlung {{payment}} über {{provider}} an. Grund: {{reason}}",
+        "{{#dueBy}}Sie können bis {{dueBy}} antworten.{{/dueBy}}{{^dueBy}}Vorerst ist keine Antwort nötig.{{/dueBy}}",
+        "Hier finden Sie den Streitfall:\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {

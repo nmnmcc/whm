@@ -25,6 +25,7 @@ import * as World from "../support/world.ts";
 const euro = CurrencyCode.make("EUR");
 const amount = (value: number) => Amount.Amount.make(value);
 const reader = { language: "en", timeZone: null } as const;
+const euros = (value: number) => ({ amount: amount(value), currency: { code: euro, decimals: 2 } });
 const january = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-01-31") };
 
 const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
@@ -34,7 +35,14 @@ const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   untaxed: "8200",
   reverseCharge: "8338",
   tax: "1776",
-  money: { banktransfer: "1200", paypal: "1361", stripe: "1360" },
+  money: {
+    authorizenet: "1364",
+    banktransfer: "1200",
+    gocardless: "1362",
+    mollie: "1363",
+    paypal: "1361",
+    stripe: "1360",
+  },
   elsewhere: "1000",
   noted: "1590",
   fees: "4970",
@@ -165,6 +173,37 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
           "2025-01-15,INV-1,Invoice INV-1,1400,8200,10.00,EUR\r\n" +
           "2025-01-15,pi_INV-1,Payment for invoice INV-1,1360,1400,129.00,EUR\r\n" +
           "2025-01-15,pi_INV-1,Fee for payment pi_INV-1,4970,1360,3.00,EUR\r\n",
+      );
+    }),
+  );
+
+  test.effect("take back a payment that a dispute lost, and keep what the payment provider kept for it as a fee", () =>
+    Effect.gen(function* () {
+      yield* books;
+      const { id } = yield* customerInEuros;
+      yield* paidByStripe(id, yield* taxedInvoice(id, [line(10_000)], vat), 300);
+      yield* World.setDay("2025-01-20");
+      yield* World.tell({
+        _tag: "Disputed",
+        payment: "pi_INV-1",
+        reference: "du_1",
+        amount: euros(11_900),
+        reason: "fraudulent",
+        state: "lost",
+        dueBy: null,
+        fee: euros(1500),
+        takesBack: true,
+      });
+
+      assert.strictEqual(
+        yield* journalOf(january),
+        "\uFEFFDate,Document,Description,Debit account,Credit account,Amount,Currency\r\n" +
+          "2025-01-15,INV-1,Invoice INV-1,1400,8400,100.00,EUR\r\n" +
+          "2025-01-15,INV-1,Invoice INV-1,1400,1776,19.00,EUR\r\n" +
+          "2025-01-15,pi_INV-1,Payment for invoice INV-1,1360,1400,119.00,EUR\r\n" +
+          "2025-01-15,pi_INV-1,Fee for payment pi_INV-1,4970,1360,3.00,EUR\r\n" +
+          "2025-01-20,pi_INV-1,Payment for invoice INV-1 reversed,1400,1360,119.00,EUR\r\n" +
+          "2025-01-20,pi_INV-1,Fee for payment pi_INV-1,4970,1360,15.00,EUR\r\n",
       );
     }),
   );

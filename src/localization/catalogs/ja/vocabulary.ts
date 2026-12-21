@@ -129,6 +129,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消" },
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: { Payment: "入金待ち", Collections: "回収委託中" },
+  disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
   restart: { never: "ずっと通し番号", yearly: "毎年 1 から開始", monthly: "毎月 1 から開始" },
   quoteStage: {
     draft: "下書き",
@@ -288,10 +289,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "公表された税率の反映",
+    exchange_rates: "欧州中央銀行の為替レートの取得",
     reprice: "プレミアムドメインの価格の更新",
     invoice: "請求書の発行",
     lapse: "約束された支払いの待機の終了",
-    charge: "登録済みカードへの請求",
+    charge: "登録済みのお支払い方法への請求",
+    warn_card: "カードの有効期限が近い顧客への通知",
+    forget_card: "有効期限切れのカードの削除",
     remind: "お支払いのお知らせと督促の送信",
     late_fee: "遅延損害金の追加",
     give_up: "長期未払いの請求書のキャンセル",

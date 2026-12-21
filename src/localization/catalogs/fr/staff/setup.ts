@@ -119,6 +119,9 @@ export const setup: StaffTexts["setup"] = {
     when: "Quand",
     lateFeeMinimum: "Au minimum",
     lateFeeMinimumHint: "Dans la devise par défaut. Laissez ce champ vide s’il n’y a pas de minimum.",
+    againEvery: "Tous les",
+    againTimes: "Combien de fois",
+    dayOfMonth: "Jour du mois",
     asAbove: "comme ci-dessus",
     format: "Format",
     noProforma: "Pas de factures pro forma",
@@ -145,6 +148,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "Jusqu’à l’échéance",
       late: "Après l’échéance",
       credit: "Achat de crédit",
+      kept: "Moyens de paiement enregistrés",
       orders: "Commandes",
       unpaid: "Services impayés",
       customers: "Ce que les clients peuvent faire",
@@ -157,6 +161,7 @@ export const setup: StaffTexts["setup"] = {
       daily: "Chaque jour",
       logs: "Journaux",
       deleting: "Suppression des anciennes données",
+      rates: "Taux de change",
       outside: "Ce que wsctl demande de lui-même",
       signUp: "Inscription",
       signIn: "Connexion",
@@ -196,6 +201,7 @@ export const setup: StaffTexts["setup"] = {
           other: `jours après l’échéance`,
         }),
       days: (count: Count) => plural(count, { one: `jour`, many: `de jours`, other: `jours` }),
+      times: (count: Count) => plural(count, { one: `fois`, many: `de fois`, other: `fois` }),
       hours: (count: Count) => plural(count, { one: `heure`, many: `d’heures`, other: `heures` }),
       afterLast: (count: Count) =>
         plural(count, {
@@ -270,7 +276,8 @@ export const setup: StaffTexts["setup"] = {
       invoicedWithCreditFor: (what: string) => `${what} : la facture est envoyée, et le crédit sert à la régler`,
       reminded: "Un e-mail la rappelle",
       charged: "Le moyen de paiement enregistré est débité",
-      noticed: "Une relance est envoyée, et le moyen de paiement enregistré est débité de nouveau",
+      chargedAgain: "Le moyen de paiement enregistré est débité de nouveau",
+      noticed: "Une relance est envoyée",
       fee: "Les frais de retard s’ajoutent",
       suspended: "Le service est suspendu",
       terminated: "Le service est supprimé avec toutes ses données",
@@ -531,7 +538,13 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Les clients paient par carte ou compte bancaire sur une page d’Authorize.net. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte ou le compte bancaire que le client y enregistre.",
       banktransfer: "Les clients envoient l’argent eux-mêmes. Votre équipe saisit ce qui est arrivé.",
+      gocardless:
+        "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",
+      mollie:
+        "Les clients paient sur une page de Mollie, de toutes les façons que vous y activez. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte, le compte PayPal ou le compte bancaire du premier paiement.",
       paypal: "Les clients paient sur une page de PayPal.",
       stripe:
         "Les clients paient sur une page de Stripe, par carte ou par tout autre moyen que vous y activez. Les renouvellements peuvent être débités d’une carte enregistrée.",
@@ -541,6 +554,19 @@ export const setup: StaffTexts["setup"] = {
     },
     unset: "Pas encore configuré",
     inUse: "Utilisé",
+    way: {
+      title: "Ce que voient les clients",
+      name: "Nom pour les clients",
+      nameHint:
+        "Il figure dans la liste des moyens de payer et sur le bouton. Dans une langue où il manque, les clients lisent le nom habituel.",
+      positionHint: "Les moyens de payer sont proposés dans l’ordre de leurs positions.",
+      atOrder: "Proposer lors des commandes",
+      atOrderHint: "Les factures peuvent tout de même être payées de cette façon.",
+      convertsTo: "Encaisser les paiements en",
+      convertsToHint:
+        "Ce qui est dû dans une autre devise est converti au dernier taux. La comptabilité garde le paiement dans la devise de la facture, avec le montant encaissé à côté.",
+      ownCurrency: "La devise de la facture",
+    },
     noWay: "Les clients ne peuvent pas encore payer. Configurez au moins un moyen de payer.",
     tried: "wsctl essaie ce compte lors de l’enregistrement et ne l’enregistre que s’il fonctionne.",
     calls: "Ce que wsctl y a demandé, et les réponses",
@@ -561,7 +587,9 @@ export const setup: StaffTexts["setup"] = {
     decimalsHint: "Elles ne peuvent plus changer dès qu’il existe des prix ou des clients dans cette devise.",
     rate: "Taux de change",
     rateHint: (code: string) =>
-      `Ce que vaut 1 ${code} dans cette devise. Sert seulement à proposer des prix et à convertir vos frais.`,
+      `Ce que vaut 1 ${code} dans cette devise. Sert à proposer des prix et à convertir vos frais, et fixe les prix s’ils suivent les taux.`,
+    take: "Reprendre les derniers taux",
+    taken: "Les taux sont désormais ceux de la Banque centrale européenne.",
     standard: "Par défaut",
     makeStandard: "Choisir par défaut",
     question: (code: string) => `Faire de ${code} votre devise par défaut ?`,
@@ -823,6 +851,7 @@ export const setup: StaffTexts["setup"] = {
       details: "Détails",
       domain: "Domaine",
       domains: "Domaines",
+      dueBy: "Réponse avant",
       dueOn: "Échéance",
       email: "Adresse de connexion",
       end: "Fin",
@@ -845,9 +874,11 @@ export const setup: StaffTexts["setup"] = {
       order: "Numéro de commande",
       owner: "Nouveau titulaire",
       password: "Mot de passe",
+      payment: "Paiement",
       period: "Période",
       product: "Produit",
       project: "Projet",
+      provider: "Prestataire de paiement",
       quote: "Numéro de devis",
       reason: "Motif",
       renewableUntil: "Renouvelable jusqu’au",

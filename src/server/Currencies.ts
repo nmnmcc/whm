@@ -2,21 +2,25 @@
  * The currencies on offer, and amounts that the operator sets once for
  * everyone, such as a fee, in the currency of a customer.
  */
-import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Option, Predicate } from "effect";
+import { and, type Column, eq, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { Array, Effect, HashMap, Number, Option, Predicate, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { type Cost, inCurrency, Markup } from "#domain/Costs";
 import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
+import { Refused } from "#domain/Errors";
 import { convert, type Quoted } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { affiliates, currencies } from "./database/schema/index.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import { affiliates, currencies, prices, tldFees, tldPrices } from "./database/schema/index.ts";
+import * as Modules from "./Modules.ts";
+import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
+import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 
 /** The currency in which the operator thinks. */
@@ -45,6 +49,12 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
 );
 
 type Currency = Effect.Success<typeof list>[number];
+
+/** Those beside the default one. */
+const others = Effect.map(
+  list,
+  Array.filter(({ isDefault }) => !isDefault),
+);
 
 /** What something from outside costs in one of the currencies. Nothing if it has no cost, or no rate for its currency. */
 export const exchange =
@@ -153,3 +163,154 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
   );
   yield* audit({ _tag: "RecordSaved", record: "currency", name: code });
 });
+
+/** What an amount in the default currency becomes in another, rounded as `convert` rounds it. Nothing stays nothing. */
+const following = (amount: Column, from: Quoted, to: Quoted) =>
+  sql`round((${amount} * ${to.rate}::float8 * ${10 ** (to.decimals - from.decimals)}::float8)::numeric)::bigint`;
+
+/** Whether a row is about the same as another one, whose parts may be absent. */
+const same = (...pairs: ReadonlyArray<readonly [Column, Column]>) =>
+  and(...Array.map(pairs, ([left, right]) => sql`${left} is not distinct from ${right}`));
+
+/** Whether any amount of a row is not yet what it becomes. */
+const differs = (from: Quoted, to: Quoted, ...pairs: ReadonlyArray<readonly [Column, Column]>) =>
+  or(...Array.map(pairs, ([own, base]) => sql`${own} is distinct from ${following(base, from, to)}`));
+
+/** Makes the prices in a currency from those in the default one, and answers how many changed. */
+const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
+  const writer = yield* Writer;
+  const product = alias(prices, "base");
+  const domain = alias(tldPrices, "base");
+  const fees = alias(tldFees, "base");
+  const changed = yield* Effect.all([
+    writer
+      .update(prices)
+      .set({ price: following(product.price, from, to), setupFee: following(product.setupFee, from, to) })
+      .from(product)
+      .where(
+        and(
+          eq(prices.currency, to.code),
+          eq(product.currency, from.code),
+          eq(product.cycle, prices.cycle),
+          same(
+            [product.productId, prices.productId],
+            [product.addonId, prices.addonId],
+            [product.valueId, prices.valueId],
+          ),
+          differs(from, to, [prices.price, product.price], [prices.setupFee, product.setupFee]),
+        ),
+      )
+      .returning({ id: prices.id }),
+    writer
+      .update(tldPrices)
+      .set({
+        register: following(domain.register, from, to),
+        transfer: following(domain.transfer, from, to),
+        renew: following(domain.renew, from, to),
+      })
+      .from(domain)
+      .where(
+        and(
+          eq(tldPrices.currency, to.code),
+          eq(domain.currency, from.code),
+          eq(domain.tld, tldPrices.tld),
+          eq(domain.years, tldPrices.years),
+          same([domain.groupId, tldPrices.groupId]),
+          differs(
+            from,
+            to,
+            [tldPrices.register, domain.register],
+            [tldPrices.transfer, domain.transfer],
+            [tldPrices.renew, domain.renew],
+          ),
+        ),
+      )
+      .returning({ id: tldPrices.id }),
+    writer
+      .update(tldFees)
+      .set({
+        idProtection: following(fees.idProtection, from, to),
+        records: following(fees.records, from, to),
+        forwards: following(fees.forwards, from, to),
+        grace: following(fees.grace, from, to),
+        redemption: following(fees.redemption, from, to),
+      })
+      .from(fees)
+      .where(
+        and(
+          eq(tldFees.currency, to.code),
+          eq(fees.currency, from.code),
+          eq(fees.tld, tldFees.tld),
+          same([fees.groupId, tldFees.groupId]),
+          differs(
+            from,
+            to,
+            [tldFees.idProtection, fees.idProtection],
+            [tldFees.records, fees.records],
+            [tldFees.forwards, fees.forwards],
+            [tldFees.grace, fees.grace],
+            [tldFees.redemption, fees.redemption],
+          ),
+        ),
+      )
+      .returning({ id: tldFees.id }),
+  ]);
+  return Number.sumAll(Array.map(changed, (rows) => rows.length));
+});
+
+/** The rates that the central bank publishes today. */
+const published = Effect.gen(function* () {
+  const { latest } = yield* ExchangeRates;
+  const { today } = yield* office;
+  return yield* latest.pipe(Modules.logged(bank, "rates", today));
+});
+
+/**
+ * Takes the rates of the central bank for the currencies that it publishes;
+ * the others keep theirs. Prices that follow the rates are made anew, also
+ * if the rates are those of the last time, as they may have been changed by
+ * hand since.
+ */
+export const takeRates = Effect.gen(function* () {
+  if (Array.isReadonlyArrayEmpty(yield* inquiry(others))) return;
+  const { day, rates } = yield* published;
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { settings } = yield* Office;
+      const all = yield* writer.select().from(currencies).orderBy(currencies.code).for("update");
+      const own = yield* known(Effect.succeed(Option.getOrUndefined(Array.findFirst(all, Struct.get("isDefault")))));
+      const base = HashMap.get(rates, own.code);
+      if (Option.isNone(base)) return yield* new Refused({ rule: "currency_not_published" });
+      const taken = yield* Effect.forEach(
+        Array.filter(all, ({ isDefault }) => !isDefault),
+        (currency) =>
+          Option.match(HashMap.get(rates, currency.code), {
+            onNone: () => Effect.succeed({ ...currency, isNew: false }),
+            onSome: (euros) => {
+              const rate = euros / base.value;
+              return rate === currency.rate
+                ? Effect.succeed({ ...currency, isNew: false })
+                : Effect.as(writer.update(currencies).set({ rate }).where(eq(currencies.code, currency.code)), {
+                    ...currency,
+                    rate,
+                    isNew: true,
+                  });
+            },
+          }),
+      );
+      const followed = settings.pricesFollowRates
+        ? Number.sumAll(yield* Effect.forEach(taken, (currency) => follow(own, currency)))
+        : 0;
+      if (Array.some(taken, Struct.get("isNew")) || followed > 0) {
+        yield* audit({ _tag: "ExchangeRatesTaken", day, pricesFollowed: settings.pricesFollowRates });
+      }
+      return undefined;
+    }),
+  );
+}).pipe(Effect.withSpan("Currencies.takeRates"));
+
+/** The same with the daily work, if the operator wants that. */
+export const takeDaily = Effect.flatMap(office, ({ settings }) =>
+  Effect.when(takeRates, Effect.succeed(settings.ratesDaily)),
+);

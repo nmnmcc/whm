@@ -119,7 +119,11 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       World.isWith(view.lines[0], { description: "Work by hand", amount: 1000 });
       World.isWith(view.taxes[0], { name: "VAT", amount: 200 });
       World.isWith(view.payments[0], { gateway: "Cheque", reference: "cheque-1", amount: 200 });
-      assert.deepStrictEqual(view.ways, { gateways: ["stripe"], payMethods: [], credit: Amount.make(300) });
+      assert.deepStrictEqual(view.ways, {
+        gateways: [{ gateway: "stripe", name: {} }],
+        payMethods: [],
+        credit: Amount.make(300),
+      });
       const forStaff = yield* staffView(id);
       World.isWith(forStaff.payments[0], { note: "Came by post", refundable: 200 });
 
@@ -377,7 +381,8 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
         number: number ?? "",
         amount: World.dollars(900),
       });
-      assert.deepStrictEqual((yield* viewFor(customerId, id)).ways?.gateways, ["banktransfer", "stripe"]);
+      const ways = (yield* viewFor(customerId, id)).ways?.gateways ?? [];
+      assert.deepStrictEqual(Array.map(ways, Struct.get("gateway")), ["banktransfer", "stripe"]);
     }),
   );
 

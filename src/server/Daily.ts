@@ -10,7 +10,20 @@
  */
 import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { Array, Cause, Context, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result } from "effect";
+import {
+  Array,
+  Cause,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Number,
+  Order,
+  pipe,
+  Predicate,
+  Result,
+  String,
+} from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -18,11 +31,14 @@ import { Recurring } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
 import type { Trouble } from "#domain/Job";
 import { AuthorityName } from "#domain/Modules";
+import type { Month } from "#domain/Payments";
+import type { Settings } from "#domain/Settings";
 import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
@@ -37,6 +53,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
@@ -97,7 +114,22 @@ const attempt = <A, E, R>(task: DailyTask, subject: Subject | null, effect: Effe
     ),
   );
 
-/** Finds what a part of the work is for, and does it for each on its own, in an operation. */
+/** Finds what a part of the work is for, and does it for each on its own. */
+const forEach = <A, E1, R1, E2, R2>(
+  task: DailyTask,
+  find: Effect.Effect<ReadonlyArray<A>, E1, R1>,
+  work: (item: A) => readonly [Subject, Effect.Effect<unknown, E2, R2>],
+) =>
+  Effect.gen(function* () {
+    const items = yield* inquiry(find);
+    const failures = yield* Effect.forEach(items, (item) => attempt(task, ...work(item)));
+    return Number.sumAll(failures);
+  }).pipe(
+    Effect.catchCause((cause) => attempt(task, null, Effect.failCause(cause))),
+    Effect.withSpan(`Daily.${task}`),
+  );
+
+/** A part whose work for each is one operation, which notes what it was done for. */
 const part = <A, E1, R1, B, E2, R2>(
   task: DailyTask,
   {
@@ -113,20 +145,12 @@ const part = <A, E1, R1, B, E2, R2>(
     readonly made?: (result: B) => ReadonlyArray<Subject>;
   },
 ) =>
-  Effect.gen(function* () {
-    const items = yield* inquiry(find);
-    const failures = yield* Effect.forEach(items, (item) => {
-      const subject = about(item);
-      const done = Effect.tap(act(item), (result) =>
-        Effect.forEach(made === undefined ? [subject] : made(result), (each) => note(task, each), { discard: true }),
-      );
-      return attempt(task, subject, operation(done));
-    });
-    return Number.sumAll(failures);
-  }).pipe(
-    Effect.catchCause((cause) => attempt(task, null, Effect.failCause(cause))),
-    Effect.withSpan(`Daily.${task}`),
-  );
+  forEach(task, find, (item) => {
+    const subject = about(item);
+    const noted = (result: B) =>
+      Effect.forEach(made === undefined ? [subject] : made(result), (each) => note(task, each), { discard: true });
+    return [subject, operation(Effect.flatMap(act(item), noted))];
+  });
 
 /** A part that the rules of the operator may switch off. */
 const onlyIf = <A, E, R>(
@@ -148,6 +172,11 @@ const taxRates = attempt(
   null,
   Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
 ).pipe(Effect.withSpan("Daily.tax_rates"));
+
+/** What is renewed today in another currency costs what the rates of today make of it. */
+const exchangeRates = attempt("exchange_rates", null, Currencies.takeDaily).pipe(
+  Effect.withSpan("Daily.exchange_rates"),
+);
 
 const renewals = part("invoice", {
   find: Effect.gen(function* () {
@@ -241,37 +270,107 @@ const missingPayments = part("lapse", {
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
-/** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
+/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
+const chargeDays = ({ chargeAgain, chargeDaysBefore }: Settings): ReadonlyArray<number> => [
+  -chargeDaysBefore,
+  ...(chargeAgain === null
+    ? []
+    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
+];
+
+/**
+ * Charges an invoice on its days with what is kept for its way to pay. If
+ * nothing is kept for a way in which something could be, the customer learns
+ * it at the first try. The notices about the invoice follow anyway.
+ */
 const charges = part("charge", {
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const offsets = [-settings.chargeDaysBefore, ...settings.overdueNoticeDays];
+    const offsets = chargeDays(settings);
+    const keepers = yield* Payments.keepers;
+    const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
-      columns: { id: true, customerId: true, dueOn: true, chargesTried: true },
+      columns: { id: true, customerId: true, dueOn: true, chargesTried: true, gateway: true },
       where: {
         ...pursued,
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
-        customer: { payMethods: true, chargeExempt: false },
+        customer: { chargeExempt: false },
+        ...(Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept),
       },
     });
     return pipe(
       invoices,
-      Array.map((invoice) => ({ ...invoice, reached: daysReached(invoice.dueOn, today, offsets) })),
+      Array.map((invoice) => ({
+        ...invoice,
+        reached: daysReached(invoice.dueOn, today, offsets),
+        canKeep: invoice.gateway !== null && Array.contains(keepers, invoice.gateway),
+      })),
       Array.filter(({ chargesTried, reached }) => reached > chargesTried),
     );
   }),
   about: ({ id }) => ({ invoiceId: id }),
-  act: ({ customerId, id, reached }) =>
+  act: ({ canKeep, chargesTried, customerId, gateway, id, reached }) =>
     withAccount(customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
         yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
-        yield* charge(id);
+        const method = yield* Payments.methodFor(customerId, gateway);
+        if (method !== undefined) yield* charge(id);
+        else if (canKeep && chargesTried === 0) {
+          yield* mailCustomer(customerId, { _tag: "ChargeImpossible", payableId: id });
+        }
       }),
     ),
 });
+
+/** The month of a day, as a payment method names its last one. */
+const monthOf = (day: CalendarDate.CalendarDate): Month => String.slice(0, 7)(day);
+
+/** Tells the customers whose card ends this month, from the day that the operator chose. */
+const endingMethods = part("warn_card", {
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const day = settings.endingNoticeDay;
+    if (day === null || CalendarDate.dayOfMonth(today) < day) return [];
+    return yield* read.query.payMethods.findMany({
+      columns: { id: true, customerId: true },
+      where: { expires: monthOf(today), endingTold: false },
+    });
+  }),
+  about: ({ customerId }) => ({ customerId }),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(tables.payMethods).set({ endingTold: true }).where(eq(tables.payMethods.id, id));
+        yield* mailCustomer(customerId, { _tag: "PayMethodEnding", payMethodId: id });
+      }),
+    ),
+});
+
+/**
+ * Forgets the cards whose last month has passed, unless the operator keeps them. Forgetting is an operation of its
+ * own, as it tells the processor once it is done, so it is noted after it.
+ */
+const endedMethods = forEach(
+  "forget_card",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    if (settings.keepExpiredMethods) return [];
+    return yield* read.query.payMethods.findMany({
+      columns: { id: true, customerId: true },
+      where: { expires: { lt: monthOf(today) } },
+    });
+  }),
+  ({ customerId, id }) => [
+    { customerId },
+    Effect.andThen(Payments.forget(customerId, id), operation(note("forget_card", { customerId }))),
+  ],
+);
 
 const reminders = part("remind", {
   find: Effect.gen(function* () {
@@ -699,11 +798,14 @@ export const run = Effect.gen(function* () {
     // What is raised first can be charged on the same day.
     Effect.all([
       taxRates,
+      exchangeRates,
       premiumPrices,
       renewals,
       // What is not waited for any more is reminded of on the same day.
       missingPayments,
       charges,
+      endingMethods,
+      endedMethods,
       reminders,
       lateFees,
       unpaidInvoices,

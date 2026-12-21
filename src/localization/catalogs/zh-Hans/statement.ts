@@ -1,6 +1,7 @@
 import { Array, Struct } from "effect";
 
 import { CreditReason } from "#domain/Credit";
+import type { Taken } from "#domain/Payments";
 
 import type { Messages } from "../../Messages.ts";
 import { credit } from "./records.ts";
@@ -20,13 +21,18 @@ export const statement: Messages["statement"] = {
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));
+    // What the payment provider took in another currency stands beside what it settled.
+    const rated = (taken: Taken | undefined, text: string) =>
+      taken === undefined ? text : `${text}（${format.money(taken.amount)}，汇率 ${format.exchangeRate(taken.rate)}）`;
     return {
       Invoiced: ({ invoice: n }) => `账单 ${n}`,
       Debited: ({ invoice: n, note }) => `账单 ${n} 的借项通知单 ${note}`,
       Credited: ({ invoice: n, note }) => `账单 ${n} 的贷项通知单 ${note}`,
-      Paid: ({ invoices }) => (invoices.length === 0 ? "付款" : `账单 ${names(invoices)} 的付款`),
-      PaidBack: ({ invoices }) => (invoices.length === 0 ? "退还给您的款项" : `账单 ${names(invoices)} 的退款`),
-      Struck: ({ invoices }) => (invoices.length === 0 ? "付款已冲销" : `账单 ${names(invoices)} 的付款已冲销`),
+      Paid: ({ invoices, taken }) => rated(taken, invoices.length === 0 ? "付款" : `账单 ${names(invoices)} 的付款`),
+      PaidBack: ({ invoices, taken }) =>
+        rated(taken, invoices.length === 0 ? "退还给您的款项" : `账单 ${names(invoices)} 的退款`),
+      Struck: ({ invoices, taken }) =>
+        rated(taken, invoices.length === 0 ? "付款已冲销" : `账单 ${names(invoices)} 的付款已冲销`),
       Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
     };
   },

@@ -63,6 +63,9 @@ export const DueDates = <M>(
     return on(days === null ? null : 0 - days, "receipt_long", text);
   });
   const othersAlike = Array.some(Renewed.literals, (kind) => values.invoiceDaysFor[kind] === null);
+  // What is being typed may not be a number yet.
+  const again = values.chargeAgain ?? { every: 0, times: 0 };
+  const retries = Number.isInteger(again.times) && again.times > 0 ? Array.range(1, Math.min(again.times, 20)) : [];
   const events = [
     ...on(
       othersAlike ? 0 - values.invoiceDaysBefore : null,
@@ -72,6 +75,9 @@ export const DueDates = <M>(
     ...ownDays,
     ...on(values.remindDaysBefore === null ? null : 0 - values.remindDaysBefore, "mail", own.reminded),
     ...on(0 - values.chargeDaysBefore, "credit_card", own.charged),
+    ...Array.flatMap(retries, (time) =>
+      on(time * again.every - values.chargeDaysBefore, "credit_card", own.chargedAgain),
+    ),
     ...Array.flatMap(values.overdueNoticeDays, (day) => on(day, "notifications", own.noticed)),
     ...on(values.lateFee === null ? null : values.lateFee.after, "add_card", own.fee),
     ...on(values.suspendAfter, "pause_circle", own.suspended),

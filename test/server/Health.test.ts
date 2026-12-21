@@ -49,7 +49,8 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           name: "stripe",
           enabled: true,
           settings: {
-            saveCards: true,
+            keepMethods: true,
+            publishableKey: "",
             secretKey: Redacted.make("sk_test_1"),
             webhookSecret: Redacted.make("whsec_1"),
           },
@@ -108,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           Struct.get("step"),
         ),
       );
-      const settings = { saveCards: false };
+      const settings = { keepMethods: false, publishableKey: "" };
       yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings }));
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);
       yield* World.addProduct({ prices: { monthly: 1000 } });

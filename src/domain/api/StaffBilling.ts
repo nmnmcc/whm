@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ProviderBalances } from "../Balances.ts";
 import {
   BillableEdit,
   BillableEntry,
@@ -13,9 +14,10 @@ import {
 } from "../Billables.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "../Credit.ts";
+import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
-import { BillableId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import { BillableId, CorrectionId, CustomerId, DisputeId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
   Deferral,
   InvoiceEdit,
@@ -26,14 +28,19 @@ import {
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
+  WayChoice,
   Withdrawal,
 } from "../Invoices.ts";
+import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import {
   MoneyIn,
   MoneyOut,
   Outcome,
+  Keepers,
+  Keeping,
   PaymentLink,
+  PayMethodEdit,
   PayMethodView,
   ReceivedPayment,
   Refund,
@@ -50,6 +57,7 @@ const error = [Refused, NotFound];
 const invoice = { id: InvoiceId };
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
+const payMethod = { id: CustomerId, method: PayMethodId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
@@ -155,6 +163,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** Gives the customer more time to pay. */
     HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", { params: invoice, payload: Deferral, error }),
+    /** Chooses the payment provider through which the invoice is paid and charged. */
+    HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }),
     /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
     HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }),
     HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }),
@@ -211,6 +221,35 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
+    HttpApiEndpoint.get("disputes", "/disputes", {
+      query: DisputeFilter,
+      success: Page(DisputeEntry),
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** A dispute, with a first draft of its evidence until staff write their own. */
+    HttpApiEndpoint.get("dispute", "/disputes/:id", {
+      params: { id: DisputeId },
+      success: DisputeView,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** Gives the payment provider evidence for the bank. Submitted, it can change no more. */
+    HttpApiEndpoint.put("answerDispute", "/disputes/:id/evidence", {
+      params: { id: DisputeId },
+      payload: Answer,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.answer"),
+    /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
+    HttpApiEndpoint.post("acceptDispute", "/disputes/:id/acceptance", {
+      params: { id: DisputeId },
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.close"),
+    /** What the payment providers hold, as they told it within the last quarter of an hour. */
+    HttpApiEndpoint.get("balances", "/balances", { success: Schema.Array(ProviderBalances), error }).annotate(
+      NeedsOfStaff,
+      "billing.balances",
+    ),
+    /** Has the payment providers asked again for their balances. */
+    HttpApiEndpoint.post("refreshBalances", "/balances/refresh", { error }).annotate(NeedsOfStaff, "billing.balances"),
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {
       params: customer,
       query: CreditFilter,
@@ -230,6 +269,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(PayMethodView),
       error,
     }),
+    HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
+    /** Begins to keep a payment method for a customer: where it is given, which may be on a page of the processor. */
+    HttpApiEndpoint.post("keepPayMethod", "/customers/:id/payment-methods", {
+      params: customer,
+      payload: Schema.Struct({ gateway: GatewayName }),
+      success: Keeping,
+      error,
+    }),
+    HttpApiEndpoint.post("preferPayMethod", "/customers/:id/payment-methods/:method/default", {
+      params: payMethod,
+      error,
+    }),
+    HttpApiEndpoint.patch("editPayMethod", "/customers/:id/payment-methods/:method", {
+      params: payMethod,
+      payload: PayMethodEdit,
+      error,
+    }),
+    HttpApiEndpoint.delete("removePayMethod", "/customers/:id/payment-methods/:method", { params: payMethod, error }),
   )
   .annotate(NeedsOfStaff, "billing")
   .middleware(StaffAccess)

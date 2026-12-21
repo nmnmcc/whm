@@ -41,7 +41,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     HttpApiEndpoint.put("editEvent", "/calendar-events/:id", { params: event, payload: CalendarEventInput, error }),
     HttpApiEndpoint.delete("removeEvent", "/calendar-events/:id", { params: event, error }),
     /** Those to whom something can be given. */
-    HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(Colleague), error }),
+    HttpApiEndpoint.get("assignees", "/assignees", { success: Schema.Array(Colleague), error }),
     /** The notes on the board that the one who asks may read. */
     HttpApiEndpoint.get("board", "/board", { success: Schema.Array(BoardNoteView), error }),
     /** The roles that notes can be for. */

@@ -66,7 +66,7 @@ const blankAccounts: Accounts = {
   untaxed: "",
   reverseCharge: "",
   tax: "",
-  money: { banktransfer: "", paypal: "", stripe: "" },
+  money: { authorizenet: "", banktransfer: "", gocardless: "", mollie: "", paypal: "", stripe: "" },
   elsewhere: "",
   noted: "",
   fees: "",
@@ -273,8 +273,25 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
-              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
+              fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
+            ),
+            group(
+              "kept",
+              counted(cell("chargeDaysBefore"), "beforeDue", said("chargeDaysBefore")),
+              fields.switched(cell("chargeAgain"), { ...said("chargeAgain"), start: { every: 3, times: 3 } }, (again) =>
+                h.div
+                  .class("stack")
+                  .children(
+                    counted(Form.at(again, "every"), "days", { label: own.againEvery }),
+                    counted(Form.at(again, "times"), "times", { label: own.againTimes }),
+                  ),
+              ),
+              fields.checkbox(cell("payMethodsRemovable"), said("payMethodsRemovable")),
+              fields.switched(cell("endingNoticeDay"), { ...said("endingNoticeDay"), start: 1 }, (day) =>
+                fields.integer(day, { label: own.dayOfMonth }),
+              ),
+              fields.checkbox(cell("keepExpiredMethods"), said("keepExpiredMethods")),
             ),
             group(
               "late",
@@ -600,6 +617,7 @@ export const Settings = Html.component({
                 },
               ),
             ),
+            group("rates", fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates"))),
             group(
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
@@ -617,6 +635,7 @@ export const Settings = Html.component({
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
               fields.checkbox(cell("askForReleases"), said("askForReleases")),
+              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
             ),
           ],
           books: () => {

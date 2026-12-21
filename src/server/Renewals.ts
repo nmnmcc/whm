@@ -12,6 +12,7 @@ import { Refused } from "#domain/Errors";
 import { type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import type { DomainId, ServiceAddonId, ServiceId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
+import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
@@ -488,6 +489,12 @@ const domainRenewals = Effect.fnUntraced(function* (
   return Array.flatten(lines);
 });
 
+/** The lines of an invoice to be raised, and how it is paid. */
+interface Bill {
+  readonly lines: Array.NonEmptyReadonlyArray<Invoices.Line>;
+  readonly gateway: GatewayName | undefined;
+}
+
 /**
  * Invoices the periods that are chosen of everything and what else there is
  * to invoice: together, or each service with its add-ons and each domain by
@@ -530,17 +537,35 @@ const renew = Effect.fnUntraced(function* <E, R>(
     )),
   ];
 
+  /** The way to pay of the services on a bill, if they agree on one. */
+  const wayOf = (part: ReadonlyArray<(typeof renewed)[number]>) => {
+    const ways = pipe(
+      part,
+      Array.filter(({ lines }) => Array.isReadonlyArrayNonEmpty(lines)),
+      Array.flatMap(({ about }) => Array.filter(services, ({ id }) => id === about)),
+      Array.map(Struct.get("gateway")),
+      Array.dedupe,
+    );
+    return ways.length === 1 ? (ways[0] ?? undefined) : undefined;
+  };
   const parts = separateInvoices ? Record.values(Array.groupBy(renewed, Struct.get("about"))) : [renewed];
-  const renewals = Array.map(parts, Array.flatMap(Struct.get("lines")));
-  const bills = Array.filter(
-    separateInvoices ? [...renewals, others] : [[...Array.flatten(renewals), ...others]],
-    Array.isReadonlyArrayNonEmpty,
+  const renewals = Array.map(parts, (part) => ({
+    lines: Array.flatMap(part, Struct.get("lines")),
+    gateway: wayOf(part),
+  }));
+  const bills = Array.flatMap(
+    separateInvoices
+      ? [...renewals, { lines: others, gateway: undefined }]
+      : [{ lines: [...Array.flatMap(renewals, Struct.get("lines")), ...others], gateway: renewals[0]?.gateway }],
+    ({ gateway, lines }): ReadonlyArray<Bill> => (Array.isReadonlyArrayNonEmpty(lines) ? [{ gateway, lines }] : []),
   );
   if (!Array.isReadonlyArrayNonEmpty(bills)) return [];
   const [next, ...more] = bills;
-  return yield* Effect.forEach([[...next, ...(yield* Billables.forNextInvoice)], ...more], (lines) =>
+  const opening: Bill = { ...next, lines: [...next.lines, ...(yield* Billables.forNextInvoice)] };
+  return yield* Effect.forEach([opening, ...more], ({ gateway, lines }) =>
     Invoices.raise({
       lines,
+      gateway,
       due: pipe(
         lines,
         Array.map(({ kind, period }) =>

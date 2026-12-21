@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import type { CartDomain } from "#domain/Cart";
 import { isRecurring } from "#domain/Cycle";
 import type { CustomerId, OrderId, ProductId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 import type {
   OrderFilter,
   OrderView,
@@ -34,6 +35,7 @@ import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
@@ -65,7 +67,11 @@ const takeStock = Effect.fnUntraced(function* (ids: ReadonlyArray<ProductId>, si
 });
 
 /** Records what was ordered of a product, and gives the lines that bill it. */
-const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedProduct) {
+const addService = Effect.fnUntraced(function* (
+  orderId: OrderId,
+  gateway: GatewayName | null,
+  priced: Pricing.PricedProduct,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
@@ -90,6 +96,7 @@ const addService = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricin
           anchorDay,
           registeredOn: today,
           choices,
+          gateway,
           ...days(cycle, period),
         })
         .returning({ id: tables.services.id }),
@@ -189,6 +196,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
+  if (gateway !== null && !Array.contains(yield* Payments.orderable, gateway)) {
+    return yield* Ledger.refuse("gateway_disabled");
+  }
   if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
@@ -221,7 +231,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   );
   // Whoever orders is there again.
   if (customer.status === "inactive") yield* Accounts.mark("active");
-  const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
+  const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, gateway, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
   yield* Renewals.take(renewals);
   const affiliate = yield* Affiliates.referrerOf(referrer);

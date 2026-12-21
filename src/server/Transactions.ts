@@ -142,10 +142,12 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
         refunded: true,
         strike: true,
         struck: true,
+        takenIn: true,
       },
     }),
   );
   const { admin, allocations, amount, credit, customer: payer, fee, refunded, refunds, strike, struck } = found;
+  const { rate, takenAmount, takenIn } = found;
   const { credit: balance, money: currency, ...customer } = payer;
   const kind = kindOf(found);
   const left = Ledger.leftOf(found);
@@ -178,5 +180,9 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       Array.filter(Predicate.isNotNull),
       Array.map((other) => movementFrom(other, other.amount)),
     ),
+    taken:
+      takenAmount === null || takenIn === null || rate === null
+        ? null
+        : { amount: { amount: takenAmount, currency: Struct.pick(takenIn, ["code", "decimals"]) }, rate },
   } satisfies TransactionView;
 });

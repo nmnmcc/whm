@@ -5,11 +5,13 @@ import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { PayableId } from "#domain/Ids";
 
+import * as Balances from "../Balances.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
+import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
-import { inquiry, operation } from "../Operation.ts";
+import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import * as Renewals from "../Renewals.ts";
@@ -18,6 +20,7 @@ import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
+import { holdNote } from "./Gateways.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
@@ -42,13 +45,20 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),
     payMethods: () => readOwn(Payments.methods),
     preferPayMethod: ({ params }) => changeOwn(Payments.prefer(params.id)),
+    editPayMethod: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => summarized(Payments.edit(session.id, params.id, payload))),
     removePayMethod: ({ params }) =>
-      Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forget(session.id, params.id)),
+      Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forgetOwn(session.id, params.id)),
+    payMethodKeepers: () => Payments.keepersFor("customer"),
+    keepPayMethod: ({ payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        summarized(Payments.beginKeeping(session.id, payload.gateway, "customer")),
+      ).pipe(Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun))),
   }),
 );
 
 export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
-  handlers.handleAll({ list: () => Payments.available }),
+  handlers.handleAll({ list: () => inquiry(Effect.flatMap(Payments.orderable, Payments.seen)) }),
 );
 
 export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>
@@ -84,6 +94,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     corrections: ({ query }) => inquiry(Billing.staffCorrections(query)),
     deferInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
+    chooseWay: ({ params, payload }) =>
+      operation(Billing.withOwnerOf(params.id)(Invoices.chooseWay(params.id, payload.gateway))),
     holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Billing.resend(params.id)))),
@@ -99,10 +111,24 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     payMoneyOut: (request) => change(Transactions.payOut(request.payload))(request),
     refund: ({ params, payload }) => Effect.map(explained(Payments.refund(params.id, payload)), outcome),
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
+    disputes: ({ query }) => inquiry(Disputes.list(query)),
+    dispute: ({ params }) => inquiry(Disputes.view(params.id)),
+    answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
+    acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),
+    balances: () => Balances.list,
+    refreshBalances: () => Balances.forget,
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
     invoiceCredit: (request) =>
       change(Effect.map(Invoices.sellCredit(request.payload.amount, true), ({ id }) => id))(request),
     payMethods: read(Payments.methods),
+    payMethodKeepers: () => Payments.keepersFor("staff"),
+    keepPayMethod: ({ params, payload }) =>
+      explained(Payments.beginKeeping(params.id, payload.gateway, "staff")).pipe(
+        Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun)),
+      ),
+    preferPayMethod: ({ params }) => operation(withAccount(params.id)(Payments.prefer(params.method))),
+    editPayMethod: ({ params, payload }) => explained(Payments.edit(params.id, params.method, payload)),
+    removePayMethod: ({ params }) => Payments.forget(params.id, params.method),
   }),
 );

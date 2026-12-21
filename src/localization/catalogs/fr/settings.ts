@@ -195,7 +195,7 @@ export const settings: Messages["settings"] = {
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
     overdueNoticeDays: {
       label: "Relances",
-      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée et le moyen de paiement enregistré est débité de nouveau. Sans aucun jour, rien n’est envoyé.",
+      help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée. Sans aucun jour, rien n’est envoyé.",
     },
     applyCredit: {
       label: "Payer avec le crédit",
@@ -232,6 +232,26 @@ export const settings: Messages["settings"] = {
     cancelInvoicesAfter: {
       label: "Annuler les factures impayées",
       help: "Si rien n’a été payé. Les factures de services et de domaines qui existent encore sont conservées.",
+    },
+    chargeAgain: {
+      label: "Débiter de nouveau après un refus",
+      help: "Compté à partir de la première tentative. Les prestataires de paiement comptent les tentatives refusées ; elles n’ont donc pas lieu chaque jour.",
+    },
+    gatewayChoice: {
+      label: "Permettre aux clients de choisir un autre prestataire de paiement pour une facture",
+      help: "La facture d’un service ou d’une commande est payée via le prestataire choisi pour celui-ci. Si cette option est désactivée, les clients paient via ce prestataire, et seule l’équipe peut le changer.",
+    },
+    payMethodsRemovable: {
+      label: "Permettre aux clients de supprimer leurs moyens de paiement enregistrés",
+      help: "Sinon, seule l’équipe peut les supprimer, afin que les renouvellements soient débités comme convenu. Les clients peuvent toujours en ajouter d’autres et choisir celui qui est débité.",
+    },
+    endingNoticeDay: {
+      label: "Prévenir les clients dont la carte expire ce mois-ci",
+      help: "Par un e-mail pour chaque carte, ce jour du mois.",
+    },
+    keepExpiredMethods: {
+      label: "Conserver les cartes expirées",
+      help: "Sinon, une carte est supprimée le mois qui suit son dernier mois de validité, ici et chez le prestataire de paiement.",
     },
     lateFee: { label: "Facturer des frais de retard", help: "Ils s’ajoutent une fois à une facture restée impayée." },
 
@@ -473,6 +493,14 @@ export const settings: Messages["settings"] = {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
+    ratesDaily: {
+      label: "Reprendre chaque jour les taux de change de la Banque centrale européenne",
+      help: "Avec les tâches quotidiennes. Elle publie environ 30 devises les jours ouvrés. Les autres gardent le taux que vous saisissez.",
+    },
+    pricesFollowRates: {
+      label: "Faire suivre les taux de change aux prix",
+      help: "À chaque reprise des taux, les prix dans les autres devises sont recalculés à partir de ceux de votre devise par défaut : produits, compléments, options et domaines. Un prix qui n’existe que dans une autre devise reste tel quel.",
+    },
     domainNoticesBefore: {
       label: "Avis avant l’expiration",
       help: "Combien de jours avant l’expiration d’un domaine le client et le titulaire sont prévenus, par exemple 30 et 7. Pour les domaines génériques, l’ICANN exige un avis environ un mois et un autre environ une semaine avant.",
@@ -609,8 +637,10 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "Virement bancaire",
   setting: {
+    accessToken: "Jeton d’accès",
     account: "Compte",
     apiKey: "Clé API",
+    apiLoginId: "Identifiant de connexion API",
     apiUser: "Utilisateur de l’API",
     bridge: "Pont réseau",
     clientId: "Identifiant client",
@@ -619,29 +649,39 @@ export const modules: Messages["modules"] = {
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
     cores: "Cœurs de processeur",
+    currency: "Devise",
     customerId: "Numéro de client",
     dedicatedIp: "Adresse IP dédiée",
     diskGigabytes: "Disque (Go)",
     guest: "Type d’invité",
     instructions: "Instructions de paiement",
     ip: "Adresse IP",
+    keepMethods: "Enregistrer les moyens de paiement pour les renouvellements",
     memoryMegabytes: "Mémoire (Mo)",
     node: "Nœud",
     package: "Forfait",
     plan: "Plan de service",
+    publishableKey: "Clé publiable",
     reseller: "Compte revendeur",
     resellerId: "Numéro de revendeur",
     sandbox: "Environnement de test",
-    saveCards: "Enregistrer les cartes pour les renouvellements",
     secret: "Secret",
     secretKey: "Clé secrète",
     start: "Démarrer après la création",
     storage: "Stockage",
     template: "Modèle de conteneur",
+    transactionKey: "Clé de transaction",
     webhookId: "Identifiant du webhook",
     webhookSecret: "Clé de signature du webhook",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Dans la Merchant Interface, sous Account › Settings › API Credentials and Keys, avec une nouvelle clé de transaction.",
+    "authorizenet.currency":
+      "La seule devise de votre compte chez Authorize.net. Les factures dans une autre devise ne peuvent être payées ainsi que si ce moyen les convertit.",
+    "authorizenet.keepMethods":
+      "Les cartes et comptes bancaires enregistrés sont conservés dans des profils clients chez Authorize.net, et les renouvellements sont alors prélevés automatiquement.",
+    "authorizenet.sandbox": "Utilise apitest.authorize.net, qui demande un compte distinct.",
     "banktransfer.instructions":
       "Banque, titulaire, IBAN ou numéro de compte, et tout ce qui est nécessaire pour effectuer le virement.",
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
@@ -649,9 +689,17 @@ export const modules: Messages["modules"] = {
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "gocardless.accessToken": "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
+    "gocardless.sandbox": "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
+    "gocardless.webhookSecret":
+      "Créez chez GoCardless un endpoint de webhook avec l’adresse ci-dessus. Copiez ensuite son secret.",
     "hmrc.clientId":
       "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
     "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
+    "mollie.apiKey":
+      "Dans le tableau de bord de Mollie, sous Developers › API keys. Une clé de test, qui commence par test_, ne fait que des paiements d’essai.",
+    "mollie.keepMethods":
+      "Le premier paiement d’un client laisse un mandat chez Mollie, sur lequel les renouvellements sont ensuite prélevés automatiquement. Mollie ne propose alors que les façons de payer qu’il peut débiter à nouveau, et vérifie une carte ajoutée sans paiement par un paiement de zéro.",
     "namecheap.account":
       "Le compte dans lequel les domaines sont enregistrés. Laissez ce champ vide s’il s’agit de celui de l’utilisateur de l’API.",
     "namecheap.apiKey": "Dans votre compte Namecheap, sous Profile > Tools > API Access.",
@@ -660,6 +708,8 @@ export const modules: Messages["modules"] = {
     "namecheap.sandbox": "Utilise sandbox.namecheap.com, qui nécessite un compte distinct.",
     "namesilo.apiKey": "Dans votre compte NameSilo, sous API Manager. Limitez la clé à l’adresse IP de ce serveur.",
     "namesilo.sandbox": "Utilise ote.namesilo.com, qui nécessite une clé API distincte.",
+    "paypal.keepMethods":
+      "Les comptes PayPal que les clients autorisent sont conservés chez PayPal, et leurs renouvellements sont alors débités automatiquement. PayPal doit permettre à l’application d’enregistrer des moyens de paiement.",
     "paypal.clientId": "Dans le PayPal Developer Dashboard, sous Apps & Credentials, avec le secret.",
     "paypal.webhookId":
       "Créez un webhook dans la même application avec l’adresse et les événements ci-dessus. Copiez ensuite son identifiant.",
@@ -673,8 +723,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
     "resellerclub.resellerId": "Figure dans votre profil, dans le panneau de ResellerClub.",
     "resellerclub.sandbox": "Utilise test.httpapi.com, qui nécessite un compte de démonstration.",
-    "stripe.saveCards":
-      "Les clients peuvent enregistrer leur carte lors du paiement ; les renouvellements sont alors débités automatiquement.",
+    "stripe.keepMethods":
+      "Les cartes et les comptes bancaires avec lesquels les clients paient sont enregistrés chez Stripe ; leurs renouvellements sont alors débités automatiquement.",
+    "stripe.publishableKey":
+      "À côté de la clé secrète, elle commence par pk_. Avec elle, les clients paient dans un formulaire de Stripe sur vos pages, avec tout ce que Stripe propose pour le montant et leur pays. Sans elle, ils paient sur une page de Stripe.",
     "stripe.secretKey": "Dans le tableau de bord Stripe, sous Developers > API keys. Elle commence par sk_ ou rk_.",
     "stripe.webhookSecret":
       "Créez un point de terminaison de webhook dans le tableau de bord Stripe avec l’adresse et les événements ci-dessus. Copiez ensuite sa clé de signature, qui commence par whsec_.",

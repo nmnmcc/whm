@@ -33,6 +33,7 @@ import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
+import * as Payments from "../Payments.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
@@ -214,16 +215,24 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
         // Search engines come back, and do not forget the page. Nobody knows how long it takes.
         ...(isClosed ? { "retry-after": "3600" } : {}),
         ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
-        // Only the pages for customers let in what the operator admits. Staff are never at the mercy of other makers,
-        // but for the service that the operator has chosen to tell people from programs.
+        // Only the pages for customers let in what the operator admits, and the forms of payment providers. Staff are
+        // never at the mercy of other makers, but for the service that the operator has chosen to tell people from programs.
         "content-security-policy": policy(
           vite,
-          side.folder === "customer" ? alongside(admittedBy(settings), captcha) : captcha,
+          side.folder === "customer" ? alongside(yield* admitted(settings), captcha) : captcha,
         ),
       },
     });
     return yield* remembering(request, response);
   });
+
+/**
+ * What the pages for customers let in: what the operator admits, and the form
+ * of a payment provider. The form may come on any of them, as the pages change
+ * without loading anew.
+ */
+const admitted = (settings: Settings) =>
+  Effect.map(Payments.formHosts, (hosts) => alongside(admittedBy(settings), { hosts, isStyled: false }));
 
 /** Answers requests for the pages of a side. */
 const answer = <A extends { readonly _tag: string }, Viewer, Clients, R>(side: Side<A, Viewer, Clients, R>) =>

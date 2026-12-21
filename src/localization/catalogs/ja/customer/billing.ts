@@ -25,11 +25,15 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "お支払いを処理しています。金融機関によっては数日かかることがあります。お客様の操作は必要ありません。",
     failed: "お支払いは完了しませんでした。もう一度お試しいただくか、別のお支払い方法をお選びください。",
     gateway: {
+      authorizenet: "カードまたは銀行口座で支払う",
       banktransfer: "銀行振込で支払う",
+      gocardless: "口座振替で支払う",
+      mollie: "オンラインで支払う",
       paypal: "PayPal で支払う",
-      stripe: "カードで支払う",
+      stripe: "カードまたは銀行口座で支払う",
     },
     stored: (method: string) => `${method} で支払う`,
+    payAmount: (amount: string) => `${amount} を支払う`,
     credit: (amount: string) => `残高から ${amount} を使う`,
     noWay: "この請求書はここではお支払いいただけません。お問い合わせください。",
     transfer: {
@@ -65,14 +69,9 @@ export const billing: CustomerTexts["billing"] = {
     download: "ダウンロード（PDF）",
   },
   payMethods: {
-    intro: "決済サービスが保管しています。請求書の期限になると、既定のお支払い方法に請求されます。",
-    empty: "まだありません。請求書のお支払いに使ったカードは次回のために保管され、ここに表示されます。",
-    method: "お支払い方法",
-    expired: "期限切れ",
-    isDefault: "既定",
-    prefer: "既定にする",
-    question: (method: string) => `${method} を削除しますか？`,
-    consequence: "今後は請求されません。再び登録するには、これで請求書をお支払いください。",
+    intro: "決済サービスが保管しています。請求書のお支払い期限になると、既定の決済方法で決済されます。",
+    empty:
+      "保存されたお支払い方法はまだありません。追加するか、カードや銀行口座で請求書をお支払いいただくと、次回のために保存されます。",
   },
   corrections: {
     about: "発行済みの請求書の金額を変更するものです。",

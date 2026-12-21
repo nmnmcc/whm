@@ -10,6 +10,7 @@ import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
   CustomerId,
+  DisputeId,
   DomainId,
   InvoiceId,
   JointPaymentId,
@@ -25,7 +26,8 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
-import type { GatewayName } from "#domain/Modules";
+import { type GatewayName, notificationsPath } from "#domain/Modules";
+import type { Side } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
@@ -114,6 +116,20 @@ export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
 
+/** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
+export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
+
+/** Where a payment processor tells what has become of a payment. */
+export const notificationsPage = (gateway: GatewayName) => call(notificationsPath(gateway));
+
+/** Where someone comes back to who has given a payment method to be kept, and the page they come from. */
+export const keptPage = (side: Side, id: CustomerId, gateway: GatewayName) =>
+  call(`/api/payment-methods/${side}/${id}/return/${gateway}`);
+export const payMethodsPage = (side: Side, id: CustomerId) =>
+  link(() =>
+    side === "customer" ? CustomerRoute.PayMethods.href() : StaffRoute.CustomerPayMethods.href({ params: { id } }),
+  );
+
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());
 
@@ -187,6 +203,7 @@ export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;

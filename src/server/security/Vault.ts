@@ -19,6 +19,8 @@ export type Purpose =
   | "consent"
   | "elsewhere"
   | "hook"
+  | "forwarding"
+  | "keeping"
   | "mail"
   | "passkey"
   | "phonePin"

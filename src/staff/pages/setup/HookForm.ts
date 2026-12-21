@@ -18,6 +18,7 @@ import {
   type HookConditions,
   HookInput,
   type HookView,
+  isOf,
   needsOfEvent,
   NewHook,
   type Subject,
@@ -135,10 +136,6 @@ export const DestinationInputs = <M, Whole extends object>(
   ] as const;
 };
 
-/** The events of a part of wsctl. */
-const eventsWith = (area: EventArea): ReadonlyArray<EventName> =>
-  Array.filter(EventName.literals, (name) => needsOfEvent[name] === area);
-
 const literal = <A extends string>(values: ReadonlyArray<A>, labels: Readonly<Record<A, string>>) =>
   Array.map(values, (value) => ({ value, label: labels[value] }));
 
@@ -192,7 +189,7 @@ export const HookInputs = <M, Whole extends object>(
       events.path,
       { label: own.events },
       ...Array.map(Array.filter(EventArea.literals, may), (area) => {
-        const names = eventsWith(area);
+        const names = Array.filter(EventName.literals, (name) => isOf(area, name) && may(needsOfEvent[name]));
         const count = Array.intersection(names, events.value).length;
         return h.details
           .key(area)

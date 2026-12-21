@@ -129,6 +129,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "沖銷" },
   standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款處理中", Collections: "已委託催收" },
+  disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },
   restart: { never: "一直累計", yearly: "每年從 1 開始", monthly: "每月從 1 開始" },
   quoteStage: {
     draft: "草稿",
@@ -288,10 +289,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "採用公布的稅率",
+    exchange_rates: "已採用歐洲中央銀行的匯率",
     reprice: "更新溢價網域的價格",
     invoice: "開立帳單",
     lapse: "結束對承諾付款的等待",
-    charge: "向已儲存的卡片扣款",
+    charge: "向已儲存的付款方式扣款",
+    warn_card: "已通知客戶其信用卡即將到期",
+    forget_card: "已移除到期的信用卡",
     remind: "傳送付款提醒與逾期通知",
     late_fee: "加收逾期費用",
     give_up: "取消長期未付款的帳單",

@@ -128,6 +128,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "This is only possible with a draft.",
   invoice_not_final: "This is not an invoice with a final number yet. Edit it instead.",
   invoice_not_unpaid: "This is only possible while the invoice is unpaid.",
+  dispute_not_answerable: "This dispute cannot be answered or given up here.",
+  currency_not_published: "The European Central Bank publishes no rate of your default currency.",
   invoice_on_hold:
     "The invoice is on hold, because a payment is under way or somebody else collects it. End that first.",
   invoice_renewal_exists: "There is an unpaid invoice for this. It has to be paid first.",
@@ -160,6 +162,8 @@ export const rule: Messages["rule"] = {
   passkey_missing: "No passkey was used. Please try again, or use another device or browser.",
   passkey_refused: "This passkey was not accepted. It may have been removed, or you took too long.",
   password_wrong: "The password is wrong.",
+  pay_method_removal_closed: "Only our team can remove a kept payment method. Please write to us.",
+  gateway_not_chosen: "This invoice is paid in the way that was chosen for it. Please write to us to change that.",
   profile_incomplete: "Something that we need is missing. Please fill in everything that is not marked as optional.",
   profile_locked: "Only our team can change some of this. Please contact us.",
   password_short: "This password is too short for this installation. Please choose a longer one.",

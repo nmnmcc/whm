@@ -14,6 +14,7 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
+import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
@@ -27,6 +28,7 @@ import {
   ApplicationId,
   AnnouncementId,
   ArticleId,
+  BillableId,
   BlockId,
   BoardNoteId,
   CalendarEventId,
@@ -34,13 +36,13 @@ import {
   CannedReplyId,
   CategoryId,
   CommissionId,
-  BillableId,
   ContactId,
   CustomerGroupId,
   CustomerId,
   DeliveryId,
   ExportId,
   DepartmentId,
+  DisputeId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -68,6 +70,7 @@ import {
   StoreId,
   ServiceId,
   TaxRuleId,
+  TemplateId,
   ProjectId,
   ProjectTaskId,
   TaskListId,
@@ -77,7 +80,6 @@ import {
   TicketRuleId,
   TodoId,
   TransactionId,
-  TemplateId,
   UserId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
@@ -87,7 +89,7 @@ import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
-import { TransactionFilter } from "#domain/Payments";
+import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission } from "#domain/Permission";
 import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
@@ -160,6 +162,10 @@ export const StaffRoute = Route.union({
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
+  }),
+  CustomerPayMethods: Route.make("/admin/customers/:id/payment-methods", {
+    params: { id: CustomerId },
+    search: PayMethodsSearch,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -235,7 +241,7 @@ export const StaffRoute = Route.union({
     params: { id: InvoiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "payment", "cancel", "defer", "await", "credit", "debit", "replace", "split"]),
+        Schema.Literals(["edit", "payment", "cancel", "defer", "way", "await", "credit", "debit", "replace", "split"]),
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
@@ -254,6 +260,12 @@ export const StaffRoute = Route.union({
   Transaction: Route.make("/admin/transactions/:id", {
     params: { id: TransactionId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
+  }),
+  Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Balances: Route.make("/admin/balances"),
+  Dispute: Route.make("/admin/disputes/:id", {
+    params: { id: DisputeId },
+    search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
   }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
@@ -476,6 +488,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
   CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
@@ -518,6 +531,9 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Transactions: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
+  Disputes: "billing.disputes",
+  Dispute: "billing.disputes",
+  Balances: "billing.balances",
   Quotes: "billing",
   NewQuote: "billing.change",
   Quote: "billing",

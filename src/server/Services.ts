@@ -419,7 +419,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   });
   return {
     ...own,
-    ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "notes", "anchorDay"]),
+    ...Struct.pick(rest, ["serverId", "terminatedOn", "overdueExempt", "gateway", "notes", "anchorDay"]),
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
     customer,

@@ -23,6 +23,7 @@ export const profile: StaffTexts["profile"] = {
       summary: "Zusammenfassung der täglichen Arbeiten",
       customers: "Angaben, die Kundinnen und Kunden ändern",
       failures: "Fehlgeschlagene Aufgaben",
+      disputes: "Angefochtene Zahlungen",
       security: "Zu viele fehlgeschlagene Anmeldungen beim Team",
       domains: "Abweichungen bei Registraren",
     },

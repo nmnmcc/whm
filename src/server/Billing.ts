@@ -34,7 +34,7 @@ import type {
   Withdrawal,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
-import type { ReceivedPayment, WaysToPay } from "#domain/Payments";
+import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 
@@ -173,16 +173,21 @@ const waysFor = Effect.fnUntraced(function* (
   customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
 ) {
-  const gateways = yield* Payments.available;
+  const fixed = yield* Payments.fixedWayOf(invoices);
+  const gateways = Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed);
   const methods = yield* Payments.methodsOf(customer.id);
+  const paying = yield* Payments.payingWays;
   // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
   const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
     gateways: Array.sort(
-      gateways,
-      Order.mapInput(Order.Boolean, (name: string) => !isChosen(name)),
+      yield* Payments.seen(gateways),
+      Order.mapInput(Order.Boolean, ({ gateway }: WayToPay) => !isChosen(gateway)),
     ),
-    payMethods: Array.filter(methods, ({ gateway }) => Array.contains(gateways, gateway)),
+    payMethods: Array.filter(
+      methods,
+      ({ gateway }) => Array.contains(gateways, gateway) && Array.contains(paying, gateway),
+    ),
     credit: Amount.min(
       customer.credit,
       Amount.sumAll(Array.map(invoices, (invoice) => Ledger.creditFor(invoice, customer.credit))),
@@ -265,6 +270,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     customer: entryOf(invoice).customer,
     language: invoice.language,
     hold: invoice.hold,
+    gateway: invoice.gateway,
     orders: invoice.orders,
     lines: Array.map(invoice.items, (item) => ({
       ...Struct.pick(item, ["id", "kind", "description", "amount", "taxable", "standing", "credited"]),

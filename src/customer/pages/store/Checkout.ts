@@ -13,13 +13,13 @@ import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
 import { Cart } from "#domain/Cart";
-import type { GatewayName } from "#domain/Modules";
 import { Placed, Placement } from "#domain/Orders";
+import type { WayToPay } from "#domain/Payments";
 import { expects } from "#domain/Problem";
 import { namesOf, type Registrant } from "#domain/Registrant";
 import type { CartQuote } from "#domain/Store";
 import type { CountryCode } from "#domain/Text";
-import { moduleName } from "#localization/Cells";
+import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";
@@ -155,7 +155,7 @@ export const Checkout = Html.component({
       const form = (
         cart: Cart,
         quote: CartQuote,
-        gateways: ReadonlyArray<GatewayName>,
+        gateways: ReadonlyArray<WayToPay>,
         forWhom: typeof Registrant.Encoded | null,
       ) =>
         OrderForm(h, {
@@ -165,8 +165,9 @@ export const Checkout = Html.component({
             initial: {
               registrant: forWhom,
               gateway: pipe(
-                Array.findFirst(gateways, (gateway) => gateway === visit.session?.gateway),
+                Array.findFirst(gateways, ({ gateway }) => gateway === visit.session?.gateway),
                 Option.orElse(() => Array.head(gateways)),
+                Option.map(Struct.get("gateway")),
                 Option.getOrNull,
               ),
               notes: "",
@@ -191,7 +192,10 @@ export const Checkout = Html.component({
                 fields.optionalSelect(fields.cell("gateway"), {
                   label: own.gateway,
                   none: own.gatewayLater,
-                  options: Array.map(gateways, (value) => ({ value, label: moduleName(value, words.messages) })),
+                  options: Array.map(gateways, (way) => ({
+                    value: way.gateway,
+                    label: ownWayName(way, words) ?? moduleName(way.gateway, words.messages),
+                  })),
                 }),
               fields.area(fields.cell("notes"), { label: own.notes }),
               h.h2(store.cart.sum),

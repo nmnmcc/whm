@@ -74,6 +74,7 @@ export const needsOfEvent = {
   InvoicePaid: "billing",
   InvoiceCancelled: "billing",
   InvoiceDeferred: "billing",
+  InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
   InvoiceHeld: "billing",
   InvoiceReleased: "billing",
@@ -98,6 +99,12 @@ export const needsOfEvent = {
   PayMethodKept: "billing",
   PayMethodPreferred: "billing",
   PayMethodRemoved: "billing",
+  PayMethodChanged: "billing",
+  PayMethodLapsed: "billing",
+  DisputeOpened: "billing.disputes",
+  DisputeChanged: "billing.disputes",
+  DisputeAnswered: "billing.disputes",
+  DisputeAccepted: "billing.disputes",
   DraftCreated: "billing",
   DraftEdited: "billing",
   DraftCancelled: "billing",
@@ -222,6 +229,7 @@ export const needsOfEvent = {
 
   UnionRulesAdded: "settings",
   TaxRateChanged: "settings",
+  ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
   EntryLinksAllowed: "settings",
   NumberAdvanced: "settings",
@@ -232,10 +240,16 @@ export const needsOfEvent = {
   BackupKeyMade: "settings",
   BackupMade: "settings",
   BackupTaken: "settings",
-} as const satisfies Record<Exclude<Activity["_tag"], "HookTested">, EventArea & Permission>;
+} as const satisfies Record<Exclude<Activity["_tag"], "HookTested">, Permission>;
 
 export const EventName = Schema.Literals(Struct.keys(needsOfEvent));
 export type EventName = typeof EventName.Type;
+
+/** Whether an event is one of a part of wsctl, as what it needs is that part or something within it. */
+export const isOf = (area: EventArea, event: EventName): boolean => {
+  const needs: Permission = needsOfEvent[event];
+  return needs === area || String.startsWith(`${area}.`)(needs);
+};
 
 /** What someone who handles a hook must be allowed to see. */
 export const needsOfHook = (events: ReadonlyArray<EventName>): ReadonlyArray<Permission> =>

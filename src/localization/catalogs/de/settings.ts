@@ -198,7 +198,7 @@ export const settings: Messages["settings"] = {
     },
     overdueNoticeDays: {
       label: "Mahnungen",
-      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt und ein hinterlegtes Zahlungsmittel erneut belastet. Ohne Tage wird nichts gesendet.",
+      help: "An jedem dieser Tage, zum Beispiel 1, 3 und 7, wird gemahnt. Ohne Tage wird nichts gesendet.",
     },
     applyCredit: {
       label: "Mit Guthaben bezahlen",
@@ -229,6 +229,26 @@ export const settings: Messages["settings"] = {
       help: "Offene Rechnungen lassen sich auswählen und in einer Summe bezahlen. Jede Rechnung bleibt bestehen und erhält ihren Anteil. Ihr Team kann das in jedem Fall anbieten.",
     },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten", help: "Bei 0 geschieht das am Fälligkeitstag." },
+    chargeAgain: {
+      label: "Nach einer Ablehnung erneut abbuchen",
+      help: "Gezählt ab dem ersten Versuch. Zahlungsanbieter zählen abgelehnte Versuche, deshalb wird nicht jeden Tag abgebucht.",
+    },
+    gatewayChoice: {
+      label: "Kundschaft darf für eine Rechnung einen anderen Zahlungsanbieter wählen",
+      help: "Eine Rechnung eines Dienstes oder einer Bestellung wird über den dafür gewählten Anbieter bezahlt. Ist dies aus, zahlt die Kundschaft über diesen, und nur das Team kann ihn ändern.",
+    },
+    payMethodsRemovable: {
+      label: "Kundschaft darf hinterlegte Zahlungsmittel entfernen",
+      help: "Sonst kann nur das Team sie entfernen, damit Verlängerungen wie vereinbart abgebucht werden. Weitere hinzufügen und wählen, welches belastet wird, kann die Kundschaft immer.",
+    },
+    endingNoticeDay: {
+      label: "Kundschaft informieren, deren Karte diesen Monat abläuft",
+      help: "Mit einer E-Mail je Karte, an diesem Tag des Monats.",
+    },
+    keepExpiredMethods: {
+      label: "Abgelaufene Karten behalten",
+      help: "Sonst wird eine Karte im Monat nach ihrem letzten entfernt, hier und beim Zahlungsanbieter.",
+    },
     lateFee: { label: "Mahngebühr berechnen", help: "Sie kommt einmal zu einer überfälligen Rechnung hinzu." },
     cancelInvoicesAfter: {
       label: "Unbezahlte Rechnungen stornieren",
@@ -473,6 +493,14 @@ export const settings: Messages["settings"] = {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
     },
+    ratesDaily: {
+      label: "Täglich die Wechselkurse der Europäischen Zentralbank übernehmen",
+      help: "Mit den täglichen Aufgaben. Sie veröffentlicht an Arbeitstagen etwa 30 Währungen. Die übrigen behalten den Kurs, den Sie eingeben.",
+    },
+    pricesFollowRates: {
+      label: "Preise den Wechselkursen folgen lassen",
+      help: "Immer wenn Kurse übernommen werden, werden die Preise in anderen Währungen aus denen in Ihrer Standardwährung neu berechnet: von Produkten, Zusatzleistungen, Optionen und Domains. Ein Preis, den es nur in einer anderen Währung gibt, bleibt, wie er ist.",
+    },
     domainNoticesBefore: {
       label: "Hinweise vor dem Ablauf",
       help: "Wie viele Tage vor dem Ablauf einer Domain Kunde und Inhaber benachrichtigt werden, zum Beispiel 30 und 7. Für generische Domains verlangt die ICANN einen Hinweis etwa einen Monat und einen etwa eine Woche vorher.",
@@ -609,8 +637,10 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "Überweisung",
   setting: {
+    accessToken: "Zugriffstoken",
     account: "Konto",
     apiKey: "API-Schlüssel",
+    apiLoginId: "API-Login-ID",
     apiUser: "API-Benutzername",
     bridge: "Netzwerkbrücke",
     clientId: "Client-ID",
@@ -619,29 +649,39 @@ export const modules: Messages["modules"] = {
     clone: "Zu klonende virtuelle Maschine",
     cloudInit: "cloud-init verwenden",
     cores: "CPU-Kerne",
+    currency: "Währung",
     customerId: "Kundennummer",
     dedicatedIp: "Eigene IP-Adresse",
     diskGigabytes: "Festplatte (GB)",
     guest: "Art des Gasts",
     instructions: "Zahlungshinweise",
     ip: "IP-Adresse",
+    keepMethods: "Zahlungsmittel für Verlängerungen hinterlegen",
     memoryMegabytes: "Arbeitsspeicher (MB)",
     node: "Knoten",
     package: "Paket",
     plan: "Serviceplan",
+    publishableKey: "Veröffentlichbarer Schlüssel",
     reseller: "Reseller-Konto",
     resellerId: "Reseller-ID",
     sandbox: "Testumgebung",
-    saveCards: "Karten für Verlängerungen speichern",
     secret: "Secret",
     secretKey: "Geheimer Schlüssel",
     start: "Nach dem Erstellen starten",
     storage: "Speicherort",
     template: "Container-Vorlage",
+    transactionKey: "Transaction Key",
     webhookId: "Webhook-ID",
     webhookSecret: "Signaturschlüssel des Webhooks",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Im Merchant Interface unter Account › Settings › API Credentials and Keys, zusammen mit einem neuen Transaction Key.",
+    "authorizenet.currency":
+      "Die eine Währung Ihres Kontos bei Authorize.net. Rechnungen in anderen Währungen lassen sich damit nur bezahlen, wenn die Zahlungsart sie umrechnet.",
+    "authorizenet.keepMethods":
+      "Gespeicherte Karten und Bankkonten werden in Kundenprofilen bei Authorize.net aufbewahrt, und Verlängerungen werden dann automatisch abgebucht.",
+    "authorizenet.sandbox": "Verwendet apitest.authorize.net, wofür ein eigenes Konto nötig ist.",
     "banktransfer.instructions":
       "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
@@ -649,9 +689,17 @@ export const modules: Messages["modules"] = {
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "gocardless.accessToken": "Ein Zugriffstoken von GoCardless mit Lese- und Schreibzugriff.",
+    "gocardless.sandbox": "Verwendet api-sandbox.gocardless.com, wofür ein eigenes Konto nötig ist.",
+    "gocardless.webhookSecret":
+      "Legen Sie bei GoCardless einen Webhook-Endpunkt mit der Adresse von oben an. Kopieren Sie dann sein Secret.",
     "hmrc.clientId":
       "Im Developer Hub von HMRC bei Ihrer Anwendung, zusammen mit dem Secret. Sie braucht die API „Check a UK VAT number“, Version 2.",
     "hmrc.sandbox": "Verwendet test-api.service.hmrc.gov.uk, das nur erfundene Nummern kennt.",
+    "mollie.apiKey":
+      "Im Mollie-Dashboard unter Developers › API keys. Ein Testschlüssel, der mit test_ beginnt, führt Zahlungen nur zum Ausprobieren aus.",
+    "mollie.keepMethods":
+      "Die erste Zahlung hinterlässt ein Mandat bei Mollie, über das Verlängerungen danach automatisch abgebucht werden. Mollie bietet dann nur die Zahlungsarten an, die es erneut belasten kann, und prüft eine Karte, die ohne Zahlung hinzugefügt wird, mit einer Zahlung über null.",
     "namecheap.account":
       "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
     "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",
@@ -661,6 +709,8 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "In Ihrem NameSilo-Konto unter API Manager. Beschränken Sie den Schlüssel auf die IP-Adresse dieses Servers.",
     "namesilo.sandbox": "Verwendet ote.namesilo.com, wofür ein eigener API-Schlüssel nötig ist.",
+    "paypal.keepMethods":
+      "PayPal-Konten, die Kunden freigeben, werden bei PayPal aufbewahrt, und ihre Verlängerungen werden dann automatisch belastet. PayPal muss der App erlauben, Zahlungsmittel zu speichern.",
     "paypal.clientId": "Im PayPal Developer Dashboard unter Apps & Credentials, zusammen mit dem Secret.",
     "paypal.webhookId":
       "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
@@ -674,8 +724,10 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
     "resellerclub.resellerId": "Steht in Ihrem Profil im Control Panel von ResellerClub.",
     "resellerclub.sandbox": "Verwendet test.httpapi.com, wofür ein Demokonto nötig ist.",
-    "stripe.saveCards":
-      "Beim Bezahlen kann die Karte gespeichert werden. Verlängerungen werden dann automatisch abgebucht.",
+    "stripe.keepMethods":
+      "Karten und Bankkonten, mit denen die Kundschaft bezahlt, werden bei Stripe hinterlegt. Verlängerungen werden dann automatisch abgebucht.",
+    "stripe.publishableKey":
+      "Neben dem geheimen Schlüssel, beginnt mit pk_. Damit bezahlt die Kundschaft in einem Formular von Stripe auf Ihren Seiten, mit allem, was Stripe für den Betrag und das jeweilige Land anbietet. Ohne ihn wird auf einer Seite von Stripe bezahlt.",
     "stripe.secretKey": "Im Stripe-Dashboard unter Developers > API keys. Er beginnt mit sk_ oder rk_.",
     "stripe.webhookSecret":
       "Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.",

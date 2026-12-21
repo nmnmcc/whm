@@ -139,6 +139,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Payment", payout: "Paid out", refund: "Refund", strike: "Reversal" },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
   hold: { Payment: "Payment under way", Collections: "In collection" },
+  disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Count on for ever", yearly: "Begin at 1 each year", monthly: "Begin at 1 each month" },
   quoteStage: {
     draft: "Draft",
@@ -298,10 +299,13 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Published tax rates followed",
+    exchange_rates: "Exchange rates taken from the European Central Bank",
     reprice: "Prices of premium domains brought up to date",
     invoice: "Invoices issued",
     lapse: "Waits for promised payments ended",
-    charge: "Stored cards charged",
+    charge: "Kept payment methods charged",
+    warn_card: "Customers told that their card ends",
+    forget_card: "Cards removed that have ended",
     remind: "Reminders and overdue notices sent",
     late_fee: "Late fees added",
     give_up: "Long unpaid invoices cancelled",

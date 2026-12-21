@@ -77,6 +77,8 @@ const shape: Readonly<Record<Shape, string>> = {
   web_address: "Geben Sie eine Webadresse ein, zum Beispiel https://example.com.",
   one_file: "Wählen Sie genau eine Datei aus.",
   measurement_id: "Geben Sie eine Mess-ID ein, zum Beispiel G-ABC123DEF4.",
+  month: "Geben Sie einen Monat ein, etwa 2027-04.",
+  publishable_key: "Geben Sie den veröffentlichbaren Schlüssel ein, der mit pk_ beginnt.",
   script: "Geben Sie nur den Code ein, ohne <script> und </script>.",
   zone: "Wählen Sie eine Zeitzone.",
 };
@@ -117,6 +119,34 @@ export const common: Common = {
   pages: "Seiten dieser Liste",
   newest: "Neueste",
   older: "Ältere",
+  payMethods: {
+    method: "Zahlungsmittel",
+    isDefault: "Wird standardmäßig belastet",
+    expired: "Abgelaufen",
+    unusable: "Nicht in Gebrauch",
+    name: "Name",
+    nameHint: "Zur Unterscheidung von anderen, etwa „Firmenkarte“.",
+    expiresHint: "Nur wenn die Bank eine neue Karte mit derselben Nummer geschickt hat.",
+    way: "Zahlungsanbieter",
+    anyWay: "Beliebig, wie die Kundschaft möchte",
+    wayHint:
+      "Entscheidet, welches hinterlegte Zahlungsmittel belastet wird. Darf die Kundschaft keinen anderen wählen, zahlt sie über diesen.",
+    chooseWay: "Zahlungsanbieter wählen",
+    month: "Monat",
+    year: "Jahr",
+    address: "Eigene Rechnungsadresse",
+    addressHint: "Sonst erhält der Zahlungsanbieter die Adresse des Kontos.",
+    keep: "Zahlungsmittel hinterlegen",
+    add: "Zahlungsmittel hinzufügen",
+    addWith: (provider: string) => `Mit ${provider} hinzufügen`,
+    edit: "Zahlungsmittel ändern",
+    prefer: "Standardmäßig belasten",
+    question: (method: string) => `${method} entfernen?`,
+    consequence: "Es wird nicht mehr belastet.",
+    pending: "Ihre Bank bestätigt das Zahlungsmittel. Es erscheint hier, sobald das geschehen ist.",
+    failed:
+      "Das Zahlungsmittel konnte nicht hinterlegt werden. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes.",
+  },
   /** Which days something is about. */
   spans: {
     label: "Zeitraum",
@@ -132,6 +162,8 @@ export const common: Common = {
     until: "Bis",
   },
   retry: "Erneut versuchen",
+  providerUnavailable:
+    "Das Formular des Zahlungsanbieters lässt sich nicht laden. Bitte versuchen Sie es später noch einmal.",
   loading: "Wird geladen …",
   yes: "Ja",
   no: "Nein",
