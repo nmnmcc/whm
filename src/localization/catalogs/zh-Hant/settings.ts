@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自動化",
     projects: "專案",
     books: "帳簿",
+    einvoicing: "電子帳單",
   },
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
@@ -459,6 +460,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "您的稅務顧問用來識別您的編號，以及您的會計年度開始的月份。",
+    },
+    invoiceFormat: {
+      label: "客戶收到的格式",
+      help: "除非帳戶自行選擇。每種格式都附帶 PDF。",
+    },
+    companyRegistration: {
+      label: "商業登記號碼",
+      help: "若貴公司沒有增值稅號，電子帳單需要此號碼。",
+    },
+    invoiceContact: {
+      label: "帳單聯絡人",
+      help: "買方可以詢問的人員或部門。XRechnung 需要此項。",
+    },
+    invoicePhone: {
+      label: "帳單聯絡電話",
+      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。",
+    },
+    bankAccount: {
+      label: "銀行帳戶",
+      help: "客戶轉帳匯入的 IBAN 或帳號。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "貴公司往來銀行的代碼，如轉帳需要。",
+    },
+    untaxedCategory: {
+      label: "無稅明細",
+      help: "電子帳單如何稱呼稅務規則不課稅的明細。",
+    },
+    untaxedReason: {
+      label: "不課稅的原因",
+      help: "在電子帳單中列於這些明細旁，例如免稅所依據的法律。",
+    },
+    peppolId: {
+      label: "Peppol 識別碼",
+      help: "貴公司透過 Peppol 接收單據並傳送單據所用的識別碼。",
     },
   },
   lookFile: {

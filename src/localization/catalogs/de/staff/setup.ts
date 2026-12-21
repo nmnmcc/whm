@@ -57,6 +57,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "Was von selbst geschieht, wenn eine Anfrage bestimmte Merkmale hat oder zu lange wartet.",
       books: "Wohin die Buchhaltung jede Art von Geld bucht, und was DATEV braucht.",
       Departments: "Wer welche Fragen beantwortet und wo die E-Mails dafür eingehen.",
+      einvoicing:
+        "Was Kunden neben dem PDF erhalten, und was E-Rechnungen über Ihr Unternehmen sagen: Registernummer, Ansprechperson, Bankkonto und Peppol-ID.",
       mails: "Ob E-Mails versendet werden, wer sie sendet und was um jede herum steht.",
       MailTemplates: "Der Wortlaut jeder E-Mail in jeder Sprache.",
       OwnTemplates:
@@ -176,6 +178,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Rund um den Ablauf",
       registrars: "Bei den Registraren",
       names: "Namen im Angebot",
+      receiving: "Was Kunden erhalten",
+      seller: "Ihr Unternehmen auf E-Rechnungen",
+      paying: "Zahlung per Überweisung",
+      untaxed: "Was nicht besteuert wird",
     },
     units: {
       beforeDue: (count: Count) => plural(count, { one: `Tag vor der Fälligkeit`, other: `Tage vor der Fälligkeit` }),
@@ -188,6 +194,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { one: `Tag nach dem Ablauf`, other: `Tage nach dem Ablauf` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "Steuerbefreit",
+      Z: "Mit null Prozent besteuert",
+      O: "Nicht steuerbar",
+    },
+    untaxedNone: "Nicht gewählt",
     books: {
       groups: { owed: "Kunden", revenue: "Erlöse und Steuern", money: "Geld", datev: "DATEV" },
       receivable: "Forderungen",

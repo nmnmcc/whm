@@ -13,6 +13,7 @@ import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { Ideas } from "#domain/DomainIdeas";
+import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { LateStage } from "#domain/Extensions";
@@ -23,6 +24,7 @@ import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { ExplainedSetting, SettingName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
+import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
@@ -280,6 +282,9 @@ export interface Vocabulary {
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
   readonly unread: Names<Unread>;
+  /** What a customer receives of a document. */
+  readonly einvoiceFormat: Names<EinvoiceFormat>;
+  readonly deliveryState: Names<DeliveryState>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */

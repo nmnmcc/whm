@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automação",
     projects: "Projetos",
     books: "Contabilidade",
+    einvoicing: "Faturas eletrônicas",
   },
   setting: {
     companyName: { label: "Nome da empresa", help: "Aparece nas faturas, nos e-mails e no topo de cada página." },
@@ -561,6 +562,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "Os números pelos quais seu consultor tributário identifica você, e o mês em que seu exercício fiscal começa.",
+    },
+    invoiceFormat: {
+      label: "O que os clientes recebem",
+      help: "A menos que uma conta escolha por si. Cada formato vem com o PDF.",
+    },
+    companyRegistration: {
+      label: "Número no registro comercial",
+      help: "Faturas eletrônicas precisam dele se sua empresa não tiver número de IVA.",
+    },
+    invoiceContact: {
+      label: "Contato para faturas",
+      help: "Uma pessoa ou um departamento que os compradores podem procurar. A XRechnung precisa dele.",
+    },
+    invoicePhone: {
+      label: "Telefone para faturas",
+      help: "A XRechnung precisa dele, junto com o endereço de e-mail da sua empresa.",
+    },
+    bankAccount: {
+      label: "Conta bancária",
+      help: "O IBAN ou número da conta para o qual os clientes transferem o dinheiro.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "O código do seu banco, se as transferências precisarem dele.",
+    },
+    untaxedCategory: {
+      label: "Linhas sem imposto",
+      help: "Como as faturas eletrônicas chamam as linhas que suas regras de impostos não tributam.",
+    },
+    untaxedReason: {
+      label: "Por que não são tributadas",
+      help: "Aparece nas faturas eletrônicas ao lado dessas linhas, como a lei que as isenta.",
+    },
+    peppolId: {
+      label: "Identificador Peppol",
+      help: "Onde sua empresa recebe documentos pelo Peppol, e de onde eles são enviados.",
     },
   },
   lookFile: {

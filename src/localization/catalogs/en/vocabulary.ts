@@ -343,4 +343,16 @@ export const vocabulary: Messages["vocabulary"] = {
     no_end: "The certificate does not say until when it is valid.",
     failed: "The connection to the website failed.",
   },
+  einvoiceFormat: {
+    pdf: "PDF only",
+    facturx: "PDF with Factur-X",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "Waiting",
+    transit: "On its way",
+    delivered: "Delivered",
+    failed: "Failed",
+  },
 };

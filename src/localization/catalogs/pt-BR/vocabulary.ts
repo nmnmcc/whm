@@ -348,4 +348,16 @@ export const vocabulary: Messages["vocabulary"] = {
     no_end: "O certificado não informa até quando é válido.",
     failed: "A conexão com o site falhou.",
   },
+  einvoiceFormat: {
+    pdf: "Apenas PDF",
+    facturx: "PDF com Factur-X",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "Aguardando",
+    transit: "A caminho",
+    delivered: "Entregue",
+    failed: "Falhou",
+  },
 };

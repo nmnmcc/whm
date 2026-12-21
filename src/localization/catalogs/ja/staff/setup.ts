@@ -54,6 +54,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "条件に合うお問い合わせや、長く待っているお問い合わせに自動で行う操作。",
       books: "帳簿でお金の種類ごとに使う勘定科目と、DATEV に必要な情報です。",
       Departments: "どの質問に誰が答え、メールがどこに届くか。",
+      einvoicing:
+        "顧客が PDF のほかに受け取るものと、電子請求書に記載する貴社の情報（登記番号、担当者、銀行口座、Peppol ID）です。",
       mails: "メールを送信するかどうか、差出人、すべてのメールに共通する前後の文。",
       MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
       OwnTemplates: "独自のメール。サービスの準備ができたときに送る内容や、手書きのメールの下書き。",
@@ -171,6 +173,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "有効期限の前後",
       registrars: "レジストラとの連携",
       names: "販売する名前",
+      receiving: "顧客が受け取るもの",
+      seller: "電子請求書に記載する貴社の情報",
+      paying: "振込による支払い",
+      untaxed: "課税されないもの",
     },
     units: {
       beforeDue: (count: Count) => plural(count, { other: `日前（支払い期限から）` }),
@@ -182,6 +188,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { other: `日後（有効期限から）` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "VAT 免税",
+      Z: "ゼロ税率",
+      O: "VAT の対象外",
+    },
+    untaxedNone: "未選択",
     books: {
       groups: { owed: "顧客", revenue: "売上と税", money: "お金", datev: "DATEV" },
       receivable: "売掛金",

@@ -54,6 +54,8 @@ export const setup = {
       TicketRules: "What happens by itself when a ticket is like this or waits too long.",
       books: "Where the books put each kind of money, and what DATEV needs.",
       Departments: "Who answers which questions, and where their mails arrive.",
+      einvoicing:
+        "What customers receive besides the PDF, and what e-invoices say of your company: register number, contact, bank account and Peppol ID.",
       mails: "Whether mails go out, who sends them, and what stands around every one of them.",
       MailTemplates: "The words of every mail, in each language.",
       OwnTemplates:
@@ -173,6 +175,10 @@ export const setup = {
       expiry: "Around the expiry",
       registrars: "At the registrars",
       names: "Names on sale",
+      receiving: "What customers receive",
+      seller: "Your company on e-invoices",
+      paying: "Payment by transfer",
+      untaxed: "What is not taxed",
     },
     units: {
       beforeDue: (count: Count) => plural(count, { one: `day before the due date`, other: `days before the due date` }),
@@ -185,6 +191,12 @@ export const setup = {
       afterExpiry: (count: Count) => plural(count, { one: `day after expiry`, other: `days after expiry` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "Exempt from VAT",
+      Z: "Taxed at zero",
+      O: "Not subject to VAT",
+    },
+    untaxedNone: "Not chosen",
     books: {
       groups: { owed: "Customers", revenue: "Revenue and taxes", money: "Money", datev: "DATEV" },
       receivable: "Receivables",

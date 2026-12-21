@@ -54,6 +54,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "工單符合條件或等待過久時自動執行的操作。",
       books: "帳簿中各類款項所用的科目，以及 DATEV 所需的資訊。",
       Departments: "由誰回答哪類問題，郵件寄到哪裡。",
+      einvoicing:
+        "客戶除 PDF 外收到的內容，以及電子帳單中關於貴公司的資訊：登記號碼、聯絡人、銀行帳戶和 Peppol 識別碼。",
       mails: "是否寄送郵件、由誰寄送，以及每封郵件固定的頁首和頁尾。",
       MailTemplates: "每封郵件在各種語言中的文字。",
       OwnTemplates: "您自己的郵件：服務開通後客戶收到的內容，以及手寫郵件的開頭。",
@@ -171,6 +173,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "到期前後",
       registrars: "與註冊商同步",
       names: "出售的網域",
+      receiving: "客戶收到的內容",
+      seller: "電子帳單上的貴公司資訊",
+      paying: "轉帳付款",
+      untaxed: "不課稅的內容",
     },
     units: {
       beforeDue: (count: Count) => plural(count, { other: `天（到期日之前）` }),
@@ -182,6 +188,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { other: `天（過期之後）` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "免徵增值稅",
+      Z: "零稅率",
+      O: "不屬於增值稅課徵範圍",
+    },
+    untaxedNone: "未選擇",
     books: {
       groups: { owed: "客戶", revenue: "收入與稅", money: "款項", datev: "DATEV" },
       receivable: "應收帳款",

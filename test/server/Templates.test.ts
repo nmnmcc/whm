@@ -101,7 +101,17 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
 
   test.effect("can be looked at in every language before they are used", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ companyName: "Hosting <One>", companyAddress: "1 Main Street" });
+      yield* World.setRules({
+        companyName: "Hosting <One>",
+        companyAddress: {
+          area: "",
+          locality: "",
+          district: "",
+          postcode: "",
+          sortingCode: "",
+          lines: ["1 Main Street"],
+        },
+      });
       yield* Effect.forEach(TemplateName.literals, (name) =>
         Effect.gen(function* () {
           const { drafts } = yield* view(name);

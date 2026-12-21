@@ -116,3 +116,10 @@ export const ParticipantId = Schema.Struct({
   value: OptionalCode.check(Schema.isNonEmpty(), Schema.isPattern(/^\S+$/u, expects("word"))),
 }).check(fitting("value", "leitweg_id", isRightIn));
 export type ParticipantId = typeof ParticipantId.Type;
+
+/**
+ * Where a document is on its way through Peppol: not yet taken by the access point of the operator, on its way, at the
+ * access point of the receiver, or not delivered.
+ */
+export const DeliveryState = Schema.Literals(["waiting", "transit", "delivered", "failed"]);
+export type DeliveryState = typeof DeliveryState.Type;

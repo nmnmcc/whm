@@ -13,12 +13,13 @@ import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import { leavesOne } from "./CheckDigits.ts";
 import type { Rule } from "./Errors.ts";
-import type { LeitwegId } from "./LeitwegId.ts";
-import type { ParticipantId } from "./Peppol.ts";
+import { LeitwegId } from "./LeitwegId.ts";
+import { ParticipantId } from "./Peppol.ts";
+import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import type * as Tax from "./Tax.ts";
 import { read } from "./TaxId.ts";
-import { Code, CountryCode, CurrencyCode } from "./Text.ts";
+import { Code, CountryCode, CurrencyCode, OptionalLine } from "./Text.ts";
 import type { DocumentKind } from "./Vocabulary.ts";
 
 /**
@@ -56,6 +57,36 @@ export const identifiers: Readonly<Record<Described, { readonly customization: s
 export const Syntax = Schema.Literals(["ubl", "cii"]);
 export type Syntax = typeof Syntax.Type;
 
+interface Named {
+  readonly format: Format | null;
+  readonly leitwegId: LeitwegId | null;
+  readonly reference: string;
+  readonly peppolId: ParticipantId | null;
+}
+
+/** Peppol delivers to a participant, and its rules and those of XRechnung want a reference of the buyer. */
+const isNamedFor = ({ format, peppolId }: Named): boolean => format !== "peppol" || peppolId !== null;
+const isReferencedFor = ({ format, leitwegId, reference }: Named): boolean =>
+  (format !== "xrechnung" && format !== "peppol") || leitwegId !== null || reference !== "";
+
+/**
+ * What an account receives, and what electronic documents for it name. Without a format of its own, it receives what
+ * the operator sends everyone.
+ */
+export const Receiving = Schema.Struct({
+  format: Schema.NullOr(Format),
+  /** BT-10 for public buyers in Germany, and BT-49 where they have no Peppol ID. */
+  leitwegId: Schema.NullOr(LeitwegId),
+  /** BT-10 for all others, which the buyer gives to tell where an invoice goes. */
+  reference: OptionalLine,
+  /** BT-49, where documents for it are sent through Peppol. */
+  peppolId: Schema.NullOr(ParticipantId),
+}).check(fitting("peppolId", "peppol_id", isNamedFor), fitting("reference", "buyer_reference", isReferencedFor));
+export type Receiving = typeof Receiving.Type;
+
+/** What an account receives before anybody chooses. */
+export const receivesAsUsual: Receiving = { format: null, leitwegId: null, reference: "", peppolId: null };
+
 /**
  * The categories of value added tax (UNCL 5305) that a line can have here: standard rated, zero rated, exempt, reverse
  * charge, and not subject to the tax.
@@ -67,15 +98,21 @@ export type Category = typeof Category.Type;
 export const Untaxed = Category.pick(["E", "Z", "O"]);
 export type Untaxed = typeof Untaxed.Type;
 
-/** The number of a bank account, such as an IBAN, as banks read it: without spaces, in capitals. */
-export const AccountNumber = Code.pipe(
+/** Codes that banks read without spaces and in capitals. */
+const bankCode = Code.pipe(
   Schema.decode(
     SchemaTransformation.transform<string, string>({
       decode: (text) => String.toUpperCase(String.replace(/\s+/gu, "")(text)),
       encode: (text) => text,
     }),
   ),
-).check(Schema.isMaxLength(34));
+);
+
+/** The number of a bank account, such as an IBAN. */
+export const BankAccount = bankCode.check(Schema.isMaxLength(34));
+
+/** The code of a bank, which SWIFT gives it. */
+export const Bic = bankCode.check(Schema.isPattern(/^(?:[A-Z0-9]{8}(?:[A-Z0-9]{3})?)?$/u, expects("bic")));
 
 /** Whether an account number is an IBAN, with right check digits. */
 export const isIban = (account: string): boolean =>

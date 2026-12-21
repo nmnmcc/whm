@@ -92,6 +92,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("Currencies", StaffRoute.Currencies, "currency_exchange"),
       rules("taxes", "percent"),
       place("TaxRules", StaffRoute.TaxRules, "rule"),
+      rules("einvoicing", "receipt"),
       place("Authorities", StaffRoute.Authorities, "account_balance"),
       rules("affiliates", "handshake"),
       rules("books", "account_balance_wallet"),

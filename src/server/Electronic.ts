@@ -1,0 +1,180 @@
+/**
+ * The electronic invoices of the operator: the description of each document, made when it is issued from the rules of
+ * the operator and from what the account receives, and the files that are written from it.
+ */
+import { Array, Effect, Predicate, Result } from "effect";
+
+import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
+import {
+  type BuyerSource,
+  describe,
+  type Description,
+  type Format,
+  postalOf,
+  type Receiving,
+  type SellerSource,
+  type Source,
+  type Syntax,
+} from "#domain/Electronic";
+import { Refused } from "#domain/Errors";
+import type { Settings } from "#domain/Settings";
+import type * as Tax from "#domain/Tax";
+import { shown } from "#localization/Sums";
+
+import { cii } from "./documents/Cii.ts";
+import { ubl } from "./documents/Ubl.ts";
+import type { Payer } from "./Issuing.ts";
+import type { Invoice } from "./Ledger.ts";
+import { Account, Office } from "./Operation.ts";
+import { wordingFor } from "./Wording.ts";
+
+/** What an account receives of its documents: what it chose, or else what the operator sends everyone. */
+export const formatOf = (receiving: Receiving, { invoiceFormat }: Pick<Settings, "invoiceFormat">): Format =>
+  receiving.format ?? invoiceFormat;
+
+const sellerOf = (settings: Settings): SellerSource => ({
+  name: settings.companyName,
+  taxId: settings.companyTaxId,
+  registration: settings.companyRegistration,
+  address:
+    settings.companyAddress === null || settings.companyCountry === null
+      ? null
+      : postalOf({ ...settings.companyAddress, country: settings.companyCountry }),
+  contact: { name: settings.invoiceContact, phone: settings.invoicePhone ?? "", email: settings.companyEmail ?? "" },
+  peppolId: settings.peppolId,
+});
+
+const buyerOf = ({ address, company, name, taxId }: Payer, email: string, receiving: Receiving): BuyerSource => ({
+  name: company === "" ? name : company,
+  taxId,
+  address: address === null ? null : postalOf(address),
+  email,
+  peppolId: receiving.peppolId,
+  leitwegId: receiving.leitwegId,
+  reference: receiving.reference,
+});
+
+/** A line as a document has it, with the days that it pays for, up to the end. */
+export interface Line {
+  readonly description: string;
+  readonly amount: Amount.Amount;
+  readonly taxable: boolean;
+  readonly period: { readonly start: CalendarDate; readonly end: CalendarDate } | null;
+}
+
+/** The days that an item of an invoice pays for, if it says. */
+export const periodOf = ({
+  periodEnd,
+  periodStart,
+}: Pick<Invoice["items"][number], "periodEnd" | "periodStart">): Line["period"] =>
+  periodStart === null || periodEnd === null ? null : { start: periodStart, end: periodEnd };
+
+/** What a document says beyond the invoice that it is, or that it corrects. */
+interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" | "number" | "paid" | "preceding"> {
+  readonly lines: ReadonlyArray<Line>;
+  readonly totals: Tax.Totals;
+}
+
+/** The invoice whose taxes, language and way to pay a document has. */
+type Billed = Pick<Invoice, "gateway" | "groupsLines" | "language">;
+
+const described = Effect.fnUntraced(function* (
+  format: Exclude<Format, "pdf">,
+  invoice: Billed,
+  policy: Tax.Policy,
+  payer: Payer,
+  document: Document,
+) {
+  const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const wording = wordingFor(
+    { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
+    settings,
+  );
+  const source: Source = {
+    ...document,
+    format,
+    currency: { code: currency.code, decimals: currency.decimals },
+    seller: sellerOf(settings),
+    buyer: buyerOf(payer, customer.email, customer.receiving),
+    payment: { gateway: invoice.gateway ?? customer.gateway, account: settings.bankAccount, bic: settings.bankCode },
+    policy,
+    taxName: wording.translate(policy.tax1.name),
+    untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },
+    lines: shown(invoice, document.lines, wording),
+  };
+  return yield* Result.match(describe(source), {
+    onFailure: (rule) => Effect.fail(new Refused({ rule })),
+    onSuccess: Effect.succeed,
+  });
+});
+
+/**
+ * The description of an invoice that is issued now, if its account receives one. What it holds already, as a proforma
+ * that was paid does, was paid before. It is refused if it would break a rule.
+ */
+export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
+  invoice: Invoice,
+  policy: Tax.Policy,
+  payer: Payer,
+  {
+    dueOn,
+    issuedOn,
+    number,
+  }: { readonly number: string; readonly issuedOn: CalendarDate; readonly dueOn: CalendarDate },
+) {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const format = formatOf(customer.receiving, settings);
+  if (format === "pdf") return null;
+  return yield* described(format, invoice, policy, payer, {
+    kind: "invoice",
+    number,
+    issuedOn,
+    dueOn,
+    note: invoice.notes,
+    preceding: null,
+    lines: Array.map(
+      Array.filter(invoice.items, ({ correctionId }) => Predicate.isNull(correctionId)),
+      (item) => ({
+        ...item,
+        period: periodOf(item),
+      }),
+    ),
+    totals: invoice,
+    paid: Amount.max(Amount.zero, Amount.min(invoice.total, Amount.sum(invoice.paid, invoice.credit))),
+  });
+});
+
+/**
+ * The description of a credit note or a debit note, if its invoice has one. It names the parties as the invoice does,
+ * as its document does, and is refused if it would break a rule as it stands today.
+ */
+export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
+  invoice: Invoice,
+  policy: Tax.Policy,
+  payer: Payer,
+  document: Omit<Document, "paid" | "preceding">,
+) {
+  const { electronic } = invoice;
+  if (electronic === null) return null;
+  const description = yield* described(electronic.format, invoice, policy, payer, {
+    ...document,
+    preceding: { number: electronic.number, issuedOn: electronic.issuedOn },
+    paid: Amount.zero,
+  });
+  return {
+    ...description,
+    seller: electronic.seller,
+    buyer: electronic.buyer,
+    buyerReference: electronic.buyerReference,
+  } satisfies Description;
+});
+
+/** A description as a file of a syntax, and what it is called. */
+export const fileOf = (description: Description, syntax: Syntax, name: string) => ({
+  name: `${name}.xml`,
+  type: "application/xml",
+  content: new TextEncoder().encode(syntax === "ubl" ? ubl(description) : cii(description)),
+});

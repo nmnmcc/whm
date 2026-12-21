@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自动化",
     projects: "项目",
     books: "账簿",
+    einvoicing: "电子账单",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -459,6 +460,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
+    invoiceFormat: {
+      label: "客户收到的格式",
+      help: "除非账户自行选择。每种格式都附带 PDF。",
+    },
+    companyRegistration: {
+      label: "商业登记号",
+      help: "如果贵公司没有增值税号，电子账单需要此号码。",
+    },
+    invoiceContact: {
+      label: "账单联系人",
+      help: "买方可以咨询的人员或部门。XRechnung 需要此项。",
+    },
+    invoicePhone: {
+      label: "账单联系电话",
+      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。",
+    },
+    bankAccount: {
+      label: "银行账户",
+      help: "客户转账汇入的 IBAN 或账号。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "贵公司开户银行的代码，如转账需要。",
+    },
+    untaxedCategory: {
+      label: "无税明细",
+      help: "电子账单如何称呼税务规则不征税的明细。",
+    },
+    untaxedReason: {
+      label: "不征税的原因",
+      help: "在电子账单中列于这些明细旁，例如免税所依据的法律。",
+    },
+    peppolId: {
+      label: "Peppol 标识",
+      help: "贵公司通过 Peppol 接收单据并发送单据所用的标识。",
     },
   },
   lookFile: {

@@ -333,4 +333,16 @@ export const vocabulary: Messages["vocabulary"] = {
     no_end: "证书未注明有效期至何时。",
     failed: "连接网站失败。",
   },
+  einvoiceFormat: {
+    pdf: "仅 PDF",
+    facturx: "含 Factur-X 的 PDF",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "等待中",
+    transit: "传送中",
+    delivered: "已送达",
+    failed: "失败",
+  },
 };

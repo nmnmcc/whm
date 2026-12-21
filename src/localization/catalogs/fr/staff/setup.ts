@@ -58,6 +58,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "Ce qui se fait tout seul quand une demande répond à des critères ou attend trop longtemps.",
       books: "Où la comptabilité inscrit chaque sorte d’argent, et ce dont DATEV a besoin.",
       Departments: "Qui répond à quelles questions, et où arrivent leurs e-mails.",
+      einvoicing:
+        "Ce que les clients reçoivent en plus du PDF, et ce que les factures électroniques disent de votre entreprise : numéro au registre, contact, compte bancaire et identifiant Peppol.",
       mails: "Si les e-mails partent, qui les envoie et ce qui entoure chacun d’eux.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       OwnTemplates:
@@ -178,6 +180,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Autour de l’expiration",
       registrars: "Chez les bureaux d’enregistrement",
       names: "Noms en vente",
+      receiving: "Ce que reçoivent les clients",
+      seller: "Votre entreprise sur les factures électroniques",
+      paying: "Paiement par virement",
+      untaxed: "Ce qui n’est pas taxé",
     },
     units: {
       beforeDue: (count: Count) =>
@@ -214,6 +220,12 @@ export const setup: StaffTexts["setup"] = {
         }),
     },
     megabytes: "Mo",
+    untaxed: {
+      E: "Exonéré de TVA",
+      Z: "Taxé à zéro",
+      O: "Hors du champ de la TVA",
+    },
+    untaxedNone: "Non choisi",
     books: {
       groups: { owed: "Clients", revenue: "Produits et taxes", money: "Argent", datev: "DATEV" },
       receivable: "Créances clients",

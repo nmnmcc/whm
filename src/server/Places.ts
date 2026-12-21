@@ -9,6 +9,7 @@ import { Array, Function, HashSet, Option, pipe, Record, Result, Schema, String 
 import type { Address } from "#domain/Address";
 import type { Language } from "#domain/Language";
 import { PartName, type Place } from "#domain/Places";
+import type { Settings } from "#domain/Settings";
 import { CountryCode } from "#domain/Text";
 
 import { library } from "./Countries.ts";
@@ -114,6 +115,14 @@ export const addressLines = (address: Address, recipient?: Recipient): ReadonlyA
     Array.filter(String.isNonEmpty),
   );
 };
+
+/** The address of the company as lines, in the order of its country. Without a country, its lines are all there is. */
+export const companyLines = ({ companyAddress, companyCountry }: Pick<Settings, "companyAddress" | "companyCountry">) =>
+  companyAddress === null
+    ? []
+    : companyCountry === null
+      ? companyAddress.lines
+      : addressLines({ ...companyAddress, country: companyCountry });
 
 const nameOf = (type: string | undefined, usualName: PartName): PartName =>
   Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);

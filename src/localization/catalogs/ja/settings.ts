@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自動処理",
     projects: "プロジェクト",
     books: "帳簿",
+    einvoicing: "電子請求書",
   },
   setting: {
     companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
@@ -534,6 +535,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "税理士があなたを管理している番号と、会計年度が始まる月です。",
+    },
+    invoiceFormat: {
+      label: "顧客が受け取る形式",
+      help: "アカウントが自分で選ばない場合の形式です。どの形式にも PDF が付きます。",
+    },
+    companyRegistration: {
+      label: "商業登記番号",
+      help: "貴社に VAT 番号がない場合、電子請求書に必要です。",
+    },
+    invoiceContact: {
+      label: "請求書の担当者",
+      help: "買い手が問い合わせできる担当者または部署です。XRechnung に必要です。",
+    },
+    invoicePhone: {
+      label: "請求書の電話番号",
+      help: "貴社のメールアドレスとともに XRechnung に必要です。",
+    },
+    bankAccount: {
+      label: "銀行口座",
+      help: "顧客が振り込む IBAN または口座番号です。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "振込に必要な場合の、貴社の銀行のコードです。",
+    },
+    untaxedCategory: {
+      label: "税のない明細",
+      help: "税率ルールで課税されない明細を、電子請求書でどう呼ぶかです。",
+    },
+    untaxedReason: {
+      label: "課税されない理由",
+      help: "免税の根拠となる法律など、電子請求書でこれらの明細の横に記載されます。",
+    },
+    peppolId: {
+      label: "Peppol ID",
+      help: "貴社が Peppol で書類を受け取り、また送信する際の ID です。",
     },
   },
   lookFile: {

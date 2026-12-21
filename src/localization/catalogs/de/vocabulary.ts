@@ -354,4 +354,16 @@ export const vocabulary: Messages["vocabulary"] = {
     no_end: "Das Zertifikat gibt nicht an, bis wann es gültig ist.",
     failed: "Die Verbindung zur Website ist fehlgeschlagen.",
   },
+  einvoiceFormat: {
+    pdf: "Nur PDF",
+    facturx: "PDF mit Factur-X",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "Wartet",
+    transit: "Unterwegs",
+    delivered: "Zugestellt",
+    failed: "Fehlgeschlagen",
+  },
 };

@@ -516,7 +516,18 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const tell = Post.deliver(toStaff("orders"), { _tag: "StaffNewOrder", orderId: order.id });
       yield* tell;
       assert.isEmpty(yield* Post.letters);
-      yield* World.setRules({ companyEmail: "office@example.com", companyAddress: "1 Main Street", language: "pt-BR" });
+      yield* World.setRules({
+        companyEmail: "office@example.com",
+        companyAddress: {
+          area: "",
+          locality: "",
+          district: "",
+          postcode: "",
+          sortingCode: "",
+          lines: ["1 Main Street"],
+        },
+        language: "pt-BR",
+      });
       yield* tell;
       const letter = yield* Post.onlyLetter;
       World.isWith(letter, { to: { ...letter.to, address: "office@example.com" }, language: "pt-BR" });

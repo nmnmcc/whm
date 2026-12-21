@@ -20,7 +20,7 @@ import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
-import { depositOf, settlementOf, sumsOf } from "#localization/Sums";
+import { depositOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 import { sourceOf } from "#style/Colors";
 
@@ -29,7 +29,6 @@ import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
 import { Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
-import * as Invoices from "../Invoices.ts";
 import * as Issuing from "../Issuing.ts";
 import { refuse } from "../Ledger.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
@@ -225,10 +224,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(Invoices.shown(invoice, items, wording), ({ amount, description }) => [
-        description,
-        money(amount),
-      ]),
+      rows: Array.map(shown(invoice, items, wording), ({ amount, description }) => [description, money(amount)]),
     },
     sums: [
       ...sumsOf(
@@ -391,7 +387,7 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
         { title: document.description, kind: "text" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(Invoices.shown(invoice, lines, wording), ({ amount, description }) => [
+      rows: Array.map(shown(invoice, lines, wording), ({ amount, description }) => [
         description,
         format.money({ amount, currency }),
       ]),

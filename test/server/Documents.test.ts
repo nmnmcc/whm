@@ -70,7 +70,14 @@ const office = Effect.gen(function* () {
   yield* World.setRules({
     taxes: true,
     companyName: "Beispiel GmbH",
-    companyAddress: "Weg 1\n10115 Berlin",
+    companyAddress: {
+      area: "",
+      locality: "Berlin",
+      district: "",
+      postcode: "10115",
+      sortingCode: "",
+      lines: ["Weg 1"],
+    },
     companyCountry: "DE",
     companyTaxId: "DE123456789",
     timeZone: "Europe/Berlin",

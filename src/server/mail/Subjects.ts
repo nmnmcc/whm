@@ -40,6 +40,7 @@ import {
 } from "#domain/Vocabulary";
 import { differencesOf } from "#localization/Cells";
 import { projectStatusName } from "#localization/Statuses";
+import { shown } from "#localization/Sums";
 
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
@@ -47,7 +48,6 @@ import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
-import { shown } from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
