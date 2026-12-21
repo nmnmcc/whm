@@ -191,9 +191,10 @@ backup. A plugin that is switched off keeps its tables; **Forget** drops them.
 
 ## A payment provider
 
-`Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`, which
-an invoice names, and an e-invoice as a transfer to the operator or a payment through a service), what staff switch on at the provider for its notifications, and `open`, which gives the provider for
-settings. Of the provider, only `checkout` is required. What it can do besides, it says by having it:
+`Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
+which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), what staff
+switch on at the provider for its notifications, and `open`, which gives the provider for settings. Of the provider,
+only `checkout` is required. What it can do besides, it says by having it:
 
 | Function or value                            | What it does                                                                                                                                                                                                          |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
