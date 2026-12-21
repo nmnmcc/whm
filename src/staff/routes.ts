@@ -148,7 +148,11 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { before: Schema.optionalKey(EmailLogId) },
   }),
-  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
+  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
+    params: { id: CustomerId, mail: EmailLogId },
+    /** Whether it is being written again. */
+    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+  }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),

@@ -45,6 +45,10 @@ export const logs: StaffTexts["logs"] = {
       withheld: "送信する時点でメールの送信が停止されていました。後から送信されることはありません。",
     },
     rules: "メールの設定",
+    again: "再送信",
+    againIntro: (address: string) =>
+      `${address} にもう一度送ります。自由に変更できます。ログのメールは元のまま残ります。`,
+    sentAgain: "メールを再送信しました。",
   },
   incoming: {
     intro: "部署宛てに届いたすべてのメールと、その処理結果です。",

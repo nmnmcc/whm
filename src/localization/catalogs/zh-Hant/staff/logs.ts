@@ -42,6 +42,9 @@ export const logs: StaffTexts["logs"] = {
       withheld: "應傳送時郵件傳送已停用，之後也不會補發。",
     },
     rules: "郵件設定",
+    again: "重新傳送",
+    againIntro: (address: string) => `將再次傳送到 ${address}。您可以隨意修改，記錄中的郵件保持原樣。`,
+    sentAgain: "郵件已重新傳送。",
   },
   incoming: {
     intro: "寄給各部門的所有郵件及其處理結果。",
