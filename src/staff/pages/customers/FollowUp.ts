@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Badge, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
 import { Language } from "#domain/Language";
@@ -13,10 +14,11 @@ import { Language } from "#domain/Language";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { draftLayers } from "../setup/Drafts.ts";
-import { conditionLayers, GetChoices } from "./Conditions.ts";
+import { conditionLayers, CustomerFacts, GetChoices, serviceFacts } from "./Conditions.ts";
 import { EditFollowUp, EditForm, filled, FollowUpInputs } from "./FollowUpForm.ts";
-import { Opened } from "./Writing.ts";
+import { Opened, Written } from "./Writing.ts";
 
 const group = "followUps";
 
@@ -45,7 +47,7 @@ export const FollowUp = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["FollowUp"]) }),
   model: Opened,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     followUp: { query: GetFollowUp, args: ({ props: { route } }) => ({ params: route.params }) },
     choices: { query: GetChoices, args: () => ({}) },
@@ -59,15 +61,17 @@ export const FollowUp = Html.component({
     },
     view: (h, opened) => {
       const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
-      const { texts, words } = h.reads;
-      const own = texts.campaigns.followUps;
+      const { texts, visit, words } = h.reads;
+      const { campaigns, customers } = texts;
+      const own = campaigns.followUps;
       const { common } = words.messages;
       return LoadedPage(
         h,
         words,
         AsyncResult.all({ followUp: h.queries.followUp, choices: h.queries.choices }),
-        ({ choices, followUp }) =>
-          Page(h, {
+        ({ choices, followUp }) => {
+          const { moment } = followUp.conditions;
+          return Page(h, {
             props: { title: followUp.name },
             view: (page) =>
               h.section
@@ -86,12 +90,30 @@ export const FollowUp = Html.component({
                       onEmit: { Done: () => Message.Removed() },
                     }),
                   ),
-                  EditForm(h, {
-                    props: { subject: followUp.id, initial: filled(followUp) },
-                    view: (form) => FollowUpInputs(h, words, texts, form, choices, writes),
-                  }),
+                  // Whoever may not change it reads it, as a form that nobody can use would only be in the way.
+                  visit.may("customers.change")
+                    ? EditForm(h, {
+                        props: { subject: followUp.id, initial: filled(followUp) },
+                        view: (form) => FollowUpInputs(h, words, texts, form, choices, writes),
+                      })
+                    : h.div
+                        .class("stack")
+                        .children(
+                          h.p(
+                            own.when[moment._tag](words.format.count(moment.days)),
+                            " ",
+                            followUp.enabled ? Badge(h, "good", own.enabled) : Badge(h, "quiet", own.off),
+                          ),
+                          "of" in moment && Facts(h, serviceFacts(words, texts, moment.of, choices)),
+                          h.h2(campaigns.conditions),
+                          CustomerFacts(h, words, texts, followUp.conditions.customers, choices),
+                          followUp.isMarketing && h.p(customers.mailing.marketingHint),
+                          h.h2(campaigns.mail),
+                          ...Written(h, followUp.draft),
+                        ),
                 ),
-          }),
+          });
+        },
       );
     },
   })

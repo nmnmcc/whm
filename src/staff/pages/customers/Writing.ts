@@ -8,7 +8,7 @@ import type { Html } from "effect/ui/html";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import { Language } from "#domain/Language";
+import { endonyms, Language } from "#domain/Language";
 import type { TranslatedDraft } from "#domain/Message";
 import type { Attempt } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -71,3 +71,22 @@ export const Writing = <M, Whole extends object>(
     ),
   );
 };
+
+/** The text in each language that it has, to be read. */
+export const Written = <M>(h: Html.H<M>, draft: typeof TranslatedDraft.Type) =>
+  Array.flatMap(Language.literals, (language) => {
+    const text = draft[language];
+    return text === undefined
+      ? []
+      : [
+          h.article
+            .key(language)
+            .class("card stack")
+            .attr("lang", language)
+            .children(
+              h.p.class("faint small").children(endonyms[language]),
+              h.strong(text.subject),
+              h.div.class("written").children(text.body),
+            ),
+        ];
+  });

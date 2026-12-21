@@ -337,6 +337,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => page.keyboard.press("/"));
       yield* asked(() => page.keyboard.type("tochter lena"));
       yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).first().waitFor());
+      // Enter alone leads to the page of all that is found.
+      yield* asked(() => page.keyboard.press("ArrowDown"));
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Lena Schmidt" }).waitFor());
       assert.deepStrictEqual(problems, []);
@@ -607,8 +609,17 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         yield* signIn(context, url, "staff", email);
         const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin")]);
         assert.deepStrictEqual(problems, []);
-        // These are about themselves.
-        assert.deepStrictEqual(offering, ["OwnKeys", "Profile", "Security"]);
+        // These are about themselves, and the planning of their own work, which every colleague does.
+        assert.deepStrictEqual(offering, [
+          "Board",
+          "Calendar",
+          "Notebook",
+          "Overview",
+          "OwnKeys",
+          "Profile",
+          "Security",
+          "Todos",
+        ]);
       }),
     { timeout: 300_000 },
   );

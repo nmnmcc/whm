@@ -5,8 +5,9 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 
 import { HostName } from "#domain/Text";
-import { isPublic, layer as internet, publicOnly, whoisOver } from "#server/modules/Internet";
+import { layer as internet, publicOnly, whoisOver } from "#server/modules/Internet";
 import { Registries } from "#server/modules/Registries";
+import { isPublic } from "#server/security/Reach";
 
 /** A WHOIS server on this machine that answers in pieces, and hears what it was asked. */
 const listening = Effect.acquireRelease(

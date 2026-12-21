@@ -18,7 +18,7 @@ import { FollowUpEntry, FollowUpInput, FollowUpView } from "../FollowUps.ts";
 import { CampaignId, CustomerId, FollowUpId } from "../Ids.ts";
 import { Mailed } from "../Mailings.ts";
 import { Page } from "../Page.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { isHarmless, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
@@ -56,8 +56,8 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       error,
     }),
     HttpApiEndpoint.delete("remove", "/campaigns/:id", { params: campaign, error }),
-    /** How many customers some conditions mean now. */
-    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: Mailed, error }),
+    /** How many customers some conditions mean now. It changes nothing. */
+    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: Mailed, error }).annotate(isHarmless, true),
     /** What conditions can name. */
     HttpApiEndpoint.get("choices", "/condition-choices", { success: Choices, error }),
   )

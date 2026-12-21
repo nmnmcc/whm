@@ -16,7 +16,6 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CampaignStart, CampaignStep, ReceiptState, stepsFrom } from "#domain/Campaigns";
 import { CampaignId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -24,6 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { GetCampaign } from "./CampaignForm.ts";
 import { conditionLayers, CustomerFacts, Fit, GetChoices } from "./Conditions.ts";
 import { CampaignBadge, ReceiptBadge } from "./Progress.ts";
+import { Written } from "./Writing.ts";
 
 const group = "campaigns";
 
@@ -260,25 +260,7 @@ export const Campaign = Html.component({
                       CustomerFacts(h, words, texts, campaign.conditions, choices),
                       campaign.isMarketing && h.p(customers.mailing.marketingHint),
                     ),
-                  h.section.class("stack").children(
-                    h.h2(own.mail),
-                    ...Array.flatMap(Language.literals, (language) => {
-                      const draft = campaign.draft[language];
-                      return draft === undefined
-                        ? []
-                        : [
-                            h.article
-                              .key(language)
-                              .class("card stack")
-                              .attr("lang", language)
-                              .children(
-                                h.p.class("faint small").children(endonyms[language]),
-                                h.strong(draft.subject),
-                                h.div.class("written").children(draft.body),
-                              ),
-                          ];
-                    }),
-                  ),
+                  h.section.class("stack").children(h.h2(own.mail), ...Written(h, campaign.draft)),
                 ),
           });
         },

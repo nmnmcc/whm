@@ -241,6 +241,8 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
         const domain = yield* staffDomains.get({ params });
         const agreedExtras = [{ extra: "records", agreed: Agreed.make(0) } as const];
         yield* staffDomains.edit({ params, payload: { ...domain, agreedExtras, registrar: "namesilo" } });
+        // As the to-do that wsctl wrote asks.
+        yield* staffDomains.work({ params, payload: { work: "register" } });
       }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });

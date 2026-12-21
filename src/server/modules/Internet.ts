@@ -9,65 +9,19 @@ import type { LookupFunction } from "node:net";
 import { connect } from "node:tls";
 
 import { NodeHttpClient, NodeSocket } from "@effect/platform-node";
-import { Array, Context, Duration, Effect, Exit, HashMap, Layer, Option, Result, Schema, Stream, String } from "effect";
+import { Array, Context, Duration, Effect, Exit, HashMap, Layer, Option, Schema, Stream, String } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import * as IpNetwork from "effect/net/IpNetwork";
-import * as NetAddress from "effect/net/NetAddress";
 import * as Socket from "effect/socket/Socket";
 
 import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
+import { isPublic } from "../security/Reach.ts";
 import { certificateOf, Certificates, missing } from "./Certificates.ts";
 import { exchange, isSuccess, json } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
-
-/** What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them. */
-const setAside = Array.map(
-  [
-    "0.0.0.0/8",
-    "10.0.0.0/8",
-    "100.64.0.0/10",
-    "127.0.0.0/8",
-    "169.254.0.0/16",
-    "172.16.0.0/12",
-    "192.0.0.0/24",
-    "192.0.2.0/24",
-    "192.88.99.0/24",
-    "192.168.0.0/16",
-    "198.18.0.0/15",
-    "198.51.100.0/24",
-    "203.0.113.0/24",
-    "224.0.0.0/3",
-    "::/127",
-    "::ffff:0:0/96",
-    "64:ff9b::/96",
-    "64:ff9b:1::/48",
-    "100::/64",
-    "2001::/23",
-    "2001:db8::/32",
-    "2002::/16",
-    "3fff::/20",
-    "fc00::/7",
-    "fe80::/10",
-    "ff00::/8",
-  ],
-  IpNetwork.fromStringUnsafe,
-);
-
-/** Of IPv6, only these are given out at all. */
-const givenOut = IpNetwork.fromStringUnsafe("2000::/3");
-
-/** Whether an address is one on the internet. */
-export const isPublic = (address: string): boolean =>
-  Result.match(NetAddress.ipFromString(address), {
-    onFailure: () => false,
-    onSuccess: (ip) =>
-      !Array.some(setAside, (network) => IpNetwork.contains(network, ip)) &&
-      (NetAddress.isIpv4Address(ip) || IpNetwork.contains(givenOut, ip)),
-  });
 
 /** Resolves names as usual, and keeps only addresses on the internet. */
 export const publicOnly: LookupFunction = (hostname, options, callback) =>
