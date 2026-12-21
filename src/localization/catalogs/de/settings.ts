@@ -285,7 +285,7 @@ export const settings: Messages["settings"] = {
     },
     handWork: {
       label: "Abteilung für Handarbeit",
-      help: "Bei einem Produkt ohne Panel eröffnet wsctl dort ein Ticket, wenn ein Dienst einzurichten, zu sperren, wieder freizugeben, zu löschen oder zu ändern ist, sofern das Personal es nicht selbst getan hat. Keine: Niemand wird benachrichtigt.",
+      help: "Bei einem Produkt ohne Panel eröffnet wsctl dort eine Anfrage, wenn ein Dienst einzurichten, zu sperren, wieder freizugeben, zu löschen oder zu ändern ist, sofern das Personal es nicht selbst getan hat. Keine: Niemand wird benachrichtigt.",
     },
     accountNames: { label: "Wie Kontonamen entstehen", help: "Panels mit eigenen Grenzen können sie kürzen." },
     panelPasswordLength: {

@@ -72,7 +72,7 @@ password.
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
-service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
+service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
 answered in the last week, those nearest to their limits first. A server that does not answer is written in the log of
 wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
 asked for this either.
@@ -267,8 +267,8 @@ may still be being made, or deleted, for a while.
 
 ### Hetzner Cloud
 
-In the Hetzner Console, choose the project where the machines shall be, and generate a token under **Security → API
-Tokens**. A token belongs to one project, so a server in wsctl is a project: its host name is `api.hetzner.cloud`, at port
+In the Hetzner Console, choose the project where the machines shall be, and generate a token under **API Tokens**
+in **Security**. A token belongs to one project, so a server in wsctl is a project: its host name is `api.hetzner.cloud`, at port
 443, and it needs no user name.
 
 A product names the **Server type**, such as `cpx22`, the **Image**, such as `ubuntu-24.04`, and the **Location**, such
