@@ -17,7 +17,6 @@ import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
-import * as GuestKeys from "#server/GuestKeys";
 import * as JobStore from "#server/JobStore";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
@@ -88,6 +87,7 @@ const converse = Effect.fnUntraced(function* (
 ) {
   const departmentId = yield* Desk.addDepartment("Support", { email: email("help@example.com") });
   const lastReplyAt = yield* DateTime.now;
+  const accessKey = yield* Vault.use((vault) => vault.seal("ticket", Redacted.make("the key")));
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -102,6 +102,7 @@ const converse = Effect.fnUntraced(function* (
               language: "en",
               copies: [],
               lastReplyAt,
+              accessKey: values.guestEmail === undefined ? null : accessKey,
               ...values,
             })
             .returning(),
@@ -414,7 +415,6 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         { ...guest, language: "fr", copies: [copied] },
         { author: "staff", message: "It works again." },
       );
-      const key = Redacted.value(yield* GuestKeys.forTicket(ticketId));
       yield* Post.deliver(
         { _tag: "Addresses", customerId: null, to: [guest.guestEmail, copied, copied] },
         { _tag: "TicketReplied", replyId },
@@ -429,12 +429,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\nBonjour Bo,/);
       assert.include(own.html, "au-dessus de cette ligne");
-      assert.include(own.text, `https://my.example/tickets/ABCD2345?key=${key}`);
+      assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
       const copy = yield* Post.letterTo(copied);
       assert.include(copy.text, "It works again.");
       assert.include(copy.text, "Bonjour,");
       assert.notInclude(copy.text, "https://");
-      for (const { body } of yield* entries) assert.notInclude(body, key);
+      for (const { body } of yield* entries) assert.notInclude(body, "the+key");
     }),
   );
 

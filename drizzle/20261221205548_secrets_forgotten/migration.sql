@@ -10,4 +10,8 @@ BEGIN
     EXECUTE 'DELETE FROM "jobs"';
   END IF;
 END $$;--> statement-breakpoint
-UPDATE "ticket_plans" SET "trouble" = '{"_tag": "Fault"}' WHERE "trouble" ->> '_tag' = 'Fault';
+UPDATE "ticket_plans" SET "trouble" = '{"_tag": "Fault"}' WHERE "trouble" ->> '_tag' = 'Fault';--> statement-breakpoint
+UPDATE "daily_entries" SET "trouble" = '{"_tag": "Fault"}' WHERE "trouble" ->> '_tag' = 'Fault';--> statement-breakpoint
+-- The key of a ticket is a part of it, and nobody could get into one without.
+DELETE FROM "tickets" WHERE "customer_id" IS NULL;--> statement-breakpoint
+UPDATE "ticket_aliases" SET "access_key" = NULL;

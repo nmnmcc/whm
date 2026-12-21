@@ -358,9 +358,9 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for sta
 });
 
 /** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
-const linksTo = Effect.fnUntraced(function* ({ id, customerId, guestEmail, number }: Conversation) {
+const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail, number }: Conversation) {
   const page = yield* Site.ticketPage(number, null);
-  const key = customerId === null ? Redacted.value(yield* GuestKeys.forTicket(id)) : null;
+  const key = accessKey === null ? null : Redacted.value(yield* GuestKeys.open(accessKey));
   const guestPage = yield* Site.ticketPage(number, key);
   return (reader: Reader): Fact => {
     if (reader.customerId !== null && reader.customerId === customerId) return page.href;

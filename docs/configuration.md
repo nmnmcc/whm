@@ -109,8 +109,11 @@ else reads it.
 - where notifications lead, and the secrets that they are signed with,
 - the passwords of services at their panels,
 - transfer codes of domains,
-- the tokens of kept payment methods, and the whole payloads of queued or failed jobs,
-- the secrets of authenticators for two-step sign-in,
+- the tokens of kept payment methods,
+- the keys in the links with which guests read their tickets,
+- jobs that wait or have failed, as the mails among them may have a link that lets someone in,
+- the secrets of authenticators for two-step sign-in, and the PINs that people say on the phone,
+- what wsctl shows the services with which customers sign in, and the key with which it signs for your own applications,
 - the customer in the links to unsubscribe, at the end of mails with news.
 
 It also makes the marks by which wsctl knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has
@@ -143,11 +146,10 @@ registrar or a payment provider when you save them, the secret key of a bucket w
 backups when you make a new one, a notification when you send it elsewhere and make a new secret, the password of a
 service when it is changed, an authenticator when someone sets it up again. No command does this for everything at once.
 
-So keep the old key in the list for as long as anything is sealed with it. Before removing it, let every queued job finish
-and deal with every failed job: a queue row whose key is gone can no longer be opened or delivered. A failed job whose key
-is gone can still be listed and dismissed, but not retried. Without the old key, links to unsubscribe and guest tickets in
-old mails stop working too, as do one-time links in queued mails. This query counts what each key has sealed, apart from
-the settings of registrars and payment providers and the queue itself:
+So keep the old key in the list for as long as anything is sealed with it. Without it, a job that waits cannot be done, one
+that has failed can be dismissed but not tried again, and guests can neither read their tickets nor get mails about them.
+The links to unsubscribe in old mails stop working too. This query counts what each key has sealed, apart from the
+settings of registrars and payment providers, the key for your own applications, and the jobs that wait:
 
 ```sql
 select left(encode(sealed, 'hex'), 8) as key, count(*)
@@ -158,9 +160,14 @@ from (
   union all select password from services
   union all select destination from hooks
   union all select secret from hooks
+  union all select former_secret from hooks
+  union all select secret from identity_providers
   union all select auth_code from domains
   union all select totp_secret from admins
   union all select totp_secret from users
+  union all select phone_pin from users
+  union all select access_key from tickets
+  union all select access_key from ticket_aliases
   union all select secret_key from stores
   union all select private_key from backup_plan
   union all select token from pay_methods

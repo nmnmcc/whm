@@ -62,7 +62,7 @@ import {
   TicketMeaning,
 } from "#domain/Vocabulary";
 
-import { address, id, instant, json } from "../columns.ts";
+import { address, bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
@@ -153,6 +153,8 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
+    /** Lets a guest read the ticket, sealed for `ticket`. Customers sign in instead. */
+    accessKey: bytes(),
     departmentId: uuid()
       .$type<DepartmentId>()
       .notNull()
@@ -209,21 +211,21 @@ export const tickets = snakeCase.table(
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null
-        then num_nulls(${t.guestName}, ${t.guestEmail}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
-        else num_nonnulls(${t.guestName}, ${t.guestEmail}) = 0 end`,
+        then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
+        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 end`,
     ),
   ],
 );
 
-/** A ticket that has become a part of another one. Its number leads there. */
+/** A ticket that has become a part of another one. Its number and its key lead there. */
 export const ticketAliases = snakeCase.table(
   "ticket_aliases",
   {
     /** The ID that the ticket had. */
     id: uuid().$type<TicketId>().primaryKey(),
     number: text().$type<TicketNumber>().notNull(),
-    /** Whether the guest of the other ticket may use its derived key here. */
-    isOfSame: boolean().notNull().default(false),
+    /** Only of the guest who has the other ticket now. */
+    accessKey: bytes(),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()

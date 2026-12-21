@@ -28,6 +28,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Function,
   Option,
   pipe,
   Predicate,
@@ -338,11 +339,15 @@ const newNumber = Effect.gen(function* () {
 
 /** Makes a ticket that has no messages yet. */
 export const create = Effect.fnUntraced(function* (
-  values: Omit<typeof tickets.$inferInsert, "createdAt" | "id" | "lastReplyAt" | "number" | "queuedAt"> & {
+  values: Omit<
+    typeof tickets.$inferInsert,
+    "accessKey" | "createdAt" | "id" | "lastReplyAt" | "number" | "queuedAt"
+  > & {
     readonly createdAt: DateTime.Utc;
   },
 ) {
   const writer = yield* Writer;
+  const isOfGuest = values.customerId === undefined || Predicate.isNull(values.customerId);
   return yield* known(
     first(
       writer
@@ -352,6 +357,7 @@ export const create = Effect.fnUntraced(function* (
           lastReplyAt: values.createdAt,
           queuedAt: values.createdAt,
           number: yield* newNumber,
+          accessKey: isOfGuest ? yield* GuestKeys.make : null,
         })
         .returning(),
     ),
@@ -359,8 +365,8 @@ export const create = Effect.fnUntraced(function* (
 });
 
 /** Where a new ticket is found. */
-export const openedOf = Effect.fnUntraced(function* ({ customerId, id, number }: Ticket) {
-  const key = customerId === null ? yield* GuestKeys.forTicket(id) : null;
+export const openedOf = Effect.fnUntraced(function* ({ accessKey, id, number }: Ticket) {
+  const key = accessKey === null ? null : yield* GuestKeys.open(accessKey);
   return { id, number, key } satisfies OpenedTicket;
 });
 
@@ -613,29 +619,21 @@ export const asGuest = (key: Redacted.Redacted) =>
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
-          Effect.flatMap(
-            asked(
-              read.query.tickets.findFirst({
-                where: { ...namedBy({ number }), customerId: { isNull: true } },
-                with: { aliases: { columns: { id: true, isOfSame: true } } },
-              }),
-            ),
-            (ticket) =>
-              Effect.flatMap(
-                Effect.forEach(
-                  // A link to a ticket that has become a part of this one has the key of that one.
-                  [
-                    ticket.id,
-                    ...Array.map(
-                      Array.filter(ticket.aliases, ({ isOfSame }) => isOfSame),
-                      Struct.get("id"),
-                    ),
-                  ],
-                  (id) => GuestKeys.matches(id, key).pipe(Effect.provideService(Vault, vault)),
-                ),
-                (matches) =>
-                  Array.some(matches, (match) => match) ? Effect.succeed(ticket) : Effect.fail(new NotFound()),
+          asked(
+            read.query.tickets.findFirst({
+              where: { ...namedBy({ number }), customerId: { isNull: true } },
+              with: { aliases: { columns: { accessKey: true } } },
+            }),
+          ).pipe(
+            // A link to a ticket that has become a part of this one has the key of that one.
+            Effect.tap(({ accessKey, aliases }) =>
+              Effect.filterOrFail(
+                GuestKeys.isAmong([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], key),
+                Function.identity,
+                () => new NotFound(),
               ),
+            ),
+            Effect.provideService(Vault, vault),
           ),
       });
     }),

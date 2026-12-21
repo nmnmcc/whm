@@ -1,21 +1,25 @@
-/** The keys that let guests read their tickets, derived when needed rather than stored. */
-import { Effect, Option, Redacted, Result } from "effect";
-import { Base64Url } from "effect/encoding";
+/** The keys with which guests read their tickets, as they do not sign in. Each ticket has its own, so it can be taken back. */
+import { Array, Effect, Option, Predicate, type Redacted } from "effect";
 
-import type { TicketId } from "#domain/Ids";
-
+import { isSame } from "./security/Sameness.ts";
+import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 
-/** A key is a mark of the ticket, so a copy of the database alone cannot make one. */
-export const forTicket = (id: TicketId) =>
-  Effect.map(
-    Vault.use((vault) => vault.mark("ticket", id)),
-    (mark) => Redacted.make(Base64Url.encode(mark)),
-  );
+/** Makes a key for a ticket. It is kept sealed, as each mail about the ticket has it in its link. */
+export const make = Effect.gen(function* () {
+  const { token } = yield* Tokens.make;
+  return yield* Vault.use((vault) => vault.seal("ticket", token));
+});
 
-/** Whether a presented key is the one derived for this ticket by any key still kept. */
-export const matches = (id: TicketId, given: Redacted.Redacted) =>
-  Effect.suspend(() => {
-    const mark = Result.getSuccess(Base64Url.decode(Redacted.value(given)));
-    return Option.isNone(mark) ? Effect.succeed(false) : Vault.use((vault) => vault.isMark("ticket", id, mark.value));
-  });
+export const open = (key: Uint8Array) => Vault.use((vault) => vault.open("ticket", key));
+
+/** Whether what somebody shows is one of these keys. One that no key of wsctl opens any more is nobody's. */
+export const isAmong = Effect.fnUntraced(function* (keys: ReadonlyArray<Uint8Array | null>, shown: Redacted.Redacted) {
+  const opened = yield* Effect.forEach(Array.filter(keys, Predicate.isNotNull), (key) =>
+    Vault.use((vault) => vault.tryOpen("ticket", key)),
+  );
+  return Array.some(
+    opened,
+    Option.exists((key) => isSame(key, shown)),
+  );
+});
