@@ -390,6 +390,12 @@ export const sales: StaffTexts["sales"] = {
     language: "Sprache des Namens",
     languageHint: "Die Registrierungsstelle erfährt sie bei der Registrierung. Manche wollen sie wissen.",
     noLanguage: "Keine Angabe",
+    registry: {
+      edit: "Angaben für die Registrierungsstelle ändern",
+      hint: "Ist die Domain registriert, erfährt der Registrar die Änderung sofort.",
+      fixed: (names: string) =>
+        `Diese Angaben lassen sich bei der Registrierungsstelle nicht ändern: ${names}. Bei einer registrierten Domain werden sie nur hier vermerkt.`,
+    },
     years: "Jahre je Verlängerung",
   },
 };

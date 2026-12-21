@@ -76,6 +76,7 @@ const askedField = <M, Whole extends object>(
         Link: () => fields.text(text, { ...labelled, type: "url" }),
         Choice: ({ choices }) =>
           fields.optionalSelect(chosen(text), {
+            none: words.messages.common.notGiven,
             ...labelled,
             options: Array.map(choices, (choice) => ({ value: choice.value, label: choiceLabel(words, choice) })),
           }),
@@ -83,7 +84,11 @@ const askedField = <M, Whole extends object>(
           PlaceForm(h, {
             props: { country: Option.none(), language: words.language },
             view: ({ codes }) =>
-              fields.optionalSelect(chosen(text), { ...labelled, options: countries(words.format, codes) }),
+              fields.optionalSelect(chosen(text), {
+                none: words.messages.common.notGiven,
+                ...labelled,
+                options: countries(words.format, codes),
+              }),
           }),
       });
     },

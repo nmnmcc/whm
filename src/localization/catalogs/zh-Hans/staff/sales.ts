@@ -357,6 +357,11 @@ export const sales: StaffTexts["sales"] = {
     language: "名称的语言",
     languageHint: "注册时会告知注册局。部分注册局需要此信息。",
     noLanguage: "不指定",
+    registry: {
+      edit: "更改注册局要求的信息",
+      hint: "如果域名已注册，更改会立即发送给注册商。",
+      fixed: (names: string) => `注册局不接受更改以下信息：${names}。对于已注册的域名，这些信息只会记录在这里。`,
+    },
     years: "每次续费年数",
   },
 };

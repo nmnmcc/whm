@@ -72,6 +72,7 @@ import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
+import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
@@ -531,6 +532,8 @@ export const domains = snakeCase.table(
     premium: json(PremiumCosts),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
+    /** What its registry asks beside the registrant. The registrar says what that is, so no table can. */
+    registryValues: json(RegistryValues).notNull().default({}),
     /** The language of a name in other letters than a to z, as its registry is told. */
     language: text().$type<NameLanguage>(),
     notes: text().notNull().default(""),

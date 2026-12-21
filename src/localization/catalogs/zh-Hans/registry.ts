@@ -123,6 +123,11 @@ export const registry: RegistryWords = {
     question: (domain) => `要彻底删除 ${domain} 吗？`,
     consequence: "使用该名称的网站和邮件会立即停止工作，其他人可以注册该域名。已支付的费用不予退还。",
   },
+  asked: {
+    title: "注册局要求的信息",
+    forDomain: (domain: string) => `${domain} 的注册局要求的信息`,
+    hint: "注册局只有收到这些信息才会批准注册域名，并且可能会公开这些信息。",
+  },
   together: {
     title: "对已勾选的域名",
     ticked: (count: string) => `已勾选：${count}`,

@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { Answers } from "../CustomFields.ts";
 import {
   DomainEdit,
   DomainFinding,
@@ -29,6 +30,12 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: StaffDomainView, error }),
     /** Changes the record, and nothing at the registrar. */
     HttpApiEndpoint.put("edit", "/domains/:id", { params, payload: DomainEdit, error }),
+    /** Answers what its registry asks beside the registrant. The registrar is told of it where the registry takes it. */
+    HttpApiEndpoint.put("answerRegistry", "/domains/:id/registry", {
+      params,
+      payload: Schema.Struct({ answers: Answers }),
+      error,
+    }),
     /** Gives it to another customer, with the time that is paid for. The registrar is told nothing. */
     HttpApiEndpoint.put("handOver", "/domains/:id/customer", { params, payload: Handover, error }),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */

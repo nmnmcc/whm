@@ -171,6 +171,7 @@ export const common: Common = {
   yes: "是",
   no: "否",
   none: "无",
+  notGiven: "未填写",
   optional: "选填",
   choose: "请选择",
   stored: "已保存，输入新值即可替换",

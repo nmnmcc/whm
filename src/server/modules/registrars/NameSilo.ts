@@ -37,6 +37,7 @@ import { Forward, type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 import { type Answer, exchange, Http } from "../Http.ts";
 import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { define, type RegistrarDriver, type Transfer } from "../Registrar.ts";
+import { askedBy, namesilo as attributes, toldOf } from "./Attributes.ts";
 import {
   contactOf,
   didNotCome,
@@ -196,6 +197,8 @@ const ListedProfile = Schema.Struct({
   country: maybeMissing,
   email: maybeMissing,
   phone: maybeMissing,
+  usnc: maybeMissing,
+  usap: maybeMissing,
 });
 
 /** NameSilo has many words for how a transfer stands. These are in those for one that came to nothing. */
@@ -231,10 +234,14 @@ type Fields = ReturnType<typeof fieldsOf>;
 /** NameSilo ignores a contact that lacks any field it demands, so none of them is empty (see `contactOf`). */
 const filled = (fields: Fields): Parameters => Record.filter(fields, String.isNonEmpty);
 
+/** What the registry of .us was told of a contact, or shall be. */
+type Told = Readonly<Record<string, string>>;
+
 /** A contact that the account keeps, and that any number of its domains may have. */
 interface Profile {
   readonly id: string;
   readonly fields: Readonly<Record<keyof Fields, string>>;
+  readonly told: Told;
 }
 
 const profileOf = (listed: typeof ListedProfile.Type): Profile => ({
@@ -252,6 +259,7 @@ const profileOf = (listed: typeof ListedProfile.Type): Profile => ({
     em: listed.email ?? "",
     ph: listed.phone ?? "",
   },
+  told: { usnc: listed.usnc ?? "", usap: listed.usap ?? "" },
 });
 
 const digitsOf = String.replaceAll(/\D/g, "");
@@ -261,6 +269,10 @@ const isSame = (one: Profile["fields"], other: Profile["fields"]): boolean => {
   const plain = (fields: Profile["fields"]) => ({ ...fields, ph: digitsOf(fields.ph) });
   return Equal.equals(plain(one), plain(other));
 };
+
+/** Whether a profile stands for a contact, of whom a registry has to be told this. */
+const standsFor = ({ fields, told }: Profile, wanted: Fields, toTell: Told): boolean =>
+  isSame(fields, wanted) && Record.every(toTell, (value, parameter) => told[parameter] === value);
 
 /** An amount in US dollars, in which NameSilo keeps the funds that orders are paid from. */
 const costOf = (text = ""): Cost | null =>
@@ -455,20 +467,23 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
     );
 
   /** The profiles of contacts. Only those that the account does not have are made, so that they do not pile up. */
-  const identify = Effect.fn("NameSilo.identify")(function* (contacts: Readonly<Record<Role, Fields>>) {
+  const identify = Effect.fn("NameSilo.identify")(function* (
+    contacts: Readonly<Record<Role, Fields>>,
+    ofRegistrant: Told,
+  ) {
     const known = yield* Ref.make<ReadonlyArray<Profile>>(yield* everyProfile);
-    const idOf = Effect.fnUntraced(function* (fields: Fields) {
-      const found = Array.findFirst(yield* Ref.get(known), (one) => isSame(one.fields, fields));
+    const idOf = Effect.fnUntraced(function* (fields: Fields, told: Told) {
+      const found = Array.findFirst(yield* Ref.get(known), (one) => standsFor(one, fields, told));
       if (Option.isSome(found)) return found.value.id;
-      const { contact_id: id } = yield* Effect.flatMap(run("contactAdd", filled(fields)), only(Added));
-      yield* Ref.update(known, Array.append({ id, fields }));
+      const { contact_id: id } = yield* Effect.flatMap(run("contactAdd", { ...filled(fields), ...told }), only(Added));
+      yield* Ref.update(known, Array.append({ id, fields, told }));
       return id;
     });
     return yield* Effect.all({
-      registrant: idOf(contacts.registrant),
-      administrative: idOf(contacts.admin),
-      technical: idOf(contacts.tech),
-      billing: idOf(contacts.billing),
+      registrant: idOf(contacts.registrant, ofRegistrant),
+      administrative: idOf(contacts.admin, {}),
+      technical: idOf(contacts.tech, {}),
+      billing: idOf(contacts.billing, {}),
     });
   });
 
@@ -487,13 +502,20 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
    */
   const order = Effect.fn("NameSilo.order")(function* (
     operation: string,
-    { contacts, idProtection, name, nameservers }: Pick<Transfer, "contacts" | "idProtection" | "name" | "nameservers">,
+    {
+      contacts,
+      fields: values,
+      idProtection,
+      name,
+      nameservers,
+    }: Pick<Transfer, "contacts" | "fields" | "idProtection" | "name" | "nameservers">,
     own: Parameters,
   ) {
     const warn = (detail: string) => Effect.logWarning(`NameSilo: ${name}: ${detail}`);
     const fields = Record.map(contacts, fieldsOf);
     const isOne = Array.every(Record.values(fields), (other) => Equal.equals(other, fields.registrant));
-    const ids = isOne ? null : yield* identify(fields);
+    const told = toldOf(attributes, name, values);
+    const ids = isOne ? null : yield* identify(fields, told);
     yield* orderOnce(
       find(name),
       run(operation, {
@@ -502,7 +524,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
         // Renewals are ordered by wsctl.
         auto_renew: 0,
         ...numbered("ns", nameservers),
-        ...(ids === null ? filled(fields.registrant) : { contact_id: ids.registrant }),
+        ...(ids === null ? { ...filled(fields.registrant), ...told } : { contact_id: ids.registrant }),
         ...own,
       }).pipe(
         Effect.flatMap(only(Outcome)),
@@ -559,7 +581,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namesilo">)
 };
 
 export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(Http, (http) =>
-  define("namesilo", (settings) => {
+  define("namesilo", askedBy.namesilo, (settings) => {
     const account = connect(http, settings);
     const { details, find, forwardsOf, hostsOf, order, recordsOf, run } = account;
     const registrantOf = (domain: HostName) =>
@@ -658,8 +680,10 @@ export const namesilo: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(
             billing: inRole("billing"),
           });
         }),
-        set: (domain, contacts: Contacts) =>
-          Effect.flatMap(account.identify(Record.map(contacts, fieldsOf)), (ids) => account.associate(domain, ids)),
+        set: (domain, contacts: Contacts, values) =>
+          Effect.flatMap(account.identify(Record.map(contacts, fieldsOf), toldOf(attributes, domain, values)), (ids) =>
+            account.associate(domain, ids),
+          ),
       },
       verification: {
         get: Effect.fn("NameSilo.verification.get")(function* (domain) {

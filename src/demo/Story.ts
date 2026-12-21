@@ -44,6 +44,8 @@ interface Newcomer {
   readonly domain: string;
   /** By card, which is charged by itself from then on, by a bank transfer that takes some days, or not any more. */
   readonly pays: "card" | "once" | "transfer";
+  /** How they found the operator, if they say so. */
+  readonly origin?: "event" | "recommendation" | "search";
 }
 
 /** They come one after the other, with some days between them. */
@@ -59,6 +61,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "business",
     domain: "atelier-laurent.example",
     pays: "card",
+    origin: "recommendation",
   },
   {
     name: "佐藤健",
@@ -69,6 +72,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "starter",
     domain: "sato-cafe.example",
     pays: "card",
+    origin: "search",
   },
   {
     name: "Thandiwe Nkosi",
@@ -80,6 +84,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "business",
     domain: "nkosi.example",
     pays: "card",
+    origin: "search",
   },
   {
     name: "陳怡君",
@@ -101,6 +106,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "vps-s",
     domain: "oliveira.example",
     pays: "card",
+    origin: "event",
   },
   {
     name: "Jonas Weber",
@@ -122,6 +128,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "business",
     domain: "weijie.example",
     pays: "card",
+    origin: "recommendation",
   },
   {
     name: "Priya Raman",
@@ -132,6 +139,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     product: "vps-s",
     domain: "raman.example",
     pays: "card",
+    origin: "search",
   },
   {
     name: "中村葵",
@@ -267,7 +275,7 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
 
 /** Someone becomes a customer and orders hosting. Who has a card pays at once, on the page of the processor. */
 const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
-  const { domain, pays, place, product, ...person } = newcomer;
+  const { domain, origin, pays, place, product, ...person } = newcomer;
   const [country, postcode, locality, line, area = "", district = ""] = place;
   const { customer, shared } = yield* open(address.href);
   yield* shared.entrance.register({
@@ -278,6 +286,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       phone: null,
       timeZone: null,
       marketing: true,
+      answers: origin === undefined ? {} : { origin: Redacted.make(origin) },
       address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
       password: Redacted.make(password),
     }),

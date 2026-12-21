@@ -34,6 +34,7 @@ import type { Premium } from "./modules/Registrar.ts";
 import { inquiry, Office, operation } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Todos from "./Todos.ts";
 import * as Whois from "./Whois.ts";
@@ -47,6 +48,8 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     contacts: inRoles(onlyRegistrant(domain.registrant), settings.domainContact),
     premium: domain.premium?.register ?? null,
     language: domain.language,
+    // It was asked when the domain was ordered, but another registrar may do it now.
+    fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
     nameservers: domain.nameservers.length > 0 ? domain.nameservers : settings.nameservers,
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "71fba87e-5276-446c-ad57-11b3a48f8e99",
+  "prevIds": [
+    "1edb8657-202c-426d-a37d-ed915d11fde7",
+    "2b139c3c-d746-4169-9c90-de57494a3b15"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "registry_values"
+      ],
+      "writes": [
+        "s|col|public.domains.registry_values",
+        "n|col|public.domains.registry_values",
+        "e|col|public.domains.registry_values"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "registry_values",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

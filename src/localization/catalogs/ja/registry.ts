@@ -126,6 +126,11 @@ export const registry: RegistryWords = {
     consequence:
       "この名前のウェブサイトとメールはすぐに使えなくなり、ほかの人が登録できるようになります。お支払い済みの料金は返金されません。",
   },
+  asked: {
+    title: "レジストリに伝える情報",
+    forDomain: (domain: string) => `${domain} のレジストリに伝える情報`,
+    hint: "レジストリはこの情報がなければドメインを登録しません。情報は公開されることがあります。",
+  },
   together: {
     title: "チェックしたドメインに対して",
     ticked: (count: string) => `チェック済み：${count}`,

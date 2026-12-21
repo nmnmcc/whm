@@ -6,7 +6,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
-import type { CartDomain } from "#domain/Cart";
+import type { KeptDomain } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
 import { type Look, type Offer, type StoreProduct, WantedDomain } from "#domain/Store";
@@ -24,7 +24,7 @@ interface Context {
   readonly look: Look;
   readonly product: StoreProduct;
   /** The domains that are in the cart already. */
-  readonly domains: ReadonlyArray<CartDomain>;
+  readonly domains: ReadonlyArray<KeptDomain>;
 }
 
 /** What a choice adds to the price, if anything. */
