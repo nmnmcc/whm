@@ -201,6 +201,27 @@ export const mail: Messages["mail"] = {
       subject: `Service rétabli : ${service}`,
       body: letter(`Votre service ${service} est de nouveau actif.`, "Vous pouvez le gérer ici :\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `Service modifié : ${service}`,
+      body: letter(
+        `Votre service a été modifié. Vous disposez maintenant de ${service}.{{#price}} Il coûte {{price}} ({{cycle}}).{{/price}}`,
+        "Vous pouvez le gérer ici :\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `Votre résiliation : ${service}`,
+      body: letter(
+        `Nous avons bien reçu la résiliation de ${service}. {{#endsOn}}Le service fonctionne jusqu’au {{endsOn}}, puis il est supprimé avec toutes ses données.{{/endsOn}}{{^endsOn}}Le service est en cours de suppression avec toutes ses données.{{/endsOn}}`,
+        "Si ce n’était pas voulu, écrivez-nous sans attendre :\n{{link}}",
+      ),
+    },
+    ServiceEnded: {
+      subject: `Fin du service : ${service}`,
+      body: letter(
+        `Votre service ${service} a pris fin. Il ne sera plus facturé.`,
+        "Si vous en avez de nouveau besoin ou si vous avez une question, écrivez-nous.",
+      ),
+    },
     DomainRegistered: {
       subject: "Le domaine {{domain}} est enregistré",
       body: letter(

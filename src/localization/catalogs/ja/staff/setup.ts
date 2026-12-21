@@ -42,6 +42,7 @@ export const setup: StaffTexts["setup"] = {
       Gateways: "カード、PayPal、銀行振込などの支払方法。",
       affiliates: "顧客を紹介した人への報酬。",
       services: "注文後の処理と、サービスを停止または終了する時期。",
+      OrderLabels: "注文の状況をより詳しく示す独自のステータス。",
       Servers: "ホスティングアカウントを作成するサーバー。",
       Registrars: "ドメインを登録する事業者。",
       automation: "毎日の処理を行う時刻、wsctl が自動で行う問い合わせ、ログの保存期間。",
@@ -59,7 +60,7 @@ export const setup: StaffTexts["setup"] = {
         "顧客が PDF のほかに受け取るものと、電子請求書に記載する貴社の情報（登記番号、担当者、銀行口座、Peppol ID）です。",
       mails: "メールを送信するかどうか、差出人、すべてのメールに共通する前後の文。",
       MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
-      OwnTemplates: "独自のメール。サービスの準備ができたときに送る内容や、手書きのメールの下書き。",
+      OwnTemplates: "独自のメール。サービスの準備ができたときや終了したときに送る内容や、手書きのメールの下書き。",
       MailAccounts: "wsctl が受信するメールボックスと、送信に使うアカウント。",
       MailFilters: "無視する受信メールの条件。",
       security: "パスワード、2 段階認証、電話用の PIN、スタッフを締め出す条件。",
@@ -110,6 +111,7 @@ export const setup: StaffTexts["setup"] = {
     kind: "金額の決め方",
     rate: "割合",
     amount: "金額",
+    afterOrder: { order: "注文", invoice: "請求書", payment: "決済サービス" },
     when: "時期",
     lateFeeMinimum: "最低額",
     lateFeeMinimumHint: "既定の通貨で入力します。最低額がない場合は空欄にしてください。",
@@ -784,6 +786,9 @@ export const setup: StaffTexts["setup"] = {
     insert: "挿入",
     insertHint: "{ を入力すると、挿入する項目を選べます。二重の波かっこの部分は、メールごとに置き換えられます。",
     short: {
+      cycle: "お支払い周期",
+      endsOn: "終了日",
+      price: "料金",
       actor: "実行した人",
       amount: "金額",
       balance: "お支払い残額",
@@ -847,7 +852,7 @@ export const setup: StaffTexts["setup"] = {
   },
   ownTemplates: {
     intro:
-      "手動で書くメールに使います。宛先は 1 件でも多数でもかまいません。サービスに関するテンプレートは、商品の開通メールとしても使えます。商品の設定で選択してください。",
+      "手動で書くメールに使います。宛先は 1 件でも多数でもかまいません。サービスに関するテンプレートは、商品の開通メールや終了のお知らせとしても使えます。商品の設定で選択してください。",
     usual: "標準の開通メールを編集",
     nameHint: "スタッフだけに表示されます。",
     languages: "対応言語",

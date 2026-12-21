@@ -65,6 +65,7 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Services: "services",
   Service: "services",
   ServiceUpgrade: "services",
+  ServiceRenewals: "services",
   Orders: "services",
   Order: "services",
   Projects: "services",

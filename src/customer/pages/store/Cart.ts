@@ -12,7 +12,7 @@ import { CartDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item, type Renewal, type RenewedService } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -81,7 +81,7 @@ export const Cart = Html.component({
           );
 
       const item = (one: Item, index: number) => {
-        const { group, name, product, slug } = one;
+        const { name, product, shelf } = one;
         const host = product.domain === null ? null : format.host(product.domain);
         return h.li
           .key(`item ${index}`)
@@ -91,7 +91,12 @@ export const Cart = Html.component({
               h.h2(
                 h.a
                   .attrs({
-                    href: CustomerRoute.Product.href({ params: { group, product: slug } }),
+                    href:
+                      shelf !== null
+                        ? CustomerRoute.Product.href({ params: shelf })
+                        : product.parentId !== null
+                          ? CustomerRoute.Service.href({ params: { id: product.parentId } })
+                          : CustomerRoute.Store.href(),
                     lang: foreign(words, name),
                   })
                   .children(name.text),
@@ -188,6 +193,29 @@ export const Cart = Html.component({
           );
       };
 
+      const renewedService = ({ id, name }: RenewedService, index: number) =>
+        h.li
+          .key(`renewed ${id}`)
+          .class("card stack")
+          .children(
+            h.div
+              .class("row-apart")
+              .children(
+                h.h2(h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)),
+                removing(Change.RenewedServiceRemoved({ id }), name),
+              ),
+            refusalAt(`renewedServices.${index}`),
+            Option.match(
+              Option.flatMap(quoted, ({ currency, renewedServices }) =>
+                Option.map(Array.get(renewedServices, index), ({ lines }) => ({ currency, lines })),
+              ),
+              {
+                onNone: () => h.p(own.renewal),
+                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
+              },
+            ),
+          );
+
       const empty = () =>
         h.div
           .class("empty stack")
@@ -215,6 +243,7 @@ export const Cart = Html.component({
               ...Array.map(contents.items, item),
               ...Array.map(contents.domains, domain),
               ...Array.map(contents.renewals, renewal),
+              ...Array.map(contents.renewedServices, renewedService),
             ),
           h.section
             .class("card stack")

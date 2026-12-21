@@ -59,6 +59,7 @@ import type {
   PlanState,
   Priority,
   ProductKind,
+  Quantities,
   QuoteStage,
   Readers,
   RefusedMail,
@@ -113,8 +114,6 @@ export interface InvoiceWords {
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   readonly quote: (number: string, subject: string) => string;
-  /** Several of the same. */
-  readonly times: (count: string, what: string) => string;
   /** The part of something that is due before the rest of it. */
   readonly deposit: (share: string, what: string) => string;
   readonly rest: (share: string, what: string) => string;
@@ -176,6 +175,8 @@ export interface DocumentWords {
   /** The tax that the states of the European Union charge, as invoices name it. */
   readonly valueAddedTax: string;
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** Several of the same. */
+  readonly times: (count: string, what: string) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;
   /** The sum where there is no tax. */
@@ -242,6 +243,7 @@ export interface Vocabulary {
   readonly contactPermission: Names<ContactPermission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
+  readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;

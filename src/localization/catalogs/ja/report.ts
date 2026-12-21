@@ -210,6 +210,8 @@ export const report: Messages["report"] = {
     registeredOn: "登録日",
     lastSignIn: "最終ログイン",
     nextDue: "次回のお支払い期限",
+    quantity: "数量",
+    endsOn: "終了日",
     recurring: "継続料金",
     number: "番号",
     issuedOn: "発行日",

@@ -149,7 +149,10 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
   test.effect("list what waits to be cancelled until it is dismissed", () =>
     Effect.gen(function* () {
       const { id, service } = yield* furnished("Ada", "ada.com");
-      yield* World.onAccount(id, Services.requestCancellation(service.id, { kind: "end_of_period", reason: "Moving" }));
+      yield* World.onAccount(
+        id,
+        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "Moving", stopDomain: false }),
+      );
       const { entries } = yield* inquiry(Services.cancelRequests({}));
       assert.strictEqual(entries.length, 1);
       World.isWith(entries[0], { kind: "end_of_period", reason: "Moving", customer: { id, name: "Ada", group: null } });
@@ -180,7 +183,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* World.makeExchangeable(plan, big);
       const invoice = yield* World.onAccount(
         id,
-        Upgrades.order(service.id, { productId: big, cycle: "monthly", choices: [] }),
+        Upgrades.order(service.id, { productId: big, cycle: "monthly", quantity: 1, choices: [] }),
       );
       const { entries } = yield* reading(id, Upgrades.list({}));
       World.isWith(entries[0], { applied: false, recurring: World.dollars(3000) });

@@ -9,6 +9,7 @@ import type { PaymentView } from "#domain/Payments";
 import type { QuoteView } from "#domain/Quotes";
 import type { Charged } from "#domain/Tax";
 
+import { counted } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
@@ -24,7 +25,7 @@ interface Shown {
 export const shown = <L extends Shown>(
   { groupsLines }: { readonly groupsLines: boolean },
   lines: ReadonlyArray<L>,
-  { format, messages }: Pick<Words<Pick<Messages, "invoice">>, "format" | "messages">,
+  wording: Pick<Words<Pick<Messages, "document">>, "format" | "messages">,
 ): ReadonlyArray<L> =>
   groupsLines
     ? pipe(
@@ -36,7 +37,7 @@ export const shown = <L extends Shown>(
             ? alike[0]
             : {
                 ...alike[0],
-                description: messages.invoice.times(format.number(alike.length), alike[0].description),
+                description: counted(wording, alike[0].description, alike.length),
                 amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
               },
         ),

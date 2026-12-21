@@ -31,6 +31,7 @@ import * as Rate from "#domain/Rate";
 import type { CustomerName } from "#domain/Reference";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -210,11 +211,12 @@ const divided = <Line extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<Lin
 const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAcceptance) {
   const writer = yield* Writer;
   const { today } = yield* Office;
-  const { format, messages } = yield* accountWording;
+  const wording = yield* accountWording;
+  const { format, messages } = wording;
   const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
   const lines = Array.map(items, ({ description, quantity, taxable, ...price }) => ({
     kind: "manual" as const,
-    description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+    description: counted(wording, description, quantity),
     amount: amountOf({ ...price, quantity }),
     taxable,
   }));

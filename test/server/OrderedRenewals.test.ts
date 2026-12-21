@@ -13,6 +13,7 @@ import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Renewals from "#server/Renewals";
 import * as Store from "#server/Store";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -113,6 +114,7 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
         products: [],
         domains: [],
         renewals: [{ domainId: domain.id, years: 1 }],
+        renewedServices: [],
         promotion: null,
       };
       World.isWith(yield* Effect.flip(orderYears({ customerId, id: domain.id }, 1)), refused);
@@ -146,7 +148,9 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       assert.deepStrictEqual(yield* owed(domain), [["domain_renew 1200"]]);
       yield* World.onAccount(domain.customerId, Domains.setAutoRenew(domain.id, true));
 
-      yield* operation(Orders.withOwnerOf(next.order.id)(Orders.withdraw(next.order.id, "cancelled")));
+      yield* operation(
+        Orders.withOwnerOf(next.order.id)(Withdrawals.withdraw(next.order.id, { as: "cancelled", endsRunning: false })),
+      );
       assert.deepStrictEqual(yield* owed(domain), []);
       yield* World.liveThrough("2026-01-04");
       assert.deepStrictEqual(yield* owed(domain), [["domain_renew 1200"]]);

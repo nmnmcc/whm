@@ -20,7 +20,10 @@ export const rule: Messages["rule"] = {
     "O número de casas decimais não pode mais ser alterado, pois há preços ou clientes nesta moeda.",
   product_groups_slug_taken: "Outro grupo de produtos já usa este endereço de página.",
   products_slug_taken: "Outro produto já usa este endereço de página.",
+  products_feature: "Só um adicional sem módulo próprio pode alterar o serviço a que pertence.",
+  services_depth: "Um adicional não pode ter adicionais próprios.",
   products_in_stock: "Este produto está esgotado.",
+  quantity_not_offered: "Este produto não está disponível nessa quantidade.",
   options_quantities: "A quantidade máxima não pode ser menor que a mínima.",
   promotions_code_taken: "Já existe uma promoção com este código.",
   promotions_dates: "A promoção não pode terminar antes de começar.",
@@ -62,6 +65,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
+  affiliate_unknown: "Este cliente não participa do programa de afiliados.",
+  affiliate_is_customer: "Ninguém recebe comissão pelos próprios pedidos.",
   project_customer_linked:
     "O projeto tem chamados, faturas ou tempo cobrado do cliente dele e por isso não pode passar para outro cliente.",
   project_other_customer: "Isto pertence a outro cliente, não ao do projeto.",
@@ -131,6 +136,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Isso só é possível com um rascunho.",
   invoice_not_final: "Esta ainda não é uma fatura com número definitivo. Edite-a em vez disso.",
   invoice_not_unpaid: "Isso só é possível enquanto a fatura não estiver paga.",
+  handover_addon: "Um adicional é transferido junto com o seu serviço.",
+  handover_other_currency: "Os dois clientes precisam pagar na mesma moeda.",
+  handover_to_owner: "Isso já pertence a este cliente.",
+  handover_unpaid: "O pedido ainda não foi pago. Peça o pagamento da primeira fatura ou cancele-a.",
   dispute_not_answerable: "Esta disputa não pode ser respondida nem encerrada aqui.",
   currency_not_published: "O Banco Central Europeu não publica taxa para a sua moeda padrão.",
   invoice_on_hold:
@@ -160,6 +169,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
   option_quantity_out_of_range: "Uma das quantidades escolhidas está fora do limite.",
   order_not_pending: "Este pedido já foi tratado.",
+  order_is_pending: "Este pedido já está pendente.",
+  order_not_paid: "Não há pagamento deste pedido que possa ser devolvido.",
+  order_not_refunded:
+    "O pedido foi cancelado e o valor agora é crédito da conta, mas o provedor de pagamento não o devolveu. Faça o reembolso na página do pagamento.",
+  order_not_withdrawn: "Só é possível excluir um pedido cancelado ou marcado como fraude.",
+  order_labels_name_taken: "Já existe um status de pedido com este nome.",
+  record_needed: "Este registro não pode ser excluído: ainda não foi encerrado ou consta em uma fatura válida.",
   passkey_alone:
     "Esta chave de acesso não verifica quem está com o dispositivo. Entre com a sua senha e use-a como segunda etapa.",
   passkey_missing: "Nenhuma chave de acesso foi usada. Tente de novo ou use outro dispositivo ou navegador.",
@@ -184,8 +200,10 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
+  price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",
   product_not_available: "Este produto não está disponível.",
   promotion_not_valid: "Este código promocional não existe, expirou ou não se aplica ao seu pedido.",
+  renewal_not_offered: "Este serviço não pode ser renovado agora. Ainda é cedo, ou há uma fatura dele em aberto.",
   quote_accepted: "Este orçamento foi aceito e não pode mais ser alterado.",
   quote_expired: "Este orçamento expirou.",
   quote_not_open: "Este orçamento não está mais aberto.",
@@ -217,6 +235,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "O serviço não pode ser alterado desta forma.",
   upgrade_paid_ahead:
     "Já foi pago pelo serviço mais do que este plano custa. Faça a mudança quando o período atual terminar.",
+  work_not_fitting: "Isto não se aplica a ele.",
   upgrade_changes_nothing: "O serviço já está configurado assim.",
   einvoice_currency: "Faturas eletrônicas só são possíveis em moedas com no máximo duas casas decimais.",
   einvoice_second_tax:

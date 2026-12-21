@@ -44,6 +44,8 @@ export const siteView = (settings: Settings) =>
       consent: { box: settings.consentBox, text: settings.consentText },
       affiliates: settings.affiliates,
       cancellation: settings.cancellation,
+      afterOrder: settings.afterOrder,
+      renewAhead: settings.renewAhead,
       verification: settings.verifyEmail,
       jointPayments: settings.jointPayments,
       projects: settings.projects,

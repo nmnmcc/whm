@@ -16,6 +16,7 @@ import { Words, type Wording } from "#components/Words";
 import type { DomainExtraView, DomainNotice } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { nameOf } from "#domain/Registrant";
+import { isLiveDomain } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
@@ -29,6 +30,11 @@ import { DomainForms } from "./DomainForms.ts";
 import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
+class RemoveDomain extends UiHttpApi.CommandService<RemoveDomain>()("staff/RemoveDomain", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "removeRecord",
+}) {}
 class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAutoRenew", {
   ...commands,
   group: "staffDomains",
@@ -38,6 +44,11 @@ class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("staff/SetAu
 const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId, isAutomatic: Schema.Boolean }), {
   command: SetAutoRenew,
   args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
+});
+
+const RemoveButton = Action.make("RemoveButton", DomainId, {
+  command: RemoveDomain,
+  args: (id) => ({ params: { id } }),
 });
 
 type Mail = DomainNotice["mails"][number];
@@ -63,9 +74,9 @@ const ExtraLine = (
   ]);
 };
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
 
-const { Domain: address } = Router.navigable(StaffRoute);
+const { Domain: address, Domains: list } = Router.navigable(StaffRoute);
 
 export const Domain = Html.component({
   name: "Domain",
@@ -77,7 +88,10 @@ export const Domain = Html.component({
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    update: {
+      Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -105,6 +119,12 @@ export const Domain = Html.component({
               key: "on",
               props: { subject: { id, isAutomatic: true }, label: own.turnOn, look: "plain" },
             });
+
+        const opening = (which: "edit" | "handover", label: string) =>
+          Opening(h, {
+            key: which,
+            props: { label, href: StaffRoute.Domain.href({ params: { id }, search: { form: which } }) },
+          });
 
         const details = () => [
           registrar === null && h.p.class("notice").children(own.noRegistrar),
@@ -145,17 +165,24 @@ export const Domain = Html.component({
               [sales.notes, domain.notes === "" ? null : h.span.class("written").children(domain.notes)],
             ]),
             h.div.class("row").children(
-              Opening(h, {
-                props: {
-                  label: common.edit,
-                  href: StaffRoute.Domain.href({ params: { id }, search: { form: "edit" } }),
-                },
-              }),
+              opening("edit", common.edit),
+              isLiveDomain(domain.status) && opening("handover", sales.handover.link),
               visit.sees("Mailings") &&
                 h.a
                   .class("button")
                   .attr("href", StaffRoute.Mailings.href({ search: { domain: id } }))
                   .children(texts.customers.customer.write),
+              !isLiveDomain(domain.status) &&
+                domain.status !== "pending" &&
+                RemoveButton(h, {
+                  props: {
+                    subject: id,
+                    label: sales.record.remove,
+                    look: "bad",
+                    doubt: { question: sales.record.question(name), consequence: sales.record.consequence },
+                  },
+                  onEmit: { Done: () => Message.Removed() },
+                }),
             ),
           ),
           Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
@@ -217,4 +244,4 @@ export const Domain = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetDomain.layer, SetAutoRenew.layer]));
+  .pipe(Component.provide([GetDomain.layer, SetAutoRenew.layer, RemoveDomain.layer]));

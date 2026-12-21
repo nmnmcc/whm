@@ -114,13 +114,28 @@ A configurable option can change what the panel is told. Its **Name at the panel
 
 | Panel        | Names                                                                                                                        |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| cPanel & WHM | `package`                                                                                                                    |
+| cPanel & WHM | `package`, and `feature.` with the name of a feature in WHM, such as `feature.backup`: `1` switches it on and `0` off        |
 | DirectAdmin  | `package`                                                                                                                    |
 | Plesk        | `plan`                                                                                                                       |
 | Proxmox VE   | `cores`, `memoryMegabytes`, `diskGigabytes`, `template`, `clone`, `guest`, `node`, `storage`, `bridge`, `cloudInit`, `start` |
 
-If the customer changes an option later, only `package`, `plan`, `cores`, `memoryMegabytes` and, for containers,
-`diskGigabytes` can change with it. Proxmox refuses to make a disk smaller.
+If the customer changes an option later, only `package`, `plan`, the features of cPanel, `cores`, `memoryMegabytes` and, for
+containers, `diskGigabytes` can change with it. Proxmox refuses to make a disk smaller.
+
+### Add-ons that change an account
+
+An add-on with **It changes the account of its service** does what an option does, with the same names: a **Setting at the
+panel**, and what it is **Set to** as long as the customer has the add-on. So what used to be in a plan can be sold apart
+from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one name.
+
+For backups at cPanel, for example, take them off the feature list of the package, and add an add-on with the
+setting `feature.backup`, set to `1`.
+
+### Quantities
+
+Where a product has several in one service, Proxmox VE multiplies cores, memory and disk by their number. The other panels
+have nothing to multiply. There the quantity is on the page of the service and on the invoice, or an add-on gives it to the
+panel as above.
 
 ### Accounts that wsctl did not make
 

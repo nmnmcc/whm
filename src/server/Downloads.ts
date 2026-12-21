@@ -1,5 +1,6 @@
 /** Files that customers can have. They stand in the sections of the help, and some are only for who has a product. */
 import { and, eq, exists, inArray, or, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Option, Predicate, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -20,7 +21,10 @@ import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office, officeWording, operation } from "./Operation.ts";
 import { admitted, type Reader, reading, shownSections } from "./Readers.ts";
 
-const { downloadAddons, downloadProducts, downloads, serviceAddons, services } = tables;
+const { downloadProducts, downloads, services } = tables;
+
+/** The add-ons of a service, which are services of their own. */
+const addons = alias(services, "addons");
 
 const log = Effect.fnUntraced(function* (
   change: Extract<Activity["_tag"], "RecordDeleted" | "RecordSaved">,
@@ -33,24 +37,19 @@ const log = Effect.fnUntraced(function* (
 const fileOf = ({ name, size: bytes }: Pick<typeof downloads.$inferSelect, "name" | "size">) =>
   Predicate.isNull(name) || Predicate.isNull(bytes) ? null : { name, size: bytes };
 
-const withOwners = { products: { columns: { id: true } }, addons: { columns: { id: true } } } as const;
+const withOwners = { products: { columns: { id: true } } } as const;
 
 type Row = typeof downloads.$inferSelect;
 
 const recordOf = ({
   access,
-  addons,
   products,
   ...row
 }: Omit<Row, "searchable" | "storedAs"> & {
   readonly products: ReadonlyArray<Pick<typeof tables.products.$inferSelect, "id">>;
-  readonly addons: ReadonlyArray<Pick<typeof tables.addons.$inferSelect, "id">>;
 }): DownloadRecord => ({
   ...Struct.pick(row, ["id", "categoryId", "title", "body", "position", "url", "downloads", "updatedAt"]),
-  access:
-    access === "Owners"
-      ? { _tag: access, products: Array.map(products, Struct.get("id")), addons: Array.map(addons, Struct.get("id")) }
-      : { _tag: access },
+  access: access === "Owners" ? { _tag: access, products: Array.map(products, Struct.get("id")) } : { _tag: access },
   file: fileOf(row),
 });
 
@@ -68,13 +67,9 @@ const rowOf = Effect.fnUntraced(function* (input: DownloadInput) {
 const saveOwners = Effect.fnUntraced(function* (downloadId: DownloadId, access: DownloadAccess) {
   const writer = yield* Writer;
   yield* writer.delete(downloadProducts).where(eq(downloadProducts.downloadId, downloadId));
-  yield* writer.delete(downloadAddons).where(eq(downloadAddons.downloadId, downloadId));
-  const { addons, products } = access._tag === "Owners" ? access : { addons: [], products: [] };
+  const products = access._tag === "Owners" ? access.products : [];
   if (Array.isReadonlyArrayNonEmpty(products)) {
     yield* writer.insert(downloadProducts).values(Array.map(products, (productId) => ({ downloadId, productId })));
-  }
-  if (Array.isReadonlyArrayNonEmpty(addons)) {
-    yield* writer.insert(downloadAddons).values(Array.map(addons, (addonId) => ({ downloadId, addonId })));
   }
 });
 
@@ -154,16 +149,17 @@ const ownersOf = Effect.map(Database, ({ read }) => (which: SQL | undefined) => 
       .from(downloadProducts)
       .where(and(eq(downloadProducts.downloadId, downloads.id), eq(downloadProducts.productId, services.productId))),
   );
+  // The files of its active add-ons are those of a service as well.
   const ofAddon = exists(
     read
-      .select({ id: downloadAddons.addonId })
-      .from(downloadAddons)
-      .innerJoin(serviceAddons, eq(serviceAddons.addonId, downloadAddons.addonId))
+      .select({ id: addons.id })
+      .from(addons)
+      .innerJoin(downloadProducts, eq(downloadProducts.productId, addons.productId))
       .where(
         and(
-          eq(downloadAddons.downloadId, downloads.id),
-          eq(serviceAddons.serviceId, services.id),
-          eq(serviceAddons.status, "active"),
+          eq(downloadProducts.downloadId, downloads.id),
+          eq(addons.parentId, services.id),
+          eq(addons.status, "active"),
         ),
       ),
   );

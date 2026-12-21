@@ -89,7 +89,13 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
     Effect.gen(function* () {
       yield* sell;
       yield* search("premium.com");
-      const cart = { products: [], renewals: [], promotion: null, domains: [World.cartDomain("premium.com")] };
+      const cart = {
+        products: [],
+        renewals: [],
+        renewedServices: [],
+        promotion: null,
+        domains: [World.cartDomain("premium.com")],
+      };
       const quoted = yield* inquiry(Store.quote(cart, guest));
       World.isWith(quoted, { total: 26_400 });
       World.isWith(quoted.domains[0], { premium: true, renewal: 20_000 });
@@ -123,7 +129,7 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* operation(Extensions.change({ extensions: [Extension.make(".com")], years: 3 }));
       yield* search("premium.com");
       const domains = [World.cartDomain("example.com", { years: 2 }), World.cartDomain("premium.com", { years: 2 })];
-      const cart = { products: [], renewals: [], promotion: null, domains };
+      const cart = { products: [], renewals: [], renewedServices: [], promotion: null, domains };
       assert.deepStrictEqual(yield* refusalOf(inquiry(Store.quote(cart, guest))), ["premium_yearly", "domains.1"]);
     }),
   );
@@ -158,10 +164,9 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* sell;
       yield* search("premium.com");
       const { customer, domain } = yield* World.holding({ name: "premium.com" });
-      const { agreed, agreedExtras, expiresOn, language, notes, registrant, registrar, status } = yield* inquiry(
-        Domains.staffView(domain.id),
-      );
-      const values = { agreed, agreedExtras, expiresOn, language, notes, registrant, registrar, status };
+      const { agreed, agreedExtras, expiresOn, gateway, language, notes, registrant, registrar, status } =
+        yield* inquiry(Domains.staffView(domain.id));
+      const values = { agreed, agreedExtras, expiresOn, gateway, language, notes, registrant, registrar, status };
       const edit = (changes: { readonly years: number; readonly premiumRenewal?: number }) =>
         World.onAccount(customer.id, Domains.edit(domain.id, { ...values, ...changes }));
       assert.deepStrictEqual(yield* refusalOf(edit({ years: 2 })), ["premium_yearly", undefined]);

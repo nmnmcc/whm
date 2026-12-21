@@ -176,6 +176,18 @@ export const settings: Messages["settings"] = {
       help: "A debit note adds something to an invoice, such as a late fee.",
     },
     invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    billOnRegistrationDay: {
+      label: "Bill on the day of registration",
+      help: "Each customer pays for everything on the day of the month on which they have registered. This goes before the billing day of a product, and does not apply to domains and add-ons.",
+    },
+    renewAhead: {
+      label: "Customers can renew early",
+      help: "Customers can pay for the next period of a service before you send the invoice for it. This is not possible while an invoice for the service is open or its cancellation is requested.",
+    },
+    renewAheadDays: {
+      label: "How early customers can renew",
+      help: "For each billing cycle. 0 means that services with this cycle cannot be renewed early. A product can have limits of its own.",
+    },
     invoiceDaysFor: {
       label: "Invoice in advance, by cycle",
       help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
@@ -271,6 +283,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "Accept paid orders automatically",
       help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",
+    },
+    checkNewCustomers: {
+      label: "Check orders of new customers",
+      help: "Orders of customers without a running service wait until staff accept them, even if they are paid. Nothing is set up or registered before.",
+    },
+    afterOrder: {
+      label: "After ordering, show",
+      help: "What customers see first. They are only led to the payment provider if they chose one; otherwise they see the invoice.",
+    },
+    mailFirstInvoice: {
+      label: "Mail the first invoice",
+      help: "Whether customers get the invoice of their order by mail as well. Without it, they find it on its page and in the confirmation of the order.",
+    },
+    firstInvoiceDays: {
+      label: "Time to pay for an order",
+      help: "How many days after the order its invoice is due.",
     },
     cancellation: {
       label: "Customers can cancel services",

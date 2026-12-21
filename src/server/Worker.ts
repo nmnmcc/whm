@@ -49,13 +49,18 @@ const findInvoice = (id: InvoiceId) =>
   Database.use(({ read }) => read.query.invoices.findFirst({ where: { id } })).pipe(asked, inquiry);
 
 const onService = {
-  create: Provisioning.create,
+  create: (subject) => Provisioning.create(subject, { isWelcomed: true }),
+  createSilently: (subject) => Provisioning.create(subject, { isWelcomed: false }),
   change: Provisioning.change,
   suspendOverdue: (subject) => Provisioning.suspend(subject, { _tag: "Overdue" }),
   unsuspendPaid: (subject) => Provisioning.unsuspend(subject, "paid"),
   terminateOverdue: (subject) => Provisioning.terminate(subject, "overdue"),
   terminateRequested: (subject) => Provisioning.terminate(subject, "requested"),
   terminateWithdrawn: (subject) => Provisioning.terminate(subject, "withdrawn"),
+  terminateOnDay: (subject) => Provisioning.terminate(subject, "onDay"),
+  suspendWithParent: (subject) => Provisioning.suspend(subject, { _tag: "WithParent" }),
+  unsuspendWithParent: (subject) => Provisioning.unsuspend(subject, "withParent"),
+  terminateWithParent: (subject) => Provisioning.terminate(subject, "withParent"),
   links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 

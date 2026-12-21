@@ -55,7 +55,6 @@ export const content: StaffTexts["content"] = {
     owners: "擁有特定產品的客戶",
     ownersHint: "只要相應的服務處於啟用狀態就可以下載，在服務頁面上也能找到。",
     products: "產品",
-    addons: "附加項目",
     file: "檔案",
     elsewhere: "其他網站",
     url: "網址",

@@ -113,6 +113,34 @@ export const customers = {
       activities: "All activities",
     },
   },
+  /** Work on several services and domains at once. */
+  holdings: {
+    intro: "Choose services and domains here, and below what is to be done with all of them.",
+    choose: (name: string) => `Choose ${name}`,
+    deed: "With what is chosen",
+    deeds: {
+      NextDue: "Set the next due date",
+      Price: "Set the price for each period",
+      Cycle: "Set the billing cycle",
+      Gateway: "Set the payment method",
+      Spare: "Put off the suspension",
+      ServiceStatus: "Set the status of services",
+      DomainStatus: "Set the status of domains",
+      Panel: "Do something at the panel",
+      Registrar: "Do something at the registrar",
+      Remove: "Delete the records",
+    },
+    nextDueHint: "The first day that is not paid for. Nothing is invoiced for the days that are skipped.",
+    listed:
+      "Before the discount of the customer’s group. If it is empty, each service costs what the catalog asks for in this cycle.",
+    work: "What is to be done",
+    certain: "Yes, with everything that is chosen",
+    terminateHint:
+      "The accounts are deleted on the servers with all their files, databases and mailboxes. Nothing more is billed for them. This cannot be taken back.",
+    removeHint:
+      "Only what has ended is deleted, together with its add-ons, and only if no open or paid invoice names it. This cannot be taken back.",
+    sparedUntil: "Not suspended until",
+  },
   access: {
     title: "Sign-in",
     noPassword: "No password has been chosen yet.",
@@ -291,6 +319,7 @@ export const customers = {
       Service: "The customer of this service",
       Domain: "The customer of this domain",
       Invoice: "The customer of this invoice",
+      Orders: "The customers of the chosen orders",
       Project: "The customer of this project",
     },
     template: "Begin with a template",

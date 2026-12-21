@@ -2,7 +2,6 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AddonEntry, AddonInput, AddonView } from "../Addons.ts";
 import { CatalogChoices } from "../Catalog.ts";
 import { PriceAdoption, RegistrarCosts } from "../Costs.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -14,7 +13,7 @@ import {
   ExtensionInput,
   ExtensionsChange,
 } from "../Extensions.ts";
-import { AddonId, ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
@@ -27,7 +26,6 @@ import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 const error = [Refused, NotFound];
 const group = { id: ProductGroupId };
 const product = { id: ProductId };
-const addon = { id: AddonId };
 const optionGroup = { id: OptionGroupId };
 const promotion = { id: PromotionId };
 const extension = { extension: Extension };
@@ -60,12 +58,6 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.post("duplicateProduct", "/products/:id/copies", { params: product, success: ProductId, error }),
     /** Refused if somebody has it, or had it: then it can be retired. */
     HttpApiEndpoint.delete("removeProduct", "/products/:id", { params: product, error }),
-
-    HttpApiEndpoint.get("addons", "/addons", { success: Schema.Array(AddonEntry), error }),
-    HttpApiEndpoint.post("addAddon", "/addons", { payload: AddonInput, success: AddonId, error }),
-    HttpApiEndpoint.get("addon", "/addons/:id", { params: addon, success: AddonView, error }),
-    HttpApiEndpoint.put("editAddon", "/addons/:id", { params: addon, payload: AddonInput, error }),
-    HttpApiEndpoint.delete("removeAddon", "/addons/:id", { params: addon, error }),
 
     HttpApiEndpoint.get("optionGroups", "/option-groups", { success: Schema.Array(OptionGroupEntry), error }),
     HttpApiEndpoint.post("addOptionGroup", "/option-groups", {

@@ -19,7 +19,10 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "この通貨の価格または顧客があるため、小数点以下の桁数は変更できません。",
   product_groups_slug_taken: "このページアドレスは別の商品グループで使用されています。",
   products_slug_taken: "このページアドレスは別の商品で使用されています。",
+  products_feature: "対象のサービスを変更できるのは、独自のモジュールを持たない追加オプションだけです。",
+  services_depth: "追加オプションに、さらに追加オプションを付けることはできません。",
   products_in_stock: "この商品は在庫切れです。",
+  quantity_not_offered: "この商品は、この数量ではご注文いただけません。",
   options_quantities: "最大数量は最小数量以上にしてください。",
   promotions_code_taken: "このコードのプロモーションはすでにあります。",
   promotions_dates: "プロモーションの終了日は開始日以降にしてください。",
@@ -60,6 +63,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",
+  affiliate_unknown: "この顧客はアフィリエイトに参加していません。",
+  affiliate_is_customer: "本人の注文に対しては報酬を受け取れません。",
   project_customer_linked:
     "このプロジェクトには顧客のお問い合わせ、請求書または請求済みの作業時間があるため、別の顧客に移せません。",
   project_other_customer: "これはプロジェクトとは別の顧客のものです。",
@@ -127,6 +132,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "この操作は下書きに対してのみ可能です。",
   invoice_not_final: "まだ正式な番号のある請求書ではありません。代わりに編集してください。",
   invoice_not_unpaid: "この操作は未払いの請求書に対してのみ可能です。",
+  handover_addon: "追加オプションは、対象のサービスと一緒に移管されます。",
+  handover_other_currency: "双方の顧客の通貨が同じである必要があります。",
+  handover_to_owner: "すでにこの顧客のものです。",
+  handover_unpaid: "注文の支払いがまだ済んでいません。最初の請求書の支払いを受けるか、その請求書を取り消してください。",
   dispute_not_answerable: "この異議申し立てには、ここで回答することも受け入れることもできません。",
   currency_not_published: "欧州中央銀行は、既定の通貨のレートを公表していません。",
   invoice_on_hold: "入金待ちまたは回収委託中のため、この請求書は保留されています。先に保留を解除してください。",
@@ -156,6 +165,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",
+  order_is_pending: "この注文はすでに処理待ちです。",
+  order_not_paid: "この注文には、返金できる支払いがありません。",
+  order_not_refunded:
+    "注文は取り消され、代金はアカウントの残高になりましたが、決済サービスで返金できませんでした。お支払いのページから返金してください。",
+  order_not_withdrawn: "削除できるのは、取り消した注文か不正注文にした注文だけです。",
+  order_labels_name_taken: "同じ名前の注文ステータスがすでにあります。",
+  record_needed: "この記録は削除できません。まだ終了していないか、有効な請求書で使われています。",
   passkey_alone:
     "このパスキーは、端末を持っている人が本人かどうかを確認しません。パスワードでログインしてから、2 段階目としてお使いください。",
   passkey_missing:
@@ -180,8 +196,10 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
+  price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",
   product_not_available: "この商品は利用できません。",
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
+  renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",
   quote_accepted: "この見積書は承諾済みのため、変更できません。",
   quote_expired: "この見積書は有効期限が切れています。",
   quote_not_open: "この見積書の受付は終了しています。",
@@ -216,6 +234,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "サービスをこのように変更することはできません。",
   upgrade_paid_ahead:
     "このプランの料金を上回る金額がすでに支払われています。現在の期間が終了する際に変更してください。",
+  work_not_fitting: "この項目には当てはまりません。",
   upgrade_changes_nothing: "サービスはすでにこの構成です。",
   einvoice_currency: "電子請求書は、小数点以下が 2 桁までの通貨でのみ作成できます。",
   einvoice_second_tax:

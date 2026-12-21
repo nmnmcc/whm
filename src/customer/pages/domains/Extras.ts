@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Offered } from "#components/Changes";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DomainAction } from "#domain/Activity";
@@ -15,7 +16,6 @@ import { DomainExtra } from "#domain/Vocabulary";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Offered } from "../services/Change.ts";
 
 class ListExtraOffers extends UiHttpApi.QueryService<ListExtraOffers>()("customer/ListExtraOffers", {
   ...queries,

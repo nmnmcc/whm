@@ -28,7 +28,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
-  times: (count, what) => `${count} × ${what}`,
   deposit: (share, what) => `Deposit (${share}): ${what}`,
   rest: (share, what) => `Rest (${share}): ${what}`,
   lateFee: "Fee for late payment",
@@ -51,6 +50,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
+  WithParent: () => "Suspended with the service that it is for",
   Staff: ({ note }) => note,
 };
 
@@ -63,6 +63,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `Returned from cancelled invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
+  OrderWithdrawn: ({ order }) => `Paid for withdrawn order ${order}`,
   RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
   PaymentStruck: ({ payment }) => `Payment ${payment} taken out of the books`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
@@ -135,6 +136,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
+  OrderReopened: ({ order }) => `Set order ${order} back to pending`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `Took the status of order ${order} away` : `Gave order ${order} the status ${label}`,
+  OrderReferred: ({ order, affiliate }) => `Noted ${affiliate} as the affiliate who brought order ${order}`,
+  OrderNotReferred: ({ order }) => `Noted that no affiliate brought order ${order}`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `Turned ${format.money(amount)} of invoice ${number} into credit, as order ${order} was withdrawn`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceActed: ({ service, action }) =>
@@ -156,8 +164,21 @@ export const activity: Messages["activity"] = (format) => ({
   DueDayMoved: ({ service, due }) =>
     `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
-  AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
+  ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
+  ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
+  PricesChanged: ({ of, count }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Changed the price of ${format.number(count)} service`,
+          other: `Changed the prices of ${format.number(count)} services`,
+        })
+      : plural(format.count(count), {
+          one: `Changed the price of ${format.number(count)} domain`,
+          other: `Changed the prices of ${format.number(count)} domains`,
+        }),
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
+  DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,
@@ -352,7 +373,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "add-on",
   admin: "administrator",
   affiliate: "affiliate",
   announcement: "announcement",
@@ -373,6 +393,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  domain: "domain",
   extensionCategory: "extension category",
   download: "file to download",
   export: "export",
@@ -381,6 +402,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "mail filter",
   networkIssue: "network issue",
   optionGroup: "option group",
+  order: "order",
+  orderLabel: "order status",
   picture: "picture",
   product: "product",
   productGroup: "product group",
@@ -390,6 +413,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrar",
   role: "role",
   server: "server",
+  service: "service",
   store: "bucket",
   settings: "settings",
   taskList: "task list",

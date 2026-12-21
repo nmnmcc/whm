@@ -35,6 +35,7 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} sur ${base})`,
   gross: "Total TTC",
   taxIncluded: (name, rate, base) => `Dont ${name} (${rate} sur ${base})`,
+  times: (count, what) => `${count} × ${what}`,
   valueAddedTax: "TVA",
   reverseCharge: "Autoliquidation",
   total: "Total",

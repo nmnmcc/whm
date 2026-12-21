@@ -56,7 +56,6 @@ export const content: StaffTexts["content"] = {
     owners: "Kunden mit einem bestimmten Produkt",
     ownersHint: "Sie bekommen sie, solange ein Dienst damit aktiv ist. Dort finden sie die Datei auch.",
     products: "Produkte",
-    addons: "Zusatzleistungen",
     file: "Datei",
     elsewhere: "Anderswo",
     url: "Adresse",

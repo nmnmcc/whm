@@ -1,0 +1,191 @@
+/** A service that a customer has already, as staff enter it: one of the products, or anything else. */
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiSchema, UiHttpApi } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { ChoiceField, choicesOf, Settings, settingsOf } from "#components/Choices";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { Loaded, LoadedPage } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { Facts } from "#components/Show";
+import { Words } from "#components/Words";
+import { CustomerId, ServiceId } from "#domain/Ids";
+import type { Currency } from "#domain/Money";
+import { noNumber } from "#domain/Problem";
+import { isBilledInOrder, NewService as Input, type ServicePlaces } from "#domain/Services";
+
+import { commands } from "../../Client.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
+import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { StaffRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { GetService } from "./Service.ts";
+import { ServiceFields } from "./ServiceFields.ts";
+import { ListPlaces } from "./ServiceForms.ts";
+import { ChosenProduct, GetChoosable } from "./SoldFields.ts";
+
+class EnterService extends UiHttpApi.CommandService<EnterService>()("staff/EnterService", {
+  ...commands,
+  group: "selling",
+  endpoint: "enterService",
+}) {}
+
+const EnterForm = Form.about("EnterServiceForm", CustomerId, {
+  input: Schema.Struct({ ...Struct.omit(Input.fields, ["choices"]), settings: Settings }).check(isBilledInOrder),
+  command: EnterService,
+  args: ({ settings, ...payload }, id) => ({ params: { id }, payload: { ...payload, choices: choicesOf(settings) } }),
+});
+
+const Message = UiSchema.TaggedEnum({ Entered: { id: ServiceId } });
+
+const { Service: address } = Router.navigable(StaffRoute);
+
+export const NewService = Html.component({
+  name: "NewService",
+  props: Schema.Struct({ route: StaffRoute.subset(["NewService"]) }),
+  model: Schema.Null,
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    places: { query: ListPlaces, args: () => ({}) },
+    parent: {
+      query: GetService,
+      args: ({
+        props: {
+          route: {
+            search: { parent: id },
+          },
+        },
+      }) => (id === undefined ? undefined : { params: { id } }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: { Entered: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { vocabulary } = words.messages;
+      const { sales, titles } = texts;
+      const own = sales.enter;
+      const { params, search } = h.props.route;
+      const { id } = params;
+      const { parent: parentId = null } = search;
+
+      const entering = (places: ServicePlaces, currency: Currency) =>
+        EnterForm(h, {
+          props: {
+            subject: id,
+            initial: {
+              parentId,
+              item: { _tag: "Custom", custom: { name: {}, taxable: true } },
+              settings: {},
+              quantity: 1,
+              serverId: null,
+              status: "active",
+              domain: null,
+              username: "",
+              ip: "",
+              registeredOn: words.today,
+              firstAmount: 0,
+              isInvoiced: false,
+              billing: { _tag: "Recurring", cycle: "monthly", amount: noNumber, nextDue: "", completesOn: null },
+              endsOn: null,
+              overdueExempt: false,
+              spareUntil: null,
+              subscription: "",
+              gateway: null,
+              notes: "",
+            },
+          },
+          onEmit: { Sent: ({ result }) => Message.Entered({ id: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const { set, value } = form.whole;
+            const settings = fields.cell("settings");
+            const { billing, item } = value;
+            const product =
+              item._tag === "Product"
+                ? Array.findFirst(places.products, (each) => each.id === item.productId)
+                : Option.none();
+            return fields.form(
+              fields.select(fields.cell("status"), {
+                label: sales.state,
+                options: Array.map(Input.fields.status.literals, (status) => ({
+                  value: status,
+                  label: vocabulary.serviceStatus[status],
+                })),
+              }),
+              fields.day(fields.cell("registeredOn"), { label: sales.service.since }),
+              ...ServiceFields(
+                words,
+                texts,
+                fields,
+                { path: "", value, set: (next) => set({ ...value, ...next }) },
+                {
+                  places,
+                  currency,
+                  firstHint: own.firstHint,
+                  hasPassword: false,
+                  isAddon: parentId !== null,
+                  serverId: null,
+                },
+              ),
+              ...Option.match(product, {
+                onNone: () => [],
+                onSome: ({ id: productId }) => [
+                  ChosenProduct(h, {
+                    props: { id, productId, cycle: billing.cycle },
+                    view: ({ choosable }) =>
+                      Loaded(h, words, choosable, ({ options }) => {
+                        const complete = { ...settings, value: { ...settingsOf(options, []), ...settings.value } };
+                        return h.div
+                          .class("stack")
+                          .children(
+                            ...Array.map(options, (option) =>
+                              h.div.key(option.id).children(ChoiceField(words, fields, complete, option)),
+                            ),
+                          );
+                      }),
+                  }),
+                ],
+              }),
+              fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
+              fields.submit(own.submit),
+            );
+          },
+        });
+
+      const title = parentId === null ? titles.NewService : own.addon;
+      return ChosenCustomer(h, {
+        props: { chosen: id },
+        view: ({ card }) =>
+          LoadedPage(h, words, AsyncResult.all({ customer: card, places: h.queries.places }), ({ customer, places }) =>
+            Page(h, {
+              props: { title },
+              view: (page) =>
+                h.section.class("stack").children(
+                  page.title(h.h1),
+                  Facts(h, [
+                    [titles.Customer, CustomerLink(h, visit, customer)],
+                    [
+                      sales.service.parent,
+                      parentId === null
+                        ? null
+                        : Loaded(h, words, h.queries.parent, (parent) => ServiceLink(h, words, visit, parent)),
+                    ],
+                  ]),
+                  h.p(own.service),
+                  entering(places, customer.currency),
+                ),
+            }),
+          ),
+      });
+    },
+  })
+  .pipe(
+    Component.provide([customerQueries, ListPlaces.layer, GetService.layer, GetChoosable.layer, EnterService.layer]),
+  );

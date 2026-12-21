@@ -44,7 +44,6 @@ const {
   promotions,
   referrals,
   servers,
-  serviceAddons,
   services,
   ticketOpinions,
   ticketReplies,
@@ -221,13 +220,17 @@ const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${c
 /** What something that recurs costs in a month. */
 const monthly = (
   { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>,
-  taxable: AnyColumn,
+  taxable: SQLWrapper,
   { relieved }: Question,
 ) =>
   sql`${due(recurringAmount, taxable, relieved)} / case ${cycle} ${sql.join(
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
     sql` `,
   )} end`;
+
+/** What a service is called, and whether it is taxed: after its product, or as staff have written it. */
+const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
+const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`;
 
 const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
@@ -287,27 +290,28 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   products: (question) => ({
     given: sql`${entries(question)},
       sold as (
-        select ${services.productId} as product_id, ${customers.currency} as currency, count(*) as sold,
-          count(*) filter (where ${services.status} = 'active') as active, sum(${services.firstAmount}) as amount
+        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
+          count(*) as sold, count(*) filter (where ${services.status} in ('active', 'completed')) as active,
+          sum(${services.firstAmount}) as amount
         from ${services}
         join ${customers} on ${customers.id} = ${services.customerId}
+        left join ${products} on ${products.id} = ${services.productId}
         where ${services.status} <> 'fraud' and ${within(services.createdAt, question)}
-        group by 1, 2
+        group by 1, 2, 3
       ),
       invoiced as (
-        select ${services.productId} as product_id, ${customers.currency} as currency,
+        select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
           sum(entries.amount) as amount
         from entries
         join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
-        left join ${serviceAddons} on ${serviceAddons.id} = ${invoiceItems.serviceAddonId}
         left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
-        join ${services} on ${services.id}
-          = coalesce(${invoiceItems.serviceId}, ${serviceAddons.serviceId}, ${upgrades.serviceId})
+        join ${services} on ${services.id} = coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId})
         join ${customers} on ${customers.id} = ${services.customerId}
-        group by 1, 2
+        left join ${products} on ${products.id} = ${services.productId}
+        group by 1, 2, 3
       )`,
     columns: {
-      product: products.name,
+      product: sql`name`,
       currency,
       sold: sql`coalesce(sold.sold, 0)`,
       stillActive: sql`coalesce(sold.active, 0)`,
@@ -315,27 +319,19 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       invoiced: money(sql`invoiced.amount`),
     },
     from: sql`from sold
-      full join invoiced using (product_id, currency)
-      join ${products} on ${products.id} = product_id
+      full join invoiced using (product_id, name, currency)
       join ${currencies} on ${currencies.code} = currency
-      order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, ${products.id}`,
+      order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, product_id, name`,
   }),
   recurring: (question) => ({
     given: sql`lines as (
-      select 'product' as source, ${products.name} as name, ${customers.currency} as currency,
-        ${monthly(services, products.taxable, question)} as amount
+      select case when ${services.parentId} is null then 'product' else 'addon' end as source, ${itemName} as name,
+        ${customers.currency} as currency, ${monthly(services, itemTaxable, question)} as amount
       from ${services}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       join ${customers} on ${customers.id} = ${services.customerId}
       ${theirGroup}
       where ${isRecurring(services)}
-      union all
-      select 'addon', ${serviceAddons.name}, ${customers.currency}, ${monthly(serviceAddons, serviceAddons.taxable, question)}
-      from ${serviceAddons}
-      join ${services} on ${services.id} = ${serviceAddons.serviceId}
-      join ${customers} on ${customers.id} = ${services.customerId}
-      ${theirGroup}
-      where ${isRecurring(serviceAddons)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
         ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years}) + coalesce((
@@ -366,22 +362,16 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     return {
       given: sql`renewals as (
         select date_trunc('month', renewal.day)::date as month, ${customers.currency} as currency,
-          ${due(services.recurringAmount, products.taxable, question.relieved)} as amount
+          ${due(services.recurringAmount, itemTaxable, question.relieved)} as amount
         from ${services}
-        join ${products} on ${products.id} = ${services.productId}
+        left join ${products} on ${products.id} = ${services.productId}
         join ${customers} on ${customers.id} = ${services.customerId}
         ${theirGroup}
         ${renewing(services.nextDue, every(services.cycle), until)}
-        where ${isRecurring(services)} and not ${isEnding(services.id)}
-        union all
-        select date_trunc('month', renewal.day)::date, ${customers.currency},
-          ${due(serviceAddons.recurringAmount, serviceAddons.taxable, question.relieved)}
-        from ${serviceAddons}
-        join ${services} on ${services.id} = ${serviceAddons.serviceId}
-        join ${customers} on ${customers.id} = ${services.customerId}
-        ${theirGroup}
-        ${renewing(serviceAddons.nextDue, every(serviceAddons.cycle), until)}
-        where ${isRecurring(serviceAddons)} and not ${isEnding(services.id)}
+        -- An add-on ends with the service that it is for.
+        where ${isRecurring(services)} and not ${isEnding(services.id)} and not ${isEnding(services.parentId)}
+          and (${services.completesOn} is null or renewal.day < ${services.completesOn})
+          and (${services.endsOn} is null or renewal.day < ${services.endsOn})
         union all
         select date_trunc('month', renewal.day)::date, ${customers.currency},
           ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}
@@ -522,7 +512,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       joined as (
         select ${monthOf(customers.createdAt, question)} as month, count(*) as customers,
           count(*) filter (where exists (
-            select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} = 'active'
+            select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} in ('active', 'completed')
           )) as served
         from ${customers}
         where ${within(customers.createdAt, question)}
@@ -558,10 +548,10 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   },
   lifetimes: ({ today }) => ({
     given: sql`lives (source, name, cycle, is_live, began, ended) as (
-      select 'product', ${products.name}, ${services.cycle}::text, ${inArray(services.status, LiveServiceStatus.literals)},
+      select 'product', ${itemName}, ${services.cycle}::text, ${inArray(services.status, LiveServiceStatus.literals)},
         ${services.registeredOn}, ${services.terminatedOn}
       from ${services}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       where ${services.registeredOn} is not null
         and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
       union all
@@ -648,7 +638,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       requestedOn: dayOf(cancelRequests.createdAt, question),
       customer: customers.name,
-      product: products.name,
+      product: itemName,
       domain: services.domain,
       ending: cancelRequests.kind,
       reason: cancelRequests.reason,
@@ -656,7 +646,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from ${cancelRequests}
       join ${services} on ${services.id} = ${cancelRequests.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       where ${within(cancelRequests.createdAt, question)}
       order by ${cancelRequests.id}`,
   }),
@@ -736,14 +726,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       since: dayOf(sql`suspended.at`, question),
       customer: customers.name,
-      product: products.name,
+      product: itemName,
       domain: services.domain,
       reason: services.suspension,
     },
     // The last suspension that the log knows of. Services suspended before there was a log have none.
     from: sql`from ${services}
       join ${customers} on ${customers.id} = ${services.customerId}
-      join ${products} on ${products.id} = ${services.productId}
+      left join ${products} on ${products.id} = ${services.productId}
       cross join lateral (
         select max(${activities.createdAt}) as at
         from ${activities}
@@ -792,7 +782,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       server: servers.name,
       module: servers.module,
-      active: sql`count(*) filter (where ${services.status} = 'active')`,
+      active: sql`count(*) filter (where ${services.status} in ('active', 'completed'))`,
       suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
       pending: sql`count(*) filter (where ${services.status} = 'pending')`,
       limit: servers.maxAccounts,

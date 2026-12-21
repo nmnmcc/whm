@@ -112,6 +112,11 @@ export const vocabulary: Messages["vocabulary"] = {
     onetime: "Einmalig",
     recurring: "Wiederkehrend",
   },
+  quantities: {
+    one: "Nur eins",
+    several: "Mehrere, jedes ein eigener Dienst",
+    scaling: "Mehrere in einem Dienst",
+  },
   setup: {
     order: "Bei Bestellung",
     payment: "Bei Zahlung",
@@ -158,6 +163,7 @@ export const vocabulary: Messages["vocabulary"] = {
   serviceStatus: {
     pending: "Ausstehend",
     active: "Aktiv",
+    completed: "Vollständig bezahlt",
     suspended: "Gesperrt",
     terminated: "Gelöscht",
     cancelled: "Gekündigt",
@@ -302,12 +308,17 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Dienst einrichten",
+    createSilently: "Dienst ohne Begrüßungs-E-Mail einrichten",
     change: "Tarif eines Dienstes ändern",
     suspendOverdue: "Überfälligen Dienst sperren",
     unsuspendPaid: "Sperre eines bezahlten Dienstes aufheben",
     terminateOverdue: "Überfälligen Dienst löschen",
     terminateRequested: "Gekündigten Dienst löschen",
     terminateWithdrawn: "Dienst einer zurückgezogenen Bestellung löschen",
+    terminateOnDay: "Dienst am festgelegten Tag löschen",
+    suspendWithParent: "Zusatzleistung mit ihrem Dienst sperren",
+    unsuspendWithParent: "Sperre einer Zusatzleistung mit ihrem Dienst aufheben",
+    terminateWithParent: "Zusatzleistung mit ihrem Dienst löschen",
     links: "Links im Panel eines Dienstes einrichten",
     register: "Domain registrieren",
     transfer: "Domain transferieren",

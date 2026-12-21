@@ -24,6 +24,8 @@ export const store: CustomerTexts["store"] = {
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,
   billed: "付款周期",
   atLeast: (least: string): string => `至少 ${least}`,
+  payments: (n: Count): string => `共付款 ${n.text} 次，之后即为付清`,
+  endsAfter: (n: Count): string => `${n.text} 天后自动终止`,
   between: (least: string, most: string): string => `${least} 至 ${most}`,
   addons: "附加服务",
   put: "加入购物车",
@@ -113,6 +115,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "去结账",
     code: "优惠码",
     codeUsed: (code: string): string => `优惠码 ${code}`,
+    renewal: "续费",
     apply: "使用",
   },
   checkout: {

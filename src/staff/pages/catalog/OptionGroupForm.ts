@@ -229,7 +229,7 @@ export const OptionGroupInputs = <M>(
         fields.translated(fields.cell("name"), { label: catalog.name, hint: own.nameHint }),
         fields.translated(fields.cell("description"), { label: own.notes, rows: 2 }),
       ),
-    ProductChecks(h, words, fields, fields.cell("products"), shelves, { label: catalog.forProducts }),
+    ProductChecks(h, words, texts, fields, fields.cell("products"), shelves, { label: catalog.forProducts }),
     h.section
       .class("stack")
       .children(

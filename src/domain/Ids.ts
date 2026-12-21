@@ -6,9 +6,6 @@ const id = Schema.String.check(Schema.isUUID(7));
 export const ActivityId = id.pipe(Schema.brand("ActivityId"));
 export type ActivityId = typeof ActivityId.Type;
 
-export const AddonId = id.pipe(Schema.brand("AddonId"));
-export type AddonId = typeof AddonId.Type;
-
 export const AdminId = id.pipe(Schema.brand("AdminId"));
 export type AdminId = typeof AdminId.Type;
 
@@ -141,6 +138,8 @@ export type OptionValueId = typeof OptionValueId.Type;
 export const OrderId = id.pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 
+export const OrderLabelId = id.pipe(Schema.brand("OrderLabelId"));
+export type OrderLabelId = typeof OrderLabelId.Type;
 export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
 export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
@@ -208,9 +207,6 @@ export type RoleId = typeof RoleId.Type;
 
 export const ServerId = id.pipe(Schema.brand("ServerId"));
 export type ServerId = typeof ServerId.Type;
-
-export const ServiceAddonId = id.pipe(Schema.brand("ServiceAddonId"));
-export type ServiceAddonId = typeof ServiceAddonId.Type;
 
 export const ServiceId = id.pipe(Schema.brand("ServiceId"));
 export type ServiceId = typeof ServiceId.Type;

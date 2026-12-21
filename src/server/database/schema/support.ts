@@ -20,7 +20,6 @@ import { Schema } from "effect";
 import type { DownloadAccess } from "#domain/Downloads";
 import type {
   ActivityId,
-  AddonId,
   AdminId,
   AnnouncementId,
   ArticleId,
@@ -64,7 +63,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { address, id, instant, json } from "../columns.ts";
-import { addons, products, servers } from "./catalog.ts";
+import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
@@ -594,21 +593,6 @@ export const downloadProducts = snakeCase.table(
       .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
-);
-
-export const downloadAddons = snakeCase.table(
-  "download_addons",
-  {
-    downloadId: uuid()
-      .$type<DownloadId>()
-      .notNull()
-      .references(() => downloads.id, { onDelete: "cascade" }),
-    addonId: uuid()
-      .$type<AddonId>()
-      .notNull()
-      .references(() => addons.id),
-  },
-  (t) => [primaryKey({ columns: [t.downloadId, t.addonId] }), index().on(t.addonId)],
 );
 
 /** Pictures that texts of the operator show. */
