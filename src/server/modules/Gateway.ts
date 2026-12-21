@@ -161,8 +161,18 @@ export type Redirect = { readonly _tag: "Redirect"; readonly url: URL };
 /** A form of the processor that the page of wsctl shows. */
 export type Embedded = { readonly _tag: "Embedded"; readonly element: Element };
 
+/**
+ * A page of the processor that the browser asks for with a form that it
+ * posts, as a token is not given in an address there.
+ */
+export type Posted = {
+  readonly _tag: "Posted";
+  readonly url: URL;
+  readonly fields: Readonly<Record<string, string>>;
+};
+
 /** Where keeping a payment method begins. */
-export type Begun = (Redirect | Embedded) & {
+export type Begun = (Redirect | Posted | Embedded) & {
   /**
    * What the processor is asked about when the holder comes back, where it
    * does not say so on the way back. wsctl keeps it sealed with the visit.
@@ -171,7 +181,7 @@ export type Begun = (Redirect | Embedded) & {
 };
 
 /** What the customer does to pay: goes to a page of the processor, fills in its form on the page, or reads how to. */
-export type Checkout = Redirect | Embedded | { readonly _tag: "Instructions"; readonly text: Translated };
+export type Checkout = Redirect | Posted | Embedded | { readonly _tag: "Instructions"; readonly text: Translated };
 
 /** A notification of the processor, as it arrived. */
 export interface Notification {

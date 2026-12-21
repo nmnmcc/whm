@@ -274,13 +274,13 @@ entry that staff get is for them to have it done.
 They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
 can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Mollie                                              | GoCardless                                | Bank transfer        |
-| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | ----------------------------------------- | -------------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | by debit, after a mandate on a page of it | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | the mandate, also without paying          | no                   |
-| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | yes, once you allow refunds there         | no, only note it     |
-| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                        | no                   |
-| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                      |                      |
+| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
+| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | by your instructions |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no                   |
+| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it     |
+| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no                   |
+| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
@@ -394,6 +394,55 @@ Balances** does not show them.
 The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
 page. One to which customers are sent, as here, is what the shortest one, SAQ A, is made for; which one you fill in is still
 yours and your bank's to decide.
+
+### Authorize.net
+
+1. In the Merchant Interface under Account › Settings › API Credentials and Keys, copy the **API login ID**, create a new
+   **Transaction key**, and enter both. A sandbox account has credentials of its own, and works with **Test environment**
+   switched on.
+2. Choose the **Currency** of the account. Authorize.net takes one currency for each account, so invoices in another one
+   are paid this way only if it [converts them](billing.md#payments-in-another-currency).
+3. On the same page, create a **Signature Key**: Authorize.net sends no notifications without one, though wsctl does not
+   use it. Then, in the Webhooks section of the Merchant Interface, add a webhook with the address
+   `https://my.example.com/api/gateways/authorizenet/notifications`, with your own `WSCTL_URL` in front, and these events,
+   which the form shows as well:
+
+   ```text
+   net.authorize.payment.authcapture.created
+   net.authorize.payment.refund.created
+   net.authorize.payment.void.created
+   net.authorize.payment.fraud.held
+   net.authorize.payment.fraud.approved
+   net.authorize.payment.fraud.declined
+   net.authorize.customer.deleted
+   net.authorize.customer.paymentProfile.created
+   net.authorize.customer.paymentProfile.updated
+   net.authorize.customer.paymentProfile.deleted
+   ```
+
+A notification only names what has changed, and wsctl asks Authorize.net how it stands, so one that somebody else sends
+tells nothing.
+
+Customers pay by card, or from a bank account if eCheck is on for your account, on a page of Authorize.net. A short page
+of wsctl hands them on, as Authorize.net wants its page asked for with a form; it holds for a quarter of an hour, as long
+as the form does. After paying they see a receipt there, and **Continue** brings them back. The payment arrives with its
+notification, mostly within seconds. One that your fraud filters hold is under way until you approve or decline it in the
+Merchant Interface. Authorize.net tells no fee for each payment, so payments are booked without one.
+
+With **Keep payment methods for renewals**, each customer has a profile at Authorize.net, its page offers to save what
+they pay with, and renewals are charged from it as recurring payments. Customers can also add a card or a bank account on
+a page of their profile without paying. A kept payment method is deleted from the profile when it is removed in wsctl,
+and removed from wsctl when it is deleted at Authorize.net.
+
+A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can only
+be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and booked
+when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those out with
+**Take out of the books** on the page of the payment, as described under
+[refunds](billing.md#refunds). It tells no balances either, so **Billing → Balances** does not show them.
+
+The numbers of cards and bank accounts are typed into the pages of Authorize.net alone. Authorize.net documents both, the
+one for paying (Accept Hosted) and the one for saving payment methods (Accept Customer), as keeping you at the shortest
+self-assessment of the card industry, SAQ A.
 
 ### GoCardless
 

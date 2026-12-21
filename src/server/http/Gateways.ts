@@ -1,5 +1,7 @@
 /** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
-import { ByteSize, Duration, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
+import { Array, ByteSize, Duration, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
+import { Digest } from "effect/crypto";
+import { Base64 } from "effect/encoding";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -7,7 +9,9 @@ import { keepingCookie } from "#domain/api/Access";
 import { CustomerId, PayableId } from "#domain/Ids";
 import { GatewayName, notificationsPath } from "#domain/Modules";
 import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
+import { catalogs } from "#localization/Catalogs";
 
+import { escaped } from "../Markup.ts";
 import { isRefusal } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
 import { pageOf } from "../Payables.ts";
@@ -92,8 +96,63 @@ const notified = Effect.gen(function* () {
   }),
 );
 
+/** All that the page that hands the browser on runs: it posts its form. */
+const posting = "document.forms[0].submit();";
+
+/**
+ * Hands the browser on to a page of a processor with the form that it wants
+ * posted. The page may only post that form there, and run the one line that
+ * does it. A button does the same for whoever runs no scripts.
+ */
+const forward = Effect.gen(function* () {
+  // The note is longer than a part of a path may be.
+  const { note } = yield* HttpServerRequest.schemaSearchParams(Schema.Struct({ note: Schema.String }));
+  const found = yield* Payments.forwarding(note);
+  // A token of the processor is good for a quarter of an hour, and the way to it as long.
+  if (Option.isNone(found)) return HttpServerResponse.empty({ status: 410 });
+  const { fields, language, url } = found.value;
+  const onward = escaped(catalogs[language].invoice.onward);
+  const inputs = Array.map(
+    Record.toEntries(fields),
+    ([name, value]) => `<input type="hidden" name="${escaped(name)}" value="${escaped(value)}">`,
+  );
+  const hash = yield* Digest.Digest.use((digest) => digest.digest(Digest.sha256, new TextEncoder().encode(posting)));
+  const document = Array.join(
+    [
+      `<!doctype html><html lang="${language}"><head><meta charset="utf-8">`,
+      `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">`,
+      `<title>${onward}</title></head>`,
+      `<body><form method="post" action="${escaped(url.href)}">${Array.join(inputs, "")}`,
+      `<button type="submit">${onward}</button></form><script>${posting}</script></body></html>`,
+    ],
+    "",
+  );
+  return HttpServerResponse.text(document, {
+    contentType: "text/html; charset=utf-8",
+    headers: {
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+      "content-security-policy": Array.join(
+        [
+          "default-src 'none'",
+          `script-src 'sha256-${Base64.encode(hash)}'`,
+          `form-action ${url.origin}`,
+          "base-uri 'none'",
+          "frame-ancestors 'none'",
+        ],
+        "; ",
+      ),
+    },
+  });
+}).pipe(
+  Effect.catchTag("SchemaError", () => answer(404)),
+  Effect.orDie,
+);
+
 export const layer = Layer.mergeAll(
   HttpRouter.add("GET", "/api/payables/:id/return/:gateway", returned),
   HttpRouter.add("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
   HttpRouter.add("POST", notificationsPath(":gateway"), notified),
+  HttpRouter.add("GET", "/api/forward", forward),
 );

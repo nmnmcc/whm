@@ -468,6 +468,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "客户在 Authorize.net 的页面上使用银行卡或银行账户付款。保存付款方式后，续费将从客户在那里保存的银行卡或银行账户扣款。",
       banktransfer: "客户自行汇款，由员工登记到账。",
       gocardless: "客户在 GoCardless 的页面上签署直接扣款授权。授权会被保存，续费将通过它扣款。",
       mollie:

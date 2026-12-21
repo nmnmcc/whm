@@ -74,6 +74,20 @@ export const toPayPal = (money: Money): Effect.Effect<string, ModuleError> => {
   return orRefuse(written, money);
 };
 
+/** Authorize.net writes decimal numbers, and all of its currencies have two decimals. */
+export const toAuthorizeNet = (money: Money): Effect.Effect<string, ModuleError> =>
+  orRefuse(
+    Option.map(inDecimals(money, 2), (amount) => Amount.format(amount, 2)),
+    money,
+  );
+
+/** Reads an amount of Authorize.net, which its notifications and some answers write as a number of JSON. */
+export const fromAuthorizeNet = (value: string | number, code: CurrencyCode): Effect.Effect<Money, ModuleError> =>
+  Option.match(Amount.parse(`${value}`, 2), {
+    onNone: () => unreachable(`Authorize.net wrote an amount that makes no sense: ${value} ${code}.`),
+    onSome: (amount) => Effect.succeed({ amount, currency: { code, decimals: 2 } }),
+  });
+
 /** Mollie writes ISK and JPY in whole units, and all of its other currencies with two decimals. */
 const mollieDecimals = (code: CurrencyCode): number => (code === "ISK" || code === "JPY" ? 0 : 2);
 

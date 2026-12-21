@@ -519,6 +519,7 @@ export const modules: Messages["modules"] = {
     accessToken: "访问令牌",
     account: "账户",
     apiKey: "API 密钥",
+    apiLoginId: "API 登录 ID",
     apiUser: "API 用户",
     bridge: "网桥",
     clientId: "客户端 ID",
@@ -527,6 +528,7 @@ export const modules: Messages["modules"] = {
     clone: "要克隆的虚拟机",
     cloudInit: "使用 cloud-init",
     cores: "CPU 核心数",
+    currency: "货币",
     customerId: "客户 ID",
     dedicatedIp: "独立 IP 地址",
     diskGigabytes: "磁盘（GB）",
@@ -547,10 +549,17 @@ export const modules: Messages["modules"] = {
     start: "创建后启动",
     storage: "存储",
     template: "容器模板",
+    transactionKey: "交易密钥",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook 签名密钥",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "在 Merchant Interface 的 Account › Settings › API Credentials and Keys 中，与新的交易密钥一起获取。",
+    "authorizenet.currency":
+      "您在 Authorize.net 账户的唯一货币。其他货币的账单只有在此付款方式进行换算时才能用它支付。",
+    "authorizenet.keepMethods": "保存的银行卡和银行账户存放在 Authorize.net 的客户档案中，续费随后会自动扣款。",
+    "authorizenet.sandbox": "使用 apitest.authorize.net，需要单独的账户。",
     "banktransfer.instructions": "开户行、户名、账号或 IBAN，以及转账所需的其他信息。",
     "cpanel.dedicatedIp": "为每个账户分配服务器的一个空闲 IP 地址。",
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",

@@ -35,7 +35,7 @@ const Message = UiSchema.TaggedEnum(Sent);
 const Events = UiSchema.TaggedEnum(Sent);
 
 /** A processor that can send money back. A bank cannot be asked to. */
-const isProcessor = Schema.is(GatewayName.pick(["gocardless", "mollie", "paypal", "stripe"]));
+const isProcessor = Schema.is(GatewayName.pick(["authorizenet", "gocardless", "mollie", "paypal", "stripe"]));
 
 type Way = (typeof Refund.Encoded)["way"];
 const ways: Readonly<Record<Way["_tag"], Way>> = {

@@ -12,6 +12,7 @@ const plural = pluralOf("en");
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Invoice ${number} – ${company}`,
   keeping: (company) => `Payment method for ${company}`,
+  onward: "Continue to the payment provider",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h at ${rate})`,

@@ -489,6 +489,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Ihre Kundschaft bezahlt per Karte oder Bankkonto auf einer Seite von Authorize.net. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte oder dem Bankkonto abgebucht, die dort gespeichert sind.",
       banktransfer: "Die Überweisung geschieht ohne wsctl. Ihr Team trägt ein, was angekommen ist.",
       gocardless:
         "Die Kundschaft erteilt auf einer Seite von GoCardless ein Lastschriftmandat. Es wird hinterlegt, und Verlängerungen werden darüber eingezogen.",

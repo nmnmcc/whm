@@ -594,6 +594,7 @@ export const modules: Messages["modules"] = {
     accessToken: "アクセストークン",
     account: "アカウント",
     apiKey: "API キー",
+    apiLoginId: "API ログイン ID",
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
     clientId: "クライアント ID",
@@ -602,6 +603,7 @@ export const modules: Messages["modules"] = {
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
     cores: "CPU コア数",
+    currency: "通貨",
     customerId: "顧客 ID",
     dedicatedIp: "専用 IP アドレス",
     diskGigabytes: "ディスク（GB）",
@@ -622,10 +624,18 @@ export const modules: Messages["modules"] = {
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
+    transactionKey: "トランザクションキー",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook の署名シークレット",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Merchant Interface の Account › Settings › API Credentials and Keys で、新しいトランザクションキーと一緒に確認できます。",
+    "authorizenet.currency":
+      "Authorize.net のアカウントで使える唯一の通貨です。ほかの通貨の請求書は、この支払い方法で換算する場合にだけ支払えます。",
+    "authorizenet.keepMethods":
+      "保存されたカードと銀行口座は Authorize.net の顧客プロファイルに保管され、更新料金は自動で請求されます。",
+    "authorizenet.sandbox": "apitest.authorize.net を使います。別のアカウントが必要です。",
     "banktransfer.instructions":
       "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",

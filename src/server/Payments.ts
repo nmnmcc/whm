@@ -20,6 +20,7 @@ import {
   type PayMethodId,
   type TransactionId,
 } from "#domain/Ids";
+import { Language } from "#domain/Language";
 import { GatewayName } from "#domain/Modules";
 import { convert, type Money } from "#domain/Money";
 import type {
@@ -37,7 +38,7 @@ import type {
 
 import { Actor } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
-import { remembering } from "./database/Changes.ts";
+import { beyond, remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
@@ -48,7 +49,7 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Event, Holder, Keeping, Kept, Notification, Payable } from "./modules/Gateway.ts";
+import type { Event, Holder, Keeping, Kept, Notification, Payable, Posted } from "./modules/Gateway.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -66,7 +67,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import { Vault } from "./security/Vault.ts";
-import { keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
+import { forwardPage, keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
 import * as Ways from "./Ways.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
@@ -415,9 +416,47 @@ export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subje
   const opened = yield* Modules.gateway(gateway);
   const payable = yield* beginning(subject, gateway);
   const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
+  if (begun._tag === "Posted") return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
   return (
     begun._tag === "Instructions" ? { ...begun, ...Struct.pick(payable, ["number", "amount"]) } : begun
   ) satisfies Checkout;
+});
+
+/** A form that the browser posts to a processor, and the language of the page that it is posted from. */
+const Forwarded = Schema.fromJsonString(
+  Schema.Struct({
+    url: Schema.URLFromString,
+    fields: Schema.Record(Schema.String, Schema.String),
+    language: Language,
+    until: Schema.DateTimeUtcFromString,
+  }),
+);
+
+/**
+ * Sends the browser to a page of wsctl that posts the form of a processor.
+ * The form is sealed into its address, so that nobody else can make wsctl
+ * post one, and holds a quarter of an hour, as long as processors keep a
+ * token for it.
+ */
+export const forwarded = Effect.fnUntraced(function* ({ fields, url }: Posted, language: Language) {
+  const until = DateTime.addDuration(yield* DateTime.now, Duration.minutes(15));
+  const text = yield* Effect.orDie(Schema.encodeEffect(Forwarded)({ url, fields, language, until }));
+  const sealed = yield* Vault.use((vault) => vault.seal("forwarding", Redacted.make(text)));
+  return { _tag: "Redirect", url: yield* forwardPage(Base64Url.encode(sealed)) } as const;
+});
+
+/** The form that a page of wsctl posts to a processor, if wsctl sealed it, and not too long ago. */
+export const forwarding = Effect.fn("Payments.forwarding")(function* (note: string) {
+  // Whether it is too late changes without the database.
+  yield* beyond;
+  const sealed = Result.getSuccess(Base64Url.decode(note));
+  if (Option.isNone(sealed)) return Option.none();
+  const opened = yield* Vault.use((vault) => vault.tryOpen("forwarding", sealed.value));
+  const now = yield* DateTime.now;
+  return pipe(
+    Option.flatMap(opened, (text) => Schema.decodeOption(Forwarded)(Redacted.value(text))),
+    Option.filter(({ until }) => DateTime.isGreaterThan(until, now)),
+  );
 });
 
 /**
@@ -840,7 +879,7 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
     return yield* Ledger.refuse("gateway_disabled");
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
   const { held, ...way } = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId));
-  const begun: KeepingView = way;
+  const begun: KeepingView = way._tag === "Posted" ? yield* forwarded(way, keeping.customer.language) : way;
   return { begun, note: held === undefined ? null : yield* noteOf(gateway, customerId, held) };
 });
 

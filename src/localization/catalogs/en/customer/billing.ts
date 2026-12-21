@@ -24,6 +24,7 @@ export const billing = {
     awaited: "Your payment is under way. With some banks this takes a few days. There is nothing that you have to do.",
     failed: "The payment did not go through. Please try again or choose another way to pay.",
     gateway: {
+      authorizenet: "Pay by card or bank account",
       banktransfer: "Pay by bank transfer",
       gocardless: "Pay by direct debit",
       mollie: "Pay online",

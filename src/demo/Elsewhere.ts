@@ -215,6 +215,7 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
   };
   return Gateway.Gateways.of({
     banktransfer: transfer,
+    authorizenet: Gateway.define("authorizenet", () => gateway),
     gocardless: Gateway.define("gocardless", () => gateway),
     mollie: Gateway.define("mollie", () => gateway),
     paypal: Gateway.define("paypal", () => gateway),

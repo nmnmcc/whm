@@ -9,6 +9,7 @@ import { vocabulary } from "./vocabulary.ts";
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 帳單 ${number}`,
   keeping: (company) => `${company} – 付款方式`,
+  onward: "前往付款平台",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小時 × ${rate}）`,

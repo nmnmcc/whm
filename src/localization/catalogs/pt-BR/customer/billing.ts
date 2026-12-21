@@ -25,6 +25,7 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "Seu pagamento está em andamento. Com alguns bancos, isso leva alguns dias. Você não precisa fazer nada.",
     failed: "O pagamento não foi concluído. Tente novamente ou escolha outra forma de pagamento.",
     gateway: {
+      authorizenet: "Pagar com cartão ou conta bancária",
       banktransfer: "Pagar por transferência bancária",
       gocardless: "Pagar por débito em conta",
       mollie: "Pagar online",

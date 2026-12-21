@@ -621,6 +621,7 @@ export const modules: Messages["modules"] = {
     accessToken: "Token de acesso",
     account: "Conta",
     apiKey: "Chave de API",
+    apiLoginId: "ID de login da API",
     apiUser: "Usuário da API",
     bridge: "Ponte de rede",
     clientId: "ID do cliente da API",
@@ -629,6 +630,7 @@ export const modules: Messages["modules"] = {
     clone: "Máquina virtual a ser clonada",
     cloudInit: "Usar cloud-init",
     cores: "Núcleos de CPU",
+    currency: "Moeda",
     customerId: "ID do cliente",
     dedicatedIp: "Endereço IP dedicado",
     diskGigabytes: "Disco (GB)",
@@ -649,10 +651,18 @@ export const modules: Messages["modules"] = {
     start: "Iniciar após a criação",
     storage: "Armazenamento",
     template: "Modelo de contêiner",
+    transactionKey: "Chave de transação",
     webhookId: "ID do webhook",
     webhookSecret: "Chave de assinatura do webhook",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Na Merchant Interface, em Account › Settings › API Credentials and Keys, junto com uma nova chave de transação.",
+    "authorizenet.currency":
+      "A única moeda da sua conta no Authorize.net. Faturas em outras moedas só podem ser pagas assim se essa forma as converter.",
+    "authorizenet.keepMethods":
+      "Cartões e contas bancárias salvos ficam em perfis de cliente no Authorize.net, e as renovações passam a ser cobradas automaticamente.",
+    "authorizenet.sandbox": "Usa apitest.authorize.net, que exige uma conta separada.",
     "banktransfer.instructions":
       "Banco, titular, agência e número da conta ou IBAN, e o que mais for necessário para a transferência.",
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",

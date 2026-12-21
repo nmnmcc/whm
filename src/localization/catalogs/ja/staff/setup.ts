@@ -473,6 +473,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "顧客は Authorize.net のページでカードまたは銀行口座で支払います。お支払い方法を保存する場合、更新料金は顧客がそこで保存したカードまたは銀行口座に請求されます。",
       banktransfer: "顧客が自分で振り込み、入金をスタッフが記録します。",
       gocardless:
         "顧客は GoCardless のページで口座振替の依頼（マンデート）を行います。依頼は保存され、更新の料金はそこから引き落とされます。",

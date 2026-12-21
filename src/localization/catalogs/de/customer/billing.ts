@@ -26,6 +26,7 @@ export const billing: CustomerTexts["billing"] = {
     failed:
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
     gateway: {
+      authorizenet: "Per Karte oder Bankkonto bezahlen",
       banktransfer: "Per Überweisung bezahlen",
       gocardless: "Per Lastschrift bezahlen",
       mollie: "Online bezahlen",

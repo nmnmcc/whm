@@ -529,6 +529,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Os clientes pagam com cartão ou conta bancária em uma página do Authorize.net. Com formas de pagamento guardadas, as renovações são cobradas no cartão ou na conta bancária que o cliente salvar lá.",
       banktransfer: "Os clientes enviam o dinheiro por conta própria. A equipe registra o que chegou.",
       gocardless:
         "Os clientes autorizam o débito em conta em uma página da GoCardless. A autorização fica guardada, e as renovações são cobradas por meio dela.",

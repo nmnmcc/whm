@@ -25,6 +25,7 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "お支払いを処理しています。金融機関によっては数日かかることがあります。お客様の操作は必要ありません。",
     failed: "お支払いは完了しませんでした。もう一度お試しいただくか、別のお支払い方法をお選びください。",
     gateway: {
+      authorizenet: "カードまたは銀行口座で支払う",
       banktransfer: "銀行振込で支払う",
       gocardless: "口座振替で支払う",
       mollie: "オンラインで支払う",

@@ -624,6 +624,7 @@ export const modules: Messages["modules"] = {
     accessToken: "Zugriffstoken",
     account: "Konto",
     apiKey: "API-Schlüssel",
+    apiLoginId: "API-Login-ID",
     apiUser: "API-Benutzername",
     bridge: "Netzwerkbrücke",
     clientId: "Client-ID",
@@ -632,6 +633,7 @@ export const modules: Messages["modules"] = {
     clone: "Zu klonende virtuelle Maschine",
     cloudInit: "cloud-init verwenden",
     cores: "CPU-Kerne",
+    currency: "Währung",
     customerId: "Kundennummer",
     dedicatedIp: "Eigene IP-Adresse",
     diskGigabytes: "Festplatte (GB)",
@@ -652,10 +654,18 @@ export const modules: Messages["modules"] = {
     start: "Nach dem Erstellen starten",
     storage: "Speicherort",
     template: "Container-Vorlage",
+    transactionKey: "Transaction Key",
     webhookId: "Webhook-ID",
     webhookSecret: "Signaturschlüssel des Webhooks",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Im Merchant Interface unter Account › Settings › API Credentials and Keys, zusammen mit einem neuen Transaction Key.",
+    "authorizenet.currency":
+      "Die eine Währung Ihres Kontos bei Authorize.net. Rechnungen in anderen Währungen lassen sich damit nur bezahlen, wenn die Zahlungsart sie umrechnet.",
+    "authorizenet.keepMethods":
+      "Gespeicherte Karten und Bankkonten werden in Kundenprofilen bei Authorize.net aufbewahrt, und Verlängerungen werden dann automatisch abgebucht.",
+    "authorizenet.sandbox": "Verwendet apitest.authorize.net, wofür ein eigenes Konto nötig ist.",
     "banktransfer.instructions":
       "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",

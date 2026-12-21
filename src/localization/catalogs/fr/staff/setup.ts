@@ -535,6 +535,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Les clients paient par carte ou compte bancaire sur une page d’Authorize.net. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte ou le compte bancaire que le client y enregistre.",
       banktransfer: "Les clients envoient l’argent eux-mêmes. Votre équipe saisit ce qui est arrivé.",
       gocardless:
         "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",

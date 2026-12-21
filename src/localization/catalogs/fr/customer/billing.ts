@@ -27,6 +27,7 @@ export const billing: CustomerTexts["billing"] = {
       "Votre paiement est en cours. Avec certaines banques, cela prend quelques jours. Vous n’avez rien à faire.",
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
     gateway: {
+      authorizenet: "Payer par carte ou compte bancaire",
       banktransfer: "Payer par virement",
       gocardless: "Payer par prélèvement",
       mollie: "Payer en ligne",

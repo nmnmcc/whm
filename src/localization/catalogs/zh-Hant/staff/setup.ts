@@ -468,6 +468,8 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "客戶在 Authorize.net 的頁面上使用信用卡或銀行帳戶付款。儲存付款方式後，續約費用將從客戶在那裡儲存的信用卡或銀行帳戶扣款。",
       banktransfer: "客戶自行匯款，由員工登記到帳。",
       gocardless: "客戶在 GoCardless 的頁面上簽署直接扣款授權。授權會被保存，續約費用將透過它扣款。",
       mollie:

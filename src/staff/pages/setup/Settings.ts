@@ -66,7 +66,7 @@ const blankAccounts: Accounts = {
   untaxed: "",
   reverseCharge: "",
   tax: "",
-  money: { banktransfer: "", gocardless: "", mollie: "", paypal: "", stripe: "" },
+  money: { authorizenet: "", banktransfer: "", gocardless: "", mollie: "", paypal: "", stripe: "" },
   elsewhere: "",
   noted: "",
   fees: "",

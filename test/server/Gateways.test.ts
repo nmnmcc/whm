@@ -1,8 +1,11 @@
 /** What payment processors call over HTTP. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Ref, Schema, String } from "effect";
+import { Digest } from "effect/crypto";
+import { Base64 } from "effect/encoding";
 import { HttpEffect } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import { Amount } from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
@@ -16,6 +19,7 @@ import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
+import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
 
@@ -193,6 +197,47 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
       assert.strictEqual((yield* back(nobody)).status, 404);
       assert.strictEqual((yield* ask("/api/payables/1/return/stripe")).status, 404);
       assert.strictEqual((yield* ask(`/api/payables/${id}/return/nobody`)).status, 404);
+    }),
+  );
+});
+
+layer(services, { buildPerTest: true })("The way to a processor that wants a form posted", (test) => {
+  test.effect("posts that form there and nowhere else, for a quarter of an hour", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Payments.forwarded(
+        {
+          _tag: "Posted",
+          url: new URL("https://accept.authorize.net/payment/payment"),
+          fields: { token: `a"><script>alert(1)</script>` },
+        },
+        "de",
+      );
+      const answer = yield* ask(url.href);
+      const html = yield* Effect.promise(() => answer.text());
+      assert.strictEqual(answer.status, 200);
+      assert.include(html, '<html lang="de">');
+      assert.include(
+        html,
+        '<form method="post" action="https://accept.authorize.net/payment/payment">' +
+          '<input type="hidden" name="token" value="a&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">' +
+          '<button type="submit">Weiter zum Zahlungsanbieter</button></form>',
+      );
+      // The page may run its one script, and post nowhere else.
+      const [, script = ""] = Option.getOrElse(String.match(/<script>(.*)<\/script>/)(html), () => []);
+      const digest = yield* Digest.Digest.use((one) => one.digest(Digest.sha256, new TextEncoder().encode(script)));
+      const hash = Base64.encode(digest);
+      assert.strictEqual(
+        answer.headers.get("content-security-policy"),
+        `default-src 'none'; script-src 'sha256-${hash}'; form-action https://accept.authorize.net; ` +
+          "base-uri 'none'; frame-ancestors 'none'",
+      );
+      assert.strictEqual(answer.headers.get("cache-control"), "no-store");
+      // A note that wsctl did not seal leads nowhere.
+      const changed = String.replace(/.$/, String.endsWith("A")(url.href) ? "B" : "A")(url.href);
+      assert.strictEqual((yield* ask(changed)).status, 410);
+      assert.strictEqual((yield* ask("/api/forward")).status, 404);
+      yield* TestClock.adjust("15 minutes");
+      assert.strictEqual((yield* ask(url.href)).status, 410);
     }),
   );
 });

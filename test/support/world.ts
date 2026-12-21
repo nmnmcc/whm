@@ -442,6 +442,7 @@ const outer = Layer.mergeAll(
     Gateway.Gateways,
     Effect.map(Effect.all([Outside, banktransfer]), ([outside, transfer]) => ({
       stripe: gateway(outside),
+      authorizenet: absent,
       gocardless: absent,
       mollie: absent,
       paypal: absent,

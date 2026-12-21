@@ -624,6 +624,7 @@ export const modules: Messages["modules"] = {
     accessToken: "Jeton d’accès",
     account: "Compte",
     apiKey: "Clé API",
+    apiLoginId: "Identifiant de connexion API",
     apiUser: "Utilisateur de l’API",
     bridge: "Pont réseau",
     clientId: "Identifiant client",
@@ -632,6 +633,7 @@ export const modules: Messages["modules"] = {
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
     cores: "Cœurs de processeur",
+    currency: "Devise",
     customerId: "Numéro de client",
     dedicatedIp: "Adresse IP dédiée",
     diskGigabytes: "Disque (Go)",
@@ -652,10 +654,18 @@ export const modules: Messages["modules"] = {
     start: "Démarrer après la création",
     storage: "Stockage",
     template: "Modèle de conteneur",
+    transactionKey: "Clé de transaction",
     webhookId: "Identifiant du webhook",
     webhookSecret: "Clé de signature du webhook",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Dans la Merchant Interface, sous Account › Settings › API Credentials and Keys, avec une nouvelle clé de transaction.",
+    "authorizenet.currency":
+      "La seule devise de votre compte chez Authorize.net. Les factures dans une autre devise ne peuvent être payées ainsi que si ce moyen les convertit.",
+    "authorizenet.keepMethods":
+      "Les cartes et comptes bancaires enregistrés sont conservés dans des profils clients chez Authorize.net, et les renouvellements sont alors prélevés automatiquement.",
+    "authorizenet.sandbox": "Utilise apitest.authorize.net, qui demande un compte distinct.",
     "banktransfer.instructions":
       "Banque, titulaire, IBAN ou numéro de compte, et tout ce qui est nécessaire pour effectuer le virement.",
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",

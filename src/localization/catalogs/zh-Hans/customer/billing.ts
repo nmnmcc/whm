@@ -25,6 +25,7 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "您的付款正在处理中。部分银行需要几天时间，您无需进行任何操作。",
     failed: "付款未成功。请重试，或选择其他付款方式。",
     gateway: {
+      authorizenet: "使用银行卡或银行账户付款",
       banktransfer: "通过银行转账付款",
       gocardless: "通过银行直接扣款付款",
       mollie: "在线支付",

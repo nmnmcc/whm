@@ -115,8 +115,29 @@ export const registrars = {
   ),
 } as const;
 
+/** Authorize.net takes one currency for each account, one of these. Most of its accounts take US dollars. */
+const AuthorizeNetCurrency = Schema.Literals([
+  "USD",
+  "AUD",
+  "CAD",
+  "CHF",
+  "DKK",
+  "EUR",
+  "GBP",
+  "NOK",
+  "NZD",
+  "PLN",
+  "SEK",
+  "ZAR",
+]);
+
 /** Ways to pay. A bank transfer has no name of its own, but one in each language. */
 export const gateways = {
+  authorizenet: connection(
+    "Authorize.net",
+    { apiLoginId: Line, currency: AuthorizeNetCurrency, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { transactionKey: Secret },
+  ),
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
   gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
   /** Whether payments are made in test mode follows from the key. */
@@ -145,6 +166,18 @@ export const authorities = {
 
 /** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
+  authorizenet: [
+    "net.authorize.payment.authcapture.created",
+    "net.authorize.payment.refund.created",
+    "net.authorize.payment.void.created",
+    "net.authorize.payment.fraud.held",
+    "net.authorize.payment.fraud.approved",
+    "net.authorize.payment.fraud.declined",
+    "net.authorize.customer.deleted",
+    "net.authorize.customer.paymentProfile.created",
+    "net.authorize.customer.paymentProfile.updated",
+    "net.authorize.customer.paymentProfile.deleted",
+  ],
   // It sends all of its events, as nobody chooses them there.
   gocardless: [],
   paypal: [
@@ -185,7 +218,14 @@ export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "pro
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
-export const GatewayName = Schema.Literals(["banktransfer", "gocardless", "mollie", "paypal", "stripe"]);
+export const GatewayName = Schema.Literals([
+  "authorizenet",
+  "banktransfer",
+  "gocardless",
+  "mollie",
+  "paypal",
+  "stripe",
+]);
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
@@ -289,6 +329,10 @@ export type SettingName =
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
+  | "authorizenet.apiLoginId"
+  | "authorizenet.currency"
+  | "authorizenet.keepMethods"
+  | "authorizenet.sandbox"
   | "banktransfer.instructions"
   | "cpanel.dedicatedIp"
   | "cpanel.package"
@@ -362,12 +406,14 @@ export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, r
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
 
+const authorizenet = accountOf("authorizenet", gateways.authorizenet);
 const banktransfer = accountOf("banktransfer", gateways.banktransfer);
 const gocardless = accountOf("gocardless", gateways.gocardless);
 const mollie = accountOf("mollie", gateways.mollie);
 const paypal = accountOf("paypal", gateways.paypal);
 const stripe = accountOf("stripe", gateways.stripe);
 export const GatewayInput = Schema.Union([
+  authorizenet.given,
   banktransfer.given,
   gocardless.given,
   mollie.given,
@@ -377,6 +423,7 @@ export const GatewayInput = Schema.Union([
 export type GatewayInput = typeof GatewayInput.Type;
 /** A processor with everything that it has to be told. */
 export const GatewayAccount = Schema.Union([
+  authorizenet.whole,
   banktransfer.whole,
   gocardless.whole,
   mollie.whole,
@@ -384,6 +431,7 @@ export const GatewayAccount = Schema.Union([
   stripe.whole,
 ]);
 export const GatewayView = Schema.Union([
+  authorizenet.shown,
   banktransfer.shown,
   gocardless.shown,
   mollie.shown,

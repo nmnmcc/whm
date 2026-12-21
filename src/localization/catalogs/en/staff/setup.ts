@@ -480,6 +480,8 @@ export const setup = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Customers pay by card or bank account on a page of Authorize.net. With kept payment methods, renewals are charged to the card or bank account that the customer saves there.",
       banktransfer: "Customers send the money themselves. Staff enter what has arrived.",
       gocardless:
         "Customers give a mandate for direct debits on a page of GoCardless. It is kept, and renewals are collected through it.",

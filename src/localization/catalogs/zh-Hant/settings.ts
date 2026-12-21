@@ -519,6 +519,7 @@ export const modules: Messages["modules"] = {
     accessToken: "存取權杖",
     account: "帳戶",
     apiKey: "API 金鑰",
+    apiLoginId: "API 登入 ID",
     apiUser: "API 使用者",
     bridge: "網路橋接器",
     clientId: "用戶端 ID",
@@ -527,6 +528,7 @@ export const modules: Messages["modules"] = {
     clone: "要複製的虛擬機器",
     cloudInit: "使用 cloud-init",
     cores: "CPU 核心數",
+    currency: "貨幣",
     customerId: "客戶 ID",
     dedicatedIp: "獨立 IP 位址",
     diskGigabytes: "磁碟（GB）",
@@ -547,10 +549,17 @@ export const modules: Messages["modules"] = {
     start: "建立後啟動",
     storage: "儲存空間",
     template: "容器範本",
+    transactionKey: "交易金鑰",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook 簽署密鑰",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "在 Merchant Interface 的 Account › Settings › API Credentials and Keys 中，與新的交易金鑰一起取得。",
+    "authorizenet.currency":
+      "您在 Authorize.net 帳戶的唯一貨幣。其他貨幣的帳單只有在此付款方式進行換算時才能用它支付。",
+    "authorizenet.keepMethods": "儲存的信用卡和銀行帳戶存放在 Authorize.net 的客戶檔案中，續約費用隨後會自動扣款。",
+    "authorizenet.sandbox": "使用 apitest.authorize.net，需要另外的帳戶。",
     "banktransfer.instructions": "銀行、戶名、帳號或 IBAN，以及轉帳所需的其他資料。",
     "cpanel.dedicatedIp": "為每個帳戶分配伺服器的一個閒置 IP 位址。",
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",

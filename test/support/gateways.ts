@@ -1,6 +1,6 @@
 /** Payment processors, played by what they answer, and an invoice to be paid. */
 import { NodeCrypto } from "@effect/platform-node";
-import { Array, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, Struct } from "effect";
+import { Array, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CustomerId, InvoiceId } from "#domain/Ids";
@@ -38,10 +38,18 @@ export const payable: Payable = {
 
 export const ok = (body: string): Reply => ({ body });
 
-/** Answers by method and path. Of several for the same request each is given once, and the last one from then on. */
+/**
+ * Answers by method and path, and by the name of the request for an API that
+ * has one address and names what it is asked in the body, as `{"…Request": …}`.
+ * Of several for the same request each is given once, and the last one from then on.
+ */
 type Answers = Readonly<Record<string, Array.NonEmptyReadonlyArray<Reply> | Reply>>;
 
-const commandOf = ({ method, url }: Pick<Received, "method" | "url">): string => `${method} ${url.pathname}`;
+const commandOf = ({ body, method, url }: Pick<Received, "body" | "method" | "url">): string =>
+  Option.match(String.match(/^\{"(\w+Request)":/)(body), {
+    onNone: () => `${method} ${url.pathname}`,
+    onSome: ([, name]) => `${method} ${url.pathname} ${name}`,
+  });
 
 /** What a request said, apart from its path: in the address, in a form or in JSON. */
 const parametersOf = ({ body, headers, url }: Received): Effect.Effect<Readonly<Record<string, Schema.Json>>> =>

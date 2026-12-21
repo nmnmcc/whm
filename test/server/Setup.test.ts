@@ -139,6 +139,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const gateways = yield* inquiry(Modules.gatewayList);
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(GatewayView)), exact)(gateways);
       assert.deepStrictEqual(gateways, [
+        { name: "authorizenet", enabled: false, settings: null, secrets: [] },
         { name: "banktransfer", enabled: false, settings: null, secrets: [] },
         { name: "gocardless", enabled: false, settings: null, secrets: [] },
         { name: "mollie", enabled: false, settings: null, secrets: [] },
