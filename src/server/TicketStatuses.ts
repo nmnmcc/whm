@@ -8,6 +8,7 @@ import { statusName } from "#localization/Statuses";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Named from "./hooks/Named.ts";
 import { asked, audit, first, known, officeWording } from "./Operation.ts";
 
 const { ticketPlans, ticketRules, ticketRuleStatuses, ticketStatuses, tickets } = tables;
@@ -38,8 +39,8 @@ export const edit = Effect.fn("TicketStatuses.edit")(function* (id: TicketStatus
 
 /**
  * Removes a status that the operator has added. Another one takes its place
- * wherever it is named: at tickets, in the rules, and in what is planned.
- * Without one, nothing may name it any more.
+ * wherever it is named: at tickets, in the rules, in what is planned, and in
+ * the conditions of hooks. Without one, nothing may name it any more.
  */
 export const remove = Effect.fn("TicketStatuses.remove")(function* (
   id: OwnTicketStatusId,
@@ -61,6 +62,7 @@ export const remove = Effect.fn("TicketStatuses.remove")(function* (
         .values(Array.map(about, ({ ruleId }) => ({ ruleId, ...instead })))
         .onConflictDoNothing();
     }
+    yield* Named.replace("ticketStatuses", id, successor);
   }
   const gone = yield* asked(first(writer.delete(ticketStatuses).where(eq(ticketStatuses.id, id)).returning()));
   yield* audit({ _tag: "RecordDeleted", record: "ticketStatus", name: statusName(yield* officeWording, gone) });

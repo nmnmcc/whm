@@ -224,6 +224,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
+  CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
   QuoteWithdrawn: ({ quote }) => `Withdrew quote ${quote}`,
   ProjectCreated: ({ project }) => `Created the project “${project}”`,
@@ -342,6 +343,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",
+  HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Finished the daily work"
@@ -397,6 +399,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "Peppol access point",
   authority: "tax authority",
+  boardNote: "note on the board",
+  calendarEvent: "event",
+  campaign: "campaign",
   billable: "billable item",
   cannedReply: "canned reply",
   category: "category",
@@ -406,10 +411,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "customer group",
   department: "department",
   domain: "domain",
+  followUp: "follow-up",
   extensionCategory: "extension category",
   download: "file to download",
   export: "export",
   gateway: "payment provider",
+  hook: "notification",
   mailAccount: "mail account",
   mailFilter: "mail filter",
   networkIssue: "network issue",
@@ -435,6 +442,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "rule for tickets",
   ticketStatus: "status of tickets",
   tld: "domain extension",
+  todo: "to-do",
   user: "person",
 };
 
@@ -444,6 +452,18 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
+};
+
+export const event: Messages["event"] = {
+  customer: "Customer",
+  subject: "Subject",
+  department: "Department",
+  assignee: "Assigned to",
+  product: "Product",
+  domain: "Domain",
+  total: "Total",
+  status: "Status",
+  open: "Open in wsctl",
 };
 
 export const handWork: Messages["handWork"] = {

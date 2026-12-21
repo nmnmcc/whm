@@ -29,7 +29,7 @@ import * as Affiliates from "./Affiliates.ts";
 import { isVerified } from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
@@ -406,7 +406,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, labelId, searc
       customerId: given(customerId),
       status: given(status),
       labelId: given(labelId),
-      RAW: ({ number }) => given(matching(search, [number])),
+      RAW: (order) => given(matching(search, searchable.order(order))),
     },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
     with: { customer: ofCustomer, invoice: ofInvoice, label: true },

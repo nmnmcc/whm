@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const logs: StaffTexts["logs"] = {
   when: "Quand",
@@ -109,6 +112,7 @@ export const logs: StaffTexts["logs"] = {
       rates:
         "La base de données de l’Union européenne n’a pas répondu. Les taux restent tels quels. Elle sera interrogée de nouveau demain.",
       mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel wsctl envoie.",
+      hook: "C’est la réponse de la destination du webhook. Vérifiez son adresse, et qu’elle accepte toujours ce que wsctl envoie. Chaque tentative figure sur la page du webhook.",
       mailbox:
         "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
       wsctl:
@@ -120,11 +124,38 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   daily: {
-    title: "Travaux quotidiens",
+    days: "Jours",
+    none: "Les tâches quotidiennes n’ont encore jamais été effectuées.",
+    choose: "Choisissez un jour pour voir ce qui a été fait ce jour-là.",
+    day: "Jour",
+    ended: "Terminé",
+    done: "Effectué",
+    failed: "En échec",
+    under: "En cours ou interrompu",
+    what: "Quoi",
+    subject: "Pour",
+    trouble: "Cause de l’échec",
+    now: "À présent",
+    nothing: "Il n’y avait rien à faire.",
+    doneCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tâche effectuée`,
+        many: `${count.text} de tâches effectuées`,
+        other: `${count.text} tâches effectuées`,
+      }),
+    failedCount: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tâche en échec`,
+        many: `${count.text} de tâches en échec`,
+        other: `${count.text} tâches en échec`,
+      }),
+    onlyFailed: "Seulement les échecs",
+    late: "Les tâches quotidiennes n’ont pas été effectuées à l’heure prévue. wsctl fonctionne-t-il en permanence ? D’ici là, rien n’est facturé, relancé ni suspendu.",
+    see: "Voir ce qui a été fait",
     about:
       "Les factures, rappels, suspensions et renouvellements sont traités une fois par jour. Vous pouvez aussi lancer ce traitement maintenant. Rien n’est fait deux fois.",
     order: "Lancer maintenant",
-    ordered: "C’est en cours. Ce qui échoue apparaîtra dans la liste ci-dessus.",
+    ordered: "Cela commence dans un instant. Rouvrez cette page pour voir ce qui a été fait.",
   },
   today: "Aujourd’hui",
   yesterday: "Hier",

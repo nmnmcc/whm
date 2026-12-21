@@ -4,19 +4,24 @@ import { report } from "../report.ts";
 import { modules, settings } from "../settings.ts";
 import { templates } from "../templates.ts";
 import { billing } from "./billing.ts";
+import { campaigns } from "./campaigns.ts";
 import { catalog } from "./catalog.ts";
 import { comparison } from "./comparison.ts";
 import { content } from "./content.ts";
 import { customers } from "./customers.ts";
 import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
+import { health } from "./health.ts";
+import { hooks } from "./hooks.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
 import { permissions } from "./permissions.ts";
+import { planning } from "./planning.ts";
 import { profile } from "./profile.ts";
 import { projects } from "./projects.ts";
 import { reports } from "./reports.ts";
 import { sales } from "./sales.ts";
+import { search } from "./search.ts";
 import { setup } from "./setup.ts";
 import { support } from "./support.ts";
 import { titles } from "./titles.ts";
@@ -46,5 +51,10 @@ export const texts = {
   setup,
   support,
   titles,
+  hooks,
+  planning,
+  health,
+  campaigns,
+  search,
 };
 export type StaffTexts = typeof texts;

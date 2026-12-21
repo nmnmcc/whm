@@ -12,6 +12,8 @@ export interface Received {
   readonly body: string;
   /** Whether the certificate of the system had to be valid. */
   readonly isVerified: boolean;
+  /** Whether it came by the way for addresses that someone typed in. */
+  readonly isGuarded: boolean;
   /** Where it need not be, the certificate that was trusted. */
   readonly pinned: string | null;
 }
@@ -33,7 +35,15 @@ const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): Effect.Effect<st
 /** The clients that modules speak through, led to `answer`, and what they have sent so far. */
 export const simulate = (answer: (received: Received) => Reply) =>
   Effect.map(Ref.make<ReadonlyArray<Received>>([]), (log) => {
-    const clientOf = (isVerified: boolean, pinned: string | null) =>
+    const clientOf = ({
+      isVerified = true,
+      isGuarded = false,
+      pinned = null,
+    }: {
+      readonly isVerified?: boolean;
+      readonly isGuarded?: boolean;
+      readonly pinned?: string | null;
+    }) =>
       HttpClient.make((request, url) =>
         Effect.gen(function* () {
           const received = {
@@ -42,6 +52,7 @@ export const simulate = (answer: (received: Received) => Reply) =>
             headers: request.headers,
             body: yield* bodyOf(request),
             isVerified,
+            isGuarded,
             pinned,
           } satisfies Received;
           yield* Ref.update(log, (before) => [...before, received]);
@@ -52,7 +63,11 @@ export const simulate = (answer: (received: Received) => Reply) =>
     return {
       http: Layer.succeed(
         Http,
-        Http.of({ verifying: clientOf(true, null), pinned: (certificate) => clientOf(false, certificate) }),
+        Http.of({
+          verifying: clientOf({}),
+          pinned: (certificate) => clientOf({ isVerified: false, pinned: certificate }),
+          outward: clientOf({ isGuarded: true }),
+        }),
       ),
       received: Ref.get(log),
     };

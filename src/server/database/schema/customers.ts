@@ -61,6 +61,7 @@ import {
 
 import type { Placed } from "../../Places.ts";
 import { bytes, id, instant, json } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { admins, storeOf } from "./system.ts";
 
@@ -163,6 +164,7 @@ export const customers = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("customers_searchable").using("gin", sql`${searchable.customer(t)} gin_trgm_ops`),
     index().on(t.ownerId),
     index().on(t.email),
     index().on(t.groupId),
@@ -276,6 +278,7 @@ export const contacts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("contacts_searchable").using("gin", sql`${searchable.contact(t)} gin_trgm_ops`),
     unique("contacts_email_taken").on(t.customerId, t.email),
     unique("contacts_user_once").on(t.customerId, t.userId),
     index().on(t.userId),
@@ -312,6 +315,7 @@ export const payMethods = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
+    index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.token),
     check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
     uniqueIndex("pay_methods_one_default")
@@ -537,10 +541,13 @@ export const sessions = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     createdAt: instant().notNull(),
+    /** When it was last used, to a few minutes. */
+    seenAt: instant().notNull(),
     expiresAt: instant().notNull(),
   },
   (t) => [
     index().on(t.expiresAt),
+    index().on(t.seenAt),
     index().on(t.adminId),
     index().on(t.userId),
     index().on(t.customerId),

@@ -17,6 +17,7 @@ import type { DomainJob } from "#domain/Job";
 import { isAble, type RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
+import type { HandWork } from "#domain/Todos";
 import { ComingDomainStatus, isComingDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -34,6 +35,7 @@ import { inquiry, Office, operation } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Todos from "./Todos.ts";
 import * as Whois from "./Whois.ts";
 
 /** What the registrar is told of a new domain. */
@@ -269,6 +271,13 @@ const jobs = {
 
 export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob) {
   yield* jobs[job](subject);
+});
+
+/** Has the staff do by hand what no registrar does for a domain. */
+export const leave = Effect.fnUntraced(function* (subject: Subject, work: HandWork) {
+  const domain = yield* domainAt(subject);
+  yield* inState(work)(domain);
+  yield* operation(Todos.leave(domain, work));
 });
 
 /** What the registrar knows of a domain at this moment, which whoever has it may always know. */

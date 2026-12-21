@@ -19,7 +19,7 @@ import {
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { asked, auditAccount, Office, withAccount } from "./Operation.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
@@ -106,7 +106,7 @@ export const list = Effect.fn("Transactions.list")(function* ({
       id: after(before),
       customerId: given(customerId),
       allocations: given(invoiceId === undefined ? undefined : { invoiceId }),
-      RAW: ({ reference }) => given(matching(search, [reference])),
+      RAW: (transaction) => given(matching(search, searchable.transaction(transaction))),
     },
     with: { customer: ofCustomer, ...ofInvoices },
     orderBy: { id: "desc" },

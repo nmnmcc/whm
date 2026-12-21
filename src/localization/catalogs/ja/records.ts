@@ -88,6 +88,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "アプリケーション",
   accessPoint: "Peppol アクセスポイント",
   authority: "税務当局",
+  boardNote: "掲示板のメモ",
+  calendarEvent: "予定",
+  campaign: "キャンペーン",
   billable: "請求項目",
   cannedReply: "定型文",
   category: "カテゴリー",
@@ -97,10 +100,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "顧客グループ",
   department: "部署",
   domain: "ドメイン",
+  followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリ",
   download: "ダウンロード",
   export: "エクスポート",
   gateway: "お支払い方法",
+  hook: "通知",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
   networkIssue: "ネットワーク障害情報",
@@ -126,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "お問い合わせのルール",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
+  todo: "タスク",
   user: "ユーザー",
 };
 
@@ -270,6 +276,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
+  CampaignMoved: ({ name, status }) => `キャンペーン「${name}」: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
   ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
@@ -383,6 +390,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "日次処理を手動で開始",
+  HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
@@ -413,6 +421,18 @@ export const installation: Messages["installation"] = {
   billing: "お支払い",
   onHold: "保留",
   inProgress: "対応中",
+};
+
+export const event: Messages["event"] = {
+  customer: "顧客",
+  subject: "件名",
+  department: "部署",
+  assignee: "担当者",
+  product: "商品",
+  domain: "ドメイン",
+  total: "合計",
+  status: "状態",
+  open: "wsctl で開く",
 };
 
 export const handWork: Messages["handWork"] = {

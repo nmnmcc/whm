@@ -88,6 +88,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "應用程式",
   accessPoint: "Peppol 存取點",
   authority: "稅務機關",
+  boardNote: "便箋",
+  calendarEvent: "行程",
+  campaign: "郵件活動",
   billable: "待計費項目",
   cannedReply: "預設回覆",
   category: "分類",
@@ -97,10 +100,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客戶群組",
   department: "部門",
   domain: "網域",
+  followUp: "後續郵件",
   extensionCategory: "後綴分類",
   download: "下載檔案",
   export: "匯出",
   gateway: "付款方式",
+  hook: "通知",
   mailAccount: "郵件帳戶",
   mailFilter: "郵件篩選條件",
   networkIssue: "網路事件",
@@ -126,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "工單規則",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
+  todo: "待辦事項",
   user: "使用者",
 };
 
@@ -265,6 +271,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
+  CampaignMoved: ({ name, status }) => `郵件活動「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回報價單 ${quote}`,
   ProjectCreated: ({ project }) => `建立專案「${project}」`,
@@ -372,6 +379,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手動啟動每日工作",
+  HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
   HostedLooksOrdered: ({ services }) => `重新檢查了 ${format.number(services)} 個代管服務的網域`,
@@ -400,6 +408,18 @@ export const installation: Messages["installation"] = {
   billing: "帳單與付款",
   onHold: "擱置",
   inProgress: "處理中",
+};
+
+export const event: Messages["event"] = {
+  customer: "客戶",
+  subject: "主旨",
+  department: "部門",
+  assignee: "負責人",
+  product: "產品",
+  domain: "網域",
+  total: "總額",
+  status: "狀態",
+  open: "在 wsctl 中開啟",
 };
 
 export const handWork: Messages["handWork"] = {

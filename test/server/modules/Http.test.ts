@@ -3,14 +3,16 @@ import { X509Certificate } from "node:crypto";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A panel speaks TLS, which Effect does not serve.
 import { createServer } from "node:https";
 
-import { NodeHttpClient } from "@effect/platform-node";
+import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Schema, Struct } from "effect";
-import { HttpClientRequest } from "effect/http";
+import { Array, Effect, Layer, Ref, Schema, Struct } from "effect";
+import { HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { IpNetwork } from "effect/net";
 
 import { Fingerprint } from "#domain/Servers";
 import { exchange, Http } from "#server/modules/Http";
 import * as Undici from "#server/modules/Undici";
+import { Reach } from "#server/security/Reach";
 
 import { selfSigned } from "../../support/tls.ts";
 
@@ -29,11 +31,14 @@ const fresh = Effect.acquireRelease(
     }),
 );
 
-const port = (server: ReturnType<typeof createServer>) =>
+const portOf = (server: ReturnType<typeof createServer>) =>
   Effect.map(Schema.decodeUnknownEffect(Schema.Struct({ port: Schema.Int }))(server.address()), Struct.get("port"));
 
 // Another part of the program has a client of its own, which neither of these may be.
-const clients = Undici.layer.pipe(Layer.provideMerge(NodeHttpClient.layerUndici));
+const clients = Undici.layer.pipe(
+  Layer.provide(Layer.succeed(Reach, Reach.within([]))),
+  Layer.provideMerge(NodeHttpClient.layerUndici),
+);
 
 layer(clients, { excludeTestServices: true })("Requests to other systems", (test) => {
   test.effect("say why there was no connection, and not which address was asked", () =>
@@ -53,7 +58,7 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
     Effect.scoped(
       Effect.gen(function* () {
         const { pinned, verifying } = yield* Http;
-        const request = HttpClientRequest.get(`https://localhost:${yield* port(yield* fresh)}/`);
+        const request = HttpClientRequest.get(`https://localhost:${yield* portOf(yield* fresh)}/`);
         const { text } = yield* exchange(pinned(fingerprint), request);
         const { detail } = yield* Effect.flip(exchange(verifying, request));
         const other = Fingerprint.make(Array.join(Array.replicate("AB", 32), ":"));
@@ -77,3 +82,62 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
     ),
   );
 });
+
+/** A server on this machine, and which of its pages were asked for. */
+const listening = Effect.gen(function* () {
+  const asked = yield* Ref.make<ReadonlyArray<string>>([]);
+  yield* HttpServer.serveEffect(
+    Effect.gen(function* () {
+      const { url } = yield* HttpServerRequest.HttpServerRequest;
+      yield* Ref.update(asked, (before) => [...before, url]);
+      return url === "/away" ? HttpServerResponse.redirect("/secret") : HttpServerResponse.empty({ status: 204 });
+    }),
+  );
+  const { address } = yield* HttpServer.HttpServer;
+  assert("port" in address);
+  return { port: address.port, asked: Ref.get(asked) };
+});
+
+const reaching = (networks: ReadonlyArray<string>) =>
+  Layer.merge(
+    Undici.layer.pipe(
+      Layer.provide(
+        Layer.succeed(Reach, Reach.within(Array.map(networks, (network) => IpNetwork.fromStringUnsafe(network)))),
+      ),
+    ),
+    NodeHttpServer.layerTest,
+  );
+
+const barred = "The connection failed (the address is not one that wsctl goes to).";
+
+layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed in", (test) => {
+  test.effect("do not lead into the own network, whatever they are written like", () =>
+    Effect.gen(function* () {
+      const { outward } = yield* Http;
+      const { asked, port } = yield* listening;
+      const hosts = ["127.0.0.1", "localhost", "[::1]", "2130706433", "0x7f.1", "[::ffff:127.0.0.1]", "0.0.0.0"];
+      for (const host of hosts) {
+        const request = HttpClientRequest.get(`http://${host}:${port}/secret`);
+        const { detail } = yield* Effect.flip(exchange(outward, request));
+        assert.strictEqual(detail, barred, host);
+      }
+      assert.deepStrictEqual(yield* asked, []);
+    }),
+  );
+});
+
+layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
+  "Networks that whoever runs wsctl has opened",
+  (test) => {
+    test.effect("are reached, and nothing that they lead on to", () =>
+      Effect.gen(function* () {
+        const { outward } = yield* Http;
+        const { asked, port } = yield* listening;
+        const at = (path: string) => HttpClientRequest.post(`http://127.0.0.1:${port}${path}`);
+        assert.deepInclude(yield* exchange(outward, at("/here")), { status: 204, text: "" });
+        assert.deepInclude(yield* exchange(outward, at("/away")), { status: 302 });
+        assert.deepStrictEqual(yield* asked, ["/here", "/away"]);
+      }),
+    );
+  },
+);

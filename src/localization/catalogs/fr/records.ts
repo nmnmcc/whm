@@ -92,6 +92,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "point d’accès Peppol",
   authority: "administration fiscale",
+  boardNote: "note du tableau",
+  calendarEvent: "événement",
+  campaign: "campagne",
   billable: "élément à facturer",
   cannedReply: "réponse type",
   category: "catégorie",
@@ -101,10 +104,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "groupe de clients",
   department: "service d’assistance",
   domain: "domaine",
+  followUp: "message de suivi",
   extensionCategory: "catégorie d’extensions",
   download: "fichier à télécharger",
   export: "export",
   gateway: "moyen de paiement",
+  hook: "notification",
   mailAccount: "compte de messagerie",
   mailFilter: "filtre d’e-mails",
   networkIssue: "incident réseau",
@@ -130,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "règle pour les demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
+  todo: "tâche",
   user: "personne",
 };
 
@@ -285,6 +291,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
+  CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Mise en attente du devis ${quote}`,
   QuoteWithdrawn: ({ quote }) => `Retrait du devis ${quote}`,
   ProjectCreated: ({ project }) => `Création du projet « ${project} »`,
@@ -415,6 +422,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",
+  HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Fin des tâches quotidiennes"
@@ -456,6 +464,18 @@ export const installation: Messages["installation"] = {
   billing: "Facturation",
   onHold: "En suspens",
   inProgress: "En cours",
+};
+
+export const event: Messages["event"] = {
+  customer: "Client",
+  subject: "Objet",
+  department: "Service d’assistance",
+  assignee: "Responsable",
+  product: "Produit",
+  domain: "Nom de domaine",
+  total: "Total",
+  status: "État",
+  open: "Ouvrir dans wsctl",
 };
 
 export const handWork: Messages["handWork"] = {

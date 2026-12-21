@@ -588,7 +588,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",
-      help: "パネル、レジストラ、決済サービスへの呼び出しです。",
+      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、送信した通知、日次処理の記録です。",
+    },
+    deleteActivitiesAfter: {
+      label: "操作履歴を削除するまでの期間",
+      help: "30 日以上。それより前に顧客やスタッフが行った操作は確認できなくなります。",
+    },
+    deleteMailsAfter: {
+      label: "送信済みメールを削除するまでの期間",
+      help: "30 日以上。スタッフの記録からも顧客のアカウントからも消えます。",
+    },
+    deleteAttachmentsAfter: {
+      label: "添付ファイルを削除するまでの期間",
+      help: "30 日以上。終了したお問い合わせの最後のメッセージから数えます。メッセージは残ります。",
+    },
+    deleteTicketsAfter: {
+      label: "終了したお問い合わせを削除するまでの期間",
+      help: "30 日以上。最後のメッセージから数えます。メッセージ、メモ、添付ファイルも削除されます。",
     },
     keepIncomingMails: {
       label: "受信メールの保存期間",

@@ -22,6 +22,29 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
     user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
   },
+  dailyEntries: {
+    customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
+    invoice: r.one.invoices({ from: r.dailyEntries.invoiceId, to: r.invoices.id }),
+    order: r.one.orders({ from: r.dailyEntries.orderId, to: r.orders.id }),
+    service: r.one.services({ from: r.dailyEntries.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.dailyEntries.domainId, to: r.domains.id }),
+  },
+  todos: {
+    assignee: r.one.admins({ from: r.todos.assigneeId, to: r.admins.id }),
+    domain: r.one.domains({ from: r.todos.domainId, to: r.domains.id }),
+  },
+  boardNotes: {
+    author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),
+    roles: r.many.boardNoteRoles(),
+  },
+  boardNoteRoles: {
+    note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
+  },
+  campaignRecipients: {
+    customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
+  },
+  hooks: { deliveries: r.many.hookDeliveries() },
+  hookDeliveries: { hook: r.one.hooks({ from: r.hookDeliveries.hookId, to: r.hooks.id, optional: false }) },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
   servers: {

@@ -8,14 +8,14 @@ wsctl is installed from its source. There is no release, no package and no conta
 
 ## What you need
 
-| What                            | Why                                                                                                            |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Node.js 26 or later             | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                        |
-| pnpm                            | Installs the libraries                                                                                         |
-| PostgreSQL 18 or later          | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`)                 |
-| Noto Sans and Noto Sans CJK     | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`. wsctl does not start without |
-| A web server with a certificate | wsctl speaks plain HTTP and refuses a public address without HTTPS                                             |
-| A mail server                   | Takes the mails that wsctl sends, be it yours or that of a provider. Without one they only go to the log       |
+| What                            | Why                                                                                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js 26 or later             | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                                                                                          |
+| pnpm                            | Installs the libraries                                                                                                                                                                                           |
+| PostgreSQL 18 or later          | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`). Its extension `pg_trgm` finds parts of words; some systems have it in a package of its own, `postgresql-contrib` |
+| Noto Sans and Noto Sans CJK     | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`. wsctl does not start without                                                                                                   |
+| A web server with a certificate | wsctl speaks plain HTTP and refuses a public address without HTTPS                                                                                                                                               |
+| A mail server                   | Takes the mails that wsctl sends, be it yours or that of a provider. Without one they only go to the log                                                                                                         |
 
 wsctl needs nothing else: no Redis and no cron job. The programs that do the daily work are part of it.
 
@@ -28,7 +28,7 @@ without a password if its own user has the same name.
 useradd --system --home-dir /var/lib/wsctl --shell /usr/sbin/nologin wsctl
 install -d -o wsctl -g wsctl -m 0700 /var/lib/wsctl
 sudo -u postgres createuser wsctl
-sudo -u postgres createdb --owner=wsctl wsctl
+sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
 ```
 
 Fetch the source and build the part that runs in browsers:

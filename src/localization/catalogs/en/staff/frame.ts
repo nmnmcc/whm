@@ -1,6 +1,7 @@
 /** What stands around every page. */
 export const frame = {
   areas: {
+    overview: "Overview",
     customers: "Customers",
     sales: "Sales",
     billing: "Billing",

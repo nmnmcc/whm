@@ -557,6 +557,26 @@ export const settings: Messages["settings"] = {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
+    keepModuleLogs: {
+      label: "Keep the module log for",
+      help: "Calls to panels, registrars and payment providers, failed work, what notifications sent, and the days of the daily work.",
+    },
+    deleteActivitiesAfter: {
+      label: "Delete entries of the activity log after",
+      help: "At least 30 days. What customers and staff did before that can no longer be looked up.",
+    },
+    deleteMailsAfter: {
+      label: "Delete sent mails after",
+      help: "At least 30 days. They go from the log of the staff and from the account of the customer.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Delete attachments after",
+      help: "At least 30 days, counted from the last message of a closed ticket. The messages stay.",
+    },
+    deleteTicketsAfter: {
+      label: "Delete closed tickets after",
+      help: "At least 30 days, counted from the last message. Messages, notes and attachments go with them.",
+    },
     domainContact: {
       label: "Contact for all domains",
       help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
@@ -589,7 +609,6 @@ export const settings: Messages["settings"] = {
       label: "Extensions for suggestions",
       help: "One per line. If this is empty, the first four that are on sale.",
     },
-    keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",

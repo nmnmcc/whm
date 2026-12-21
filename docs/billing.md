@@ -875,6 +875,10 @@ or **Failed**, with what the access point said. A delivery that failed is in **R
 a mail, as for one that waits because no access point is in use. Check the Peppol ID of the account, then press **Try
 again**: the same document is sent again, and never twice once it is on its way.
 
+Whoever chose **E-invoices delivered or failed through Peppol** in their profile gets a mail when a document arrives or
+fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
+e-invoice through Peppol changed**.
+
 ## Changing a plan
 
 Customers can switch to the products listed under **Can be changed to**, to another cycle, and to other options. The service

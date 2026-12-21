@@ -14,6 +14,7 @@ import type {
   ModuleLogFilter,
 } from "#domain/Logs";
 import { pageOf, size } from "#domain/Page";
+import { isHandWork } from "#domain/Todos";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -21,6 +22,7 @@ import { after, containing, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import * as Todos from "./Todos.ts";
 
 /** Finds the one who did something, whichever of these it was. */
 export const whoActed = {
@@ -113,6 +115,8 @@ const matterOf = Job.match({
   Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>
     recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
+  // The hook is named, and its page has the attempts.
+  Tell: () => null,
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,
@@ -165,6 +169,7 @@ export const retryAll = Effect.gen(function* () {
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
   const { job, subject } = yield* take(id);
+  if (job._tag === "Registrar" && isHandWork(job.work)) yield* Todos.finish(job.domainId, [job.work]);
   yield* audit({ _tag: "JobDismissed", task: taskOf(job), subject });
 });
 

@@ -4,16 +4,22 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { Step } from "#domain/Arrangement";
 import { BillableFilter } from "#domain/Billables";
+import { EntryKind } from "#domain/Calendar";
+import { CalendarDate } from "#domain/CalendarDate";
+import { ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
+import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
@@ -24,6 +30,9 @@ import {
   ArticleId,
   BillableId,
   BlockId,
+  BoardNoteId,
+  CalendarEventId,
+  CampaignId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -31,6 +40,7 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  HookDeliveryId,
   CustomerNoteId,
   ExportId,
   DepartmentId,
@@ -38,6 +48,8 @@ import {
   DomainId,
   DownloadId,
   EmailLogId,
+  FollowUpId,
+  HookId,
   IdentityProviderId,
   ExtensionCategoryId,
   IncomingMailId,
@@ -69,6 +81,7 @@ import {
   TicketId,
   TicketReplyId,
   TicketRuleId,
+  TodoId,
   TransactionId,
   UserId,
 } from "#domain/Ids";
@@ -93,6 +106,7 @@ import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
+import { TodoFilter } from "#domain/Todos";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind } from "#domain/Vocabulary";
@@ -107,8 +121,21 @@ export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
+/** How much the calendar shows at once. */
+export const CalendarView = Schema.Literals(["month", "week", "day"]);
+export type CalendarView = typeof CalendarView.Type;
+
 export const StaffRoute = Route.union({
-  Overview: Route.make("/admin"),
+  Overview: Route.make("/admin", {
+    search: {
+      /** Whether the parts of the page are arranged. */
+      arrange: Schema.optionalKey(Schema.Literal("yes")),
+      /** How long the steps of the picture are. */
+      step: Schema.optionalKey(Step),
+    },
+  }),
+
+  Search: Route.make("/admin/search", { search: { q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
@@ -181,6 +208,16 @@ export const StaffRoute = Route.union({
       project: Schema.optionalKey(ProjectId),
     },
   }),
+  Campaigns: Route.make("/admin/campaigns", { search: { before: Schema.optionalKey(CampaignId) } }),
+  NewCampaign: Route.make("/admin/campaigns/new"),
+  Campaign: Route.make("/admin/campaigns/:id", {
+    params: { id: CampaignId },
+    search: { state: Schema.optionalKey(ReceiptState), before: Schema.optionalKey(CustomerId) },
+  }),
+  EditCampaign: Route.make("/admin/campaigns/:id/edit", { params: { id: CampaignId } }),
+  FollowUps: Route.make("/admin/follow-ups"),
+  NewFollowUp: Route.make("/admin/follow-ups/new"),
+  FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
@@ -413,6 +450,14 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
+  Hooks: Route.make("/admin/hooks"),
+  NewHook: Route.make("/admin/hooks/new"),
+  Hook: Route.make("/admin/hooks/:id", {
+    params: { id: HookId },
+    /** Whether it was just made as a copy. */
+    search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
+  HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
   OwnTemplates: Route.make("/admin/own-mail-templates"),
   NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
   OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
@@ -437,7 +482,31 @@ export const StaffRoute = Route.union({
   IncomingMails: Route.make("/admin/incoming-mails", {
     search: { ...IncomingFilter.fields, open: Schema.optionalKey(IncomingMailId) },
   }),
+  Calendar: Route.make("/admin/calendar", {
+    search: {
+      view: Schema.optionalKey(CalendarView),
+      day: Schema.optionalKey(CalendarDate),
+      kind: Schema.optionalKey(EntryKind),
+      edit: editing(CalendarEventId),
+    },
+  }),
+  Todos: Route.make("/admin/todos", { search: { ...TodoFilter.fields, edit: editing(TodoId) } }),
+  Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
+  Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
+  Health: Route.make("/admin/health"),
+  FirstSteps: Route.make("/admin/first-steps"),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
+  DailyWork: Route.make("/admin/daily-work", {
+    search: {
+      ...DailyFilter.fields,
+      /** The day that stands beside the others, with what was done on it. */
+      open: Schema.optionalKey(CalendarDate),
+      task: DailyEntryFilter.fields.task,
+      only: DailyEntryFilter.fields.only,
+      /** Where the entries of that day go on. */
+      earlier: DailyEntryFilter.fields.before,
+    },
+  }),
 
   NotFound: Route.make("/admin/*"),
 });
@@ -449,6 +518,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
+  Search: "any",
   Profile: "any",
   Security: "self",
   OwnKeys: "any",
@@ -471,6 +541,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Users: "customers",
   User: "customers",
   Mailings: "customers.change",
+  Campaigns: "customers",
+  NewCampaign: "customers.change",
+  Campaign: "customers",
+  EditCampaign: "customers.change",
+  FollowUps: "customers",
+  NewFollowUp: "customers.change",
+  FollowUp: "customers",
   Orders: "orders",
   OrderLabels: "settings",
   NewOrder: "orders",
@@ -584,6 +661,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",
+  Hooks: "settings",
+  NewHook: "settings.change",
+  Hook: "settings",
+  HookDelivery: "settings",
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
@@ -598,8 +679,15 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",
+  Calendar: "any",
+  Todos: "any",
+  Board: "any",
+  Notebook: "any",
+  Health: "logs",
+  FirstSteps: "settings",
   IncomingMails: "logs",
   Failures: "logs",
+  DailyWork: "logs",
   NotFound: "any",
 };
 

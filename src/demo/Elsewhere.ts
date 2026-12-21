@@ -1,9 +1,9 @@
 /**
  * The other systems that wsctl speaks to, as the demo plays them: a panel, a
- * registrar, a payment processor, mailboxes, tax authorities and an access
- * point to Peppol. They remember
- * what they were told in the same database, so that a world that was put away
- * comes back as a whole.
+ * registrar, a payment processor, mailboxes, tax authorities, an access point
+ * to Peppol, and programs that are told of events. They remember what they
+ * were told in the same database, so that a world that was put away comes
+ * back as a whole.
  */
 import {
   Array,
@@ -21,7 +21,7 @@ import {
   Struct,
 } from "effect";
 import type { SecureRandom } from "effect/crypto";
-import { HttpClient, HttpClientError } from "effect/http";
+import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
@@ -44,6 +44,7 @@ import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import { Reach } from "#server/security/Reach";
 import { panelPassword } from "#server/security/Tokens";
 import { Site } from "#server/Site";
 
@@ -498,10 +499,14 @@ const nowhere = HttpClient.make((request) =>
   Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
 );
 
+/** Programs and chats, which take everything that they are told. */
+const listening = HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, new Response("ok"))));
+
 /** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
-  Layer.succeed(Http, Http.of({ verifying: nowhere, pinned: () => nowhere })),
+  Layer.succeed(Http, Http.of({ verifying: nowhere, pinned: () => nowhere, outward: listening })),
+  Reach.layer,
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
     Registrar.Registrars,

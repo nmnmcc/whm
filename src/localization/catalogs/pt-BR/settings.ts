@@ -612,7 +612,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Manter o registro dos módulos por",
-      help: "Chamadas a painéis, registradores e provedores de pagamento.",
+      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, notificações enviadas e os dias das tarefas diárias.",
+    },
+    deleteActivitiesAfter: {
+      label: "Excluir entradas do registro de atividades após",
+      help: "No mínimo 30 dias. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
+    },
+    deleteMailsAfter: {
+      label: "Excluir e-mails enviados após",
+      help: "No mínimo 30 dias. Eles somem do registro da equipe e da conta do cliente.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Excluir anexos após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
+    },
+    deleteTicketsAfter: {
+      label: "Excluir chamados fechados após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
     },
     keepIncomingMails: {
       label: "Manter os e-mails recebidos por",

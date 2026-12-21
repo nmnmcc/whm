@@ -41,5 +41,7 @@ export class Mailer extends Context.Service<
     readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
     /** Finds out whether a mail server lets wsctl in. */
     readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
+    /** Whether the environment names a mail server. Without one, letters leave only on the route of a mail account. */
+    readonly isReal: boolean;
   }
 >()("wsctl/server/mail/Mailer") {}

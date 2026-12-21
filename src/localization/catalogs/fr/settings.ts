@@ -615,7 +615,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Conserver le journal des modules",
-      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, les tâches en échec, les notifications envoyées et les jours des tâches quotidiennes.",
+    },
+    deleteActivitiesAfter: {
+      label: "Supprimer les entrées du journal d’activité après",
+      help: "30 jours au minimum. Ce que les clients et l’équipe ont fait avant ne peut plus être consulté.",
+    },
+    deleteMailsAfter: {
+      label: "Supprimer les e-mails envoyés après",
+      help: "30 jours au minimum. Ils disparaissent du journal et de l’espace du client.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Supprimer les pièces jointes après",
+      help: "30 jours au minimum, à partir du dernier message d’une demande fermée. Les messages restent.",
+    },
+    deleteTicketsAfter: {
+      label: "Supprimer les demandes fermées après",
+      help: "30 jours au minimum, à partir du dernier message. Les messages, les notes et les pièces jointes sont supprimés avec elles.",
     },
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",

@@ -16,14 +16,18 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { Arrangement } from "#domain/Arrangement";
 import { SftpTarget } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
+import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import type {
   AdminId,
   ApiKeyId,
   BlockId,
+  HookDeliveryId,
   ExportId,
   FailureId,
+  HookId,
   ModuleLogId,
   PortraitId,
   RoleId,
@@ -42,6 +46,8 @@ import type { Email, HostName } from "#domain/Text";
 import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";
+
+export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -123,6 +129,10 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** How they like their first page. What it does not name is there as it is at first. */
+    overview: json(Arrangement)
+      .notNull()
+      .default(sql`'[]'`),
     /** What stands below each of their answers. */
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
@@ -347,3 +357,43 @@ export const moduleLogs = snakeCase.table("module_logs", {
     .notNull()
     .default(sql`now()`),
 });
+
+/** Has a program, a channel or someone told of what happens. Triggers keep what its conditions name from being deleted. */
+export const hooks = snakeCase.table(
+  "hooks",
+  {
+    id: id<HookId>(),
+    name: text().notNull(),
+    enabled: boolean().notNull(),
+    events: json(Schema.Array(EventName)).notNull(),
+    conditions: json(HookConditions).notNull(),
+    withContact: boolean().notNull(),
+    language: text().$type<Language>().notNull(),
+    /** Sealed as a whole, for the address of a channel is a secret too. */
+    destination: bytes().notNull(),
+    /** What events are signed with, and what they were signed with before as long as receivers may still know only that. */
+    secret: bytes().notNull(),
+    formerSecret: bytes(),
+    failingSince: instant(),
+  },
+  (t) => [unique("hooks_name_taken").on(t.name), check("hooks_events", sql`jsonb_array_length(${t.events}) > 0`)],
+);
+
+/** An event on its way to where a hook leads, and what came of it. */
+export const hookDeliveries = snakeCase.table(
+  "hook_deliveries",
+  {
+    id: id<HookDeliveryId>(),
+    hookId: uuid()
+      .$type<HookId>()
+      .notNull()
+      .references(() => hooks.id, { onDelete: "cascade" }),
+    event: json(Event).notNull(),
+    status: deliveryStatus().notNull().default("waiting"),
+    attempts: json(Schema.Array(Attempt)).notNull().default([]),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.hookId, t.id), index().on(t.createdAt)],
+);

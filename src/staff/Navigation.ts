@@ -12,7 +12,7 @@ import { needs, StaffRoute } from "./routes.ts";
 type Area = keyof StaffTexts["frame"]["areas"];
 
 export interface Entry {
-  readonly tag: keyof StaffTexts["titles"];
+  readonly tag: keyof StaffTexts["titles"] & StaffRoute["_tag"];
   readonly href: () => string;
 }
 
@@ -63,6 +63,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
   {
     group: "company",
     places: [
+      place("FirstSteps", StaffRoute.FirstSteps, "checklist"),
       rules("company", "storefront"),
       rules("accounts", "how_to_reg"),
       rules("maintenance", "construction"),
@@ -137,6 +138,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("MailAccounts", StaffRoute.MailAccounts, "alternate_email"),
       place("MailFilters", StaffRoute.MailFilters, "filter_alt"),
       rules("content", "campaign"),
+      place("Hooks", StaffRoute.Hooks, "webhook"),
     ],
   },
   {
@@ -150,6 +152,8 @@ interface Log extends Linked {
 }
 
 const logs: ReadonlyArray<Log> = [
+  { tag: "Health", href: StaffRoute.Health.href, icon: "monitor_heart" },
+  { tag: "DailyWork", href: StaffRoute.DailyWork.href, icon: "event_repeat" },
   { tag: "Activities", href: StaffRoute.Activities.href, icon: "history" },
   { tag: "Mails", href: StaffRoute.Mails.href, icon: "outgoing_mail" },
   { tag: "IncomingMails", href: StaffRoute.IncomingMails.href, icon: "inbox" },
@@ -159,6 +163,17 @@ const logs: ReadonlyArray<Log> = [
 
 const all: ReadonlyArray<Section> = [
   {
+    area: "overview",
+    icon: "space_dashboard",
+    entries: [
+      entry("Overview", StaffRoute.Overview),
+      entry("Todos", StaffRoute.Todos),
+      entry("Calendar", StaffRoute.Calendar),
+      entry("Board", StaffRoute.Board),
+      entry("Notebook", StaffRoute.Notebook),
+    ],
+  },
+  {
     area: "customers",
     icon: "group",
     entries: [
@@ -166,6 +181,8 @@ const all: ReadonlyArray<Section> = [
       entry("CustomerGroups", StaffRoute.CustomerGroups),
       entry("Users", StaffRoute.Users),
       entry("Mailings", StaffRoute.Mailings),
+      entry("Campaigns", StaffRoute.Campaigns),
+      entry("FollowUps", StaffRoute.FollowUps),
     ],
   },
   {
@@ -301,20 +318,46 @@ const own: ReadonlyArray<Linked> = [
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
-const made: ReadonlyArray<Linked> = [
-  { ...entry("NewCustomer", StaffRoute.NewCustomer), icon: "person_add" },
-  { ...entry("NewQuote", StaffRoute.NewQuote), icon: "request_quote" },
-  { ...entry("NewTicket", StaffRoute.NewTicket), icon: "support_agent" },
+/** Something to make, and the page on which it is made, which says who may. */
+interface Making {
+  readonly tag: keyof StaffTexts["titles"];
+  readonly href: () => string;
+  readonly icon: string;
+  readonly page: StaffRoute["_tag"];
+}
+
+const making = (tag: Entry["tag"], route: { readonly href: () => string }, icon: string): Making => ({
+  ...entry(tag, route),
+  icon,
+  page: tag,
+});
+
+const made: ReadonlyArray<Making> = [
+  making("NewCustomer", StaffRoute.NewCustomer, "person_add"),
+  making("NewQuote", StaffRoute.NewQuote, "request_quote"),
+  making("NewTicket", StaffRoute.NewTicket, "support_agent"),
+  { tag: "NewTodo", page: "Todos", icon: "add_task", href: () => StaffRoute.Todos.href({ search: { edit: "new" } }) },
+  {
+    tag: "NewEvent",
+    page: "Calendar",
+    icon: "event",
+    href: () => StaffRoute.Calendar.href({ search: { edit: "new" } }),
+  },
 ];
 
 /** What staff make every day, wherever they are. */
-export const madeBy = (session: Session): ReadonlyArray<Linked> =>
-  Array.filter(made, ({ tag }) => maySee(session, tag));
+export const madeBy = (session: Session): ReadonlyArray<Making> =>
+  Array.filter(made, ({ page }) => maySee(session, page));
 
-/** Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own. */
+/**
+ * Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own.
+ * The overview is the first page of all, but no list of them.
+ */
 export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>
   path === href()
     ? "page"
-    : String.startsWith(`${href()}/`)(path) && !Array.some(own, (other) => other.href() === path)
+    : href() !== StaffRoute.Overview.href() &&
+        String.startsWith(`${href()}/`)(path) &&
+        !Array.some(own, (other) => other.href() === path)
       ? "true"
       : undefined;

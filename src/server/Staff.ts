@@ -8,13 +8,14 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } f
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
+import { NotFound } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { common, covers, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput, ApiKeyInput, OwnProfile, RoleInput } from "#domain/Staff";
 
-import { Actor } from "./Actor.ts";
+import { Actor, type ActorKind } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -34,13 +35,24 @@ const adminWith = Effect.fnUntraced(function* (id: AdminId) {
   return yield* read.query.admins.findFirst({ where: { id }, with: { role: true } });
 });
 
+/** What an administrator may do, or the program that acts for them. */
+const ownOf = (actor: Extract<ActorKind, { readonly _tag: "Admin" }>, permissions: ReadonlyArray<Permission>) =>
+  actor.program === null ? permissions : common(permissions, actor.program.permissions);
+
+/** The administrator who acts, with what they may do. Nobody else has anything of their own here. */
+export const self = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag !== "Admin") return yield* new NotFound();
+  const { role, roleId } = yield* asked(adminWith(actor.id));
+  return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions) };
+});
+
 /** Goes on only if whoever acts has all of these permissions themselves. */
-const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
+export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return undefined;
   const { role } = yield* known(adminWith(actor.id));
-  const own = actor.program === null ? role.permissions : common(role.permissions, actor.program.permissions);
-  return covers(own, permissions) ? undefined : yield* refuse("permission_not_yours");
+  return covers(ownOf(actor, role.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
 });
 
 /** An administrator whom the one who acts may manage. */

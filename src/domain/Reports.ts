@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
 import { Cycle } from "./Cycle.ts";
+import { DailyState } from "./DailyWork.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
@@ -337,6 +338,7 @@ export const Overview = Schema.Struct({
   activeServices: Schema.Int,
   activeDomains: Schema.Int,
   activeCustomers: Schema.Int,
+  daily: DailyState,
 });
 export type Overview = typeof Overview.Type;
 

@@ -45,6 +45,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Outra conta já lê esta caixa de correio.",
   mail_filters_taken: "Já existe um filtro assim.",
   domains_name_taken: "Este domínio já está em nosso sistema.",
+  hooks_name_taken: "Já existe uma notificação com este nome.",
   cancel_requests_one_open: "O cancelamento deste serviço já foi solicitado.",
   affiliates_one_per_customer: "Esta conta já participa do programa de afiliados.",
   invoice_items_funds: "O crédito vendido precisa ter valor maior que zero e não é tributado.",
@@ -97,6 +98,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Este desenho contém mais do que formas e texto, como um script ou algo de outro endereço. Salve-o como SVG simples ou como PNG.",
   auth_code_required: "A transferência deste domínio exige o código de transferência.",
+  campaign_not_in_state: "A situação da campanha não permite esta operação.",
   block_own_address: "O seu próprio endereço está nesta rede, e você bloquearia a si mesmo.",
   books_not_set_up: "As contas da contabilidade ainda não foram definidas.",
   books_rate_without_account:
@@ -167,6 +169,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel, o registrador, o servidor de e-mail ou o armazenamento não oferece esta operação.",
   module_unreachable:
     "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
+  hook_not_encrypted: "O endereço precisa começar com https://.",
   network_blocked:
     "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
   only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",
@@ -203,6 +206,7 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Já há um pagamento em andamento para esta fatura.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
+  note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
   price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",

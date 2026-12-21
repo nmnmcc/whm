@@ -476,6 +476,17 @@ export const settings: Messages["settings"] = {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
+    keepModuleLogs: {
+      label: "保留模块日志",
+      help: "对控制面板、注册商和支付平台的调用、失败的任务、已发送的通知以及每日任务的记录。",
+    },
+    deleteActivitiesAfter: { label: "活动日志删除期限", help: "至少 30 天。此前客户和员工的操作将无法再查询。" },
+    deleteMailsAfter: { label: "已发邮件删除期限", help: "至少 30 天。员工的日志和客户的账户中都不再显示。" },
+    deleteAttachmentsAfter: { label: "附件删除期限", help: "至少 30 天，从已关闭工单的最后一条消息算起。消息会保留。" },
+    deleteTicketsAfter: {
+      label: "已关闭工单删除期限",
+      help: "至少 30 天，从最后一条消息算起。消息、备注和附件会一并删除。",
+    },
     domainContact: {
       label: "所有域名的联系人",
       help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
@@ -508,7 +519,6 @@ export const settings: Messages["settings"] = {
       label: "用于推荐的后缀",
       help: "每行一个。留空时使用在售的前四个后缀。",
     },
-    keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
     askForReleases: {
       label: "向 GitHub 查询新版本",

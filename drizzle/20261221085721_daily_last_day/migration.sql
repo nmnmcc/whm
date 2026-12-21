@@ -1,0 +1,1 @@
+ALTER TYPE "daily_task" ADD VALUE 'last_day' BEFORE 'suspend';

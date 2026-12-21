@@ -16,6 +16,7 @@ import {
   type Syntax,
   taxOf,
 } from "#domain/Electronic";
+import { Destination, Event, unconditional } from "#domain/Hooks";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { LeitwegId } from "#domain/LeitwegId";
 import * as Rate from "#domain/Rate";
@@ -35,6 +36,7 @@ import {
 import { Printer } from "#server/documents/Printer";
 import * as Thread from "#server/documents/Thread";
 import { ubl } from "#server/documents/Ubl";
+import * as Hooks from "#server/hooks/Hooks";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { Enclosures } from "#server/mail/Enclosures";
@@ -420,6 +422,30 @@ const deliveriesOf = (id: InvoiceId) =>
 
 const handed = World.Outside.use(({ peppol }) => Ref.get(peppol));
 
+/** A program that is told how deliveries go on. */
+const listening = operation(
+  Hooks.add({
+    name: "Books",
+    enabled: true,
+    events: ["DeliveryChanged"],
+    conditions: unconditional,
+    withContact: false,
+    language: "en",
+    destination: Destination.make({ _tag: "Program", url: "https://books.example/events" }),
+  }),
+);
+
+/** The states of deliveries that the program was told of, in the order of telling. */
+const toldStates = World.Outside.use(({ told }) =>
+  Effect.flatMap(Ref.get(told), (all) =>
+    Effect.forEach(all, ({ body }) =>
+      Effect.map(Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(Event)))(body), ({ activity }) =>
+        activity._tag === "DeliveryChanged" ? activity.state : activity._tag,
+      ),
+    ),
+  ),
+);
+
 /** Lets time pass, after which the access point is asked again about what is on its way. */
 const later = Effect.gen(function* () {
   yield* TestClock.adjust(Duration.hours(1));
@@ -432,6 +458,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
     Effect.gen(function* () {
       yield* office("peppol");
       yield* accessPoint;
+      yield* listening;
       const { id: customerId } = yield* publicBuyer({ format: "peppol", peppolId: toTown });
       const { id } = yield* raise(customerId);
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
@@ -453,6 +480,8 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* later;
       yield* later;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "delivered", ["delivered", "transit", "waiting"]]]);
+      assert.deepStrictEqual(yield* toldStates, ["transit", "delivered"]);
+      assert.strictEqual(yield* World.mailsOf("StaffDelivery"), 1);
       const calls = yield* World.Outside.use(({ calls: all }) => Ref.get(all));
       assert.deepStrictEqual(
         Array.filter(calls, (call) => !String.startsWith("check")(call)),
@@ -471,6 +500,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       yield* World.progressAt("doc-1", { state: "failed", detail: "Receiver unknown" });
       yield* later;
       assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "failed", ["failed", "transit", "waiting"]]]);
+      assert.strictEqual(yield* World.mailsOf("StaffDelivery"), 1);
       const { read: reading } = yield* Database;
       const [failure] = yield* reading.query.failures.findMany();
       const given = yield* known(Effect.succeed(failure));

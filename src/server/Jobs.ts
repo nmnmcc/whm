@@ -3,15 +3,17 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, Duration, Effect, Layer, Schedule } from "effect";
+import { Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import {
   type AdminId,
   type CustomerId,
   type DeliveryId,
+  type HookDeliveryId,
   type DomainId,
   type InvoiceId,
   type MailAccountId,
@@ -24,14 +26,18 @@ import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Jo
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 import type { AuthorityName } from "#domain/Modules";
 
-/** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
-export type Lane = "files" | "intake" | "mail" | "upkeep" | "work";
+/**
+ * Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a
+ * program that does not answer.
+ */
+export type Lane = "files" | "intake" | "mail" | "news" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
   Mail: (): Lane => "mail",
+  Tell: (): Lane => "news",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
   TaxRates: (): Lane => "upkeep",
@@ -57,6 +63,33 @@ const laneQueue = (name: Lane) =>
     ),
   });
 
+/** How long a job that can be done may wait until somebody has to look. */
+const patience = Duration.minutes(10);
+
+/** The jobs that are not done yet, and those that should be under way by now. */
+export interface Backlog {
+  readonly jobs: number;
+  readonly late: { readonly jobs: number; readonly since: DateTime.Utc } | null;
+}
+
+const Counted = Schema.Tuple([
+  Schema.Struct({ jobs: Schema.Int, late: Schema.Int, since: Schema.NullOr(Schema.DateTimeUtcFromMillis) }),
+]);
+
+const backlog = Effect.map(SqlClient.SqlClient, (sql) => {
+  const then = sql`now() - ${Duration.toSeconds(patience)} * interval '1 second'`;
+  const isLate = sql`visible_at < ${then} and (acquired_at is null or acquired_at < ${then})`;
+  return sql`
+    select count(*)::int as jobs, count(*) filter (where ${isLate})::int as late,
+      floor(extract(epoch from min(visible_at) filter (where ${isLate}) at time zone current_setting('TimeZone')) * 1000)::float8 as since
+    from jobs where state = 'pending'
+  `.pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Counted)),
+    Effect.map(([{ jobs, late, since }]): Backlog => ({ jobs, late: since === null ? null : { jobs: late, since } })),
+    Effect.orDie,
+  );
+});
+
 type Queue = Effect.Success<ReturnType<typeof laneQueue>>;
 
 export class Jobs extends Context.Service<
@@ -72,6 +105,8 @@ export class Jobs extends Context.Service<
     ) => Effect.Effect<void>;
     /** Adds a mail, and answers with the ID that it gets here. */
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
+    /** What is still to be done. */
+    readonly backlog: Effect.Effect<Backlog>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -83,6 +118,7 @@ export class Jobs extends Context.Service<
         files: laneQueue("files"),
         intake: laneQueue("intake"),
         mail: laneQueue("mail"),
+        news: laneQueue("news"),
         upkeep: laneQueue("upkeep"),
         work: laneQueue("work"),
       });
@@ -96,6 +132,7 @@ export class Jobs extends Context.Service<
                 : { id: options.id, deduplicate: options.once === true ? "untilRemoved" : "untilExecuted" },
             )
             .pipe(Effect.orDie, Effect.asVoid),
+        backlog: yield* backlog,
         take: (lane) => queues[lane].take,
       });
     }),
@@ -103,7 +140,7 @@ export class Jobs extends Context.Service<
 }
 
 /** The jobs of a queue, which each mail enters with an ID of its own. */
-export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
+export const make = (queue: Omit<Jobs["Service"], "mail">) =>
   Effect.map(SecureRandom.SecureRandom, (random) =>
     Jobs.of({
       ...queue,
@@ -124,6 +161,9 @@ export const changePlan = (serviceId: ServiceId, upgradeId: UpgradeId) =>
 
 export const registrar = (domainId: DomainId, work: DomainJob) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, work }, { id: `${work}:${domainId}` }));
+
+export const tell = (deliveryId: HookDeliveryId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: `tell:${deliveryId}` }));
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
@@ -157,6 +197,9 @@ export const mail: {
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
 export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);
+/** Sends a message under an ID that is kept elsewhere. Whoever has got the mail with it does not get it again. */
+export const mailKept = (id: MailId, customerId: CustomerId, message: OpenMessage) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Mail", id, recipient: { _tag: "Customer", id: customerId }, message }));
 export const mailStaff = (message: StaffMessage) => mail({ _tag: "Staff", notice: noticeOf[message._tag] }, message);
 export const mailAdmin = (id: AdminId, message: OpenMessage) =>
   mail({ _tag: "Person", person: { _tag: "Admin", id } }, message);

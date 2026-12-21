@@ -4,6 +4,7 @@ import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 import { SameOrigin } from "./Access.ts";
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
+import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
 import { CustomerDataApi } from "./CustomerData.ts";
@@ -13,11 +14,13 @@ import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { HoldingsApi } from "./Holdings.ts";
+import { HooksApi } from "./Hooks.ts";
 import { StaffHostedApi } from "./Hosted.ts";
 import { IdentityProvidersApi } from "./Identities.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
 import { PlacesApi } from "./Places.ts";
+import { PlanningApi } from "./Planning.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
 import { ReleasesApi } from "./Releases.ts";
@@ -55,12 +58,14 @@ export class StaffSide extends HttpApi.make("staff")
     UsersApi,
     MailTemplatesApi,
     MailingsApi,
+    CampaignsApi,
+    FollowUpsApi,
     MailLogApi,
     StaffTicketsApi,
     DeskApi,
     StaffContentApi,
   )
-  .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
+  .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, PlanningApi)
   .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi, ComparisonApi)
   .add(PriceChangesApi, SellingApi, HoldingsApi)
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)

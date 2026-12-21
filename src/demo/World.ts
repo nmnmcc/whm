@@ -84,7 +84,7 @@ const offline = HttpClient.make((request) =>
     }),
   ),
 );
-const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline }));
+const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline, outward: offline }));
 
 /** Nor any object store. */
 const unreached = unreachable("Nothing outside of the demo can be reached.");

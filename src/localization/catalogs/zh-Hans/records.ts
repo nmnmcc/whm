@@ -88,6 +88,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "应用",
   accessPoint: "Peppol 接入点",
   authority: "税务机关",
+  boardNote: "便笺",
+  calendarEvent: "日程",
+  campaign: "邮件活动",
   billable: "待计费项目",
   cannedReply: "预设回复",
   category: "分类",
@@ -97,10 +100,12 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "客户组",
   department: "部门",
   domain: "域名",
+  followUp: "跟进邮件",
   extensionCategory: "后缀分类",
   download: "下载文件",
   export: "导出",
   gateway: "付款方式",
+  hook: "通知",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
@@ -126,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "工单规则",
   ticketStatus: "工单状态",
   tld: "域名后缀",
+  todo: "待办事项",
   user: "用户",
 };
 
@@ -265,6 +271,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
+  CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   ProjectCreated: ({ project }) => `创建项目“${project}”`,
@@ -372,6 +379,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手动启动每日任务",
+  HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
@@ -400,6 +408,18 @@ export const installation: Messages["installation"] = {
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",
+};
+
+export const event: Messages["event"] = {
+  customer: "客户",
+  subject: "主题",
+  department: "部门",
+  assignee: "负责人",
+  product: "产品",
+  domain: "域名",
+  total: "总额",
+  status: "状态",
+  open: "在 wsctl 中打开",
 };
 
 export const handWork: Messages["handWork"] = {

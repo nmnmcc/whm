@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
+  hooks_name_taken: "Une notification porte déjà ce nom.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",
   invoice_items_funds: "Le crédit vendu doit avoir un prix et n’est pas taxé.",
@@ -103,6 +104,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Ce dessin contient autre chose que des formes et du texte, par exemple un script ou un élément venant d’une autre adresse. Enregistrez-le en SVG simple ou en PNG.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  campaign_not_in_state: "L’état de la campagne ne permet pas cette opération.",
   block_own_address: "Votre propre adresse fait partie de ce réseau : vous vous bloqueriez vous-même.",
   books_not_set_up: "Les comptes de la comptabilité ne sont pas encore définis.",
   books_rate_without_account:
@@ -179,6 +181,7 @@ export const rule: Messages["rule"] = {
     "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
+  hook_not_encrypted: "L’adresse doit commencer par https://.",
   network_blocked:
     "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
@@ -220,6 +223,7 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Un paiement est déjà en cours pour cette facture.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
+  note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
   price_change_outdated: "Quelque chose a changé depuis la vérification. Vérifiez à nouveau ce qui changerait de prix.",

@@ -5,6 +5,8 @@ import { HttpApiClient } from "effect/http-api";
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerSide } from "#domain/api/CustomerSide";
+import type { CalendarDate } from "#domain/CalendarDate";
+import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
   CustomerId,
@@ -20,6 +22,7 @@ import type {
   QuoteId,
   ServiceId,
   TicketId,
+  TodoId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
@@ -87,6 +90,9 @@ export class Site extends Context.Service<Site, { readonly url: URL; readonly so
     ).pipe(Effect.tap(({ url }) => lead(url))),
   );
 }
+
+/** What an event is about. */
+type Subjects = Pick<Event, "customer" | "domain" | "invoice" | "order" | "quote" | "service" | "ticket">;
 
 /** The address of a page. Its path can be printed only once it is known where the installation is. */
 const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(), url));
@@ -167,12 +173,39 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+
+/** The page for staff that is closest to what an event is about. */
+export const staffPage = ({ customer, domain, invoice, order, quote, service, ticket }: Subjects) =>
+  Effect.map(Site, ({ url }) => {
+    const path = ticket
+      ? StaffRoute.Ticket.href({ params: { id: ticket.id } })
+      : order
+        ? StaffRoute.Order.href({ params: { id: order.id } })
+        : quote
+          ? StaffRoute.Quote.href({ params: { id: quote.id } })
+          : invoice
+            ? StaffRoute.Invoice.href({ params: { id: invoice.id } })
+            : service
+              ? StaffRoute.Service.href({ params: { id: service.id } })
+              : domain
+                ? StaffRoute.Domain.href({ params: { id: domain.id } })
+                : customer
+                  ? StaffRoute.Customer.href({ params: { id: customer.id } })
+                  : null;
+    return path === null ? null : new URL(path, url).href;
+  });
+
+export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
+export const staffDailyDayPage = (day: CalendarDate) =>
+  link(() => StaffRoute.DailyWork.href({ search: { open: day } }));
+export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
+export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
 const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
