@@ -741,9 +741,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     <C extends View.Children<M>>(...children: C) => {
       const root = form.root(h.form.class(look));
       if (form.maySend) return root.children(...children);
-      // What exists is worth a look all the same.
+      // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
       return form.isRecord
-        ? root.children(
+        ? root.attr("tabindex", "0").children(
             h.fieldset
               .class(look)
               .attr("disabled", "")
@@ -753,6 +753,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     };
 
   return {
+    /** Whether whoever looks may send the form, or only sees what it holds. */
+    maySend: form.maySend,
     /** The form itself, around its fields. */
     form: around("form"),
     /** A long form, around the sections that it has. */

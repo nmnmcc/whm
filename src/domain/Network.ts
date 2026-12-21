@@ -10,18 +10,22 @@ const networkOf = (text: string) =>
     Result.flatMap(({ address, prefixLength }) => IpNetwork.fromAddress(address, prefixLength)),
   );
 
+/** From what has been checked to be a network, and back. */
+const written = SchemaTransformation.transform({
+  decode: (text: string) => Result.getOrThrow(networkOf(text)),
+  encode: IpNetwork.format,
+});
+
+/** A network that is known already. Pages keep it in JSON as people write it. */
+const Known = Schema.declare(IpNetwork.isIpNetwork, {
+  expected: "IpNetwork",
+  toCodecJson: () => Schema.link<IpNetwork.IpNetwork>()(Schema.String, written),
+});
+
 /** A network as people write it. An address alone is one that has nothing else in it. */
 export const Network = Schema.String.check(
   Schema.makeFilter((text) => Result.isSuccess(networkOf(text)), expects("network")),
-).pipe(
-  Schema.decodeTo(
-    Schema.IpNetwork,
-    SchemaTransformation.transform({
-      decode: (text) => Result.getOrThrow(networkOf(text)),
-      encode: IpNetwork.format,
-    }),
-  ),
-);
+).pipe(Schema.decodeTo(Known, written));
 
 /** The address of a visitor. A server that listens on both versions has IPv4 addresses within IPv6 ones. */
 const addressOf = (ip: string) => Result.map(NetAddress.ipFromString(ip), (address) => NetAddress.toCanonical(address));

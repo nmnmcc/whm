@@ -175,10 +175,10 @@ export const SignInWith = Html.component({
             : progress._tag === "Pending"
               ? h.p.attr("role", "status").children(own.working)
               : h.div.class("stack").children(
-                  h.p
-                    .class("notice notice-bad")
-                    .attr("role", "alert")
-                    .children(progress._tag === "Failed" ? explain(progress.failure, words) : own.cancelled),
+                  progress._tag === "Failed"
+                    ? h.p.class("notice notice-bad").attr("role", "alert").children(explain(progress.failure, words))
+                    : // Who comes back without having signed in reads it as the page, not as news.
+                      h.p.class("notice notice-bad").children(own.cancelled),
                   search.error !== undefined && h.p.class("small faint").children(search.error),
                   again,
                 );

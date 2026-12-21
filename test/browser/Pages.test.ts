@@ -175,6 +175,28 @@ const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: s
   return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
 });
 
+const Found = Schema.Struct({ entries: Schema.Array(Schema.Struct({ id: Schema.String })) });
+const Entry = Schema.Struct({ url: Schema.String });
+
+/** A link with which a program of the operator lets the sample customer in. It works once. */
+const entryOf = Effect.fn("entryOf")(function* (browser: Browser, url: string) {
+  const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(staff, url, "staff", staffEmail);
+  const headers = { "sec-fetch-site": "same-origin" };
+  // The operator has to let programs make them first.
+  yield* asked(() => staff.request.put(at("/api/staff/settings"), { headers, data: { entryLinks: true } }));
+  const found = yield* asked(() => staff.request.get(at(`/api/staff/customers?search=${lena}`)));
+  const [customer] = (yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()))).entries;
+  const made = yield* asked(() =>
+    staff.request.post(at(`/api/staff/customers/${customer?.id ?? ""}/entry-links`), {
+      headers,
+      data: { to: "/invoices" },
+    }),
+  );
+  const { pathname, search } = new URL((yield* Schema.decodeUnknownEffect(Entry)(yield* asked(() => made.json()))).url);
+  return `${pathname}${search}`;
+});
+
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
@@ -233,8 +255,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       Effect.gen(function* () {
         const { url } = yield* Installation;
         const browser = yield* browsers;
-        // Links in mails lead to these, panels and other services to the next two, and to the last one the links of
-        // affiliates.
+        // Links in mails lead to these, another service to the next one, and to the last one the links of affiliates.
         const { code } = yield* affiliateOf(browser, url);
         const strangers = yield* walk(yield* visitor(browser, { baseURL: url, locale: "fr" }), CustomerRoute, [
           at("/"),
@@ -242,7 +263,6 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
           at("/verify/token"),
           at("/invitation/token"),
           at("/unsubscribe/token"),
-          at("/enter/token"),
           at("/login/with/google?error=access_denied"),
           at(`/a/${code}`),
         ]);
@@ -253,7 +273,9 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         yield* fillCart(page);
         // Other applications send customers here, to ask them whether they may learn who they are.
         const consent = yield* consentOf(browser, context, url);
-        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), consent]);
+        // A program of the operator lets them in again.
+        const entry = yield* entryOf(browser, url);
+        const customers = yield* walk(context, CustomerRoute, [at("/cart"), at("/"), consent, entry]);
         assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
       }),

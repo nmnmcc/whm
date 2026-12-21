@@ -22,15 +22,20 @@ export const opened = (context: BrowserContext) =>
     (page) => asked(() => page.close()),
   );
 
+/** Strangers are answered with a puzzle first, which the page solves before it asks again. That is nothing wrong. */
+const puzzle = 428;
+const isPuzzle = String.includes(`status of ${puzzle}`);
+
 /** What a page does wrong from now on. */
 export const listenTo = (page: Page): ReadonlyArray<string> => {
   const heard = Array.empty<string>();
   page.on("pageerror", (error) => heard.push(`${error}`));
   page.on("console", (message) => {
-    if (Array.contains(["error", "warning"], message.type())) heard.push(message.text());
+    if (Array.contains(["error", "warning"], message.type()) && !isPuzzle(message.text())) heard.push(message.text());
   });
   page.on("response", (response) => {
-    if (response.status() >= 400) heard.push(`${response.status()} ${response.request().method()} ${response.url()}`);
+    const status = response.status();
+    if (status >= 400 && status !== puzzle) heard.push(`${status} ${response.request().method()} ${response.url()}`);
   });
   return heard;
 };

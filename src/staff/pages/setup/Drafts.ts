@@ -158,8 +158,8 @@ export const DraftFields = <M, Whole extends object>(
           MailSheet(within, {
             props: {
               draft: draft.value,
-              // What is only there in this mail is what one looks for.
-              insertable: Array.map(Array.reverse(variables), (variable) => ({
+              // What is only there in this mail is what one looks for. Who may not change it inserts nothing.
+              insertable: Array.map(fields.maySend ? Array.reverse(variables) : [], (variable) => ({
                 variable,
                 label: own.short[variable],
                 about: texts.templates.variable[variable],

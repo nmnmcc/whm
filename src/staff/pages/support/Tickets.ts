@@ -223,11 +223,19 @@ export const Tickets = Html.component({
                             needsName: true,
                             cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt),
                           },
-                          // Last, as the first cell of a row names it.
-                          { name: null, cell: (ticket) => Choice(h, texts, form, ticket) },
+                          // Last, as the first cell of a row names it. Who may change nothing has nothing to choose.
+                          ...(form.maySend
+                            ? [
+                                {
+                                  name: null,
+                                  cell: (ticket: (typeof tickets.entries)[number]) => Choice(h, texts, form, ticket),
+                                },
+                              ]
+                            : []),
                         ],
                       }),
                       Array.isReadonlyArrayNonEmpty(tickets.entries) &&
+                        form.maySend &&
                         Handling(h, h.reads, form, visit.may("support.delete")),
                     ),
                 }),
