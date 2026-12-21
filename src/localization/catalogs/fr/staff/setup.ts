@@ -501,6 +501,8 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     about: {
       banktransfer: "Les clients envoient l’argent eux-mêmes. Votre équipe saisit ce qui est arrivé.",
+      gocardless:
+        "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",
       paypal: "Les clients paient sur une page de PayPal.",
       stripe:
         "Les clients paient sur une page de Stripe, par carte ou par tout autre moyen que vous y activez. Les renouvellements peuvent être débités d’une carte enregistrée.",

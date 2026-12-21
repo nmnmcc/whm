@@ -410,6 +410,7 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "银行转账",
   setting: {
+    accessToken: "访问令牌",
     account: "账户",
     apiKey: "API 密钥",
     apiUser: "API 用户",
@@ -449,6 +450,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
+    "gocardless.accessToken": "具有读写权限的 GoCardless 访问令牌。",
+    "gocardless.sandbox": "使用 api-sandbox.gocardless.com，需要单独的账户。",
+    "gocardless.webhookSecret": "在 GoCardless 使用上方的地址创建 Webhook 端点，然后复制其密钥。",
     "hmrc.clientId": "位于 HMRC Developer Hub 中您的应用，与密钥在一起。该应用需要“Check a UK VAT number”API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虚构的税号。",
     "namecheap.account": "用于注册域名的账户。如果与 API 用户的账户相同，请留空。",

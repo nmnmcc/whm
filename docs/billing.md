@@ -326,7 +326,7 @@ invoice** is off. Then they pay through the one of the invoice.
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe and PayPal tell wsctl when one begins, and the invoice then
+A bank debit or a transfer is under way for days. Stripe, PayPal and GoCardless tell wsctl when one begins, and the invoice then
 shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A
 payment is under way** and the day until which they wait for it. In the meantime
 
@@ -518,14 +518,14 @@ for which fee a domain can still be renewed beside the prices of its extension, 
 A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
 paid back from the page of the transaction. There are three ways:
 
-| Way                          | What happens                                       |
-| ---------------------------- | -------------------------------------------------- |
-| As credit of the customer    | The amount becomes credit                          |
-| Through the payment provider | wsctl asks Stripe or PayPal to send the money back |
-| I have already paid it back  | wsctl only notes it, with your reference           |
+| Way                          | What happens                                                   |
+| ---------------------------- | -------------------------------------------------------------- |
+| As credit of the customer    | The amount becomes credit                                      |
+| Through the payment provider | wsctl asks Stripe, PayPal or GoCardless to send the money back |
+| I have already paid it back  | wsctl only notes it, with your reference                       |
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
-together. A refund that you make at Stripe or PayPal itself is booked as well, when they tell wsctl. If the payment was
+together. A refund that you make at Stripe, PayPal or GoCardless itself is booked as well, when they tell wsctl. If the payment was
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
@@ -547,7 +547,7 @@ the reports of its day. What a payment provider told counts as gone today.
 
 ## Disputes and payments taken back
 
-A customer can dispute a payment at their bank or at PayPal. Stripe and PayPal tell wsctl, and **Billing → Disputes** lists each
+A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
 dispute with where it stands: **To be answered**, **Waiting** for the bank or the customer, **Won** or **Lost**. Staff who get
 mails about **Disputed payments** hear of each new one.
 
@@ -565,8 +565,8 @@ payment went back before, or the customer took back only a part, wsctl leaves th
 dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
 which wsctl books as any other.
 
-A bank debit that fails days after Stripe said it was paid, or that the customer has their bank call back, arrives as a dispute
-that is lost at once. Banks give no way to answer those.
+A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
+arrives as a dispute that is lost at once. Banks give no way to answer those.
 
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **Disputes**, **Answer
 disputes** and **Give up disputes**.

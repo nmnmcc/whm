@@ -26,6 +26,7 @@ export const billing: CustomerTexts["billing"] = {
     failed: "お支払いは完了しませんでした。もう一度お試しいただくか、別のお支払い方法をお選びください。",
     gateway: {
       banktransfer: "銀行振込で支払う",
+      gocardless: "口座振替で支払う",
       paypal: "PayPal で支払う",
       stripe: "カードまたは銀行口座で支払う",
     },

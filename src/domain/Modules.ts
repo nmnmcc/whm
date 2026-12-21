@@ -118,6 +118,7 @@ export const registrars = {
 /** Ways to pay. A bank transfer has no name of its own, but one in each language. */
 export const gateways = {
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
+  gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
   paypal: connection("PayPal", { clientId: Line, webhookId: Line, sandbox: Schema.Boolean }, { secret: Secret }),
   stripe: connection(
     "Stripe",
@@ -138,6 +139,8 @@ export const authorities = {
 
 /** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
+  // It sends all of its events, as nobody chooses them there.
+  gocardless: [],
   paypal: [
     "PAYMENT.CAPTURE.COMPLETED",
     "PAYMENT.CAPTURE.PENDING",
@@ -176,7 +179,7 @@ export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "pro
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
-export const GatewayName = Schema.Literals(["banktransfer", "paypal", "stripe"]);
+export const GatewayName = Schema.Literals(["banktransfer", "gocardless", "paypal", "stripe"]);
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
@@ -285,6 +288,9 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "gocardless.accessToken"
+  | "gocardless.sandbox"
+  | "gocardless.webhookSecret"
   | "hmrc.clientId"
   | "hmrc.sandbox"
   | "namecheap.account"
@@ -348,13 +354,14 @@ export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, rese
 export type RegistrarView = typeof RegistrarView.Type;
 
 const banktransfer = accountOf("banktransfer", gateways.banktransfer);
+const gocardless = accountOf("gocardless", gateways.gocardless);
 const paypal = accountOf("paypal", gateways.paypal);
 const stripe = accountOf("stripe", gateways.stripe);
-export const GatewayInput = Schema.Union([banktransfer.given, paypal.given, stripe.given]);
+export const GatewayInput = Schema.Union([banktransfer.given, gocardless.given, paypal.given, stripe.given]);
 export type GatewayInput = typeof GatewayInput.Type;
 /** A processor with everything that it has to be told. */
-export const GatewayAccount = Schema.Union([banktransfer.whole, paypal.whole, stripe.whole]);
-export const GatewayView = Schema.Union([banktransfer.shown, paypal.shown, stripe.shown]);
+export const GatewayAccount = Schema.Union([banktransfer.whole, gocardless.whole, paypal.whole, stripe.whole]);
+export const GatewayView = Schema.Union([banktransfer.shown, gocardless.shown, paypal.shown, stripe.shown]);
 export type GatewayView = typeof GatewayView.Type;
 
 const hmrc = accountOf("hmrc", authorities.hmrc);

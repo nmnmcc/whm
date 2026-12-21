@@ -27,6 +27,7 @@ export const billing: CustomerTexts["billing"] = {
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
     gateway: {
       banktransfer: "Per Überweisung bezahlen",
+      gocardless: "Per Lastschrift bezahlen",
       paypal: "Mit PayPal bezahlen",
       stripe: "Mit Karte oder Bankkonto bezahlen",
     },

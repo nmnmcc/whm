@@ -26,6 +26,7 @@ export const billing: CustomerTexts["billing"] = {
     failed: "付款未成功。請重試，或選擇其他付款方式。",
     gateway: {
       banktransfer: "以銀行轉帳付款",
+      gocardless: "透過銀行直接扣款付款",
       paypal: "使用 PayPal 付款",
       stripe: "使用卡片或銀行帳戶付款",
     },

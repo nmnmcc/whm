@@ -447,6 +447,8 @@ export const setup = {
   modules: {
     about: {
       banktransfer: "Customers send the money themselves. Staff enter what has arrived.",
+      gocardless:
+        "Customers give a mandate for direct debits on a page of GoCardless. It is kept, and renewals are collected through it.",
       paypal: "Customers pay on a page of PayPal.",
       stripe:
         "Customers pay on a page of Stripe, by card or in any other way that you switch on there. Renewals can be charged to a saved card.",

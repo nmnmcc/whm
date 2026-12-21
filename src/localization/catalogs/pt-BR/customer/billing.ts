@@ -26,6 +26,7 @@ export const billing: CustomerTexts["billing"] = {
     failed: "O pagamento não foi concluído. Tente novamente ou escolha outra forma de pagamento.",
     gateway: {
       banktransfer: "Pagar por transferência bancária",
+      gocardless: "Pagar por débito em conta",
       paypal: "Pagar com PayPal",
       stripe: "Pagar com cartão ou conta bancária",
     },

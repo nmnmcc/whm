@@ -171,7 +171,7 @@ point in time.
 3. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
      Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
-   - Payments that Stripe or PayPal took since then are missing. Enter them by hand, with the same provider and its
+   - Payments that Stripe, PayPal or GoCardless took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
 4. Start wsctl. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.

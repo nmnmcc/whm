@@ -25,6 +25,7 @@ export const billing = {
     failed: "The payment did not go through. Please try again or choose another way to pay.",
     gateway: {
       banktransfer: "Pay by bank transfer",
+      gocardless: "Pay by direct debit",
       paypal: "Pay with PayPal",
       stripe: "Pay by card or bank account",
     },

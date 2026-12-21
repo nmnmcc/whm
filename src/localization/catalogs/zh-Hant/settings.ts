@@ -410,6 +410,7 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "銀行轉帳",
   setting: {
+    accessToken: "存取權杖",
     account: "帳戶",
     apiKey: "API 金鑰",
     apiUser: "API 使用者",
@@ -449,6 +450,9 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "gocardless.accessToken": "具有讀寫權限的 GoCardless 存取權杖。",
+    "gocardless.sandbox": "使用 api-sandbox.gocardless.com，需要另外的帳戶。",
+    "gocardless.webhookSecret": "在 GoCardless 使用上方的位址建立 Webhook 端點，然後複製其密鑰。",
     "hmrc.clientId":
       "位於 HMRC Developer Hub 中您的應用程式，與密鑰在一起。該應用程式需要「Check a UK VAT number」API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虛構的稅號。",

@@ -87,15 +87,15 @@ const note = Effect.fnUntraced(function* (
 /** Notes what a provider tells of a dispute. One about a payment that the books do not have is not found. */
 export const record = Effect.fn("Disputes.record")(function* (gateway: GatewayName, event: Disputed) {
   const { read } = yield* Database;
-  const { customerId, id } = yield* inquiry(
-    asked(
-      read.query.transactions.findFirst({
-        where: Ledger.called(gateway, event.payment),
-        columns: { id: true, customerId: true },
-      }),
-    ),
+  const payment = yield* inquiry(
+    read.query.transactions.findFirst({
+      where: Ledger.called(gateway, event.payment),
+      columns: { id: true, customerId: true },
+    }),
   );
-  yield* operation(withAccount(customerId)(note(gateway, event, id)));
+  // A bank debit that failed before it arrived was never booked, and nothing is taken back of it.
+  if (payment === undefined) return;
+  yield* operation(withAccount(payment.customerId)(note(gateway, event, payment.id)));
 });
 
 type Named = Dispute & { readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] } };

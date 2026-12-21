@@ -21,7 +21,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
 | Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, paid on your own pages, with cards and bank accounts kept through Stripe, SEPA and ACH debits, and disputes answered from wsctl                               |
+| Payments      | Stripe, PayPal, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                              |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
@@ -57,7 +57,7 @@ wsctl is complete in scope and young in use. What these pages describe is implem
 panels, registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider
 runs it in production yet.
 
-So try it with your own test accounts first: Stripe, PayPal, Namecheap, NameSilo and ResellerClub each have an environment
+So try it with your own test accounts first: Stripe, PayPal, GoCardless, Namecheap, NameSilo and ResellerClub each have an environment
 for tests, and a panel can have a package that nobody buys.
 
 ## Where to go next

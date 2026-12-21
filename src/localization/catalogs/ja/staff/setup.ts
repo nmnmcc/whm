@@ -441,6 +441,8 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     about: {
       banktransfer: "顧客が自分で振り込み、入金をスタッフが記録します。",
+      gocardless:
+        "顧客は GoCardless のページで口座振替の依頼（マンデート）を行います。依頼は保存され、更新の料金はそこから引き落とされます。",
       paypal: "顧客は PayPal のページで支払います。",
       stripe:
         "顧客は Stripe のページで、カードやそこで有効にした方法で支払います。更新は登録済みのカードで決済できます。",

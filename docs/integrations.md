@@ -257,12 +257,12 @@ entry that staff get is for them to have it done.
 They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
 can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Bank transfer        |
-| --------------------- | -------------------------------------------- | -------------------- | -------------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | no                   | no                   |
-| Pay back from wsctl   | yes                                          | yes                  | no, only note it     |
-| Test environment      | keys of the test mode                        | **Test environment** |                      |
+| What it can do        | Stripe                                       | PayPal               | GoCardless                                | Bank transfer        |
+| --------------------- | -------------------------------------------- | -------------------- | ----------------------------------------- | -------------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by debit, after a mandate on a page of it | by your instructions |
+| Keep a payment method | cards and bank accounts, also without paying | no                   | the mandate, also without paying          | no                   |
+| Pay back from wsctl   | yes                                          | yes                  | yes, once you allow refunds there         | no, only note it     |
+| Test environment      | keys of the test mode                        | **Test environment** | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
@@ -333,6 +333,27 @@ PayPal takes the money only when the customer comes back to wsctl. Who closes th
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
 up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
+
+### GoCardless
+
+1. In GoCardless, create an access token with read and write access, and enter it as **Access token**. One of the sandbox
+   works with **Test environment** switched on.
+2. Create a webhook endpoint there with the address `https://my.example.com/api/gateways/gocardless/notifications`, with
+   your own `WSCTL_URL` in front, and enter its secret as **Webhook signing secret**. GoCardless sends all of its events
+   there, so there are none to choose.
+3. To pay back from wsctl, allow refunds in the dashboard of GoCardless, where they are off until you do.
+
+Customers give a mandate for direct debits on a page of GoCardless, where they also enter their bank details, and come
+back. wsctl then collects the invoice from it, which takes some days, in which the invoice shows **Payment under way**.
+The mandate is kept as a payment method, and renewals are collected from it as from a kept card. GoCardless collects
+Australian, Canadian and US dollars, Danish and Swedish kronor, euros, pounds and New Zealand dollars; customers choose
+the way of debit where their bank and the currency allow more than one.
+
+A debit that the bank refuses is unpaid again, and the customer gets a mail. One that fails after GoCardless said it had
+arrived, and one that the customer takes back at their bank, take the payment back as a lost
+[dispute](billing.md#disputes-and-payments-taken-back), which nobody can answer. If the bank cancels such a chargeback
+later, the dispute shows **Won**, and staff enter the payment again. A mandate that the customer cancels at their bank is
+removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
 ### Bank transfer
 

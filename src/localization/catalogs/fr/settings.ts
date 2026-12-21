@@ -515,6 +515,7 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "Virement bancaire",
   setting: {
+    accessToken: "Jeton d’accès",
     account: "Compte",
     apiKey: "Clé API",
     apiUser: "Utilisateur de l’API",
@@ -556,6 +557,10 @@ export const modules: Messages["modules"] = {
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "gocardless.accessToken": "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
+    "gocardless.sandbox": "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
+    "gocardless.webhookSecret":
+      "Créez chez GoCardless un endpoint de webhook avec l’adresse ci-dessus. Copiez ensuite son secret.",
     "hmrc.clientId":
       "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
     "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",

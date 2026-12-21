@@ -42,12 +42,13 @@ const GatewayForm = Form.make("GatewayForm", {
 
 const inputs: Readonly<Record<GatewayName, Inputs>> = {
   banktransfer: fieldsOf(gateways.banktransfer.settings),
+  gocardless: fieldsOf(gateways.gocardless.settings),
   paypal: fieldsOf(gateways.paypal.settings),
   stripe: fieldsOf(gateways.stripe.settings),
 };
 
 /** Nobody notifies wsctl of a bank transfer. */
-const events: Readonly<Record<GatewayName, ReadonlyArray<string>>> = { banktransfer: [], ...notifications };
+const events: Readonly<Partial<Record<GatewayName, ReadonlyArray<string>>>> = notifications;
 
 const { Gateways: address } = Router.navigable(StaffRoute);
 
@@ -69,22 +70,26 @@ export const Gateways = Html.component({
       const own = texts.setup.modules;
       const labelOf = (name: GatewayName) => gateways[name].label || texts.modules.bankTransfer;
 
-      const told = (name: GatewayName) =>
-        Array.isReadonlyArrayNonEmpty(events[name])
-          ? h.section
+      // A processor that sends all of its events has none to choose.
+      const told = (name: GatewayName) => {
+        const chosen = events[name];
+        return chosen === undefined
+          ? null
+          : h.section
               .class("notice stack")
               .children(
                 h.h3(own.notifications),
                 h.p(own.address(labelOf(name))),
                 h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
-                h.p(own.events),
-                h.ul(
-                  ...Array.map(events[name], (event) =>
-                    h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
+                Array.isReadonlyArrayNonEmpty(chosen) && h.p(own.events),
+                Array.isReadonlyArrayNonEmpty(chosen) &&
+                  h.ul(
+                    ...Array.map(chosen, (event) =>
+                      h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
+                    ),
                   ),
-                ),
-              )
-          : null;
+              );
+      };
 
       return Page(h, {
         props: { title: texts.titles.Gateways },

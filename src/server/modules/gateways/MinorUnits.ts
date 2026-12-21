@@ -58,6 +58,15 @@ export const fromStripe = (units: Amount.Amount, code: CurrencyCode): Money => (
   currency: { code, decimals: decimalsIn(stripe, code) },
 });
 
+/** An amount as the whole number of cents that GoCardless writes it as. All of its currencies have cents. */
+export const toGoCardless = (money: Money): Effect.Effect<Amount.Amount, ModuleError> =>
+  orRefuse(inDecimals(money, 2), money);
+
+export const fromGoCardless = (units: Amount.Amount, code: CurrencyCode): Money => ({
+  amount: units,
+  currency: { code, decimals: 2 },
+});
+
 /** An amount as the decimal number that PayPal writes it as. */
 export const toPayPal = (money: Money): Effect.Effect<string, ModuleError> => {
   const decimals = decimalsIn(paypal, money.currency.code);

@@ -28,6 +28,7 @@ export const billing: CustomerTexts["billing"] = {
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
     gateway: {
       banktransfer: "Payer par virement",
+      gocardless: "Payer par prélèvement",
       paypal: "Payer avec PayPal",
       stripe: "Payer par carte ou compte bancaire",
     },
