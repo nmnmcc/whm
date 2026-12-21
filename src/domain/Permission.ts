@@ -29,6 +29,8 @@ export const Permission = Schema.Literals([
   "billing.disputes.answer",
   /** To give up a dispute, so that the payer keeps the money. */
   "billing.disputes.close",
+  /** To see what payment providers hold. */
+  "billing.balances",
   "services",
   "services.change",
   /** To see and set the passwords of services and the transfer codes of domains, and to get into panels without any. */

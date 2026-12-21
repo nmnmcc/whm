@@ -145,6 +145,12 @@ const registry = Effect.map(Elsewhere, ({ domains }) => ({
 }));
 
 /** What the processor keeps of a payment: one and a half percent. */
+/** What the payment provider of the demo holds in a currency of the sample. */
+const held = (amount: number, code: string): Money => ({
+  amount: Amount.make(amount),
+  currency: { code: CurrencyCode.make(code), decimals: 2 },
+});
+
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bills }, { url }, transfer]) => {
@@ -202,6 +208,10 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
         },
       ]),
     change: () => Effect.void,
+    balance: Effect.succeed([
+      { available: held(184_250, "EUR"), total: held(203_975, "EUR") },
+      { available: held(41_200, "USD"), total: held(41_200, "USD") },
+    ]),
   };
   return Gateway.Gateways.of({
     banktransfer: transfer,

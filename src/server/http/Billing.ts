@@ -5,6 +5,7 @@ import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { PayableId } from "#domain/Ids";
 
+import * as Balances from "../Balances.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Disputes from "../Disputes.ts";
@@ -113,6 +114,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),
     answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
     acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),
+    balances: () => Balances.list,
+    refreshBalances: () => Balances.forget,
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
     invoiceCredit: (request) =>

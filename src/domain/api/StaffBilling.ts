@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ProviderBalances } from "../Balances.ts";
 import {
   BillableEdit,
   BillableEntry,
@@ -242,6 +243,13 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: DisputeId },
       error,
     }).annotate(NeedsOfStaff, "billing.disputes.close"),
+    /** What the payment providers hold, as they told it within the last quarter of an hour. */
+    HttpApiEndpoint.get("balances", "/balances", { success: Schema.Array(ProviderBalances), error }).annotate(
+      NeedsOfStaff,
+      "billing.balances",
+    ),
+    /** Has the payment providers asked again for their balances. */
+    HttpApiEndpoint.post("refreshBalances", "/balances/refresh", { error }).annotate(NeedsOfStaff, "billing.balances"),
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {
       params: customer,
       query: CreditFilter,

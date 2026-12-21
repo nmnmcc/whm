@@ -29,6 +29,7 @@ export const permissions = {
     "billing.disputes": "See disputed payments",
     "billing.disputes.answer": "Answer disputes with evidence",
     "billing.disputes.close": "Give up disputes",
+    "billing.balances": "See the balances at payment providers",
     "services.passwords": "See and set passwords and transfer codes, sign in to panels",
     "services.commands": "Have panels and registrars do something",
   },

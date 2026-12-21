@@ -278,6 +278,7 @@ can be paid back.
 | Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by debit, after a mandate on a page of it | by your instructions |
 | Keep a payment method | cards and bank accounts, also without paying | no                   | the mandate, also without paying          | no                   |
 | Pay back from wsctl   | yes                                          | yes                  | yes, once you allow refunds there         | no, only note it     |
+| Tell its balance      | yes                                          | if the app may       | no                                        | no                   |
 | Test environment      | keys of the test mode                        | **Test environment** | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
@@ -377,6 +378,14 @@ Write the instructions in every language that your customers read: bank, account
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
 the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
 **Note a payment**. wsctl does not read statements of accounts.
+
+### What the providers hold
+
+**Billing → Balances** shows what Stripe and PayPal hold for you in each currency: in all, and what can be paid out now. It
+needs the permission **See the balances at payment providers**. Each provider is asked at most once a quarter of an hour, so
+what is shown can be that old; **Ask again** asks at once. Stripe counts what is still on its way to you in the total. PayPal
+says that a balance can take up to three hours to appear, tells it only to an app that may use its Transaction Search API,
+and does not always tell what is available. What a provider answers instead is shown in its words.
 
 ### If notifications do not arrive
 

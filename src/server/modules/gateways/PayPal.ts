@@ -108,6 +108,11 @@ const AboutRefund = Schema.Struct({
   }),
 });
 
+/** What PayPal holds in each currency. Only the total is always told. */
+const Holdings = Schema.Struct({
+  balances: Schema.Array(Schema.Struct({ total_balance: Sum, available_balance: Schema.optionalKey(Sum) })),
+});
+
 const signature = {
   auth_algo: "paypal-auth-algo",
   cert_url: "paypal-cert-url",
@@ -282,6 +287,15 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
         settings.sandbox ? "https://www.sandbox.paypal.com/disputes" : "https://www.paypal.com/disputes",
       ),
       // It also finds out whether the webhook is one of this account.
+      balance: Effect.gen(function* () {
+        const { balances } = yield* ask(Holdings, HttpClientRequest.get(`${base}/v1/reporting/balances`));
+        return yield* Effect.forEach(balances, ({ available_balance: available, total_balance: total }) =>
+          Effect.all({
+            available: available === undefined ? Effect.succeed(null) : moneyOf(available),
+            total: moneyOf(total),
+          }),
+        );
+      }).pipe(Effect.withSpan("PayPal.balance")),
       trial: Effect.gen(function* () {
         const id = yield* named(Name, settings.webhookId);
         yield* ask(Schema.Struct({ id: Name }), HttpClientRequest.get(`${base}/v1/notifications/webhooks/${id}`));

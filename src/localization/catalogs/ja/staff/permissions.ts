@@ -29,6 +29,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes": "異議申し立てされた支払いの閲覧",
     "billing.disputes.answer": "証拠を添えた異議申し立てへの回答",
     "billing.disputes.close": "異議申し立ての受け入れ",
+    "billing.balances": "決済サービスの残高の閲覧",
     "services.passwords": "パスワードと移管コードの表示・設定、管理パネルへのログイン",
     "services.commands": "管理パネルやレジストラへの操作の指示",
   },

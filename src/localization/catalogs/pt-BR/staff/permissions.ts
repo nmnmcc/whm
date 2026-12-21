@@ -29,6 +29,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes": "Ver pagamentos contestados",
     "billing.disputes.answer": "Responder a disputas com comprovantes",
     "billing.disputes.close": "Desistir de disputas",
+    "billing.balances": "Ver os saldos nos provedores de pagamento",
     "services.passwords": "Ver e definir senhas e códigos de transferência, entrar nos painéis",
     "services.commands": "Dar ordens aos painéis e aos registradores",
   },

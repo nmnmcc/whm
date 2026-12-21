@@ -286,6 +286,18 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `全部转为客户余额：${amount}`,
     wayExternal: "我已自行支付",
   },
+  balances: {
+    intro: "已启用的支付平台为您持有的款项，信息来自最近一刻钟内的查询。",
+    refresh: "重新查询",
+    asOf: "截至",
+    currency: "货币",
+    available: "可用",
+    total: "总计",
+    notTold: "未提供",
+    nothing: "没有持有任何款项。",
+    none: "没有已启用的支付平台提供余额。",
+    untold: (problem: string) => `未能获取：${problem}`,
+  },
   disputes: {
     title: (reference: string) => `争议 ${reference}`,
     state: "状态",

@@ -292,6 +292,18 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `全額（${amount}）を残高に入れる`,
     wayExternal: "すでに自分で支払った",
   },
+  balances: {
+    intro: "有効な決済サービスがお預かりしている額です。直近 15 分以内に各サービスから得た情報です。",
+    refresh: "再取得",
+    asOf: "時点：",
+    currency: "通貨",
+    available: "利用可能",
+    total: "合計",
+    notTold: "不明",
+    nothing: "お預かりはありません。",
+    none: "残高を提供している有効な決済サービスはありません。",
+    untold: (problem: string) => `取得できませんでした：${problem}`,
+  },
   disputes: {
     title: (reference: string) => `異議申し立て ${reference}`,
     state: "状態",

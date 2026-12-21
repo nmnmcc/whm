@@ -60,6 +60,7 @@ import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
 import { Storage } from "#server/Attachments";
+import { Told } from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
@@ -339,6 +340,7 @@ const gateway = (outside: Outer) =>
       Effect.as(called(outside, `answer ${dispute}${submit ? " for good" : ""}: ${productDescription}`), []),
     accept: (dispute) => Effect.as(called(outside, `accept ${dispute}`), []),
     disputesPage: new URL("https://pay.example/disputes"),
+    balance: Effect.as(called(outside, "balance"), [{ available: dollars(900_00), total: dollars(1000_00) }]),
   }));
 
 const authority = (outside: Outer) =>
@@ -629,6 +631,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
     Layer.mergeAll(
       outer,
       Fulfilment.layer,
+      Told.layer,
       Vault.layer,
       Site.layer,
       passwords,

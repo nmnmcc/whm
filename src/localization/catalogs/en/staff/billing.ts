@@ -310,6 +310,19 @@ export const billing = {
     wayCredit: (amount: string) => `As credit of the customer, all ${amount}`,
     wayExternal: "I have already paid it",
   },
+  balances: {
+    intro:
+      "What the payment providers that are switched on hold for you, as they told it within the last quarter of an hour.",
+    refresh: "Ask again",
+    asOf: "As of",
+    currency: "Currency",
+    available: "Available",
+    total: "Total",
+    notTold: "Not told",
+    nothing: "Nothing is held.",
+    none: "No payment provider that is switched on tells its balance.",
+    untold: (problem: string) => `It told nothing: ${problem}`,
+  },
   disputes: {
     title: (reference: string) => `Dispute ${reference}`,
     state: "Status",

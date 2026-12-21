@@ -11,6 +11,7 @@ import { Context, type DateTime, Effect, type Redacted, Schema } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
+import type { Balance } from "#domain/Balances";
 import type { DisputeState, Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -211,6 +212,8 @@ export interface Gateway {
   readonly accept?: (dispute: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Where staff answer disputes at the processor, if they do so there. */
   readonly disputesPage?: URL;
+  /** What it holds for the operator now, in each currency. */
+  readonly balance?: Effect.Effect<ReadonlyArray<Balance>, ModuleError>;
 }
 
 /** How the core reaches a processor of any kind. */

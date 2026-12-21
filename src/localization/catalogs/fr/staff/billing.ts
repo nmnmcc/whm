@@ -315,6 +315,19 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `Tout en crédit du client : ${amount}`,
     wayExternal: "Je l’ai déjà versée",
   },
+  balances: {
+    intro:
+      "Ce que les prestataires de paiement activés détiennent pour vous, tel qu’ils l’ont indiqué au cours du dernier quart d’heure.",
+    refresh: "Redemander",
+    asOf: "Au",
+    currency: "Devise",
+    available: "Disponible",
+    total: "Total",
+    notTold: "Non indiqué",
+    nothing: "Rien n’est détenu.",
+    none: "Aucun prestataire de paiement activé n’indique son solde.",
+    untold: (problem: string) => `Aucune réponse : ${problem}`,
+  },
   disputes: {
     title: (reference: string) => `Litige ${reference}`,
     state: "Statut",

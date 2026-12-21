@@ -314,6 +314,19 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `Alles als Guthaben: ${amount}`,
     wayExternal: "Ich habe bereits gezahlt",
   },
+  balances: {
+    intro:
+      "Was die eingeschalteten Zahlungsanbieter für Sie halten, wie sie es in der letzten Viertelstunde mitgeteilt haben.",
+    refresh: "Erneut abfragen",
+    asOf: "Stand:",
+    currency: "Währung",
+    available: "Verfügbar",
+    total: "Gesamt",
+    notTold: "Nicht mitgeteilt",
+    nothing: "Es wird nichts gehalten.",
+    none: "Kein eingeschalteter Zahlungsanbieter teilt sein Guthaben mit.",
+    untold: (problem: string) => `Keine Auskunft: ${problem}`,
+  },
   disputes: {
     title: (reference: string) => `Streitfall ${reference}`,
     state: "Status",

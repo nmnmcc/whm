@@ -46,6 +46,7 @@ export const titles: StaffTexts["titles"] = {
   Transactions: "入出金",
   NewTransaction: "入出金を登録する",
   Disputes: "異議申し立て",
+  Balances: "残高",
   Dispute: "異議申し立て",
   Quotes: "見積書",
   NewQuote: "見積書の作成",

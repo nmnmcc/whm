@@ -19,6 +19,7 @@ import {
   identity,
   Match,
   Option,
+  pipe,
   Predicate,
   Record,
   Redacted,
@@ -33,6 +34,7 @@ import { Headers, HttpClientRequest, type UrlParams } from "effect/http";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
+import type { Balance } from "#domain/Balances";
 import type { DisputeState, Evidence } from "#domain/Disputes";
 import { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -309,6 +311,27 @@ const Dispute = Schema.Struct({
 
 const Mandate = Schema.Struct({ payment_method: MethodId, status: Schema.String });
 
+const Funds = Schema.Array(Schema.Struct({ amount: Amount, currency: Currency }));
+
+/** What Stripe holds: what it can pay out, and what is still on its way, in each currency. */
+const Holding = Schema.Struct({ available: Funds, pending: Funds });
+
+const balancesOf = ({ available, pending }: typeof Holding.Type): ReadonlyArray<Balance> =>
+  pipe(
+    [...available, ...pending],
+    Array.map(Struct.get("currency")),
+    Array.dedupe,
+    Array.map((code) => {
+      const sum = (funds: typeof Funds.Type) =>
+        Array.reduce(funds, 0, (all, fund) => (fund.currency === code ? all + fund.amount : all));
+      const ready = sum(available);
+      return {
+        available: fromStripe(Amount.make(ready), code),
+        total: fromStripe(Amount.make(ready + sum(pending)), code),
+      };
+    }),
+  );
+
 /** Where a dispute stands. One that the bank lets nobody answer waits for its end. */
 const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.Type): DisputeState => {
   if (status === "needs_response" || status === "warning_needs_response") return (due ?? 0) > 0 ? "answer" : "waits";
@@ -544,6 +567,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
     return {
       ...(isEmbedded ? { hosts } : {}),
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
+      balance: Effect.map(get(Holding, "/balance"), balancesOf),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
         const { amount, cancelUrl, customer, description, payableId, returnUrl } = payable;
         const units = yield* toStripe(amount);

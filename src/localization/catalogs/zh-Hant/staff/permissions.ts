@@ -29,6 +29,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes": "檢視有爭議的付款",
     "billing.disputes.answer": "提交證據答覆爭議",
     "billing.disputes.close": "放棄爭議",
+    "billing.balances": "檢視付款平台的餘額",
     "services.passwords": "檢視和設定密碼與移轉碼，登入控制台",
     "services.commands": "向控制台和註冊商下達操作",
   },

@@ -708,3 +708,36 @@ describe("Disputes at PayPal", () => {
     }),
   );
 });
+
+describe("The balance at PayPal", () => {
+  it.effect("is what it holds in each currency, and what of it is available if it tells that", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* open({
+        "GET /v1/reporting/balances": ok(
+          `{"balances":[{"currency":"USD","primary":true,"total_balance":${sum("1250.00")},` +
+            `"available_balance":${sum("1000.00")},"withheld_balance":${sum("250.00")}},` +
+            `{"currency":"JPY","total_balance":${sum("3000", "JPY")}}],` +
+            '"account_id":"ABCDEFGHIJKLM","as_of_time":"2026-12-21T08:00:00Z","last_refresh_time":"2026-12-21T07:00:00Z"}',
+        ),
+      });
+      assert.deepStrictEqual(yield* gateway.balance, [
+        { available: money(1000_00, "USD", 2), total: money(1250_00, "USD", 2) },
+        { available: null, total: money(3000, "JPY", 0) },
+      ]);
+      assert.deepStrictEqual(yield* commandsOf(calls), ["GET /v1/reporting/balances"]);
+    }),
+  );
+
+  it.effect("is not told if the app may not ask for it", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* open({
+        "GET /v1/reporting/balances": {
+          status: 403,
+          body: '{"name":"NOT_AUTHORIZED","message":"Authorization failed due to insufficient permissions."}',
+        },
+      });
+      const failure = yield* Effect.flip(gateway.balance);
+      assert.include(failure.detail, "insufficient permissions");
+    }),
+  );
+});

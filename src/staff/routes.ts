@@ -216,6 +216,7 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
   }),
   Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Balances: Route.make("/admin/balances"),
   Dispute: Route.make("/admin/disputes/:id", {
     params: { id: DisputeId },
     search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
@@ -423,6 +424,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Transaction: "billing",
   Disputes: "billing.disputes",
   Dispute: "billing.disputes",
+  Balances: "billing.balances",
   Quotes: "billing",
   NewQuote: "billing.change",
   Quote: "billing",

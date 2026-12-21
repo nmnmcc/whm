@@ -1206,3 +1206,22 @@ describe("Mandates at Stripe", () => {
     }),
   );
 });
+
+describe("The balance at Stripe", () => {
+  it.effect("is what it can pay out and what is on its way, in each currency", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(stripe, settings, {
+        "GET /v1/balance": ok(
+          '{"object":"balance","livemode":false,' +
+            '"available":[{"amount":666670,"currency":"usd","source_types":{"card":666670}},{"amount":-1200,"currency":"jpy"}],' +
+            '"pending":[{"amount":61414,"currency":"usd","source_types":{"card":61414}},{"amount":500,"currency":"eur"}]}',
+        ),
+      });
+      assert.deepStrictEqual(yield* gateway.balance, [
+        { available: money(666_670, "USD", 2), total: money(728_084, "USD", 2) },
+        { available: money(-1200, "JPY", 0), total: money(-1200, "JPY", 0) },
+        { available: money(0, "EUR", 2), total: money(500, "EUR", 2) },
+      ]);
+    }),
+  );
+});

@@ -65,6 +65,7 @@ const complete = (gateway: Gateway): Required<Gateway> => ({
   answer: missing,
   accept: missing,
   disputesPage: new URL("https://pay.example/disputes"),
+  balance: missing(),
   ...gateway,
 });
 

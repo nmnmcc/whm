@@ -46,6 +46,7 @@ export const titles: StaffTexts["titles"] = {
   Transactions: "交易记录",
   NewTransaction: "登记付款",
   Disputes: "争议",
+  Balances: "余额",
   Dispute: "争议",
   Quotes: "报价单",
   NewQuote: "新建报价单",
