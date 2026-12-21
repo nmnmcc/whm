@@ -13,7 +13,7 @@ import type { QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
-import type { StaffNotice } from "#domain/Vocabulary";
+import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
@@ -22,6 +22,7 @@ import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
+import * as Services from "#server/Services";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -676,6 +677,41 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about a changed service say what it is now, and what it costs its customer", () =>
+    Effect.gen(function* () {
+      const { id: groupId } = yield* World.addGroup("Resellers", { discount: Rate.Rate.make(10_000) });
+      const { id } = yield* World.addCustomer("Ada", { groupId });
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceChanged", serviceId });
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "You now have Plan 1 for example.com. It costs US$9.00 (Monthly).");
+    }),
+  );
+
+  test.effect("about a cancellation say when the service ends, also when it is over by then", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const told = (kind: CancelKind) =>
+        Effect.gen(function* () {
+          const { id: serviceId } = yield* World.running(id, product);
+          yield* World.onAccount(id, Services.requestCancellation(serviceId, { kind, reason: "", stopDomain: false }));
+          yield* World.work;
+          const request = yield* Database.use(({ read }) =>
+            known(read.query.cancelRequests.findFirst({ where: { serviceId } })),
+          );
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), { _tag: "CancellationReceived", requestId: request.id });
+          return (yield* Post.onlyLetter).text;
+        });
+      assert.include(yield* told("end_of_period"), "runs until 15 Feb 2025");
+      const now = yield* told("immediate");
+      assert.include(now, "is being deleted");
+      assert.notInclude(now, "runs until");
+    }),
+  );
+
   test.effect("have the number of an invoice of another customer nowhere", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -721,6 +757,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, false), [ada.id, bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, true), [ada.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Product", id: productId }, false), [ada.id, bob.id]);
+      const placed = yield* Database.use(({ read }) => read.query.orders.findMany({ columns: { id: true } }));
+      const ids = Array.map(placed, ({ id }) => id);
+      assert.lengthOf(ids, 3);
+      assert.deepStrictEqual(yield* send({ _tag: "Orders", ids }, false), [ada.id, bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, false), [bob.id]);
       assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, true), []);
       const refused = yield* Effect.flip(
@@ -736,7 +776,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(refused, { rule: "template_variable_unknown", detail: "invoice" });
       const told = yield* Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" } }));
       const sent = Array.filter(told, ({ activity }) => activity._tag === "MessageSent");
-      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null]);
+      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null, null]);
     }),
   );
 

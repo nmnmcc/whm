@@ -1,0 +1,213 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Schema, Struct } from "effect";
+
+import type { Recurring } from "#domain/Cycle";
+import type { CustomerId, ProductId } from "#domain/Ids";
+import { Assortment, Choosable, type Sale, SoldCart } from "#domain/Selling";
+import { CartQuote } from "#domain/Store";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
+import * as Selling from "#server/Selling";
+import * as Services from "#server/Services";
+
+import * as World from "../support/world.ts";
+
+const exact = { onExcessProperty: "error" } as const;
+const reading = <A, E, R>(id: CustomerId, effect: Effect.Effect<A, E, R>) => inquiry(ofAccount(id)(effect));
+const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, rule: string) =>
+  Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "Refused", rule }));
+
+type Wanted = Partial<typeof SoldCart.Encoded>;
+
+const cartWith = (wanted: Wanted) =>
+  Schema.decodeEffect(SoldCart)({ products: [], domains: [], reduction: null, ...wanted });
+
+/** Sells something as a shop does it by default, unless something else is said. */
+const sell = (id: CustomerId, wanted: Wanted, values: Partial<Sale> = {}) =>
+  Effect.gen(function* () {
+    const cart = yield* cartWith(wanted);
+    return yield* World.onAccount(
+      id,
+      Selling.sell({
+        cart,
+        registrant: World.registrant,
+        gateway: null,
+        notes: "",
+        isAccepted: false,
+        isConfirmed: true,
+        invoicing: "sent",
+        ...values,
+      }),
+    );
+  });
+
+const sold = (
+  productId: ProductId,
+  cycle?: Recurring,
+  values: Partial<(typeof SoldCart.Encoded)["products"][number]> = {},
+) => ({ ...World.cartProduct(productId, cycle), addons: [], fees: null, ...values });
+
+const servicesOf = (customerId: CustomerId) =>
+  Effect.map(inquiry(Services.staffList({ customerId })), Struct.get("entries"));
+
+layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
+  test.effect("can cost what was agreed, in a cycle that the catalogue does not have", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const backup = yield* World.addAddon(plan, 200, 0);
+      const agreed = sold(plan, "annually", {
+        fees: { price: 9000, setup: 500 },
+        addons: [{ productId: backup, quantity: 1, fees: { price: 700, setup: 0 } }],
+      });
+      const domain = { ...World.cartDomain("ada.com"), years: 2, fees: { first: 100, renewal: 1900 } };
+      const cart = yield* cartWith({ products: [agreed], domains: [domain] });
+      const quote = yield* reading(id, Selling.quote(cart));
+      yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
+      assert.strictEqual(quote.total, 10_300);
+      assert.strictEqual(quote.products[0]?.renewal, 9700);
+
+      yield* sell(id, { products: [agreed], domains: [domain] });
+      const [invoice] = yield* World.unpaid(id);
+      assert.strictEqual(invoice?.total, 10_300);
+      const services = yield* servicesOf(id);
+      assert.sameMembers(
+        Array.map(services, ({ recurring }) => recurring.amount as number),
+        [9000, 700],
+      );
+      const registered = yield* World.onlyDomain;
+      World.isWith(registered, { years: 2, firstAmount: 100, recurringAmount: 1900 });
+    }),
+  );
+
+  test.effect("is refused at the price of the catalogue in a cycle that has none", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const free = yield* World.addProduct({ prices: {}, values: { payType: "free" } });
+      yield* refusal(sell(id, { products: [sold(plan, "annually")] }), "cycle_not_offered");
+      const fees = { price: 1, setup: 0 };
+      yield* refusal(sell(id, { products: [sold(free, "monthly", { fees })] }), "cycle_not_offered");
+      yield* refusal(
+        sell(id, { domains: [{ ...World.cartDomain("ada.unknown"), fees: { first: 1, renewal: 1 } }] }),
+        "domain_not_offered",
+      );
+    }),
+  );
+
+  test.effect("can be hidden from the store", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
+      const secret = yield* World.addAddon(plan, 200, 0, "monthly", { hidden: true });
+      const assortment = yield* reading(id, Selling.assortment);
+      yield* Schema.decodeEffect(Schema.toType(Assortment), exact)(assortment);
+      World.isWith(assortment.products[0], { id: plan, isHidden: true });
+      const choosable = yield* reading(id, Selling.choosable(plan, "monthly"));
+      yield* Schema.decodeEffect(Schema.toType(Choosable), exact)(choosable);
+      assert.deepStrictEqual(Array.map(choosable.addons, Struct.get("id")), [secret]);
+
+      const addons = [{ productId: secret, quantity: 1, fees: null }];
+      yield* sell(id, { products: [sold(plan, "monthly", { addons })] });
+      assert.lengthOf(yield* servicesOf(id), 2);
+      const own = { ...World.cartProduct(plan), addons: [{ productId: secret, quantity: 1 }] };
+      yield* refusal(World.order(id, { products: [own] }), "addon_not_offered");
+    }),
+  );
+
+  test.effect("can have a discount that nobody else gets", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const products = [sold(plan)];
+      const reduction = {
+        _tag: "Own" as const,
+        discount: { _tag: "Percent" as const, rate: 25_000 },
+        recurring: true,
+        renewals: 1,
+      };
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction })));
+      assert.strictEqual(quote.total, 750);
+      assert.strictEqual(quote.products[0]?.renewal, 750);
+      yield* sell(id, { products, reduction });
+      const [invoice] = yield* World.unpaid(id);
+      assert.strictEqual(invoice?.total, 750);
+
+      const bob = yield* World.addCustomer("Bob");
+      const { promotion } = yield* inquiry(
+        Effect.flatMap(Orders.staffList({ customerId: id }), ({ entries }) =>
+          Effect.flatMap(Effect.fromOption(Array.head(entries)), (order) => Orders.staffView(order.id)),
+        ),
+      );
+      assert.isNotNull(promotion);
+      const again = { products, reduction: { _tag: "Code" as const, code: promotion ?? "" } };
+      yield* refusal(sell(bob.id, again), "promotion_not_valid");
+      const yen = { ...reduction, discount: { _tag: "Fixed" as const, amount: 5, currency: "JPY" } };
+      yield* refusal(sell(bob.id, { products, reduction: yen }), "promotion_not_valid");
+    }),
+  );
+
+  test.effect("can be accepted at once, and stay without mails", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const products = [sold(plan)];
+      yield* sell(id, { products }, { isAccepted: true, isConfirmed: false, invoicing: "silent" });
+      const [unpaid] = yield* World.unpaid(id);
+      assert.strictEqual(unpaid?.total, 1000);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 0);
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
+      const { entries } = yield* inquiry(Orders.staffList({ customerId: id }));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("status")), ["active"]);
+      assert.deepStrictEqual(Array.map(yield* servicesOf(id), Struct.get("status")), ["active"]);
+
+      yield* sell(id, { products });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 1);
+    }),
+  );
+
+  test.effect("is delivered without an invoice, and paid for from the next period on", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* sell(
+        id,
+        {
+          products: [sold(plan)],
+          domains: [{ ...World.cartDomain("ada.com"), fees: null }],
+        },
+        { invoicing: "none" },
+      );
+      assert.isNull(invoice);
+      yield* World.work;
+      const [service] = yield* servicesOf(id);
+      World.isWith(service, { status: "active", nextDue: "2025-02-15" });
+      World.isWith(yield* World.onlyDomain, { status: "active", nextDue: "2026-01-15" });
+      assert.lengthOf(yield* World.unpaid(id), 0);
+      const { entries } = yield* inquiry(Orders.staffList({ customerId: id }));
+      World.isWith(entries[0], { status: "active", invoice: null });
+      yield* World.liveThrough("2025-02-10");
+      const [renewal] = yield* World.unpaid(id);
+      assert.strictEqual(renewal?.total, 1000);
+    }),
+  );
+
+  test.effect("is nothing to a customer whose account is closed, nor more than there is", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Gone", { status: "closed" });
+      const bob = yield* World.addCustomer("Bob");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 1 } });
+      const products = [sold(plan)];
+      yield* refusal(sell(id, { products }), "account_closed");
+      yield* sell(bob.id, { products });
+      yield* refusal(sell(bob.id, { products }), "products_in_stock");
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ retired: true })));
+      yield* refusal(sell(bob.id, { products }), "product_not_available");
+    }),
+  );
+});

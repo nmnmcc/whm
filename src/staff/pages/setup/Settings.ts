@@ -22,7 +22,15 @@ import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
-import { ConsentBox, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import {
+  AfterOrder,
+  ConsentBox,
+  LockableField,
+  ProfileField,
+  ProjectPart,
+  RegistrationMode,
+  Restart,
+} from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 import { countries } from "#localization/Names";
 
@@ -32,6 +40,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
+import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
@@ -122,7 +131,7 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, companyCountry, companyEmail, companyName, projects, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, projects, renewAhead, taxes } = form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -253,6 +262,7 @@ export const Settings = Html.component({
             group(
               "issue",
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
+              fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               // Most operators invoice every cycle alike. Days of their own are seen.
               h.details
                 .class("unfold")
@@ -278,6 +288,12 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
+              fields.checkbox(cell("renewAhead"), said("renewAhead")),
+              renewAhead &&
+                DaysAheadFields(words, fields, cell("renewAheadDays"), {
+                  ...said("renewAheadDays"),
+                  unit: (days) => unitOf("beforeDue", days),
+                }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
@@ -335,6 +351,13 @@ export const Settings = Html.component({
             group(
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
+              fields.checkbox(cell("checkNewCustomers"), said("checkNewCustomers")),
+              fields.select(cell("afterOrder"), {
+                ...said("afterOrder"),
+                options: Array.map(AfterOrder.literals, (value) => ({ value, label: own.afterOrder[value] })),
+              }),
+              fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
+              counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               possibly("cancelOrdersAfter", 14, "afterDue"),
             ),
             group(

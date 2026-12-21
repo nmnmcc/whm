@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `预付款（${share}）：${what}`,
   rest: (share, what) => `余款（${share}）：${what}`,
   lateFee: "逾期付款费用",
@@ -46,6 +45,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
+  WithParent: () => "随所属服务一同暂停",
   Staff: ({ note }) => note,
 };
 
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `账单 ${number} 取消后退回`,
   InvoiceReduced: ({ invoice: number }) => `账单 ${number} 减额后退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至余额`,
+  OrderWithdrawn: ({ order }) => `已撤销订单 ${order} 的付款`,
   RefundTaken: ({ refund }) => `随退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已从账目中撤销`,
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "附加项目",
   admin: "管理员",
   affiliate: "推广账户",
   announcement: "公告",
@@ -95,6 +95,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  domain: "域名",
   extensionCategory: "后缀分类",
   download: "下载文件",
   export: "导出",
@@ -103,6 +104,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",
+  order: "订单",
+  orderLabel: "订单状态",
   plugin: "插件",
   picture: "图片",
   product: "产品",
@@ -113,6 +116,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "注册商",
   role: "角色",
   server: "服务器",
+  service: "服务",
   store: "存储桶",
   settings: "设置",
   taskList: "任务清单",
@@ -186,6 +190,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
   OrderCancelled: ({ order }) => `取消订单 ${order}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
+  OrderReopened: ({ order }) => `将订单 ${order} 恢复为待处理`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `移除订单 ${order} 的状态` : `将订单 ${order} 的状态设为“${label}”`,
+  OrderReferred: ({ order, affiliate }) => `将订单 ${order} 归于推广伙伴 ${affiliate}`,
+  OrderNotReferred: ({ order }) => `取消订单 ${order} 的推广伙伴`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
   ServiceEdited: ({ service }) => `修改服务 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceActed: ({ service, action }) =>
@@ -206,8 +217,12 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
-  AddonOrdered: ({ service, addon }) => `为服务 ${service} 订购附加项目 ${addon}`,
+  ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
+  ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
+  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}的价格`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
+  DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `注册域名 ${format.host(domain)}`,

@@ -122,6 +122,7 @@ export const kinds = {
   },
   services: {
     product: "Text",
+    quantity: "Count",
     domain: "Domain",
     customer: "Text",
     email: "Text",
@@ -132,6 +133,7 @@ export const kinds = {
     recurring: "Money",
     registeredOn: "Day",
     nextDue: "Day",
+    endsOn: "Day",
   },
   transactions: {
     day: "Day",

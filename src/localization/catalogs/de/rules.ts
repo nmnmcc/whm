@@ -21,7 +21,10 @@ export const rule: Messages["rule"] = {
     "Die Zahl der Nachkommastellen kann nicht mehr geändert werden, weil es Preise oder Konten in dieser Währung gibt.",
   product_groups_slug_taken: "Eine andere Produktgruppe hat bereits diese Seitenadresse.",
   products_slug_taken: "Ein anderes Produkt hat bereits diese Seitenadresse.",
+  products_feature: "Nur eine Zusatzleistung ohne eigenes Modul kann den Dienst ändern, für den sie ist.",
+  services_depth: "Eine Zusatzleistung kann keine eigenen Zusatzleistungen haben.",
   products_in_stock: "Dieses Produkt ist ausverkauft.",
+  quantity_not_offered: "Dieses Produkt ist in dieser Menge nicht erhältlich.",
   options_quantities: "Die Höchstmenge darf nicht kleiner sein als die Mindestmenge.",
   promotions_code_taken: "Es gibt bereits eine Aktion mit diesem Code.",
   promotions_dates: "Die Aktion darf nicht enden, bevor sie beginnt.",
@@ -65,6 +68,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
+  affiliate_unknown: "Dieses Konto nimmt nicht am Partnerprogramm teil.",
+  affiliate_is_customer: "Für eigene Bestellungen gibt es keine Provision.",
   project_customer_linked:
     "Das Projekt hat Anfragen, Rechnungen oder abgerechnete Zeit seines Kundenkontos und kann deshalb keinem anderen Kundenkonto gehören.",
   project_other_customer: "Dies gehört zu einem anderen Kundenkonto als das Projekt.",
@@ -144,6 +149,11 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  handover_addon: "Eine Zusatzleistung wird mit ihrem Dienst übertragen.",
+  handover_other_currency: "Beide Kundenkonten müssen dieselbe Währung haben.",
+  handover_to_owner: "Dieses Kundenkonto hat das schon.",
+  handover_unpaid:
+    "Die Bestellung ist noch nicht bezahlt. Bitte lassen Sie die erste Rechnung bezahlen, oder stornieren Sie sie.",
   dispute_not_answerable: "Dieser Streitfall kann hier nicht beantwortet oder aufgegeben werden.",
   currency_not_published: "Die Europäische Zentralbank veröffentlicht keinen Kurs Ihrer Standardwährung.",
   invoice_on_hold:
@@ -176,6 +186,14 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
+  order_is_pending: "Diese Bestellung steht bereits aus.",
+  order_not_paid: "Für diese Bestellung wurde nichts gezahlt, was sich zurückgeben ließe.",
+  order_not_refunded:
+    "Die Bestellung ist zurückgezogen und ihr Geld ist jetzt Guthaben des Kontos, aber der Zahlungsanbieter hat es nicht erstattet. Bitte erstatten Sie es auf der Seite der Zahlung.",
+  order_not_withdrawn: "Nur stornierte oder als Betrug markierte Bestellungen lassen sich löschen.",
+  order_labels_name_taken: "Es gibt bereits einen Bestellstatus mit diesem Namen.",
+  record_needed:
+    "Dieser Eintrag lässt sich nicht löschen: Er ist noch nicht beendet, oder eine gültige Rechnung bezieht sich auf ihn.",
   passkey_alone:
     "Dieser Passkey prüft nicht, wer das Gerät in der Hand hat. Bitte melden Sie sich mit Ihrem Passwort an und verwenden Sie ihn danach als zweiten Schritt.",
   passkey_missing:
@@ -204,8 +222,12 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
+  price_change_outdated:
+    "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",
   product_not_available: "Dieses Produkt ist nicht verfügbar.",
   promotion_not_valid: "Diesen Aktionscode gibt es nicht, er ist abgelaufen oder gilt nicht für Ihre Bestellung.",
+  renewal_not_offered:
+    "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
   quote_expired: "Dieses Angebot ist abgelaufen.",
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
@@ -241,5 +263,6 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:
     "Für den Dienst ist bereits mehr bezahlt, als dieser Tarif kostet. Bitte wechseln Sie zum Ende der laufenden Periode.",
+  work_not_fitting: "Das trifft darauf nicht zu.",
   upgrade_changes_nothing: "Der Dienst ist bereits so eingerichtet.",
 };

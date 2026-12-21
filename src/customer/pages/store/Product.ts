@@ -18,6 +18,7 @@ import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { Currencies } from "./Currencies.ts";
 import { FindDomains, ListExtensions, lookOf, ShowProduct } from "./Queries.ts";
+import { Limits } from "./Shelf.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
 const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
@@ -81,15 +82,20 @@ export const Product = Html.component({
                     ),
                 ),
               h.div.class("columns").children(
-                description.text !== "" &&
-                  h.div.attr("lang", foreign(words, description)).children(Prose(h, description.text)),
+                h.div
+                  .class("stack")
+                  .children(
+                    description.text !== "" &&
+                      h.div.attr("lang", foreign(words, description)).children(Prose(h, description.text)),
+                    ...Limits(h, words, store, product),
+                  ),
                 isSoldOut
                   ? h.p.class("notice").children(store.soldOutNow)
                   : ConfigurationForm(h, {
                       key: id,
                       props: {
                         success: null,
-                        subject: { productId: id, group: group.slug, slug, name, look },
+                        subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
                         initial: usual(product),
                       },
                       onEmit: { Sent: ({ result }) => Message.Configured({ wanted: result }) },

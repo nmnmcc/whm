@@ -5,8 +5,10 @@ import type { Amount } from "#domain/Amount";
 import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
-import type { CustomerName, GroupName } from "#domain/Reference";
+import type { CustomerName, GroupName, ProductName, ServiceName } from "#domain/Reference";
+import type { CustomItem } from "#domain/Services";
 import type { Taxation, Taxed } from "#domain/TaxRules";
+import type { Translated } from "#domain/Translated";
 
 /** A customer by name and group. */
 export const ofName = {
@@ -46,3 +48,34 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
 export const ofInvoice = { columns: { id: true, number: true, status: true } } as const;
 export const ofOrder = { columns: { id: true, number: true } } as const;
 export const ofProduct = { columns: { id: true, name: true } } as const;
+
+/** A service by what it is and the domain that it is for. */
+export const ofService = { columns: { id: true, domain: true, custom: true }, with: { product: ofProduct } } as const;
+
+interface Item {
+  readonly custom: CustomItem | null;
+  readonly product: Pick<typeof ProductName.Type, "name"> | null;
+}
+
+/** Whether a service is taxed: as its product is, or as staff have written it. */
+export const itemTaxable = ({
+  custom,
+  product,
+}: {
+  readonly custom: CustomItem | null;
+  readonly product: Taxable | null;
+}) => custom ?? product ?? { taxable: true };
+
+/** What a service is called. It is one of the products or something else, and the database sees to that. */
+export const itemName = ({ custom, product }: Item): Translated => (custom ?? product)?.name ?? {};
+
+export const serviceName = ({
+  custom,
+  domain,
+  id,
+  product,
+}: Item & Pick<typeof ServiceName.Type, "domain" | "id">): typeof ServiceName.Type => ({
+  id,
+  domain,
+  product: itemName({ custom, product }),
+});

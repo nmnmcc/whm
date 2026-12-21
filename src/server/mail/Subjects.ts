@@ -11,6 +11,7 @@ import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
+  CancelRequestId,
   CorrectionId,
   CustomerId,
   DomainId,
@@ -36,9 +37,11 @@ import {
   LiveDomainStatus,
   LiveServiceStatus,
   type ReplyAuthor,
+  RunningServiceStatus,
   ServiceStatus,
 } from "#domain/Vocabulary";
 import { differencesOf, moduleName } from "#localization/Cells";
+import { counted } from "#localization/Counted";
 import { projectStatusName } from "#localization/Statuses";
 
 import type { StoredFile } from "../Attachments.ts";
@@ -55,7 +58,7 @@ import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
-import { ofPayer, payerFrom } from "../Reference.ts";
+import { itemName, itemTaxable, ofPayer, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
@@ -230,17 +233,35 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const service = yield* asked(
       read.query.services.findFirst({
         where: { id, status: { in: [...statuses] } },
-        with: { product: { with: { welcome: { with: { files: true } } } }, server: true },
+        with: {
+          customer: ofPayer,
+          product: { with: { farewell: { with: { files: true } }, welcome: { with: { files: true } } } },
+          server: true,
+        },
       }),
     );
     const link = yield* Site.servicePage(id);
     const factsOf = ({ format, translate }: Wording) => ({
-      product: translate(service.product.name),
+      product: translate(itemName(service)),
       domain: service.domain === null ? "" : format.host(service.domain),
       link: link.href,
     });
     return { service, factsOf };
   });
+
+/** A cancellation, also one that was carried out before the mail about it is written. */
+const aboutCancellation = Effect.fnUntraced(function* (id: CancelRequestId) {
+  const { read } = yield* Database;
+  const request = yield* asked(read.query.cancelRequests.findFirst({ where: { id } }));
+  const { service, factsOf } = yield* aboutService(...ServiceStatus.literals)(request.serviceId);
+  const day = request.kind === "immediate" ? null : service.nextDue;
+  return {
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      endsOn: day === null ? "" : wording.format.day(day),
+    }),
+  };
+});
 
 /** Everything with which someone gets to a service. */
 const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
@@ -249,17 +270,15 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
     const { service, factsOf } = yield* aboutService(...statuses)(id);
     const password = service.password === null ? "" : yield* vault.open("service", service.password);
     const { server } = service;
-    return {
-      template: service.product.welcome ?? undefined,
-      facts: (wording: Wording) => ({
-        ...factsOf(wording),
-        server: server?.hostname ?? "",
-        ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-        nameservers: Array.join(server?.nameservers ?? [], "\n"),
-        username: service.username,
-        password,
-      }),
-    };
+    const facts = (wording: Wording) => ({
+      ...factsOf(wording),
+      server: server?.hostname ?? "",
+      ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
+      nameservers: Array.join(server?.nameservers ?? [], "\n"),
+      username: service.username,
+      password,
+    });
+    return { service, facts };
   });
 
 const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
@@ -433,7 +452,8 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
   );
   const services = yield* Effect.forEach(
     yield* read.query.services.findMany({
-      where: { ...having, status: { in: [...LiveServiceStatus.literals] } },
+      // Add-ons belong to the service that they are for.
+      where: { ...having, parentId: { isNull: true }, status: { in: [...LiveServiceStatus.literals] } },
       orderBy: { id: "asc" },
       with: { product: { columns: { name: true } } },
     }),
@@ -457,8 +477,8 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
         dueOn: format.day(invoice.dueOn),
         link: invoice.link,
       })),
-      services: Array.map(services, ({ domain, link: page, product }) => ({
-        product: translate(product.name),
+      services: Array.map(services, ({ domain, link: page, ...service }) => ({
+        product: translate(itemName(service)),
         domain: domain === null ? "" : format.host(domain),
         link: page,
       })),
@@ -527,7 +547,10 @@ const abouts = {
   PaymentCredited: aboutReturn,
   CreditNoteIssued: aboutCorrection,
   DebitNoteIssued: aboutCorrection,
-  ServiceWelcome: ({ serviceId }) => aboutAccess(...LiveServiceStatus.literals)(serviceId),
+  ServiceWelcome: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, facts } = yield* aboutAccess(...LiveServiceStatus.literals)(serviceId);
+    return { template: service.product?.welcome ?? undefined, facts };
+  }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
     const { suspension } = service;
@@ -539,7 +562,25 @@ const abouts = {
     };
   }),
   ServiceUnsuspended: ({ serviceId }) =>
-    Effect.map(aboutService("active")(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+    Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
+  ServiceChanged: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const { cycle, recurringAmount } = service;
+    const price = payerFrom(service.customer, yield* Taxes.now).due(recurringAmount, itemTaxable(service));
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        price: price.amount > 0 ? wording.format.money(price) : "",
+        cycle: wording.messages.vocabulary.cycle[cycle],
+      }),
+    };
+  }),
+  CancellationReceived: ({ requestId }) => aboutCancellation(requestId),
+  // A product can have a farewell of its own, which is written with the same words as its welcome.
+  ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
+    const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
+    return { template: service.product?.farewell ?? undefined, facts };
+  }),
   DomainRegistered: aboutDomain,
   DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
@@ -569,9 +610,9 @@ const abouts = {
     const { href } = yield* Site.quotePage(id);
     return {
       facts: (wording, { customerId }) => {
-        const { format, messages } = wording;
+        const { format } = wording;
         const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
-          description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+          description: counted(wording, description, quantity),
           amount,
         }));
         return {

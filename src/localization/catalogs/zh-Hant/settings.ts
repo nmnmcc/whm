@@ -163,6 +163,18 @@ export const settings: Messages["settings"] = {
       help: "服務仍有未付帳單時，不再為其開立新帳單。漏開的週期隨後每天補開一個。關閉後，每個週期都會按時開立帳單。",
     },
     remindDaysBefore: { label: "在到期日前提醒", help: "以電子郵件提醒尚未支付的帳單。" },
+    billOnRegistrationDay: {
+      label: "依註冊日計費",
+      help: "每位客戶在其註冊日對應的每月日期為服務付款。此設定優先於產品的計費日，不適用於網域和附加服務。",
+    },
+    renewAhead: {
+      label: "允許提前續費",
+      help: "客戶可以在收到帳單之前支付服務下一期的費用。如果該服務還有未付帳單或已申請取消，則不能提前續費。",
+    },
+    renewAheadDays: {
+      label: "可提前續費的時間",
+      help: "依計費週期分別設定。0 表示該週期的服務不能提前續費。產品可以有自己的限制。",
+    },
     overdueNoticeDays: {
       label: "逾期通知",
       help: "在這些日子（例如 1、3、7）傳送通知。不填則不傳送。",
@@ -225,6 +237,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "自動接受已付款的訂單",
       help: "關閉後，每份訂單都由員工接受；設為「接受訂單時」開通的產品會等到那時。",
+    },
+    checkNewCustomers: {
+      label: "審核新客戶的訂單",
+      help: "沒有執行中服務的客戶，其訂單即使已付款也要等員工接受，在此之前不會開通或註冊任何內容。",
+    },
+    afterOrder: {
+      label: "下單後顯示",
+      help: "客戶下單後首先看到的頁面。只有選擇了付款平台時才會前往該平台，否則顯示帳單。",
+    },
+    mailFirstInvoice: {
+      label: "透過郵件傳送首張帳單",
+      help: "是否同時透過郵件傳送訂單的帳單。關閉後，客戶可在帳單頁面和訂單確認郵件中找到它。",
+    },
+    firstInvoiceDays: {
+      label: "訂單付款期限",
+      help: "下單後多少天帳單到期。",
     },
     cancellation: {
       label: "客戶可以取消服務",

@@ -5,10 +5,10 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress } from "#components/Profile";
-import { RegistrantFields } from "#components/Registrant";
+import { RegistrantFields, registrantOf } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
@@ -16,9 +16,8 @@ import { Cart } from "#domain/Cart";
 import { Placed, Placement } from "#domain/Orders";
 import type { WayToPay } from "#domain/Payments";
 import { expects } from "#domain/Problem";
-import { namesOf, type Registrant } from "#domain/Registrant";
+import type { Registrant } from "#domain/Registrant";
 import type { CartQuote } from "#domain/Store";
-import type { CountryCode } from "#domain/Text";
 import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
@@ -26,6 +25,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CheckOut } from "../billing/CheckOut.ts";
 import { lookOf, QuoteCart } from "./Queries.ts";
 import { cartOf, Summary } from "./Quoted.ts";
 
@@ -65,20 +65,13 @@ const OrderForm = Form.about(
   },
 );
 
-const Message = UiSchema.TaggedEnum({ Ordered: { placed: Placed } });
+const Message = UiSchema.TaggedEnum({
+  Ordered: { placed: Placed, gateway: Placement.fields.gateway },
+  /** The way to a processor, unless there is none. */
+  Led: { placed: Placed, to: Schema.NullOr(Schema.String) },
+});
 
 const { Invoice, Order } = Router.navigable(CustomerRoute);
-
-type Written = typeof Registrant.Encoded;
-
-/** The customer, as far as they are known, is who most of them register a domain for. */
-const registrantOf = (name: string, email: string, country: CountryCode | null): Written => ({
-  ...namesOf(name, country ?? ""),
-  organization: "",
-  email,
-  phone: "",
-  address: blankAddress(country),
-});
 
 export const Checkout = Html.component({
   name: "Checkout",
@@ -112,13 +105,29 @@ export const Checkout = Html.component({
   .make({
     init: () => ({ isOrdered: false }),
     update: {
-      Ordered: ($, { placed }) => {
-        const { session } = $.reads.visit;
-        const next =
-          session !== null && mayAccess(session, "billing")
-            ? Invoice.replace({ params: { id: placed.invoice.id } })
-            : Order.replace({ params: { id: placed.id } });
-        return $.set({ isOrdered: true }).send(Basket, changing(Change.Ordered())).run(next.pipe(Command.asNoop));
+      Ordered: ($, { gateway, placed }) => {
+        const { session, site } = $.reads.visit;
+        const { id, status } = placed.invoice;
+        const next = $.set({ isOrdered: true }).send(Basket, changing(Change.Ordered()));
+        if (site.afterOrder === "order" || session === null || !mayAccess(session, "billing")) {
+          return next.run(Order.replace({ params: { id: placed.id } }).pipe(Command.asNoop));
+        }
+        return site.afterOrder === "payment" && gateway !== null && status === "unpaid"
+          ? next.run(
+              CheckOut.make({ params: { id }, payload: { gateway } }).pipe(
+                Command.match({
+                  onSuccess: (checkout) =>
+                    Message.Led({ placed, to: checkout._tag === "Redirect" ? checkout.url.href : null }),
+                  onFailure: () => Message.Led({ placed, to: null }),
+                }),
+              ),
+            )
+          : next.run(Invoice.replace({ params: { id } }).pipe(Command.asNoop));
+      },
+      // Whoever comes back from the processor without having paid finds the invoice where the order was placed.
+      Led: ($, { placed, to }) => {
+        const shown = $.run(Invoice.replace({ params: { id: placed.invoice.id } }).pipe(Command.asNoop));
+        return to === null ? shown : shown.run(Leave.make({ to }).pipe(Command.asNoop));
       },
     },
     view: (h, { isOrdered }) => {
@@ -157,24 +166,29 @@ export const Checkout = Html.component({
         quote: CartQuote,
         gateways: ReadonlyArray<WayToPay>,
         forWhom: typeof Registrant.Encoded | null,
-      ) =>
-        OrderForm(h, {
+      ) => {
+        // What costs nothing today can still cost something later, such as after a trial.
+        const isPaidFor =
+          quote.total > 0 || Array.some([...quote.products, ...quote.domains], ({ renewal }) => (renewal ?? 0) > 0);
+        return OrderForm(h, {
           props: {
             success: null,
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,
-              gateway: pipe(
-                Array.findFirst(gateways, ({ gateway }) => gateway === visit.session?.gateway),
-                Option.orElse(() => Array.head(gateways)),
-                Option.map(Struct.get("gateway")),
-                Option.getOrNull,
-              ),
+              gateway: isPaidFor
+                ? pipe(
+                    Array.findFirst(gateways, ({ gateway }) => gateway === visit.session?.gateway),
+                    Option.orElse(() => Array.head(gateways)),
+                    Option.map(Struct.get("gateway")),
+                    Option.getOrNull,
+                  )
+                : null,
               notes: "",
               isAgreed: site.termsUrl === null,
             },
           },
-          onEmit: { Sent: ({ result }) => Message.Ordered({ placed: result }) },
+          onEmit: { Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.gateway }) },
           view: (parts) => {
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
@@ -188,7 +202,8 @@ export const Checkout = Html.component({
                     h.p.class("faint").children(own.registrant.hint),
                     RegistrantFields(h, words, fields, { ...cell, value: cell.value }),
                   ),
-              gateways.length > 1 &&
+              isPaidFor &&
+                gateways.length > 1 &&
                 fields.optionalSelect(fields.cell("gateway"), {
                   label: own.gateway,
                   none: own.gatewayLater,
@@ -219,6 +234,7 @@ export const Checkout = Html.component({
             );
           },
         });
+      };
 
       const order = (reader: CustomerSession) => {
         const country = reading.region ?? site.companyCountry;
@@ -231,15 +247,10 @@ export const Checkout = Html.component({
                 Array.isReadonlyArrayEmpty(cart.domains)
                   ? form(cart, quote, gateways, null)
                   : mayAccess(reader, "profile")
-                    ? Loaded(h, words, h.queries.buyer, ({ address, company, email, name, phone }) =>
-                        form(cart, quote, gateways, {
-                          ...registrantOf(name, email, address?.country ?? country),
-                          organization: company,
-                          phone: phone ?? "",
-                          ...(address === null ? {} : { address }),
-                        }),
+                    ? Loaded(h, words, h.queries.buyer, (buyer) =>
+                        form(cart, quote, gateways, registrantOf(buyer, country)),
                       )
-                    : form(cart, quote, gateways, registrantOf(reader.name, reader.email, country)),
+                    : form(cart, quote, gateways, registrantOf(reader, country)),
               ),
             ),
         });
@@ -258,4 +269,4 @@ export const Checkout = Html.component({
       });
     },
   })
-  .pipe(Component.provide([QuoteCart.layer, GetBuyer.layer, ListGateways.layer, PlaceOrder.layer]));
+  .pipe(Component.provide([QuoteCart.layer, GetBuyer.layer, ListGateways.layer, PlaceOrder.layer, CheckOut.layer]));

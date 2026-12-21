@@ -507,6 +507,19 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
 });
 
 /**
+ * Turns into credit what a paid invoice holds beyond its price, once a credit
+ * note has taken back what it was paid for of an order that is withdrawn.
+ * Answers how much that is.
+ */
+export const giveBack = Effect.fn("Ledger.giveBack")(function* (invoice: Invoice, order: string) {
+  const surplus = Amount.max(Amount.zero, Amount.subtract(heldBy(invoice), priceOf(invoice)));
+  if (surplus === 0) return surplus;
+  yield* move(invoice, Amount.negate(surplus), { _tag: "OrderWithdrawn", order });
+  yield* auditAccount({ _tag: "OrderCredited", ...reference(invoice), order, amount: yield* accountMoney(surplus) });
+  return surplus;
+});
+
+/**
  * Takes a refund from an invoice. What was overpaid became credit and goes
  * back first. The rest is taken back from a paid invoice with a credit note,
  * with which this answers, and from an unpaid one without, as it is owed

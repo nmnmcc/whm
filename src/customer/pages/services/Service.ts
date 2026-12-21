@@ -9,8 +9,10 @@ import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerNeed, mayAccess } from "#domain/Access";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { ServiceView } from "#domain/Services";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isRunningService } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -19,6 +21,7 @@ import { Visit } from "../../Visit.ts";
 import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { Panel } from "./Panel.ts";
+import { RenewalOffers } from "./RenewalOffers.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { ServiceLook } from "./ServiceLook.ts";
@@ -50,6 +53,11 @@ export const Service = Html.component({
       /** Staff who act for the customer can end a service also where customers cannot. */
       const mayCancel = may("services.change") && (site.cancellation || session?.as._tag === "Staff");
 
+      const nameOf = ({ domain, product }: Pick<ServiceView, "domain" | "product">) => {
+        const name = words.translate(product);
+        return domain === null ? name : texts.services.title(name, format.host(domain));
+      };
+
       /** What its customer should know first. */
       const state = ({ cancellation, nextDue, order, status, suspension }: ServiceView) => [
         status === "pending" &&
@@ -70,8 +78,8 @@ export const Service = Html.component({
               suspension?._tag === "Overdue"
                 ? h.p(own.overdue)
                 : h.div.children(
-                    h.p(own.suspended),
-                    suspension !== null && h.p.class("written").children(suspension.note),
+                    h.p(suspension?._tag === "WithParent" ? own.suspendedWith : own.suspended),
+                    suspension?._tag === "Staff" && h.p.class("written").children(suspension.note),
                   ),
               suspension?._tag === "Overdue" &&
                 may("billing") &&
@@ -93,11 +101,14 @@ export const Service = Html.component({
       ];
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, cycle, domain, id, ip, nextDue, options, order, product, recurring } = service;
-        const { registeredOn, server, status, username } = service;
-        const name = words.translate(product);
+        const { addons, cancellation, completesOn, cycle, domain, endsOn, id, ip, nextDue, options, order } = service;
+        const { parent, product, productId, quantity, recurring, registeredOn, server, status, username } = service;
+        const name = counted(words, words.translate(product), quantity);
+        const isRunning = isRunningService(status);
         const isActive = status === "active";
-        const isOpen = isActive && cancellation === null;
+        const isOpen = isRunning && cancellation === null && productId !== null;
+        const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+        const canChange = isOpen && isActive && may("services.change");
         return Page(h, {
           props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
           view: (page) =>
@@ -108,11 +119,18 @@ export const Service = Html.component({
               h.section.class("stack").children(
                 Facts(h, [
                   [
-                    list.nextPayment,
-                    nextDue !== null && isLiveService(status) && cancellation === null ? Day(h, words, nextDue) : null,
+                    own.parent,
+                    parent === null
+                      ? null
+                      : h.a
+                          .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
+                          .children(nameOf(parent)),
                   ],
+                  [list.nextPayment, cancellation === null ? dayOf(nextDue) : null],
                   [list.price, recurring.amount > 0 ? format.money(recurring) : null],
                   [own.cycle, vocabulary.cycle[cycle]],
+                  [own.completesOn, dayOf(completesOn)],
+                  [own.lastDay, dayOf(endsOn)],
                   ...Array.map(options, (option): [string, string] => [
                     words.translate(option.name),
                     option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
@@ -129,14 +147,13 @@ export const Service = Html.component({
                         : order.number,
                   ],
                 ]),
-                isOpen &&
-                  may("services.change") &&
+                canChange &&
                   h.a
                     .class("button")
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
                     .children(upgrade.link),
               ),
-              isActive &&
+              isRunning &&
                 server !== null &&
                 Panel(h, { props: { id, mayOpen: may("services.access"), mayChange: may("services.change") } }),
               isLiveService(status) &&
@@ -157,14 +174,24 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
+              isOpen && isActive && may("orders") && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
               // Only the domains of services that run are looked at.
               isActive && domain !== null && ServiceLook(h, { props: { id } }),
               isActive && ServiceFiles(h, { props: { id } }),
-              Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
+              parent === null && Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&
-                h.details(h.summary(cancel.title), CancelForm(h, { props: { id, nextDue } })),
+                h.details(
+                  h.summary(cancel.title),
+                  CancelForm(h, {
+                    props: {
+                      id,
+                      nextDue,
+                      renewedDomain: service.isDomainRenewed && may("domains.change") ? domain : null,
+                    },
+                  }),
+                ),
             ),
         });
       });

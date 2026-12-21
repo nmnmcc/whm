@@ -59,7 +59,6 @@ export const content: StaffTexts["content"] = {
     ownersHint:
       "Ils y ont accès tant qu’un service correspondant est actif. Ils le trouvent aussi sur la page du service.",
     products: "Produits",
-    addons: "Options",
     file: "Fichier",
     elsewhere: "Ailleurs",
     url: "Adresse",

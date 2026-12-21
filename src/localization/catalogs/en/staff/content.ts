@@ -53,7 +53,6 @@ export const content = {
     owners: "Customers with one of certain products",
     ownersHint: "It is theirs as long as a service with one of these is active. They find it there as well.",
     products: "Products",
-    addons: "Add-ons",
     file: "File",
     elsewhere: "Elsewhere",
     url: "Address",

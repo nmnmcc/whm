@@ -25,7 +25,11 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
   });
 
 const quote = (domain: CartDomain) =>
-  ruleOf(inquiry(Store.quote({ products: [], domains: [domain], renewals: [], promotion: null }, guest)));
+  ruleOf(
+    inquiry(
+      Store.quote({ products: [], domains: [domain], renewals: [], renewedServices: [], promotion: null }, guest),
+    ),
+  );
 
 const isCartDomain = (domain: CartDomain) => Option.isSome(Schema.decodeOption(CartDomain)(domain));
 
@@ -33,10 +37,10 @@ const books = "xn--bcher-kva";
 
 /** Staff change the language of a domain, and keep everything else. */
 const edit = Effect.fnUntraced(function* (customerId: CustomerId, id: DomainId, language: NameLanguage | null) {
-  const { agreed, agreedExtras, expiresOn, notes, registrant, registrar, status, years } = yield* inquiry(
+  const { agreed, agreedExtras, expiresOn, gateway, notes, registrant, registrar, status, years } = yield* inquiry(
     Domains.staffView(id),
   );
-  const values = { agreed, agreedExtras, expiresOn, notes, registrant, registrar, status, years, language };
+  const values = { agreed, agreedExtras, expiresOn, gateway, notes, registrant, registrar, status, years, language };
   return yield* ruleOf(World.onAccount(customerId, Domains.edit(id, values)));
 });
 

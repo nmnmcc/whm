@@ -150,7 +150,7 @@ export const PromotionInputs = <M>(
       fields.optionalInteger(fields.cell("maxUses"), { label: own.maxUses, none: own.unlimited }),
       fields.checkbox(fields.cell("oncePerCustomer"), { label: own.oncePerCustomer }),
       fields.checkbox(fields.cell("newCustomersOnly"), { label: own.newCustomersOnly }),
-      ProductChecks(h, words, fields, fields.cell("products"), shelves, {
+      ProductChecks(h, words, texts, fields, fields.cell("products"), shelves, {
         label: texts.catalog.forProducts,
         hint: own.productsHint,
       }),

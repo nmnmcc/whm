@@ -81,16 +81,20 @@ export const Website = Html.component({
                 h.h2(own.prices),
                 h.p.class("faint").children(own.pricesHint),
                 h.ul.class("stack").children(
-                  Array.map(
-                    Array.filter(products, ({ retired }) => !retired),
-                    ({ id, name, slug }) =>
-                      h.li
-                        .key(id)
-                        .children(
-                          h.span(resolve(name, [words.house])),
-                          " ",
-                          Copyable(h, { key: id, props: { text: `<span data-wsctl-price="${slug}"></span>` } }),
-                        ),
+                  // Add-ons have no page in the store, and so no price to show elsewhere.
+                  Array.flatMap(products, ({ id, name, place, retired }) =>
+                    retired || place === null
+                      ? []
+                      : [
+                          h.li.key(id).children(
+                            h.span(resolve(name, [words.house])),
+                            " ",
+                            Copyable(h, {
+                              key: id,
+                              props: { text: `<span data-wsctl-price="${place.slug}"></span>` },
+                            }),
+                          ),
+                        ],
                   ),
                 ),
               ),

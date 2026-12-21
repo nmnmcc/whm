@@ -193,6 +193,18 @@ export const settings: Messages["settings"] = {
       help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
     },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
+    billOnRegistrationDay: {
+      label: "Facturer au jour de l’inscription",
+      help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",
+    },
+    renewAhead: {
+      label: "Renouvellement anticipé",
+      help: "Les clients peuvent payer la période suivante d’un service avant de recevoir la facture. Ce n’est pas possible tant qu’une facture de ce service est impayée ou que sa résiliation est demandée.",
+    },
+    renewAheadDays: {
+      label: "Délai du renouvellement anticipé",
+      help: "Pour chaque cycle de facturation. 0 signifie que les services de ce cycle ne peuvent pas être renouvelés à l’avance. Un produit peut avoir ses propres limites.",
+    },
     overdueNoticeDays: {
       label: "Relances",
       help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée. Sans aucun jour, rien n’est envoyé.",
@@ -282,6 +294,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte elle-même chaque commande. Les produits mis en service après l’acceptation attendent celle-ci.",
+    },
+    checkNewCustomers: {
+      label: "Vérifier les commandes des nouveaux clients",
+      help: "Les commandes des clients sans service en cours attendent que l’équipe les accepte, même payées. Rien n’est mis en place ni enregistré avant.",
+    },
+    afterOrder: {
+      label: "Après la commande, afficher",
+      help: "Ce que les clients voient d’abord. Ils ne sont dirigés vers le prestataire de paiement que s’ils en ont choisi un ; sinon, ils voient la facture.",
+    },
+    mailFirstInvoice: {
+      label: "Envoyer la première facture par e-mail",
+      help: "Indique si la facture d’une commande est aussi envoyée par e-mail. Sinon, elle se trouve sur sa page et dans la confirmation de commande.",
+    },
+    firstInvoiceDays: {
+      label: "Délai de paiement d’une commande",
+      help: "Nombre de jours après la commande au bout desquels sa facture est due.",
     },
     cancellation: {
       label: "Résiliation par les clients",

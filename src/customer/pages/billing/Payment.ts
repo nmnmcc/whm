@@ -23,13 +23,8 @@ import { ownWayName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { CheckOut } from "./CheckOut.ts";
 
-class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/CheckOut", {
-  ...commands,
-  group: "billing",
-  endpoint: "checkOut",
-  invalidates: () => [],
-}) {}
 /** Whether a code was paid, asked every three seconds while it is shown, until it is. */
 class Scanned extends UiHttpApi.QueryService<Scanned>()("customer/Scanned", {
   ...queries,

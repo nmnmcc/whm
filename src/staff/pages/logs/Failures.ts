@@ -81,12 +81,17 @@ type Outside =
 /** Which other system has a part in a work, and so may be what stands against it. */
 const outside: Readonly<Record<Task, Outside>> = {
   create: "panel",
+  createSilently: "panel",
   change: "panel",
   suspendOverdue: "panel",
   unsuspendPaid: "panel",
   terminateOverdue: "panel",
   terminateRequested: "panel",
   terminateWithdrawn: "panel",
+  terminateOnDay: "panel",
+  suspendWithParent: "panel",
+  unsuspendWithParent: "panel",
+  terminateWithParent: "panel",
   links: "panel",
   register: "registrar",
   transfer: "registrar",

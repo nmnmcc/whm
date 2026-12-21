@@ -3,12 +3,12 @@ import { Array, Effect, pipe, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, Extension, HostName } from "#domain/Text";
+import * as Acceptance from "#server/Acceptance";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
-import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import * as Reports from "#server/Reports";
 import * as Templates from "#server/Templates";
@@ -182,7 +182,7 @@ layer(World.layer, { buildPerTest: true })("A domain that waits for staff", (tes
     const { id } = yield* World.addCustomer();
     const domains = [World.cartDomain("example.com"), World.cartDomain("example.org")];
     const { invoice, order } = yield* World.order(id, { domains });
-    return { accept: World.onAccount(id, Orders.accept(order.id)), invoice };
+    return { accept: World.onAccount(id, Acceptance.accept(order.id)), invoice };
   });
 
   test.effect("is registered once its order is accepted after the payment, unlike others", () =>

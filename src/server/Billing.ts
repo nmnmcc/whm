@@ -50,17 +50,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import {
-  Account,
-  accountMoney,
-  accountWording,
-  among,
-  asked,
-  auditAccount,
-  known,
-  Office,
-  withAccount,
-} from "./Operation.ts";
+import { Account, accountMoney, accountWording, among, asked, auditAccount, Office, withAccount } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
@@ -247,7 +237,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
 /** Whether a line is for a time of something that is billed regularly. */
 const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
   Predicate.isNotNull(periodStart) &&
-  Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
+  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
 /**
@@ -304,14 +294,10 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
 
 /** Has something billed again whose line was withdrawn, beside the others that were. */
 const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: ReadonlyArray<Invoices.Item>) {
-  const { read } = yield* Database;
-  const { domainExtraId, domainId, serviceAddonId, serviceId } = line;
+  const { domainExtraId, domainId, serviceId } = line;
   if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
   if (Predicate.isNotNull(domainId)) yield* Domains.rebill(yield* Domains.domainFrom(domainId), [line]);
   if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.dropped(domainExtraId, line, withdrawn);
-  if (Predicate.isNull(serviceAddonId)) return;
-  const addon = yield* known(read.query.serviceAddons.findFirst({ where: { id: serviceAddonId } }));
-  yield* Services.rebillAddon(addon, [line]);
 });
 
 /** Has everything billed again whose lines were withdrawn. */
@@ -333,9 +319,8 @@ export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: I
 });
 
 /** Gives the customer what a line was for that was waived. */
-const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceAddonId, serviceId }: Invoices.Item) {
+const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceId }: Invoices.Item) {
   if (Predicate.isNotNull(serviceId)) yield* Services.paid(serviceId);
-  if (Predicate.isNotNull(serviceAddonId)) yield* Services.addonPaid(serviceAddonId);
   if (Predicate.isNotNull(domainId)) yield* Domains.paid(domainId);
   if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.paid(domainExtraId);
 });

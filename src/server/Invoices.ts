@@ -15,7 +15,6 @@ import type {
   InvoiceId,
   InvoiceItemId,
   OrderId,
-  ServiceAddonId,
   ServiceId,
   UpgradeId,
 } from "#domain/Ids";
@@ -24,6 +23,7 @@ import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import type { Standing } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
@@ -40,7 +40,6 @@ import type { Wording } from "./Wording.ts";
 /** What a line is for. Its kind says what it names. */
 type Subject =
   | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
-  | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | {
       readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late";
       readonly domainId: DomainId;
@@ -50,7 +49,7 @@ type Subject =
   | { readonly kind: "late_fee" | "funds" }
   | { readonly kind: "manual"; readonly billableId?: BillableId }
   // What a line of another invoice was for, whatever that is.
-  | Pick<Item, "billableId" | "domainId" | "kind" | "moves" | "serviceAddonId" | "serviceId" | "upgradeId">;
+  | Pick<Item, "billableId" | "domainId" | "kind" | "moves" | "serviceId" | "upgradeId">;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {
@@ -88,7 +87,7 @@ interface Shown {
 export const shown = <L extends Shown>(
   { groupsLines }: Pick<typeof tables.invoices.$inferSelect, "groupsLines">,
   lines: ReadonlyArray<L>,
-  { format, messages }: Wording,
+  wording: Wording,
 ): ReadonlyArray<L> =>
   groupsLines
     ? pipe(
@@ -100,7 +99,7 @@ export const shown = <L extends Shown>(
             ? alike[0]
             : {
                 ...alike[0],
-                description: messages.invoice.times(format.number(alike.length), alike[0].description),
+                description: counted(wording, alike[0].description, alike.length),
                 amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
               },
         ),
@@ -342,7 +341,7 @@ const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
   const { read } = yield* Database;
   const { orders } = tables;
   const dropped = yield* read.query.orders.findMany({
-    where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { addons: true }, { domains: true }] } },
+    where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { domains: true }] } },
     columns: { id: true, number: true },
   });
   yield* Effect.forEach(
@@ -465,16 +464,23 @@ export const settled = {
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
 
 /** What can be renewed. */
-export type Renewable =
-  | { readonly serviceId: ServiceId }
-  | { readonly serviceAddonId: ServiceAddonId }
-  | { readonly domainId: DomainId };
+export type Renewable = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };
 
 /** Whether an invoice for something waits for its payment. */
 export const isOwed = Effect.fn("Invoices.isOwed")(function* (what: Renewable) {
   const { read } = yield* Database;
   const line = yield* read.query.invoiceItems.findFirst({ where: { ...what, ...unpaid }, columns: { id: true } });
   return Predicate.isNotUndefined(line);
+});
+
+/** Whether an invoice is for something that is paid or still can be. */
+export const isBilled = Effect.fn("Invoices.isBilled")(function* (what: Renewable) {
+  const { read } = yield* Database;
+  const line = yield* read.query.invoiceItems.findFirst({
+    where: { ...what, standing: "billed", invoice: { status: { in: ["draft", "unpaid", "paid"] } } },
+    columns: { id: true },
+  });
+  return line !== undefined;
 });
 
 type Paid = Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;

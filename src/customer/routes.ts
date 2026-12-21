@@ -93,6 +93,7 @@ export const CustomerRoute = Route.union({
 
   Services: Route.make("/services", { search: ServiceFilter.fields }),
   Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  ServiceRenewals: Route.make("/renewals"),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
   Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),

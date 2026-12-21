@@ -12,6 +12,7 @@ const shapes = {
   area_with_country: "a country for the area",
   cart_filled: "something to order",
   cart_small: "at most 50 items",
+  confirmed: "a confirmation",
   color: "a colour such as #0a6549",
   country: "a country",
   currency: "a currency code of three capitals",

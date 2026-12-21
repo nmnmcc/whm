@@ -3,9 +3,11 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
+import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
+import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
 import {
   Cancellation,
@@ -20,7 +22,7 @@ import {
   StaffServiceView,
   Usage,
 } from "../Services.ts";
-import { StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -33,7 +35,13 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
-    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
+    /** Gives it to another customer, with its add-ons and the time that is paid for. */
+    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
+    /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
+    HttpApiEndpoint.delete("remove", "/services/:id", { params, error }),
+    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {
+      oneOf: ["orders", "services"],
+    }),
 
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
       NeedsOfStaff,
@@ -74,6 +82,24 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Lets the service go on. */
     HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }),
 
+    /** What the service can be changed to as it is, with what each change costs. */
+    HttpApiEndpoint.get("changes", "/services/:id/changes", { params, success: Schema.Array(ChangeQuote), error }),
+    /** The options that its plan has in its cycle. */
+    HttpApiEndpoint.get("options", "/services/:id/options", { params, success: Schema.Array(ServiceOption), error }),
+    /** What a change costs. Nothing is changed. */
+    HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
+      params,
+      payload: ServiceChange,
+      success: ChangeQuote,
+      error,
+    }),
+    /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
+    HttpApiEndpoint.post("change", "/services/:id/changes", {
+      params,
+      payload: ServiceChange,
+      success: Schema.NullOr(InvoiceName),
+      error,
+    }),
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,
       success: Page(StaffUpgradeEntry),

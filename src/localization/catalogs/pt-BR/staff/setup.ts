@@ -42,6 +42,7 @@ export const setup: StaffTexts["setup"] = {
       Gateways: "Cartões, PayPal, transferência e outras formas de pagamento.",
       affiliates: "Quanto ganha quem traz clientes.",
       services: "O que acontece depois de um pedido, e quando um serviço é suspenso ou encerrado.",
+      OrderLabels: "Status próprios que dizem com mais precisão em que ponto está um pedido.",
       Servers: "Onde as contas de hospedagem são criadas.",
       Registrars: "Onde os domínios são registrados.",
       automation:
@@ -60,7 +61,7 @@ export const setup: StaffTexts["setup"] = {
       mails: "Se os e-mails são enviados, por quem, e o que aparece em volta de cada um.",
       MailTemplates: "O texto de cada e-mail, em cada idioma.",
       OwnTemplates:
-        "Seus próprios e-mails: o que os clientes recebem quando um serviço fica pronto, e começos para o que você escreve.",
+        "Seus próprios e-mails: o que os clientes recebem quando um serviço fica pronto ou termina, e começos para o que você escreve.",
       MailAccounts: "As caixas que o wsctl lê e as contas pelas quais ele envia.",
       MailFilters: "Quais e-mails recebidos são ignorados.",
       security: "Senhas, verificação em duas etapas, PINs para o telefone e quando a equipe é bloqueada.",
@@ -114,6 +115,7 @@ export const setup: StaffTexts["setup"] = {
     kind: "Quanto",
     rate: "Porcentagem",
     amount: "Valor",
+    afterOrder: { order: "O pedido", invoice: "A fatura", payment: "O provedor de pagamento" },
     when: "Quando",
     lateFeeMinimum: "No mínimo",
     lateFeeMinimumHint: "Na moeda padrão. Deixe em branco se não houver mínimo.",
@@ -844,6 +846,9 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Digite { para escolher algo para inserir. O que está entre chaves duplas é substituído em cada e-mail.",
     short: {
+      cycle: "Ciclo de cobrança",
+      endsOn: "Data de término",
+      price: "Preço",
       actor: "Quem fez",
       amount: "Valor",
       balance: "Falta pagar",
@@ -907,7 +912,7 @@ export const setup: StaffTexts["setup"] = {
   },
   ownTemplates: {
     intro:
-      "Para os e-mails que você escreve à mão, a um cliente ou a muitos. Um modelo sobre um serviço também pode dar as boas-vindas aos clientes de um produto. Você o escolhe no produto.",
+      "Para os e-mails que você escreve à mão, a um cliente ou a muitos. Um modelo sobre um serviço também pode dar as boas-vindas aos clientes de um produto ou se despedir deles. Você o escolhe no produto.",
     usual: "Editar as boas-vindas de costume",
     nameHint: "Só a equipe vê.",
     languages: "Nestes idiomas",

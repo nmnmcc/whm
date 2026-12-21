@@ -24,6 +24,8 @@ export const CreditReason = Schema.TaggedUnion({
   PaidOut: { payment: Schema.String },
   /** A payment was turned into credit instead of being paid back. */
   PaymentCredited: { payment: Schema.String },
+  /** What was paid for an order that staff have withdrawn. */
+  OrderWithdrawn: { order: Schema.String },
   /** Money was paid back that had become credit. */
   RefundTaken: { refund: Schema.String },
   /** A payment whose money had become credit turned out to be none, or one whose money was taken from it. */

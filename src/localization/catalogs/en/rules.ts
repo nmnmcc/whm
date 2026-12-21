@@ -20,7 +20,10 @@ export const rule: Messages["rule"] = {
     "The number of decimals can no longer change because there are prices or customers in this currency.",
   product_groups_slug_taken: "Another product group already has this page address.",
   products_slug_taken: "Another product already has this page address.",
+  products_feature: "Only an add-on without a module of its own can change the service that it is for.",
+  services_depth: "An add-on cannot have add-ons of its own.",
   products_in_stock: "This product is out of stock.",
+  quantity_not_offered: "This product is not available in this quantity.",
   options_quantities: "The maximum quantity must not be less than the minimum.",
   promotions_code_taken: "There is already a promotion with this code.",
   promotions_dates: "The promotion must not end before it starts.",
@@ -60,6 +63,8 @@ export const rule: Messages["rule"] = {
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
+  affiliate_unknown: "This customer does not take part in the affiliate programme.",
+  affiliate_is_customer: "Nobody earns a commission with orders of their own.",
   project_customer_linked:
     "The project has tickets, invoices or billed time of its customer, so it cannot go to another customer.",
   project_other_customer: "This belongs to another customer than the project.",
@@ -130,6 +135,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "This is only possible with a draft.",
   invoice_not_final: "This is not an invoice with a final number yet. Edit it instead.",
   invoice_not_unpaid: "This is only possible while the invoice is unpaid.",
+  handover_addon: "An add-on moves together with its service.",
+  handover_other_currency: "Both customers must pay in the same currency.",
+  handover_to_owner: "This customer has it already.",
+  handover_unpaid: "What was ordered is not paid yet. Please have the first invoice paid, or cancel it.",
   dispute_not_answerable: "This dispute cannot be answered or given up here.",
   currency_not_published: "The European Central Bank publishes no rate of your default currency.",
   invoice_on_hold:
@@ -158,6 +167,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "One of the chosen options is not available.",
   option_quantity_out_of_range: "One of the chosen quantities is out of range.",
   order_not_pending: "This order was already dealt with.",
+  order_is_pending: "This order already waits for staff.",
+  order_not_paid: "Nothing was paid for this order that could be given back.",
+  order_not_refunded:
+    "The order is withdrawn and its money is credit of the account now, but the payment provider has not paid it back. Pay it back on the page of the payment.",
+  order_not_withdrawn: "Only an order that was cancelled or marked as fraud can be deleted.",
+  order_labels_name_taken: "There is already an order status with this name.",
+  record_needed: "This record cannot be deleted. It has not ended yet, or an invoice that counts names it.",
   passkey_alone:
     "This passkey does not check who holds the device. Please sign in with your password, and then use it as the second step.",
   passkey_missing: "No passkey was used. Please try again, or use another device or browser.",
@@ -181,8 +197,11 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "There is less commission than that to pay out.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
+  price_change_outdated:
+    "Something has changed since you checked. Check again to see what would get another price now.",
   product_not_available: "This product is not available.",
   promotion_not_valid: "This promotion code does not exist, has expired or does not apply to your order.",
+  renewal_not_offered: "This service cannot be renewed now. It is too early for it, or an invoice for it is open.",
   quote_accepted: "This quote has been accepted and cannot change any more.",
   quote_expired: "This quote has expired.",
   quote_not_open: "This quote is no longer open.",
@@ -215,5 +234,6 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "The service cannot be changed in this way.",
   upgrade_paid_ahead:
     "More is already paid for the service than this plan costs. Please change it when the current period ends.",
+  work_not_fitting: "This does not apply to it.",
   upgrade_changes_nothing: "The service is set up like this already.",
 };

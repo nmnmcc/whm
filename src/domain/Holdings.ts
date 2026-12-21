@@ -1,0 +1,57 @@
+/** What a customer has, when it is given to another one, or when staff deal with several things of it at once. */
+import { Schema } from "effect";
+
+import { Price } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { Recurring } from "./Cycle.ts";
+import { CustomerId, DomainId, ServiceId } from "./Ids.ts";
+import { DomainJob } from "./Job.ts";
+import { GatewayName } from "./Modules.ts";
+import { PanelWork } from "./Services.ts";
+import { few, Refusals } from "./Several.ts";
+import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
+
+/** Says who takes over a service or a domain. */
+export const Handover = Schema.Struct({ customerId: CustomerId });
+export type Handover = typeof Handover.Type;
+
+/**
+ * What staff do with several services and domains of a customer. A change of
+ * the records does nothing at a panel or a registrar.
+ */
+export const HoldingsWork = Schema.TaggedUnion({
+  ServiceStatus: { status: ServiceStatus },
+  DomainStatus: { status: DomainStatus },
+  /** How the customer likes to pay for it. */
+  Gateway: { gateway: Schema.NullOr(GatewayName) },
+  /** What each period costs before the discount of the customer's group. */
+  Price: { amount: Price },
+  /** Without an amount each service costs what the catalogue asks for in the cycle. */
+  Cycle: { cycle: Recurring, amount: Schema.NullOr(Price) },
+  /** The first day that is not paid for. */
+  NextDue: { on: CalendarDate },
+  /** The last day on which services are not suspended for not paying. */
+  Spare: { until: Schema.NullOr(CalendarDate) },
+  Panel: { work: PanelWork },
+  Registrar: { work: DomainJob },
+  /** Deletes the records of what has ended. */
+  Remove: {},
+});
+export type HoldingsWork = typeof HoldingsWork.Type;
+
+/** Says what is to be done with what. */
+export const HoldingsOrder = Schema.Struct({
+  services: few(ServiceId),
+  domains: few(DomainId),
+  work: HoldingsWork,
+}).check(
+  Schema.makeFilter(
+    ({ domains, services }) =>
+      domains.length + services.length > 0 || { path: ["services"], issue: "a service or a domain" },
+    { expected: "a service or a domain", problem: { _tag: "Missing" } },
+  ),
+);
+export type HoldingsOrder = typeof HoldingsOrder.Type;
+
+export const HoldingsRefusals = Schema.Struct({ services: Refusals(ServiceId), domains: Refusals(DomainId) });
+export type HoldingsRefusals = typeof HoldingsRefusals.Type;

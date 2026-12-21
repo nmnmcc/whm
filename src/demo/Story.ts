@@ -242,12 +242,13 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     }),
   );
   const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
-  yield* Effect.forEach(hosting, ({ id, slug }) =>
+  yield* Effect.forEach(hosting, ({ id, place }) =>
     Effect.gen(function* () {
       const params = { id };
       const before = yield* catalog.product({ params });
-      const plan = { name: "cpanel", settings: { package: slug, dedicatedIp: false, reseller: false } } as const;
-      yield* catalog.editProduct({ params, payload: { ...before, plan, serverGroup: "shared" } });
+      const settings = { package: place?.slug ?? "", dedicatedIp: false, reseller: false };
+      const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
+      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
     }),
   );
 });
@@ -302,10 +303,19 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
     payload: yield* given(Placement, {
       cart: {
         products: [
-          { productId: offer.id, cycle: pays === "scan" ? "annually" : "monthly", domain, choices: [], addons: [] },
+          {
+            productId: offer.id,
+            parentId: null,
+            quantity: 1,
+            cycle: pays === "scan" ? "annually" : "monthly",
+            domain,
+            choices: [],
+            addons: [],
+          },
         ],
         domains: [],
         renewals: [],
+        renewedServices: [],
         promotion: null,
       },
       registrant: null,

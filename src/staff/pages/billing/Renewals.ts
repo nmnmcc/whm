@@ -67,8 +67,8 @@ export const Renewals = Html.component({
       const own = billing.ahead;
       const { id } = h.props.route.params;
 
-      return LoadedPage(h, words, h.queries.upcoming, ({ addons, billables, domains, services }) => {
-        const all = [...services, ...addons, ...domains];
+      return LoadedPage(h, words, h.queries.upcoming, ({ billables, domains, services }) => {
+        const all = [...services, ...domains];
         const isFree = ({ isOwed }: (typeof all)[number]) => !isOwed;
         const label = (what: string, domain: HostName | null, { begins, price }: (typeof all)[number]) =>
           own.next(
@@ -83,7 +83,7 @@ export const Renewals = Html.component({
               page.title(h.h1),
               Array.some(all, isFree) || Array.isReadonlyArrayNonEmpty(billables)
                 ? AheadForm(h, {
-                    props: { subject: id, initial: { services: [], addons: [], domains: [], billables: [] } },
+                    props: { subject: id, initial: { services: [], domains: [], billables: [] } },
                     onEmit: { Sent: () => Message.Invoiced() },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
@@ -91,10 +91,6 @@ export const Renewals = Html.component({
                         services: Array.map(Array.filter(services, isFree), (service) => ({
                           value: service.id,
                           label: label(translate(service.product), service.domain, service),
-                        })),
-                        addons: Array.map(Array.filter(addons, isFree), (addon) => ({
-                          value: addon.id,
-                          label: label(translate(addon.name), addon.domain, addon),
                         })),
                         domains: Array.map(Array.filter(domains, isFree), (domain) => ({
                           value: domain.id,
@@ -105,8 +101,6 @@ export const Renewals = Html.component({
                         h.p(own.hint),
                         offered.services.length > 0 &&
                           fields.checks(fields.cell("services"), { label: titles.Services, options: offered.services }),
-                        offered.addons.length > 0 &&
-                          fields.checks(fields.cell("addons"), { label: titles.Addons, options: offered.addons }),
                         offered.domains.length > 0 &&
                           fields.checks(fields.cell("domains"), { label: titles.Domains, options: offered.domains }),
                         billables.length > 0 &&

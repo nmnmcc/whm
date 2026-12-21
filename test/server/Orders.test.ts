@@ -162,7 +162,13 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
         World.onAccount(
           id,
           Orders.place({
-            cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], promotion: null },
+            cart: {
+              products: [World.cartProduct(plan)],
+              domains: [],
+              renewals: [],
+              renewedServices: [],
+              promotion: null,
+            },
             registrant: null,
             gateway: null,
             notes: "",
@@ -184,7 +190,13 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
         World.onAccount(
           id,
           Orders.place({
-            cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], promotion: null },
+            cart: {
+              products: [World.cartProduct(plan)],
+              domains: [],
+              renewals: [],
+              renewedServices: [],
+              promotion: null,
+            },
             registrant: null,
             gateway,
             notes: "",
