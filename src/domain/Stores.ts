@@ -11,7 +11,15 @@ import { expects } from "./Problem.ts";
 import { Line, OptionalLine, WebAddress } from "./Text.ts";
 
 /** What files are kept for. All files of a kind lie in one place, or are on their way there. */
-export const FileKind = Schema.Literals(["attachments", "mails", "downloads", "pictures", "look", "accounts"]);
+export const FileKind = Schema.Literals([
+  "attachments",
+  "mails",
+  "downloads",
+  "pictures",
+  "look",
+  "accounts",
+  "portraits",
+]);
 export type FileKind = typeof FileKind.Type;
 
 const BucketName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, expects("bucket")));

@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     pictures: "圖片",
     look: "標誌、圖示和字型",
     accounts: "客戶帳戶的檔案",
+    portraits: "員工頭像",
   },
   leading: {
     here: "指向其伺服器",

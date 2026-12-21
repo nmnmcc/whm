@@ -1,0 +1,370 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "489fab42-c3ef-4218-abae-7d099f836dc8",
+  "prevIds": [
+    "391c057b-08dc-4dbe-80ec-0a60fed4e820"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "file_kind"
+      ],
+      "writes": [
+        "s|enum|public.file_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "portraits"
+      ],
+      "writes": [
+        "s|tbl|public.portraits",
+        "n|tbl|public.portraits",
+        "e|tbl|public.portraits",
+        "n|rel|public.portraits",
+        "n|type|public.portraits",
+        "n|rel|public.portraits_pkey",
+        "n|rel|public.portraits_admin_id_unique",
+        "n|rel|public.portraits_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "portraits",
+        "portraits_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.portraits_store_id_index",
+        "n|idx|public.portraits_store_id_index",
+        "e|idx|public.portraits_store_id_index",
+        "n|rel|public.portraits_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.portraits",
+        "n|sch|public",
+        "n|col|public.portraits.store_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "portraits"
+      ],
+      "writes": [
+        "s|fk|public.portraits.portraits_admin_id_admins_id_fkey",
+        "n|fk|public.portraits.portraits_admin_id_admins_id_fkey",
+        "e|fk|public.portraits.portraits_admin_id_admins_id_fkey",
+        "n|con|public.portraits.portraits_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.portraits",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.portraits.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "portraits"
+      ],
+      "writes": [
+        "s|fk|public.portraits.portraits_store_id_stores_id_fkey",
+        "n|fk|public.portraits.portraits_store_id_stores_id_fkey",
+        "e|fk|public.portraits.portraits_store_id_stores_id_fkey",
+        "n|con|public.portraits.portraits_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.portraits",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.portraits.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "portraits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_admin_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "portraits",
+        "name": "portraits_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"file_kind\"]",
+      "set": {
+        "values": [
+          "attachments",
+          "mails",
+          "downloads",
+          "pictures",
+          "look",
+          "accounts",
+          "portraits"
+        ]
+      }
+    }
+  ]
+}

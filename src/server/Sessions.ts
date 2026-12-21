@@ -15,7 +15,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } f
 import { Base64 } from "effect/encoding";
 
 import type { CustomerSession, StaffSession, UserSession } from "#domain/Access";
-import type { CustomerId, UserId } from "#domain/Ids";
+import type { CustomerId, PortraitId, UserId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { Membership } from "#domain/Users";
@@ -29,7 +29,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, contacts, customers, passkeys, roles, sessions, users } = tables;
+const { admins, contacts, customers, passkeys, portraits, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "userId">;
@@ -188,6 +188,7 @@ export const staffColumns = {
   notices: admins.notices,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
+  picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };
 
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {

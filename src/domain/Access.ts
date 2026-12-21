@@ -1,7 +1,7 @@
 /** Who is signed in, and what they may do. */
 import { Array, Schema } from "effect";
 
-import { AdminId, ContactId, CustomerId, UserId } from "./Ids.ts";
+import { AdminId, ContactId, CustomerId, PortraitId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
@@ -26,6 +26,8 @@ export const StaffSession = Schema.Struct({
   needsSecondStep: Schema.Boolean,
   signature: Schema.String,
   afterAnswer: AfterAnswer,
+  /** The picture that stands for them, if they have put one up. */
+  picture: Schema.NullOr(PortraitId),
 });
 export type StaffSession = typeof StaffSession.Type;
 

@@ -25,6 +25,7 @@ import type {
   ExportId,
   FailureId,
   ModuleLogId,
+  PortraitId,
   RoleId,
   StoreId,
   TemplateFileId,
@@ -34,6 +35,7 @@ import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
+import type { PictureType } from "#domain/Pictures";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
@@ -249,6 +251,27 @@ export const storeOf = () =>
   uuid()
     .$type<StoreId>()
     .references(() => stores.id);
+
+/** The picture of an administrator. Each one that is put up has an ID of its own, so that its address never shows another. */
+export const portraits = snakeCase.table(
+  "portraits",
+  {
+    id: id<PortraitId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    type: text().$type<PictureType>().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique().on(t.adminId), unique().on(t.storedAs), index().on(t.storeId)],
+);
 
 /**
  * How copies of everything are made, in one row once somebody has said where

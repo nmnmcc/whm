@@ -10,6 +10,11 @@ export const profile: StaffTexts["profile"] = {
     timeZoneNone: "Die Ihres Browsers",
     signature: "Signatur in Anfragen",
     signatureHint: "Sie steht unter jeder Ihrer Antworten.",
+    picture: "Bild",
+    pictureHint:
+      "Es steht für Sie über jeder Seite und in der Liste der Administrationskonten. Ein quadratisches Bild wirkt am besten.",
+    pictureSave: "Bild übernehmen",
+    pictureRemove: "Bild entfernen",
     afterAnswer: "Nachdem Sie eine Anfrage beantwortet haben",
     afterAnswers: { stay: "Dort bleiben", list: "Zurück zur Liste", next: "Weiter zur nächsten, die wartet" },
     notices: "E-Mails über",

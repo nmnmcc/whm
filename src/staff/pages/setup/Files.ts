@@ -98,7 +98,7 @@ const homesOf = ({ kinds }: FilesView) =>
   encodedHomes(
     Array.reduce(
       kinds,
-      { attachments: null, mails: null, downloads: null, pictures: null, look: null, accounts: null },
+      { attachments: null, mails: null, downloads: null, pictures: null, look: null, accounts: null, portraits: null },
       (homes: Homes, { home, kind }) => ({
         ...homes,
         [kind]: home,
