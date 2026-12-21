@@ -1,3 +1,4 @@
+import { name } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
@@ -10,9 +11,8 @@ export const texts: Texts = {
     languages: "语言",
     license: "自由软件，以 AGPL 3.0 发布",
   },
-  title: "Web System Control（wsctl）：主机服务商的计费、开通与客服系统",
-  description:
-    "Web System Control（wsctl）是为主机服务商而写的自由软件：给客户出账单、开通服务器、续费域名、处理工单。打开浏览器就能完整试用。",
+  title: `${name}（wsctl）：主机服务商的计费、开通与客服系统`,
+  description: `${name}（wsctl）是为主机服务商而写的自由软件：给客户出账单、开通服务器、续费域名、处理工单。打开浏览器就能完整试用。`,
   opening: {
     kind: "主机服务商的计费、开通与客服系统",
     title: "主机公司的夜班，交给 wsctl",

@@ -1,3 +1,4 @@
+import { name } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
@@ -10,9 +11,8 @@ export const texts: Texts = {
     languages: "言語",
     license: "AGPL 3.0 で公開する自由なソフトウェア",
   },
-  title: "Web System Control（wsctl）：ホスティング事業者のための請求・構築・サポート",
-  description:
-    "Web System Control（wsctl）は、ホスティング事業者のための自由なソフトウェアです。請求書の発行、サーバーの構築、ドメインの更新、お問い合わせへの対応まで。すべてをブラウザーで試せます。",
+  title: `${name}（wsctl）：ホスティング事業者のための請求・構築・サポート`,
+  description: `${name}（wsctl）は、ホスティング事業者のための自由なソフトウェアです。請求書の発行、サーバーの構築、ドメインの更新、お問い合わせへの対応まで。すべてをブラウザーで試せます。`,
   opening: {
     kind: "ホスティング事業者のための請求・構築・サポート",
     title: "ホスティング会社の夜勤は、wsctl に",

@@ -3,8 +3,11 @@ import { String } from "effect";
 
 import packageJson from "../../package.json" with { type: "json" };
 
-/** The name in full, which is the same in every language. Everywhere else the short one is enough. */
-export const fullName = "Web System Control (wsctl)";
+/** The name, which is the same in every language. Each one puts its own brackets around the short one. */
+export const name = packageJson.productName;
+
+/** The name in full. Everywhere else the short one is enough. */
+export const fullName = `${name} (wsctl)`;
 
 /** The address of this site. It ends with a slash. */
 export const site = new URL(packageJson.homepage);

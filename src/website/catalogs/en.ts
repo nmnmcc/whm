@@ -1,3 +1,4 @@
+import { fullName } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
@@ -10,9 +11,8 @@ export const texts: Texts = {
     languages: "Language",
     license: "Free software under the AGPL 3.0",
   },
-  title: "Web System Control (wsctl): billing, provisioning and support for web hosts",
-  description:
-    "Web System Control (wsctl) is free software that bills your hosting customers, sets up their servers, renews their domains and takes in their tickets. Try all of it in your browser.",
+  title: `${fullName}: billing, provisioning and support for web hosts`,
+  description: `${fullName} is free software that bills your hosting customers, sets up their servers, renews their domains and takes in their tickets. Try all of it in your browser.`,
   opening: {
     kind: "Billing, provisioning and support for web hosts",
     title: "The night shift of your hosting company",

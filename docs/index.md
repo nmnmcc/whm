@@ -4,7 +4,7 @@ description: What wsctl does for a web hosting provider, what it does not do, ho
 order: 1
 ---
 
-Web System Control, in short wsctl, is billing, provisioning and support for web hosting providers. Customers order
+WebSystem Control, in short wsctl, is billing, provisioning and support for web hosting providers. Customers order
 hosting, servers and domains in a store, pay for them, and look after them in their account. Staff work at `/admin`. In
 between, wsctl writes the invoices, takes the payments, sets up accounts at your panels, registers domains, sends the
 mails, and suspends what is not paid.
