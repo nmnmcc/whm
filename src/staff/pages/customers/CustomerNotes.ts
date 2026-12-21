@@ -161,17 +161,16 @@ export const CustomerNotes = Html.component({
                       .class("message")
                       .children(
                         h.div
-                          .class("row-apart")
+                          .class("row")
                           .children(
-                            h.div
-                              .class("row")
-                              .children(h.strong(author?.name ?? own.before), sticky && Badge(h, "warn", own.sticky)),
+                            h.strong(author?.name ?? own.before),
                             h.span
                               .class("faint small")
                               .children(
                                 Moment(h, words, createdAt),
                                 editedAt !== null && h.span(` · ${own.edited(words.format.instant(editedAt))}`),
                               ),
+                            sticky && Badge(h, "warn", own.sticky),
                           ),
                         Prose(h, text),
                         h.div.class("row").children(
