@@ -31,11 +31,13 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
     **Look at hosted domains every day** in **Setup → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-22. sends the [follow-ups](mail.md#follow-ups) that are due,
-23. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in
+    **Setup → Automation** is on,
+23. sends the [follow-ups](mail.md#follow-ups) that are due,
+24. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, what you have set an age for, and files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-24. takes up moves of files that stopped,
-25. makes a [backup](#backups-by-wsctl), if you have set where they go.
+25. takes up moves of files that stopped,
+26. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

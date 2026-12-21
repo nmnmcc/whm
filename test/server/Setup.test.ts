@@ -31,6 +31,7 @@ const server: ServerInput = {
   maxAccounts: 10,
   disabled: false,
   groupName: "",
+  location: "",
   publicName: "",
   checks: [],
   statusUrl: null,
@@ -113,6 +114,34 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         Array.map(["plesk", "cpanel"] as const, (module) => isInput({ ...server, username: "", module })),
         [true, false],
       );
+    }),
+  );
+
+  test.effect("of a group take new services by its rule", () =>
+    Effect.gen(function* () {
+      const shared = { ...server, groupName: "shared" };
+      const a = yield* operation(Servers.add({ ...shared, name: "A", maxAccounts: 10 }));
+      const b = yield* operation(Servers.add({ ...shared, name: "B", maxAccounts: 2 }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { serverGroup: "shared" } });
+      const { id: customerId } = yield* World.addCustomer();
+      const placed = Effect.map(World.running(customerId, product), ({ serverId }) => serverId);
+      const threeMore = Effect.forEach(Array.range(1, 3), () => placed);
+      // The emptiest by the share of its limit.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+      yield* operation(Servers.saveGroup({ name: "shared", filling: "inTurn" }));
+      assert.deepStrictEqual(yield* inquiry(Servers.groups), [{ name: "shared", filling: "inTurn" }]);
+      // One after the other, from the first, and B is full after its second.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+    }),
+  );
+
+  test.effect("sign staff in to their panel where it can, and the log says so", () =>
+    Effect.gen(function* () {
+      const [one] = yield* inquiry(Servers.list);
+      const id = yield* known(Effect.succeed(one?.id));
+      assert.strictEqual((yield* Provisioning.enter(id)).href, "https://whm.example/session");
+      const entered = yield* lastActivity;
+      assert.deepStrictEqual(entered, { _tag: "ServerEntered", name: "One" });
     }),
   );
 

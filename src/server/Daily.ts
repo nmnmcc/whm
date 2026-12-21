@@ -54,7 +54,16 @@ import * as FollowUps from "./FollowUps.ts";
 import * as Holds from "./Holds.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
-import { askAuthorityAll, askTaxRates, charge, mailCustomer, mailStaff, provision, registrar } from "./Jobs.ts";
+import {
+  askAuthorityAll,
+  askTaxRates,
+  askUsage,
+  charge,
+  mailCustomer,
+  mailStaff,
+  provision,
+  registrar,
+} from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
@@ -714,6 +723,31 @@ const taxIds = attempt(
   }),
 ).pipe(Effect.withSpan("Daily.tax_ids"));
 
+/** Servers with running services, whose panels are asked what each of them uses today, unless servers are left alone. */
+const usage = attempt(
+  "usage",
+  null,
+  Effect.gen(function* () {
+    const { services } = tables;
+    const { servers, today } = yield* inquiry(
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        const { settings, today: day } = yield* Office;
+        const running = read
+          .selectDistinct({ id: services.serverId })
+          .from(services)
+          .where(and(eq(services.status, "active"), isNotNull(services.serverId)));
+        return { servers: settings.watchServers ? yield* running : [], today: day };
+      }),
+    );
+    yield* Effect.forEach(
+      Array.flatMap(servers, ({ id }) => (id === null ? [] : [id])),
+      (id) => operation(askUsage(id, today)),
+      { discard: true },
+    );
+  }),
+).pipe(Effect.withSpan("Daily.usage"));
+
 const followUps = part("follow_up", {
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
@@ -843,6 +877,7 @@ export const run = Effect.gen(function* () {
       hostedLooks,
       resting,
       taxIds,
+      usage,
       followUps,
       leftovers,
       attempt("delete", null, Stores.sweep),

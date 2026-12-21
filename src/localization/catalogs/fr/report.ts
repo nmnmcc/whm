@@ -89,6 +89,11 @@ export const report: Messages["report"] = {
         "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
     },
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
+    usage: {
+      title: "Comptes les plus remplis",
+      about:
+        "Ce que chaque service actif utilisait lors de la dernière interrogation de son panneau, au cours de la semaine passée. Tailles en mégaoctets, parts des limites.",
+    },
     support: {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
@@ -214,6 +219,10 @@ export const report: Messages["report"] = {
     suspended: "Suspendus",
     pending: "En attente",
     limit: "Limite",
+    disk: "Disque (Mo)",
+    diskShare: "De la limite de disque",
+    traffic: "Trafic (Mo)",
+    trafficShare: "De la limite de trafic",
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",

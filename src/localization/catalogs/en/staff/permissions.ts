@@ -37,6 +37,7 @@ export const permissions = {
     "projects.create": "Start projects",
     "projects.edit": "Edit projects, their links and the time of others",
     "projects.bill": "Bill time worked",
+    "settings.panels": "Sign in to the panels of servers",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,
 };

@@ -22,7 +22,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Store                             | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                       |
 | Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
 | Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl       |
-| Panels                            | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
+| Panels                            | Hosting with cPanel & WHM, DirectAdmin, HestiaCP, InterWorx and Plesk; machines with Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud; game servers with Pterodactyl                        |
 | Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support                           | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
 | Taxes                             | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
@@ -36,9 +36,11 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer.** wsctl cannot take over customers, services or invoices from WHMCS or any other system.
-  Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
-  the API](api.md). Invoices of the past cannot.
+- **There is no importer from other billing systems.** wsctl takes over the accounts of the panels that
+  [list them](integrations.md#panels), with their customers by e-mail address, but no customers, services or invoices
+  from WHMCS or any other system. Services that run already can be entered
+  [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md). Invoices of the past
+  cannot.
 - **There are no plugins, templates or hooks for code of your own.** A panel, a registrar or a payment provider that is missing has to be added to
   the source. [Contributing](contributing.md) says how. The [look, the words, the menu and the start page](customizing.md) are
   set up on the pages. The order of what is on any other page cannot be changed.

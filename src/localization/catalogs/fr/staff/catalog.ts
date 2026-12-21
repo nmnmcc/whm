@@ -126,7 +126,8 @@ export const catalog: StaffTexts["catalog"] = {
     unnamedValue: "Nouvelle valeur",
     key: "Nom dans le panneau",
     keyHint:
-      "Le réglage du produit qu’elle modifie, par exemple package ou cores. Laissez vide si l’équipe s’en charge.",
+      "Ce qu’elle modifie sur le panneau : un réglage du produit, une limite ou une formule complémentaire. Sont proposés ceux que connaissent les modules de ses produits.",
+    keyNone: "Rien, l’équipe s’en charge",
     values: "Valeurs au choix",
     addValue: "Ajouter une valeur",
     value: "Valeur dans le panneau",

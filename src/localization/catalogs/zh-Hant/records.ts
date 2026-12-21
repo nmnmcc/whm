@@ -46,7 +46,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "隨所屬服務一同暫停",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "由我們的員工決定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -120,6 +120,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
+  serverGroup: "伺服器群組",
   service: "服務",
   store: "儲存桶",
   settings: "設定",
@@ -202,6 +203,7 @@ export const activity: Messages["activity"] = (format) => ({
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `開通服務 ${service}`,
@@ -211,6 +213,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `在控制面板變更服務 ${service} 的方案`,
       password: `變更服務 ${service} 的密碼`,
       login: `登入服務 ${service} 的控制面板`,
+      start: `啟動服務 ${service} 的機器`,
+      shutdown: `關閉服務 ${service} 的機器`,
+      reboot: `重新啟動服務 ${service} 的機器`,
+      reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -220,6 +226,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   DueDayMoved: ({ service, due }) => `為服務 ${service} 開立截至新付款期限 ${format.day(due)} 的天數帳單`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
+  ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
+  ServiceLost: ({ service }) => `伺服器上已沒有帳戶，結束服務 ${service}`,
+  ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
   ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
   PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}的價格`,
@@ -347,6 +356,7 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `失敗次數過多，暫時禁止從 ${network} 登入員工後台`,
   ActingBegun: () => "開始代客戶操作",
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `登入伺服器 ${name} 的控制面板`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了頁面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
@@ -403,4 +413,16 @@ export const event: Messages["event"] = {
   total: "總額",
   status: "狀態",
   open: "在 wsctl 中開啟",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `待開通：${service}`,
+      suspend: `待暫停：${service}`,
+      unsuspend: `待恢復：${service}`,
+      terminate: `待刪除：${service}`,
+      change: `待變更：${service}`,
+    })[action],
+  note: "此服務沒有控制面板，因此 wsctl 未在任何伺服器上執行此操作。請依服務頁面所示手動完成，然後回覆客戶或關閉工單。",
 };

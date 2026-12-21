@@ -62,8 +62,11 @@ export const rule: Messages["rule"] = {
   identities_taken: "Esta conta do serviço já está vinculada a outra pessoa aqui.",
   identities_one_each: "Você já vinculou uma conta deste serviço. Desvincule-a primeiro.",
   account_closed: "Esta conta está encerrada.",
+  action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
   account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
+  address_unknown:
+    "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
   affiliate_unknown: "Este cliente não participa do programa de afiliados.",

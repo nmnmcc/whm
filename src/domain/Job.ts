@@ -13,6 +13,7 @@ import {
   MailAccountId,
   MailId,
   QuoteId,
+  ServerId,
   ServiceId,
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
@@ -103,6 +104,8 @@ export const Job = Schema.TaggedUnion({
   TaxRates: {},
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
+  /** Asks the panel of a server what each of its services uses on a day. */
+  Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { day: CalendarDate },
   /** Looks at where the domains of some hosting services lead, and at their certificates. */
   Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
@@ -124,6 +127,7 @@ export const Task = Schema.Literals([
   "taxIds",
   "taxRates",
   "mailbox",
+  "usage",
   "daily",
   "look",
   "move",
@@ -141,6 +145,7 @@ export const taskOf = Job.match({
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",
   Mailbox: (): Task => "mailbox",
+  Usage: (): Task => "usage",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",

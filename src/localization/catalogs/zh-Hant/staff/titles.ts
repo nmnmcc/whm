@@ -122,6 +122,7 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "郵件帳戶",
   NewServer: "新增伺服器",
   Server: "伺服器",
+  ServerAccounts: "伺服器上的帳戶",
   Gateways: "付款平台",
   Registrars: "註冊商",
   Currencies: "貨幣",

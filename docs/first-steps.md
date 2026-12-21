@@ -1,6 +1,6 @@
 ---
 title: First steps
-description: From an empty installation to the first paid order, page by page, and how to bring in customers you already have.
+description: From an empty installation to the first paid order, page by page, and how to bring in the customers that you already have.
 order: 4
 ---
 
@@ -76,10 +76,11 @@ Begin with the test mode of the provider.
 
 If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token.
 After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
-**Group** share the work: a product names the group, and a new account goes to the server of the group that has the
-fewest.
+**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either
+fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff.
 
-Without a server, staff set up services by hand and note it in wsctl.
+Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
+**Setup → Orders and services**, wsctl asks them in a ticket each time.
 
 ## 7. A product
 
@@ -90,7 +91,7 @@ Without a server, staff set up services by hand and note it in wsctl.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
    - **When it is set up**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid** is
      right for most. With **When ordered**, people get the account before you have their money.
-   - **Needs a domain**. cPanel, DirectAdmin and Plesk cannot make an account without one.
+   - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
 3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
@@ -143,7 +144,24 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-wsctl has no importer. Customers and what they have already can be entered by hand, or by a program [through the
+Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Setup → Servers**, open it and choose
+**Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
+
+- **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
+  the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
+  Each account becomes a service of the customer with the same e-mail address, or of a new customer. An account without an
+  e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
+  account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
+  for it.
+- **Only here** has the services whose accounts the server does not have. Ending them asks nothing of the server.
+- **Different** has the services whose accounts say something else: another domain, user name, IP address or plan,
+  another state, or an older day. What you choose, the service takes over from the server.
+
+The accounts of resellers stay out, as their customers are the resellers'. Nothing changes on the server, and nothing is
+invoiced at once. From then on such a service is like any other: wsctl invoices it before its next due date, and can
+suspend, change and delete its account.
+
+Domains, and whatever else is not on such a server, can be entered by hand, or by a program [through the
 API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
@@ -157,5 +175,6 @@ API](api.md):
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
 If the time before it has not been paid yet, choose **Invoice the first payment now**, and the customer gets a mail with
 the invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend,
-change and delete the account that has this name on the server. So check the user name twice. It works for cPanel,
-DirectAdmin and Plesk, but [not for guests of Proxmox VE](integrations.md#accounts-that-wsctl-did-not-make).
+change and delete the account that has this name on the server. So check the user name twice. It works for the
+panels that [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
+not](integrations.md#accounts-that-wsctl-did-not-make).

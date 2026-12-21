@@ -277,6 +277,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       maxAccounts: 200,
       disabled: false,
       groupName: "shared",
+      location: "Tokyo",
       publicName: "Tokyo 1",
       checks: ["web", "mail", "ftp"],
       statusUrl: "https://tokyo1.example.net/status.json",
@@ -430,7 +431,19 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       kind: "server",
       delivery: {
         _tag: "Account",
-        plan: { name: "cpanel", settings: { package: "vps-s", dedicatedIp: true, reseller: false } },
+        plan: {
+          name: "cpanel",
+          settings: {
+            package: "vps-s",
+            dedicatedIp: true,
+            reseller: false,
+            resellerAccounts: null,
+            resellerDiskGigabytes: null,
+            resellerTrafficGigabytes: null,
+            oversell: false,
+            keepDns: false,
+          },
+        },
         serverGroup: "shared",
       },
       quantities: "several",

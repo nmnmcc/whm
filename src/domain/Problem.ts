@@ -36,6 +36,7 @@ const shapes = {
   mail_read: "an account from which mails can be read",
   mail_sent: "an account through which mails can be sent",
   mailbox: "what stands before the @ of an e-mail address, or *",
+  mailbox_name: "what stands before the @ of an e-mail address",
   registry_tag: "a tag such as EXAMPLE-TAG",
   secure_address: "a web address that begins with https://",
   measurement_id: "an ID such as G-ABC123DEF4",

@@ -11,8 +11,9 @@ import { beyond } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { Http } from "./Http.ts";
 
+// Fresh, as a client that was built before for another purpose would otherwise stand in for another.
 const clientOf = (connect: NonNullable<Agent.Options["connect"]>) =>
-  Effect.map(Layer.build(NodeHttpClient.layerUndiciOptions({ connect })), (services) =>
+  Effect.map(Layer.build(Layer.fresh(NodeHttpClient.layerUndiciOptions({ connect }))), (services) =>
     HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
   );
 

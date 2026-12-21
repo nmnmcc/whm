@@ -329,6 +329,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Domaines hébergés examinés",
     rest: "Clients inactifs marqués",
     tax_ids: "Numéros fiscaux vérifiés à nouveau",
+    usage: "Serveurs interrogés sur l’utilisation de leurs services",
     follow_up: "Messages de suivi envoyés",
     delete: "Anciennes données supprimées",
     move: "Déplacements de fichiers repris",
@@ -363,6 +364,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Suivre les taux de taxe publiés",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte aux lettres",
+    usage: "Relever la consommation des services",
     daily: "Travaux quotidiens",
     move: "Déplacer des fichiers",
     backup: "Faire une sauvegarde",
@@ -396,5 +398,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "Le site web ne présente aucun certificat.",
     no_end: "Le certificat n’indique pas jusqu’à quand il est valide.",
     failed: "La connexion au site web a échoué.",
+  },
+  machineAction: {
+    start: "Démarrer",
+    shutdown: "Arrêter",
+    reboot: "Redémarrer",
+    reinstall: "Réinstaller",
+  },
+  machineActed: {
+    start: "La machine est démarrée.",
+    shutdown: "La machine est arrêtée.",
+    reboot: "La machine a redémarré.",
+    reinstall: "La machine a été réinstallée.",
   },
 };

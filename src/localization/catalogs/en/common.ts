@@ -40,6 +40,7 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv4_address: "Enter an IPv4 address, such as 203.0.113.10.",
   ipv6_address: "Enter an IPv6 address, such as 2001:db8::10.",
   mailbox: "Enter what stands before the @ of an address, or * for all addresses.",
+  mailbox_name: "Enter what stands before the @ of the address, such as info.",
   registry_tag: "Enter a tag of letters, digits and hyphens, such as EXAMPLE-TAG.",
   mail_read: "Nothing can be read there. Enter a server for reading first.",
   mail_sent: "Nothing can be sent from there. Enter a server for sending first.",

@@ -1,13 +1,13 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
-import type { ServerEdit, ServerHealth, ServerInput, ServerView, Vitals } from "#domain/Servers";
+import type { Filling, ServerEdit, ServerGroup, ServerHealth, ServerInput, ServerView, Vitals } from "#domain/Servers";
 import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
-import { serverChecks, servers, services } from "./database/schema/index.ts";
+import { serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -105,6 +105,26 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks,
   );
   yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
+});
+
+/** The groups that servers name, and how each of them fills. */
+export const groups = Database.use(({ read }) =>
+  read
+    .selectDistinct({ name: servers.groupName, filling: sql<Filling>`coalesce(${serverGroups.filling}, 'emptiest')` })
+    .from(servers)
+    .leftJoin(serverGroups, eq(serverGroups.name, servers.groupName))
+    .where(ne(servers.groupName, ""))
+    .orderBy(servers.groupName),
+).pipe(Effect.withSpan("Servers.groups"));
+
+/** Says how a group fills. */
+export const saveGroup = Effect.fn("Servers.saveGroup")(function* ({ filling: chosen, name }: ServerGroup) {
+  const writer = yield* Writer;
+  yield* writer
+    .insert(serverGroups)
+    .values({ name, filling: chosen })
+    .onConflictDoUpdate({ target: serverGroups.name, set: { filling: chosen } });
+  yield* audit({ _tag: "RecordSaved", record: "serverGroup", name });
 });
 
 /** Deletes a server that no service was ever set up on. */

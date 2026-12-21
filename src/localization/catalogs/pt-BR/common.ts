@@ -38,6 +38,7 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv4_address: "Informe um endereço IPv4, como 203.0.113.10.",
   ipv6_address: "Informe um endereço IPv6, como 2001:db8::10.",
   mailbox: "Informe o que vem antes do @ de um endereço, ou * para todos os endereços.",
+  mailbox_name: "Informe o que vem antes do @ do endereço, como info.",
   registry_tag: "Informe uma tag de letras, dígitos e hifens, como EXEMPLO-TAG.",
   mail_read: "Não há nada para ler ali. Informe antes um servidor de leitura.",
   mail_sent: "Não é possível enviar dali. Informe antes um servidor de envio.",

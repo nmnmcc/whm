@@ -333,6 +333,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Domínios hospedados verificados",
     rest: "Clientes inativos marcados",
     tax_ids: "Números fiscais verificados novamente",
+    usage: "Servidores consultados sobre o uso de seus serviços",
     follow_up: "Mensagens de acompanhamento enviadas",
     delete: "Registros antigos excluídos",
     move: "Movimentações de arquivos retomadas",
@@ -367,6 +368,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Acompanhar as alíquotas publicadas",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de correio",
+    usage: "Ler o uso dos serviços",
     daily: "Tarefas diárias",
     move: "Mover arquivos",
     backup: "Fazer backup",
@@ -400,5 +402,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "O site não apresenta nenhum certificado.",
     no_end: "O certificado não informa até quando é válido.",
     failed: "A conexão com o site falhou.",
+  },
+  machineAction: {
+    start: "Iniciar",
+    shutdown: "Desligar",
+    reboot: "Reiniciar",
+    reinstall: "Reinstalar",
+  },
+  machineActed: {
+    start: "A máquina está ligada.",
+    shutdown: "A máquina foi desligada.",
+    reboot: "A máquina foi reiniciada.",
+    reinstall: "A máquina foi reinstalada.",
   },
 };

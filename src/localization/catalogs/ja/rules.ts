@@ -59,9 +59,11 @@ export const rule: Messages["rule"] = {
   identities_taken: "このサービスのアカウントは、すでに別の方と連携されています。",
   identities_one_each: "このサービスのアカウントはすでに連携済みです。先に連携を解除してください。",
   account_closed: "このアカウントは閉鎖されています。",
+  action_not_offered: "この操作はこちらではマシンに対して行えません。お問い合わせください。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
+  address_unknown: "このアカウントにはメールアドレスもドメインもないため、顧客を割り当てられません。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",
   affiliate_unknown: "この顧客はアフィリエイトに参加していません。",

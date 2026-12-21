@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2b139c3c-d746-4169-9c90-de57494a3b15",
+  "prevIds": [
+    "49c6c949-4b35-4e50-befd-730a8062e08c",
+    "389bf76e-f931-4711-ab7c-42cfb9f13915"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "delete",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

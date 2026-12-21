@@ -37,6 +37,7 @@ import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
+import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
@@ -83,6 +84,7 @@ const perform = Job.match({
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
+  Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
   Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
@@ -136,6 +138,12 @@ const subjectOf = Job.match({
   TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
+  Usage: ({ serverId }) =>
+    Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
+      asked,
+      inquiry,
+      Effect.map(({ name }) => name),
+    ),
   Daily: ({ day }) => Effect.succeed(day),
   Look: ({ serviceIds }) =>
     Effect.map(

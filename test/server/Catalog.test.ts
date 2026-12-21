@@ -57,7 +57,19 @@ const plan = (values: Partial<ProductInput> = {}) =>
       kind: "hosting",
       delivery: {
         _tag: "Account",
-        plan: { name: "cpanel", settings: { package: "large", dedicatedIp: false, reseller: false } },
+        plan: {
+          name: "cpanel",
+          settings: {
+            package: "large",
+            dedicatedIp: false,
+            reseller: false,
+            resellerAccounts: null,
+            resellerDiskGigabytes: null,
+            resellerTrafficGigabytes: null,
+            oversell: false,
+            keepDns: false,
+          },
+        },
         serverGroup: "",
       },
       suspendsParent: false,
@@ -339,6 +351,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         maxAccounts: null,
         disabled: false,
         groupName: "Shared",
+        location: "",
         publicName: "",
         checks: [],
         statusUrl: null,

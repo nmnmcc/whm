@@ -37,6 +37,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.create": "Créer des projets",
     "projects.edit": "Modifier les projets, leurs liens et le temps des autres",
     "projects.bill": "Facturer le temps passé",
+    "settings.panels": "Connexion aux panneaux des serveurs",
   },
   granted: (area: string, what: string) => `${area} : ${what}`,
 };

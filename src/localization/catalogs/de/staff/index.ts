@@ -6,6 +6,7 @@ import { templates } from "../templates.ts";
 import { billing } from "./billing.ts";
 import { campaigns } from "./campaigns.ts";
 import { catalog } from "./catalog.ts";
+import { comparison } from "./comparison.ts";
 import { content } from "./content.ts";
 import { customers } from "./customers.ts";
 import { entrance } from "./entrance.ts";
@@ -36,6 +37,7 @@ export const texts: StaffTexts = {
   frame,
   billing,
   catalog,
+  comparison,
   content,
   customers,
   entrance,

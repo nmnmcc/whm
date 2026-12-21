@@ -3,14 +3,31 @@
  * the body, so that no password is part of an address. An answer tells in
  * `metadata` whether WHM did what it was asked to, and if not, why.
  */
-import { Array, Effect, Option, Predicate, Record, Redacted, Schema, SchemaTransformation, String } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Option,
+  Predicate,
+  Record,
+  Redacted,
+  Schema,
+  SchemaTransformation,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
+
+import * as CalendarDate from "#domain/CalendarDate";
+import type { Shortcut } from "#domain/Modules";
 
 import { exchange, Http, json } from "../Http.ts";
 import { refused } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
+import { type Limits, limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
+import { emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 2087;
 
@@ -26,6 +43,26 @@ const Accounts = Schema.Struct({
         domain: Schema.String,
         email: Schema.String,
         suspended: Schema.Literals([0, 1]),
+      }),
+    ),
+  }),
+});
+
+/** All accounts, with what wsctl compares of them. */
+const Listing = Schema.Struct({
+  data: Schema.Struct({
+    acct: Schema.Array(
+      Schema.Struct({
+        user: Schema.String,
+        domain: Schema.String,
+        email: Schema.String,
+        plan: Schema.String,
+        ip: Schema.String,
+        suspended: Schema.Literals([0, 1]),
+        /** In seconds since 1970. */
+        unix_startdate: Schema.Int,
+        /** Who has it: root, a reseller, or the account itself. */
+        owner: Schema.String,
       }),
     ),
   }),
@@ -55,6 +92,24 @@ const Summary = Schema.Struct({
   }),
 });
 
+const megabytesOf = (gigabytes: number | null) => (gigabytes === null ? undefined : gigabytes * 1024);
+
+/** The applications of cPanel that a session can lead to directly. */
+const applications: Readonly<Record<Exclude<Shortcut, "webmail">, string>> = {
+  mail: "Email_Accounts",
+  files: "FileManager_Home",
+  databases: "Database_MySQL",
+  backups: "Backups_Home",
+  domains: "Domains_AddonDomains",
+};
+
+/** What a function of cPanel's own API answers through WHM. */
+const Uapi = Schema.Struct({
+  data: Schema.Struct({
+    uapi: Schema.Struct({ status: Schema.Literals([0, 1]), errors: Schema.NullOr(Schema.Array(Schema.String)) }),
+  }),
+});
+
 const Session = Schema.Struct({
   data: Schema.Struct({
     url: Schema.URLFromString.check(
@@ -62,6 +117,23 @@ const Session = Schema.Struct({
     ),
   }),
 });
+
+/** What `modifyacct` calls the limits that are not sizes. */
+const counted = {
+  domains: "MAXADDON",
+  subdomains: "MAXSUB",
+  parkedDomains: "MAXPARK",
+  mailboxes: "MAXPOP",
+  mailingLists: "MAXLST",
+  databases: "MAXSQL",
+  ftpAccounts: "MAXFTP",
+  cgi: "HASCGI",
+  shell: "HASSHELL",
+} as const;
+
+/** A limit as WHM writes it. */
+const said = (value: number | boolean | null): string =>
+  value === null ? "unlimited" : typeof value === "boolean" ? (value ? "1" : "0") : `${value}`;
 
 /** Which of the features of cPanel are switched on or off for one account, whatever its package says. */
 const Features = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Literals([0, 1])));
@@ -113,7 +185,20 @@ const connect = (http: Http["Service"], server: Server) => {
       Accounts,
     ).pipe(Effect.map(({ data }) => Array.findFirst(data.acct, ({ user }) => user === username)));
 
-  return { run, ask, find };
+  /** Gives an account the limits that its options set instead of those of its package. */
+  const limit = Effect.fn("CPanel.limit")(function* (username: string, { disk, traffic, ...others }: Limits) {
+    if (disk !== undefined) yield* run("editquota", { user: username, quota: said(disk) });
+    if (traffic !== undefined) yield* run("limitbw", { user: username, bwlimit: said(traffic) });
+    const changes = Array.flatMap(Struct.keys(counted), (name) => {
+      const value = others[name];
+      return value === undefined ? [] : [[counted[name], said(value)] as const];
+    });
+    if (Array.isReadonlyArrayNonEmpty(changes)) {
+      yield* run("modifyacct", { user: username, ...Record.fromEntries(changes) });
+    }
+  });
+
+  return { run, ask, find, limit };
 };
 
 export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
@@ -123,9 +208,51 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: (server) => Effect.asVoid(connect(http, server).ask("version", {}, Version)),
+    signIn: (server) =>
+      Effect.map(
+        connect(http, server).ask("create_user_session", { user: server.username, service: "whostmgrd" }, Session),
+        ({ data }) => data.url,
+      ),
+    accounts: (server) =>
+      connect(http, server)
+        .ask("listaccts", { want: Array.join(Struct.keys(Listing.fields.data.fields.acct.value.fields), ",") }, Listing)
+        .pipe(
+          Effect.map(({ data }) =>
+            Array.map(data.acct, ({ domain, email, ip, owner, plan, suspended, unix_startdate, user }) => ({
+              id: user,
+              username: user,
+              domain: hostIn(domain),
+              name: "",
+              company: "",
+              email: emailIn(email),
+              plan,
+              ip,
+              suspended: suspended === 1,
+              since: CalendarDate.ofInstant(DateTime.makeZonedUnsafe(unix_startdate * 1000, { timeZone: "UTC" })),
+              reseller: Array.contains(["root", server.username, user], owner) ? null : owner,
+              data: {},
+            })),
+          ),
+        ),
     open: (server, settings) => {
-      const { ask, find, run } = connect(http, server);
+      const { ask, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
+      const oversold = settings.oversell ? 1 : 0;
+      // What a reseller may have in all, set again at every change as the product may have new limits.
+      const limitReseller = (user: string) =>
+        settings.reseller
+          ? run("setresellerlimits", {
+              user,
+              enable_account_limit: settings.resellerAccounts === null ? 0 : 1,
+              account_limit: settings.resellerAccounts ?? undefined,
+              enable_resource_limits: settings.resellerDiskGigabytes === null ? 0 : 1,
+              diskspace_limit: megabytesOf(settings.resellerDiskGigabytes),
+              bandwidth_limit: megabytesOf(settings.resellerTrafficGigabytes),
+              enable_overselling: oversold,
+              enable_overselling_diskspace: oversold,
+              enable_overselling_bandwidth: oversold,
+            })
+          : Effect.void;
       const setFeatures = Effect.fn("CPanel.setFeatures")(function* (account: Account) {
         const features = featuresIn(account);
         if (Record.isEmptyRecord(features)) return;
@@ -138,6 +265,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
         create: Effect.fn("CPanel.create")(function* (account) {
           const { domain, owner, password, username } = account;
           if (Predicate.isNull(domain)) return yield* refused("An account of cPanel needs a domain.");
+          const limited = yield* limitsOf(account.options);
           const request = run("createacct", {
             username,
             domain,
@@ -154,6 +282,8 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             Option.exists((found) => found.domain === domain && found.email === owner.email),
           );
           yield* once(request, isCreated);
+          yield* limit(username, limited);
+          yield* limitReseller(username);
           yield* setFeatures(account);
           return { username, data: {} };
         }),
@@ -173,13 +303,37 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               Option.exists(({ suspended }) => suspended === 0),
             ),
           ),
-        terminate: ({ username }) => once(run("removeacct", { username }), Effect.map(find(username), Option.isNone)),
-        change: (account) =>
-          Effect.andThen(
-            run("changepackage", { user: account.username, pkg: packageOf(account) }),
-            setFeatures(account),
+        terminate: ({ username }) =>
+          once(
+            run("removeacct", { username, keepdns: settings.keepDns ? 1 : 0 }),
+            Effect.map(find(username), Option.isNone),
           ),
+        // The package brings its own limits, and the options then set theirs.
+        change: Effect.fn("CPanel.change")(function* (account) {
+          const limited = yield* limitsOf(account.options);
+          yield* run("changepackage", { user: account.username, pkg: packageOf(account) });
+          yield* limit(account.username, limited);
+          yield* limitReseller(account.username);
+          yield* setFeatures(account);
+        }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
+        addMailbox: ({ domain, username }, { name, password, quotaMegabytes }) =>
+          Effect.flatMap(
+            ask(
+              "uapi_cpanel",
+              {
+                "cpanel.user": username,
+                "cpanel.module": "Email",
+                "cpanel.function": "add_pop",
+                email: name,
+                domain: domain ?? undefined,
+                password: Redacted.value(password),
+                quota: quotaMegabytes ?? undefined,
+              },
+              Uapi,
+            ),
+            ({ data: { uapi } }) => (uapi.status === 1 ? Effect.void : refused(Array.join(uapi.errors ?? [], " "))),
+          ),
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {
             const [{ disklimit, diskused }] = data.acct;
@@ -218,9 +372,15 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             { discard: true },
           );
         }),
-        login: ({ username }) =>
+        login: ({ username }, to) =>
           Effect.map(
-            ask("create_user_session", { user: username, service: "cpaneld" }, Session),
+            ask(
+              "create_user_session",
+              to === "webmail"
+                ? { user: username, service: "webmaild" }
+                : { user: username, service: "cpaneld", ...(to === null ? {} : { app: applications[to] }) },
+              Session,
+            ),
             ({ data }) => data.url,
           ),
       };

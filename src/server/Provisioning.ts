@@ -18,18 +18,18 @@ import {
   Predicate,
   Record,
   Redacted,
-  Result,
+  Schema,
   String,
   Struct,
 } from "effect";
 
-import type { ServiceAction } from "#domain/Activity";
+import { HandAction, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
-import type { PanelName } from "#domain/Modules";
-import type { ServerConnection } from "#domain/Servers";
-import { PanelWork } from "#domain/Services";
+import { type MachineAction, type PanelName, type Shortcut, shortcutsOf } from "#domain/Modules";
+import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
+import { type NewMailbox, type PanelAbilities, PanelWork } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
@@ -40,8 +40,10 @@ import {
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
+import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -51,6 +53,7 @@ import * as Panel from "./modules/Panel.ts";
 import {
   Account,
   asked,
+  audit,
   auditAccount,
   inquiry,
   known,
@@ -188,7 +191,7 @@ const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched
     server === undefined || Predicate.isNull(module)
       ? undefined
       : { module, panel: yield* drivers[module].open(yield* serverOf(server), moduleSettings) };
-  return { service, account, place };
+  return { service, account, place, byHand: Predicate.isNull(module) };
 });
 
 /** The service whose account an add-on changes, if that is how the add-on is set up. */
@@ -224,21 +227,25 @@ const errandOf = Effect.fnUntraced(function* <A>(
   const service = yield* Services.serviceFrom(id);
   const holder = yield* holderOf(service);
   if (holder === undefined) {
-    const { account, place } = yield* placeOf(service);
-    return { account, place, action: name, ask };
+    const { account, byHand, place } = yield* placeOf(service);
+    return { account, place, action: name, ask, byHand: byHand ? service : undefined };
   }
   const isOn = leaves === undefined ? isRunningService(service.status) : leaves === "on";
-  const { account, place } = yield* placeOf(holder, { id, isOn });
+  const { account, byHand, place } = yield* placeOf(holder, { id, isOn });
+  // An account that is not there yet is created with what its running add-ons set.
+  const isThere = isLiveService(holder.status);
   return {
     account,
-    // An account that is not there yet is created with what its running add-ons set.
-    place: isLiveService(holder.status) ? place : undefined,
+    place: isThere ? place : undefined,
     action: "change" as const,
     ask: (panel: Panel.Panel) => Effect.as(panel.change(account), otherwise),
+    byHand: byHand && isThere ? holder : undefined,
   };
 });
 
-const act = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E1, R1, E2, R2>) =>
+const isHandAction = Schema.is(HandAction);
+
+const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E1, R1, E2, R2>) =>
   Effect.gen(function* () {
     const { begin, name, otherwise, record } = action;
     const errand = yield* operation(
@@ -262,6 +269,9 @@ const act = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E
         Effect.gen(function* () {
           const service = yield* Services.serviceFrom(id);
           yield* record(service, answer);
+          if (errand.byHand !== undefined && isHandAction(errand.action)) {
+            yield* HandWork.ask(errand.byHand, errand.action);
+          }
           yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: name });
         }),
       ),
@@ -274,7 +284,7 @@ const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, 
     const holder = yield* inquiry(
       ofAccount(subject.customerId)(Effect.flatMap(Services.serviceOf(subject.id), holderOf)),
     );
-    const acting = act(subject, action);
+    const acting = carryOut(subject, action);
     return yield* holder === undefined ? acting : exclusively(`service:${holder.id}`)(acting);
   }).pipe(exclusively(`service:${subject.id}`), Effect.withSpan(`Provisioning.${action.name}`));
 
@@ -290,17 +300,56 @@ const usernameFor = Effect.fnUntraced(function* (module: PanelName, domain: stri
     String.replace(/\..*/, ""),
     String.replaceAll(/^[^a-z]+|[^a-z0-9]/g, ""),
   );
-  const isReserved =
-    String.isEmpty(plain) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(plain));
+  const { settings } = yield* Office;
+  const isReserved = (name: string) =>
+    String.isEmpty(name) || Array.some(driver.reservedPrefixes, (prefix) => String.startsWith(prefix)(name));
+  if (settings.accountNames === "random") {
+    // It begins with a letter, as names of a domain do.
+    const length = Math.min(8, driver.usernameLength);
+    const name = (yield* Tokens.text(1, Tokens.letters)) + (yield* Tokens.text(length - 1, Tokens.lettersAndDigits));
+    return isReserved(name) ? String.slice(0, length)(`u${name}`) : name;
+  }
   const suffix = yield* Tokens.text(4, Tokens.lettersAndDigits);
-  return String.slice(0, driver.usernameLength - suffix.length)(isReserved ? `u${plain}` : plain) + suffix;
+  return String.slice(0, driver.usernameLength - suffix.length)(isReserved(plain) ? `u${plain}` : plain) + suffix;
 });
 
-/** The preferred server if it has room, or else the one of the product's group that has the fewest accounts. */
+/** Puts the servers with room in the order in which they take new services. */
+const fillers: Readonly<
+  Record<
+    Filling,
+    (
+      roomy: ReadonlyArray<Candidate>,
+      all: ReadonlyArray<Candidate>,
+      latest: ServerId | undefined,
+    ) => ReadonlyArray<Candidate>
+  >
+> = {
+  emptiest: (roomy, all) => {
+    const fewest = Order.mapInput(Order.Number, ({ accounts }: Candidate) => accounts);
+    const isLimited = Array.every(all, ({ maxAccounts }) => Predicate.isNotNull(maxAccounts));
+    const emptiest = Order.mapInput(Order.Number, ({ accounts, maxAccounts }: Candidate) =>
+      Predicate.isNull(maxAccounts) ? 0 : accounts / Math.max(1, maxAccounts),
+    );
+    return Array.sort(roomy, isLimited ? Order.combine(emptiest, fewest) : fewest);
+  },
+  inTurn: (roomy, all, latest) => {
+    const after = Array.findFirstIndex(all, ({ id }) => id === latest).pipe(Option.getOrElse(() => -1));
+    const isLater = (candidate: Candidate) => all.indexOf(candidate) > after;
+    return [...Array.filter(roomy, isLater), ...Array.filter(roomy, (candidate) => !isLater(candidate))];
+  },
+};
+
+interface Candidate {
+  readonly id: ServerId;
+  readonly maxAccounts: number | null;
+  readonly accounts: number;
+}
+
+/** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
 const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
   const writer = yield* Writer;
-  const { servers, services } = tables;
-  const candidates = yield* writer
+  const { serverGroups, servers, services } = tables;
+  const found = yield* writer
     .select({ id: servers.id, maxAccounts: servers.maxAccounts })
     .from(servers)
     .where(
@@ -310,14 +359,14 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
         group === "" ? undefined : eq(servers.groupName, group),
       ),
     )
-    .orderBy(asc(servers.id))
+    .orderBy(asc(servers.createdAt), asc(servers.id))
     .for("update");
   const occupied = yield* writer
     .select({ id: services.serverId, accounts: count() })
     .from(services)
     .where(
       and(
-        inArray(services.serverId, Array.map(candidates, Struct.get("id"))),
+        inArray(services.serverId, Array.map(found, Struct.get("id"))),
         inArray(services.status, OpenServiceStatus.literals),
       ),
     )
@@ -327,23 +376,26 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
       Array.findFirst(occupied, (row) => row.id === id),
       Option.match({ onNone: () => 0, onSome: Struct.get("accounts") }),
     );
-  const roomy = Array.filterMap(candidates, ({ id, maxAccounts }) => {
-    const accounts = accountsAt(id);
-    return Predicate.isNull(maxAccounts) || accounts < maxAccounts ? Result.succeed({ id, accounts }) : Result.failVoid;
-  });
-  const [best] = Array.sort(
-    roomy,
-    Order.combine(
-      Order.mapInput(Order.Boolean, ({ id }: (typeof roomy)[number]) => id !== preferred),
-      Order.mapInput(Order.Number, ({ accounts }) => accounts),
-    ),
+  const candidates = Array.map(found, (server): Candidate => ({ ...server, accounts: accountsAt(server.id) }));
+  const roomy = Array.filter(
+    candidates,
+    ({ accounts, maxAccounts }) => Predicate.isNull(maxAccounts) || accounts < maxAccounts,
   );
-  return best === undefined ? yield* refuse("server_full") : best.id;
+  const kept = Array.findFirst(roomy, ({ id }) => id === preferred);
+  if (Option.isSome(kept)) return kept.value.id;
+  const [rule] = yield* writer.select().from(serverGroups).where(eq(serverGroups.name, group)).for("update");
+  const [best] = fillers[rule?.filling ?? "emptiest"](roomy, candidates, rule?.latestServerId ?? undefined);
+  if (best === undefined) return yield* refuse("server_full");
+  if (rule !== undefined) {
+    yield* writer.update(serverGroups).set({ latestServerId: best.id }).where(eq(serverGroups.name, group));
+  }
+  return best.id;
 });
 
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */
 const assign = Effect.fnUntraced(function* (service: Services.Service) {
   const vault = yield* Vault;
+  const { settings } = yield* Office;
   const product = yield* Services.productOf(service);
   if (product === undefined || Predicate.isNull(product.module)) return;
   // An add-on is best at the server of the service that it is for.
@@ -353,7 +405,12 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
   yield* Services.update(service.id, {
     serverId: service.serverId ?? (yield* chooseServer(product.module, product.serverGroup, preferred)),
     username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
-    password: service.password ?? (yield* vault.seal("service", yield* Tokens.panelPassword)),
+    password:
+      service.password ??
+      (yield* vault.seal(
+        "service",
+        yield* Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
+      )),
   });
 });
 
@@ -607,23 +664,72 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
   yield* operation(PanelLinks.keep(id, made));
 });
 
-/** What a customer can do with the panel of a service. */
-export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
-  return yield* running(subject).pipe(
-    Effect.map(({ panel }) => ({
-      login: panel.login !== undefined,
-      usage: panel.usage !== undefined,
-      password: true,
-    })),
-    Effect.catchTag(["ModuleError", "Refused"], () => Effect.succeed({ login: false, usage: false, password: false })),
+/** Makes a mailbox for the domain of a service at its panel. */
+export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
+  const { account, module, panel, service } = yield* running(subject);
+  if (panel.addMailbox === undefined || account.domain === null) return yield* refuse("module_unavailable");
+  const address = `${mailbox.name}@${account.domain}`;
+  yield* panel.addMailbox(account, mailbox).pipe(logged(module, "mailbox", address));
+  return yield* operation(
+    withAccount(subject.customerId)(
+      Effect.flatMap(Services.reference(service), (reference) =>
+        auditAccount({ _tag: "MailboxMade", ...reference, address }),
+      ),
+    ),
   );
 });
 
+/** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
+const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
+  const actor = yield* Actor;
+  const { settings } = yield* inquiry(Office.use(Effect.succeed));
+  return actor._tag !== "User" || Array.contains(settings.customerActions, action);
+});
+
+/** What can be done with the panel of a service, by whoever asks. */
+export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
+  return yield* running(subject).pipe(
+    Effect.flatMap(({ module, panel }) =>
+      Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
+        login: panel.login !== undefined,
+        mailboxes: panel.addMailbox !== undefined,
+        shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
+        usage: panel.usage !== undefined,
+        password: true,
+        actions,
+      })),
+    ),
+    Effect.catchTag(["ModuleError", "Refused"], () =>
+      Effect.succeed({ login: false, mailboxes: false, shortcuts: [], usage: false, password: false, actions: [] }),
+    ),
+  );
+});
+
+/** Does to a machine what its module offers, such as restarting it. */
+export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, action: MachineAction) {
+  const { panel } = yield* running(subject);
+  const run = panel.act?.[action];
+  if (run === undefined) return yield* refuse("module_unavailable");
+  return yield* perform(subject, {
+    name: action,
+    begin: (service) =>
+      Effect.andThen(
+        allowFor(action)(service),
+        Effect.flatMap(mayDo(action), (isAllowed) => (isAllowed ? Effect.void : refuse("action_not_offered"))),
+      ),
+    ask: (_, account) => run(account),
+    otherwise: undefined,
+    record: () => Effect.void,
+  });
+});
+
 /** A link that signs someone in to the panel of a service. */
-export const login = Effect.fn("Provisioning.login")(function* (subject: Subject) {
+export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
   const { account, module, panel, service } = yield* running(subject);
-  if (panel.login === undefined) return yield* refuse("module_unavailable");
-  const url = yield* panel.login(account).pipe(logged(module, "login", account.username));
+  if (panel.login === undefined || (to !== null && !Array.contains(shortcutsOf(module), to))) {
+    return yield* refuse("module_unavailable");
+  }
+  const url = yield* panel.login(account, to).pipe(logged(module, "login", account.username));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -639,19 +745,47 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
   return panel.usage === undefined ? yield* refuse("module_unavailable") : yield* panel.usage(account);
 });
 
-/** Whether a server can be reached and lets wsctl in. */
-export const connection = Effect.fn("Provisioning.connection")(function* (id: ServerId) {
+/** A server with its driver. */
+const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const drivers = yield* Panel.Panels;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
-  return yield* drivers[server.module].test(yield* serverOf(server)).pipe(
+  return { driver: drivers[server.module], server: yield* serverOf(server) };
+});
+
+/** Signs whoever asks in to the panel of a server, as the user of wsctl there. */
+export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  if (driver.signIn === undefined) return yield* refuse("module_unavailable");
+  const { module, name } = yield* inquiry(
+    Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
+  );
+  const url = yield* driver.signIn(server).pipe(logged(module, "login", name));
+  yield* operation(audit({ _tag: "ServerEntered", name }));
+  return url;
+});
+
+/** Whether a server can be reached and lets wsctl in. */
+export const connection = Effect.fn("Provisioning.connection")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  return yield* driver.test(server).pipe(
     Effect.match({
       onSuccess: (): ServerConnection => ({ trouble: null }),
-      onFailure: (failure): ServerConnection => ({
-        trouble: { reason: isRefusal(failure) ? "Refused" : "Unreachable", detail: failure.detail },
-      }),
+      onFailure: (failure): ServerConnection => ({ trouble: troubleOf(failure) }),
     }),
   );
+});
+
+/** What staff are told of a server that did not do what wsctl asked. */
+export const troubleOf = (failure: ModuleError): ServerTrouble => ({
+  reason: isRefusal(failure) ? "Refused" : "Unreachable",
+  detail: failure.detail,
+});
+
+/** All accounts that a server has, whoever made them. */
+export const accounts = Effect.fn("Provisioning.accounts")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  return driver.accounts === undefined ? yield* refuse("module_unavailable") : yield* driver.accounts(server);
 });
 
 /** Has done at the panel what staff ask for. */

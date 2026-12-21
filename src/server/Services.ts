@@ -7,6 +7,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
+import { actionsOf, MachineAction } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import {
   Billing,
@@ -144,6 +145,10 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   change: LiveServiceStatus.literals,
   password: RunningServiceStatus.literals,
   login: RunningServiceStatus.literals,
+  start: RunningServiceStatus.literals,
+  shutdown: RunningServiceStatus.literals,
+  reboot: RunningServiceStatus.literals,
+  reinstall: RunningServiceStatus.literals,
 };
 
 /** Whether an action makes sense for a service as it is now. */
@@ -151,6 +156,7 @@ export const isPossible = (action: ServiceAction, { status }: Pick<Service, "sta
   Array.contains(states[action], status);
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
+const isMachineAction = Schema.is(MachineAction);
 
 export type Values = Partial<typeof tables.services.$inferInsert>;
 
@@ -654,10 +660,14 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
-    // Without a panel there is only the state that can be changed.
+    // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(
       ServiceAction.literals,
-      (action) => isPossible(action, rest) && (Predicate.isNotNull(panel) || isOfState(action)),
+      (action) =>
+        isPossible(action, rest) &&
+        (Predicate.isNull(panel)
+          ? isOfState(action)
+          : !isMachineAction(action) || Array.contains(actionsOf(panel), action)),
     ),
   } satisfies StaffServiceView;
 });

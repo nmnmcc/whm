@@ -318,6 +318,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "检查托管的域名",
     rest: "将客户标记为未使用",
     tax_ids: "重新核验税号",
+    usage: "向服务器查询其服务的用量",
     follow_up: "发送跟进邮件",
     delete: "删除旧记录",
     move: "继续移动文件",
@@ -352,6 +353,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "同步已公布的税率",
     mail: "发送邮件",
     mailbox: "读取邮箱",
+    usage: "读取服务用量",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",
@@ -385,5 +387,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "网站未提供证书。",
     no_end: "证书未注明有效期至何时。",
     failed: "连接网站失败。",
+  },
+  machineAction: {
+    start: "启动",
+    shutdown: "关机",
+    reboot: "重启",
+    reinstall: "重装",
+  },
+  machineActed: {
+    start: "机器已启动。",
+    shutdown: "机器已关机。",
+    reboot: "机器已重启。",
+    reinstall: "机器已重装。",
   },
 };

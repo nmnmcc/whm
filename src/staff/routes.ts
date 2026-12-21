@@ -9,6 +9,7 @@ import { BillableFilter } from "#domain/Billables";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
 import { ReceiptState } from "#domain/Campaigns";
+import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
@@ -420,6 +421,10 @@ export const StaffRoute = Route.union({
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
+  ServerAccounts: Route.make("/admin/servers/:id/accounts", {
+    params: { id: ServerId },
+    search: { show: Schema.optional(ComparisonView) },
+  }),
   MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
@@ -632,6 +637,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Servers: "settings",
   NewServer: "settings.change",
   Server: "settings",
+  ServerAccounts: "services",
   MailAccounts: "settings",
   NewMailAccount: "settings",
   MailAccount: "settings",

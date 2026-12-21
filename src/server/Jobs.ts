@@ -8,6 +8,7 @@ import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 
+import type { CalendarDate } from "#domain/CalendarDate";
 import {
   type AdminId,
   type CustomerId,
@@ -16,6 +17,7 @@ import {
   type InvoiceId,
   type MailAccountId,
   MailId,
+  type ServerId,
   type ServiceId,
   type UpgradeId,
 } from "#domain/Ids";
@@ -39,6 +41,7 @@ const laneOf = Job.match({
   TaxIds: (): Lane => "upkeep",
   TaxRates: (): Lane => "upkeep",
   Mailbox: (): Lane => "intake",
+  Usage: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -170,6 +173,10 @@ export const askAuthority = (customerId: CustomerId, number: string) =>
 /** Asks an authority about every number that waits for an answer. */
 export const askAuthorityAll = (authority: AuthorityName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
+
+/** Has the panel of a server asked what its services use, once on a day. */
+export const askUsage = (serverId: ServerId, day: CalendarDate) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId, day }, { id: `usage:${serverId}:${day}`, once: true }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

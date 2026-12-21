@@ -46,7 +46,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
   WithParent: () => "随所属服务一同暂停",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "由我们的员工决定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -120,6 +120,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "注册商",
   role: "角色",
   server: "服务器",
+  serverGroup: "服务器组",
   service: "服务",
   store: "存储桶",
   settings: "设置",
@@ -202,6 +203,7 @@ export const activity: Messages["activity"] = (format) => ({
     `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
   ServiceEdited: ({ service }) => `修改服务 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
+  MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,
@@ -211,6 +213,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
+      start: `启动服务 ${service} 的机器`,
+      shutdown: `关闭服务 ${service} 的机器`,
+      reboot: `重启服务 ${service} 的机器`,
+      reinstall: `重装服务 ${service} 的机器`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -220,6 +226,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
+  ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
+  ServiceLost: ({ service }) => `服务器上已没有账户，结束服务 ${service}`,
+  ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
   ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
   PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}的价格`,
@@ -347,6 +356,7 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
@@ -403,4 +413,16 @@ export const event: Messages["event"] = {
   total: "总额",
   status: "状态",
   open: "在 wsctl 中打开",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `待开通：${service}`,
+      suspend: `待暂停：${service}`,
+      unsuspend: `待恢复：${service}`,
+      terminate: `待删除：${service}`,
+      change: `待变更：${service}`,
+    })[action],
+  note: "此服务没有控制面板，因此 wsctl 未在任何服务器上执行此操作。请按服务页面所示手动完成，然后回复客户或关闭工单。",
 };

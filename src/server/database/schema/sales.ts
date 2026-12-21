@@ -393,6 +393,32 @@ export const services = snakeCase.table(
   ],
 );
 
+/**
+ * What a service used of its server on a day, as its panel told it. Sizes are
+ * in megabytes; traffic is what the panel counts for its current period,
+ * usually the month. A limit that is none is null.
+ */
+export const usageDays = snakeCase.table(
+  "usage_days",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    diskMegabytes: integer().notNull(),
+    diskLimit: integer(),
+    /** Null if the panel does not tell. */
+    trafficMegabytes: integer(),
+    trafficLimit: integer(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serviceId, t.day] }),
+    index().on(t.day),
+    check("usage_days_sizes", sql`${t.diskMegabytes} >= 0 and ${t.trafficMegabytes} >= 0`),
+  ],
+);
+
 /** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
 export const panelEntries = snakeCase.table(
   "panel_entries",

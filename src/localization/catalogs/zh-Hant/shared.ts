@@ -16,6 +16,11 @@ export const shared: SharedMessages = {
   credit,
   document,
   entrance,
+  machine: {
+    title: "機器",
+    reinstallQuestion: (name) => `要重新安裝 ${name} 嗎？`,
+    reinstallConsequence: "其磁碟上的所有內容都會被刪除，並依建立時的樣子重新安裝。位址維持不變。",
+  },
   registry,
   rule,
   statement,

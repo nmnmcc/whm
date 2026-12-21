@@ -29,6 +29,8 @@ const server = {
   disabled: Schema.Boolean,
   /** Products choose among the servers of a group by its name. */
   groupName: OptionalLine,
+  /** The data centre where it stands, for staff. */
+  location: OptionalLine,
   /** By which customers know it on the page with the state of the network. Without one it is not there. */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */
@@ -37,6 +39,16 @@ const server = {
   statusUrl: Schema.NullOr(WebAddress),
 };
 
+/**
+ * How the servers of a group take new services: the emptiest first, by the
+ * share of its limit if all of them have one and else by their number of
+ * services, or one after the other in the order in which they were added.
+ */
+export const Filling = Schema.Literals(["emptiest", "inTurn"]);
+export type Filling = typeof Filling.Type;
+
+export const ServerGroup = Schema.Struct({ name: Line, filling: Filling });
+export type ServerGroup = typeof ServerGroup.Type;
 /** What a server tells about itself. */
 export const Vitals = Schema.Struct({
   /** The average over the last minute of how many programs wanted to work at once. */
@@ -92,15 +104,14 @@ export const ServerView = Schema.Struct({
 });
 export type ServerView = typeof ServerView.Type;
 
-/** Whether wsctl gets into the panel of a server at the moment. */
-export const ServerConnection = Schema.Struct({
-  /** Why not, in the words of the panel. */
-  trouble: Schema.NullOr(
-    Schema.Struct({
-      /** Whether nobody answered, or somebody did who does not let wsctl in. */
-      reason: Schema.Literals(["Unreachable", "Refused"]),
-      detail: Schema.String,
-    }),
-  ),
+/** Why wsctl does not get into the panel of a server, in the words of the panel. */
+export const ServerTrouble = Schema.Struct({
+  /** Whether nobody answered, or somebody did who does not let wsctl in. */
+  reason: Schema.Literals(["Unreachable", "Refused"]),
+  detail: Schema.String,
 });
+export type ServerTrouble = typeof ServerTrouble.Type;
+
+/** Whether wsctl gets into the panel of a server at the moment. */
+export const ServerConnection = Schema.Struct({ trouble: Schema.NullOr(ServerTrouble) });
 export type ServerConnection = typeof ServerConnection.Type;
