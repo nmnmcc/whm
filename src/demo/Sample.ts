@@ -12,7 +12,6 @@ import { BlockInput } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
-import { FileInput } from "#domain/CustomerFiles";
 import { NoteInput } from "#domain/CustomerNotes";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
@@ -838,7 +837,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       plan: { _tag: "NextInvoice" },
     }),
   });
-  // What everybody who deals with Lena should know, and the contract that she can download in her account.
+  // What everybody who deals with Lena should know.
   yield* office.staff.customerNotes.add({
     params: { id },
     payload: yield* given(NoteInput, {
@@ -846,9 +845,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       sticky: true,
     }),
   });
-  const contract = yield* written(FileInput, { title: "Hosting contract", shared: true });
-  contract.append("files", new Blob(["Hosting contract with Schmidt & Töchter GmbH, signed on paper."]), "Vertrag.txt");
-  yield* office.staff.customerFiles.add({ params: { id }, payload: contract });
   // Lena is asked to pay all that is open with one payment.
   yield* office.staff.staffBilling.gatherInvoices({
     params: { id },

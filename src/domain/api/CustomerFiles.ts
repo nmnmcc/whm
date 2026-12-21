@@ -34,7 +34,8 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)
-  .middleware(StaffIdentity) {}
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}
 
 /** The files that staff share with an account. They belong to its details. */
 export class OwnFilesApi extends HttpApiGroup.make("ownFiles")

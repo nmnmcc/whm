@@ -251,8 +251,9 @@ export const Mailings = Html.component({
           const { value: values } = form.whole;
           const others = Struct.omit(draft.value, [language]);
           const matter = Schema.decodeUnknownOption(Matter)(values.audience);
-          const ofAccount = (draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
+          const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
             Belonging(h, {
+              key,
               props: { about: matter },
               view: ({ found }) =>
                 h.div.children(Option.match(AsyncResult.value(found), { onNone: () => null, onSome: draw })),
@@ -319,7 +320,7 @@ export const Mailings = Html.component({
             choiceOf[kind](),
             fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
             // News go to those who want them, whom nobody chooses.
-            !values.isMarketing && ofAccount(people),
+            !values.isMarketing && ofAccount("people", people),
           ] as const;
 
           const beginning = Loaded(h, words, h.queries.templates, (all) => {
@@ -430,7 +431,7 @@ export const Mailings = Html.component({
                     ),
                 },
               ),
-              ofAccount(along),
+              ofAccount("files", along),
             ),
             Step(
               h,

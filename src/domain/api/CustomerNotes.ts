@@ -33,4 +33,5 @@ export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
   )
   .annotate(NeedsOfStaff, "customers")
   .middleware(StaffAccess)
-  .middleware(StaffIdentity) {}
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}
