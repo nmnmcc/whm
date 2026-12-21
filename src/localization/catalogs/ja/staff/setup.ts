@@ -375,6 +375,8 @@ export const setup: StaffTexts["setup"] = {
     apiKey: "API キー",
     apiKeyHint: "Virtualizor の API Credentials > List API Pairs にあります。",
     apiPassword: "API パスワード",
+    apiId: "API ID",
+    apiIdHint: "SolusVM の Configuration > API Access で、このサーバーの IP アドレスに対して追加します。",
     password: "パスワード",
     passwordHint: "アカウントのパスワードよりも、ログインキーをおすすめします。",
     email: "メールアドレス",

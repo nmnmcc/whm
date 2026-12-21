@@ -380,6 +380,8 @@ export const setup = {
     apiKey: "API key",
     apiKeyHint: "In Virtualizor under API Credentials > List API Pairs.",
     apiPassword: "API password",
+    apiId: "API ID",
+    apiIdHint: "In SolusVM under Configuration > API Access, added for the IP address of this server.",
     password: "Password",
     passwordHint: "Better a login key than the password of the account.",
     email: "E-mail address",

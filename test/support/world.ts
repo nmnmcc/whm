@@ -519,6 +519,7 @@ const outer = Layer.mergeAll(
         plesk: other,
         proxmox: machines(outside),
         pterodactyl: other,
+        solusvm1: other,
         solusvm2: other,
         virtualizor: other,
       };

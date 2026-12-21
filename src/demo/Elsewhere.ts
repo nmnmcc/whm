@@ -240,6 +240,13 @@ const panels = Effect.map(
           act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
         }),
       }),
+      solusvm1: Panel.define("solusvm1", {
+        ...definition,
+        open: (_, settings) => ({
+          ...panelOf(settings.planName),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
       solusvm2: Panel.define("solusvm2", {
         ...definition,
         open: (_, settings) => ({

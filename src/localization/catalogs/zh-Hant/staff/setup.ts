@@ -373,6 +373,8 @@ export const setup: StaffTexts["setup"] = {
     apiKey: "API 金鑰",
     apiKeyHint: "位於 Virtualizor 的 API Credentials > List API Pairs。",
     apiPassword: "API 密碼",
+    apiId: "API ID",
+    apiIdHint: "在 SolusVM 的 Configuration > API Access 中為本伺服器的 IP 位址新增。",
     password: "密碼",
     passwordHint: "建議使用登入金鑰，而不是帳戶密碼。",
     email: "電子郵件地址",

@@ -386,6 +386,8 @@ export const setup: StaffTexts["setup"] = {
     apiKey: "API-Schlüssel",
     apiKeyHint: "In Virtualizor unter API Credentials > List API Pairs.",
     apiPassword: "API-Passwort",
+    apiId: "API-ID",
+    apiIdHint: "In SolusVM unter Configuration > API Access, für die IP-Adresse dieses Servers angelegt.",
     password: "Passwort",
     passwordHint: "Besser ein Login-Schlüssel als das Passwort des Kontos.",
     email: "E-Mail-Adresse",

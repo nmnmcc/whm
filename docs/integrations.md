@@ -60,6 +60,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
 | Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
 | Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 1     | 5656       | API ID and API key             | no                 | no                    | plan                         | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
 | Hetzner Cloud | 443        | API token                      | traffic            | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
@@ -244,6 +245,31 @@ needs an API pair of the customer's own user. A machine keeps the plan that it w
 the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
 in the list of all machines, and tries again later if it is not there yet.
 
+### SolusVM 1
+
+In SolusVM, add an API user under **API Access** in **Configuration** for the IP address of wsctl's server, and enter its
+ID as the **API ID** and its key as the **API key**. SolusVM lets the pair in from that address alone. wsctl speaks to the
+master, at port 5656, which often has a certificate that it made itself.
+
+A product names the **Virtualization**, the **Node** by its name or else a **Node group ID** of which SolusVM chooses a
+node, the **Plan name**, the **Operating system template** by its file name without the extension, and how many **IPv4
+addresses** a machine gets.
+
+- Each service has a client of its own in SolusVM, with the user name and the password of the service and the e-mail
+  address of the customer. With them, the customer signs in to the panel of SolusVM. wsctl makes the client with the
+  machine and deletes it with the machine, and takes over no client of the same name with another e-mail address.
+- The host name of a machine is the domain of its service, or else the user name. The root password is the one of the
+  service, and a new password is that of root and of the client.
+- wsctl keeps the ID of each machine and of its client, and does nothing to a machine that has another client now. If the
+  answer to the creation of a machine gets lost, wsctl looks for the machine of the client on the nodes of its
+  virtualization.
+- To suspend and to reactivate, to shut down and to restart are those of SolusVM. To reinstall builds the machine anew
+  from the template of the product; what was on the disk is lost, and SolusVM takes no password for it.
+- A change of the plan changes the disk with it.
+
+wsctl does not show what a machine uses, as SolusVM does not document the units in which it tells that. Nor does it sign
+customers in: SolusVM does not document how its keys for signing in lead to its panel.
+
 ### SolusVM 2
 
 Make an API token of an administrator of SolusVM and enter it as the **API token**. The server is the one of SolusVM's
@@ -343,6 +369,7 @@ choice is the value. For a quantity, the panel is told the number.
   storage, the bridge, cloud-init and whether it starts.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
+- **SolusVM 1**: the plan name and the operating system template. The plan alone can change later.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
 - **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
