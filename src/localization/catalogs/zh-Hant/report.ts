@@ -9,7 +9,7 @@ export const report: Messages["report"] = {
     },
     year_on_year: {
       title: "與前一年比較",
-      about: "每月的淨收入、新客戶和訂單數，與前一年同月並列。客戶及其訂單按客戶的幣別統計。",
+      about: "每月的淨收入、新客戶和訂單數，與前一年同月並列。客戶及其訂單按客戶的貨幣統計。",
     },
     countries: {
       title: "依國家統計的客戶",

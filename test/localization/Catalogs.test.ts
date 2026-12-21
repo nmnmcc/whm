@@ -49,6 +49,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
+  parts: [["billing", "mails"]],
   payment: ["pi_1"],
   quote: ["QUO-3"],
   rate: [25_500],
@@ -60,6 +61,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
   state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
@@ -93,7 +95,18 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "document", "hold", "kind", "language", "record", "state", "task");
+const inWords = HashSet.make(
+  "_tag",
+  "action",
+  "document",
+  "hold",
+  "kind",
+  "language",
+  "parts",
+  "record",
+  "state",
+  "task",
+);
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

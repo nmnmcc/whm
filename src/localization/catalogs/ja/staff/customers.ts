@@ -132,7 +132,7 @@ export const customers: StaffTexts["customers"] = {
   statement: {
     download: "ダウンロード（PDF）",
     send: "メールで送信",
-    sent: "お客様に送信しています。",
+    sent: "顧客に送信しています。",
   },
   data: {
     about:

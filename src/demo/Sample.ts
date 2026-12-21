@@ -12,6 +12,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { DownloadInput } from "#domain/Downloads";
+import { ExportInput } from "#domain/Exports";
 import { ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
@@ -548,6 +549,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   );
   const customers = yield* office.staff.customers.list({ query: {} });
+  yield* office.staff.reports.addExport({
+    payload: yield* given(ExportInput, {
+      name: "Customers in Germany",
+      kind: "customers",
+      columns: ["customer", "company", "email", "country", "registeredOn"],
+      filters: [{ column: "country", test: "is", value: "DE" }],
+    }),
+  });
   const idOf = (email: string) =>
     Effect.orDie(
       Effect.map(Effect.fromOption(Array.findFirst(customers.entries, (each) => each.email === email)), ({ id }) => id),
