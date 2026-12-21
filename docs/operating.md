@@ -284,8 +284,8 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at all. wsctl does
 not update itself: that stays the steps above.
 
-Until the first release nothing is promised to stay as it is, neither the API nor the database. A migration that is already
-there may be changed as well.
+Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
+and one that is already there may be changed as well.
 
 ## Several processes
 
