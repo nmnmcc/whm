@@ -9,7 +9,8 @@ import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
-import type { NewMailbox, Usage } from "#domain/Services";
+import type { Fingerprint } from "#domain/Servers";
+import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -23,6 +24,8 @@ export interface Server {
   readonly port: number | null;
   /** Whether the certificate of the panel must be valid. Fresh panels have one that they signed themselves. */
   readonly verified: boolean;
+  /** Where it need not be, the certificate that staff trust. Without one, wsctl does not speak to the panel. */
+  readonly fingerprint: Fingerprint | null;
   /** Empty if the secret lets wsctl in by itself. */
   readonly username: string;
   /** A password, an API token, or a secret key. */
@@ -101,9 +104,14 @@ export interface Panel {
   readonly terminate: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;
-  readonly setPassword: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Gives the account the password that it carries. */
+  readonly setPassword?: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Has the panel choose a new password, which it tells. */
+  readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** Makes a mailbox for the domain of the account. */
   readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  /** The mailboxes of the account, of all its domains. */
+  readonly mailboxes?: (account: Account) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
@@ -123,8 +131,11 @@ export interface PanelDriver {
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
   /** All accounts of the server, those of resellers too. */
   readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
-  /** A link that signs staff in to the panel itself as the user of wsctl, once. */
-  readonly signIn?: (server: Server) => Effect.Effect<URL, ModuleError>;
+  /**
+   * A link that signs staff in to the panel itself as the user of wsctl, once.
+   * A panel may bind it to the address of whoever asked for it.
+   */
+  readonly signIn?: (server: Server, address: string) => Effect.Effect<URL, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
@@ -140,8 +151,8 @@ type Signing<Name extends PanelName> = (typeof panels)[Name] extends { readonly 
 
 /** A panel does what its description says can be done to its machines. */
 type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
-  ? Omit<Panel, "act">
-  : Omit<Panel, "act"> & {
+  ? unknown
+  : {
       readonly act: {
         readonly [Action in (typeof panels)[Name]["actions"][number]]: (
           account: Account,
@@ -149,11 +160,19 @@ type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends r
       };
     };
 
+/** A panel that is said to choose passwords itself has to, and takes none from outside. Others choose none. */
+type Renewing<Name extends PanelName> = (typeof panels)[Name] extends { readonly choosesPasswords: true }
+  ? Required<Pick<Panel, "newPassword">>
+  : Pick<Panel, "setPassword">;
+
 export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
   Listing<Name> &
   Signing<Name> & {
     readonly reservedPrefixes?: ReadonlyArray<string>;
-    readonly open: (server: Server, settings: PanelSettings<Name>) => Acting<Name>;
+    readonly open: (
+      server: Server,
+      settings: PanelSettings<Name>,
+    ) => Omit<Panel, "act" | "setPassword" | "newPassword"> & Acting<Name> & Renewing<Name>;
   };
 
 /** Makes a driver whose settings are checked before it sees them. */

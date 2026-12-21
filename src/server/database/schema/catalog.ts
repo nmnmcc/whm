@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
@@ -37,14 +37,14 @@ import type {
   TldPriceId,
   TemplateId,
 } from "#domain/Ids";
-import type { PanelName, RegistrarName } from "#domain/Modules";
+import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { Filling } from "#domain/Servers";
+import { Filling, type Fingerprint } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -124,6 +124,8 @@ export const servers = snakeCase.table(
     port: integer(),
     /** Whether its certificate must be valid. */
     verified: boolean().notNull().default(true),
+    /** Where it need not be, the certificate that staff trust, as wsctl takes no other. */
+    fingerprint: text().$type<Fingerprint>(),
     /** Empty if the secret is a key that lets wsctl in by itself. */
     username: text().notNull(),
     secret: bytes().notNull(),
@@ -132,6 +134,8 @@ export const servers = snakeCase.table(
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
+    /** In the currency of the operator. */
+    monthlyCost: bigint({ mode: "number" }).$type<Amount>(),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -141,9 +145,17 @@ export const servers = snakeCase.table(
   },
   (t) => [
     index().on(t.module),
-    check("servers_username", sql`${t.username} <> '' or ${t.module} = 'plesk'`),
+    check(
+      "servers_username",
+      sql`${t.username} <> '' or ${t.module} in (${sql.join(
+        Array.map(Array.filter(PanelName.literals, hasSecretKeys), (name) => sql.raw(`'${name}'`)),
+        sql`, `,
+      )})`,
+    ),
+    check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
+    check("servers_monthly_cost", sql`${t.monthlyCost} >= 0`),
   ],
 );
 

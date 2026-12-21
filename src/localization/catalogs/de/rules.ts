@@ -108,6 +108,7 @@ export const rule: Messages["rule"] = {
   books_rate_without_account:
     "Eine Rechnung dieses Zeitraums hat einen Steuersatz, für den kein Erlöskonto festgelegt ist.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
+  certificate_checked: "Das Zertifikat dieses Servers muss gültig sein, daher vertraut wsctl keinem anderen.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   credit_above_maximum: "So viel Guthaben kann derzeit nicht aufgeladen werden.",
   credit_below_minimum: "So wenig Guthaben kann nicht aufgeladen werden.",

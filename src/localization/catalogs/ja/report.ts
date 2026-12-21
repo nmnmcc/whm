@@ -75,7 +75,10 @@ export const report: Messages["report"] = {
       about:
         "前回の確認時に、ホスティング中のドメイン名がどこを指していたか、またウェブサイトがどの証明書を提示していたかを示します。対応が必要なものが先頭に表示されます。",
     },
-    servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
+    servers: {
+      title: "サーバーの利用状況",
+      about: "各サーバー上のサービス数と、1 か月あたりの収入とサーバーの費用です。金額は既定の通貨で表示します。",
+    },
     usage: {
       title: "使用量の多いアカウント",
       about:
@@ -193,6 +196,9 @@ export const report: Messages["report"] = {
     suspended: "停止中",
     pending: "処理待ち",
     limit: "上限",
+    income: "月間収入",
+    cost: "月額費用",
+    margin: "月間差益",
     disk: "ディスク（MB）",
     diskShare: "ディスク上限に対する割合",
     traffic: "転送量（MB）",

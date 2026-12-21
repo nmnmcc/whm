@@ -717,10 +717,13 @@ export const modules: Messages["modules"] = {
     locationId: "Location ID",
     memoryMegabytes: "Memory (MB)",
     node: "Node",
+    nodeGroup: "Node group ID",
     osId: "Operating system ID",
+    osTemplate: "Operating system template",
     package: "Package",
     plan: "Service plan",
     planId: "Plan ID",
+    planName: "Plan name",
     projectId: "Project ID",
     publishableKey: "Publishable key",
     serverType: "Server type",
@@ -737,6 +740,7 @@ export const modules: Messages["modules"] = {
     start: "Start after creation",
     storage: "Storage",
     template: "Container template",
+    virtualization: "Virtualization",
     transactionKey: "Transaction key",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook signing secret",
@@ -764,6 +768,7 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
     "directadmin.reseller":
       "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",
+    "enhance.plan": "Name of a hosting plan of your organisation in Enhance. It holds all limits of the subscription.",
     "gocardless.accessToken": "An access token of GoCardless with read and write access.",
     "gocardless.sandbox": "Uses api-sandbox.gocardless.com, which requires a separate account.",
     "gocardless.webhookSecret":
@@ -810,6 +815,11 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "The customer at ResellerClub under which all domains are registered.",
     "resellerclub.resellerId": "Shown in your profile in the ResellerClub control panel.",
     "resellerclub.sandbox": "Uses test.httpapi.com, which requires a demo account.",
+    "solusvm1.node": "The name of the node on which machines are made. Leave it empty for a group of nodes.",
+    "solusvm1.nodeGroup": "Where no node is named, SolusVM chooses one of this group.",
+    "solusvm1.osTemplate":
+      "The file name of the template without its extension, such as centos-7-x86_64. Machines are made and reinstalled from it.",
+    "solusvm1.planName": "The name of the plan in SolusVM. A machine gets its resources from it.",
     "solusvm2.osId": "The OS image from which machines are made and reinstalled.",
     "solusvm2.projectId": "A project of the user whose token wsctl uses. All machines are made in it.",
     "stripe.keepMethods":
@@ -824,8 +834,17 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "The OS template from which machines are made and reinstalled.",
     "virtualizor.planId": "The plan in Virtualizor. A machine gets from it everything that the product does not set.",
     "virtualizor.serverId": "The server on which machines are made. The master is 0.",
+    "virtualmin.plan":
+      "Name of an account plan in Virtualmin. A new server gets its features and limits, a change only its limits.",
   },
-  guest: { lxc: "Container (LXC)", qemu: "Virtual machine (QEMU)" },
+  guest: {
+    lxc: "Container (LXC)",
+    qemu: "Virtual machine (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
   limit: {
     disk: "Disk space (GB)",
     traffic: "Traffic per month (GB)",

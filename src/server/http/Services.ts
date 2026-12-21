@@ -39,12 +39,18 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
+    mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
     addMailbox: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.setPassword({ customerId, id }, payload.password)),
+    newPassword: ({ params: { id } }) =>
+      Effect.map(
+        wished((customerId) => Provisioning.newPassword({ customerId, id })),
+        (password) => ({ password }),
+      ),
     act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
 
     upgrades: ({ query }) => readOwn(Upgrades.list(query)),
@@ -83,6 +89,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.login(subject, query.to ?? null))),
     setPassword: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.setPassword(subject, payload.password))),
+    newPassword: ({ params }) =>
+      explained(Effect.asVoid(Effect.flatMap(subjectOf(params.id), Provisioning.newPassword))),
     showPassword: ({ params }) =>
       Effect.map(operation(Services.withOwnerOf(params.id)(Services.password(params.id))), (password) => ({
         password,

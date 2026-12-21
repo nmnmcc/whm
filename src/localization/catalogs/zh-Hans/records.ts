@@ -356,6 +356,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,
+  CertificateTrusted: ({ fingerprint, name }) => `已信任服务器 ${name} 的证书 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,

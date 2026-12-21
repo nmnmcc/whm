@@ -1,0 +1,361 @@
+/**
+ * Subscriptions of Enhance, through the API of its control panel with an
+ * access token of the main organization, whose ID is the user name. A status
+ * says how a request ended; the API explains no refusal further.
+ *
+ * Each customer is an organization of its own, owned by a login with the
+ * customer's address, and found again by it: Enhance lets a customer sign in
+ * once for all their services. Each service is a subscription to a plan of the
+ * main organization, named by the ID of the service, with a website for its
+ * domain.
+ */
+import { Array, Effect, Option, Redacted, Schema, String } from "effect";
+import { HttpClientRequest } from "effect/http";
+
+import type { Language } from "#domain/Language";
+
+import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
+import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
+import { type Account, define, type Listed, type Owner, type Server } from "../Panel.ts";
+import { endpoint } from "./Endpoint.ts";
+import { once } from "./Once.ts";
+import { dayIn, emailIn, hostIn } from "./Reading.ts";
+
+const usualPort = 443;
+
+/** As many as the API gives at once. */
+const pageSize = 100;
+
+const Org = Schema.Struct({
+  id: Schema.String,
+  parentId: Schema.optional(Schema.String),
+  name: Schema.String,
+  status: Schema.String,
+  suspendedBy: Schema.optional(Schema.String),
+  owner: Schema.optional(Schema.String),
+  ownerEmail: Schema.optional(Schema.String),
+  /** The member who owns it. */
+  ownerId: Schema.optional(Schema.String),
+  ownerLoginId: Schema.optional(Schema.String),
+  createdAt: Schema.String,
+});
+type Org = typeof Org.Type;
+
+const Login = Schema.Struct({ id: Schema.String, email: Schema.String });
+
+const Plan = Schema.Struct({ id: Schema.Int, name: Schema.String });
+
+const Subscription = Schema.Struct({
+  id: Schema.Int,
+  planName: Schema.String,
+  status: Schema.String,
+  suspendedBy: Schema.optional(Schema.String),
+  friendlyName: Schema.String,
+});
+
+const Website = Schema.Struct({
+  domain: Schema.Struct({ domain: Schema.String }),
+  subscriptionId: Schema.optional(Schema.Int),
+  serverIps: Schema.optional(Schema.Array(Schema.Struct({ ip: Schema.String, isPrimary: Schema.Boolean }))),
+});
+type Website = typeof Website.Type;
+
+const Made = Schema.Struct({ id: Schema.String });
+const Numbered = Schema.Struct({ id: Schema.Int });
+
+/** Where the owner is signed in once. */
+const Link = Schema.URLFromString.check(
+  Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
+);
+
+/** The statuses that the API describes, in its words. */
+const meanings: Readonly<Record<number, string>> = {
+  400: "Invalid input",
+  401: "Invalid session",
+  403: "Insufficient privileges",
+  404: "Not found",
+  409: "Already exists",
+};
+
+const locales: Readonly<Record<Language, string>> = {
+  en: "en",
+  de: "de",
+  fr: "fr",
+  ja: "ja",
+  "pt-BR": "pt-BR",
+  "zh-Hans": "zh-CN",
+  "zh-Hant": "zh-TW",
+};
+
+const failureOf = ({ status }: Answer): Effect.Effect<never, ModuleError> => {
+  const meaning = meanings[status];
+  return meaning === undefined
+    ? unreachable(`Enhance answered with status ${status}.`)
+    : refused(`Enhance answered with status ${status}: ${meaning}.`);
+};
+
+const isActive = ({ status }: { readonly status: string }): boolean => status === "active";
+
+const isOf = (email: string) => (other: string | undefined) =>
+  other !== undefined && String.toLowerCase(other) === String.toLowerCase(email);
+
+/** What a service keeps of its subscription. */
+const placeOf = ({
+  data,
+}: Account): Effect.Effect<{ readonly orgId: string; readonly subscription: string }, ModuleError> => {
+  const { orgId, subscriptionId } = data;
+  return orgId === undefined || subscriptionId === undefined
+    ? refused("The service does not know its subscription in Enhance.")
+    : Effect.succeed({ orgId, subscription: subscriptionId });
+};
+
+const { bodyJsonUnsafe, delete: del, get, patch, post, put } = HttpClientRequest;
+
+/** A path of the API, with the IDs in it as they are. */
+const at = (texts: TemplateStringsArray, ...ids: ReadonlyArray<string | number>): string =>
+  Array.join(
+    Array.map(texts, (text, index) => {
+      const id = ids[index];
+      return id === undefined ? text : `${text}${encodeURIComponent(id)}`;
+    }),
+    "",
+  );
+
+const connect = (http: Http["Service"], server: Server) => {
+  const { base, client } = endpoint(http, server, usualPort);
+  const main = server.username;
+
+  /** Sends a request, and gives back an answer of success, or with a status that the caller expects. */
+  const send = Effect.fn("Enhance.send")(function* (
+    request: HttpClientRequest.HttpClientRequest,
+    expected: ReadonlyArray<number> = [],
+  ) {
+    const answer = yield* exchange(
+      client,
+      request.pipe(
+        HttpClientRequest.prependUrl(`${base}/api`),
+        HttpClientRequest.bearerToken(server.secret),
+        HttpClientRequest.acceptJson,
+      ),
+    );
+    return isSuccess(answer) || Array.contains(expected, answer.status) ? answer : yield* failureOf(answer);
+  });
+
+  const ask = <A>(request: HttpClientRequest.HttpClientRequest, data: Schema.Codec<A, unknown>) =>
+    Effect.flatMap(send(request), json(data));
+
+  const order = (request: HttpClientRequest.HttpClientRequest) => Effect.asVoid(send(request));
+
+  /** Everything that a list holds, page by page. */
+  const all = <A>(path: string, item: Schema.Codec<A, unknown>, urlParams: Readonly<Record<string, string>> = {}) => {
+    const Page = Schema.Struct({ items: Schema.Array(item), total: Schema.Int });
+    const from = (read: ReadonlyArray<A>): Effect.Effect<ReadonlyArray<A>, ModuleError> =>
+      Effect.flatMap(
+        ask(get(path, { urlParams: { ...urlParams, offset: `${read.length}`, limit: `${pageSize}` } }), Page),
+        ({ items, total }) => {
+          const now = [...read, ...items];
+          return Array.isReadonlyArrayEmpty(items) || now.length >= total ? Effect.succeed(now) : from(now);
+        },
+      );
+    return from([]);
+  };
+
+  const org = (id: string) => ask(get(at`/orgs/${id}`), Org);
+
+  return { all, ask, main, order, org, send };
+};
+
+type Connection = ReturnType<typeof connect>;
+
+/** Makes the owner of a new organization: a login with the address of the customer, who may have one already. */
+const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
+  { all, ask, main, order, send }: Connection,
+  orgId: string,
+  owner: Owner,
+  password: Redacted.Redacted,
+) {
+  const made = yield* send(
+    post("/logins", { urlParams: { orgId } }).pipe(
+      bodyJsonUnsafe({ email: owner.email, password: Redacted.value(password), name: owner.name }),
+    ),
+    [409],
+  );
+  const loginId =
+    made.status === 409
+      ? yield* Effect.flatMap(all(at`/v2/orgs/${main}/customers/logins`, Login), (logins) =>
+          Option.match(
+            Array.findFirst(logins, ({ email }) => isOf(owner.email)(email)),
+            {
+              onNone: () => refused("Enhance has a login with this address, but not among the customers."),
+              onSome: ({ id }) => Effect.succeed(id),
+            },
+          ),
+        )
+      : (yield* json(Made)(made)).id;
+  const { id: memberId } = yield* ask(
+    post(at`/orgs/${orgId}/members`).pipe(bodyJsonUnsafe({ loginId, roles: ["Owner"] })),
+    Made,
+  );
+  yield* order(put(at`/orgs/${orgId}/owner`).pipe(bodyJsonUnsafe({ memberId })));
+  yield* order(patch(at`/orgs/${orgId}`).pipe(bodyJsonUnsafe({ locale: locales[owner.language] })));
+});
+
+/** The organization of a customer, which is made with the first service. */
+const customerOf = Effect.fn("Enhance.customerOf")(function* (connection: Connection, { owner, password }: Account) {
+  const { all, ask, main, order } = connection;
+  const customers = yield* all(at`/orgs/${main}/customers`, Org);
+  const found = Array.findFirst(customers, (customer) => isActive(customer) && isOf(owner.email)(customer.ownerEmail));
+  if (Option.isSome(found)) return found.value.id;
+  const { id } = yield* ask(
+    post(at`/orgs/${main}/customers`).pipe(bodyJsonUnsafe({ name: owner.company || owner.name })),
+    Made,
+  );
+  // An organization without its owner would not be found again.
+  yield* ownerOf(connection, id, owner, password).pipe(
+    Effect.tapError(() => Effect.ignore(order(del(at`/orgs/${id}`, { urlParams: { force: "true" } })))),
+  );
+  return id;
+});
+
+const listedOf = (
+  customer: Org,
+  { id, planName, suspendedBy }: typeof Subscription.Type,
+  website: Option.Option<Website>,
+  names: ReadonlyMap<string, string>,
+): Listed => ({
+  id: `${id}`,
+  username: customer.ownerEmail ?? "",
+  domain: Option.match(website, { onNone: () => null, onSome: ({ domain }) => hostIn(domain.domain) }),
+  name: customer.owner ?? customer.name,
+  company: "",
+  email: emailIn(customer.ownerEmail ?? ""),
+  plan: planName,
+  ip: Option.match(
+    Option.flatMap(website, ({ serverIps = [] }) => Array.findFirst(serverIps, ({ isPrimary }) => isPrimary)),
+    { onNone: () => "", onSome: ({ ip }) => ip },
+  ),
+  suspended: suspendedBy !== undefined || customer.suspendedBy !== undefined,
+  since: dayIn(String.slice(0, 10)(customer.createdAt)),
+  // The main organization is no customer, so that its own customers have no reseller.
+  reseller: customer.parentId === undefined ? null : (names.get(customer.parentId) ?? null),
+  data: { orgId: customer.id, subscriptionId: `${id}` },
+});
+
+const accountsOf = Effect.fn("Enhance.accounts")(function* (http: Http["Service"], server: Server) {
+  const { all, main } = connect(http, server);
+  const customers = Array.filter(yield* all(at`/orgs/${main}/customers`, Org, { recursive: "true" }), isActive);
+  const websites = yield* all(at`/orgs/${main}/websites`, Website, {
+    recursion: "infinite",
+    kind: "normal",
+    showDeleted: "false",
+  });
+  const names = new Map(Array.map(customers, ({ id, name }) => [id, name] as const));
+  const subscribed = yield* Effect.forEach(
+    customers,
+    (customer) =>
+      Effect.map(all(at`/orgs/${customer.id}/subscriptions`, Subscription), (subscriptions) =>
+        Array.map(Array.filter(subscriptions, isActive), (subscription) =>
+          listedOf(
+            customer,
+            subscription,
+            Array.findFirst(websites, ({ subscriptionId }) => subscriptionId === subscription.id),
+            names,
+          ),
+        ),
+      ),
+    { concurrency: 5 },
+  );
+  return Array.flatten(subscribed);
+});
+
+export const enhance = Effect.map(Http, (http) =>
+  define("enhance", {
+    usernameLength: 16,
+    test: (server) => Effect.asVoid(connect(http, server).org(server.username)),
+    accounts: (server) => accountsOf(http, server),
+    open: (server, settings) => {
+      const connection = connect(http, server);
+      const { all, ask, main, order, org, send } = connection;
+
+      const planIdOf = Effect.fn("Enhance.planIdOf")(function* ({ options }: Account) {
+        const name = options["plan"] || settings.plan;
+        const found = Array.findFirst(yield* all(at`/orgs/${main}/plans`, Plan), (plan) => plan.name === name);
+        return Option.isSome(found) ? found.value.id : yield* refused(`Enhance has no plan named ${name}.`);
+      });
+
+      const subscribe = (orgId: string, subscription: string, changes: object) =>
+        order(patch(at`/orgs/${orgId}/subscriptions/${subscription}`).pipe(bodyJsonUnsafe(changes)));
+
+      /** The owner of the organization of a service. */
+      const ownedBy = Effect.fn("Enhance.ownedBy")(function* (account: Account) {
+        const { orgId } = yield* placeOf(account);
+        const { ownerId, ownerLoginId } = yield* org(orgId);
+        return ownerId === undefined || ownerLoginId === undefined
+          ? yield* refused("The organization of the service has no owner in Enhance.")
+          : { orgId, member: ownerId, login: ownerLoginId };
+      });
+
+      return {
+        create: Effect.fn("Enhance.create")(function* (account) {
+          const planId = yield* planIdOf(account);
+          const orgId = yield* customerOf(connection, account);
+          const subscriptions = yield* all(at`/orgs/${orgId}/subscriptions`, Subscription);
+          const made = Array.findFirst(
+            subscriptions,
+            (subscription) => isActive(subscription) && subscription.friendlyName === account.id,
+          );
+          const subscriptionId = Option.isSome(made)
+            ? made.value.id
+            : (yield* ask(
+                post(at`/orgs/${main}/customers/${orgId}/subscriptions`).pipe(
+                  bodyJsonUnsafe({ planId, friendlyName: account.id }),
+                ),
+                Numbered,
+              )).id;
+          const { domain } = account;
+          if (domain !== null) {
+            yield* once(
+              ask(post(at`/orgs/${orgId}/websites`).pipe(bodyJsonUnsafe({ domain, subscriptionId })), Made),
+              Effect.map(
+                all(at`/orgs/${orgId}/websites`, Website, { subscriptionId: `${subscriptionId}` }),
+                Array.some((website) => website.domain.domain === domain),
+              ),
+            );
+          }
+          return { username: account.owner.email, data: { orgId, subscriptionId: `${subscriptionId}` } };
+        }),
+        // Enhance keeps no reason.
+        suspend: Effect.fn("Enhance.suspend")(function* (account) {
+          const { orgId, subscription } = yield* placeOf(account);
+          yield* subscribe(orgId, subscription, { isSuspended: true });
+        }),
+        unsuspend: Effect.fn("Enhance.unsuspend")(function* (account) {
+          const { orgId, subscription } = yield* placeOf(account);
+          yield* subscribe(orgId, subscription, { isSuspended: false });
+        }),
+        // The organization stays with its owner, who may have other services.
+        terminate: Effect.fn("Enhance.terminate")(function* (account) {
+          const { orgId, subscription } = yield* placeOf(account);
+          yield* send(del(at`/orgs/${orgId}/subscriptions/${subscription}`, { urlParams: { force: "true" } }), [404]);
+        }),
+        change: Effect.fn("Enhance.change")(function* (account) {
+          const { orgId, subscription } = yield* placeOf(account);
+          yield* subscribe(orgId, subscription, { planId: yield* planIdOf(account) });
+        }),
+        // The password is that of the owner, for all services of the customer.
+        setPassword: Effect.fn("Enhance.setPassword")(function* (account) {
+          const { login } = yield* ownedBy(account);
+          yield* order(
+            put(at`/v2/logins/${login}/password`).pipe(
+              bodyJsonUnsafe({ newPassword: Redacted.value(account.password) }),
+            ),
+          );
+        }),
+        login: Effect.fn("Enhance.login")(function* (account) {
+          const { member, orgId } = yield* ownedBy(account);
+          return yield* ask(get(at`/orgs/${orgId}/members/${member}/sso`), Link);
+        }),
+      };
+    },
+  }),
+);

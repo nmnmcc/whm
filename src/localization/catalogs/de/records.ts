@@ -395,6 +395,8 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "Handeln im Namen des Kunden begonnen",
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   ServerEntered: ({ name }) => `Am Panel des Servers „${name}“ angemeldet`,
+  CertificateTrusted: ({ fingerprint, name }) =>
+    `Zertifikat ${fingerprint} des Servers „${name}“ als vertrauenswürdig bestätigt`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
   TextReworded: ({ language, text }) => `Text der Seiten geändert (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,

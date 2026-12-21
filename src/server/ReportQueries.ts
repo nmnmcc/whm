@@ -783,7 +783,26 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${servers} on ${servers.id} = ${services.serverId}
       order by ${hostedLooks.leading} = 'here', ${hostedLooks.certificateState} = 'valid', ${hostedLooks.domain}`,
   }),
-  servers: () => ({
+  /**
+   * The services of each server, and what they bring in a month against what
+   * it costs, in the currency of the operator. An add-on in the account of its
+   * service counts for the server of that service.
+   */
+  servers: (question) => ({
+    given: sql`income as (
+      select coalesce(
+          ${services.serverId},
+          (select parent.server_id from ${services} as parent where parent.id = ${services.parentId})
+        ) as server_id,
+        sum(${worth(monthly(services, itemTaxable, question))}) as worth
+      from ${services}
+      left join ${products} on ${products.id} = ${services.productId}
+      join ${customers} on ${customers.id} = ${services.customerId}
+      ${theirGroup}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${isRecurring(services)}
+      group by 1
+    )`,
     columns: {
       server: servers.name,
       module: servers.module,
@@ -791,10 +810,17 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
       pending: sql`count(*) filter (where ${services.status} = 'pending')`,
       limit: servers.maxAccounts,
+      income: money(sql`round(income.worth * 10::float8 ^ ${currencies.decimals})`),
+      cost: sql`case when ${servers.monthlyCost} is not null then ${money(sql`${servers.monthlyCost}`)} end`,
+      margin: sql`case when ${servers.monthlyCost} is not null then ${money(
+        sql`round(coalesce(income.worth, 0) * 10::float8 ^ ${currencies.decimals}) - ${servers.monthlyCost}`,
+      )} end`,
     },
     from: sql`from ${servers}
+      join ${currencies} on ${currencies.isDefault}
       left join ${services} on ${services.serverId} = ${servers.id}
-      group by ${servers.id}
+      left join income on income.server_id = ${servers.id}
+      group by ${servers.id}, ${currencies.code}, income.worth
       order by ${servers.name}, ${servers.id}`,
   }),
   /** What each running service used when it was last asked, in the last week, the fullest first. */
@@ -825,7 +851,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by greatest(
         ${shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
         ${shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}
-      ) desc nulls last, latest.disk_megabytes desc, ${services.id}`,
+      ) desc nulls last, latest.disk_megabytes desc nulls last, ${services.id}`,
   }),
   support: (question) => ({
     columns: {

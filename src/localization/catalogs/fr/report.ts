@@ -88,7 +88,11 @@ export const report: Messages["report"] = {
       about:
         "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
     },
-    servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
+    servers: {
+      title: "Charge des serveurs",
+      about:
+        "Nombre de services sur chaque serveur, ce qu’ils rapportent et ce que coûte le serveur par mois, dans votre devise.",
+    },
     usage: {
       title: "Comptes les plus remplis",
       about:
@@ -219,6 +223,9 @@ export const report: Messages["report"] = {
     suspended: "Suspendus",
     pending: "En attente",
     limit: "Limite",
+    income: "Revenus par mois",
+    cost: "Coût par mois",
+    margin: "Marge par mois",
     disk: "Disque (Mo)",
     diskShare: "De la limite de disque",
     traffic: "Trafic (Mo)",

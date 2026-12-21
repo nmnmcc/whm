@@ -366,6 +366,7 @@ export const activity: Messages["activity"] = (format) => ({
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
+  CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,

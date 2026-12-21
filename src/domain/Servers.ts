@@ -2,12 +2,19 @@
 import { Result, Schema, SchemaIssue } from "effect";
 import { NetAddress } from "effect/net";
 
+import { Price } from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { ServerId } from "./Ids.ts";
 import { hasSecretKeys, PanelName, Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
+
+/** The SHA-256 fingerprint of a certificate, as Node.js writes it: pairs of hexadecimal digits with colons between them. */
+export const Fingerprint = Schema.String.check(
+  Schema.isPattern(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/, expects("certificate_fingerprint")),
+).pipe(Schema.brand("Fingerprint"));
+export type Fingerprint = typeof Fingerprint.Type;
 
 const server = {
   name: Line,
@@ -31,6 +38,8 @@ const server = {
   groupName: OptionalLine,
   /** The data centre where it stands, for staff. */
   location: OptionalLine,
+  /** What it costs a month, in the currency of the operator, to be set against what its services bring. */
+  monthlyCost: Schema.NullOr(Price),
   /** By which customers know it on the page with the state of the network. Without one it is not there. */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */
@@ -100,6 +109,8 @@ export const ServerView = Schema.Struct({
   module: PanelName,
   /** How many services it has, with those that are still to be set up. */
   accounts: Schema.Int,
+  /** The certificate that staff trust, where its validity is not checked. */
+  fingerprint: Schema.NullOr(Fingerprint),
   ...ServerHealth.fields,
 });
 export type ServerView = typeof ServerView.Type;
@@ -109,6 +120,8 @@ export const ServerTrouble = Schema.Struct({
   /** Whether nobody answered, or somebody did who does not let wsctl in. */
   reason: Schema.Literals(["Unreachable", "Refused"]),
   detail: Schema.String,
+  /** The certificate that it showed, if that is not the one that staff trust. */
+  certificate: Schema.NullOr(Fingerprint),
 });
 export type ServerTrouble = typeof ServerTrouble.Type;
 
