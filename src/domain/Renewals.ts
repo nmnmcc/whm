@@ -52,9 +52,9 @@ export type DaysAhead = typeof DaysAhead.Type;
 export const earliest: DaysAhead = longest;
 
 /** A service that its customer can renew now, with the period that would be paid for. */
-export const RenewalOffer = Schema.Struct({ service: ServiceName, price: Money, period: Period });
+export const RenewalOffer = Schema.Struct({ service: ServiceName, quantity: Schema.Int, price: Money, period: Period });
 export type RenewalOffer = typeof RenewalOffer.Type;
 
-/** Asks about one service, or about all. */
+/** Asks about one service with its add-ons, or about all. */
 export const RenewalFilter = Schema.Struct({ service: Schema.optionalKey(ServiceId) });
 export type RenewalFilter = typeof RenewalFilter.Type;

@@ -9,6 +9,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import type { RenewalOffer } from "#domain/Renewals";
+import { counted } from "#localization/Counted";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { queries } from "../../Client.ts";
@@ -49,15 +50,15 @@ export const RenewalOffers = Html.component({
       const { contents } = basket;
       const isSingle = h.props.service !== null;
 
-      const nameOf = ({ domain, product }: RenewalOffer["service"]) => {
-        const name = words.translate(product);
+      const nameOf = ({ quantity, service: { domain, product } }: RenewalOffer) => {
+        const name = counted(words, words.translate(product), quantity);
         return domain === null ? name : texts.services.title(name, format.host(domain));
       };
       const isIn = ({ service }: RenewalOffer) => Array.some(contents.renewedServices, ({ id }) => id === service.id);
       const putting = (offers: ReadonlyArray<RenewalOffer>) =>
         Message.Chosen({
           change: Change.ServicesRenewed({
-            services: Array.map(offers, ({ service }) => ({ id: service.id, name: nameOf(service) })),
+            services: Array.map(offers, (offer) => ({ id: offer.service.id, name: nameOf(offer) })),
           }),
         });
 
@@ -74,12 +75,12 @@ export const RenewalOffers = Html.component({
             columns: [
               {
                 name: list.service,
-                cell: ({ service }) =>
+                cell: (offer) =>
                   isSingle
-                    ? nameOf(service)
+                    ? nameOf(offer)
                     : h.a
-                        .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
-                        .children(nameOf(service)),
+                        .attr("href", CustomerRoute.Service.href({ params: { id: offer.service.id } }))
+                        .children(nameOf(offer)),
               },
               { name: own.period, needsName: true, cell: ({ period }) => format.period(period) },
               { name: list.price, cell: ({ price }) => format.money(price), isNumber: true },
@@ -90,7 +91,7 @@ export const RenewalOffers = Html.component({
                     ? h.a.attr("href", CustomerRoute.Cart.href()).children(texts.store.cart.inside)
                     : Button(h, { label: texts.store.put, color: "outlined", onPress: putting([offer]) }).attr(
                         "aria-label",
-                        own.put(nameOf(offer.service)),
+                        own.put(nameOf(offer)),
                       ),
               },
             ],

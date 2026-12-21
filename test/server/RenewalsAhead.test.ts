@@ -80,6 +80,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       assert.deepStrictEqual(others, []);
       World.isWith(offered, {
         service: { id: service.id, domain: service.domain, product: { en: "Plan 1" } },
+        quantity: 1,
         period: { start: "2025-02-15", end: "2025-03-15" },
       });
       const quoted = yield* quote(id, service.id);
@@ -181,6 +182,28 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
         rule: "renewal_not_offered",
         part: "renewedServices.0",
       });
+    }),
+  );
+
+  test.effect("of one service offers its add-ons along, as many as it has of them", () =>
+    Effect.gen(function* () {
+      const { id, product, service } = yield* start();
+      const addon = yield* World.addAddon(product, 300, 0, "monthly", { quantities: "scaling" });
+      const other = yield* World.running(id, product, {
+        products: [{ ...World.cartProduct(product), addons: [{ productId: addon, quantity: 2 }] }],
+      });
+      const found = yield* inquiry(ofAccount(id)(Renewals.offers({ service: other.id })));
+      assert.deepStrictEqual(
+        Array.map(found, ({ quantity, service: offered }) => [
+          offered.id === other.id,
+          offered.id === service.id,
+          quantity,
+        ]),
+        [
+          [true, false, 1],
+          [false, false, 2],
+        ],
+      );
     }),
   );
 

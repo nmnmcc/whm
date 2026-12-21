@@ -540,7 +540,11 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ service: id }: R
   if (!settings.renewAhead) return [];
   const buyer = yield* Pricing.buyerOf(customer);
   const services = yield* read.query.services.findMany({
-    where: { id: given(id), customerId: customer.id, status: "active" },
+    where: {
+      customerId: customer.id,
+      status: "active",
+      ...(id === undefined ? {} : { OR: [{ id }, { parentId: id }] }),
+    },
     with: ofService.with,
     orderBy: { id: "asc" },
   });
@@ -549,6 +553,7 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ service: id }: R
       Effect.map(
         Array.map(({ line: { amount, period } }): RenewalOffer => ({
           service: serviceName(service),
+          quantity: service.quantity,
           price: { amount, currency },
           period,
         })),
