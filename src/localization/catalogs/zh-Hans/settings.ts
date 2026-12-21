@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自动化",
     projects: "项目",
     books: "账簿",
+    einvoicing: "电子账单",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -527,6 +528,42 @@ export const settings: Messages["settings"] = {
       label: "DATEV",
       help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
     },
+    invoiceFormat: {
+      label: "客户收到的格式",
+      help: "除非账户自行选择。每种格式都附带 PDF。",
+    },
+    companyRegistration: {
+      label: "商业登记号",
+      help: "如果贵公司没有增值税号，电子账单需要此号码。",
+    },
+    invoiceContact: {
+      label: "账单联系人",
+      help: "买方可以咨询的人员或部门。XRechnung 需要此项。",
+    },
+    invoicePhone: {
+      label: "账单联系电话",
+      help: "XRechnung 需要此项，以及贵公司的电子邮件地址。",
+    },
+    bankAccount: {
+      label: "银行账户",
+      help: "客户转账汇入的 IBAN 或账号。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "贵公司开户银行的代码，如转账需要。",
+    },
+    untaxedCategory: {
+      label: "无税明细",
+      help: "电子账单如何称呼税务规则不征税的明细。",
+    },
+    untaxedReason: {
+      label: "不征税的原因",
+      help: "在电子账单中列于这些明细旁，例如免税所依据的法律。",
+    },
+    peppolId: {
+      label: "Peppol 标识",
+      help: "贵公司通过 Peppol 接收单据并发送单据所用的标识。",
+    },
   },
   lookFile: {
     logo: {
@@ -634,6 +671,8 @@ export const modules: Messages["modules"] = {
     "cpanel.oversell": "代理商可以为其客户分配超出自身额度的磁盘空间和流量。仅在两者都设有上限时有效。",
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
+    "einvoicebe.apiKey":
+      "在 e-invoice.be 中该公司的 API settings 下。使用沙盒公司的密钥时，每份单据都通过电子邮件发送给该公司，而不经由 Peppol。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
     "directadmin.reseller": "客户可以创建并管理自己的账户。此时套餐须为代理商套餐，IP 地址留空。",
     "enhance.plan": "您的组织在 Enhance 中的托管方案名称。订阅的所有限制均由该方案决定。",

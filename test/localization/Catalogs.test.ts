@@ -10,6 +10,7 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
@@ -28,6 +29,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
   before: [24_000],
   by: ["INV-2049"],
@@ -96,7 +98,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   status: CustomerStatus.literals,
   sticky: [true, false],
   store: [null, "Copies"],
-  state: [...PlanState.literals, ...DisputeState.literals],
+  // Some states are of several kinds, and each is given once.
+  state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],

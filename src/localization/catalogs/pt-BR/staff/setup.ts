@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Se os preços incluem impostos e como eles são arredondados.",
       TaxRules: "Qual imposto é cobrado onde, e com que alíquota.",
       Authorities: "Quem confirma números de IVA.",
+      AccessPoints: "Por qual ponto de acesso as faturas eletrônicas chegam aos clientes que as recebem pelo Peppol.",
       Currencies: "As moedas de pagamento e as taxas de câmbio.",
       Files: "Se os arquivos ficam neste servidor ou vão para buckets de um armazenamento de objetos como o S3.",
       Backups:
@@ -58,6 +59,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "O que acontece sozinho quando um chamado atende a condições ou espera demais.",
       books: "Onde a contabilidade lança cada tipo de dinheiro, e o que o DATEV precisa.",
       Departments: "Quem responde a quais perguntas, e onde chegam os e-mails.",
+      einvoicing:
+        "O que os clientes recebem além do PDF, e o que as faturas eletrônicas dizem da sua empresa: número no registro, contato, conta bancária e identificador Peppol.",
       mails: "Se os e-mails são enviados, por quem, e o que aparece em volta de cada um.",
       MailTemplates: "O texto de cada e-mail, em cada idioma.",
       OwnTemplates:
@@ -184,6 +187,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Em torno da expiração",
       registrars: "Nos registradores",
       names: "Nomes à venda",
+      receiving: "O que os clientes recebem",
+      seller: "Sua empresa nas faturas eletrônicas",
+      paying: "Pagamento por transferência",
+      untaxed: "O que não é tributado",
     },
     accountNames: {
       domain: "A partir do domínio, com quatro caracteres aleatórios",
@@ -225,6 +232,12 @@ export const setup: StaffTexts["setup"] = {
         }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "Isento de IVA",
+      Z: "Tributado à alíquota zero",
+      O: "Fora do campo do IVA",
+    },
+    untaxedNone: "Não escolhido",
     books: {
       groups: { owed: "Clientes", revenue: "Receitas e impostos", money: "Dinheiro", datev: "DATEV" },
       receivable: "Contas a receber",
@@ -748,6 +761,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
       vies: "Conhece os números de todos os Estados-membros da União Europeia e os da Irlanda do Norte, que começam com XI. Não é preciso ter conta. Se o seu próprio número de IVA estiver nas configurações, cada resposta traz uma referência que comprova a consulta.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "As contas que recebem seus documentos pelo Peppol recebem cada fatura, nota de crédito e nota de débito pelo ponto de acesso em uso. Ele envia a partir do identificador Peppol em Configuração → Faturas eletrônicas, que ele precisa ter registrado para você. Cada entrega aparece na sua fatura.",
+    use: "Entregar faturas eletrônicas por ele",
+    useHint:
+      "Cada documento é repassado assim que é emitido. Depois se pergunta se ele chegou, até que tenha chegado. O que não pôde ser entregue fica em Tarefas com falha, de onde pode ser enviado de novo.",
+    about: {
+      einvoicebe:
+        "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox de lá envia cada documento ao próprio endereço de e-mail em vez de pelo Peppol.",
     },
   },
   registration: {

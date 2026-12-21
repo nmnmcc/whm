@@ -18,6 +18,7 @@ import * as Modules from "./Modules.ts";
 import { refused } from "./modules/ModuleError.ts";
 import { StandardRates } from "./modules/StandardRates.ts";
 import { asked, audit, first, inquiry, known, office, operation } from "./Operation.ts";
+import { verifyArea } from "./Places.ts";
 
 /** All rules, those of a country together. */
 export const list = Database.use(({ read }) =>
@@ -27,8 +28,13 @@ export const list = Database.use(({ read }) =>
 /** A rule that follows the published rate does not keep another one that was typed in. */
 const followSoon = ({ follows }: TaxRuleInput) => (follows ? askTaxRates : Effect.void);
 
+/** The area of a rule is one of its country, as that of an address is. */
+const placed = ({ area, country }: TaxRuleInput) =>
+  verifyArea(Predicate.isNull(area) || Predicate.isNull(country) ? null : { area, country });
+
 export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
   const writer = yield* Writer;
+  yield* placed(input);
   const { id } = yield* known(first(writer.insert(taxRules).values(input).returning({ id: taxRules.id })));
   yield* logged("RecordSaved", "taxRule", input.name);
   yield* followSoon(input);
@@ -37,6 +43,7 @@ export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
 
 export const edit = Effect.fn("TaxRules.edit")(function* (id: TaxRuleId, input: TaxRuleInput) {
   const writer = yield* Writer;
+  yield* placed(input);
   yield* asked(first(writer.update(taxRules).set(input).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
   yield* logged("RecordSaved", "taxRule", input.name);
   yield* followSoon(input);

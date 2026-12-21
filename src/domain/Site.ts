@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
@@ -83,6 +84,8 @@ export const SiteView = Schema.Struct({
   /** Whether staff keep projects, and whether customers see theirs. */
   projects: Schema.Boolean,
   projectsShown: Schema.Boolean,
+  /** What accounts receive of their documents unless they choose, and what they can choose. */
+  einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
 });
 export type SiteView = typeof SiteView.Type;
 

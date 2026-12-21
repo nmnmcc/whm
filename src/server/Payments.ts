@@ -66,6 +66,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
+import { verifyArea } from "./Places.ts";
 import { Vault } from "./security/Vault.ts";
 import { forwardPage, keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
 import * as Ways from "./Ways.ts";
@@ -981,6 +982,7 @@ export const edit = Effect.fn("Payments.edit")(function* (
   change: PayMethodEdit,
 ) {
   const method = yield* inquiry(asked(methodOf(customerId, id)));
+  yield* verifyArea(change.address);
   // A bank account has no end, and a card never loses its end.
   const changed = { ...change, expires: method.expires === null ? null : (change.expires ?? method.expires) };
   const told = method.expires === changed.expires && sameAddress(method.address, changed.address);

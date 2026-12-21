@@ -1,11 +1,16 @@
 /**
- * The settings of registrars, payment processors and tax authorities, and the
+ * The settings of registrars, payment processors, tax authorities and access points, and the
  * log of what modules were asked to do. Settings hold secrets and are sealed as a whole.
  */
 import { eq } from "drizzle-orm";
 import { Array, Effect, Function, Option, type Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import {
+  AccessPointAccount,
+  AccessPointInput,
+  AccessPointName,
+  accessPoints,
+  AccessPointView,
   authorities,
   AuthorityAccount,
   AuthorityInput,
@@ -27,6 +32,7 @@ import { HostName } from "#domain/Text";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { AccessPoints } from "./modules/AccessPoint.ts";
 import { Authorities } from "./modules/Authority.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
@@ -37,7 +43,13 @@ import { Vault } from "./security/Vault.ts";
 const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
 const Settings = Schema.fromJsonString(Schema.JsonObject);
 
-type Key = `authority:${AuthorityName}` | `gateway:${GatewayName}` | `registrar:${RegistrarName}`;
+type Key =
+  | `accessPoint:${AccessPointName}`
+  | `authority:${AuthorityName}`
+  | `gateway:${GatewayName}`
+  | `registrar:${RegistrarName}`;
+
+type Input = AccessPointInput | AuthorityInput | GatewayInput | RegistrarInput;
 
 const opened = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
   const vault = yield* Vault;
@@ -74,6 +86,12 @@ const AuthorityJson = {
   shown: Schema.toCodecJson(AuthorityView),
 };
 
+const AccessPointJson = {
+  given: Schema.toCodecJson(AccessPointInput),
+  whole: Schema.toCodecJson(AccessPointAccount),
+  shown: Schema.toCodecJson(AccessPointView),
+};
+
 const WithSettings = Schema.Struct({ settings: Schema.JsonObject });
 
 /** The settings of a module as they are stored. */
@@ -87,7 +105,7 @@ const settingsIn = <A>(schema: Schema.Codec<A, Schema.Json>, value: A) =>
 /** The settings of a form together with the secrets that it left out, which stay as they are. */
 const completed = Effect.fnUntraced(function* <Whole>(
   before: Effect.Success<ReturnType<typeof opened>>,
-  { name }: AuthorityInput | GatewayInput | RegistrarInput,
+  { name }: Input,
   given: Schema.JsonObject,
   whole: Schema.Codec<Whole, Schema.Json>,
 ) {
@@ -106,7 +124,7 @@ const completed = Effect.fnUntraced(function* <Whole>(
  */
 const save = Effect.fnUntraced(function* <Whole, E, R>(
   key: Key,
-  input: AuthorityInput | GatewayInput | RegistrarInput,
+  input: Input,
   given: Schema.JsonObject,
   whole: Schema.Codec<Whole, Schema.Json>,
   {
@@ -114,7 +132,7 @@ const save = Effect.fnUntraced(function* <Whole, E, R>(
     record,
     trial,
   }: {
-    readonly record: "authority" | "gateway" | "registrar";
+    readonly record: "accessPoint" | "authority" | "gateway" | "registrar";
     readonly label: string;
     readonly trial: (settings: Schema.Json) => Effect.Effect<void, E, R>;
   },
@@ -170,10 +188,20 @@ export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input
   });
 });
 
+export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: AccessPointInput) {
+  const drivers = yield* AccessPoints;
+  const json = AccessPointJson;
+  yield* save(`accessPoint:${input.name}`, input, yield* settingsIn(json.given, input), json.whole, {
+    record: "accessPoint",
+    label: accessPoints[input.name].label,
+    trial: (settings) => Effect.flatMap(drivers[input.name].open(settings), ({ trial }) => trial),
+  });
+});
+
 /** What a form shows of a module: its secrets only by name. */
 const shown = Effect.fnUntraced(function* <A, E>(
   key: Key,
-  name: AuthorityName | GatewayName | RegistrarName,
+  name: Input["name"],
   secrets: ReadonlyArray<string>,
   decode: (view: Schema.Json) => Effect.Effect<A, E>,
 ) {
@@ -200,6 +228,11 @@ export const registrarList = Effect.forEach(RegistrarName.literals, (name) =>
 export const authorityList = Effect.forEach(AuthorityName.literals, (name) =>
   shown(`authority:${name}`, name, authorities[name].secrets, Schema.decodeEffect(AuthorityJson.shown)),
 ).pipe(Effect.withSpan("Modules.authorityList"));
+
+/** Every access point there is, in use or not. */
+export const accessPointList = Effect.forEach(AccessPointName.literals, (name) =>
+  shown(`accessPoint:${name}`, name, accessPoints[name].secrets, Schema.decodeEffect(AccessPointJson.shown)),
+).pipe(Effect.withSpan("Modules.accessPointList"));
 
 const openGateway = Effect.fnUntraced(function* (
   name: GatewayName,
@@ -238,6 +271,28 @@ export const authority = Effect.fn("Modules.authority")(function* (name: Authori
   const drivers = yield* Authorities;
   const found = yield* settingsInUse(`authority:${name}`);
   return yield* Effect.transposeOption(Option.map(found, ({ settings }) => drivers[name].open(settings)));
+});
+
+/** The access point that is in use. Of several, the first one is. */
+export const accessPoint = Effect.gen(function* () {
+  const drivers = yield* AccessPoints;
+  const found = yield* Effect.forEach(AccessPointName.literals, (name) =>
+    Effect.map(
+      settingsInUse(`accessPoint:${name}`),
+      Option.map(({ settings }) => ({ name, settings })),
+    ),
+  );
+  const used = Array.getSomes(found);
+  if (!Array.isReadonlyArrayNonEmpty(used)) return yield* refuse("einvoice_no_access_point");
+  const { name, settings } = Array.headNonEmpty(used);
+  return { name, accessPoint: yield* drivers[name].open(settings) };
+}).pipe(Effect.withSpan("Modules.accessPoint"));
+
+/** An access point that was set up, for what it has been given: switching it off ends only new deliveries. */
+export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function* (name: AccessPointName) {
+  const drivers = yield* AccessPoints;
+  const found = yield* settingsOf(`accessPoint:${name}`);
+  return Option.isSome(found) ? yield* drivers[name].open(found.value.settings) : yield* refuse("module_unavailable");
 });
 
 /** Writes into the log what a module was asked to do, or has told. */

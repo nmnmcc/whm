@@ -191,7 +191,7 @@ const priceOf = (invoice: Invoice): Amount.Amount =>
 /** Makes a proforma that is paid an invoice of the day of its payment. */
 const finalised = Effect.fnUntraced(function* (invoice: Invoice) {
   if (invoice.isFinal) return invoice;
-  const number = yield* Issuing.issue(invoice);
+  const number = yield* Issuing.issue(invoice, Corrections.policyOf(invoice));
   yield* auditAccount({ _tag: "InvoiceIssued", invoiceId: invoice.id, invoice: number });
   return yield* again(invoice);
 });

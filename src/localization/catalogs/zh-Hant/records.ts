@@ -86,6 +86,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "登入服務",
   captcha: "防機器人保護",
   application: "應用程式",
+  accessPoint: "Peppol 存取點",
   authority: "稅務機關",
   billable: "待計費項目",
   cannedReply: "預設回覆",
@@ -181,6 +182,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客戶對付款 ${payment} 中的 ${format.money(amount)} 提出爭議（${reference}）`,
   DisputeChanged: ({ reference, state }) => `爭議 ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `透過 Peppol 傳送的帳單 ${number}：${vocabulary.deliveryState[state]}`
+      : `透過 Peppol 傳送的針對帳單 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交爭議 ${reference} 的證據` : `撰寫爭議 ${reference} 的證據`,
   DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,
@@ -320,6 +325,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "修改帳戶資料",
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭已改回客戶" : `帳單抬頭已改為 ${payer}`),
   MailsChosen: () => "選擇了要接收的郵件",
+  ReceivingChosen: () => "選擇了帳單的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
   ConsentWithdrawn: () => "不再接收最新消息與優惠",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,

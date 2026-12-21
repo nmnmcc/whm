@@ -127,6 +127,7 @@ export const titles = {
   Applications: "Applications",
   UnionTaxRules: "Rules of the European Union",
   Authorities: "Tax authorities",
+  AccessPoints: "Peppol access points",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
   OwnTemplates: "Templates of your own",

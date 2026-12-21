@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -64,7 +65,7 @@ export const CustomerProfile = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const own = texts.customers.fields;
       const { activities: log } = texts.logs;
       const { actorKind } = words.messages.vocabulary;
@@ -128,6 +129,11 @@ export const CustomerProfile = Html.component({
                       label: moduleName(value, words.messages),
                     })),
                   }),
+                ),
+                fields.group(
+                  "receiving",
+                  { label: words.messages.common.einvoice.title },
+                  ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices),
                 ),
                 fields.submit(words.messages.common.save),
               );

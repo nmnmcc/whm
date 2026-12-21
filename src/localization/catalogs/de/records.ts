@@ -90,6 +90,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "Dienst zur Anmeldung",
   captcha: "Schutz vor Bots",
   application: "Anwendung",
+  accessPoint: "Peppol-Zugangspunkt",
   authority: "Steuerbehörde",
   billable: "Abrechnungsposten",
   cannedReply: "Textbaustein",
@@ -190,6 +191,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `Die Kundschaft ficht ${format.money(amount)} der Zahlung ${payment} an (${reference})`,
   DisputeChanged: ({ reference, state }) => `Streitfall ${reference}: ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted
       ? `Nachweise für Streitfall ${reference} eingereicht`
@@ -356,6 +361,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
       : `Lässt Rechnungen auf ${payer} ausstellen`,
   MailsChosen: () => "Ausgewählt, welche E-Mails ankommen sollen",
+  ReceivingChosen: () => "Ausgewählt, wie Rechnungen ankommen",
   ConsentGiven: ({ words }) =>
     words === null ? "Möchte Neuigkeiten und Angebote" : `Möchte Neuigkeiten und Angebote: „${words}“`,
   ConsentWithdrawn: () => "Möchte keine Neuigkeiten und Angebote mehr",

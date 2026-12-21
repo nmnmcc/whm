@@ -74,6 +74,10 @@ const shapes = {
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   word: "a single word",
+  leitweg_id: "a Leitweg-ID with right check digits, such as 04011000-1234512345-06",
+  bic: "a BIC of 8 or 11 letters and digits",
+  peppol_id: "a Peppol ID of the account for Peppol",
+  buyer_reference: "a Leitweg-ID or a buyer reference",
   zone: "the name of a time zone",
 } as const;
 export type Shape = keyof typeof shapes;

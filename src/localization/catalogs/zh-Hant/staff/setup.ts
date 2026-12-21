@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "價格是否含稅，以及稅額如何取整。",
       TaxRules: "在哪裡徵收哪種稅，稅率是多少。",
       Authorities: "由誰核實增值稅號。",
+      AccessPoints: "透過哪個存取點將電子帳單送達透過 Peppol 接收的客戶。",
       Currencies: "客戶可以使用的貨幣和匯率。",
       Files: "檔案保存在本伺服器上，還是保存到 S3 等物件儲存的儲存桶中。",
       Backups: "每天備份全部資料，保存到 SFTP 伺服器或儲存桶中，保留時間由您決定。",
@@ -55,6 +56,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "工單符合條件或等待過久時自動執行的操作。",
       books: "帳簿中各類款項所用的科目，以及 DATEV 所需的資訊。",
       Departments: "由誰回答哪類問題，郵件寄到哪裡。",
+      einvoicing:
+        "客戶除 PDF 外收到的內容，以及電子帳單中關於貴公司的資訊：登記號碼、聯絡人、銀行帳戶和 Peppol 識別碼。",
       mails: "是否寄送郵件、由誰寄送，以及每封郵件固定的頁首和頁尾。",
       MailTemplates: "每封郵件在各種語言中的文字。",
       OwnTemplates: "您自己的郵件：服務開通或結束時客戶收到的內容，以及手寫郵件的開頭。",
@@ -179,6 +182,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "到期前後",
       registrars: "與註冊商同步",
       names: "出售的網域",
+      receiving: "客戶收到的內容",
+      seller: "電子帳單上的貴公司資訊",
+      paying: "轉帳付款",
+      untaxed: "不課稅的內容",
     },
     accountNames: { domain: "取自網域，並附加四個隨機字元", random: "八個隨機字元" },
     units: {
@@ -192,6 +199,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { other: `天（過期之後）` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "免徵增值稅",
+      Z: "零稅率",
+      O: "不屬於增值稅課徵範圍",
+    },
+    untaxedNone: "未選擇",
     books: {
       groups: { owed: "客戶", revenue: "收入與稅", money: "款項", datev: "DATEV" },
       receivable: "應收帳款",
@@ -659,6 +672,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "掌握以 GB 開頭的英國稅號。您需要在那裡將您的系統註冊為應用程式。",
       vies: "掌握歐盟所有成員國的稅號，以及以 XI 開頭的北愛爾蘭稅號。無需帳戶。如果設定中填有您自己的增值稅號，每次答覆都會附帶可證明查詢的編號。",
+    },
+  },
+  accessPoints: {
+    intro:
+      "透過 Peppol 接收單據的帳戶，其每份帳單、貸項通知單和借項通知單都經由正在使用的存取點送達。它從「設定」→「電子帳單」中的 Peppol 識別碼傳送，該識別碼須由存取點為您註冊。每次送達的情況都顯示在相應帳單上。",
+    use: "透過它送達電子帳單",
+    useHint:
+      "每份單據在開立時即被移交。之後會一直查詢是否已送達，直到送達為止。未能送達的單據列在「失敗的工作」中，可從那裡重新傳送。",
+    about: {
+      einvoicebe:
+        "位於比利時、API 有公開文件的存取點。那裡的沙箱公司會把每份單據傳送到自己的電子郵件地址，而不是透過 Peppol 傳送。",
     },
   },
   registration: {

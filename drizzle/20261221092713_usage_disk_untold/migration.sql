@@ -1,1 +1,0 @@
-ALTER TABLE "usage_days" ALTER COLUMN "disk_megabytes" DROP NOT NULL;

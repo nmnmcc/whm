@@ -524,6 +524,11 @@ export const authorities = {
   vies: connection("VIES", {}, {}),
 } as const;
 
+/** Access points to Peppol, through which the operator sends e-invoices from the Peppol ID that one registered for them. */
+export const accessPoints = {
+  einvoicebe: connection("e-invoice.be", {}, { apiKey: Secret }),
+} as const;
+
 /** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
   authorizenet: [
@@ -603,6 +608,8 @@ export const GatewayName = Schema.Literals([
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
+export const AccessPointName = Schema.Literals(["einvoicebe"]);
+export type AccessPointName = typeof AccessPointName.Type;
 
 /** What some registrars can do and others cannot. */
 export const Ability = Schema.Literals([
@@ -722,6 +729,7 @@ export const isLimit = (name: string): name is Limit => Array.contains(Struct.ke
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];
 export type GatewaySettings<Name extends GatewayName> = (typeof gateways)[Name]["settings"]["Type"];
 export type AuthoritySettings<Name extends AuthorityName> = (typeof authorities)[Name]["settings"]["Type"];
+export type AccessPointSettings<Name extends AccessPointName> = (typeof accessPoints)[Name]["settings"]["Type"];
 
 type Keys<Kind extends Record<string, { readonly settings: { readonly fields: object } }>> = {
   [Name in keyof Kind]: keyof Kind[Name]["settings"]["fields"];
@@ -732,7 +740,8 @@ export type SettingName =
   | Keys<typeof panels>
   | Keys<typeof registrars>
   | Keys<typeof gateways>
-  | Keys<typeof authorities>;
+  | Keys<typeof authorities>
+  | Keys<typeof accessPoints>;
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
@@ -748,6 +757,7 @@ export type ExplainedSetting =
   | "cpanel.reseller"
   | "directadmin.ip"
   | "directadmin.reseller"
+  | "einvoicebe.apiKey"
   | "enhance.plan"
   | "gocardless.accessToken"
   | "gocardless.sandbox"
@@ -899,6 +909,14 @@ export type AuthorityInput = typeof AuthorityInput.Type;
 export const AuthorityAccount = Schema.Union([hmrc.whole, vies.whole]);
 export const AuthorityView = Schema.Union([hmrc.shown, vies.shown]);
 export type AuthorityView = typeof AuthorityView.Type;
+
+const einvoicebe = accountOf("einvoicebe", accessPoints.einvoicebe);
+export const AccessPointInput = Schema.Union([einvoicebe.given]);
+export type AccessPointInput = typeof AccessPointInput.Type;
+/** An access point with everything that it has to be told. */
+export const AccessPointAccount = Schema.Union([einvoicebe.whole]);
+export const AccessPointView = Schema.Union([einvoicebe.shown]);
+export type AccessPointView = typeof AccessPointView.Type;
 
 /** How a setting is entered. */
 export type Input =

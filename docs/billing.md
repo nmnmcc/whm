@@ -821,6 +821,60 @@ one. The invoice keeps the day that it says, and reminders, late fees and suspen
   notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
 
+## E-invoices
+
+Some buyers need an invoice that their program can read, and many public buyers in Germany take no other. wsctl writes
+every invoice, credit note and debit note as EN 16931 describes it, the European standard of e-invoices. An account
+receives its documents in one of four ways:
+
+| Way               | What comes with the PDF                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| PDF only          | Nothing                                                                                                                        |
+| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                        |
+| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
+| Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
+
+Accounts receive what **What customers receive** in **Setup → E-invoices** says, unless they chose for themselves: on
+their account page under **E-invoices**, or staff for them in the **Customer details**. Peppol is there to choose once
+your company has a **Peppol ID**.
+
+What an account gives there goes into each of its documents:
+
+- The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. wsctl checks its check
+  digits, and XRechnung and Peppol documents name it as the reference of the buyer.
+- The **Buyer reference** is what any other buyer wants a document to name, such as an order number. Peppol and
+  XRechnung need one of the two.
+- **Receives through Peppol** is the Peppol ID of the buyer, a scheme and a number, as their access point registered it.
+
+An e-invoice is described once when its document is issued, from the same lines, taxes and totals as the PDF, and kept
+with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
+**XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
+too, unless their account receives PDF only.
+
+What it says of you is in **Setup → E-invoices** too: the number in the trade register, a contact with telephone, the
+bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
+pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
+to your bank account. A credit note names no way, as its money goes to the account of the customer or back the way it
+came.
+
+A document that would break a rule of its format is not issued, and nothing of it is written. Whoever issues it is told
+which rule, in their language. For an account that receives PDF only, nothing is refused: a document whose e-invoice
+would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by itself, such as a renewal, is left out of the daily work and tried
+again the next day, and **Reports → Failed work** says that some of the work could not be done. wsctl cannot write an
+e-invoice in a currency with more than two decimals, with a second tax, or with lines that are not subject to VAT beside
+other lines. For those, choose PDF only for the account.
+
+### Delivery through Peppol
+
+Peppol is a network of access points that pass e-invoices to each other. wsctl hands each document of an account that
+receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up in **Setup →
+Peppol access points**. It sends from your **Peppol ID**, which it has to have registered for you.
+
+Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
+or **Failed**, with what the access point said. A delivery that failed is in **Reports → Failed work**, and the staff get
+a mail, as for one that waits because no access point is in use. Check the Peppol ID of the account, then press **Try
+again**: the same document is sent again, and never twice once it is on its way.
+
 ## Changing a plan
 
 Customers can switch to the products listed under **Can be changed to**, to another cycle, and to other options. The service

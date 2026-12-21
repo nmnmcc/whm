@@ -4,11 +4,13 @@
  * formatter refuses addresses that it thinks are wrong, and people know their
  * address better.
  */
-import { Array, Function, HashSet, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Effect, Function, HashSet, Option, pipe, Record, Result, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
+import { Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
 import { PartName, type Place } from "#domain/Places";
+import type { Settings } from "#domain/Settings";
 import { CountryCode } from "#domain/Text";
 
 import { library } from "./Countries.ts";
@@ -31,6 +33,9 @@ const abbreviated = HashSet.make("AU", "BR", "CA", "IT", "US");
 
 const latin = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
 
+const dataOf = (country: CountryCode) =>
+  library.isValidCountryCode(country) ? library.getCountryData(country) : undefined;
+
 /** The format of places whose data are missing. */
 const usual = "%N%n%O%n%A%n%D%n%C%n%S%n%Z";
 
@@ -46,28 +51,37 @@ const prune = (tokens: ReadonlyArray<Token>): ReadonlyArray<Token> =>
       !isEmpty(token) && (token.field !== null || !(isEmpty(tokens[index - 1]) || isEmpty(tokens[index + 1]))),
   );
 
-/**
- * The lines of an address in the order of its country, without the country.
- * Countries with a script of their own write an address in Latin letters in
- * another order.
- */
-export const addressLines = (address: Address, recipient?: Recipient): ReadonlyArray<string> => {
-  const data = library.isValidCountryCode(address.country) ? library.getCountryData(address.country) : undefined;
-  const isLatin = latin.test(Array.join([...address.lines, address.locality], ""));
-  const format = (isLatin ? data?.lfmt : undefined) ?? data?.fmt ?? usual;
-  const region = Array.findFirst(data?.sub_regions ?? [], ({ key }) => key === address.area);
+const isInLatin = ({ lines, locality }: Pick<Address, "lines" | "locality">): boolean =>
+  latin.test(Array.join([...lines, locality], ""));
+
+/** The area of an address as it is written there: by its name, unless the post of its country wants its code. */
+export const areaOf = (address: Address): string => {
+  const isLatin = isInLatin(address);
+  const region = Array.findFirst(dataOf(address.country)?.sub_regions ?? [], ({ key }) => key === address.area);
   // A name in another script has no place in an address in Latin letters.
   const named = (names: { readonly latin?: string; readonly default?: string }) =>
     Array.findFirst(
       [isLatin ? names.latin : undefined, names.default, address.area],
       (name): name is string => name !== undefined && (!isLatin || latin.test(name)),
     );
-  const area = HashSet.has(abbreviated, address.country)
+  return HashSet.has(abbreviated, address.country)
     ? address.area
     : Option.match(region, {
         onNone: () => address.area,
         onSome: ({ name }) => Option.getOrElse(named(name), () => address.area),
       });
+};
+
+/**
+ * The lines of an address in the order of its country, without the country.
+ * Countries with a script of their own write an address in Latin letters in
+ * another order.
+ */
+export const addressLines = (address: Address, recipient?: Recipient): ReadonlyArray<string> => {
+  const data = dataOf(address.country);
+  const isLatin = isInLatin(address);
+  const format = (isLatin ? data?.lfmt : undefined) ?? data?.fmt ?? usual;
+  const area = areaOf(address);
   const parts = {
     S: area,
     // A city that is a province of its own is written once.
@@ -115,6 +129,14 @@ export const addressLines = (address: Address, recipient?: Recipient): ReadonlyA
   );
 };
 
+/** The address of the company as lines, in the order of its country. Without a country, its lines are all there is. */
+export const companyLines = ({ companyAddress, companyCountry }: Pick<Settings, "companyAddress" | "companyCountry">) =>
+  companyAddress === null
+    ? []
+    : companyCountry === null
+      ? companyAddress.lines
+      : addressLines({ ...companyAddress, country: companyCountry });
+
 const nameOf = (type: string | undefined, usualName: PartName): PartName =>
   Option.getOrElse(Schema.decodeUnknownOption(PartName)(type), () => usualName);
 
@@ -127,7 +149,7 @@ const speaks = (language: Language, local: string | undefined): boolean =>
  * where there are any.
  */
 export const placeOf = (country: CountryCode, language: Language): Place => {
-  const data = library.isValidCountryCode(country) ? library.getCountryData(country) : undefined;
+  const data = dataOf(country);
   const isLocal = speaks(language, data?.lang);
   const format = (isLocal ? undefined : data?.lfmt) ?? data?.fmt ?? usual;
   const needed = data?.require ?? "";
@@ -150,3 +172,15 @@ export const placeOf = (country: CountryCode, language: Language): Place => {
     })),
   };
 };
+
+const isKnown = ({ area, country }: Pick<Address, "area" | "country">): boolean => {
+  const areas = dataOf(country)?.sub_regions ?? [];
+  return area === "" || Array.isReadonlyArrayEmpty(areas) || Array.some(areas, ({ key }) => key === area);
+};
+
+/**
+ * Refuses an area that is not one of those that its country has, by its code, where the country has a list of them.
+ * Other areas are written freely, and an address may leave it out.
+ */
+export const verifyArea = (place: Pick<Address, "area" | "country"> | null): Effect.Effect<void, Refused> =>
+  place === null || isKnown(place) ? Effect.void : Effect.fail(new Refused({ rule: "address_area_unknown" }));

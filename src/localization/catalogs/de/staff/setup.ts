@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Ob Preise Steuern enthalten und wie gerundet wird.",
       TaxRules: "Welche Steuer wo zu welchem Satz anfällt.",
       Authorities: "Wer Umsatzsteuer-Identifikationsnummern bestätigt.",
+      AccessPoints: "Über welchen Zugangspunkt E-Rechnungen die Kundenkonten erreichen, die über Peppol empfangen.",
       Currencies: "Womit bezahlt werden kann und zu welchen Wechselkursen.",
       Files: "Ob Dateien auf diesem Server bleiben oder in Buckets eines Objektspeichers wie S3 liegen.",
       Backups:
@@ -58,6 +59,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "Was von selbst geschieht, wenn eine Anfrage bestimmte Merkmale hat oder zu lange wartet.",
       books: "Wohin die Buchhaltung jede Art von Geld bucht, und was DATEV braucht.",
       Departments: "Wer welche Fragen beantwortet und wo die E-Mails dafür eingehen.",
+      einvoicing:
+        "Was Kunden neben dem PDF erhalten, und was E-Rechnungen über Ihr Unternehmen sagen: Registernummer, Ansprechperson, Bankkonto und Peppol-ID.",
       mails: "Ob E-Mails versendet werden, wer sie sendet und was um jede herum steht.",
       MailTemplates: "Der Wortlaut jeder E-Mail in jeder Sprache.",
       OwnTemplates:
@@ -184,6 +187,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Rund um den Ablauf",
       registrars: "Bei den Registraren",
       names: "Namen im Angebot",
+      receiving: "Was Kunden erhalten",
+      seller: "Ihr Unternehmen auf E-Rechnungen",
+      paying: "Zahlung per Überweisung",
+      untaxed: "Was nicht besteuert wird",
     },
     accountNames: { domain: "Aus der Domain, mit vier zufälligen Zeichen", random: "Acht zufällige Zeichen" },
     units: {
@@ -198,6 +205,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { one: `Tag nach dem Ablauf`, other: `Tage nach dem Ablauf` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "Steuerbefreit",
+      Z: "Mit null Prozent besteuert",
+      O: "Nicht steuerbar",
+    },
+    untaxedNone: "Nicht gewählt",
     books: {
       groups: { owed: "Kunden", revenue: "Erlöse und Steuern", money: "Geld", datev: "DATEV" },
       receivable: "Forderungen",
@@ -699,6 +712,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Kennt die Nummern des Vereinigten Königreichs, die mit GB beginnen. Sie müssen Ihre Installation dort als Anwendung registrieren.",
       vies: "Kennt die Nummern aller Mitgliedstaaten der Europäischen Union und die von Nordirland, die mit XI beginnen. Sie brauchen kein Konto. Steht Ihre eigene USt-IdNr. in den Einstellungen, hat jede Antwort ein Aktenzeichen, das Ihre Anfrage beweist.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Kundenkonten, die ihre Dokumente über Peppol empfangen, erhalten jede Rechnung, Rechnungskorrektur und Nachbelastung über den verwendeten Zugangspunkt. Er sendet von der Peppol-ID unter Einrichtung → E-Rechnungen, die er für Sie registriert haben muss. Jede Zustellung steht bei ihrer Rechnung.",
+    use: "E-Rechnungen darüber zustellen",
+    useHint:
+      "Jedes Dokument wird übergeben, sobald es ausgestellt ist. Ob es angekommen ist, wird erfragt, bis es so weit ist. Eines, das nicht zugestellt werden konnte, steht unter Fehlgeschlagene Aufgaben, von wo es erneut gesendet werden kann.",
+    about: {
+      einvoicebe:
+        "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen sendet dort jedes Dokument an seine eigene E-Mail-Adresse statt über Peppol.",
     },
   },
   registration: {

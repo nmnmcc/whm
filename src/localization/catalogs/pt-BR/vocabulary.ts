@@ -326,6 +326,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Verificar um número de registro fiscal",
     taxIds: "Verificar novamente os números de registro fiscal",
     taxRates: "Acompanhar as alíquotas publicadas",
+    deliver: "Entregar uma fatura eletrônica pelo Peppol",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de correio",
     usage: "Ler o uso dos serviços",
@@ -362,6 +363,18 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "O site não apresenta nenhum certificado.",
     no_end: "O certificado não informa até quando é válido.",
     failed: "A conexão com o site falhou.",
+  },
+  einvoiceFormat: {
+    pdf: "Apenas PDF",
+    facturx: "PDF com Factur-X",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "Aguardando",
+    transit: "A caminho",
+    delivered: "Entregue",
+    failed: "Falhou",
   },
   machineAction: {
     start: "Iniciar",

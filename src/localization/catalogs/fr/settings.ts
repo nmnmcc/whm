@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automatisation",
     projects: "Projets",
     books: "Comptabilité",
+    einvoicing: "Factures électroniques",
   },
   setting: {
     companyName: {
@@ -641,6 +642,42 @@ export const settings: Messages["settings"] = {
       label: "DATEV",
       help: "Les numéros sous lesquels votre conseiller fiscal vous connaît, et le mois où commence votre exercice.",
     },
+    invoiceFormat: {
+      label: "Ce que reçoivent les clients",
+      help: "Sauf si un compte choisit lui-même. Chaque format est accompagné du PDF.",
+    },
+    companyRegistration: {
+      label: "Numéro au registre du commerce",
+      help: "Les factures électroniques l’exigent si votre entreprise n’a pas de numéro de TVA.",
+    },
+    invoiceContact: {
+      label: "Contact pour les factures",
+      help: "Une personne ou un service que les acheteurs peuvent joindre. XRechnung l’exige.",
+    },
+    invoicePhone: {
+      label: "Téléphone pour les factures",
+      help: "XRechnung l’exige, avec l’adresse e-mail de votre entreprise.",
+    },
+    bankAccount: {
+      label: "Compte bancaire",
+      help: "L’IBAN ou le numéro de compte sur lequel les clients virent l’argent.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "Le code de votre banque, si les virements l’exigent.",
+    },
+    untaxedCategory: {
+      label: "Lignes sans taxe",
+      help: "Comment les factures électroniques désignent les lignes que vos règles de taxation ne taxent pas.",
+    },
+    untaxedReason: {
+      label: "Pourquoi elles ne sont pas taxées",
+      help: "Figure sur les factures électroniques à côté de ces lignes, par exemple la loi qui les exonère.",
+    },
+    peppolId: {
+      label: "Identifiant Peppol",
+      help: "Où votre entreprise reçoit des documents par Peppol, et d’où ils sont envoyés.",
+    },
   },
   lookFile: {
     logo: {
@@ -753,6 +790,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package":
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
+    "einvoicebe.apiKey":
+      "Dans e-invoice.be, sous API settings de l’entreprise. Avec la clé d’une entreprise sandbox, chaque document part par e-mail vers l’entreprise au lieu de passer par Peppol.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
     "directadmin.reseller":
       "Les clients peuvent créer et gérer leurs propres comptes. Le forfait est alors un forfait revendeur, et l’adresse IP reste vide.",
