@@ -110,6 +110,7 @@ export const rule: Messages["rule"] = {
   books_rate_without_account:
     "Une facture de cette période a un taux de taxe pour lequel aucun compte de produits n’est défini.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
+  certificate_checked: "Le certificat de ce serveur doit être valide, wsctl n’en accepte donc aucun autre.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   credit_above_maximum: "Ce montant dépasse le crédit qui peut être ajouté actuellement.",
   credit_below_minimum: "Ce montant est inférieur au crédit minimal à ajouter en une fois.",

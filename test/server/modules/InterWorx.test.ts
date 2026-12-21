@@ -8,7 +8,7 @@ import { elementsAt, elementsIn } from "#server/modules/Elements";
 import { interworx } from "#server/modules/panels/InterWorx";
 
 import { type Received, type Reply, simulate } from "../../support/http.ts";
-import { account, failureOf, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, server } from "../../support/panels.ts";
 
 const isList = (value: Schema.Json): value is Schema.JsonArray => Array.isArray(value);
 
@@ -536,7 +536,7 @@ describe("A SiteWorx account", () => {
   it.effect("gets a new password, which its FTP account shares", () =>
     Effect.gen(function* () {
       const { inputs, panel } = yield* open({ "/nodeworx/siteworx edit": done() });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* inputs, [
         [
           "/nodeworx/siteworx edit",

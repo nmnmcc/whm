@@ -730,10 +730,13 @@ export const modules: Messages["modules"] = {
     locationId: "ロケーション ID",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
+    nodeGroup: "ノードグループ ID",
     osId: "OS の ID",
+    osTemplate: "OS のテンプレート",
     package: "パッケージ",
     plan: "サービスプラン",
     planId: "プラン ID",
+    planName: "プラン名",
     projectId: "プロジェクト ID",
     publishableKey: "公開可能キー",
     serverType: "サーバータイプ",
@@ -750,6 +753,7 @@ export const modules: Messages["modules"] = {
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
+    virtualization: "仮想化方式",
     transactionKey: "トランザクションキー",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook の署名シークレット",
@@ -776,6 +780,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "directadmin.reseller":
       "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
+    "enhance.plan":
+      "Enhance でご自身の組織が提供するホスティングプランの名前です。サブスクリプションの制限はすべてプランで決まります。",
     "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
     "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",
     "gocardless.webhookSecret":
@@ -825,6 +831,11 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
     "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
     "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
+    "solusvm1.node": "マシンを作成するノードの名前です。ノードグループを使う場合は空欄にします。",
+    "solusvm1.nodeGroup": "ノードを指定しない場合、SolusVM がこのグループからノードを選びます。",
+    "solusvm1.osTemplate":
+      "テンプレートのファイル名を拡張子なしで入力します（例：centos-7-x86_64）。マシンの作成と再インストールに使います。",
+    "solusvm1.planName": "SolusVM のプラン名です。マシンのリソースはこのプランから取られます。",
     "solusvm2.osId": "マシンの作成と再インストールに使う OS イメージです。",
     "solusvm2.projectId":
       "wsctl が使うトークンのユーザーのプロジェクトです。すべてのマシンがこのプロジェクトに作成されます。",
@@ -839,8 +850,17 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "マシンの作成と再インストールに使う OS テンプレートです。",
     "virtualizor.planId": "Virtualizor のプランです。商品で設定していない項目は、すべてこのプランから取られます。",
     "virtualizor.serverId": "マシンを作成するサーバーです。マスターは 0 です。",
+    "virtualmin.plan":
+      "Virtualmin のアカウントプランの名前です。新しいサーバーにはその機能と制限が、変更時には制限だけが適用されます。",
   },
-  guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
+  guest: {
+    lxc: "コンテナ（LXC）",
+    qemu: "仮想マシン（QEMU）",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
   limit: {
     disk: "ディスク容量（GB）",
     traffic: "月間転送量（GB）",

@@ -28,6 +28,8 @@ const shape: Readonly<Record<Shape, string>> = {
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
   host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
+  certificate_fingerprint:
+    "Digite uma impressão digital SHA-256: 32 pares dos dígitos 0–9 e das letras A–F, separados por dois-pontos.",
   file_extension: "Digite uma extensão de arquivo, como .pdf.",
   file_size: "Este arquivo é grande demais.",
   file_type: "Este tipo de arquivo não é aceito.",

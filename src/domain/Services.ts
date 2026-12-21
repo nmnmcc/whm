@@ -143,10 +143,13 @@ export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
   /** Whether mailboxes for its domain can be made without the panel. */
   mailboxes: Schema.Boolean,
+  /** Whether the mailboxes of the account can be seen without the panel. */
+  listsMailboxes: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
-  password: Schema.Boolean,
+  /** Who chooses a new password: the reader or the panel. Nothing if it cannot be changed there. */
+  password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
   actions: Schema.Array(MachineAction),
 });
@@ -154,9 +157,21 @@ export type PanelAbilities = typeof PanelAbilities.Type;
 
 const Megabytes = Schema.Finite;
 
+/** A mailbox in the account of a service, as its panel tells. */
+export const Mailbox = Schema.Struct({
+  address: Schema.String,
+  usedMegabytes: Megabytes,
+  /** Nothing if there is no limit. */
+  quotaMegabytes: Schema.NullOr(Megabytes),
+  /** Whether it can neither be signed in to nor receive mail. */
+  suspended: Schema.Boolean,
+});
+export type Mailbox = typeof Mailbox.Type;
+
 /** What a service uses of its server. */
 export const Usage = Schema.Struct({
-  diskMegabytes: Megabytes,
+  /** Nothing if the panel does not tell. */
+  diskMegabytes: Schema.NullOr(Megabytes),
   /** Nothing if there is no limit. */
   diskLimit: Schema.NullOr(Megabytes),
   /** Nothing if the panel does not tell. */

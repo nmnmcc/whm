@@ -1,28 +1,72 @@
 /** The clients that drivers speak through, on the network. */
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side.
+import { TLSSocket } from "node:tls";
+
 import { NodeHttpClient } from "@effect/platform-node";
-import type { Agent } from "@effect/platform-node/Undici";
-import { Context, Effect, Layer } from "effect";
-import { HttpClient } from "effect/http";
+import { buildConnector } from "@effect/platform-node/Undici";
+import { Cache, Context, Effect, Layer, type Scope } from "effect";
+import { HttpClient, type HttpClientRequest } from "effect/http";
+
+import type { Fingerprint } from "#domain/Servers";
 
 import { beyond } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { connector } from "./Guard.ts";
-import { Http } from "./Http.ts";
+import { Http, untrusted } from "./Http.ts";
 
 /** A client with connections of its own, fresh as one that was built before would otherwise stand in for it. */
-export const clientOf = (connect: NonNullable<Agent.Options["connect"]>) =>
-  Effect.map(Layer.build(Layer.fresh(NodeHttpClient.layerUndiciOptions({ connect }))), (services) =>
+export const clientOf = (
+  options: NonNullable<Parameters<typeof NodeHttpClient.layerUndiciOptions>[0]>,
+  scope: Scope.Scope,
+) =>
+  Effect.map(Layer.buildWithScope(Layer.fresh(NodeHttpClient.layerUndiciOptions(options)), scope), (services) =>
     HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
   );
+
+/**
+ * Connects to a server that shows the certificate with this fingerprint,
+ * whoever signed it, and to no other. The certificate is not checked
+ * otherwise, as it is trusted as it is.
+ */
+const pinnedTo = (certificate: Fingerprint | null): buildConnector.connector => {
+  const connect = buildConnector({ rejectUnauthorized: false });
+  return (options, callback) =>
+    connect(options, (error, socket) => {
+      if (error !== null) return callback(error, null);
+      const shown = socket instanceof TLSSocket ? socket.getPeerCertificate().fingerprint256 : undefined;
+      if (shown !== undefined && shown === certificate) return callback(null, socket);
+      socket.destroy();
+      return callback(
+        Object.assign(new Error("The server shows a certificate that is not trusted."), {
+          code: untrusted,
+          certificate: shown,
+        }),
+        null,
+      );
+    });
+};
 
 export const layer = Layer.effect(
   Http,
   Effect.gen(function* () {
+    const scope = yield* Effect.scope;
+    // One client for each certificate that is trusted, as long as the process runs: there are as many as servers.
+    const pinned = yield* Cache.make({
+      lookup: (certificate: Fingerprint | null) => clientOf({ connect: pinnedTo(certificate) }, scope),
+      capacity: Number.MAX_SAFE_INTEGER,
+    });
     const { admits } = yield* Reach;
     return Http.of({
-      verifying: yield* clientOf({ rejectUnauthorized: true }),
-      trusting: yield* clientOf({ rejectUnauthorized: false }),
-      outward: yield* clientOf(connector(admits)),
+      verifying: yield* clientOf({ connect: { rejectUnauthorized: true } }, scope),
+      outward: yield* clientOf({ connect: connector(admits) }, scope),
+      pinned: (certificate) =>
+        HttpClient.makeWith(
+          (request) =>
+            Effect.flatMap(request, (sent) =>
+              Effect.flatMap(Cache.get(pinned, certificate), (client) => client.execute(sent)),
+            ),
+          (request: HttpClientRequest.HttpClientRequest) => Effect.succeed(request),
+        ),
     });
   }),
 );

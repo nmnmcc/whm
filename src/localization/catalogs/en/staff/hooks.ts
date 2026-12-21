@@ -187,6 +187,7 @@ export const hooks = {
     RecordSaved: "Something saved that staff keep, such as a product or a role",
     RecordDeleted: "Something deleted that staff keep",
     ServerEntered: "Signed in to the panel of a server",
+    CertificateTrusted: "Certificate of a server trusted",
     RecordsArranged: "Order of a list changed",
     JobRetried: "Failed work repeated",
     JobDismissed: "Failed work dismissed",

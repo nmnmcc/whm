@@ -58,7 +58,7 @@ export const report: Messages["report"] = {
       title: "托管的域名",
       about: "上次检查时托管域名的指向，以及其网站提供的证书。需要处理的排在前面。",
     },
-    servers: { title: "服务器负载", about: "每台服务器上的服务数量。" },
+    servers: { title: "服务器负载", about: "每台服务器上的服务数量，以及每月带来的收入和服务器的成本，以您的货币计。" },
     usage: {
       title: "用量最高的账户",
       about: "过去一周内，每个运行中的服务在最近一次查询其控制面板时的用量。大小以 MB 为单位，比例相对于限额。",
@@ -166,6 +166,9 @@ export const report: Messages["report"] = {
     suspended: "已暂停",
     pending: "待处理",
     limit: "上限",
+    income: "每月收入",
+    cost: "每月成本",
+    margin: "每月利润",
     disk: "磁盘（MB）",
     diskShare: "占磁盘限额",
     traffic: "流量（MB）",

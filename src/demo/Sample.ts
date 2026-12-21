@@ -288,6 +288,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       disabled: false,
       groupName: "shared",
       location: "Tokyo",
+      monthlyCost: 12_000,
       publicName: "Tokyo 1",
       checks: ["web", "mail", "ftp"],
       statusUrl: "https://tokyo1.example.net/status.json",

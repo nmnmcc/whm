@@ -183,6 +183,7 @@ export const hooks: StaffTexts["hooks"] = {
     RecordSaved: "已儲存員工管理的內容，例如產品或角色",
     RecordDeleted: "已刪除員工管理的內容",
     ServerEntered: "已登入伺服器的控制面板",
+    CertificateTrusted: "已信任伺服器的憑證",
     RecordsArranged: "已調整清單順序",
     JobRetried: "已重試失敗的工作",
     JobDismissed: "已放棄失敗的工作",

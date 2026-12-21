@@ -189,6 +189,7 @@ export const hooks: StaffTexts["hooks"] = {
     RecordSaved: "Algo que a equipe mantém foi salvo, como um produto ou uma função",
     RecordDeleted: "Algo que a equipe mantém foi excluído",
     ServerEntered: "Login no painel de um servidor",
+    CertificateTrusted: "Certificado de um servidor marcado como confiável",
     RecordsArranged: "Ordem de uma lista alterada",
     JobRetried: "Tarefa com falha repetida",
     JobDismissed: "Tarefa com falha descartada",

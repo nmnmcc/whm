@@ -77,7 +77,11 @@ export const report: Messages["report"] = {
       about:
         "Where the names of hosted domains led and which certificates their websites showed when they were last looked at, those that need care first.",
     },
-    servers: { title: "Server load", about: "How many services there are on each server." },
+    servers: {
+      title: "Server load",
+      about:
+        "How many services there are on each server, and what they bring and the server costs in a month, in your currency.",
+    },
     usage: {
       title: "Fullest accounts",
       about:
@@ -206,6 +210,9 @@ export const report: Messages["report"] = {
     suspended: "Suspended",
     pending: "Pending",
     limit: "Limit",
+    income: "Income per month",
+    cost: "Cost per month",
+    margin: "Margin per month",
     disk: "Disk (MB)",
     diskShare: "Of the disk limit",
     traffic: "Traffic (MB)",

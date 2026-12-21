@@ -8,7 +8,7 @@ import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
 
 import type { Reply } from "../../support/http.ts";
-import { account, failureOf, play, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, play, server } from "../../support/panels.ts";
 
 const accepted = (data = "{}"): Reply => ({
   body: `{"metadata":{"version":1,"result":1,"reason":"OK"},"data":${data}}`,
@@ -272,7 +272,7 @@ describe("cPanel", () => {
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ passwd: accepted() });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [["passwd", { user: "joshop", password: "s3cret&=x" }]]);
     }),
   );
@@ -402,11 +402,44 @@ describe("cPanel", () => {
     }),
   );
 
+  it.effect("lists the mailboxes of an account without its main account, and says why cPanel refuses", () =>
+    Effect.gen(function* () {
+      // As cPanel documents them, with the main account among the mailboxes.
+      const pops = `{"uapi":{"status":1,"errors":null,"data":[
+        {"email":"Main Account","login":"joshop","user":"joshop","domain":"example.com","_diskused":2097152,
+          "_diskquota":0,"diskquota":"unlimited","suspended_login":0,"suspended_incoming":0,"mtime":1415894498},
+        {"email":"info@example.com","login":"info@example.com","user":"info","domain":"example.com","_diskused":524288,
+          "_diskquota":262144000,"diskquota":250,"txtdiskquota":250,"suspended_login":0,"suspended_incoming":0,
+          "suspended_outgoing":0,"mtime":1415894498},
+        {"email":"old@shop.example","login":"old@shop.example","user":"old","domain":"shop.example","_diskused":0,
+          "_diskquota":0,"diskquota":"unlimited","txtdiskquota":"unlimited","suspended_login":1,"suspended_incoming":0,
+          "mtime":1415894498}
+      ]}}`;
+      const { calls, panel } = yield* open({ uapi_cpanel: accepted(pops) });
+      const mailboxes = yield* panel.mailboxes?.(account) ?? Effect.die("There are no mailboxes.");
+      assert.deepStrictEqual(mailboxes, [
+        { address: "info@example.com", usedMegabytes: 0.5, quotaMegabytes: 250, suspended: false },
+        { address: "old@shop.example", usedMegabytes: 0, quotaMegabytes: null, suspended: true },
+      ]);
+      assert.deepStrictEqual(yield* calls, [
+        [
+          "uapi_cpanel",
+          { "cpanel.user": "joshop", "cpanel.module": "Email", "cpanel.function": "list_pops_with_disk" },
+        ],
+      ]);
+      const refusing = yield* open({
+        uapi_cpanel: accepted('{"uapi":{"status":0,"errors":["The account is suspended."],"data":null}}'),
+      });
+      const failure = yield* failureOf(refusing.panel.mailboxes?.(account) ?? Effect.die("There are no mailboxes."));
+      assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account is suspended." });
+    }),
+  );
+
   it.effect("signs staff in to WHM as its own user", () =>
     Effect.gen(function* () {
       const url = "https://panel.example.net:2087/cpsess2/login/?session=reseller%3Ay";
       const { calls, driver } = yield* play(cpanel, { create_user_session: accepted(`{"url":"${url}"}`) });
-      const link = yield* driver.signIn?.(server) ?? Effect.die("There is no sign-in.");
+      const link = yield* driver.signIn?.(server, "198.51.100.7") ?? Effect.die("There is no sign-in.");
       assert.strictEqual(link.href, url);
       assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "reseller", service: "whostmgrd" }]]);
     }),

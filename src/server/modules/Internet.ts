@@ -73,7 +73,7 @@ export const whoisOver =
 
 /** Registries where a rule admits them, which is on the internet for wsctl itself. */
 export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
-  const client = HttpClient.followRedirects(yield* clientOf(connector(admits)), 3);
+  const client = HttpClient.followRedirects(yield* clientOf({ connect: connector(admits) }, yield* Effect.scope), 3);
   const get = (address: URL, accept: string) =>
     exchange(client, HttpClientRequest.get(address, { acceptJson: false, headers: { accept } })).pipe(
       Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("There was no answer in time.") }),

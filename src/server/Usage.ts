@@ -27,7 +27,7 @@ export const record = Effect.fn("Usage.record")(function* (
 ) {
   const writer = yield* Writer;
   const values = {
-    diskMegabytes: Math.round(usage.diskMegabytes),
+    diskMegabytes: megabytes(usage.diskMegabytes),
     diskLimit: megabytes(usage.diskLimit),
     trafficMegabytes: megabytes(usage.trafficMegabytes),
     trafficLimit: megabytes(usage.trafficLimit),
@@ -50,8 +50,12 @@ export const during = Effect.fn("Usage.during")(function* (serviceId: ServiceId,
   return Array.map(rows, ({ serviceId: _service, ...day }): UsageDay => day);
 });
 
-const most = (sizes: ReadonlyArray<number>): number | null =>
-  Array.isReadonlyArrayNonEmpty(sizes) ? Array.max(sizes, Order.Number) : null;
+/** The largest of the sizes that the panel told. */
+const most = (sizes: ReadonlyArray<number | null>): number | null =>
+  Array.match(Array.filter(sizes, Predicate.isNotNull), {
+    onEmpty: () => null,
+    onNonEmpty: (told) => Array.max(told, Order.Number),
+  });
 
 /** What a service used on each of the last 30 days on which its panel was asked. */
 export const lately = Effect.fn("Usage.lately")(function* (serviceId: ServiceId) {
@@ -68,17 +72,9 @@ export const highest = (serviceId: ServiceId, span: Span) =>
   Effect.map(during(serviceId, span), (days): Option.Option<Usage> =>
     Array.isReadonlyArrayNonEmpty(days)
       ? Option.some({
-          diskMegabytes: Array.max(
-            Array.map(days, ({ diskMegabytes }) => diskMegabytes),
-            Order.Number,
-          ),
+          diskMegabytes: most(Array.map(days, ({ diskMegabytes }) => diskMegabytes)),
           diskLimit: Array.lastNonEmpty(days).diskLimit,
-          trafficMegabytes: most(
-            Array.filter(
-              Array.map(days, ({ trafficMegabytes }) => trafficMegabytes),
-              Predicate.isNotNull,
-            ),
-          ),
+          trafficMegabytes: most(Array.map(days, ({ trafficMegabytes }) => trafficMegabytes)),
           trafficLimit: Array.lastNonEmpty(days).trafficLimit,
         })
       : Option.none(),

@@ -381,6 +381,9 @@ export const setup: StaffTexts["setup"] = {
       "Ein Produkt kann auf jedem Server einer Gruppe eingerichtet werden. Wie sich die Gruppe füllt, steht unter der Liste der Server.",
     location: "Rechenzentrum",
     locationHint: "Wo der Server steht. Nur für das Team sichtbar.",
+    monthlyCost: "Kosten pro Monat",
+    monthlyCostHint:
+      "Was der Server Sie kostet, in Ihrer Währung. Der Bericht Serverauslastung stellt das dem gegenüber, was seine Dienste einbringen.",
     groups: "Gruppen",
     enter: "Am Panel anmelden",
     groupsHint:
@@ -402,6 +405,8 @@ export const setup: StaffTexts["setup"] = {
     apiKey: "API-Schlüssel",
     apiKeyHint: "In Virtualizor unter API Credentials > List API Pairs.",
     apiPassword: "API-Passwort",
+    apiId: "API-ID",
+    apiIdHint: "In SolusVM unter Configuration > API Access, für die IP-Adresse dieses Servers angelegt.",
     password: "Passwort",
     passwordHint: "Besser ein Login-Schlüssel als das Passwort des Kontos.",
     email: "E-Mail-Adresse",
@@ -409,8 +414,13 @@ export const setup: StaffTexts["setup"] = {
     interworxKeyHint: "In NodeWorx unter NodeWorx › API Key erstellt, mit der ersten und der letzten Zeile.",
     accessKey: "Zugriffsschlüssel",
     hestiaKeyHint: "Mit dem ersten Administrationskonto unter „Access Keys“ erstellt, für alle Befehle.",
+    masterAdministrator: "Das Master-Administrationskonto, etwa root. Nur ihm erlaubt Virtualmin die Remote-API.",
+    organisationId: "Organisations-ID",
+    organisationIdHint: "Die ID Ihrer eigenen Organisation in Enhance, zu der die Kundschaft gehört.",
+    enhanceTokenHint: "Ein Zugriffstoken mit der Rolle SuperAdmin, im Control Panel von Enhance erstellt.",
     verified: "Zertifikat prüfen",
-    verifiedHint: "Schalten Sie das nur aus, wenn der Server sein Zertifikat selbst erstellt hat.",
+    verifiedHint:
+      "Schalten Sie das nur aus, wenn der Server sein Zertifikat selbst erstellt hat. wsctl fragt Sie dann, ob Sie dem Zertifikat vertrauen, das er zeigt.",
     forCustomers: "Was die Kundschaft bekommt",
     ip: "IP-Adresse",
     ipHint: "Dorthin zeigen die Domains gemeinsam genutzter Server.",
@@ -442,6 +452,13 @@ export const setup: StaffTexts["setup"] = {
       checkUser:
         "Prüfen Sie unten Benutzernamen und Geheimnis und ob sie von dieser Maschine aus verwendet werden dürfen.",
       again: "Solange diese Seite offen ist, versucht wsctl es alle 30 Sekunden erneut.",
+      untrusted: (hostname: string) => `${hostname} zeigt ein Zertifikat, dem Sie nicht vertrauen.`,
+      compare:
+        "Sein Zertifikat wird nicht geprüft, daher verbindet sich wsctl nur mit ihm, wenn Sie dem Zertifikat vertrauen, das er zeigt. Vergleichen Sie diesen SHA-256-Fingerabdruck mit dem des Zertifikats auf dem Server und vertrauen Sie ihm nur, wenn beide gleich sind.",
+      changed:
+        "Wenn Sie zuvor einem anderen vertraut haben, hat der Server ein neues Zertifikat, oder jemand steht zwischen wsctl und dem Server.",
+      trust: "Diesem Zertifikat vertrauen",
+      trusted: "wsctl vertraut nur dem Zertifikat mit diesem SHA-256-Fingerabdruck:",
     },
     network: "Netzwerkstatus",
     publicName: "Name für die Kundschaft",

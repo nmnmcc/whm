@@ -100,6 +100,7 @@ export const ProgramRule = Schema.Literals([
   "books_rate_without_account",
   "campaign_not_in_state",
   "cancellation_not_offered",
+  "certificate_checked",
   "contact_not_member",
   "payer_without_address",
   "correction_exceeds_invoice",

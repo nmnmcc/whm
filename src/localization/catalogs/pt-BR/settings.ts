@@ -757,10 +757,13 @@ export const modules: Messages["modules"] = {
     locationId: "ID da localização",
     memoryMegabytes: "Memória (MB)",
     node: "Nó",
+    nodeGroup: "ID do grupo de nós",
     osId: "ID do sistema operacional",
+    osTemplate: "Modelo de sistema operacional",
     package: "Pacote",
     plan: "Plano de serviço",
     planId: "ID do plano",
+    planName: "Nome do plano",
     projectId: "ID do projeto",
     publishableKey: "Chave publicável",
     serverType: "Tipo de servidor",
@@ -777,6 +780,7 @@ export const modules: Messages["modules"] = {
     start: "Iniciar após a criação",
     storage: "Armazenamento",
     template: "Modelo de contêiner",
+    virtualization: "Virtualização",
     transactionKey: "Chave de transação",
     webhookId: "ID do webhook",
     webhookSecret: "Chave de assinatura do webhook",
@@ -802,6 +806,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
     "directadmin.reseller":
       "Os clientes podem criar e administrar as próprias contas. O pacote passa a ser um pacote de revenda, e o endereço IP fica em branco.",
+    "enhance.plan":
+      "Nome de um plano de hospedagem da sua organização no Enhance. Ele define todos os limites da assinatura.",
     "gocardless.accessToken": "Um token de acesso da GoCardless com permissão de leitura e escrita.",
     "gocardless.sandbox": "Usa api-sandbox.gocardless.com, que exige uma conta separada.",
     "gocardless.webhookSecret":
@@ -849,6 +855,11 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
     "resellerclub.resellerId": "Aparece no seu perfil no painel da ResellerClub.",
     "resellerclub.sandbox": "Usa test.httpapi.com, que exige uma conta de demonstração.",
+    "solusvm1.node": "O nome do nó em que as máquinas são criadas. Deixe em branco para usar um grupo de nós.",
+    "solusvm1.nodeGroup": "Quando nenhum nó é informado, o SolusVM escolhe um deste grupo.",
+    "solusvm1.osTemplate":
+      "O nome do arquivo do modelo sem a extensão, por exemplo centos-7-x86_64. As máquinas são criadas e reinstaladas a partir dele.",
+    "solusvm1.planName": "O nome do plano no SolusVM. A máquina recebe dele seus recursos.",
     "solusvm2.osId": "A imagem de sistema operacional com a qual as máquinas são criadas e reinstaladas.",
     "solusvm2.projectId": "Um projeto do usuário cujo token o wsctl usa. Todas as máquinas são criadas nele.",
     "stripe.keepMethods":
@@ -863,8 +874,17 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "O modelo de sistema operacional com o qual as máquinas são criadas e reinstaladas.",
     "virtualizor.planId": "O plano no Virtualizor. A máquina recebe dele tudo o que o produto não define.",
     "virtualizor.serverId": "O servidor em que as máquinas são criadas. O servidor mestre é o 0.",
+    "virtualmin.plan":
+      "Nome de um plano de conta (Account Plan) no Virtualmin. Um servidor novo recebe os recursos e os limites dele; uma alteração, só os limites.",
   },
-  guest: { lxc: "Contêiner (LXC)", qemu: "Máquina virtual (QEMU)" },
+  guest: {
+    lxc: "Contêiner (LXC)",
+    qemu: "Máquina virtual (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
   limit: {
     disk: "Espaço em disco (GB)",
     traffic: "Tráfego por mês (GB)",

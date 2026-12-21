@@ -7,7 +7,7 @@ import type { Account, Listed } from "#server/modules/Panel";
 import { directadmin } from "#server/modules/panels/DirectAdmin";
 
 import type { Reply } from "../../support/http.ts";
-import { account, failureOf, play, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, play, server } from "../../support/panels.ts";
 
 const done: Reply = { body: "error=0&text=Done&details=\n" };
 const denied: Reply = { body: "error=1&text=Unable%20to%20do%20this&details=That%20is%20not%20possible" };
@@ -77,6 +77,48 @@ describe("DirectAdmin", () => {
       assert.deepStrictEqual(yield* test({ status: 500, body: "<html>Oh no</html>" }), {
         reason: "Unreachable",
         detail: "DirectAdmin answered with status 500.",
+      });
+    }),
+  );
+
+  it.effect("signs staff in with a login URL of its user, bound to no address", () =>
+    Effect.gen(function* () {
+      const url =
+        "https://panel.example.net:2222/api/login/url?key=JZX7CCWZD7QRJILTDOQCJLGFCL5BGEMLPYQSILM63XSFY4S2UBEJNG65KQX2MAILF";
+      // As DirectAdmin describes its answer.
+      const made =
+        `{"allowNetworks":[],"created":"2026-12-21T09:00:00Z","createdBy":"reseller,192.0.2.1",` +
+        `"expires":"2026-12-24T09:00:00Z","id":"HASHURLX4P7VZEOGQE75ZMJDWVNARAAZY","url":"${url}"}`;
+      const { driver, received } = yield* play(directadmin, {
+        urls: { headers: { "Content-Type": "application/json" }, body: made },
+      });
+      const link = yield* driver.signIn?.(server, "198.51.100.7") ?? Effect.die("There is no sign-in.");
+      assert.strictEqual(link.href, url);
+      const [request] = yield* received;
+      assert.strictEqual(request?.method, "POST");
+      assert.strictEqual(request?.url.href, "https://panel.example.net:2222/api/login-keys/urls");
+      assert.strictEqual(request?.headers["authorization"], "Basic cmVzZWxsZXI6VE9LRU4xMjM=");
+      assert.strictEqual(request?.body, '{"allowNetworks":[],"currentPassword":"TOKEN123"}');
+
+      const failure = Effect.fnUntraced(function* (answer: Reply) {
+        const refusing = yield* play(directadmin, { urls: answer });
+        return yield* failureOf(refusing.driver.signIn?.(server, "") ?? Effect.die("There is no sign-in."));
+      });
+      assert.deepStrictEqual(yield* failure({ status: 404, body: "<html>Not found</html>" }), {
+        reason: "Unsupported",
+        detail: "This version of DirectAdmin makes no login URLs.",
+      });
+      assert.deepStrictEqual(yield* failure({ status: 402, body: '{"type":"LICENSE_OVERUSED"}' }), {
+        reason: "Refused",
+        detail: "LICENSE_OVERUSED",
+      });
+      assert.deepStrictEqual(
+        yield* failure({ status: 400, body: '{"message":"login keys are disabled","type":"BAD_REQUEST"}' }),
+        { reason: "Refused", detail: "login keys are disabled" },
+      );
+      assert.deepStrictEqual(yield* failure({ status: 500, body: '{"message":"oops","type":"INTERNAL_ERROR"}' }), {
+        reason: "Unreachable",
+        detail: "oops",
       });
     }),
   );
@@ -249,7 +291,7 @@ describe("DirectAdmin", () => {
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);
@@ -485,7 +527,7 @@ describe("A reseller at DirectAdmin", () => {
   it.effect("gets a password as a user does", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done }, resellers);
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);

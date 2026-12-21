@@ -7,7 +7,7 @@ import type { Account, Panel, Server } from "#server/modules/Panel";
 import { proxmox } from "#server/modules/panels/Proxmox";
 
 import { type Received, type Reply, simulate } from "../../support/http.ts";
-import { failureOf, server as other, account as shop } from "../../support/panels.ts";
+import { account as shop, failureOf, givePassword, server as other } from "../../support/panels.ts";
 
 const server: Server = { ...other, username: "root@pam!billing", secret: Redacted.make("0b6c-secret") };
 
@@ -432,7 +432,7 @@ describe("A container", () => {
   it.effect("does not get a password from outside", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([]);
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      assert.strictEqual((yield* failureOf(givePassword(hypervisor, account))).reason, "Unsupported");
       yield* assertHeard;
     }),
   );
@@ -491,7 +491,7 @@ describe("A virtual machine", () => {
       );
       yield* hypervisor.create(fresh);
       yield* assertHeard;
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      assert.strictEqual((yield* failureOf(givePassword(hypervisor, account))).reason, "Unsupported");
     }),
   );
 
@@ -632,7 +632,7 @@ describe("A virtual machine", () => {
         [listing(guestIn("pve1", "qemu")), turn(`PUT ${guest}/config`, yes(), { cipassword: "s3cret&=x" })],
         machine,
       );
-      yield* hypervisor.setPassword(account);
+      yield* givePassword(hypervisor, account);
       yield* assertHeard;
       assert.isUndefined(hypervisor.usage);
     }),

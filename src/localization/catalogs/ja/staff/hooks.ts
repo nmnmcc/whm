@@ -188,6 +188,7 @@ export const hooks: StaffTexts["hooks"] = {
     RecordSaved: "商品や役割など、スタッフが管理する項目の保存",
     RecordDeleted: "スタッフが管理する項目の削除",
     ServerEntered: "サーバーのコントロールパネルへのログイン",
+    CertificateTrusted: "サーバーの証明書の信頼",
     RecordsArranged: "一覧の並べ替え",
     JobRetried: "失敗した処理の再実行",
     JobDismissed: "失敗した処理の破棄",

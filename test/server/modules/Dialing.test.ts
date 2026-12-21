@@ -15,7 +15,7 @@ const telling = (body: string, code = 200) =>
   Effect.gen(function* () {
     const { http, received } = yield* simulate(() => ({ status: code, body }));
     const probe = yield* Effect.provide(dialing, yield* Layer.build(http));
-    return { ask: (isVerified: boolean) => probe.vitals(status, { isVerified }), received };
+    return { ask: (verified: boolean) => probe.vitals(status, { verified, fingerprint: null }), received };
   });
 
 layer(Layer.empty, { excludeTestServices: true, timeout: "30 seconds" })("Asking servers how they are", (test) => {

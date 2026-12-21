@@ -77,7 +77,9 @@ Begin with the test mode of the provider.
 If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token.
 After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
 **Group** share the work: a product names the group, and under **Groups** on the list of servers each group either
-fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff.
+fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its
+**Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what
+its running services bring in a month, at your exchange rates.
 
 Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
 **Setup → Orders and services**, wsctl asks them in a ticket each time.

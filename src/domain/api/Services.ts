@@ -14,6 +14,7 @@ import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
   Cancellation,
+  Mailbox,
   NewMailbox,
   PanelAbilities,
   ServiceEntry,
@@ -68,6 +69,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.URLFromString,
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** The mailboxes in the account of the service, which are as much as being in the panel. */
+    HttpApiEndpoint.get("mailboxes", "/services/:id/mailboxes", {
+      params,
+      success: Schema.Array(Mailbox),
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
     /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
     HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }).annotate(
       NeedsOfCustomer,
@@ -76,6 +83,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),
+      error,
+    }),
+    /** Has the panel choose a new password, where it does that itself, and answers with it. */
+    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
+      params,
+      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
       error,
     }),
 

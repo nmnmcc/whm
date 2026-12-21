@@ -258,7 +258,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       assert.deepStrictEqual(yield* Comparison.view(id), {
         _tag: "Unanswered",
         server: { name: "One", module: "cpanel", hostname: HostName.make("one.example.net") },
-        trouble: { reason: "Unreachable", detail: "No answer." },
+        trouble: { reason: "Unreachable", detail: "No answer.", certificate: null },
       });
     }),
   );

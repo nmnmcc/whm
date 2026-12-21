@@ -102,7 +102,7 @@ export const Server = Html.component({
                   }),
                 ],
               }),
-              Connection(h, { key: id, props: { id, hostname } }),
+              Connection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
               (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
                 Part(
                   h,
@@ -125,7 +125,8 @@ export const Server = Html.component({
                 ),
               EditForm(h, {
                 props: { subject: id, initial: filled(server) },
-                view: (form) => ServerInputs(h, words, texts, form, false),
+                // The first currency is the default one, in which the operator thinks.
+                view: (form) => ServerInputs(h, words, texts, form, false, Array.head(visit.site.currencies)),
               }),
             ),
         });

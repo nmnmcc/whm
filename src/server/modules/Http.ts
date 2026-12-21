@@ -12,23 +12,38 @@ import {
   type HttpClientResponse,
 } from "effect/http";
 
+import { Fingerprint } from "#domain/Servers";
+
 import { calls, measured } from "../Measures.ts";
 import { ModuleError, unreachable } from "./ModuleError.ts";
 
 /**
- * Three clients that share no connection. `trusting` takes any certificate,
- * for panels that the operator has marked so: whoever sits between wsctl and
- * such a panel can read what it is told. `outward` is for addresses that
- * someone typed in, and goes only where `Reach` admits.
+ * Clients that know whom they speak to. One demands a valid certificate. The
+ * others are for panels whose certificate is not valid, such as one that they
+ * signed themselves: each takes only the certificate that staff trust, and
+ * none while there is none. `outward` is for addresses that someone typed in,
+ * and goes only where `Reach` admits. They share no connection.
  */
 export class Http extends Context.Service<
   Http,
   {
     readonly verifying: HttpClient.HttpClient;
-    readonly trusting: HttpClient.HttpClient;
+    readonly pinned: (certificate: Fingerprint | null) => HttpClient.HttpClient;
     readonly outward: HttpClient.HttpClient;
   }
 >()("wsctl/server/modules/Http") {}
+
+/** The client for a server, by whether its certificate has to be valid and else which one is trusted. */
+export const clientFor = (
+  { pinned, verifying }: Http["Service"],
+  { fingerprint, verified }: { readonly verified: boolean; readonly fingerprint: Fingerprint | null },
+): HttpClient.HttpClient => (verified ? verifying : pinned(fingerprint));
+
+/** What a connection that met another certificate than the one that is trusted fails with, by its `code`. */
+export const untrusted = "ERR_UNTRUSTED_CERTIFICATE";
+
+/** That failure, with the certificate that the server showed, if it showed one. */
+const Untrusted = Schema.Struct({ code: Schema.Literal(untrusted), certificate: Fingerprint });
 
 export interface Answer {
   readonly status: number;
@@ -70,7 +85,18 @@ const timely = <A, R>(
     Effect.timeout("60 seconds"),
     Effect.catchTags({
       TimeoutError: () => unreachable("There was no answer within a minute."),
-      HttpClientError: ({ reason }) => unreachable(`The connection failed${codeOf(reason.cause)}.`),
+      HttpClientError: ({ reason }) =>
+        Option.match(Schema.decodeUnknownOption(Untrusted)(reason.cause), {
+          onNone: () => unreachable(`The connection failed${codeOf(reason.cause)}.`),
+          onSome: ({ certificate }) =>
+            Effect.fail(
+              new ModuleError({
+                reason: "Unreachable",
+                detail: `The server shows a certificate that is not trusted, with the SHA-256 fingerprint ${certificate}.`,
+                certificate,
+              }),
+            ),
+        }),
     }),
   );
 

@@ -44,7 +44,7 @@ import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
-import type { MachineAction } from "#domain/Modules";
+import type { MachineAction, PanelPlan } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Month } from "#domain/Payments";
 import type { Person } from "#domain/Person";
@@ -263,6 +263,8 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
+  mailboxes: (account) =>
+    Effect.succeed([{ address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }]),
 });
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
@@ -286,6 +288,33 @@ const machines = (outside: Outer) =>
       };
     },
   });
+
+/** Machines in a cloud that chooses their passwords itself. */
+const cloud = (outside: Outer) =>
+  Panel.define("hetzner", {
+    usernameLength: 8,
+    test: () => called(outside, "test"),
+    open: (_, { serverType }) => {
+      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+      return {
+        ...Struct.omit(played(outside, serverType), ["setPassword", "addMailbox"]),
+        newPassword: (account) =>
+          Effect.as(
+            changeAccount(outside, "new password", account, { password: chosenElsewhere }),
+            Redacted.make(chosenElsewhere),
+          ),
+        act: {
+          start: acting("start"),
+          shutdown: acting("shutdown"),
+          reboot: acting("reboot"),
+          reinstall: acting("reinstall"),
+        },
+      };
+    },
+  });
+
+/** The password that the cloud chooses. */
+export const chosenElsewhere = "Chosen-By-The-Cloud-7";
 
 const panel = (outside: Outer) =>
   Panel.define("cpanel", {
@@ -575,14 +604,17 @@ const outer = Layer.mergeAll(
       return {
         cpanel: panel(outside),
         directadmin: other,
+        enhance: other,
         hestiacp: other,
-        hetzner: other,
+        hetzner: cloud(outside),
         interworx: other,
         plesk: other,
         proxmox: machines(outside),
         pterodactyl: other,
+        solusvm1: other,
         solusvm2: other,
         virtualizor: other,
+        virtualmin: other,
       };
     }),
   ),
@@ -635,7 +667,7 @@ const outer = Layer.mergeAll(
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
   Layer.effect(
     Http,
-    Effect.map(Outside, (outside) => Http.of({ verifying: silent, trusting: silent, outward: listening(outside) })),
+    Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
   ),
   Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
@@ -778,7 +810,7 @@ const storage = Layer.unwrap(
       Storage.layer,
       Layer.merge(
         ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3, outward: s3 })),
+        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3, outward: s3 })),
       ),
     );
   }),
@@ -1116,45 +1148,57 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     return service;
   });
 
-/** A running virtual machine of a new customer, on a server of its own. */
-export const runningMachine = Effect.gen(function* () {
-  yield* operation(
-    Effect.gen(function* () {
-      const vault = yield* Vault;
-      const writer = yield* Writer;
-      yield* writer.insert(tables.servers).values({
-        name: "Machines",
-        module: "proxmox",
-        hostname: HostName.make("pve.example.net"),
-        username: "root@pam!billing",
-        secret: yield* vault.seal("server", Redacted.make("token")),
-        nameservers: [],
-      });
-    }),
-  );
-  const { id: customerId } = yield* addCustomer();
-  const product = yield* addProduct({
-    prices: { monthly: 1000 },
-    values: {
-      module: "proxmox",
-      moduleSettings: {
-        node: "pve1",
-        guest: "lxc",
-        template: "local:vztmpl/debian-12.tar.zst",
-        clone: null,
-        cores: 2,
-        memoryMegabytes: 2048,
-        diskGigabytes: 20,
-        storage: "local-zfs",
-        bridge: "vmbr0",
-        cloudInit: false,
-        start: true,
-      },
-    },
+/** A running virtual machine of a new customer, on a server of its own at a panel of machines. */
+const machineAt = (plan: PanelPlan, hostname: string) =>
+  Effect.gen(function* () {
+    yield* operation(
+      Effect.gen(function* () {
+        const vault = yield* Vault;
+        const writer = yield* Writer;
+        yield* writer.insert(tables.servers).values({
+          name: "Machines",
+          module: plan.name,
+          hostname: HostName.make(hostname),
+          username: "billing",
+          secret: yield* vault.seal("server", Redacted.make("token")),
+          nameservers: [],
+        });
+      }),
+    );
+    const { id: customerId } = yield* addCustomer();
+    const product = yield* addProduct({
+      prices: { monthly: 1000 },
+      values: { module: plan.name, moduleSettings: plan.settings },
+    });
+    const { id } = yield* running(customerId, product);
+    return { customerId, id };
   });
-  const { id } = yield* running(customerId, product);
-  return { customerId, id };
-});
+
+export const runningMachine = machineAt(
+  {
+    name: "proxmox",
+    settings: {
+      node: "pve1",
+      guest: "lxc",
+      template: "local:vztmpl/debian-12.tar.zst",
+      clone: null,
+      cores: 2,
+      memoryMegabytes: 2048,
+      diskGigabytes: 20,
+      storage: "local-zfs",
+      bridge: "vmbr0",
+      cloudInit: false,
+      start: true,
+    },
+  },
+  "pve.example.net",
+);
+
+/** A running machine in a cloud that chooses its passwords itself. */
+export const runningCloudMachine = machineAt(
+  { name: "hetzner", settings: { serverType: "cpx22", image: "debian-12", location: "nbg1" } },
+  "api.hetzner.cloud",
+);
 
 /** Puts an add-on on sale for a product. Nothing sets it up, unless the values say so. */
 export const addAddon = (

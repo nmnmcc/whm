@@ -241,6 +241,7 @@ export const needsOfEvent = {
   RecordSaved: "logs",
   RecordDeleted: "logs",
   ServerEntered: "logs",
+  CertificateTrusted: "logs",
   RecordsArranged: "logs",
   JobRetried: "logs",
   JobDismissed: "logs",

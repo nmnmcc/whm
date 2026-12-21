@@ -26,6 +26,7 @@ const shape: Readonly<Record<Shape, string>> = {
   extension: "请输入域名后缀，例如 .com 或 .jp。",
   bucket: "请输入存储桶名称：字母、数字、点、连字符和下划线。",
   host_key: "请输入以 SHA256: 开头的指纹，即 ssh-keygen -l 显示的格式。",
+  certificate_fingerprint: "请输入 SHA-256 指纹：32 组由数字 0–9 和字母 A–F 组成的两位字符，以冒号分隔。",
   file_extension: "请输入文件扩展名，例如 .pdf。",
   file_size: "此文件过大。",
   file_type: "不支持此类文件。",

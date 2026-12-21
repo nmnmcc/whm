@@ -1,0 +1,194 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "628bee58-fa80-44a4-bf61-dac67649ff5f",
+  "prevIds": [
+    "c7052661-da06-4679-9ced-cdb57c093a2c",
+    "65d11193-edb1-4ac7-bbcb-5707fc5bfbf3",
+    "389bf76e-f931-4711-ab7c-42cfb9f13915"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "fingerprint"
+      ],
+      "writes": [
+        "s|col|public.servers.fingerprint",
+        "n|col|public.servers.fingerprint",
+        "e|col|public.servers.fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "monthly_cost"
+      ],
+      "writes": [
+        "s|col|public.servers.monthly_cost",
+        "n|col|public.servers.monthly_cost",
+        "e|col|public.servers.monthly_cost"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "disk_megabytes"
+      ],
+      "writes": [
+        "s|colprop|public.usage_days.disk_megabytes.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|col|public.usage_days.disk_megabytes"
+      ],
+      "sqlHash": "dbda013f0536146e"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_fingerprint",
+        "n|ck|public.servers.servers_fingerprint",
+        "e|ck|public.servers.servers_fingerprint",
+        "n|con|public.servers.servers_fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.verified",
+        "n|col|public.servers.fingerprint"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_monthly_cost",
+        "n|ck|public.servers.servers_monthly_cost",
+        "e|ck|public.servers.servers_monthly_cost",
+        "n|con|public.servers.servers_monthly_cost"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.monthly_cost"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_username"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.username",
+        "n|col|public.servers.module",
+        "e|col|public.servers.username",
+        "e|col|public.servers.module"
+      ],
+      "sqlHash": "60e1125a6f401e95"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "monthly_cost",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_fingerprint",
+        "value": "not \"verified\" or \"fingerprint\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_monthly_cost",
+        "value": "\"monthly_cost\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"usage_days\",\"disk_megabytes\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"servers\",\"servers_username\"]",
+      "set": {
+        "value": "\"username\" <> '' or \"module\" in ('hetzner', 'interworx', 'plesk', 'pterodactyl', 'solusvm2')"
+      }
+    }
+  ]
+}

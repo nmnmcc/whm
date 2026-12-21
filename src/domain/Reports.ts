@@ -241,6 +241,7 @@ export const reports = {
     validUntil: "Day",
     checkedOn: "Day",
   }),
+  /** The money is that of a month, in the currency of the operator. */
   servers: about(false, {
     server: "Text",
     module: "Module",
@@ -248,6 +249,9 @@ export const reports = {
     suspended: "Count",
     pending: "Count",
     limit: "Count",
+    income: "Money",
+    cost: "Money",
+    margin: "Money",
   }),
   /** Sizes are in megabytes, as panels tell them; the shares are of the limits. */
   usage: about(false, {

@@ -296,7 +296,9 @@ asked; say so in your privacy policy.
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
 It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
-right permission can look at, and the log keeps that they did, and the transfer code of a domain.
+right permission can look at, and the log keeps that they did, and the transfer code of a domain. A new password that a
+panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
+whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
 Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service

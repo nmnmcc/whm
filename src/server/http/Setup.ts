@@ -34,6 +34,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     serverGroups: () => inquiry(Servers.groups),
     saveServerGroup: ({ payload }) => operation(Servers.saveGroup(payload)),
     serverConnection: ({ params }) => Provisioning.connection(params.id),
+    trustCertificate: ({ params, payload }) => operation(Servers.trust(params.id, payload.certificate)),
 
     mailAccounts: () => inquiry(MailAccounts.list),
     addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
