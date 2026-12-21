@@ -322,8 +322,10 @@ const paymentOf = (
 const sellerEndpoint = (format: Described, { contact, peppolId }: SellerSource): Endpoint | null =>
   peppolId ?? mailbox(format, contact.email);
 
+/** A Leitweg-ID is where a public buyer in Germany receives, but through Peppol only if it is their participant ID. */
 const buyerEndpoint = (format: Described, { email, leitwegId, peppolId }: BuyerSource): Endpoint | null =>
-  peppolId ?? (leitwegId === null ? mailbox(format, email) : { scheme: "0204", value: leitwegId });
+  peppolId ??
+  (format === "peppol" ? null : leitwegId === null ? mailbox(format, email) : { scheme: "0204", value: leitwegId });
 
 /** BR-CO-17: the tax of a category may differ from its rate by less than one unit of the currency. */
 const agrees =
@@ -341,6 +343,8 @@ const isKnown = (address: PostalAddress | null): boolean =>
 
 /** The rules of EN 16931 that what wsctl knows can break, in the order in which the operator would mend them. */
 const standard: ReadonlyArray<readonly [Rule, (description: Description) => boolean]> = [
+  // BR-O-11. The numbers of the seller, which the other rules want, are left out for it.
+  ["einvoice_untaxed_mixed", (description) => has(description, "O") && description.subtotals.length > 1],
   // BR-08, BR-09.
   ["einvoice_seller_address", ({ seller }) => seller.address === null],
   // BR-10, BR-11.
@@ -353,8 +357,6 @@ const standard: ReadonlyArray<readonly [Rule, (description: Description) => bool
     ({ seller, subtotals }) =>
       seller.vatId === "" && seller.taxNumber === "" && Array.some(subtotals, ({ category }) => category !== "O"),
   ],
-  // BR-O-11.
-  ["einvoice_untaxed_mixed", (description) => has(description, "O") && description.subtotals.length > 1],
   // BR-CO-17.
   ["einvoice_tax_mismatch", ({ decimals, subtotals }) => !Array.every(subtotals, agrees(decimals))],
 ];
