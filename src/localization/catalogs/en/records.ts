@@ -127,6 +127,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `The customer disputes ${format.money(amount)} of payment ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Dispute ${reference}: ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Submitted evidence for dispute ${reference}` : `Wrote evidence for dispute ${reference}`,
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
@@ -288,6 +292,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
   MailsChosen: () => "Chose which mails to get",
+  ReceivingChosen: () => "Chose how invoices arrive",
   ConsentGiven: ({ words }) => (words === null ? "Wants news and offers" : `Wants news and offers: “${words}”`),
   ConsentWithdrawn: () => "Wants no more news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
@@ -391,6 +396,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "service for signing in",
   captcha: "protection against bots",
   application: "application",
+  accessPoint: "Peppol access point",
   authority: "tax authority",
   boardNote: "note on the board",
   calendarEvent: "event",

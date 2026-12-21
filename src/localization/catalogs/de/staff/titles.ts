@@ -136,6 +136,7 @@ export const titles: StaffTexts["titles"] = {
   Applications: "Anwendungen",
   UnionTaxRules: "Regeln der Europäischen Union",
   Authorities: "Steuerbehörden",
+  AccessPoints: "Peppol-Zugangspunkte",
   MailTemplates: "E-Mail-Vorlagen",
   MailTemplate: "E-Mail-Vorlage",
   Hooks: "Benachrichtigungen",

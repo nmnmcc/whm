@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自動化",
     projects: "專案",
     books: "帳簿",
+    einvoicing: "電子帳單",
   },
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
@@ -537,6 +538,42 @@ export const settings: Messages["settings"] = {
       label: "DATEV",
       help: "您的稅務顧問用來識別您的編號，以及您的會計年度開始的月份。",
     },
+    invoiceFormat: {
+      label: "客戶收到的格式",
+      help: "除非帳戶自行選擇。每種格式都附帶 PDF。",
+    },
+    companyRegistration: {
+      label: "商業登記號碼",
+      help: "若貴公司沒有增值稅號，電子帳單需要此號碼。",
+    },
+    invoiceContact: {
+      label: "帳單聯絡人",
+      help: "買方可以詢問的人員或部門。XRechnung 需要此項。",
+    },
+    invoicePhone: {
+      label: "帳單聯絡電話",
+      help: "XRechnung 需要此項，以及貴公司的電子郵件地址。",
+    },
+    bankAccount: {
+      label: "銀行帳戶",
+      help: "客戶轉帳匯入的 IBAN 或帳號。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "貴公司往來銀行的代碼，如轉帳需要。",
+    },
+    untaxedCategory: {
+      label: "無稅明細",
+      help: "電子帳單如何稱呼稅務規則不課稅的明細。",
+    },
+    untaxedReason: {
+      label: "不課稅的原因",
+      help: "在電子帳單中列於這些明細旁，例如免稅所依據的法律。",
+    },
+    peppolId: {
+      label: "Peppol 識別碼",
+      help: "貴公司透過 Peppol 接收單據並傳送單據所用的識別碼。",
+    },
   },
   lookFile: {
     logo: {
@@ -640,6 +677,8 @@ export const modules: Messages["modules"] = {
     "cpanel.oversell": "經銷商可以為其客戶分配超出自身額度的磁碟空間和流量。僅在兩者皆設有上限時有效。",
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
+    "einvoicebe.apiKey":
+      "在 e-invoice.be 中該公司的 API settings 下。使用沙箱公司的金鑰時，每份單據都透過電子郵件寄給該公司，而不經由 Peppol。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
     "directadmin.reseller": "客戶可以建立並管理自己的帳戶。此時套裝方案須為經銷商套裝方案，IP 位址留空。",
     "gocardless.accessToken": "具有讀寫權限的 GoCardless 存取權杖。",

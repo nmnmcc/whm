@@ -470,6 +470,15 @@ export const mail: Messages["mail"] = {
         "Le litige se trouve ici :\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "Client : {{customer}}",
+        given("reason", "Réponse du point d’accès : {{reason}}"),
+        "La facture se trouve ici :\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Trop de connexions échouées avec {{email}}",
       body: paragraphs(

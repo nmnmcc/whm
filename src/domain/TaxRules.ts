@@ -25,7 +25,7 @@ export const TaxRuleInput = Schema.Struct({
   level: TaxLevel,
   name: TranslatedLine,
   country: Schema.NullOr(CountryCode),
-  /** The area of an address: its ISO 3166-2 code if it has one. */
+  /** The area of an address, by its code where its country has a list of them. */
   area: Schema.NullOr(Line),
   rate: Rate,
   /** Whether the rate is changed as soon as the state changes its own. The rates of the European Union are published. */

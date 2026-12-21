@@ -79,6 +79,7 @@ export const noticeNeeds: Record<StaffNotice, Permission> = {
   todos: "services",
   summary: "logs",
   disputes: "billing.disputes",
+  einvoices: "billing",
   security: "all",
   domains: "services",
 };

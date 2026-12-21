@@ -29,15 +29,15 @@
       "statementTarget": [
         "table",
         "public",
-        "deliveries"
+        "hook_deliveries"
       ],
       "writes": [
-        "s|tbl|public.deliveries",
-        "n|tbl|public.deliveries",
-        "e|tbl|public.deliveries",
-        "n|rel|public.deliveries",
-        "n|type|public.deliveries",
-        "n|rel|public.deliveries_pkey"
+        "s|tbl|public.hook_deliveries",
+        "n|tbl|public.hook_deliveries",
+        "e|tbl|public.hook_deliveries",
+        "n|rel|public.hook_deliveries",
+        "n|type|public.hook_deliveries",
+        "n|rel|public.hook_deliveries_pkey"
       ],
       "reads": [
         "n|sch|public",
@@ -69,20 +69,20 @@
       "statementTarget": [
         "index",
         "public",
-        "deliveries",
-        "deliveries_hook_id_id_index"
+        "hook_deliveries",
+        "hook_deliveries_hook_id_id_index"
       ],
       "writes": [
-        "s|idx|public.deliveries_hook_id_id_index",
-        "n|idx|public.deliveries_hook_id_id_index",
-        "e|idx|public.deliveries_hook_id_id_index",
-        "n|rel|public.deliveries_hook_id_id_index"
+        "s|idx|public.hook_deliveries_hook_id_id_index",
+        "n|idx|public.hook_deliveries_hook_id_id_index",
+        "e|idx|public.hook_deliveries_hook_id_id_index",
+        "n|rel|public.hook_deliveries_hook_id_id_index"
       ],
       "reads": [
-        "n|tbl|public.deliveries",
+        "n|tbl|public.hook_deliveries",
         "n|sch|public",
-        "n|col|public.deliveries.hook_id",
-        "n|col|public.deliveries.id"
+        "n|col|public.hook_deliveries.hook_id",
+        "n|col|public.hook_deliveries.id"
       ]
     },
     {
@@ -90,19 +90,19 @@
       "statementTarget": [
         "index",
         "public",
-        "deliveries",
-        "deliveries_created_at_index"
+        "hook_deliveries",
+        "hook_deliveries_created_at_index"
       ],
       "writes": [
-        "s|idx|public.deliveries_created_at_index",
-        "n|idx|public.deliveries_created_at_index",
-        "e|idx|public.deliveries_created_at_index",
-        "n|rel|public.deliveries_created_at_index"
+        "s|idx|public.hook_deliveries_created_at_index",
+        "n|idx|public.hook_deliveries_created_at_index",
+        "e|idx|public.hook_deliveries_created_at_index",
+        "n|rel|public.hook_deliveries_created_at_index"
       ],
       "reads": [
-        "n|tbl|public.deliveries",
+        "n|tbl|public.hook_deliveries",
         "n|sch|public",
-        "n|col|public.deliveries.created_at"
+        "n|col|public.hook_deliveries.created_at"
       ]
     },
     {
@@ -110,20 +110,20 @@
       "statementTarget": [
         "table",
         "public",
-        "deliveries"
+        "hook_deliveries"
       ],
       "writes": [
-        "s|fk|public.deliveries.deliveries_hook_id_hooks_id_fkey",
-        "n|fk|public.deliveries.deliveries_hook_id_hooks_id_fkey",
-        "e|fk|public.deliveries.deliveries_hook_id_hooks_id_fkey",
-        "n|con|public.deliveries.deliveries_hook_id_hooks_id_fkey"
+        "s|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "n|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "e|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "n|con|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey"
       ],
       "reads": [
-        "n|tbl|public.deliveries",
+        "n|tbl|public.hook_deliveries",
         "n|sch|public",
         "n|tbl|public.hooks",
         "n|sch|public",
-        "n|col|public.deliveries.hook_id",
+        "n|col|public.hook_deliveries.hook_id",
         "n|col|public.hooks.id",
         "e|uniqueness|public.hooks.id"
       ]
@@ -134,7 +134,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "name": "deliveries",
+        "name": "hook_deliveries",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -165,7 +165,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "id",
         "type": "uuid",
         "typeSchema": null,
@@ -181,7 +181,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "hook_id",
         "type": "uuid",
         "typeSchema": null,
@@ -197,7 +197,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "event",
         "type": "jsonb",
         "typeSchema": null,
@@ -213,7 +213,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "status",
         "type": "delivery_status",
         "typeSchema": "public",
@@ -229,7 +229,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "attempts",
         "type": "jsonb",
         "typeSchema": null,
@@ -245,7 +245,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
+        "table": "hook_deliveries",
         "name": "created_at",
         "type": "timestamptz",
         "typeSchema": null,
@@ -437,8 +437,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
-        "name": "deliveries_hook_id_id_index",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_hook_id_id_index",
         "nameExplicit": false,
         "columns": [
           {
@@ -467,8 +467,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
-        "name": "deliveries_created_at_index",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_created_at_index",
         "nameExplicit": false,
         "columns": [
           {
@@ -490,8 +490,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
-        "name": "deliveries_hook_id_hooks_id_fkey",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_hook_id_hooks_id_fkey",
         "nameExplicit": false,
         "columns": [
           "hook_id"
@@ -510,8 +510,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "deliveries",
-        "name": "deliveries_pkey",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_pkey",
         "columns": [
           "id"
         ],

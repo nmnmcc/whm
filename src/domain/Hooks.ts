@@ -12,7 +12,7 @@ import {
   ActivityId,
   CustomerGroupId,
   CustomerId,
-  DeliveryId,
+  HookDeliveryId,
   DepartmentId,
   DomainId,
   HookId,
@@ -108,6 +108,7 @@ export const needsOfEvent = {
   PayMethodLapsed: "billing",
   DisputeOpened: "billing.disputes",
   DisputeChanged: "billing.disputes",
+  DeliveryChanged: "billing",
   DisputeAnswered: "billing.disputes",
   DisputeAccepted: "billing.disputes",
   DraftCreated: "billing",
@@ -200,6 +201,7 @@ export const needsOfEvent = {
   ProfileChanged: "customers",
   PayerChanged: "customers",
   MailsChosen: "customers",
+  ReceivingChosen: "customers",
   ConsentGiven: "customers",
   ConsentWithdrawn: "customers",
   EmailChanged: "customers",
@@ -572,7 +574,7 @@ export const Attempt = Schema.Struct({
 export type Attempt = typeof Attempt.Type;
 
 export const DeliveryEntry = Schema.Struct({
-  id: DeliveryId,
+  id: HookDeliveryId,
   event: Activity,
   customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
   status: DeliveryStatus,
@@ -582,12 +584,12 @@ export type DeliveryEntry = typeof DeliveryEntry.Type;
 
 export const DeliveryFilter = Schema.Struct({
   status: Schema.optionalKey(DeliveryStatus),
-  before: Schema.optionalKey(DeliveryId),
+  before: Schema.optionalKey(HookDeliveryId),
 });
 export type DeliveryFilter = typeof DeliveryFilter.Type;
 
 export const DeliveryView = Schema.Struct({
-  id: DeliveryId,
+  id: HookDeliveryId,
   hook: Schema.Struct({ id: HookId, name: Schema.String }),
   status: DeliveryStatus,
   createdAt: Schema.DateTimeUtc,

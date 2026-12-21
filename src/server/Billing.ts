@@ -37,6 +37,7 @@ import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
+import { shown } from "#localization/Sums";
 
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
@@ -198,12 +199,16 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(Invoices.shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
+    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
-    corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
+    corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
+      ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
+      einvoice: electronic?.format ?? null,
+    })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
+    einvoice: invoice.electronic?.format ?? null,
   } satisfies InvoiceView;
 });
 
@@ -386,6 +391,7 @@ export const debit = Effect.fn("Billing.debit")(function* (
     invoice,
     Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),
     reason,
+    due,
   );
   const changed = yield* Ledger.again(invoice);
   const open = changed.status === "paid" ? yield* Ledger.reopen(changed, due) : yield* Ledger.extend(changed, due);

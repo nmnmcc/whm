@@ -40,7 +40,7 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
-  DeliveryId,
+  HookDeliveryId,
   CustomerNoteId,
   ExportId,
   DepartmentId,
@@ -90,7 +90,7 @@ import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
-import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
+import { AccessPointName, AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission } from "#domain/Permission";
@@ -438,6 +438,7 @@ export const StaffRoute = Route.union({
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
+  AccessPoints: Route.make("/admin/access-points", { search: { edit: Schema.optionalKey(AccessPointName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
@@ -456,7 +457,7 @@ export const StaffRoute = Route.union({
     /** Whether it was just made as a copy. */
     search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
   }),
-  HookDelivery: Route.make("/admin/deliveries/:id", { params: { id: DeliveryId } }),
+  HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
   OwnTemplates: Route.make("/admin/own-mail-templates"),
   NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
   OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
@@ -656,6 +657,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Applications: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",
+  AccessPoints: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",

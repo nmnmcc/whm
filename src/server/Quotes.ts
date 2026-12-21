@@ -41,6 +41,7 @@ import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, asked, audit, first, known, Office, withAccount } from "./Operation.ts";
+import { verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Taxes from "./Taxes.ts";
@@ -120,8 +121,14 @@ const insert = Effect.fnUntraced(function* (
   return id;
 });
 
+/** The address of whoever has no account yet decides about the taxes, and is kept with the quote. */
+const placed = ({ recipient }: QuoteInput) =>
+  verifyArea(recipient._tag === "Prospect" ? recipient.prospect.address : null);
+
 /** Writes a quote, which only staff see until it is sent. */
-export const create = Effect.fn("Quotes.create")((input: QuoteInput) => insert(valuesOf(input), input.lines));
+export const create = Effect.fn("Quotes.create")((input: QuoteInput) =>
+  Effect.andThen(placed(input), insert(valuesOf(input), input.lines)),
+);
 
 /** Changes a quote. One that was sent already changes for its reader too. */
 export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
@@ -129,6 +136,7 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
     id,
     Effect.fnUntraced(function* (quote) {
       yield* unlessAccepted(quote);
+      yield* placed(input);
       const writer = yield* Writer;
       const values = valuesOf(input);
       yield* writer.update(quotes).set(values).where(eq(quotes.id, id));

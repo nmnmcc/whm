@@ -4,6 +4,7 @@ import { Array, Schema } from "effect";
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { Cart } from "./Cart.ts";
+import { Receiving } from "./Electronic.ts";
 import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
@@ -94,6 +95,7 @@ export const CustomerEdit = Schema.Struct({
   entryLinks: Schema.Boolean,
   /** Whether lines of an invoice that are alike are shown one by one. */
   separateLines: Schema.Boolean,
+  receiving: Receiving,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
 
@@ -113,6 +115,7 @@ export const AccountView = Schema.Struct({
   entryLinks: Schema.NullOr(Schema.Boolean),
   /** The kinds of mail that go to the address, or nothing if the customer has no choice. */
   mailKinds: Schema.NullOr(Schema.Array(AccountMailKind)),
+  receiving: Receiving,
   createdAt: Schema.DateTimeUtc,
 });
 

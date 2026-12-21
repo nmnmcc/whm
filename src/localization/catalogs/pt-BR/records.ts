@@ -90,6 +90,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "serviço de acesso",
   captcha: "proteção contra robôs",
   application: "aplicativo",
+  accessPoint: "ponto de acesso Peppol",
   authority: "autoridade fiscal",
   boardNote: "nota do mural",
   calendarEvent: "evento",
@@ -192,6 +193,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `O cliente contesta ${format.money(amount)} do pagamento ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Disputa ${reference}: ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Provas da disputa ${reference} enviadas` : `Provas da disputa ${reference} redigidas`,
   DisputeAccepted: ({ reference }) => `Desistência da disputa ${reference}`,
@@ -355,6 +360,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Faturas voltam a sair em nome do cliente" : `Faturas passam a sair em nome de ${payer}`,
   MailsChosen: () => "Escolheu quais e-mails receber",
+  ReceivingChosen: () => "Escolheu como as faturas chegam",
   ConsentGiven: ({ words }) =>
     words === null ? "Quer receber novidades e ofertas" : `Quer receber novidades e ofertas: “${words}”`,
   ConsentWithdrawn: () => "Não quer mais receber novidades e ofertas",

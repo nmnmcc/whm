@@ -470,6 +470,15 @@ export const mail: Messages["mail"] = {
         "異議申し立てはこちらです。\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "顧客：{{customer}}",
+        given("reason", "アクセスポイントからの回答：{{reason}}"),
+        "請求書はこちらです。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(

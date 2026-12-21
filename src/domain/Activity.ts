@@ -14,12 +14,14 @@ import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelKind,
+  CorrectionKind,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
@@ -68,6 +70,7 @@ export type DomainAction = typeof DomainAction.Type;
 
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
+  "accessPoint",
   "admin",
   "affiliate",
   "announcement",
@@ -206,6 +209,12 @@ export const Activity = Schema.TaggedUnion({
   PayMethodLapsed: { label: Text },
   DisputeOpened: { reference: Text, payment: Text, amount: Money },
   DisputeChanged: { reference: Text, state: DisputeState },
+  /** The invoice, or one of its credit and debit notes, went on through Peppol. */
+  DeliveryChanged: {
+    ...Invoice,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
+    state: DeliveryState,
+  },
   /** Evidence was written down. Until it is submitted, it can still change. */
   DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
   DisputeAccepted: { reference: Text },
@@ -345,6 +354,8 @@ export const Activity = Schema.TaggedUnion({
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},
+  /** How invoices, credit notes and debit notes arrive. */
+  ReceivingChosen: {},
   /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},

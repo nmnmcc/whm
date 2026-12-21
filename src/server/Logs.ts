@@ -112,6 +112,7 @@ const matterOf = Job.match({
   Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
   Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
   Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>
     recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
   // The hook is named, and its page has the attempts.

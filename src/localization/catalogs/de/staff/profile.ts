@@ -29,6 +29,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "Angaben, die Kundinnen und Kunden ändern",
       failures: "Fehlgeschlagene Aufgaben",
       disputes: "Angefochtene Zahlungen",
+      einvoices: "Über Peppol zugestellte oder gescheiterte E-Rechnungen",
       security: "Zu viele fehlgeschlagene Anmeldungen beim Team",
       domains: "Abweichungen bei Registraren",
     },

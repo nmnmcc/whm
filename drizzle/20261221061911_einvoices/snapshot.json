@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0850dc07-bdb3-4671-9ed5-11e785bdeba2",
+  "prevIds": [
+    "7d960793-15e3-4ee8-be44-5863d8a9b85d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "receiving"
+      ],
+      "writes": [
+        "s|col|public.customers.receiving",
+        "n|col|public.customers.receiving",
+        "e|col|public.customers.receiving"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "electronic"
+      ],
+      "writes": [
+        "s|col|public.corrections.electronic",
+        "n|col|public.corrections.electronic",
+        "e|col|public.corrections.electronic"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "electronic"
+      ],
+      "writes": [
+        "s|col|public.invoices.electronic",
+        "n|col|public.invoices.electronic",
+        "e|col|public.invoices.electronic"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "receiving",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"format\":null,\"leitwegId\":null,\"reference\":\"\",\"peppolId\":null}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "corrections",
+        "name": "electronic",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "electronic",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

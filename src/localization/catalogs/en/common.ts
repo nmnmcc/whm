@@ -74,6 +74,10 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Nothing may appear twice.",
   secure_address: "Enter an address that begins with https://.",
   word: "Use a single word without spaces and commas.",
+  leitweg_id: "Enter a Leitweg-ID with its check digits, such as 04011000-1234512345-06.",
+  bic: "Enter a BIC of 8 or 11 letters and digits, such as BYLADEM1001.",
+  peppol_id: "Peppol needs the Peppol ID of the account, to which documents are sent.",
+  buyer_reference: "Enter a Leitweg-ID or a buyer reference, which these e-invoices need.",
   number_pattern:
     "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
   web_address: "Enter a web address, such as https://example.com.",
@@ -180,6 +184,25 @@ export const common = {
   notFound: "Nothing was found.",
   missingPage: { title: "Page not found", text: "This page does not exist, or it belongs to another account." },
   forbiddenPage: { title: "No access", text: "You do not have permission to see this." },
+  einvoice: {
+    title: "E-invoices",
+    /** One of them, of one document. */
+    file: "E-invoice",
+    format: "Invoices arrive as",
+    /** What an account receives that has not chosen, by the name of what the operator sends. */
+    usual: (format: string) => `As usual: ${format}`,
+    leitwegId: "Leitweg-ID",
+    leitwegIdHint: "Only public buyers in Germany have one, and they give it out.",
+    reference: "Buyer reference",
+    referenceHint: "What invoices name so that they reach the right desk, such as an order number.",
+    peppol: "Receives through Peppol",
+    peppolScheme: "Scheme",
+    peppolValue: "Peppol ID",
+    peppolHint: "With the Peppol ID under which the account is registered at its access point.",
+    ubl: "XML (UBL)",
+    cii: "XML (CII)",
+    change: "Change",
+  },
   country: "Country or region",
   street: "Street address",
   /** Where the city is part of it. */

@@ -456,6 +456,15 @@ export const mail: Messages["mail"] = {
         "A disputa está aqui:\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "Cliente: {{customer}}",
+        given("reason", "Resposta do ponto de acesso: {{reason}}"),
+        "A fatura está aqui:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Tentativas demais de acesso como {{email}}",
       body: paragraphs(

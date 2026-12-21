@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automatisierung",
     projects: "Projekte",
     books: "Buchhaltung",
+    einvoicing: "E-Rechnungen",
   },
   setting: {
     companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
@@ -654,6 +655,42 @@ export const settings: Messages["settings"] = {
       label: "DATEV",
       help: "Die Nummern, unter denen Ihr Steuerberater Sie führt, und der Monat, in dem Ihr Wirtschaftsjahr beginnt.",
     },
+    invoiceFormat: {
+      label: "Was Kunden erhalten",
+      help: "Sofern ein Konto nichts anderes wählt. Jedes Format kommt mit dem PDF.",
+    },
+    companyRegistration: {
+      label: "Handelsregisternummer",
+      help: "E-Rechnungen brauchen sie, wenn Ihr Unternehmen keine USt-IdNr. hat.",
+    },
+    invoiceContact: {
+      label: "Ansprechperson für Rechnungen",
+      help: "Eine Person oder Abteilung, an die sich Käufer wenden können. XRechnung braucht sie.",
+    },
+    invoicePhone: {
+      label: "Telefon für Rechnungen",
+      help: "XRechnung braucht es, zusammen mit der E-Mail-Adresse Ihres Unternehmens.",
+    },
+    bankAccount: {
+      label: "Bankkonto",
+      help: "Die IBAN oder Kontonummer, auf die Kunden das Geld überweisen.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "Der Code Ihrer Bank, falls Überweisungen ihn brauchen.",
+    },
+    untaxedCategory: {
+      label: "Positionen ohne Steuer",
+      help: "Wie E-Rechnungen Positionen nennen, die Ihre Steuerregeln nicht besteuern.",
+    },
+    untaxedReason: {
+      label: "Warum sie nicht besteuert werden",
+      help: "Steht auf E-Rechnungen neben diesen Positionen, etwa das Gesetz, das sie befreit.",
+    },
+    peppolId: {
+      label: "Peppol-ID",
+      help: "Wo Ihr Unternehmen Dokumente über Peppol empfängt und von wo aus sie gesendet werden.",
+    },
   },
   lookFile: {
     logo: {
@@ -761,6 +798,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package":
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
+    "einvoicebe.apiKey":
+      "In e-invoice.be unter API settings des Unternehmens. Mit dem Schlüssel eines Sandbox-Unternehmens geht jedes Dokument per E-Mail an das Unternehmen statt über Peppol.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "directadmin.reseller":
       "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",

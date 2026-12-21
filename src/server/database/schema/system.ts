@@ -24,7 +24,7 @@ import type {
   AdminId,
   ApiKeyId,
   BlockId,
-  DeliveryId,
+  HookDeliveryId,
   ExportId,
   FailureId,
   HookId,
@@ -380,10 +380,10 @@ export const hooks = snakeCase.table(
 );
 
 /** An event on its way to where a hook leads, and what came of it. */
-export const deliveries = snakeCase.table(
-  "deliveries",
+export const hookDeliveries = snakeCase.table(
+  "hook_deliveries",
   {
-    id: id<DeliveryId>(),
+    id: id<HookDeliveryId>(),
     hookId: uuid()
       .$type<HookId>()
       .notNull()

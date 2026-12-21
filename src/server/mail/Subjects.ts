@@ -44,6 +44,7 @@ import {
 import { differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { projectStatusName } from "#localization/Statuses";
+import { shown } from "#localization/Sums";
 
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
@@ -53,7 +54,6 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
-import { shown } from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
@@ -689,6 +689,37 @@ const abouts = {
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
+  StaffDelivery: Effect.fnUntraced(function* ({ deliveryId: id, state }) {
+    const { read } = yield* Database;
+    const { correction, invoice, invoiceId, steps } = yield* asked(
+      read.query.deliveries.findFirst({
+        where: { id },
+        with: {
+          invoice: { columns: { number: true }, with: { customer: { columns: { name: true } } } },
+          correction: { columns: { kind: true, number: true } },
+          steps: { columns: { detail: true }, where: { state }, orderBy: { at: "desc", id: "desc" }, limit: 1 },
+        },
+      }),
+    );
+    const { href: link } = yield* Site.staffInvoicePage(invoiceId);
+    const activity = Activity.cases.DeliveryChanged.make({
+      invoiceId,
+      invoice: invoice.number ?? "",
+      correction,
+      state,
+    });
+    return {
+      facts: ({ format, messages }) => ({
+        customer: invoice.customer.name,
+        event: Activity.match(activity, messages.activity(format)),
+        reason: Array.head(steps).pipe(
+          Option.flatMapNullishOr(({ detail }) => detail),
+          Option.getOrElse(() => ""),
+        ),
+        link,
+      }),
+    };
+  }),
   StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
     const { read } = yield* Database;
     const dispute = yield* asked(
@@ -881,7 +912,7 @@ const abouts = {
   }),
   StaffEvent: Effect.fnUntraced(function* ({ deliveryId: id }) {
     const { read } = yield* Database;
-    const { event, hook } = yield* asked(read.query.deliveries.findFirst({ where: { id }, with: { hook: true } }));
+    const { event, hook } = yield* asked(read.query.hookDeliveries.findFirst({ where: { id }, with: { hook: true } }));
     return {
       language: hook.language,
       facts: (wording) => {

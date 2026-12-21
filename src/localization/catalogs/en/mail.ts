@@ -467,6 +467,15 @@ export const mail: Messages["mail"] = {
         "The dispute is here:\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "Customer: {{customer}}",
+        given("reason", "The access point says: {{reason}}"),
+        "The invoice is here:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Too many failed sign-ins as {{email}}",
       body: paragraphs(

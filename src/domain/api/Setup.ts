@@ -10,6 +10,8 @@ import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import {
+  AccessPointInput,
+  AccessPointView,
   AuthorityInput,
   AuthorityView,
   GatewayInput,
@@ -96,7 +98,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
 
     /**
-     * All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets
+     * All processors, registrars, tax authorities and access points that there are, whether or not they are in use. Their secrets
      * are only named. One that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
@@ -109,6 +111,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
     HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error }),
+    HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(AccessPointView), error }),
+    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error }),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(

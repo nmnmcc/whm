@@ -424,6 +424,15 @@ export const mail: Messages["mail"] = {
         "争议详情：\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "客户：{{customer}}",
+        given("reason", "接入点的答复：{{reason}}"),
+        "账单详情：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登录失败次数过多",
       body: paragraphs(

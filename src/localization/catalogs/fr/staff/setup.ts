@@ -36,6 +36,8 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
       TaxRules: "Quelle taxe s’applique où, et à quel taux.",
       Authorities: "Qui confirme les numéros de TVA.",
+      AccessPoints:
+        "Par quel point d’accès les factures électroniques parviennent aux clients qui les reçoivent par Peppol.",
       Currencies: "Les devises de paiement et leurs taux de change.",
       Files: "Si les fichiers restent sur ce serveur ou vont dans les compartiments d’un stockage d’objets comme S3.",
       Backups:
@@ -60,6 +62,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "Ce qui se fait tout seul quand une demande répond à des critères ou attend trop longtemps.",
       books: "Où la comptabilité inscrit chaque sorte d’argent, et ce dont DATEV a besoin.",
       Departments: "Qui répond à quelles questions, et où arrivent leurs e-mails.",
+      einvoicing:
+        "Ce que les clients reçoivent en plus du PDF, et ce que les factures électroniques disent de votre entreprise : numéro au registre, contact, compte bancaire et identifiant Peppol.",
       mails: "Si les e-mails partent, qui les envoie et ce qui entoure chacun d’eux.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       OwnTemplates:
@@ -189,6 +193,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Autour de l’expiration",
       registrars: "Chez les bureaux d’enregistrement",
       names: "Noms en vente",
+      receiving: "Ce que reçoivent les clients",
+      seller: "Votre entreprise sur les factures électroniques",
+      paying: "Paiement par virement",
+      untaxed: "Ce qui n’est pas taxé",
     },
     accountNames: {
       domain: "À partir du domaine, avec quatre caractères aléatoires",
@@ -230,6 +238,12 @@ export const setup: StaffTexts["setup"] = {
         }),
     },
     megabytes: "Mo",
+    untaxed: {
+      E: "Exonéré de TVA",
+      Z: "Taxé à zéro",
+      O: "Hors du champ de la TVA",
+    },
+    untaxedNone: "Non choisi",
     books: {
       groups: { owed: "Clients", revenue: "Produits et taxes", money: "Argent", datev: "DATEV" },
       receivable: "Créances clients",
@@ -739,6 +753,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Connaît les numéros du Royaume-Uni, qui commencent par GB. Vous devez y déclarer votre installation comme application.",
       vies: "Connaît les numéros de tous les États membres de l’Union européenne et ceux d’Irlande du Nord, qui commencent par XI. Aucun compte n’est nécessaire. Si votre propre numéro de TVA figure dans les paramètres, chaque réponse porte une référence qui prouve votre demande.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Les comptes qui reçoivent leurs documents par Peppol obtiennent chaque facture, avoir et note de débit par le point d’accès utilisé. Il envoie depuis l’identifiant Peppol indiqué dans Configuration → Factures électroniques, qu’il doit avoir enregistré pour vous. Chaque remise figure sur sa facture.",
+    use: "Remettre les factures électroniques par celui-ci",
+    useHint:
+      "Chaque document est transmis dès son émission. On demande ensuite s’il est arrivé, jusqu’à ce qu’il le soit. Celui qui n’a pas pu être remis figure dans Tâches en échec, d’où il peut être renvoyé.",
+    about: {
+      einvoicebe:
+        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y envoie chaque document à sa propre adresse e-mail au lieu de passer par Peppol.",
     },
   },
   registration: {

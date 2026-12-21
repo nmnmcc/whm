@@ -1,8 +1,9 @@
 /**
  * The other systems that wsctl speaks to, as the demo plays them: a panel, a
- * registrar, a payment processor, mailboxes, tax authorities, and programs that
- * are told of events. They remember what they were told in the same database,
- * so that a world that was put away comes back as a whole.
+ * registrar, a payment processor, mailboxes, tax authorities, an access point
+ * to Peppol, and programs that are told of events. They remember what they
+ * were told in the same database, so that a world that was put away comes
+ * back as a whole.
  */
 import {
   Array,
@@ -30,6 +31,7 @@ import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
+import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
@@ -375,6 +377,16 @@ const authorities = Authority.Authorities.of({
   vies: Authority.define("vies", () => authority),
 });
 
+/** An access point through which every document arrives at once. */
+const accessPoints = AccessPoint.AccessPoints.of({
+  einvoicebe: AccessPoint.define("einvoicebe", () => ({
+    trial: Effect.void,
+    upload: (ubl) => Effect.succeed(`DEMO-${Hash.string(ubl)}`),
+    send: () => Effect.void,
+    progress: () => Effect.succeed({ state: "delivered" }),
+  })),
+});
+
 /** The usual rates of the European Union, as if no state ever changed its own. */
 const percentages = {
   AT: 20,
@@ -458,6 +470,7 @@ export const layer = Layer.mergeAll(
   Layer.effect(Gateway.Gateways, gateways),
   Layer.succeed(Probe, probe),
   Layer.succeed(Authority.Authorities, authorities),
+  Layer.succeed(AccessPoint.AccessPoints, accessPoints),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

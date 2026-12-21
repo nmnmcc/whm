@@ -63,6 +63,8 @@ export const rule: Messages["rule"] = {
   action_not_offered: "This cannot be done to the machine here. Please write to us.",
   account_in_use: "The account still has services, domains or unpaid invoices. Please end them first.",
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
+  address_area_unknown:
+    "This state, province or region does not belong to the country of the address. Choose one from the list.",
   address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
@@ -240,4 +242,24 @@ export const rule: Messages["rule"] = {
     "More is already paid for the service than this plan costs. Please change it when the current period ends.",
   work_not_fitting: "This does not apply to it.",
   upgrade_changes_nothing: "The service is set up like this already.",
+  einvoice_currency: "E-invoices can only be made in currencies with at most two decimals.",
+  einvoice_second_tax:
+    "E-invoices cannot show a second tax. Use a tax rule with one tax, or choose PDF only for this account.",
+  einvoice_untaxed_category: "E-invoices need to say why lines without tax are not taxed.",
+  einvoice_seller_address: "E-invoices need the address of the seller, with city and postal code.",
+  einvoice_buyer_address: "E-invoices need a billing address with city and postal code.",
+  einvoice_seller_identity: "E-invoices need the VAT number of the seller or its number in the trade register.",
+  einvoice_seller_tax_id: "E-invoices with tax need the VAT number or the tax number of the seller.",
+  einvoice_untaxed_mixed: "On an e-invoice, lines that are not subject to VAT cannot stand beside other lines.",
+  einvoice_undelivered:
+    "The access point could not deliver the e-invoice through Peppol. Check the Peppol ID of the account, then try again.",
+  einvoice_no_access_point:
+    "No Peppol access point is in use. Set one up in Setup → Peppol access points, then try again.",
+  einvoice_tax_mismatch: "The tax of this document does not match its rate closely enough for an e-invoice.",
+  einvoice_seller_contact: "XRechnung needs a contact at the seller with name, telephone number and e-mail address.",
+  einvoice_buyer_reference:
+    "E-invoices for this account need a buyer reference, or a Leitweg-ID for public buyers in Germany.",
+  einvoice_payment: "XRechnung needs to say how to pay, such as to which bank account.",
+  einvoice_seller_peppol: "The seller needs a Peppol ID to send through Peppol.",
+  einvoice_buyer_peppol: "The account needs a Peppol ID to receive through Peppol.",
 };

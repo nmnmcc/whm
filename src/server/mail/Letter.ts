@@ -8,6 +8,7 @@ import { taggedNumber, ticketTag } from "#domain/Support";
 import type { List, lists, Rendition, Variable } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
+import { companyLines } from "../Places.ts";
 import type { Wording } from "../Wording.ts";
 import { framed, lookOf } from "./Frame.ts";
 import { Passage } from "./Passage.ts";
@@ -108,13 +109,13 @@ const toHtml = (
 
 /** What is below every mail to customers: who sends it, and what else the operator wants there. */
 const footerOf = (
-  { companyName, companyAddress, footerLinks, mailFooter }: Settings,
+  { companyAddress, companyCountry, companyName, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
   unsubscribe: string | null,
 ): string =>
   pipe(
     [
-      Array.join([companyName, ...Array.filter([companyAddress], String.isNonEmpty)], "\n"),
+      Array.join([companyName, ...companyLines({ companyAddress, companyCountry })], "\n"),
       translate(mailFooter),
       Array.join(
         Array.map(footerLinks, ({ label, url }) => messages.mail.item(translate(label), url.href)),

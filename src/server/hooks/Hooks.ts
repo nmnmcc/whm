@@ -19,7 +19,7 @@ import {
   type NewHook,
   placeOf,
 } from "#domain/Hooks";
-import type { DeliveryId, HookId } from "#domain/Ids";
+import type { HookDeliveryId, HookId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 
 import { standard } from "../Currencies.ts";
@@ -35,7 +35,7 @@ import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 
-const { deliveries, hooks } = tables;
+const { hookDeliveries, hooks } = tables;
 
 const Sealed = Schema.fromJsonString(Schema.toCodecJson(Destination));
 const encode = Schema.encodeEffect(Sealed);
@@ -82,7 +82,10 @@ const viewOf = Effect.fnUntraced(function* (hook: typeof hooks.$inferSelect) {
     ...Struct.omit(hook, ["destination", "secret", "formerSecret"]),
     place: placeOf(yield* destinationOf(hook)),
     hasFormerSecret: Predicate.isNotNull(hook.formerSecret),
-    failed: yield* read.$count(deliveries, and(eq(deliveries.hookId, hook.id), eq(deliveries.status, "failed"))),
+    failed: yield* read.$count(
+      hookDeliveries,
+      and(eq(hookDeliveries.hookId, hook.id), eq(hookDeliveries.status, "failed")),
+    ),
   } satisfies HookView;
 });
 
@@ -220,7 +223,7 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
   const { read } = yield* Database;
   const { events } = yield* asked(read.query.hooks.findFirst({ where: { id: hookId }, columns: { events: true } }));
   yield* requireOwn(needsOfHook(events));
-  const found = yield* read.query.deliveries.findMany({
+  const found = yield* read.query.hookDeliveries.findMany({
     where: { hookId, id: after(before), status: given(status) },
     columns: { id: true, event: true, status: true, createdAt: true },
     orderBy: { id: "desc" },
@@ -236,10 +239,10 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
 });
 
 /** A delivery with all that was sent and answered. */
-export const deliveryView = Effect.fn("Hooks.deliveryView")(function* (id: DeliveryId) {
+export const deliveryView = Effect.fn("Hooks.deliveryView")(function* (id: HookDeliveryId) {
   const { read } = yield* Database;
   const { hook, ...delivery } = yield* asked(
-    read.query.deliveries.findFirst({
+    read.query.hookDeliveries.findFirst({
       where: { id },
       columns: { id: true, status: true, createdAt: true, attempts: true, event: true },
       with: { hook: { columns: { id: true, name: true, events: true } } },
@@ -251,15 +254,15 @@ export const deliveryView = Effect.fn("Hooks.deliveryView")(function* (id: Deliv
 });
 
 /** Sends an event again, whether or not it has arrived before. */
-export const sendAgain = Effect.fn("Hooks.sendAgain")(function* (id: DeliveryId) {
+export const sendAgain = Effect.fn("Hooks.sendAgain")(function* (id: HookDeliveryId) {
   const writer = yield* Writer;
   const { hookId } = yield* asked(
     first(
       writer
-        .update(deliveries)
+        .update(hookDeliveries)
         .set({ status: "waiting" })
-        .where(eq(deliveries.id, id))
-        .returning({ hookId: deliveries.hookId }),
+        .where(eq(hookDeliveries.id, id))
+        .returning({ hookId: hookDeliveries.hookId }),
     ),
   );
   yield* handled(hookId);
@@ -271,9 +274,9 @@ export const sendFailed = Effect.fn("Hooks.sendFailed")(function* (id: HookId) {
   const writer = yield* Writer;
   yield* handled(id);
   const found = yield* writer
-    .update(deliveries)
+    .update(hookDeliveries)
     .set({ status: "waiting" })
-    .where(and(eq(deliveries.hookId, id), eq(deliveries.status, "failed")))
-    .returning({ id: deliveries.id });
+    .where(and(eq(hookDeliveries.hookId, id), eq(hookDeliveries.status, "failed")))
+    .returning({ id: hookDeliveries.id });
   yield* Effect.forEach(found, (delivery) => tell(delivery.id), { discard: true });
 });

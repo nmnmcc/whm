@@ -71,8 +71,8 @@ export type CustomerId = typeof CustomerId.Type;
 export const DailyEntryId = id.pipe(Schema.brand("DailyEntryId"));
 export type DailyEntryId = typeof DailyEntryId.Type;
 
-export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
-export type DeliveryId = typeof DeliveryId.Type;
+export const HookDeliveryId = id.pipe(Schema.brand("HookDeliveryId"));
+export type HookDeliveryId = typeof HookDeliveryId.Type;
 export const CustomerNoteId = id.pipe(Schema.brand("CustomerNoteId"));
 export type CustomerNoteId = typeof CustomerNoteId.Type;
 
@@ -117,6 +117,12 @@ export type InvoiceId = typeof InvoiceId.Type;
 
 export const CorrectionId = id.pipe(Schema.brand("CorrectionId"));
 export type CorrectionId = typeof CorrectionId.Type;
+
+export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
+export type DeliveryId = typeof DeliveryId.Type;
+
+export const DeliveryStepId = id.pipe(Schema.brand("DeliveryStepId"));
+export type DeliveryStepId = typeof DeliveryStepId.Type;
 
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;

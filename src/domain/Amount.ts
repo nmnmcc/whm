@@ -88,6 +88,38 @@ export const allocate = (self: Amount, weights: ReadonlyArray<number>): Readonly
   return Array.map(shares, ({ index, whole }) => Amount.make(sign * (whole + (raised.has(index) ? 1 : 0)) + 0));
 };
 
+/**
+ * Divides `self` among parts in proportion to their sizes, of which `whole` is the sum, so that the shares add up to
+ * exactly `self`. Each share is the difference of two rounded running sums. With the parts below zero last, no running
+ * sum is below zero, where rounding goes the other way.
+ *
+ * **Example** (The net amounts in prices of 10.00 and 5.00 that contain 2.39 of tax)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import * as Amount from "#domain/Amount";
+ *
+ * const shares = Amount.shares(Amount.Amount.make(1261), [Amount.Amount.make(1000), Amount.Amount.make(500)], Amount.Amount.make(1500));
+ *
+ * deepStrictEqual(shares, [841, 420]);
+ * ```
+ */
+export const shares = (self: Amount, parts: ReadonlyArray<Amount>, whole: Amount): ReadonlyArray<Amount> =>
+  pipe(
+    Array.map(parts, (part, index) => ({ index, part })),
+    Array.sortWith(({ part }) => part, Order.flip(Order.Number)),
+    Array.mapAccum({ before: zero, given: zero }, ({ before, given }, { index, part }) => {
+      const running = sum(before, part);
+      const now = scale(running, self, whole);
+      return [
+        { before: running, given: now },
+        { index, share: subtract(now, given) },
+      ];
+    }),
+    ([, all]) => Array.map(Array.sortWith(all, Struct.get("index"), Order.Number), Struct.get("share")),
+  );
+
 /** The decimal number of `self` in a currency with that many decimals, without grouping. */
 export const format = (self: Amount, decimals: number): string => {
   const digits = String.padStart(decimals + 1, "0")(`${Math.abs(self)}`);

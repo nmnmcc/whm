@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { Format } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -45,7 +46,8 @@ export const InvoiceView = Schema.Struct({
   subtotal: Amount,
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
-  corrections: Schema.Array(CorrectionView),
+  /** Its credit notes and debit notes, each with what its e-invoice is, if it has one. */
+  corrections: Schema.Array(Schema.Struct({ ...CorrectionView.fields, einvoice: Schema.NullOr(Format) })),
   /** The invoice that took its place. */
   replacedBy: Schema.NullOr(InvoiceName),
   /** The invoices whose place it took. */
@@ -60,6 +62,8 @@ export const InvoiceView = Schema.Struct({
   ways: Schema.NullOr(WaysToPay),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
+  /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */
+  einvoice: Schema.NullOr(Format),
 });
 export type InvoiceView = typeof InvoiceView.Type;
 

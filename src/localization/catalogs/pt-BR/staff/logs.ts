@@ -102,6 +102,8 @@ export const logs: StaffTexts["logs"] = {
       registrar: "É a resposta do registrador. Verifique seu saldo e se o wsctl pode usar sua conta.",
       processor:
         "É a resposta do provedor de pagamento. Verifique o acesso. A fatura ainda pode ser paga de outra forma.",
+      accessPoint:
+        "É a resposta do ponto de acesso. Verifique a chave nele e os identificadores Peppol da sua empresa e da conta.",
       authority:
         "É a resposta da autoridade fiscal. Até ela confirmar o número, o imposto é cobrado como se não houvesse número.",
       rates:

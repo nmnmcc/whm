@@ -65,6 +65,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
   account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
+  address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
   address_unknown:
     "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
@@ -244,4 +245,27 @@ export const rule: Messages["rule"] = {
     "Já foi pago pelo serviço mais do que este plano custa. Faça a mudança quando o período atual terminar.",
   work_not_fitting: "Isto não se aplica a ele.",
   upgrade_changes_nothing: "O serviço já está configurado assim.",
+  einvoice_currency: "Faturas eletrônicas só são possíveis em moedas com no máximo duas casas decimais.",
+  einvoice_second_tax:
+    "Uma fatura eletrônica não pode mostrar um segundo imposto. Use uma regra de impostos com um só imposto ou escolha apenas PDF para esta conta.",
+  einvoice_untaxed_category: "Faturas eletrônicas precisam dizer por que as linhas sem imposto não são tributadas.",
+  einvoice_seller_address: "Faturas eletrônicas precisam do endereço do vendedor, com cidade e código postal.",
+  einvoice_buyer_address: "Faturas eletrônicas precisam de um endereço de cobrança com cidade e código postal.",
+  einvoice_seller_identity:
+    "Faturas eletrônicas precisam do número de IVA do vendedor ou do seu número no registro comercial.",
+  einvoice_seller_tax_id: "Faturas eletrônicas com imposto precisam do número de IVA ou do número fiscal do vendedor.",
+  einvoice_untaxed_mixed:
+    "Em uma fatura eletrônica, linhas fora do campo do IVA não podem ficar ao lado de outras linhas.",
+  einvoice_undelivered:
+    "O ponto de acesso não conseguiu entregar a fatura eletrônica pelo Peppol. Confira o identificador Peppol da conta e tente de novo.",
+  einvoice_no_access_point:
+    "Nenhum ponto de acesso Peppol está em uso. Configure um em Configuração → Pontos de acesso Peppol e tente de novo.",
+  einvoice_tax_mismatch:
+    "O imposto deste documento não corresponde à sua alíquota com a exatidão que uma fatura eletrônica exige.",
+  einvoice_seller_contact: "A XRechnung precisa de um contato do vendedor com nome, telefone e endereço de e-mail.",
+  einvoice_buyer_reference:
+    "Faturas eletrônicas desta conta precisam de uma referência do comprador ou, para compradores públicos na Alemanha, de um Leitweg-ID.",
+  einvoice_payment: "A XRechnung precisa dizer como pagar, por exemplo em qual conta bancária.",
+  einvoice_seller_peppol: "O vendedor precisa de um identificador Peppol para enviar pelo Peppol.",
+  einvoice_buyer_peppol: "A conta precisa de um identificador Peppol para receber pelo Peppol.",
 };

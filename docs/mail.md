@@ -56,6 +56,7 @@ sent later. The links to reset a password are held back as well.
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
+| To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails about signing in go to the person alone.
@@ -74,8 +75,9 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 - The address of the department is told of each message too, for teams that share a mailbox.
 - What nobody among the staff would get goes to the **Company e-mail address**, so that nothing is missed.
 
-The mails about invoices, credit notes, debit notes and quotes have the document with them, as PDF, unless you [switch
-that off](customizing.md#invoices-and-quotes-as-pdf). Every mail ends with the name and the address of your company and
+The mails about invoices, credit notes, debit notes and quotes have the document with them, as PDF, and its
+[e-invoice](billing.md#e-invoices) for an account that receives XRechnung, unless you [switch that
+off](customizing.md#invoices-and-quotes-as-pdf). Every mail ends with the name and the address of your company and
 the links of your pages. Your [logo](customizing.md#mails) is the only picture in them, and wsctl does not track who
 opens them.
 
@@ -138,7 +140,8 @@ your pages, are always below.
 ## Write to customers
 
 - **Write a mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
-  is for its customer, and the text can insert what there is to say about it.
+  is for its customer, and the text can insert what there is to say about it. A mail about an invoice has its files with
+  it, as the mails of wsctl do.
 - **Customers → Mailing** is for all, for a group, for those with a product, or for those on a server. Use it for news of
   works on one server. Before you send it, the page says how many get it, and who some of them are.
 - **Customers → Campaigns** is for many, chosen by conditions, sent in portions that you can stop.

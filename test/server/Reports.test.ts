@@ -299,7 +299,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         id,
         Effect.gen(function* () {
           const invoice = yield* Ledger.invoiceOf(paid);
-          yield* Corrections.debit(invoice, [{ ...line(100), kind: "manual", description: "Travel" }], "Forgotten");
+          yield* Corrections.debit(
+            invoice,
+            [{ ...line(100), kind: "manual", description: "Travel" }],
+            "Forgotten",
+            CalendarDate.make("2025-03-19"),
+          );
           yield* Ledger.reopen(yield* Ledger.again(invoice), CalendarDate.make("2025-03-19"));
         }),
       );

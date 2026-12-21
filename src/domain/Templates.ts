@@ -162,6 +162,7 @@ const ofMessages = {
   StaffSummary: ["day", "details", "failures", "link"],
   StaffEvent: ["event", "details", "link"],
   StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],
+  StaffDelivery: ["customer", "event", "reason", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;

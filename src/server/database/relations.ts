@@ -43,8 +43,8 @@ export const relations = defineRelations(schema, (r) => ({
   campaignRecipients: {
     customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
   },
-  hooks: { deliveries: r.many.deliveries() },
-  deliveries: { hook: r.one.hooks({ from: r.deliveries.hookId, to: r.hooks.id, optional: false }) },
+  hooks: { deliveries: r.many.hookDeliveries() },
+  hookDeliveries: { hook: r.one.hooks({ from: r.hookDeliveries.hookId, to: r.hooks.id, optional: false }) },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
   servers: {
@@ -187,6 +187,14 @@ export const relations = defineRelations(schema, (r) => ({
     added: r.many.invoiceItems(),
     /** What a credit note took back. */
     credited: r.many.creditedItems(),
+  },
+  deliveries: {
+    invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.deliveries.correctionId, to: r.corrections.id }),
+    steps: r.many.deliverySteps(),
+  },
+  deliverySteps: {
+    delivery: r.one.deliveries({ from: r.deliverySteps.deliveryId, to: r.deliveries.id, optional: false }),
   },
   creditedItems: {
     correction: r.one.corrections({ from: r.creditedItems.correctionId, to: r.corrections.id, optional: false }),

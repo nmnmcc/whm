@@ -28,6 +28,7 @@ import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import * as Peppol from "./Peppol.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
@@ -83,6 +84,7 @@ const perform = Job.match({
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
+  Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
   Daily: () =>
@@ -137,6 +139,7 @@ const subjectOf = Job.match({
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Usage: ({ serverId }) =>
     Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
@@ -244,6 +247,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
     yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
     yield* everyMinute(onItsOwn(Campaigns.advance, "No campaign went on"));
+    yield* everyMinute(onItsOwn(Peppol.orderLooks, "No access point was ordered to be asked about deliveries"));
     yield* everyMinute(Automation.run);
     yield* everyMinute(Watching.run);
   }),

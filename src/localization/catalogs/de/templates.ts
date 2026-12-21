@@ -67,6 +67,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffSummary: "Ans Team: Zusammenfassung der täglichen Arbeiten",
     StaffEvent: "An gewählte Adressen: Ereignis",
     StaffDispute: "Ans Team: angefochtene Zahlung",
+    StaffDelivery: "Ans Team: E-Rechnung zugestellt oder gescheitert",
     StaffVisitorBlocked: "Ans Team: zu viele fehlgeschlagene Anmeldungen",
   },
   variable: {

@@ -36,6 +36,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "価格に税金を含めるかどうかと、端数の扱い。",
       TaxRules: "どこで、どの税金を、何パーセント請求するか。",
       Authorities: "VAT 番号を確認する当局。",
+      AccessPoints: "Peppol で受け取る顧客に、どのアクセスポイントから電子請求書を届けるか。",
       Currencies: "支払いに使える通貨と為替レート。",
       Files: "ファイルをこのサーバーに置くか、S3 などのオブジェクトストレージのバケットに置くか。",
       Backups: "毎日すべてをバックアップし、SFTP サーバーまたはバケットに、指定した期間だけ保管します。",
@@ -56,6 +57,8 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "条件に合うお問い合わせや、長く待っているお問い合わせに自動で行う操作。",
       books: "帳簿でお金の種類ごとに使う勘定科目と、DATEV に必要な情報です。",
       Departments: "どの質問に誰が答え、メールがどこに届くか。",
+      einvoicing:
+        "顧客が PDF のほかに受け取るものと、電子請求書に記載する貴社の情報（登記番号、担当者、銀行口座、Peppol ID）です。",
       mails: "メールを送信するかどうか、差出人、すべてのメールに共通する前後の文。",
       MailTemplates: "すべてのメールの文面を言語ごとに編集します。",
       OwnTemplates: "独自のメール。サービスの準備ができたときや終了したときに送る内容や、手書きのメールの下書き。",
@@ -182,6 +185,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "有効期限の前後",
       registrars: "レジストラとの連携",
       names: "販売する名前",
+      receiving: "顧客が受け取るもの",
+      seller: "電子請求書に記載する貴社の情報",
+      paying: "振込による支払い",
+      untaxed: "課税されないもの",
     },
     accountNames: { domain: "ドメインから作り、ランダムな 4 文字を付ける", random: "ランダムな 8 文字" },
     units: {
@@ -195,6 +202,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { other: `日後（有効期限から）` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "VAT 免税",
+      Z: "ゼロ税率",
+      O: "VAT の対象外",
+    },
+    untaxedNone: "未選択",
     books: {
       groups: { owed: "顧客", revenue: "売上と税", money: "お金", datev: "DATEV" },
       receivable: "売掛金",
@@ -662,6 +675,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "GB で始まる英国の番号を扱います。wsctl をアプリケーションとして登録する必要があります。",
       vies: "EU 全加盟国の番号と、XI で始まる北アイルランドの番号を扱います。アカウントは不要です。設定に自社の VAT 番号があれば、照会を証明する参照番号が回答に付きます。",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Peppol で書類を受け取るアカウントには、すべての請求書、返還請求書、追加請求書が使用中のアクセスポイントから届きます。送信元は［設定］→［電子請求書］の Peppol ID で、アクセスポイントが貴社のために登録している必要があります。各配信の状況は請求書に表示されます。",
+    use: "このアクセスポイントで電子請求書を配信する",
+    useHint:
+      "各書類は発行と同時に引き渡されます。届いたかどうかは、届くまで確認します。配信できなかったものは［失敗した処理］に表示され、そこから再送できます。",
+    about: {
+      einvoicebe:
+        "API が公開されているベルギーのアクセスポイントです。サンドボックスの会社は、すべての書類を Peppol ではなく自社のメールアドレスに送信します。",
     },
   },
   registration: {

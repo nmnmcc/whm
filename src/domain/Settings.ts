@@ -4,12 +4,14 @@
  */
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
+import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -21,6 +23,8 @@ import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
 import { minimumLength } from "./Password.ts";
+import { ParticipantId } from "./Peppol.ts";
+import { Phone } from "./Phone.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
@@ -139,6 +143,21 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
 };
 
+/** The address of the company, in the country that is its own. */
+export const CompanyAddress = Address.mapFields(Struct.omit(["country"]));
+export type CompanyAddress = typeof CompanyAddress.Type;
+
+/** An exemption has to be explained, as the standard has no code for each reason. */
+const explainsExemption = fitting<{
+  readonly untaxedCategory: Untaxed | null;
+  readonly untaxedReason: Readonly<Record<string, string>>;
+}>(
+  "untaxedReason",
+  "some_language",
+  ({ untaxedCategory, untaxedReason }) =>
+    untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== ""),
+);
+
 /** Two documents with the same number would be taken for one. */
 const numbersDiffer = fitting<
   Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
@@ -152,7 +171,7 @@ const rules = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
-  companyAddress: setting(Notes, ""),
+  companyAddress: setting(Schema.NullOr(CompanyAddress), null),
   companyTaxId: setting(OptionalLine, ""),
   /** Addresses there are written without the country. */
   companyCountry: setting(Schema.NullOr(CountryCode), null),
@@ -444,6 +463,21 @@ const rules = {
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
   lookAtHostedDomains: setting(Schema.Boolean, true),
+  /** What customers receive of their documents who choose nothing themselves. */
+  invoiceFormat: setting(Format, "pdf"),
+  /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
+  companyRegistration: setting(OptionalLine, ""),
+  /** BT-41 and BT-42: whom buyers can ask about a document. The e-mail address is that of the company. */
+  invoiceContact: setting(OptionalLine, ""),
+  invoicePhone: setting(Schema.NullOr(Phone), null),
+  /** BT-84 and BT-86: where those transfer the money who pay so. */
+  bankAccount: setting(BankAccount, ""),
+  bankCode: setting(Bic, ""),
+  /** BT-151 and BT-120: how and why the standard calls what the tax rules do not tax. */
+  untaxedCategory: setting(Schema.NullOr(Untaxed), null),
+  untaxedReason: setting(inEach(Line), {}),
+  /** Where the company receives documents through Peppol, and sends them from. */
+  peppolId: setting(Schema.NullOr(ParticipantId), null),
   /** Without them there are no books to export. */
   bookAccounts: setting(Schema.NullOr(BookAccounts), null),
   datev: setting(Schema.NullOr(Datev), null),
@@ -463,7 +497,7 @@ export const Settings = Schema.Struct({
     icon: null,
     typeface: null,
   }),
-}).check(suspendsFirst, numbersDiffer);
+}).check(suspendsFirst, numbersDiffer, explainsExemption);
 export type Settings = typeof Settings.Type;
 
 interface WithoutDefault extends Struct.Lambda {
@@ -473,7 +507,7 @@ interface WithoutDefault extends Struct.Lambda {
 const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
 /** The rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer);
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption);
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
@@ -502,6 +536,7 @@ export const Section = Schema.Literals([
   "mails",
   "automation",
   "books",
+  "einvoicing",
 ]);
 export type Section = typeof Section.Type;
 
@@ -668,4 +703,13 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   lookAtHostedDomains: "automation",
   bookAccounts: "books",
   datev: "books",
+  invoiceFormat: "einvoicing",
+  companyRegistration: "einvoicing",
+  invoiceContact: "einvoicing",
+  invoicePhone: "einvoicing",
+  bankAccount: "einvoicing",
+  bankCode: "einvoicing",
+  untaxedCategory: "einvoicing",
+  untaxedReason: "einvoicing",
+  peppolId: "einvoicing",
 };

@@ -70,7 +70,14 @@ const office = Effect.gen(function* () {
   yield* World.setRules({
     taxes: true,
     companyName: "Beispiel GmbH",
-    companyAddress: "Weg 1\n10115 Berlin",
+    companyAddress: {
+      area: "",
+      locality: "Berlin",
+      district: "",
+      postcode: "10115",
+      sortingCode: "",
+      lines: ["Weg 1"],
+    },
     companyCountry: "DE",
     companyTaxId: "DE123456789",
     timeZone: "Europe/Berlin",
@@ -116,9 +123,8 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ name: "Other", language: "en" })));
 
       const sheet = yield* sheetOf(invoicePdf(invoice.id));
-      World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number, han: "sc" });
+      World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number });
       assert.deepStrictEqual(sheet.buyer, {
-        han: "sc",
         name: "Analytical Engines",
         lines: ["Ada Lovelace", "1 Street", "12345 Town", "USt-IdNr.: DE 987654321"],
       });
@@ -143,17 +149,16 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     Effect.gen(function* () {
       yield* office;
       const american = yield* sheetFor("US", "en", "12-3456789");
-      World.isWith(american, { paper: "LETTER", han: "sc" });
+      World.isWith(american, { paper: "LETTER" });
       assert.include(american.buyer.lines, "United States");
       assert.include(american.buyer.lines, "Tax ID 12-3456789");
       assert.include(american.seller.lines, "Germany");
 
       const japanese = yield* sheetFor("JP", "ja", "T1234567890123");
-      World.isWith(japanese, { paper: "A4", han: "jp" });
-      World.isWith(japanese.buyer, { han: "jp", name: "Ada　様" });
+      World.isWith(japanese, { paper: "A4" });
+      World.isWith(japanese.buyer, { name: "Ada　様" });
       assert.include(japanese.buyer.lines, "登録番号：T1234567890123");
 
-      World.isWith(yield* sheetFor("HK", "zh-Hant", ""), { han: "hk" });
       const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
       assert.include(brazilian.buyer.lines, "CNPJ: 12.345.678/0001-95");
     }),
@@ -248,7 +253,6 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const sheet = yield* sheetOf(quotePdf(quote));
       World.isWith(sheet, {
         language: "ja",
-        han: "jp",
         title: "見積書",
         subject: "新しいウェブサイト",
         payments: null,
@@ -321,7 +325,6 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
 
 const sample: Sheet = {
   language: "en",
-  han: "sc",
   paper: "A4",
   header: "",
   footer: "",
@@ -329,9 +332,9 @@ const sample: Sheet = {
   title: "Invoice",
   number: "INV-1",
   status: { text: "Unpaid", tone: "urgent" },
-  seller: { han: "sc", name: "Example Ltd", lines: ["1 Street"] },
+  seller: { name: "Example Ltd", lines: ["1 Street"] },
   addressee: "Bill to",
-  buyer: { han: "jp", name: "Ada", lines: ["直接門骨"] },
+  buyer: { name: "Ada", lines: ["直接門骨"] },
   facts: [{ label: "Date", value: "15 Jan 2025" }],
   subject: "",
   introduction: "",
@@ -348,7 +351,11 @@ const sample: Sheet = {
   notes: null,
 };
 
-const alone = (sheet: Sheet): Printable => ({ stationery: { accent: "#0a6549", logo: null }, sheets: [sheet] });
+const alone = (sheet: Sheet): Printable => ({
+  stationery: { accent: "#0a6549", logo: null },
+  sheets: [sheet],
+  facturX: null,
+});
 
 /** A picture of one pixel. */
 const pixel =
@@ -412,7 +419,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
             Array.makeBy(50, () => long),
             "\n",
           ),
-          buyer: { han: "kr", name: long, lines: strange },
+          buyer: { name: long, lines: strange },
           payTo: { title: "", text: long },
           notes: { title: long, text: Array.join(strange, "\n") },
         }),
@@ -431,7 +438,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
         footer: "Town\nBank",
         payTo: { title: "Pay to", text: "DE00 0000" },
       }));
-      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets });
+      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets, facturX: null });
       const text = new TextDecoder("latin1").decode(pdf);
       assert.strictEqual(pagesOf(pdf), 3);
       assert.lengthOf(Array.fromIterable(String.matchAll(/\/Subtype \/Image/g)(text)), 1);
@@ -452,23 +459,20 @@ layer(NodeServices.layer)("Text", (test) => {
       const samples = [
         {
           language: "en",
-          han: "sc",
           given: "A word-for-word translation of a Donaudampfschifffahrtsgesellschaft (Ltd.), done.",
         },
         {
           language: "ja",
-          han: "jp",
           given: "「ウェブホスティング」のご利用、ありがとうございます。次回のお支払いは１０日です！",
         },
         {
           language: "zh-Hans",
-          han: "sc",
           given: "网络主机（专业版），包含“自动备份”与证书。费用：￥100，含税……谢谢！",
         },
       ] as const;
-      for (const { given, han, language } of samples) {
+      for (const { given, language } of samples) {
         for (const width of [1, 5, 8, 13, 40]) {
-          const lines = Array.map(wrap(set(given, { language, han }), width, widthOf), writtenOf);
+          const lines = Array.map(wrap(set(given, language), width, widthOf), writtenOf);
           const withoutSpaces = String.replace(/\s/g, "");
           assert.strictEqual(withoutSpaces(Array.join(lines, "")), withoutSpaces(given));
           for (const each of lines) assert.isAtMost(Array.fromIterable(each).length, width, each);

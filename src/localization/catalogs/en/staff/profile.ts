@@ -26,6 +26,7 @@ export const profile = {
       customers: "Details that customers change",
       failures: "Failed tasks",
       disputes: "Disputed payments",
+      einvoices: "E-invoices delivered or failed through Peppol",
       security: "Too many failed sign-ins of staff",
       domains: "Differences at registrars",
     },

@@ -29,6 +29,7 @@ export const profile: StaffTexts["profile"] = {
       security: "員工登入失敗次數過多",
       domains: "與註冊商的差異",
       disputes: "有爭議的付款",
+      einvoices: "透過 Peppol 送達或傳送失敗的電子帳單",
     },
   },
   keys: {

@@ -15,13 +15,13 @@ import {
   NewHook,
   SigningSecret,
 } from "../Hooks.ts";
-import { DeliveryId, HookId } from "../Ids.ts";
+import { HookDeliveryId, HookId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const hook = { id: HookId };
-const delivery = { id: DeliveryId };
+const delivery = { id: HookDeliveryId };
 
 /** Whoever calls these must also be allowed to see what the hook sends. */
 export class HooksApi extends HttpApiGroup.make("hooks")
@@ -50,8 +50,8 @@ export class HooksApi extends HttpApiGroup.make("hooks")
     }),
     /** Sends everything again that was given up. */
     HttpApiEndpoint.post("sendFailed", "/hooks/:id/failed-deliveries", { params: hook, error }),
-    HttpApiEndpoint.get("delivery", "/deliveries/:id", { params: delivery, success: DeliveryView, error }),
-    HttpApiEndpoint.post("sendAgain", "/deliveries/:id/retry", { params: delivery, error }),
+    HttpApiEndpoint.get("delivery", "/hook-deliveries/:id", { params: delivery, success: DeliveryView, error }),
+    HttpApiEndpoint.post("sendAgain", "/hook-deliveries/:id/retry", { params: delivery, error }),
   )
   .annotate(NeedsOfStaff, "settings")
   .middleware(StaffAccess)

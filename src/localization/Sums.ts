@@ -1,5 +1,5 @@
 /** The sums below the lines of invoices and quotes, the same in print and on a page. */
-import { Array, pipe } from "effect";
+import { Array, pipe, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CorrectionView } from "#domain/Corrections";
@@ -9,10 +9,40 @@ import type { PaymentView } from "#domain/Payments";
 import type { QuoteView } from "#domain/Quotes";
 import type { Charged } from "#domain/Tax";
 
+import { counted } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
 type Wording = Pick<Words<Pick<Messages, "document" | "vocabulary">>, "format" | "messages">;
+
+interface Shown {
+  readonly description: string;
+  readonly amount: Amount.Amount;
+  readonly taxable: boolean;
+}
+
+/** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
+export const shown = <L extends Shown>(
+  { groupsLines }: { readonly groupsLines: boolean },
+  lines: ReadonlyArray<L>,
+  wording: Pick<Words<Pick<Messages, "document">>, "format" | "messages">,
+): ReadonlyArray<L> =>
+  groupsLines
+    ? pipe(
+        lines,
+        Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
+        Record.values,
+        Array.map((alike) =>
+          alike.length === 1
+            ? alike[0]
+            : {
+                ...alike[0],
+                description: counted(wording, alike[0].description, alike.length),
+                amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
+              },
+        ),
+      )
+    : lines;
 
 export interface Sum {
   readonly label: string;

@@ -10,7 +10,7 @@ import { Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Event } from "#domain/Hooks";
-import { DeliveryId } from "#domain/Ids";
+import { HookDeliveryId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -31,7 +31,7 @@ class SendAgain extends UiHttpApi.CommandService<SendAgain>()("staff/SendAgain",
   endpoint: "sendAgain",
 }) {}
 
-const AgainButton = Action.make("AgainButton", DeliveryId, {
+const AgainButton = Action.make("AgainButton", HookDeliveryId, {
   command: SendAgain,
   args: (id) => ({ params: { id } }),
 });

@@ -236,14 +236,14 @@ export const layer = Layer.effect(
         );
         if (!Array.isReadonlyArrayNonEmpty(fitting)) return;
         const made = yield* writer
-          .insert(tables.deliveries)
+          .insert(tables.hookDeliveries)
           .values(
             Array.map(fitting, ({ id, withContact }) => ({
               hookId: id,
               event: withContact ? event : withoutContact(event),
             })),
           )
-          .returning({ id: tables.deliveries.id });
+          .returning({ id: tables.hookDeliveries.id });
         yield* Effect.forEach(made, ({ id }) => tell(id), { discard: true });
       }, Effect.provideContext(services)),
     });

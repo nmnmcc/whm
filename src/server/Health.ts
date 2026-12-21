@@ -132,7 +132,7 @@ export const firstSteps = Effect.gen(function* () {
   });
   const any = (table: Parameters<typeof read.$count>[0]) => Effect.map(read.$count(table), (rows) => rows > 0);
   const isDone = {
-    company: settings.companyEmail !== null && settings.companyAddress !== "",
+    company: settings.companyEmail !== null && settings.companyAddress !== null,
     security: (yield* oneStepOnly) === 0,
     mail: yield* sendsMails,
     taxes: settings.taxes && (yield* any(taxRules)),

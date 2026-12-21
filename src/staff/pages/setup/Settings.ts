@@ -1,11 +1,12 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { PlaceForm } from "#components/Address";
+import { AddressFields } from "#components/Address";
+import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -15,7 +16,9 @@ import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
+import type { Address } from "#domain/Address";
 import type { Charge } from "#domain/Charge";
+import { Format, Untaxed } from "#domain/Electronic";
 import { GatewayName, MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
@@ -42,7 +45,6 @@ import {
   Restart,
 } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
-import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
@@ -75,6 +77,34 @@ const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
+type CompanyAddress = NonNullable<Values["companyAddress"]>;
+
+const noCompanyAddress: CompanyAddress = {
+  area: "",
+  locality: "",
+  district: "",
+  postcode: "",
+  sortingCode: "",
+  lines: [],
+};
+
+/** Whether nothing of an address is written. */
+const isBlank = ({ lines, ...parts }: CompanyAddress): boolean =>
+  Array.every([...lines, ...Record.values(parts)], (text) => String.trim(text) === "");
+
+/**
+ * The address and the country of the company, edited as one address. The country stays where nothing else is written.
+ */
+const companyPlace = (whole: Form.Cell<Values, Values>): Form.Cell<typeof Address.Encoded, Values> => ({
+  path: "companyAddress",
+  value: { ...(whole.value.companyAddress ?? noCompanyAddress), country: whole.value.companyCountry ?? "" },
+  set: ({ country, ...parts }) =>
+    whole.set({
+      ...whole.value,
+      companyCountry: country === "" ? null : country,
+      companyAddress: isBlank(parts) ? null : parts,
+    }),
+});
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
 /** Accounts that nobody has entered yet. */
@@ -136,7 +166,8 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, companyCountry, companyEmail, companyName, projects, renewAhead, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
+          form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -219,20 +250,12 @@ export const Settings = Html.component({
             group(
               "identity",
               fields.text(cell("companyName"), said("companyName")),
-              fields.area(cell("companyAddress"), { ...said("companyAddress"), rows: 3 }),
+              AddressFields(h, words, fields, companyPlace(form.whole)),
               fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
               fields.text(cell("companyTaxId"), said("companyTaxId")),
             ),
             group(
               "place",
-              PlaceForm(h, {
-                props: { country: Option.none(), language: words.language },
-                view: ({ codes }) =>
-                  fields.optionalSelect(cell("companyCountry"), {
-                    ...said("companyCountry"),
-                    options: countries(words.format, codes),
-                  }),
-              }),
               OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
               fields.select(cell("language"), { ...said("language"), options: languages }),
             ),
@@ -514,6 +537,38 @@ export const Settings = Html.component({
                   ),
                 ]
               : []),
+          ],
+          einvoicing: () => [
+            group(
+              "receiving",
+              fields.select(cell("invoiceFormat"), {
+                ...said("invoiceFormat"),
+                options: formatOptions(words, Format.literals),
+              }),
+            ),
+            group(
+              "seller",
+              fields.text(cell("companyRegistration"), said("companyRegistration")),
+              fields.text(cell("invoiceContact"), said("invoiceContact")),
+              fields.optionalText(cell("invoicePhone"), { ...said("invoicePhone"), type: "tel" }),
+              PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
+            ),
+            group(
+              "paying",
+              fields.text(cell("bankAccount"), said("bankAccount")),
+              fields.text(cell("bankCode"), said("bankCode")),
+            ),
+            group(
+              "untaxed",
+              fields.optionalSelect(cell("untaxedCategory"), {
+                ...said("untaxedCategory"),
+                none: own.untaxedNone,
+                options: Array.map(Untaxed.literals, (value) => ({ value, label: own.untaxed[value] })),
+              }),
+              // A line taxed at zero names no reason, as the standard forbids one there.
+              (untaxedCategory === "E" || untaxedCategory === "O") &&
+                fields.translated(cell("untaxedReason"), said("untaxedReason")),
+            ),
           ],
           security: () => [
             group(

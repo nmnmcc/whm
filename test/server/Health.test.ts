@@ -113,7 +113,17 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings }));
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);
       yield* World.addProduct({ prices: { monthly: 1000 } });
-      yield* World.setRules({ companyEmail: Email.make("office@example.com"), companyAddress: "1 Main Street" });
+      yield* World.setRules({
+        companyEmail: Email.make("office@example.com"),
+        companyAddress: {
+          area: "",
+          locality: "New York",
+          district: "",
+          postcode: "10001",
+          sortingCode: "",
+          lines: ["1 Main Street"],
+        },
+      });
       yield* operation(
         Modules.saveGateway({
           name: "banktransfer",

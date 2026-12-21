@@ -1,6 +1,6 @@
 /** The rules of the operator, which are read as a whole and saved in parts. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Predicate, Schema, Struct } from "effect";
 
 import { Settings, type SettingsChange, SettingsForm, warnsFirst } from "#domain/Settings";
 
@@ -9,6 +9,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { audit, decodeSettings, Office, officeWording, settingsKey } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
+import { verifyArea } from "./Places.ts";
 
 const encode = Schema.encodeEffect(Settings);
 
@@ -54,6 +55,13 @@ export const save = Effect.fn("Settings.save")(function* (given: SettingsChange)
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...given };
   if (!warnsFirst(next)) return yield* refuse("termination_before_suspension");
+  const { companyAddress, companyCountry, domainContact } = next;
+  yield* verifyArea(
+    Predicate.isNull(companyAddress) || Predicate.isNull(companyCountry)
+      ? null
+      : { ...companyAddress, country: companyCountry },
+  );
+  yield* verifyArea(domainContact?.address ?? null);
   const after = yield* store(next);
   const changed = Array.filter(Struct.keys(SettingsForm.fields), (key) => !Equal.equals(before[key], after[key]));
   if (changed.length === 0) return undefined;

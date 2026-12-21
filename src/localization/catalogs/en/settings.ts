@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automation",
     projects: "Projects",
     books: "Books",
+    einvoicing: "E-invoices",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -633,6 +634,42 @@ export const settings: Messages["settings"] = {
       label: "DATEV",
       help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
     },
+    invoiceFormat: {
+      label: "What customers receive",
+      help: "Unless an account chooses for itself. Each format comes with the PDF.",
+    },
+    companyRegistration: {
+      label: "Trade register number",
+      help: "E-invoices need it if your company has no VAT number.",
+    },
+    invoiceContact: {
+      label: "Contact for invoices",
+      help: "A person or a department whom buyers can ask. XRechnung needs it.",
+    },
+    invoicePhone: {
+      label: "Telephone for invoices",
+      help: "XRechnung needs it, together with the e-mail address of your company.",
+    },
+    bankAccount: {
+      label: "Bank account",
+      help: "The IBAN or account number to which customers transfer the money.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "The code of your bank, if transfers need it.",
+    },
+    untaxedCategory: {
+      label: "Lines without tax",
+      help: "What e-invoices call lines that your tax rules do not tax.",
+    },
+    untaxedReason: {
+      label: "Why they are not taxed",
+      help: "Stands on e-invoices beside these lines, such as the law that exempts them.",
+    },
+    peppolId: {
+      label: "Peppol ID",
+      help: "Where your company receives documents through Peppol, and from where they are sent.",
+    },
   },
   lookFile: {
     logo: {
@@ -741,6 +778,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package":
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
+    "einvoicebe.apiKey":
+      "In e-invoice.be under API settings of the company. With the key of a sandbox company, every document goes by e-mail to the company instead of through Peppol.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
     "directadmin.reseller":
       "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",

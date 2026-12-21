@@ -352,6 +352,7 @@ export const StaffNotice = Schema.Literals([
   "security",
   "domains",
   "disputes",
+  "einvoices",
 ]);
 export type StaffNotice = typeof StaffNotice.Type;
 

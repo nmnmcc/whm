@@ -351,6 +351,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "核驗稅號",
     taxIds: "重新核驗稅號",
     taxRates: "同步已公布的稅率",
+    deliver: "透過 Peppol 送達電子帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     usage: "讀取服務用量",
@@ -387,6 +388,18 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "網站未提供憑證。",
     no_end: "憑證未註明有效期限。",
     failed: "連線至網站失敗。",
+  },
+  einvoiceFormat: {
+    pdf: "僅 PDF",
+    facturx: "含 Factur-X 的 PDF",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "等待中",
+    transit: "傳送中",
+    delivered: "已送達",
+    failed: "失敗",
   },
   machineAction: {
     start: "啟動",

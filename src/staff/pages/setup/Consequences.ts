@@ -28,18 +28,29 @@ export const Letterhead = <M>(
   { setup }: StaffTexts,
   { companyAddress, companyName, companyTaxId }: Values,
 ) =>
-  h.aside
-    .class("card stack stays")
-    .children(
-      h.h2(setup.settings.letterhead),
-      h.div
-        .class("stack")
-        .children(
-          h.p(h.strong(companyName)),
-          companyAddress !== "" && h.p.class("written").children(companyAddress),
-          companyTaxId !== "" && h.p(companyTaxId),
+  h.aside.class("card stack stays").children(
+    h.h2(setup.settings.letterhead),
+    h.div.class("stack").children(
+      h.p(h.strong(companyName)),
+      companyAddress !== null &&
+        h.p.class("written").children(
+          Array.join(
+            Array.filter(
+              [
+                ...companyAddress.lines,
+                Array.join(
+                  Array.filter([companyAddress.postcode, companyAddress.locality], (part) => part !== ""),
+                  " ",
+                ),
+              ],
+              (line) => line !== "",
+            ),
+            "\n",
+          ),
         ),
-    );
+      companyTaxId !== "" && h.p(companyTaxId),
+    ),
+  );
 
 /** Something that happens some days before or after a day. Nothing happens on a day that nobody has written yet. */
 const on = (day: number | null, icon: string, text: string) =>

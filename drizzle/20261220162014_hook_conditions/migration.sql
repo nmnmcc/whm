@@ -1,7 +1,7 @@
 CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON hooks
     FOR EACH STATEMENT EXECUTE FUNCTION note_change();
 --> statement-breakpoint
-CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON deliveries
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON hook_deliveries
     FOR EACH STATEMENT EXECUTE FUNCTION note_change();
 --> statement-breakpoint
 -- Conditions name records by their IDs, at whatever depth. These two functions

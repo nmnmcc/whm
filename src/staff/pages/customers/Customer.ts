@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
+import { peppolIdText } from "#components/Electronic";
 import { Leave } from "#components/Leave";
 import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
@@ -160,7 +161,9 @@ export const Customer = Html.component({
         );
 
       const about = (found: Found) => {
-        const { address, company, email, groupId, language, owner, phone, postal, taxId, taxIdState } = found;
+        const { address, company, email, groupId, language, owner, phone, postal, receiving, taxId, taxIdState } =
+          found;
+        const { einvoice } = messages.common;
         const exempt = Array.filter(
           [
             found.taxExempt && labels.taxExempt,
@@ -215,6 +218,10 @@ export const Customer = Html.component({
               : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
           ],
           [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
+          [einvoice.format, receiving.format === null ? null : messages.vocabulary.einvoiceFormat[receiving.format]],
+          [einvoice.leitwegId, receiving.leitwegId],
+          [einvoice.reference, receiving.reference],
+          [einvoice.peppolValue, receiving.peppolId === null ? null : peppolIdText(receiving.peppolId)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],
           [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],

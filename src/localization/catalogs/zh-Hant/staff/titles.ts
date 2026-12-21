@@ -136,6 +136,7 @@ export const titles: StaffTexts["titles"] = {
   Applications: "應用程式",
   UnionTaxRules: "歐盟的規則",
   Authorities: "稅務機關",
+  AccessPoints: "Peppol 存取點",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
   Hooks: "通知",

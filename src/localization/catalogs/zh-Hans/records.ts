@@ -86,6 +86,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "登录服务",
   captcha: "防机器人保护",
   application: "应用",
+  accessPoint: "Peppol 接入点",
   authority: "税务机关",
   boardNote: "便笺",
   calendarEvent: "日程",
@@ -187,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客户对付款 ${payment} 中的 ${format.money(amount)} 提出争议（${reference}）`,
   DisputeChanged: ({ reference, state }) => `争议 ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `通过 Peppol 发送的账单 ${number}：${vocabulary.deliveryState[state]}`
+      : `通过 Peppol 发送的针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交争议 ${reference} 的证据` : `撰写争议 ${reference} 的证据`,
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
@@ -327,6 +332,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "修改账户资料",
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
   MailsChosen: () => "选择了要接收的邮件",
+  ReceivingChosen: () => "选择了账单的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
   ConsentWithdrawn: () => "不再接收新闻与优惠",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,

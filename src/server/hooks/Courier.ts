@@ -8,7 +8,7 @@ import { Array, DateTime, Effect, pipe, Result, Schema, String } from "effect";
 
 import type { NotFound, Refused } from "#domain/Errors";
 import { type Attempt, Event } from "#domain/Hooks";
-import { type DeliveryId, MailId } from "#domain/Ids";
+import { type HookDeliveryId, MailId } from "#domain/Ids";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
@@ -20,7 +20,7 @@ import { wordingFor } from "../Wording.ts";
 import { destinationOf, secretsOf } from "./Hooks.ts";
 import { tellingOf } from "./Telling.ts";
 
-const { deliveries, hooks } = tables;
+const { hookDeliveries, hooks } = tables;
 
 const jsonOf = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(Event)));
 
@@ -31,9 +31,9 @@ const longest = 2000;
 const readable = (text: string): string =>
   pipe(text, String.replaceAll("\0", ""), String.slice(0, longest)).toWellFormed();
 
-export const find = Effect.fnUntraced(function* (id: DeliveryId) {
+export const find = Effect.fnUntraced(function* (id: HookDeliveryId) {
   const { read } = yield* Database;
-  return yield* asked(read.query.deliveries.findFirst({ where: { id }, with: { hook: true } }));
+  return yield* asked(read.query.hookDeliveries.findFirst({ where: { id }, with: { hook: true } }));
 });
 type Found = Effect.Success<ReturnType<typeof find>>;
 
@@ -83,7 +83,7 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
 });
 
 /** Brings it to where the hook leads, unless it has arrived already. Each try is noted. */
-export const deliver = Effect.fn("Courier.deliver")(function* (id: DeliveryId) {
+export const deliver = Effect.fn("Courier.deliver")(function* (id: HookDeliveryId) {
   const delivery = yield* inquiry(find(id));
   if (delivery.status === "delivered") return;
   const at = yield* DateTime.now;
@@ -93,12 +93,12 @@ export const deliver = Effect.fn("Courier.deliver")(function* (id: DeliveryId) {
     Effect.gen(function* () {
       const writer = yield* Writer;
       yield* writer
-        .update(deliveries)
+        .update(hookDeliveries)
         .set({
           attempts: [...delivery.attempts, attempt],
           ...(Result.isSuccess(verdict) ? { status: "delivered" as const } : {}),
         })
-        .where(eq(deliveries.id, id));
+        .where(eq(hookDeliveries.id, id));
       if (Result.isSuccess(verdict))
         yield* writer.update(hooks).set({ failingSince: null }).where(eq(hooks.id, delivery.hook.id));
     }),
@@ -107,14 +107,14 @@ export const deliver = Effect.fn("Courier.deliver")(function* (id: DeliveryId) {
 });
 
 /** Notes that it is not tried any more. Answers whether it is the first that does not get through its hook. */
-export const giveUp = Effect.fn("Courier.giveUp")(function* (id: DeliveryId) {
+export const giveUp = Effect.fn("Courier.giveUp")(function* (id: HookDeliveryId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const [delivery] = yield* writer
-    .update(deliveries)
+    .update(hookDeliveries)
     .set({ status: "failed" })
-    .where(eq(deliveries.id, id))
-    .returning({ hookId: deliveries.hookId });
+    .where(eq(hookDeliveries.id, id))
+    .returning({ hookId: hookDeliveries.hookId });
   if (delivery === undefined) return false;
   const failing = yield* writer
     .update(hooks)

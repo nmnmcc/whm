@@ -772,7 +772,7 @@ const leftovers = Effect.gen(function* () {
   const writer = yield* Writer;
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, authorizationCodes, blocks, changes, dailyDays, deliveries, failures } = tables;
+  const { accessTokens, authorizationCodes, blocks, changes, dailyDays, failures, hookDeliveries } = tables;
   const { domainFindings: findings, incomingMails, leases, moduleLogs, premiumNames, sessions, tokens } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
   const old = ago(settings.keepModuleLogs);
@@ -795,7 +795,7 @@ const leftovers = Effect.gen(function* () {
   yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
   const gone = yield* Effect.all([
     deleted(moduleLogs, lt(moduleLogs.createdAt, old)),
-    deleted(deliveries, lt(deliveries.createdAt, old)),
+    deleted(hookDeliveries, lt(hookDeliveries.createdAt, old)),
     deleted(failures, lt(failures.createdAt, old)),
     // What waits in a ticket stays until someone has decided about it.
     deleted(

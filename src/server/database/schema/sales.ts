@@ -28,6 +28,7 @@ import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
 import { DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
+import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
 import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
@@ -250,6 +251,8 @@ export const invoices = snakeCase.table(
     remindersSent: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
     lateFeeAdded: boolean().notNull().default(false),
+    /** What it says as EN 16931 describes it, for those who receive electronic invoices. Made when it is issued. */
+    electronic: json(Description),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -690,6 +693,8 @@ export const corrections = snakeCase.table(
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What it says as EN 16931 describes it, if its invoice has such a description. */
+    electronic: json(Description),
   },
   (t) => [
     unique("corrections_number_taken").on(t.number),

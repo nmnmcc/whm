@@ -6,8 +6,6 @@
  */
 import { Array, Config, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from "effect";
 
-import type { CountryCode } from "#domain/Text";
-
 /** Where the fonts are. */
 export const Fonts = Schema.Struct({
   base: Schema.String,
@@ -60,27 +58,6 @@ export const find = Effect.gen(function* () {
   });
 });
 
-/**
- * How Han characters are drawn. The same character has another shape in each
- * of these places, and readers notice one that is not theirs.
- */
-export const Han = Schema.Literals(["sc", "tc", "hk", "jp", "kr"]);
-export type Han = typeof Han.Type;
-
-const regional: Readonly<Record<string, Han>> = {
-  CN: "sc",
-  HK: "hk",
-  JP: "jp",
-  KR: "kr",
-  MO: "hk",
-  SG: "sc",
-  TW: "tc",
-};
-
-/** The shapes that characters have in a country, if it has any of its own. */
-export const hanOf = (country: CountryCode | null): Han | undefined =>
-  country === null ? undefined : regional[country];
-
 /** A font, under the name that a document knows it by. */
 export interface Font {
   readonly name: string;
@@ -91,10 +68,10 @@ export interface Font {
   readonly has: (character: string) => boolean;
 }
 
-/** The fonts for a text, the preferred one first. */
+/** The fonts for a text. A character is drawn with the first of them that has it. */
 export interface Library {
   readonly base: Font;
-  readonly eastAsian: (han: Han) => Font;
+  readonly eastAsian: Font;
   readonly others: ReadonlyArray<Font>;
 }
 
@@ -152,10 +129,10 @@ export const read = Effect.fn("Fonts.read")(function* (fonts: Fonts) {
   const fs = yield* FileSystem.FileSystem;
   const open = (path: string) =>
     Effect.map(fs.readFile(path), (bytes) => ({ name: path, source: path, ...traitsOf(bytes) }) satisfies Font);
-  const eastAsianFont = yield* open(fonts.eastAsian);
   return {
     base: yield* open(fonts.base),
-    eastAsian: (han) => ({ ...eastAsianFont, name: han, face: `NotoSansCJK${han}-Regular` }),
+    // The first font of the collection. Each of them has every character, in the shapes of one place.
+    eastAsian: { ...(yield* open(fonts.eastAsian)), face: "NotoSansCJKjp-Regular" },
     others: yield* Effect.forEach(fonts.others, open, { concurrency: 8 }),
   } satisfies Library;
 });

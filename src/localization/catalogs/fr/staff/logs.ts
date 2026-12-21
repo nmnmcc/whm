@@ -105,6 +105,8 @@ export const logs: StaffTexts["logs"] = {
         "C’est la réponse du bureau d’enregistrement. Vérifiez votre solde et que wsctl peut utiliser votre compte.",
       processor:
         "C’est la réponse du prestataire de paiement. Vérifiez l’accès. La facture peut toujours être payée autrement.",
+      accessPoint:
+        "C’est la réponse du point d’accès. Vérifiez la clé chez lui, ainsi que les identifiants Peppol de votre entreprise et du compte.",
       authority:
         "C’est la réponse de l’administration fiscale. Tant qu’elle n’a pas confirmé le numéro, la taxe est facturée comme sans numéro.",
       rates:

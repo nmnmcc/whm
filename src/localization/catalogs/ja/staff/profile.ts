@@ -28,6 +28,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "顧客による登録情報の変更",
       failures: "失敗した処理",
       disputes: "異議が申し立てられた支払い",
+      einvoices: "Peppol で配信された、または配信に失敗した電子請求書",
       security: "スタッフのログイン失敗の多発",
       domains: "レジストラとの差異",
     },
