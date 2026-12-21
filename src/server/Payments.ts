@@ -790,6 +790,16 @@ export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, m
 });
 
 /** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
+/**
+ * Whether a payment came through a payment provider that is loaded, and not
+ * by a way that staff noted, such as a transfer or a cheque, whose name may
+ * look the same.
+ */
+const providerNamed = Effect.gen(function* () {
+  const modules = yield* Gateways;
+  return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
+});
+
 export const returnable = Effect.fn("Payments.returnable")(function* (invoice: Ledger.Invoice, amount: Amount.Amount) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({
@@ -801,8 +811,9 @@ export const returnable = Effect.fn("Payments.returnable")(function* (invoice: L
     Array.map(shares, Struct.get("transaction")),
     (payment) => payment.amount > 0 && payment.refundOf === null && payment.strikeOf === null,
   );
+  const isModule = yield* providerNamed;
   const able = yield* Effect.filter(payments, ({ gateway }) =>
-    Schema.is(GatewayName)(gateway)
+    isModule(gateway)
       ? Effect.map(Modules.formerGateway(gateway), ({ refund }) => refund !== undefined)
       : Effect.succeed(false),
   );
@@ -857,7 +868,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
     ),
   );
   const { gateway, reference } = payment;
-  if (!Schema.is(GatewayName)(gateway)) return yield* Ledger.refuse("module_unavailable");
+  if (!(yield* providerNamed)(gateway)) return yield* Ledger.refuse("module_unavailable");
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.refund === undefined) return yield* Ledger.refuse("module_unavailable");
   // What is left tells a second refund of the same amount from a repeated call.

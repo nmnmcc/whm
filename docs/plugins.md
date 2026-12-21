@@ -160,16 +160,19 @@ older versions stored, as its tables do: stored settings that do not fit the sch
 
 A plugin that has to remember something, such as the payments that it has begun, keeps it in tables of its own. They
 are in a schema of PostgreSQL that has the name of the plugin, with underscores for hyphens, and are made as those of
-wsctl are: Drizzle describes them, and drizzle-kit makes their migrations.
+wsctl are: Drizzle describes them, with the column types of wsctl such as `Tables.instant` for a moment, and drizzle-kit
+makes their migrations. It makes the schema only if the module exports it.
 
 ```ts
 import { Tables } from "@nmnmcc/wsctl/plugin";
-import { text, timestamp } from "drizzle-orm/pg-core";
+import { text } from "drizzle-orm/pg-core";
+
+export const schema = Tables.schema("counter");
 
 /** The codes that were shown, by the payment that they are for. */
-export const codes = Tables.schema("counter").table("codes", {
+export const codes = schema.table("codes", {
   payable: text().primaryKey(),
-  shownAt: timestamp("shown_at", { withTimezone: true }).notNull(),
+  shownAt: Tables.instant("shown_at").notNull(),
 });
 ```
 

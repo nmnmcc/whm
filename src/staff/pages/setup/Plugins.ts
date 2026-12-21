@@ -105,6 +105,7 @@ export const Plugins = Html.component({
                 modules(found),
                 h.div.children(
                   Switch(h, {
+                    key: found.name,
                     props: {
                       subject: { name: found.name, enabled: !found.enabled },
                       label: found.enabled ? own.switchOff : own.switchOn,
@@ -141,6 +142,7 @@ export const Plugins = Html.component({
                           .children(
                             h.span(h.strong(remain.name), " ", h.span.class("faint").children(own.kind[remain.kind])),
                             Forget(h, {
+                              key: `${remain.kind}:${remain.name}`,
                               props: {
                                 subject: remain,
                                 label: own.forget,
