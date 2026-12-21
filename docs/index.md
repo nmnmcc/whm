@@ -45,6 +45,8 @@ If you come from another billing system, look here first.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
+- **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
+  estimates, and customers read their [projects](projects.md) but do not write in them.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
   DATEV, for the program of your accountant. It does not keep a general ledger, know electronic invoices such as those
@@ -71,8 +73,8 @@ To understand it:
 
 - [Billing](billing.md): the rules by which customers are charged, and the settings that change them.
 - [Panels, registrars and payments](integrations.md): what each can do and what it needs.
-- [Mail](mail.md), [support](support.md), [help, news and network status](content.md), [your look](customizing.md), and [languages and
-  places](languages.md).
+- [Mail](mail.md), [support](support.md), [projects](projects.md), [help, news and network status](content.md),
+  [your look](customizing.md), and [languages and places](languages.md).
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 
