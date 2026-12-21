@@ -271,10 +271,10 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
   HostedLooksOrdered: ({ services }) =>
     `Had ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })} looked at again`,
-  FileHomeChanged: ({ kind, store }) =>
-    `Changed where files are kept: ${vocabulary.fileKind[kind]} → ${store ?? "this server"}`,
-  FilesMoved: ({ kind, files }) =>
-    `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[kind]}`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Changed where files are kept: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
 });
 
 /** What was there before is named if there was something. */

@@ -9,6 +9,7 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
@@ -37,6 +38,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   extensions: [1, 340],
   extra: DomainExtra.literals,
   failures: [0, 1, 7],
+  fileKind: FileKind.literals,
+  files: [1, 250],
   fee: [money],
   gateway: ["Stripe"],
   hold: HoldKind.literals,
@@ -72,6 +75,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   services: [1, 75],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
   status: CustomerStatus.literals,
+  store: [null, "Copies"],
   state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
@@ -111,6 +115,7 @@ const inWords = HashSet.make(
   "action",
   "document",
   "extra",
+  "fileKind",
   "hold",
   "kind",
   "language",

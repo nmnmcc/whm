@@ -328,10 +328,10 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
   HostedLooksOrdered: ({ services }) =>
     `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
-  FileHomeChanged: ({ kind, store }) =>
-    `Emplacement des fichiers modifié : ${vocabulary.fileKind[kind]} → ${store ?? "ce serveur"}`,
-  FilesMoved: ({ kind, files }) =>
-    `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[kind]}`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[fileKind]}`,
 });
 
 export const installation: Messages["installation"] = {

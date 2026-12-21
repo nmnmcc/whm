@@ -298,7 +298,7 @@ export const saveHomes = Effect.fn("Stores.saveHomes")(function* (homes: Homes) 
           Struct.get("name"),
         ),
       );
-      yield* audit({ _tag: "FileHomeChanged", kind, store });
+      yield* audit({ _tag: "FileHomeChanged", fileKind: kind, store });
       yield* orderMove(kind);
     }),
     { discard: true },
@@ -413,7 +413,7 @@ export const move = Effect.fn("Stores.move")(function* (kind: FileKind) {
   let moving: Moving = { moved: 0, failed: [], isOver: false };
   while (!moving.isOver) moving = yield* round(kind, moving);
   const { failed, moved } = moving;
-  if (moved > 0) yield* operation(audit({ _tag: "FilesMoved", kind, files: moved }));
+  if (moved > 0) yield* operation(audit({ _tag: "FilesMoved", fileKind: kind, files: moved }));
   return yield* Option.match(Array.head(failed), {
     onNone: () => Effect.void,
     onSome: ({ detail }) => unreachable(`${failed.length} files could not be moved. The first: ${detail}`),

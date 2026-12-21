@@ -294,8 +294,9 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
-  FileHomeChanged: ({ kind, store }) => `更改了文件的存放位置：${vocabulary.fileKind[kind]} → ${store ?? "本服务器"}`,
-  FilesMoved: ({ kind, files }) => `移动了 ${format.number(files)} 个文件：${vocabulary.fileKind[kind]}`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `更改了文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
+  FilesMoved: ({ fileKind, files }) => `移动了 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
 });
 
 export const installation: Messages["installation"] = {

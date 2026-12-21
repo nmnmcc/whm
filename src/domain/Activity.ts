@@ -297,8 +297,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
-  FileHomeChanged: { kind: FileKind, store: Schema.NullOr(Text) },
+  FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
-  FilesMoved: { kind: FileKind, files: Schema.Int },
+  FilesMoved: { fileKind: FileKind, files: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

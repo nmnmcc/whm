@@ -323,10 +323,10 @@ export const activity: Messages["activity"] = (format) => ({
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
   HostedLooksOrdered: ({ services }) =>
     `Erneute Prüfung ${plural(format.count(services), { one: `der Domain von ${format.number(services)} Hosting-Dienst`, other: `der Domains von ${format.number(services)} Hosting-Diensten` })} angestoßen`,
-  FileHomeChanged: ({ kind, store }) =>
-    `Ablageort von Dateien geändert: ${vocabulary.fileKind[kind]} → ${store ?? "dieser Server"}`,
-  FilesMoved: ({ kind, files }) =>
-    `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[kind]}`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
 });
 
 export const installation: Messages["installation"] = {
