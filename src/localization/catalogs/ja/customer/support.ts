@@ -32,6 +32,9 @@ export const support: CustomerTexts["support"] = {
     closed: "このお問い合わせは終了しています。返信すると再開されます。",
     solved: "解決しましたか？その場合は、お問い合わせを終了できます。新しいメッセージを送ると再開されます。",
     close: "お問い合わせを終了する",
+    details: "詳細情報",
+    detailsHint: "いつでも変更できます。",
+    kept: "お問い合わせが別の部署にあったときに入力された内容",
     rate: "この回答はいかがでしたか？",
     opinion: {
       title: "サポートはいかがでしたか？",

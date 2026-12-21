@@ -283,6 +283,8 @@ export const Activity = Schema.TaggedUnion({
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
   TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
+  /** The names of the custom fields that are different now, in the language of the operator. */
+  TicketFieldsChanged: { ...Ticket, fields: Schema.Array(Text) },
   TicketClosed: Ticket,
   /** Whoever asked has said how good the help was. */
   TicketJudged: Ticket,

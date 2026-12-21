@@ -340,6 +340,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `E-Mail von ${sender} in der Anfrage ${ticket} verworfen`,
   TicketEdited: ({ ticket, changes }) =>
     `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `${format.list(Array.map(fields, (name) => `„${name}“`))} in Anfrage ${ticket} geändert`,
   TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
   TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,

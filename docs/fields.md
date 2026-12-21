@@ -22,12 +22,14 @@ keeps it and shows it.
 - **Kind** says what can be filled in: a line or several lines of text, a link, a password, a choice, a tick box or a country.
   Each choice has a value for programs and a text for people. Once something is filled in, the kind cannot change any more.
 - **Required** fields cannot be left empty by customers, neither on the pages nor through the API. A required box has to be
-  ticked. Staff can leave everything empty, as they may not know it yet.
+  ticked. Staff can leave everything empty, as they may not know it yet. A ticket that comes [by mail](#fields-of-departments)
+  begins without them.
 - **Only for staff**: customers neither see it nor learn that it is there.
 - **Position** decides the order.
 
 If you remove a field, everything that was filled in for it is gone as well. A field that a campaign or a follow-up
-[names in its conditions](mail.md#conditions) cannot be removed before.
+[names in its conditions](mail.md#conditions) cannot be removed before. One that a
+[rule for tickets](support.md#tickets-left-waiting) sets can: the rule then does the rest of what it says.
 
 ### Patterns
 
@@ -41,7 +43,7 @@ length, whatever the pattern is, so nobody can stop wsctl with a value made for 
 A password is sealed as [every secret](security.md#secrets), and nobody sees it by accident: the pages only show that one is
 there, and it is in no mail, no notification, no list and no file of personal data. Staff see it when they ask for it, and the
 activity log keeps that they did. For that they need the permission **Decide who can sign in and who gets mails** with a customer,
-and **See and set passwords and transfer codes, sign in to panels** with a service.
+**See and set passwords and transfer codes, sign in to panels** with a service, and **Change** of **Support** with a ticket.
 
 ## Fields of customers
 
@@ -80,6 +82,13 @@ is the password of the service, and both go to the panel. Whoever leaves the roo
 A new product of that kind also begins with two fields for the prefixes of its name servers, `ns1_prefix` and `ns2_prefix`, such
 as `ns1` and `ns2`. They are fields like all others: change them, or remove them if you do not need them.
 
+## Fields of departments
+
+They are asked when a ticket is opened in the department, of visitors as well as of customers, and stand beside the
+conversation, where both sides can change them. A mail cannot answer them, so a ticket that is opened by mail begins with empty
+ones. When a ticket moves to another department, what was filled in for the former one stays with it.
+[Support](support.md#what-a-department-asks) says more.
+
 ## What registries ask
 
 Some registries give out a domain only if they learn more than its [contacts](integrations.md#contacts): why somebody may have a
@@ -102,5 +111,7 @@ like yours, but you do not define them. They come with the registrar of the exte
 
 - **Mails**: `{{fields.tax_office}}` is what the customer filled in, in every mail to customers, and `{{serviceFields.project}}`
   what was filled in for the service that a mail is about, such as in **Service ready**. See [Mail](mail.md#change-a-text).
+- **Answers to tickets**: `{{fields.server_name}}` is what the ticket has, or else what its customer has. It works in canned
+  replies, in signatures, and in what [rules and plans](support.md#tickets-left-waiting) write. Those can also set a field.
 - **Campaigns and follow-ups** can mean only those who filled something in, or chose [one of some values](mail.md#conditions).
 - **Invoices** have the fields that you mark as **On invoices**.

@@ -1,0 +1,296 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6ad13070-a93d-44bd-8beb-4e0af5a8fc57",
+  "prevIds": [
+    "1edb8657-202c-426d-a37d-ed915d11fde7",
+    "2b139c3c-d746-4169-9c90-de57494a3b15"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "field_id"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.field_id",
+        "n|col|public.ticket_plans.field_id",
+        "e|col|public.ticket_plans.field_id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "field_value"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.field_value",
+        "n|col|public.ticket_plans.field_value",
+        "e|col|public.ticket_plans.field_value"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "field_id"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.field_id",
+        "n|col|public.ticket_rules.field_id",
+        "e|col|public.ticket_rules.field_id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "field_value"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.field_value",
+        "n|col|public.ticket_rules.field_value",
+        "e|col|public.ticket_rules.field_value"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_plans",
+        "ticket_plans_field_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_plans_field_id_index",
+        "n|idx|public.ticket_plans_field_id_index",
+        "e|idx|public.ticket_plans_field_id_index",
+        "n|rel|public.ticket_plans_field_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|col|public.ticket_plans.field_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_rules",
+        "ticket_rules_field_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_rules_field_id_index",
+        "n|idx|public.ticket_rules_field_id_index",
+        "e|idx|public.ticket_rules_field_id_index",
+        "n|rel|public.ticket_rules_field_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|col|public.ticket_rules.field_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plans"
+      ],
+      "writes": [
+        "s|ck|public.ticket_plans.ticket_plans_field_value",
+        "n|ck|public.ticket_plans.ticket_plans_field_value",
+        "e|ck|public.ticket_plans.ticket_plans_field_value",
+        "n|con|public.ticket_plans.ticket_plans_field_value"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|col|public.ticket_plans.field_id",
+        "n|col|public.ticket_plans.field_value"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rules"
+      ],
+      "writes": [
+        "s|ck|public.ticket_rules.ticket_rules_field_value",
+        "n|ck|public.ticket_rules.ticket_rules_field_value",
+        "e|ck|public.ticket_rules.ticket_rules_field_value",
+        "n|con|public.ticket_rules.ticket_rules_field_value"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|col|public.ticket_rules.field_id",
+        "n|col|public.ticket_rules.field_value"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "field_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "field_value",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "field_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "field_value",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "ticket_plans_field_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "field_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "ticket_rules_field_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "field_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "ticket_plans_field_value",
+        "value": "\"field_id\" is null or \"field_value\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "ticket_rules_field_value",
+        "value": "\"field_id\" is null or \"field_value\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -24,6 +24,7 @@ import {
   ListCannedReplies,
   ListColleagues,
   ListStatuses,
+  ListPlaceholders,
   mentionsIn,
   placeholdersIn,
   statusesIn,
@@ -83,6 +84,7 @@ export const Composer = Html.component({
     canned: { query: ListCannedReplies, args: () => ({}) },
     statuses: { query: ListStatuses, args: () => ({}) },
     colleagues: { query: ListColleagues, args: () => ({}) },
+    placeholders: { query: ListPlaceholders, args: () => ({}) },
   },
 })
   .make({
@@ -95,6 +97,7 @@ export const Composer = Html.component({
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
+      const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       const answered = Array.findFirst(statuses, (status) => status.id === "answered");
 
       return AnswerForm(h, {
@@ -147,7 +150,9 @@ export const Composer = Html.component({
                     ({ author, name }) =>
                       name ?? { staff: own.staff, customer: own.customer, guest: own.guest }[author],
                   ),
-                  isNote ? mentionsIn(texts, colleagues, departmentId, visit.session) : placeholdersIn(texts),
+                  isNote
+                    ? mentionsIn(texts, colleagues, departmentId, visit.session)
+                    : placeholdersIn(words, texts, placeholders),
                 ],
                 enclosures: fields.cell("enclosures"),
               }),
@@ -168,4 +173,12 @@ export const Composer = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCannedReplies.layer, ListStatuses.layer, ListColleagues.layer, AnswerTicket.layer]));
+  .pipe(
+    Component.provide([
+      ListCannedReplies.layer,
+      ListStatuses.layer,
+      ListColleagues.layer,
+      ListPlaceholders.layer,
+      AnswerTicket.layer,
+    ]),
+  );

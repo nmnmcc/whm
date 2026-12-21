@@ -71,6 +71,8 @@ export const support: StaffTexts["support"] = {
     after: "送信後のステータス",
     unchanged: "変更しない",
     filing: "対応",
+    fields: "カスタム項目",
+    keptFields: "以前の部署で入力された項目",
     copies: "CC",
     copiesHint: "1行に1件ずつ入力してください。返信の写しが届き、メールで返信することもできます。",
     pinned: "一覧の先頭にピン留めする",
@@ -161,6 +163,8 @@ export const support: StaffTexts["support"] = {
     name: "名前",
     nameHint: "スタッフが選ぶときにだけ表示されます。",
     message: "本文",
+    messageHint:
+      "{{fields.server_name}} のようなカスタム項目の差し込み項目には、お問い合わせの値が、なければ顧客の値が入ります。",
     question: (name) => `「${name}」を削除しますか？`,
     consequence: "すでに送信した返信はそのまま残ります。",
   },
@@ -186,6 +190,10 @@ export const support: StaffTexts["support"] = {
     note: "内部メモ",
     answer: "顧客への回答",
     answerHint: "通常の回答と同じようにメールで送られます。",
+    field: "カスタム項目",
+    emptied: "空にする",
+    fieldsOfOne: "対象の部署を 1 つに絞るか、お問い合わせを 1 つの部署に移すと、ルールでカスタム項目を設定できます。",
+    noFields: "この部署には、ここで設定できるカスタム項目がありません。",
   },
   rules: {
     intro:

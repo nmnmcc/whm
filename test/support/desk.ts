@@ -166,6 +166,7 @@ export const question = {
   message: "Nothing arrives.",
   priority: "medium",
   serviceId: null,
+  answers: {},
 } as const;
 
 export const open = (id: CustomerId, departmentId: DepartmentId, serviceId: ServiceId | null = null) =>
@@ -178,6 +179,7 @@ export const openAsGuest = (departmentId: DepartmentId, values: Partial<GuestTic
       subject: "Hosting",
       message: "How much is it?",
       priority: "low",
+      answers: {},
       name: "Grace Hopper",
       email: Email.make("grace@example.org"),
       language: "de",

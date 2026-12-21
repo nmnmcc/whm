@@ -1,5 +1,6 @@
 /** The texts that staff insert into their answers. */
-import { Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,7 +18,7 @@ import { CannedReplyInput } from "#domain/Support";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListCannedReplies, placeholdersIn } from "./Desk.ts";
+import { ListCannedReplies, ListPlaceholders, placeholdersIn } from "./Desk.ts";
 
 class AddCannedReply extends UiHttpApi.CommandService<AddCannedReply>()("staff/AddCannedReply", {
   ...commands,
@@ -63,7 +64,10 @@ export const CannedReplies = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { replies: { query: ListCannedReplies, args: () => ({}) } },
+  queries: {
+    replies: { query: ListCannedReplies, args: () => ({}) },
+    placeholders: { query: ListPlaceholders, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -72,6 +76,7 @@ export const CannedReplies = Html.component({
       const { texts, words } = h.reads;
       const { common } = words.messages;
       const { cannedReplies: own } = texts.support;
+      const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
 
       const inputs = (form: Fields.Parts<typeof CannedReplyInput.Encoded>) => {
         const fields = Fields.of(h, words, form);
@@ -79,7 +84,13 @@ export const CannedReplies = Html.component({
         return fields.form(
           fields.text(fields.cell("category"), { label: own.category, hint: own.categoryHint }),
           fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-          fields.writing(message, { label: own.message, rows: 8, isOwn: true, ready: [placeholdersIn(texts)] }),
+          fields.writing(message, {
+            label: own.message,
+            hint: own.messageHint,
+            rows: 8,
+            isOwn: true,
+            ready: [placeholdersIn(words, texts, placeholders)],
+          }),
           fields.finish(common.save, StaffRoute.CannedReplies.href()),
         );
       };
@@ -150,5 +161,11 @@ export const CannedReplies = Html.component({
     },
   })
   .pipe(
-    Component.provide([ListCannedReplies.layer, AddCannedReply.layer, EditCannedReply.layer, RemoveCannedReply.layer]),
+    Component.provide([
+      ListCannedReplies.layer,
+      ListPlaceholders.layer,
+      AddCannedReply.layer,
+      EditCannedReply.layer,
+      RemoveCannedReply.layer,
+    ]),
   );

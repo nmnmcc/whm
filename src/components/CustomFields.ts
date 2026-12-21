@@ -2,7 +2,7 @@
 import { Array, Match, Option, pipe, Predicate, Redacted, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { AskedField, Choice, FieldKey, FilledField, Question } from "#domain/CustomFields";
+import type { AskedField, Choice, FilledField, Question } from "#domain/CustomFields";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
@@ -42,12 +42,13 @@ export const QuestionFields = <M, Whole extends object>(
       Array.findFirst(asked, ({ key }) => key === each.value.key),
       Option.match({
         onNone: () => [],
-        onSome: (field) => [askedField(h, words, fields, each, field)],
+        onSome: (field) => [QuestionField(h, words, fields, each, field)],
       }),
     ),
   );
 
-const askedField = <M, Whole extends object>(
+/** Asks one custom field with the control of its kind. What is wrong with it is told at the path of its value. */
+export const QuestionField = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
@@ -66,7 +67,8 @@ const askedField = <M, Whole extends object>(
           value: Redacted.value(question.value) === "" ? undefined : question.value,
           set: (value) => each.set({ ...question, value: value ?? Redacted.make("") }),
         },
-        { ...labelled, isStored: question.isStored },
+        // That there is one matters more than what it is for.
+        { ...labelled, hint: question.isStored ? undefined : labelled.hint, isStored: question.isStored },
       ),
     Text: (question) => {
       const text: Form.Cell<string, Whole> = {
@@ -99,6 +101,12 @@ const askedField = <M, Whole extends object>(
   });
 };
 
+/** What a form holds of its questions once they are saved: a password that was typed is not kept. */
+export const withoutSecrets = (questions: ReadonlyArray<Asked>): ReadonlyArray<Asked> =>
+  Array.map(questions, (question) =>
+    question._tag === "Secret" ? { ...question, value: Redacted.make("") } : question,
+  );
+
 /** What is kept of a field, as people read it. Nothing stands for what is empty. */
 export const keptText = (words: Wording, { shape, value }: FilledField): string => {
   const { common } = words.messages;
@@ -124,12 +132,12 @@ export const keptFacts = (
   Array.map(filled, (field) => [words.translate(field.name), keptText(words, field)]);
 
 /** The same for staff, with a way to see each password that is stored. */
-export const keptFactsWith = <Shown>(
+export const keptFactsWith = <Field extends FilledField, Shown>(
   words: Wording,
-  filled: ReadonlyArray<FilledField>,
-  password: (key: FieldKey) => Shown,
+  filled: ReadonlyArray<Field>,
+  password: (field: Field) => Shown,
 ): ReadonlyArray<readonly [name: string, value: string | Shown]> =>
   Array.map(filled, (field) => [
     words.translate(field.name),
-    Predicate.isObject(field.value) && field.value.isStored ? password(field.key) : keptText(words, field),
+    Predicate.isObject(field.value) && field.value.isStored ? password(field) : keptText(words, field),
   ]);

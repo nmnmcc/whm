@@ -315,6 +315,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを破棄`,
   TicketEdited: ({ ticket, changes }) =>
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed), "、")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `お問い合わせ ${ticket} の${format.list(Array.map(fields, (name) => `「${name}」`))}を変更`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,

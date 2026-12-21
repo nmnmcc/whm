@@ -95,7 +95,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       const ask = (departmentId: typeof sales, subject: string) =>
         World.onAccount(
           customerId,
-          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null }, []),
+          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null, answers: {} }, []),
         );
       yield* ask(sales, "Cobol prices");
       yield* ask(help, "Cobol does not compile");

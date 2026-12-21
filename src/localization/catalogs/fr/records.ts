@@ -339,6 +339,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} écarté de la demande ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
     `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed), " ; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `Modification de ${format.list(Array.map(fields, (name) => `« ${name} »`))} dans la demande ${ticket}`,
   TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,

@@ -33,6 +33,9 @@ export const support: CustomerTexts["support"] = {
     closed: "Este chamado está encerrado. Se você escrever de novo, ele será reaberto.",
     solved: "Tudo resolvido? Então você pode encerrar o chamado. Uma nova mensagem o reabre.",
     close: "Encerrar chamado",
+    details: "Informações",
+    detailsHint: "Você pode alterá-las a qualquer momento.",
+    kept: "Informadas quando o chamado estava em outro departamento",
     rate: "Esta resposta foi boa?",
     opinion: {
       title: "Como foi a nossa ajuda?",

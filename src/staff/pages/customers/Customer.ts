@@ -226,7 +226,7 @@ export const Customer = Html.component({
                   ),
           ],
           [labels.language, endonyms[language]],
-          ...keptFactsWith(words, found.fields, (key) =>
+          ...keptFactsWith(words, found.fields, ({ key }) =>
             FieldPassword(h, {
               props: {
                 id: { id: params.id, key },

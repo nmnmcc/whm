@@ -254,6 +254,14 @@ export const rule: Messages["rule"] = {
   field_kind_kept:
     "Des valeurs sont enregistrées pour ce champ : son type ne peut donc pas changer. Ajoutez plutôt un nouveau champ.",
   field_unknown: "Un champ a été rempli alors qu’il n’est pas demandé ici.",
+  field_not_settable:
+    "Seul un champ du service d’assistance où se trouvera alors la demande peut être défini, et jamais un mot de passe.",
+  field_setting_department:
+    "Une règle ne définit un champ que si elle porte sur un seul service d’assistance ou y déplace les demandes.",
+  field_setting_kept:
+    "Une règle ou une action planifiée donne à ce champ une valeur qui ne lui conviendrait plus. Modifiez-la d’abord.",
+  placeholder_unknown:
+    "Le texte contient une variable que wsctl ne connaît pas, par exemple un champ personnalisé qui n’existe pas, qui contient un mot de passe ou qui est réservé à l’équipe.",
   fields_key_taken: "Un autre champ porte déjà ce nom.",
   fields_origin: "Seul un champ des clients peut demander comment ils vous ont connu.",
   fields_on_invoice: "Un champ des demandes ne peut pas figurer sur les factures.",

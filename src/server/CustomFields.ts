@@ -2,9 +2,9 @@
  * Custom fields: what staff define for customers, products and departments,
  * and what customers and staff fill in. What is filled in is checked by the
  * rules of its field, the same ones that its form follows, and a password is
- * sealed at once and never shown again.
+ * sealed at once and shown only to staff who ask for it.
  */
-import { and, asc, eq, ne, type SQL } from "drizzle-orm";
+import { and, asc, eq, ne, type SQL, sql } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -224,7 +224,8 @@ const isAsked = (asking: Asking) => (field: Row) =>
 
 const askedOf =
   (asking: Asking) =>
-  (field: Row): AskedField => ({
+  (field: Row): AskedField & Pick<Row, "id"> => ({
+    id: field.id,
     key: field.key,
     name: field.name,
     description: field.description,
@@ -248,7 +249,9 @@ const valuesOf = (whose: Whose): SQL =>
   Match.valueTags(whose, {
     Customer: ({ customerId }) => eq(fieldValues.customerId, customerId),
     Service: ({ serviceId }) => eq(fieldValues.serviceId, serviceId),
-    Ticket: ({ ticketId }) => eq(fieldValues.ticketId, ticketId),
+    // A ticket keeps what was filled in for the departments that it was in before, which are not the ones asked now.
+    Ticket: ({ departmentId, ticketId }): SQL =>
+      sql`${fieldValues.ticketId} = ${ticketId} and ${fieldValues.fieldId} in (select ${fields.id} from ${fields} where ${fields.departmentId} = ${departmentId})`,
   });
 
 /** Who has a value, as its row says. */
@@ -284,7 +287,7 @@ export const filledFields = Effect.fn("CustomFields.filledFields")(function* (wh
     .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
     .from(fieldValues)
     .where(valuesOf(whose));
-  return Array.map(Array.filter(rows, isAsked(asking)), (field): FilledField => ({
+  return Array.map(Array.filter(rows, isAsked(asking)), (field): FilledField & Pick<Row, "id"> => ({
     ...askedOf(asking)(field),
     value: keptOf(field, Array.findFirst(stored, ({ fieldId }) => fieldId === field.id).pipe(Option.getOrUndefined)),
   }));

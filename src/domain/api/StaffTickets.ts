@@ -11,6 +11,7 @@ import {
   CannedReplyId,
   CustomerId,
   DepartmentId,
+  FieldId,
   MailFilterId,
   OwnTicketStatusId,
   TicketId,
@@ -19,6 +20,7 @@ import {
   TicketRuleId,
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { ShownPassword } from "../Password.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -26,12 +28,14 @@ import {
   ColleagueView,
   DepartmentInput,
   DepartmentView,
+  FieldPlaceholder,
   GuestTicketInput,
   MailFilterInput,
   MailFilterView,
   OpenedTicket,
   ReplyInput,
   TicketRemoval,
+  StaffFieldsInput,
   StaffReplyInput,
   StaffTicketEntry,
   StaffTicketView,
@@ -80,6 +84,14 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
     HttpApiEndpoint.put("edit", "/tickets/:id", { params, payload: TicketEditInput, success: latest, error }),
     HttpApiEndpoint.put("move", "/tickets/:id/requester", { params, payload: TicketOwner, success: latest, error }),
+    /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
+    HttpApiEndpoint.put("fill", "/tickets/:id/fields", { params, payload: StaffFieldsInput, success: latest, error }),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showPassword", "/tickets/:id/fields/:field/password", {
+      params: { ...params, field: FieldId },
+      success: ShownPassword,
+      error,
+    }),
     HttpApiEndpoint.delete("remove", "/tickets/:id", { params, error }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes one ticket of several, and answers which one it is. */
     HttpApiEndpoint.post("merge", "/ticket-mergers", { payload: TicketMerger, success: TicketId, error }),
@@ -211,6 +223,8 @@ export class DeskApi extends HttpApiGroup.make("desk")
       "settings",
     ),
     HttpApiEndpoint.get("cannedReplies", "/canned-replies", { success: Schema.Array(CannedReplyView), error }),
+    /** The custom fields that placeholders can name in canned replies, answers, rules and plans. */
+    HttpApiEndpoint.get("placeholders", "/placeholders", { success: Schema.Array(FieldPlaceholder), error }),
     HttpApiEndpoint.post("addCannedReply", "/canned-replies", {
       payload: CannedReplyInput,
       success: CannedReplyId,

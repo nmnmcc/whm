@@ -162,6 +162,7 @@ export const hooks = {
     TicketReplied: "Reply in a ticket",
     TicketNoted: "Internal note added to a ticket",
     TicketEdited: "Ticket edited",
+    TicketFieldsChanged: "Custom fields of a ticket changed",
     TicketClosed: "Ticket closed",
     TicketMailAdmitted: "Mail of someone else let into a ticket",
     TicketMailDismissed: "Mail of someone else turned away from a ticket",

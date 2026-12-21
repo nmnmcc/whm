@@ -260,6 +260,13 @@ export const rule: Messages["rule"] = {
   field_kind_kept:
     "Für dieses Feld sind Werte gespeichert, daher kann sich seine Art nicht ändern. Legen Sie stattdessen ein neues Feld an.",
   field_unknown: "Es wurde ein Feld ausgefüllt, nach dem hier nicht gefragt wird.",
+  field_not_settable: "Gesetzt werden kann nur ein Feld der Abteilung, in der die Anfrage dann ist, und kein Passwort.",
+  field_setting_department:
+    "Eine Regel setzt ein Feld nur, wenn sie für genau eine Abteilung gilt oder die Anfragen in eine verschiebt.",
+  field_setting_kept:
+    "Eine Regel oder eine geplante Aktion setzt dieses Feld auf einen Wert, der dann nicht mehr passen würde. Ändern Sie zuerst die Regel oder die Aktion.",
+  placeholder_unknown:
+    "Der Text enthält einen Platzhalter, den wsctl nicht kennt, etwa ein Zusatzfeld, das es nicht gibt, das ein Passwort enthält oder das nur für das Team ist.",
   fields_key_taken: "Ein anderes Feld trägt diesen Namen bereits.",
   fields_origin: "Nur ein Feld der Kundschaft kann fragen, wie sie auf Sie aufmerksam wurde.",
   fields_on_invoice: "Ein Feld von Anfragen kann nicht auf Rechnungen stehen.",

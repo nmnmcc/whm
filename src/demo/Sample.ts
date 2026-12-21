@@ -19,6 +19,7 @@ import { FieldInput } from "#domain/CustomFields";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { ProductId } from "#domain/Ids";
@@ -68,7 +69,7 @@ const message = (input: string): FormData => {
 };
 const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
   given(schema, value).pipe(
-    Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(schema))),
+    Effect.flatMap(Schema.encodeEffect(besideFiles(schema))),
     Effect.orDie,
     Effect.map(message),
   );
@@ -1040,6 +1041,27 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.fields.addDepartmentField({
+    params: { id: departmentId },
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "domain_name",
+      name: { en: "Domain", de: "Domain", fr: "Domaine", ja: "ドメイン", "pt-BR": "Domínio", "zh-Hans": "域名" },
+      description: { en: "If it is about one.", de: "Falls es um eine geht." },
+      shape: { _tag: "Line", most: 253, pattern: null },
+    }),
+  });
+  yield* office.staff.fields.addDepartmentField({
+    params: { id: departmentId },
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "call_back",
+      name: { en: "Wants to be called", de: "Wünscht einen Anruf" },
+      shape: { _tag: "Tick" },
+      staffOnly: true,
+      position: 1,
+    }),
+  });
   yield* office.staff.desk.addRule({
     payload: yield* given(TicketRuleInput, {
       name: "Nobody has answered for four hours",
@@ -1055,6 +1077,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       message: "Guten Tag,\n\nkann ich auch töchter.de registrieren?\n\nLena Schmidt",
       priority: "medium",
       serviceId: null,
+      answers: { domain_name: Redacted.make("töchter.de") },
     }),
   });
   yield* office.staff.staffTickets.answer({
@@ -1093,6 +1116,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       name: "Amélie Laurent",
       email: "amelie@example.com",
       language: "fr",
+      answers: {},
     }),
   });
   yield* office.staff.staffTickets.answer({

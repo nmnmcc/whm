@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
 import type {
   ActivityId,
@@ -30,6 +31,7 @@ import type {
   CustomerId,
   DepartmentId,
   DownloadId,
+  FieldId,
   NetworkIssueId,
   PictureId,
   ProductId,
@@ -360,7 +362,18 @@ const action = () => ({
   pinned: boolean(),
   note: text().notNull(),
   answer: text().notNull(),
+  /**
+   * A custom field that is set, and to what. The key to its field is in the
+   * migration `ticket_action_fields_rules`, as the table of fields refers to
+   * tickets: a field that goes is set no more.
+   */
+  fieldId: uuid().$type<FieldId>(),
+  fieldValue: json(FieldSetting.fields.value),
 });
+
+/** A field that is set has a value to be set to. */
+const settingHasValue = (table: string, { fieldId, fieldValue }: { fieldId: AnyPgColumn; fieldValue: AnyPgColumn }) =>
+  check(`${table}_field_value`, sql`${fieldId} is null or ${fieldValue} is not null`);
 
 /** What is done with every ticket that is left waiting for too long. */
 export const ticketRules = snakeCase.table(
@@ -381,7 +394,11 @@ export const ticketRules = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`)],
+  (t) => [
+    check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`),
+    settingHasValue("ticket_rules", t),
+    index().on(t.fieldId),
+  ],
 );
 
 const ofRule = () =>
@@ -477,6 +494,8 @@ export const ticketPlans = snakeCase.table(
       .on(t.dueAt)
       .where(sql`${t.state} = 'planned'`),
     check("ticket_plans_failed", sql`${t.state} <> 'failed' or ${t.trouble} is not null`),
+    settingHasValue("ticket_plans", t),
+    index().on(t.fieldId),
   ],
 );
 

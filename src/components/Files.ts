@@ -1,7 +1,7 @@
 /** Files that go along with what someone writes, from when they are chosen until they are sent. */
 import { Array, Result, Schema, SchemaGetter } from "effect";
 
-import { FileLimits, isAcceptedType } from "#domain/Files";
+import { besideFiles, FileLimits, isAcceptedType } from "#domain/Files";
 import type { Problem } from "#domain/Problem";
 
 const isFiles = (value: unknown): value is ReadonlyArray<File> =>
@@ -52,7 +52,7 @@ export const enclosing = (files: ReadonlyArray<File>, data = new FormData()): Fo
 
 /** Makes what a form with files sends: the rest of it as JSON, and each file. */
 export const packing = <A, I>(input: Schema.Codec<A, I>): ((value: A, files: ReadonlyArray<File>) => FormData) => {
-  const encode = Schema.encodeResult(Schema.fromJsonString(input));
+  const encode = Schema.encodeResult(besideFiles(input));
   return (value, files) => {
     const data = new FormData();
     data.append("input", Result.getOrThrow(encode(value)));

@@ -204,7 +204,7 @@ export const Service = Html.component({
               h.h2(titles.CustomFields),
               Facts(
                 h,
-                keptFactsWith(words, service.fields, (key) =>
+                keptFactsWith(words, service.fields, ({ key }) =>
                   FieldPassword(h, {
                     props: { id: { id, key }, label: own.showPassword, hint: sales.shownHint },
                   }),
