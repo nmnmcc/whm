@@ -17,18 +17,18 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
-| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl       |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
-| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
-| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
+| Area          | What there is                                                                                                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                                                                                          |
+| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
+| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                                                                              |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                                                                                           |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                      |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                  |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                                                                                     |
+| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                       |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                                                                                           |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                                                                                             |
 
 ## What it does not do
 
@@ -65,8 +65,11 @@ If you come from another billing system, look here first.
 - **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of
   wsctl](integrations.md#links-back-to-wsctl).
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
-  DATEV, for the program of your accountant. It does not keep a general ledger, know electronic invoices such as those
-  of EN 16931, or file the tax return of any country.
+  DATEV, for the program of your accountant. It does not keep a general ledger or file the tax return of any country.
+- **Its e-invoices follow the European standard.** It writes them after EN 16931, as XRechnung, Factur-X and ZUGFeRD,
+  and delivers them through Peppol with e-invoice.be as its access point. It does not write the variants of Peppol of
+  Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals, and it
+  receives none.
 
 ## How far along it is
 
