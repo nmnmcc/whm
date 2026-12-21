@@ -38,7 +38,7 @@ export class Api extends HttpApi.make("wsctl")
   .addHttpApi(StaffSide)
   .annotateMerge(
     OpenApi.annotations({
-      title: "Web System Control",
+      title: packageJson.productName,
       version: packageJson.version,
       description: "Billing, provisioning and support.",
       transform: withEvents,

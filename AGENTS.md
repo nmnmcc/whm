@@ -1,6 +1,6 @@
 # Working on wsctl
 
-Web System Control, in short wsctl, is billing, provisioning and support for web hosting providers, written in TypeScript
+WebSystem Control, in short wsctl, is billing, provisioning and support for web hosting providers, written in TypeScript
 with [Effect 4](https://effect.website), unstable modules included. Effect is the language here, not a library among
 others: if it has something for a purpose, that is what we use. Read the source of the installed version before you call
 something you do not know, `node_modules/effect/src` and the examples in `node_modules/effect/ai-docs`. Version 4 differs

@@ -17,9 +17,7 @@ const host = Layer.unwrap(
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
 
-// The demo is the whole of wsctl, built for a browser. Its build grows with wsctl, and on a busy machine it took more
-// than three minutes.
-layer(host, { timeout: "10 minutes", excludeTestServices: true })("The demo", (it) => {
+layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
   it.effect("sells, writes mails and lets time pass without a server", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;

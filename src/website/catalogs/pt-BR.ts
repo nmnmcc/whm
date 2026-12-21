@@ -1,3 +1,4 @@
+import { fullName } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
@@ -10,9 +11,8 @@ export const texts: Texts = {
     languages: "Idioma",
     license: "Software livre sob a AGPL 3.0",
   },
-  title: "Web System Control (wsctl): faturamento, ativação e suporte para provedores de hospedagem",
-  description:
-    "O Web System Control (wsctl) é um software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.",
+  title: `${fullName}: faturamento, ativação e suporte para provedores de hospedagem`,
+  description: `O ${fullName} é um software livre que emite as faturas dos seus clientes, ativa os servidores, renova os domínios e recebe os chamados. Experimente tudo no navegador.`,
   opening: {
     kind: "Faturamento, ativação e suporte para provedores de hospedagem",
     title: "O turno da noite da sua empresa de hospedagem",
