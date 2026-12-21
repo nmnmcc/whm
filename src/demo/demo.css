@@ -229,6 +229,9 @@
     display: grid;
     gap: var(--gap-m);
   }
+  .phone-none {
+    color: var(--faint);
+  }
   .about-ways {
     display: flex;
     flex-wrap: wrap;

@@ -5,6 +5,7 @@ import { Transferable } from "effect/workers";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
+import { Money } from "#domain/Money";
 import { ZoneName } from "#domain/Text";
 
 import { Answer, Request } from "./Exchange.ts";
@@ -54,6 +55,14 @@ export const Day = Schema.Struct({
 });
 export type Day = typeof Day.Type;
 
+/** The channels that customers pay through by scanning a code, by the providers that reach them. */
+export const Channel = Schema.Literals(["alipay-global", "wechat-pay-global"]);
+export type Channel = typeof Channel.Type;
+
+/** A code that waits on a screen to be scanned and paid. */
+export const Code = Schema.Struct({ channel: Channel, trade: Schema.String, amount: Money, subject: Schema.String });
+export type Code = typeof Code.Type;
+
 export const Stage = RpcGroup.make(
   /** Until it is open. Everything else that is asked before is answered then. */
   Rpc.make("Progress", { success: Progress, stream: true }),
@@ -64,6 +73,10 @@ export const Stage = RpcGroup.make(
   Rpc.make("Welcome", { payload: { email: Schema.String } }),
   /** The mails since the world was opened, the latest first. */
   Rpc.make("Letters", { success: Schema.Array(Letter), stream: true }),
+  /** The codes that wait to be scanned, the latest first, whenever they change. */
+  Rpc.make("Codes", { success: Schema.Array(Code), stream: true }),
+  /** Pays what a code asks for, as the customer would in the app of the channel, which then tells wsctl. */
+  Rpc.make("Scan", { payload: { channel: Channel, trade: Schema.String } }),
   /** A file that came with a mail. */
   Rpc.make("Enclosure", {
     payload: { letter: Schema.String, name: Schema.String },

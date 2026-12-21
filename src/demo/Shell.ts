@@ -1,6 +1,7 @@
 /**
  * The page around the demo. It shows one company from three places at once:
- * what a customer sees, what its staff see, and the mails to everyone.
+ * what a customer sees, what its staff see, and the mails to everyone. A
+ * telephone beside them pays what waits on the screen to be scanned.
  */
 import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Icon } from "@nmnmcc/material/Icon";
@@ -21,10 +22,10 @@ import { CountryCode } from "#domain/Text";
 import * as Format from "#localization/Format";
 
 import { password } from "./Browser.ts";
-import { Day, type Letter, type Progress } from "./Stage.ts";
+import { Channel, type Code, Day, type Letter, type Progress } from "./Stage.ts";
 import { places, Start } from "./Start.ts";
 import { homeIn, texts } from "./Texts.ts";
-import { Letters, Opened, PassDay, Save, Welcome } from "./Theatre.ts";
+import { Codes, Letters, Opened, PassDay, Save, Scan, Welcome } from "./Theatre.ts";
 
 /** So many days pass at once at most. */
 const month = 30;
@@ -44,6 +45,7 @@ const Message = UiSchema.TaggedEnum({
   Followed: { address: Schema.String, reader: Schema.String },
   Arrived: { address: Schema.String },
   Wanted: { letter: Schema.String, name: Schema.String },
+  Scanned: { channel: Channel, trade: Schema.String },
 });
 
 /** Sends a window on when it has another visit to make, and shows its page anew each time that days have passed. */
@@ -163,7 +165,11 @@ const Shell = Html.component({
     letter: Schema.NullOr(Schema.String),
   }),
   message: Message,
-  queries: { opened: { query: Opened, args: () => ({}) }, letters: { query: Letters, args: () => ({}) } },
+  queries: {
+    opened: { query: Opened, args: () => ({}) },
+    letters: { query: Letters, args: () => ({}) },
+    codes: { query: Codes, args: () => ({}) },
+  },
 }).make({
   init: ({ props: { url } }) => ({
     place: null,
@@ -215,6 +221,11 @@ const Shell = Html.component({
       return $.evolve({ place, [place]: { address, turn: $.model[place].turn + 1 } });
     },
     Wanted: ($, wanted) => $.run(Save.make(wanted)),
+    // The page of the customer sees by itself that it was paid, and the code leaves the telephone.
+    Scanned: ($, scanned) =>
+      $.run(
+        Scan.make(scanned).pipe(Command.match({ onSuccess: () => Component.noop, onFailure: () => Component.noop })),
+      ),
   },
   view: (h, model) => {
     const { language, region, url } = h.props;
@@ -230,8 +241,9 @@ const Shell = Html.component({
         : Start(h, words, { progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
     }
 
-    const { day } = formatOf(language, region);
+    const { day, money } = formatOf(language, region);
     const letters = Option.getOrElse(AsyncResult.value(h.queries.letters), (): ReadonlyArray<Letter> => []);
+    const codes = Option.getOrElse(AsyncResult.value(h.queries.codes), (): ReadonlyArray<Code> => []);
     const open = Option.orElse(
       Array.findFirst(letters, ({ id }) => id === model.letter),
       () => Array.head(letters),
@@ -276,6 +288,7 @@ const Shell = Html.component({
             onSelect: (value) =>
               Message.Chose({ place: Option.getOrElse(Schema.decodeUnknownOption(Place)(value), () => place) }),
           }),
+          IconButton(h, { icon: "smartphone", ariaLabel: words.phone.title }).attr("popovertarget", "phone"),
           IconButton(h, { icon: "help", ariaLabel: words.help }).attr("popovertarget", "about"),
         ),
       h.section
@@ -301,6 +314,25 @@ const Shell = Html.component({
               LinkButton(h, { label: "GitHub", color: "text", href: "https://github.com/nmnmcc/wsctl" }),
               LinkButton(h, { label: words.website, color: "tonal", href: `../${homeIn(language)}` }),
             ),
+        ),
+      h.div
+        .id("phone")
+        .class("about")
+        .attrs({ popover: "", role: "dialog", "aria-label": words.phone.title })
+        .children(
+          h.h2(words.phone.title),
+          h.p(words.phone.about),
+          Array.isReadonlyArrayEmpty(codes)
+            ? h.p.class("phone-none").children(words.phone.none)
+            : List(h, { label: words.phone.title }).children(
+                ...Array.map(codes, ({ amount, channel, subject, trade }) =>
+                  ListItemButton(h, {
+                    headline: words.phone.pay(money(amount)),
+                    supportingText: `${words.phone.channels[channel]} · ${subject}`,
+                    onPress: Message.Scanned({ channel, trade }),
+                  }).key(trade),
+                ),
+              ),
         ),
       h.main
         .class("stage-window")
@@ -343,7 +375,7 @@ const Shell = Html.component({
 });
 
 const ShellWithWorld = Shell.pipe(
-  Component.provide([Letters.layer, Opened.layer, PassDay.layer, Save.layer, Welcome.layer]),
+  Component.provide([Codes.layer, Letters.layer, Opened.layer, PassDay.layer, Save.layer, Scan.layer, Welcome.layer]),
 );
 
 /** The page with what is told at its edge. */

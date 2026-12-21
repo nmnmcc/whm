@@ -3,8 +3,12 @@
  * registrar, a payment processor, mailboxes and tax authorities. They remember
  * what they were told in the same database, so that a world that was put away
  * comes back as a whole. Payment providers and tax authorities are those of
- * the plugins that come with wsctl, as an installation has them.
+ * the plugins that come with wsctl, as an installation has them. Alipay and
+ * WeChat Pay are the fakes of their plugins, which remember only while the
+ * world is open: what waits to be scanned then is gone.
  */
+import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
+import * as WeChatPay from "@nmnmcc/wsctl-wechat-pay/fake";
 import {
   Array,
   Context,
@@ -20,7 +24,7 @@ import {
   String,
   Struct,
 } from "effect";
-import { HttpClient, HttpClientError } from "effect/http";
+import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
@@ -30,6 +34,7 @@ import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, type HostName } from "#domain/Text";
+import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
@@ -314,12 +319,66 @@ const mailboxes = Mailboxes.of({
     }),
 });
 
-/** Whatever is not played here is out of reach. */
-const nowhere = HttpClient.make((request) =>
-  Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
-);
+const channels = Effect.all({ "alipay-global": Antom.make, "wechat-pay-global": WeChatPay.makeGlobal });
 
-const http = Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere }));
+/** The channels of Alipay and WeChat Pay, by the providers that reach them, which customers pay by scanning. */
+export class Channels extends Context.Service<Channels, Effect.Success<typeof channels>>()("wsctl/demo/Channels") {
+  static readonly layer = Layer.effect(this, channels);
+}
+export type Channel = keyof Effect.Success<typeof channels>;
+
+/**
+ * Pays what a code asks for, as the customer would in the app of the channel,
+ * which then tells wsctl through `client`. That wsctl refuses is a mistake of
+ * the demo.
+ */
+export const scan = Effect.fnUntraced(function* (client: HttpClient.HttpClient, channel: Channel, trade: string) {
+  const { body, headers, url } = yield* (yield* Channels)[channel].pay(trade);
+  yield* HttpClient.filterStatusOk(client).execute(
+    HttpClientRequest.post(url).pipe(
+      HttpClientRequest.setHeaders(headers),
+      HttpClientRequest.bodyText(body, headers["content-type"]),
+    ),
+  );
+}, Effect.orDie);
+
+/** Where the channels are, as the settings of their fakes lead there. */
+const hosts: ReadonlyMap<string, Channel> = new Map([
+  ["open-sea-global.alipay.com", "alipay-global"],
+  ["apihk.mch.weixin.qq.com", "wechat-pay-global"],
+] as const);
+
+const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
+  body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+
+/** The channels are reached as their plugins reach them, and whatever else is not played here is out of reach. */
+const http = Layer.effect(
+  Http,
+  Effect.map(Channels, (played) => {
+    const clientOf = (isVerified: boolean) =>
+      HttpClient.make((request, url) =>
+        Option.match(Option.fromNullishOr(hosts.get(url.host)), {
+          onNone: () =>
+            Effect.fail(
+              new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }),
+            ),
+          onSome: (channel) => {
+            const received: Received = {
+              method: request.method,
+              url,
+              headers: request.headers,
+              body: bodyOf(request),
+              isVerified,
+            };
+            return Effect.map(played[channel].answer(received), ({ body, headers = {}, status = 200 }) =>
+              HttpClientResponse.fromWeb(request, new Response(body, { status, headers })),
+            );
+          },
+        }),
+      );
+    return Http.of({ verifying: clientOf(true), trusting: clientOf(false) });
+  }),
+);
 
 /** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
@@ -335,4 +394,4 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Probe, probe),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
-).pipe(Layer.provideMerge(Elsewhere.layer));
+).pipe(Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)));

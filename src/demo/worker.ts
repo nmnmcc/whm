@@ -9,7 +9,9 @@ import {
   Effect,
   Fiber,
   Layer,
+  Option,
   Ref,
+  Result,
   Schema,
   Semaphore,
   Stream,
@@ -20,15 +22,19 @@ import { Cookies, FetchHttpClient, Headers, HttpClient, HttpClientRequest } from
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { usualDecimals } from "#domain/Money";
+import { CurrencyCode } from "#domain/Text";
 import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
 import * as Browser from "./Browser.ts";
+import { Channels, scan } from "./Elsewhere.ts";
 import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";
 import { lena, staffEmail } from "./Sample.ts";
-import { Day, type Letter, Opening, type Progress, Stage, type Step } from "./Stage.ts";
+import { Channel, type Code, Day, type Letter, Opening, type Progress, Stage, type Step } from "./Stage.ts";
 import * as Story from "./Story.ts";
 import * as Time from "./Time.ts";
 import * as World from "./World.ts";
@@ -168,9 +174,27 @@ const passed = Effect.gen(function* () {
   return { ...done, today: yield* today };
 });
 
+/** An amount as a channel writes it, in the usual decimals of its currency. */
+const moneyOf = (amount: string, currency: string) =>
+  Option.flatMap(Schema.decodeOption(CurrencyCode)(currency), (code) => {
+    const decimals = usualDecimals(code);
+    return Option.map(Amount.parse(amount, decimals), (units) => ({ amount: units, currency: { code, decimals } }));
+  });
+
 /** Everyone who takes part once the world is open: two who are signed in, and what they can ask for. */
 const play = Effect.gen(function* () {
   const { client } = yield* World.World;
+  const channels = yield* Channels;
+  const codesOf = (channel: Channel) =>
+    Effect.map(channels[channel].waiting, (waiting) =>
+      Array.filterMap(waiting, ({ amount, code, currency, subject, trade }) =>
+        Option.match(code === null ? Option.none() : moneyOf(amount, currency), {
+          onNone: () => Result.failVoid,
+          onSome: (money): Result.Result<Code, void> => Result.succeed({ channel, trade, amount: money, subject }),
+        }),
+      ),
+    );
+  const codes = Effect.map(Effect.forEach(Channel.literals, codesOf), Array.flatten);
   const { language, timeZone, url } = yield* Visitor;
   const services = yield* Effect.context<Effect.Services<typeof passed>>();
 
@@ -214,6 +238,9 @@ const play = Effect.gen(function* () {
     }, Effect.orDie),
     // Sessions end while nobody is there, so that the visitor signs in each day.
     passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn)),
+    // A telephone that is held to the screen sees a new code within a second.
+    codes: Stream.changes(Stream.mapEffect(Stream.tick("1 second"), () => codes)),
+    pay: (channel: Channel, trade: string) => Effect.provideService(scan(client, channel, trade), Channels, channels),
     // Who is a guest, or only invited so far, sees what everyone does who is not signed in.
     welcome: (email: string) =>
       Browser.signIn(browser, "customer", email).pipe(
@@ -245,6 +272,8 @@ const handlers = Stage.toLayer(
       PassDay: () => Effect.flatMap(scene, ({ passDay }) => passDay),
       Welcome: ({ email }) => Effect.flatMap(scene, ({ welcome }) => welcome(email)),
       Letters: () => Stream.map(SubscriptionRef.changes(mailbox), Array.map(shown)),
+      Codes: () => Stream.unwrap(Effect.map(scene, ({ codes }) => codes)),
+      Scan: ({ channel, trade }) => Effect.flatMap(scene, ({ pay }) => pay(channel, trade)),
       Enclosure: ({ letter, name }) =>
         SubscriptionRef.get(mailbox).pipe(
           Effect.map(Array.findFirst(({ id }) => id === letter)),

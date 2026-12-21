@@ -200,7 +200,8 @@ that the provider sends it again. What no border can stop, a loop that never end
 
 `@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
 answer, without any network. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of
-its channel, which its tests use.
+its channel, which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland
+China.
 
 ```ts
 import { assert, describe, it } from "@effect/vitest";
