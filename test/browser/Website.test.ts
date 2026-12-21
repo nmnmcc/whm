@@ -46,7 +46,8 @@ const places = [
 /** The pictures are made from the demo, which is not here. */
 const blank = { contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg"/>` };
 
-layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", (it) => {
+// The pages are made from every guide and every module, whose examples run, so their making grows with wsctl.
+layer(host, { timeout: "10 minutes", excludeTestServices: true })("The website", (it) => {
   it.effect("can be read by everyone, on every screen, in light and in darkness", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
