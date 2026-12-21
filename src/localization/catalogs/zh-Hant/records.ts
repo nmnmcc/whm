@@ -110,6 +110,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
+  store: "儲存桶",
   settings: "設定",
   taskList: "任務清單",
   taxRule: "稅務規則",
@@ -340,6 +341,14 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
   HostedLooksOrdered: ({ services }) => `重新檢查了 ${format.number(services)} 個代管服務的網域`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `變更了檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
+  FilesMoved: ({ fileKind, files }) => `移動了 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null ? "關閉了每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupKeyMade: () => "建立了登入備份伺服器的新金鑰",
+  BackupMade: ({ name, size }) => `建立了備份：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `下載了備份：${name}`,
 });
 
 export const installation: Messages["installation"] = {

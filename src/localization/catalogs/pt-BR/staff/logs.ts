@@ -103,6 +103,10 @@ export const logs: StaffTexts["logs"] = {
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
+      store:
+        "Essa é a resposta do armazenamento de objetos. Verifique o bucket e as chaves dele. Os arquivos ficam onde estão até poderem ser movidos.",
+      backup:
+        "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
     },
   },
   daily: {

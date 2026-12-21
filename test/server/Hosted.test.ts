@@ -167,6 +167,19 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
     }),
   );
 
+  test.effect("are not looked at while the operator does not want it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* hosting(id, yield* World.addProduct({ prices: { monthly: 1000 } }), "stays.example");
+      yield* World.setRules({ lookAtHostedDomains: false });
+      yield* looked;
+      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 0);
+      yield* World.setRules({ lookAtHostedDomains: true });
+      yield* looked;
+      assert.lengthOf((yield* inquiry(Hosted.list({}))).entries, 1);
+    }),
+  );
+
   test.effect("passes over services that are not running", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

@@ -10,6 +10,7 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
@@ -40,12 +41,15 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   extra: DomainExtra.literals,
   file: ["offer.pdf"],
   failures: [0, 1, 7],
+  fileKind: FileKind.literals,
+  files: [1, 250],
   fee: [money],
   gateway: ["Stripe"],
   hold: HoldKind.literals,
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
+  keepDays: [14],
   kind: CancelKind.literals,
   isRight: [true, false],
   isSubmitted: [true, false],
@@ -79,14 +83,17 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   sender: ["bo@example.net"],
   service: ["example.org"],
   services: [1, 75],
+  size: [52_428_800],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
   status: CustomerStatus.literals,
+  store: [null, "Copies"],
   state: [...PlanState.literals, ...DisputeState.literals],
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   total: [money],
+  where: [null, "sftp://backups@backup.example:22/wsctl"],
   words: [null, "One mail a month"],
 };
 
@@ -120,6 +127,7 @@ const inWords = HashSet.make(
   "action",
   "document",
   "extra",
+  "fileKind",
   "hold",
   "kind",
   "language",

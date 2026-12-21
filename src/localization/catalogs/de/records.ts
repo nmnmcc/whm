@@ -114,6 +114,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "Registrar",
   role: "Rolle",
   server: "Server",
+  store: "Bucket",
   settings: "Einstellungen",
   taskList: "Aufgabenliste",
   taxRule: "Steuerregel",
@@ -376,6 +377,17 @@ export const activity: Messages["activity"] = (format) => ({
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
   HostedLooksOrdered: ({ services }) =>
     `Erneute Prüfung ${plural(format.count(services), { one: `der Domain von ${format.number(services)} Hosting-Dienst`, other: `der Domains von ${format.number(services)} Hosting-Diensten` })} angestoßen`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Tägliche Sicherungen ausgeschaltet"
+      : `Tägliche Sicherungen gehen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
+  BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
+  BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
 });
 
 export const installation: Messages["installation"] = {

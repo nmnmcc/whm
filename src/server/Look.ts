@@ -6,13 +6,13 @@ import { Refused } from "#domain/Errors";
 import { acceptedTypes, largestLookFile, LookFileKind } from "#domain/Look";
 import type { Settings as Rules } from "#domain/Settings";
 
-import { Storage } from "./Attachments.ts";
 import { refuse } from "./Ledger.ts";
 import { shown } from "./look/Address.ts";
 import { recognise } from "./look/Picture.ts";
 import { audit, Office, officeWording, operation } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 import { Site } from "./Site.ts";
+import * as Stores from "./stores/Stores.ts";
 
 /** The files that are in use. */
 export const files = Effect.map(Effect.all([Office, Site]), ([{ settings }, { url }]) =>
@@ -39,13 +39,12 @@ export const save = Effect.fn("Look.save")(function* <E, R>(
   );
   const found = yield* recognise(bytes);
   if (!Array.contains(acceptedTypes[kind], found.type)) return yield* refuse("picture_unreadable");
-  const storage = yield* Storage;
   const random = yield* SecureRandom.SecureRandom;
   const storedAs = yield* random.uuidV4();
-  yield* storage.write(storedAs, Stream.succeed(bytes));
+  const { storeId } = yield* Stores.keep("look", storedAs, Stream.succeed(bytes));
   return yield* operation(
     Effect.andThen(
-      withFiles((all) => ({ ...all, [kind]: { ...found, storedAs } })),
+      withFiles((all) => ({ ...all, [kind]: { ...found, storedAs, storeId } })),
       auditFile(kind),
     ),
   );
@@ -61,6 +60,6 @@ const isKind = Schema.is(LookFileKind);
 /** The file of a name, with what is in it, if there is one. */
 export const content = Effect.fn("Look.content")(function* ({ lookFiles }: Rules, name: string) {
   const file = isKind(name) ? lookFiles[name] : null;
-  const { read } = yield* Storage;
-  return Option.map(Option.fromNullOr(file), (found) => ({ file: found, content: read(found.storedAs) }));
+  if (file === null) return Option.none();
+  return Option.some({ file, content: yield* Stores.opened(file) });
 });

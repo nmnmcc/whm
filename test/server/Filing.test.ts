@@ -146,8 +146,10 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
   test.effect("deletes a ticket with its files, and the log says so", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
-      const ticket = yield* withFiles([upload("key.txt", "secret")], (files) =>
-        World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+      const ticket = yield* withFiles(
+        [upload("key.txt", "secret")],
+        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
       );
       const only = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
       const remove = operation(Filing.remove(ticket.id));

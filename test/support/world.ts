@@ -8,6 +8,7 @@ import { assert } from "@effect/vitest";
 import { sql } from "drizzle-orm";
 import {
   Array,
+  Config,
   ConfigProvider,
   Context,
   DateTime,
@@ -25,6 +26,7 @@ import {
 import { Kdf } from "effect/crypto";
 import { Headers, HttpClient } from "effect/http";
 import { RateLimiter } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import * as Internet from "#demo/Internet";
@@ -59,11 +61,11 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Storage } from "#server/Attachments";
 import { Told } from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
@@ -90,16 +92,20 @@ import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
 import * as Registration from "#server/Registration";
+import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
+import { Storage } from "#server/stores/Storage";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
 import { simulate } from "./http.ts";
+import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
 export const dollars = (cents: number): Money => ({
@@ -596,12 +602,30 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own. */
+/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
+    const s3 = yield* S3.client;
+    return Layer.provide(
+      Storage.layer,
+      Layer.merge(
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
+        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3 })),
+      ),
+    );
+  }),
+).pipe(Layer.provide(NodeServices.layer));
+
+/** Dumps the database of the test, as the server dumps its own. */
+const dumper = Layer.unwrap(
+  Effect.gen(function* () {
+    const client = yield* SqlClient.SqlClient;
+    const [current] = yield* Effect.orDie(client<{ readonly name: string }>`SELECT current_database() AS name`);
+    const url = new URL(Redacted.value(yield* Config.Redacted("WSCTL_TEST_DATABASE_URL")));
+    url.pathname = `/${current?.name ?? ""}`;
+    return Dumper.layerOf(Redacted.make(url.href));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
@@ -639,9 +663,22 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       leaks,
       limits,
       storage,
+      Ssh.layer,
+      Releases.none,
       printer,
       Layer.succeed(Actor, system),
-    ).pipe(Layer.provide(config), Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer))),
+    ).pipe(
+      Layer.provide(config),
+      Layer.provideMerge(
+        Layer.mergeAll(
+          Outside.layer,
+          S3.ObjectStore.layer,
+          database,
+          Layer.provide(dumper, database),
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
   ),
 );
 

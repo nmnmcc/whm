@@ -549,6 +549,18 @@ export const settings: Messages["settings"] = {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
     },
+    askForReleases: {
+      label: "Ask GitHub about new releases",
+      help: "When wsctl starts and once a day. GitHub learns from where it is asked, and nothing else. Without it, the overview does not say when a newer release is out.",
+    },
+    watchServers: {
+      label: "Look at servers every minute",
+      help: "Whether they answer, and what their status address tells, as each is set up under Servers. Without it, no server is asked.",
+    },
+    lookAtHostedDomains: {
+      label: "Look at hosted domains every day",
+      help: "Where their names lead, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
+    },
     bookAccounts: {
       label: "Accounts of the books",
       help: "Where the journal and DATEV put each kind of money. All have the same number of digits, as in your chart of accounts.",

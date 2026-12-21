@@ -11,6 +11,7 @@ import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
 import { Postman } from "#server/Postman";
+import * as Stores from "#server/stores/Stores";
 import * as Templates from "#server/Templates";
 
 import { addDepartment, stored, upload } from "../support/desk.ts";
@@ -25,8 +26,10 @@ const deliver = (
   delivery: Partial<DeliveryInput>,
   files: ReadonlyArray<Attachments.Upload> = [],
 ) =>
-  Attachments.withFiles(files, (added) =>
-    operation(Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added)),
+  Attachments.withFiles(
+    files,
+    (added) => operation(Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added)),
+    "mails",
   );
 
 const addTemplate = (topic: "Customer" | "Domain" | "Invoice" | "Service", subject: string, body: string) =>
@@ -184,10 +187,10 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const kept = { files: Array.map(yield* filesNow, Struct.get("id")) };
       World.isWith(yield* Effect.flip(deliver(templateId, kept, ten)), { rule: "attachments_too_many" });
       yield* World.setDay("2090-01-01");
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.lengthOf(yield* stored, 1);
       yield* operation(Templates.remove(templateId));
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.isEmpty(yield* stored);
     }),
   );

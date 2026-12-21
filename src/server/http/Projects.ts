@@ -49,7 +49,11 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     post: ({ params, payload }) => change((who) => Projects.post(params.id, payload, who)),
     addFiles: ({ params, payload }) =>
       Effect.flatMap(member, (who) =>
-        keeping({ input: null, ...payload }, (_, files) => operation(Projects.addFiles(params.id, files, who))),
+        keeping(
+          { input: null, ...payload },
+          (_, files) => operation(Projects.addFiles(params.id, files, who)),
+          "attachments",
+        ),
       ),
     download: ({ params }) =>
       Effect.map(

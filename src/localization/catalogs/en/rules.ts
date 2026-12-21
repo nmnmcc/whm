@@ -12,6 +12,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "There is already an administrator with this e-mail address.",
   admins_full_access: "At least one active administrator must keep full access.",
   roles_name_taken: "There is already a role with this name.",
+  stores_name_taken: "There is already a bucket with this name.",
   currencies_pkey: "This currency is already on offer.",
   currencies_one_default: "There is already a default currency.",
   currencies_default_stays: "There must be a default currency. Choose another one first.",
@@ -73,6 +74,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "The amount must be greater than zero.",
   attachment_refused: "This file is not accepted. Check its type and size.",
   attachments_too_many: "These are too many files at once.",
+  backup_key_missing: "Make a key for wsctl first, and add it to the user on the server.",
   contact_not_member: "Only a contact who has accepted the invitation can become the owner.",
   payer_without_address: "Invoices need an address. Please enter that of the contact first.",
   documents_too_many: "One file can have at most 500 invoices. Choose a shorter time.",
@@ -140,11 +142,11 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "This application is not set up here, or it wants to send you back to an address that it has not named. Please let us know.",
   phone_pin_off: "There are no telephone PINs here.",
-  module_refused: "The panel, registrar, payment provider or mail server did not accept this.",
+  module_refused: "The panel, registrar, payment provider, mail server or storage did not accept this.",
   module_settings_incomplete: "Please fill in every setting, including the secrets.",
-  module_unavailable: "The panel, registrar or mail server cannot do this.",
+  module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
-    "The panel, registrar, payment provider or mail server cannot be reached. Please try again later.",
+    "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
   network_blocked:
     "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   only_staff: "Only we can do this for you. Please write to us.",

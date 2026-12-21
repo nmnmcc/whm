@@ -51,6 +51,21 @@ const freePort = Effect.scoped(
   }),
 );
 
+/**
+ * Has the installation ask nobody by itself, before it runs: no test reaches GitHub or the European Central Bank,
+ * nor the servers and the hosted domains of the sample, whose names are only examples.
+ */
+const quiet = (database: string) =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const sql = Context.get(yield* Layer.build(TestDatabase.layerOf(database)), SqlClient.SqlClient);
+      // The rules that are not in the row have their usual value.
+      yield* sql`insert into settings (key, value)
+        values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false,"ratesDaily":false}')
+        on conflict (key) do update set value = settings.value || excluded.value`;
+    }),
+  );
+
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
@@ -101,6 +116,7 @@ export class Installation extends Context.Service<
           env,
         ),
       );
+      yield* quiet(name);
       yield* program(["serve"], env);
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));

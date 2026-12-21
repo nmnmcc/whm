@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { SftpTarget } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import type {
   AdminId,
@@ -25,6 +26,7 @@ import type {
   FailureId,
   ModuleLogId,
   RoleId,
+  StoreId,
   TemplateFileId,
   TemplateId,
 } from "#domain/Ids";
@@ -32,11 +34,12 @@ import { Job, Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
+import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
 import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
 
-import { bytes, day, id, instant, json, network } from "../columns.ts";
+import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 
 /** A group of settings as a JSON document, whose schema the code that reads it knows. */
 export const settings = snakeCase.table("settings", {
@@ -206,6 +209,70 @@ export const mailTemplates = snakeCase.table(
   ],
 );
 
+/**
+ * A bucket of an object store that files can lie in. Its bucket and its
+ * prefix stay as they are, as they say where its files are.
+ */
+export const stores = snakeCase.table(
+  "stores",
+  {
+    id: id<StoreId>(),
+    name: text().notNull(),
+    endpoint: address().notNull(),
+    region: text().notNull(),
+    bucket: text().notNull(),
+    prefix: text().notNull(),
+    pathStyle: boolean().notNull(),
+    accessKey: text().notNull(),
+    /** Sealed for `store`. */
+    secretKey: bytes().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("stores_name_taken").on(t.name)],
+);
+
+export const fileKind = pgEnum("file_kind", FileKind.literals);
+
+/** Where new files of a kind go, if not onto the machine itself. A store is not removed while it is the home of any. */
+export const fileHomes = snakeCase.table("file_homes", {
+  kind: fileKind().primaryKey(),
+  storeId: uuid()
+    .$type<StoreId>()
+    .notNull()
+    .references(() => stores.id),
+});
+
+/** Where a file lies: in a store, or on the machine itself without one. */
+export const storeOf = () =>
+  uuid()
+    .$type<StoreId>()
+    .references(() => stores.id);
+
+/**
+ * How copies of everything are made, in one row once somebody has said where
+ * they go, or wsctl has made a key for SFTP.
+ */
+export const backupPlan = snakeCase.table(
+  "backup_plan",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    storeId: storeOf(),
+    sftp: json(SftpTarget),
+    keepDays: integer().notNull(),
+    /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
+    privateKey: bytes(),
+    publicKey: text(),
+  },
+  (t) => [
+    check("backup_plan_one", sql`${t.id}`),
+    check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
+    check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
+  ],
+);
+
 /** A file that goes along with every mail of a template. */
 export const templateFiles = snakeCase.table(
   "template_files",
@@ -217,10 +284,11 @@ export const templateFiles = snakeCase.table(
       .references(() => mailTemplates.id, { onDelete: "cascade" }),
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name in the directory of attachments. */
+    /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
+    storeId: storeOf(),
   },
-  (t) => [index().on(t.templateId), unique().on(t.storedAs)],
+  (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */

@@ -14,6 +14,7 @@ export type Purpose =
   | "answer"
   | "application"
   | "authCode"
+  | "backup"
   | "captcha"
   | "consent"
   | "elsewhere"
@@ -26,6 +27,7 @@ export type Purpose =
   | "puzzle"
   | "server"
   | "service"
+  | "store"
   | "signing"
   | "totp"
   | "unsubscribe";

@@ -38,7 +38,7 @@ import { day, id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";
 import { billables, invoices } from "./sales.ts";
 import { tickets } from "./support.ts";
-import { admins } from "./system.ts";
+import { admins, storeOf } from "./system.ts";
 
 export const projectMeaning = pgEnum("project_meaning", ProjectMeaning.literals);
 
@@ -209,13 +209,14 @@ export const projectFiles = snakeCase.table(
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name in the directory of files. */
+    /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
+    storeId: storeOf(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId), unique().on(t.storedAs)],
+  (t) => [index().on(t.projectId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** The tickets that a project came from, or that are about it. */

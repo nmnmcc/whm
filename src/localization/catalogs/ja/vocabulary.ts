@@ -303,7 +303,16 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     daily: "日次処理",
+    move: "ファイルを移動",
+    backup: "バックアップを作成",
     look: "ホスティング中のドメインを確認",
+  },
+  fileKind: {
+    attachments: "お問い合わせとプロジェクトのファイル",
+    mails: "メールの添付ファイル",
+    downloads: "ダウンロード",
+    pictures: "画像",
+    look: "ロゴ、アイコン、フォント",
   },
   leading: {
     here: "自社サーバー",

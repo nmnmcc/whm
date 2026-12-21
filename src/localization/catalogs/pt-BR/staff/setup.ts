@@ -14,6 +14,7 @@ export const setup: StaffTexts["setup"] = {
       delivery: "Entrega",
       contact: "E-mails e suporte",
       security: "Segurança e acesso",
+      keeping: "Arquivos e backups",
     },
     about: {
       company: "Nome, endereço, idioma, fuso horário e os links no fim de cada página.",
@@ -35,13 +36,16 @@ export const setup: StaffTexts["setup"] = {
       TaxRules: "Qual imposto é cobrado onde, e com que alíquota.",
       Authorities: "Quem confirma números de IVA.",
       Currencies: "As moedas de pagamento e as taxas de câmbio.",
+      Files: "Se os arquivos ficam neste servidor ou vão para buckets de um armazenamento de objetos como o S3.",
+      Backups:
+        "Um backup de tudo a cada dia, em um servidor SFTP ou em um bucket, guardado pelo tempo que você escolher.",
       Gateways: "Cartões, PayPal, transferência e outras formas de pagamento.",
       affiliates: "Quanto ganha quem traz clientes.",
       services: "O que acontece depois de um pedido, e quando um serviço é suspenso ou encerrado.",
       Servers: "Onde as contas de hospedagem são criadas.",
       Registrars: "Onde os domínios são registrados.",
       automation:
-        "A hora das tarefas diárias, se elas adotam taxas de câmbio e por quanto tempo os registros são guardados.",
+        "A hora das tarefas diárias, o que o wsctl consulta por conta própria e por quanto tempo os registros são guardados.",
       projects: "Se a equipe trabalha com projetos, quanto custa uma hora e o que os clientes veem dos projetos deles.",
       ProjectStatuses: "Em que situação um projeto pode estar, com as suas palavras.",
       TaskLists: "Tarefas com que novos projetos podem começar.",
@@ -153,6 +157,7 @@ export const setup: StaffTexts["setup"] = {
       daily: "Todos os dias",
       logs: "Registros",
       rates: "Taxas de câmbio",
+      outside: "O que o wsctl consulta por conta própria",
       signUp: "Cadastro",
       signIn: "Entrada",
       passwords: "Senhas",
@@ -577,6 +582,87 @@ export const setup: StaffTexts["setup"] = {
     question: (code: string) => `Tornar ${code} a sua moeda padrão?`,
     consequence: "As taxas e os encargos são convertidos. Os preços dos seus produtos continuam iguais.",
     worth: (standard: string, rate: string, code: string) => `1 ${standard} = ${rate} ${code}`,
+  },
+  files: {
+    homes: "Para onde vão os arquivos",
+    homesAbout:
+      "Os novos arquivos de cada tipo vão para onde você escolher. Os que já existem seguem em segundo plano.",
+    here: "Este servidor",
+    held: (count: Count) =>
+      plural(count, {
+        one: `${count.text} arquivo`,
+        many: `${count.text} de arquivos`,
+        other: `${count.text} arquivos`,
+      }),
+    moving: (count: Count, moving: Count) =>
+      `${plural(count, { one: `${count.text} arquivo`, many: `${count.text} de arquivos`, other: `${count.text} arquivos` })}, ainda a mover: ${moving.text}`,
+    saved: "Salvo. O que está em outro lugar é movido em segundo plano.",
+    stuck:
+      "O que não puder ser movido é tentado de novo várias vezes e depois aparece em Relatórios → Tarefas com falha.",
+    moveAgain: "Mover de novo",
+    movingAgain: "Os arquivos estão sendo movidos.",
+    buckets: "Buckets",
+    add: "Novo bucket",
+    edit: "Editar bucket",
+    none: "Ainda não há buckets. Até que haja um, todos os arquivos ficam neste servidor.",
+    endpoint: "Endereço do serviço",
+    endpointHint:
+      "Como https://s3.eu-central-1.amazonaws.com, ou o endereço do MinIO, do Ceph ou de outro serviço compatível com a API do S3.",
+    region: "Região",
+    regionHint: "Como eu-central-1. Serviços sem regiões geralmente aceitam us-east-1.",
+    bucket: "Bucket",
+    prefix: "Início dos nomes",
+    prefixHint:
+      "Como wsctl/, se o bucket também guarda outras coisas. O bucket e esse início não podem ser alterados depois de salvos.",
+    where: (place: string) => `Os arquivos ficam em ${place}. Isso não pode ser alterado.`,
+    pathStyle: "Bucket no caminho",
+    pathStyleHint:
+      "Os endereços indicam o bucket depois do host, e não antes. Muitos serviços além da AWS exigem isso.",
+    accessKey: "Chave de acesso",
+    secretKey: "Chave secreta",
+    trial: "Antes de salvar, o wsctl grava um arquivo lá, lê, encontra na lista e remove de novo.",
+    files: "Arquivos",
+    question: (name: string) => `Remover o bucket ${name}?`,
+    consequence:
+      "O wsctl esquece como acessá-lo. Só um bucket sem arquivos do wsctl pode ser removido, e o bucket em si fica como está.",
+  },
+  backups: {
+    where: "Para onde vão os backups",
+    kind: "Destino",
+    nowhere: "Nenhum",
+    sftp: "Servidor SFTP",
+    inBucket: "Bucket do armazenamento de arquivos",
+    bucket: "Bucket",
+    bucketHint:
+      "Os backups ficam em backups/ dentro dele. Buckets são adicionados em Configuração → Armazenamento de arquivos.",
+    host: "Servidor",
+    port: "Porta",
+    user: "Usuário",
+    directory: "Pasta",
+    directoryHint:
+      "Relativa à pasta pessoal do usuário, a menos que comece com /. Ela precisa existir. Vazia para a própria pasta pessoal.",
+    hostKey: "Impressão digital do servidor",
+    hostKeyHint:
+      "Como o ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub a mostra no servidor. Os backups não vão para nenhum outro servidor.",
+    noKey: "O wsctl entra com uma chave própria. Crie uma e depois adicione-a ao usuário no servidor.",
+    keyHint: "Adicione esta linha ao ~/.ssh/authorized_keys do usuário no servidor:",
+    makeKey: "Criar uma chave",
+    newKey: "Criar uma nova chave",
+    newKeyQuestion: "Criar uma nova chave?",
+    newKeyConsequence:
+      "A chave atual deixa de funcionar. Os backups voltam a chegar ao servidor assim que ele conhecer a nova.",
+    keepDays: "Dias para guardar",
+    keepDaysHint: "Backups mais antigos são removidos. O mais recente fica em qualquer caso.",
+    trial: "Antes de salvar, o wsctl grava um arquivo lá, lê, lista e remove de novo.",
+    backups: "Backups",
+    makeBackup: "Fazer backup agora",
+    ordered: "O backup está sendo feito. Ele aparece aqui quando estiver pronto.",
+    holds:
+      "Um backup contém o banco de dados inteiro, com os segredos que o wsctl guarda selados, e os arquivos deste servidor. Ele não contém a chave que os sela, WSCTL_SECRET_KEY: guarde-a em outro lugar, pois sem ela os segredos não podem ser lidos.",
+    noBackups: "Ainda não há backups. O primeiro é feito esta noite.",
+    made: "Feito em",
+    size: "Tamanho",
+    download: "Baixar",
   },
   taxRules: {
     add: "Nova regra de impostos",

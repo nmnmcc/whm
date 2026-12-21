@@ -139,7 +139,8 @@ browsers trust it and until when it is valid.
 The page of the service shows both to staff and to its customer. **Sales → Hosted domains** has all of them, or those that
 lead astray or whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an
 hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443,
-and nothing is changed anywhere: the certificates themselves come from the panels.
+and nothing is changed anywhere: the certificates themselves come from the panels. **Look at hosted domains every day** in
+**Setup → Automation** switches the daily looks off; what was seen before stays.
 
 ## Registrars
 

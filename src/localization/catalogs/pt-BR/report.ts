@@ -97,6 +97,23 @@ export const report: Messages["report"] = {
       title: "Opiniões sobre os chamados",
       about: "O que os clientes disseram depois que os chamados foram encerrados.",
     },
+    answers: {
+      title: "Respostas por membro da equipe",
+      about:
+        "O que cada membro da equipe respondeu aos clientes em cada mês, e em quantos chamados. Notas internas não contam.",
+    },
+    low_scores: {
+      title: "Notas baixas",
+      about: "Notas um ou dois depois que um chamado foi fechado, com a última resposta do membro da equipe avaliado.",
+    },
+    suspended: {
+      title: "Serviços suspensos",
+      about: "Serviços suspensos agora, com o motivo, os suspensos há mais tempo primeiro.",
+    },
+    credit_given: {
+      title: "Crédito concedido",
+      about: "O que entrou no crédito das contas a cada dia, e por quê. O que foi usado dele não está incluído.",
+    },
     projects: {
       title: "Projetos",
       about: "Projetos iniciados no período, o andamento deles e quanto tempo foi trabalhado neles.",
@@ -132,6 +149,10 @@ export const report: Messages["report"] = {
     opinions: "Opiniões",
     givenOn: "Data da opinião",
     comment: "Comentário",
+    since: "Desde",
+    answers: "Respostas",
+    score: "Nota",
+    answer: "Última resposta",
     ticket: "Chamado",
     tag: "Etiqueta",
     month: "Mês",

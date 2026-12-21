@@ -91,6 +91,24 @@ export const report: Messages["report"] = {
       about: "How good the help of each administrator was, from what customers said after their tickets were closed.",
     },
     opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed." },
+    answers: {
+      title: "Answers by administrator",
+      about:
+        "What each administrator answered customers in each month, and in how many tickets. Notes among staff are not counted.",
+    },
+    low_scores: {
+      title: "Low scores",
+      about:
+        "Scores of one or two after a ticket was closed, with the last answer of the administrator who was scored.",
+    },
+    suspended: {
+      title: "Suspended services",
+      about: "Services that are suspended now, with the reason, those suspended longest first.",
+    },
+    credit_given: {
+      title: "Credit given",
+      about: "What came to the credit of accounts on each day, and why. What was used of it is not in it.",
+    },
     projects: {
       title: "Projects",
       about: "Projects that were begun in the period, how far they have come, and how long was worked on them.",
@@ -125,6 +143,10 @@ export const report: Messages["report"] = {
     opinions: "Opinions",
     givenOn: "Given on",
     comment: "Comment",
+    since: "Since",
+    answers: "Answers",
+    score: "Score",
+    answer: "Last answer",
     ticket: "Ticket",
     tag: "Tag",
     month: "Month",

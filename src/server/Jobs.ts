@@ -22,7 +22,7 @@ import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#do
 import type { AuthorityName } from "#domain/Modules";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
-export type Lane = "intake" | "mail" | "upkeep" | "work";
+export type Lane = "files" | "intake" | "mail" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
@@ -35,6 +35,9 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
+  // Files take long to move, and nothing else waits for that.
+  Move: (): Lane => "files",
+  Backup: (): Lane => "files",
 });
 
 export const maxAttempts = 8;
@@ -72,6 +75,7 @@ export class Jobs extends Context.Service<
     this,
     Effect.gen(function* () {
       const queues = yield* Effect.all({
+        files: laneQueue("files"),
         intake: laneQueue("intake"),
         mail: laneQueue("mail"),
         upkeep: laneQueue("upkeep"),

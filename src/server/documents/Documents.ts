@@ -24,7 +24,6 @@ import { depositOf, settlementOf, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 import { sourceOf } from "#style/Colors";
 
-import { Storage } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
@@ -38,6 +37,9 @@ import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
+import type { Vault } from "../security/Vault.ts";
+import type { Storage } from "../stores/Storage.ts";
+import * as Stores from "../stores/Stores.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { type Han, hanOf } from "./Fonts.ts";
@@ -116,12 +118,11 @@ const highestLogo = 30;
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
   const { brandColor, brandPalette, documentLogoWidth, lookFiles } = settings;
-  const { read } = yield* Storage;
   const accent = scheme(sourceOf(brandColor, brandPalette), false).primary;
   const logo = paperLogoOf(lookFiles);
   if (logo === null) return { accent, logo };
   const { file } = logo;
-  const content = yield* Stream.mkUint8Array(read(file.storedAs));
+  const content = yield* Stream.mkUint8Array(Stores.contentOf(file));
   const width = Math.min(documentLogoWidth, (highestLogo * file.width) / file.height);
   return {
     accent,
@@ -537,8 +538,8 @@ export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer 
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Database | Printer | Storage>();
-    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Storage>) =>
+    const services = yield* Effect.context<Database | Printer | Storage | Vault>();
+    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Storage | Vault>) =>
       inquiry(
         Effect.gen(function* () {
           const { settings } = yield* Office;

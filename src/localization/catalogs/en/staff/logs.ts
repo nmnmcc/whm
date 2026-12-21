@@ -102,6 +102,10 @@ export const logs = {
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
+      store:
+        "That is the answer of the object store. Check the bucket and its keys. The files stay where they are until they can be moved.",
+      backup:
+        "The backup could not be made or kept. Check where backups go, and that pg_dump is installed on this server. The next one is made tomorrow.",
     },
   },
   daily: {

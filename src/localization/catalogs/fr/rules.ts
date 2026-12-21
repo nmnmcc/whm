@@ -13,6 +13,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "Un compte d’administration utilise déjà cette adresse e-mail.",
   admins_full_access: "Au moins un compte d’administration actif doit conserver tous les droits.",
   roles_name_taken: "Un rôle porte déjà ce nom.",
+  stores_name_taken: "Un compartiment porte déjà ce nom.",
   currencies_pkey: "Cette devise est déjà proposée.",
   currencies_one_default: "Il existe déjà une devise par défaut.",
   currencies_default_stays: "Il doit y avoir une devise par défaut. Choisissez-en d’abord une autre.",
@@ -78,6 +79,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Le montant doit être supérieur à zéro.",
   attachment_refused: "Ce fichier n’est pas accepté. Vérifiez son type et sa taille.",
   attachments_too_many: "Il y a trop de fichiers à la fois.",
+  backup_key_missing: "Créez d’abord une clé pour wsctl, puis ajoutez-la à l’utilisateur sur le serveur.",
   contact_not_member: "Seul un contact qui a accepté l’invitation peut devenir titulaire.",
   payer_without_address: "Une facture doit comporter une adresse. Indiquez d’abord celle du contact.",
   documents_too_many: "Un fichier peut contenir 500 factures au plus. Choisissez une période plus courte.",
@@ -153,12 +155,12 @@ export const rule: Messages["rule"] = {
     "Cette application n’est pas configurée ici, ou elle veut vous renvoyer vers une adresse qu’elle n’a pas indiquée. Merci de nous le signaler.",
   phone_pin_off: "Il n’y a pas de code téléphonique ici.",
   module_refused:
-    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie n’a pas accepté cette opération.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage n’a pas accepté cette opération.",
   module_settings_incomplete: "Veuillez renseigner tous les paramètres, y compris les clés secrètes.",
   module_unavailable:
-    "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
+    "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
-    "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
+    "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
   network_blocked:
     "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",

@@ -110,6 +110,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "レジストラ",
   role: "役割",
   server: "サーバー",
+  store: "バケット",
   settings: "設定",
   taskList: "タスクリスト",
   taxRule: "税規則",
@@ -350,6 +351,16 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
+  FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "毎日のバックアップをオフにしました"
+      : `毎日のバックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`,
+  BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
+  BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
+  BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
 });
 
 export const installation: Messages["installation"] = {

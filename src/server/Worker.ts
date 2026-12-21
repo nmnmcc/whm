@@ -13,6 +13,7 @@ import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
+import * as Backups from "./Backups.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database } from "./database/Database.ts";
@@ -28,6 +29,7 @@ import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -71,6 +73,8 @@ const perform = Job.match({
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
   Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
+  Move: ({ kind }) => Stores.move(kind),
+  Backup: () => Backups.make,
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -135,6 +139,8 @@ const subjectOf = Job.match({
           " ",
         ),
     ),
+  Move: ({ kind }) => Effect.succeed(kind),
+  Backup: () => Effect.succeed(""),
 });
 
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
@@ -164,6 +170,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["files", 2],
   ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],

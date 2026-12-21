@@ -22,6 +22,8 @@ const shape: Readonly<Record<Shape, string>> = {
   end_after_start: "終了は開始より後にしてください。",
   one_day: "1 件の記録は 1 日以内にしてください。",
   extension: "ドメインの拡張子を入力してください（例：.com、.jp）。",
+  bucket: "バケット名を入力してください（英数字、ピリオド、ハイフン、アンダースコア）。",
+  host_key: "ssh-keygen -l が表示する、SHA256: で始まるフィンガープリントを入力してください。",
   file_extension: "ファイルの拡張子を入力してください（例：.pdf）。",
   file_size: "ファイルサイズが大きすぎます。",
   file_type: "この形式のファイルは添付できません。",

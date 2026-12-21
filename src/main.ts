@@ -12,8 +12,8 @@ import { NewPassword } from "#domain/Password";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Storage } from "#server/Attachments";
 import * as Credentials from "#server/Credentials";
+import { Dumper } from "#server/database/Dumper";
 import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
 import * as Server from "#server/http/Server";
@@ -27,23 +27,30 @@ import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Program from "#server/Program";
+import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Site } from "#server/Site";
+import * as Ssh from "#server/stores/Ssh";
+import { Storage } from "#server/stores/Storage";
 
 import packageJson from "../package.json" with { type: "json" };
 
-/** What every command works with that touches the installation. */
+/** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
-  Layer.provideMerge(Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Postgres.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
+  ),
   Layer.provideMerge(Undici.layer),
   Layer.provideMerge(Postgres.layerClient),
 );
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Undici.layer, Internet.layer, NodeDns.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
+  ),
   Layer.provideMerge(core),
 );
 

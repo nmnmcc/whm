@@ -83,6 +83,22 @@ export const report: Messages["report"] = {
       about: "終了したお問い合わせについて顧客から寄せられた、スタッフごとの評価です。",
     },
     opinions: { title: "お問い合わせの評価", about: "お問い合わせの終了後に顧客から寄せられた評価とコメントです。" },
+    answers: {
+      title: "スタッフ別の回答",
+      about: "各スタッフが月ごとに顧客へ回答した件数と、回答したお問い合わせの件数です。スタッフ間のメモは数えません。",
+    },
+    low_scores: {
+      title: "低い評価",
+      about: "お問い合わせの終了後に付いた 1 または 2 の評価と、評価されたスタッフの最後の回答です。",
+    },
+    suspended: {
+      title: "停止中のサービス",
+      about: "現在停止中のサービスとその理由です。停止期間の長いものから表示します。",
+    },
+    credit_given: {
+      title: "付与された残高",
+      about: "日ごとにアカウントの残高に加わった金額とその理由です。使われた分は含みません。",
+    },
     projects: { title: "プロジェクト", about: "期間中に開始したプロジェクトと、その進み具合や作業時間です。" },
     project_time: {
       title: "作業時間",
@@ -114,6 +130,10 @@ export const report: Messages["report"] = {
     opinions: "評価数",
     givenOn: "評価日",
     comment: "コメント",
+    since: "停止日",
+    answers: "回答数",
+    score: "評価",
+    answer: "最後の回答",
     ticket: "お問い合わせ",
     tag: "タグ",
     month: "月",

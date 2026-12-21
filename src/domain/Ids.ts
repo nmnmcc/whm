@@ -238,6 +238,8 @@ export type TransactionId = typeof TransactionId.Type;
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
+export const StoreId = id.pipe(Schema.brand("StoreId"));
+export type StoreId = typeof StoreId.Type;
 export const UserId = id.pipe(Schema.brand("UserId"));
 export type UserId = typeof UserId.Type;
 

@@ -118,6 +118,8 @@ const matterOf = Job.match({
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Daily: () => null,
+  Move: () => null,
+  Backup: () => null,
 });
 
 /** The jobs that were given up, the latest first. What a job says stays here: it may hold the link to an account. */

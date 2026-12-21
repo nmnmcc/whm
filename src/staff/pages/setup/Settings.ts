@@ -613,15 +613,18 @@ export const Settings = Html.component({
                 },
               ),
             ),
-            group(
-              "rates",
-              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
-              fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates")),
-            ),
+            group("rates", fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates"))),
             group(
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
+            ),
+            group(
+              "outside",
+              fields.checkbox(cell("watchServers"), said("watchServers")),
+              fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
+              fields.checkbox(cell("askForReleases"), said("askForReleases")),
+              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
             ),
           ],
           books: () => {

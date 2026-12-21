@@ -468,6 +468,18 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: { label: "保留模組紀錄", help: "對控制面板、註冊商及付款平台的呼叫。" },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
+    askForReleases: {
+      label: "向 GitHub 查詢新版本",
+      help: "在 wsctl 啟動時及每天一次。GitHub 只會知道查詢來自何處，不會得知其他資訊。關閉後，有更新的版本發布時，概覽中不會提示。",
+    },
+    watchServers: {
+      label: "每分鐘檢查伺服器",
+      help: "依每台伺服器的設定，檢查其是否回應以及狀態位址回報的內容。關閉後，不會查詢任何伺服器。",
+    },
+    lookAtHostedDomains: {
+      label: "每天檢查代管的網域",
+      help: "檢查網域指向何處，以及網站提供的憑證。關閉後不會進行任何查詢，先前的結果保持不變。",
+    },
     bookAccounts: {
       label: "帳簿科目",
       help: "日記帳和 DATEV 記錄各類款項所用的科目。與您的會計科目表一樣，所有科目位數相同。",

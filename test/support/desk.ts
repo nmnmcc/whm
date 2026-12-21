@@ -1,6 +1,6 @@
 /** The support desk of a test: staff, departments, and who was told what. */
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
 import {
@@ -16,10 +16,11 @@ import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber }
 import { Email } from "#domain/Text";
 import type { TicketMeaning } from "#domain/Vocabulary";
 import { Actor, type ActorKind } from "#server/Actor";
-import { Storage, type Upload } from "#server/Attachments";
+import type { Upload } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import { Storage } from "#server/stores/Storage";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
 import * as Users from "#server/Users";
@@ -152,7 +153,12 @@ export const upload = (name: string, text = "content"): Upload => ({
 });
 
 /** The names of all files in the directory. */
-export const stored = Storage.use(({ untouchedSince }) => untouchedSince(DateTime.makeUnsafe("9999-01-01T00:00:00Z")));
+export const stored = Storage.use(({ disk }) =>
+  Effect.map(
+    Stream.runCollect(Stream.orDie(disk.list)),
+    Array.map(({ name }) => name),
+  ),
+);
 
 /** What a customer asks. */
 export const question = {

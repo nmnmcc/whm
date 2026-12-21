@@ -20,7 +20,7 @@ import type { Settings } from "#domain/Settings";
 import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
-import * as Attachments from "./Attachments.ts";
+import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -39,6 +39,7 @@ import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as TaxRules from "./TaxRules.ts";
 import * as Users from "./Users.ts";
 
@@ -595,7 +596,9 @@ const domainFindings = changeAll("findings about domains", Findings.sumUp);
 
 const hostedLooks = changeAll(
   "looks at hosted domains",
-  Effect.flatMap(Office, ({ today }) => Hosted.orderLooks(today)),
+  Effect.flatMap(Office, ({ settings, today }) =>
+    settings.lookAtHostedDomains ? Hosted.orderLooks(today) : Effect.void,
+  ),
 );
 
 /** Deletes what has no use any more. */
@@ -668,7 +671,9 @@ export const run = Effect.gen(function* () {
     resting,
     taxIds,
     leftovers,
-    reported(Attachments.sweep, "attachments"),
+    reported(Stores.sweep, "files"),
+    reported(Stores.resume, "moves"),
+    reported(Backups.order, "backups"),
   ]);
   const total = Number.sumAll(failures);
   yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));

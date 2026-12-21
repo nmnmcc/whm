@@ -12,6 +12,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "このメールアドレスの管理者がすでにいます。",
   admins_full_access: "すべての権限を持つ有効な管理者が少なくとも 1 人必要です。",
   roles_name_taken: "同じ名前の役割がすでにあります。",
+  stores_name_taken: "同じ名前のバケットがすでにあります。",
   currencies_pkey: "この通貨はすでに登録されています。",
   currencies_one_default: "既定の通貨はすでに設定されています。",
   currencies_default_stays: "既定の通貨が必要です。先に別の通貨を既定にしてください。",
@@ -73,6 +74,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "0 より大きい金額を入力してください。",
   attachment_refused: "このファイルは受け付けられません。形式とサイズをご確認ください。",
   attachments_too_many: "一度に送信できるファイルの数を超えています。",
+  backup_key_missing: "先に wsctl の鍵を作成し、サーバーのユーザーに登録してください。",
   contact_not_member: "所有者にできるのは、招待を承諾した担当者のみです。",
   payer_without_address: "請求書には住所が必要です。先に担当者の住所を入力してください。",
   documents_too_many: "1 つのファイルに入れられる請求書は 500 件までです。期間を短くしてください。",
@@ -139,11 +141,12 @@ export const rule: Messages["rule"] = {
   application_unknown:
     "このアプリケーションはここに登録されていないか、登録されていないアドレスに戻ろうとしています。お手数ですが、当社までお知らせください。",
   phone_pin_off: "電話用 PIN は利用できません。",
-  module_refused: "コントロールパネル、レジストラ、決済サービスまたはメールサーバーがこの操作を受け付けませんでした。",
+  module_refused:
+    "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージがこの操作を受け付けませんでした。",
   module_settings_incomplete: "秘密の値を含め、すべての設定を入力してください。",
-  module_unavailable: "コントロールパネル、レジストラまたはメールサーバーがこの操作に対応していません。",
+  module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージがこの操作に対応していません。",
   module_unreachable:
-    "コントロールパネル、レジストラ、決済サービスまたはメールサーバーに接続できません。しばらくしてからもう一度お試しください。",
+    "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません。しばらくしてからもう一度お試しください。",
   network_blocked:
     "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   only_staff: "この操作は当社でのみ承ります。お問い合わせください。",

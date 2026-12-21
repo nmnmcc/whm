@@ -34,7 +34,7 @@ import { StaffRoute } from "#staff/routes";
 import packageJson from "../../package.json" with { type: "json" };
 
 /** Where the source of an unchanged wsctl is. */
-const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
+export const source = new URL(String.replace(/^git\+(.*)\.git$/, "$1")(packageJson.repository.url));
 
 /** The addresses of the API below that of the installation. */
 const addresses = HttpApiClient.urlBuilder(CustomerSide);

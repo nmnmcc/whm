@@ -114,6 +114,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrador",
   role: "função",
   server: "servidor",
+  store: "bucket",
   settings: "configurações",
   taskList: "lista de tarefas",
   taxRule: "regra de imposto",
@@ -370,6 +371,17 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
   HostedLooksOrdered: ({ services }) =>
     `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Local dos arquivos alterado: ${vocabulary.fileKind[fileKind]} → ${store ?? "este servidor"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Backups diários desativados"
+      : `Backups diários vão para ${where}, guardados por ${plural(format.count(keepDays), { one: `${format.number(keepDays)} dia`, many: `${format.number(keepDays)} de dias`, other: `${format.number(keepDays)} dias` })}`,
+  BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
+  BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Backup baixado: ${name}`,
 });
 
 export const installation: Messages["installation"] = {

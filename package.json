@@ -55,6 +55,7 @@
     "pdfkit": "catalog:",
     "postal-mime": "catalog:",
     "punycode": "catalog:",
+    "ssh2": "catalog:",
     "uqr": "catalog:"
   },
   "devDependencies": {
@@ -73,6 +74,7 @@
     "@types/nodemailer": "catalog:",
     "@types/pdfkit": "catalog:",
     "@types/punycode": "catalog:",
+    "@types/ssh2": "catalog:",
     "drizzle-kit": "catalog:",
     "fontkit": "catalog:",
     "material-symbols": "catalog:",

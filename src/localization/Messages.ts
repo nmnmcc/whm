@@ -27,6 +27,7 @@ import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
+import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
 import type {
@@ -277,6 +278,7 @@ export interface Vocabulary {
   readonly actorKind: Names<ActorKind>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
+  readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
   readonly unread: Names<Unread>;

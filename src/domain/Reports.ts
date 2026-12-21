@@ -2,12 +2,14 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { CreditReason } from "./Credit.ts";
 import { Cycle } from "./Cycle.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { Span } from "./Spans.ts";
+import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { CancelKind, CustomerStatus, DomainStatus, InvoiceStatus, ServiceStatus } from "./Vocabulary.ts";
@@ -50,6 +52,8 @@ export const Cell = Schema.TaggedUnion({
   Language: { value: Language },
   Leading: { value: Leading },
   Certificate: { value: CertificateState },
+  Suspension: { value: Suspension },
+  CreditReason: { value: CreditReason },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
 });
@@ -208,6 +212,22 @@ export const reports = {
     recipient: "Text",
     sentOn: "Day",
   }),
+  /** Services that are suspended now, those that are so the longest first. */
+  suspended: about(false, {
+    since: "Day",
+    customer: "Text",
+    product: "Text",
+    domain: "Domain",
+    reason: "Suspension",
+  }),
+  /** What came to the credit of accounts, day by day, and why. What was used of it is not in it. */
+  credit_given: about(true, {
+    day: "Day",
+    customer: "Text",
+    reason: "CreditReason",
+    currency: "Text",
+    amount: "Money",
+  }),
   /** Those that need care first. */
   hosted_domains: about(false, {
     domain: "Domain",
@@ -236,8 +256,19 @@ export const reports = {
     rating: "Decimal",
   }),
   tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
+  /** What each administrator answered customers, month by month. Notes among staff are not in it. */
+  answers: about(true, { month: "Month", administrator: "Text", answers: "Count", tickets: "Count" }),
   scores: about(true, { administrator: "Text", opinions: "Count", rating: "Decimal" }),
   opinions: about(true, { givenOn: "Day", ticket: "Text", customer: "Text", rating: "Decimal", comment: "Text" }),
+  /** Scores of two or less, each with the last answer of the one who was scored. */
+  low_scores: about(true, {
+    givenOn: "Day",
+    ticket: "Text",
+    administrator: "Text",
+    score: "Count",
+    comment: "Text",
+    answer: "Text",
+  }),
   /** Projects that were begun in the period, and how far they have come. */
   projects: about(true, {
     project: "Text",

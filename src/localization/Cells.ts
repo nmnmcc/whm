@@ -1,6 +1,7 @@
 /** The values of reports as their readers see them. */
 import { Array, Predicate, Schema } from "effect";
 
+import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import { endonyms } from "#domain/Language";
 import {
@@ -15,6 +16,7 @@ import {
 } from "#domain/Modules";
 import type { PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
+import { Suspension } from "#domain/Suspension";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
 import type { Words } from "./Words.ts";
@@ -67,7 +69,7 @@ export const wayOf = (
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "modules" | "report" | "vocabulary">>,
+  { format, messages, translate }: Words<Pick<Messages, "credit" | "modules" | "report" | "suspension" | "vocabulary">>,
 ): string =>
   Cell.match(cell, {
     Count: ({ value }) => format.number(value),
@@ -94,5 +96,7 @@ export const cellText = (
     Language: ({ value }) => endonyms[value],
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
+    Suspension: ({ value }) => Suspension.match(value, messages.suspension),
+    CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });

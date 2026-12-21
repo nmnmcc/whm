@@ -405,6 +405,12 @@ const rules = {
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+  /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
+  askForReleases: setting(Schema.Boolean, true),
+  /** Whether the servers are asked every minute, as far as each is set up for it. */
+  watchServers: setting(Schema.Boolean, true),
+  /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
+  lookAtHostedDomains: setting(Schema.Boolean, true),
   /** Without them there are no books to export. */
   bookAccounts: setting(Schema.NullOr(BookAccounts), null),
   datev: setting(Schema.NullOr(Datev), null),
@@ -608,6 +614,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   pricesFollowRates: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
+  askForReleases: "automation",
+  watchServers: "automation",
+  lookAtHostedDomains: "automation",
   bookAccounts: "books",
   datev: "books",
 };

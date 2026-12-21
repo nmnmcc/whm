@@ -227,6 +227,8 @@ export const pages = {
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
+  Files: Component.lazy("Files", () => import("./pages/setup/Files.ts").then((file) => file.Files)),
+  Backups: Component.lazy("Backups", () => import("./pages/setup/Backups.ts").then((file) => file.Backups)),
   Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
   UnionTaxRules: Component.lazy("UnionTaxRules", () =>
     import("./pages/setup/UnionTaxRules.ts").then((file) => file.UnionTaxRules),
@@ -400,6 +402,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
+    Files: (route) => pages.Files(h, of(route)),
+    Backups: (route) => pages.Backups(h, of(route)),
     Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     Blocks: (route) => pages.Blocks(h, of(route)),

@@ -542,8 +542,11 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     if (!isWhole) return yield* refuse("too_large");
     const uploads = uploadsOf(mail, settings);
     const letter = yield* letterOf(mail, arrival, uploads, own);
-    return yield* withFiles(uploads, (files) =>
-      operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
+    return yield* withFiles(
+      uploads,
+      (files) =>
+        operation(Effect.tap(file(arrival, letter, department, own, files), (verdict) => record(arrival, verdict))),
+      "attachments",
     );
   });
   return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled, !isDoubtful(mail)));

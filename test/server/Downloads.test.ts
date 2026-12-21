@@ -13,6 +13,7 @@ import * as Downloads from "#server/Downloads";
 import { inquiry, operation } from "#server/Operation";
 import * as Pictures from "#server/Pictures";
 import type { Reader } from "#server/Readers";
+import * as Stores from "#server/stores/Stores";
 
 import { answerOf, as, stored, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -197,7 +198,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       yield* put(describe(category, "Tool", { url: null }), id);
       assert.lengthOf(yield* stored, 3);
       yield* World.setDay("2090-01-01");
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.lengthOf(yield* stored, 2);
 
       // What calls itself a picture and is none is not taken, and leaves nothing behind.

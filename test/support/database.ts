@@ -7,7 +7,7 @@ import { SqlClient } from "effect/sql";
 
 import * as Postgres from "#server/database/Postgres";
 
-/** A client of the database with that name. */
+/** A client of one database. */
 export const layerOf = (name: string) =>
   PgClient.layerConfig({
     url: Config.Redacted("WSCTL_TEST_DATABASE_URL"),

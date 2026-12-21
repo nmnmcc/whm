@@ -558,13 +558,16 @@ export const openAsGuest = Effect.fn("Support.openAsGuest")(function* <E = never
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["ticket", Limits.visitorOf(ip)], ticketsOfGuests);
   const owner = { guestName: name, guestEmail: email, language };
-  return yield* withFiles(uploads, (files) =>
-    operation(
-      Effect.andThen(
-        checkDepartment(question.departmentId, "guest"),
-        begin(owner, { author: "guest", sender: null }, question, files),
+  return yield* withFiles(
+    uploads,
+    (files) =>
+      operation(
+        Effect.andThen(
+          checkDepartment(question.departmentId, "guest"),
+          begin(owner, { author: "guest", sender: null }, question, files),
+        ),
       ),
-    ),
+    "attachments",
   );
 });
 
