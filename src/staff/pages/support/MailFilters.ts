@@ -42,7 +42,7 @@ const AddForm = Form.make("AddForm", {
 const Menu = More.make("Menu", MailFilterId, {
   remove: More.doing({
     command: RemoveMailFilter,
-    needs: "settings.delete",
+    needs: "support.delete",
     args: (id: MailFilterId) => ({ params: { id } }),
   }),
 });
