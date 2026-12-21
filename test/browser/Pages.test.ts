@@ -340,6 +340,8 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       const page = yield* opened(context);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
+      // Until its scripts run, the search is a link to its page, and nothing listens for the key.
+      yield* asked(() => page.getByRole("button", { name: "Search everything" }).waitFor());
       yield* asked(() => page.keyboard.press("/"));
       yield* asked(() => page.keyboard.type("tochter lena"));
       yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).first().waitFor());
