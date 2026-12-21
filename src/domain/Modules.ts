@@ -33,6 +33,17 @@ const absent = (setting: keyof typeof onlyFor) => ({
 });
 
 /**
+ * A reseller's own domain at DirectAdmin is at the main address of the server,
+ * and a reseller at Plesk is made without a website: neither can be told the
+ * address of a product.
+ */
+const unaddressedReseller = Schema.makeFilter(
+  ({ ip, reseller }: { readonly ip: string; readonly reseller: boolean }) =>
+    !reseller || ip === "" || { path: ["ip"], issue: "no IP address for a reseller" },
+  { expected: "no IP address for a reseller", problem: { _tag: "Unknown" } },
+);
+
+/**
  * What an option can limit at a panel besides the plan, and in which unit an
  * option tells it: gigabytes, a number, or whether it is allowed. An option
  * that tells `unlimited` lifts the limit.
@@ -137,7 +148,7 @@ export const panels = {
     label: "DirectAdmin",
     lists: true,
     plan: "package",
-    settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+    settings: Schema.Struct({ package: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: [
       "package",
       "disk",
@@ -199,7 +210,7 @@ export const panels = {
     label: "Plesk",
     lists: true,
     plan: "plan",
-    settings: Schema.Struct({ plan: Line, ip: OptionalLine }),
+    settings: Schema.Struct({ plan: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: ["plan", addonPrefix],
     actions: [],
   },
@@ -355,10 +366,10 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
         keepDns: false,
       },
     },
-    directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
+    directadmin: { name: "directadmin", settings: { package: name, ip: "", reseller: false } },
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
-    plesk: { name: "plesk", settings: { plan: name, ip: "" } },
+    plesk: { name: "plesk", settings: { plan: name, ip: "", reseller: false } },
     proxmox: null,
     virtualizor: null,
     solusvm2: null,
@@ -603,6 +614,7 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "directadmin.reseller"
   | "hestiacp.ip"
   | "hestiacp.package"
   | "hetzner.image"
@@ -621,6 +633,7 @@ export type ExplainedSetting =
   | "paypal.clientId"
   | "paypal.webhookId"
   | "plesk.ip"
+  | "plesk.reseller"
   | "proxmox.clone"
   | "proxmox.cloudInit"
   | "proxmox.template"

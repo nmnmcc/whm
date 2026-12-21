@@ -544,6 +544,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "directadmin.reseller":
+      "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
     "hestiacp.ip": "空欄の場合は、HestiaCP がアドレスを選びます。",
     "hestiacp.package": "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
     "hetzner.image": "マシンの作成と再インストールに使うイメージです（例：ubuntu-24.04）。",
@@ -566,6 +568,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "plesk.reseller":
+      "顧客が自分の顧客を作成し、管理できるようになります。この場合、サービスプランにはリセラープランを指定し、IP アドレスは空欄のままにします。",
     "proxmox.clone": "複製元のテンプレートの ID です。",
     "proxmox.cloudInit":
       "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",

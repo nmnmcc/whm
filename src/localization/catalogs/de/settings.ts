@@ -571,6 +571,8 @@ export const modules: Messages["modules"] = {
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "directadmin.reseller":
+      "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",
     "hestiacp.ip": "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt.",
     "hestiacp.package": "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos.",
     "hetzner.image": "Das Image, aus dem Maschinen erstellt und neu installiert werden, etwa ubuntu-24.04.",
@@ -595,6 +597,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
     "plesk.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "plesk.reseller":
+      "Das Konto kann eigene Kunden anlegen und verwalten. Der Serviceplan ist dann ein Reseller-Plan, und die IP-Adresse bleibt leer.",
     "proxmox.clone": "Die ID der Vorlage, aus der neue Maschinen geklont werden.",
     "proxmox.cloudInit":
       "Nur, wenn die Vorlage ein cloud-init-Laufwerk hat. Damit werden Benutzername und Passwort gesetzt.",

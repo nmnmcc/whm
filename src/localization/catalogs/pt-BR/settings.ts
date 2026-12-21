@@ -570,6 +570,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "directadmin.reseller":
+      "Os clientes podem criar e administrar as próprias contas. O pacote passa a ser um pacote de revenda, e o endereço IP fica em branco.",
     "hestiacp.ip": "Deixe em branco para que o HestiaCP escolha o endereço.",
     "hestiacp.package": "Nome de um pacote no HestiaCP. Ele define todos os limites da conta.",
     "hetzner.image": "A imagem com a qual as máquinas são criadas e reinstaladas, como ubuntu-24.04.",
@@ -591,6 +593,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Crie um webhook no mesmo aplicativo com o endereço e os eventos acima. Depois, copie o ID dele.",
     "plesk.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "plesk.reseller":
+      "Os clientes podem criar e administrar os próprios clientes. O plano de serviço passa a ser um plano de revenda, e o endereço IP fica em branco.",
     "proxmox.clone": "O ID do modelo do qual as novas máquinas são clonadas.",
     "proxmox.cloudInit": "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
     "proxmox.template": "O volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",

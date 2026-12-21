@@ -545,6 +545,8 @@ export const modules: Messages["modules"] = {
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
+    "directadmin.reseller":
+      "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",
     "hestiacp.ip": "Leave it empty to let HestiaCP choose the address.",
     "hestiacp.package": "Name of a package in HestiaCP. It holds all limits of the account.",
     "hetzner.image": "The image from which machines are made and reinstalled, such as ubuntu-24.04.",
@@ -565,6 +567,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Create a webhook in the same app with the address and the events from above. Then copy its ID.",
     "plesk.ip": "Leave it empty to use the IP address of the server.",
+    "plesk.reseller":
+      "Customers can create and manage customers of their own. The service plan is then a reseller plan, and the IP address stays empty.",
     "proxmox.clone": "The ID of the template that new machines are cloned from.",
     "proxmox.cloudInit": "Only if the template has a cloud-init drive. It sets the user and the password.",
     "proxmox.template": "The volume of the template, such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
