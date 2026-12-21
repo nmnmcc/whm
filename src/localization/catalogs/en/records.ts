@@ -246,6 +246,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
   MailsChosen: () => "Chose which mails to get",
+  ReceivingChosen: () => "Chose how invoices arrive",
   ConsentGiven: ({ words }) => (words === null ? "Wants news and offers" : `Wants news and offers: “${words}”`),
   ConsentWithdrawn: () => "Wants no more news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,

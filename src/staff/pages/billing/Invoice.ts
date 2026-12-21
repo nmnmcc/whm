@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -154,7 +155,7 @@ export const Invoice = Html.component({
         );
       };
 
-      const corrections = ({ corrections: all, total: { currency } }: StaffInvoiceView) =>
+      const corrections = ({ corrections: all, einvoice, total: { currency } }: StaffInvoiceView) =>
         h.section.class("stack").children(
           h.h2(titles.Corrections),
           Table(h, words, {
@@ -173,6 +174,17 @@ export const Invoice = Html.component({
               },
               { name: document.issuedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
               { name: billing.corrections.reason, cell: ({ reason }) => reason },
+              ...(einvoice === null
+                ? []
+                : [
+                    {
+                      name: words.messages.common.einvoice.file,
+                      cell: ({ id }: (typeof all)[number]) =>
+                        ElectronicLinks(h, words, (syntax) =>
+                          addressIn(visit.site, addresses.staffDocuments.correctionXml({ params: { id, syntax } })),
+                        ),
+                    },
+                  ]),
               { name: document.amount, isNumber: true, cell: ({ total }) => format.money({ amount: total, currency }) },
             ],
           }),
@@ -283,7 +295,7 @@ export const Invoice = Html.component({
       };
 
       return LoadedPage(h, words, h.queries.invoice, (invoice) => {
-        const { dueOn, hold, id, isProforma, number, status } = invoice;
+        const { dueOn, einvoice, hold, id, isProforma, number, status } = invoice;
         const open = openOf(invoice);
         const title = isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
@@ -308,6 +320,11 @@ export const Invoice = Html.component({
                     href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
                     color: "outlined",
                   }).attr("rel", "external"),
+                  ...(einvoice === null
+                    ? []
+                    : ElectronicButtons(h, words, (syntax) =>
+                        addressIn(visit.site, addresses.staffDocuments.invoiceXml({ params: { id, syntax } })),
+                      )),
                 ],
               }),
               ...(open === undefined

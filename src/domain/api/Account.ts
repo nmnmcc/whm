@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AccountView, ContactInput, ContactView, Handover, MailChoice, PayerChoice, Profile } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
+import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
 import { CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
@@ -15,6 +16,11 @@ export class AccountApi extends HttpApiGroup.make("account")
   .add(
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
     HttpApiEndpoint.put("edit", "/account", { payload: Profile, error }).annotate(NeedsOfCustomer, "profile"),
+    /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
+    HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
+      NeedsOfCustomer,
+      "profile",
+    ),
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
     HttpApiEndpoint.post("addContact", "/account/contacts", { payload: ContactInput, success: ContactId, error }),
     HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error }),

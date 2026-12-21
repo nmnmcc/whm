@@ -62,6 +62,13 @@ export const Stationery = Schema.Struct({
 });
 export type Stationery = typeof Stationery.Type;
 
-/** The sheets of one file. Each of them begins on a page of its own and counts its own pages. */
-export const Printable = Schema.Struct({ stationery: Stationery, sheets: Schema.NonEmptyArray(Sheet) });
+/**
+ * The sheets of one file. Each of them begins on a page of its own and counts its own pages. The file of one invoice,
+ * credit note or debit note can carry it in the Cross Industry Invoice of EN 16931, which makes it a Factur-X.
+ */
+export const Printable = Schema.Struct({
+  stationery: Stationery,
+  sheets: Schema.NonEmptyArray(Sheet),
+  facturX: Schema.NullOr(Schema.String),
+});
 export type Printable = typeof Printable.Type;

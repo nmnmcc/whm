@@ -33,6 +33,10 @@ import type { DocumentKind } from "./Vocabulary.ts";
 export const Format = Schema.Literals(["pdf", "facturx", "xrechnung", "peppol"]);
 export type Format = typeof Format.Type;
 
+/** What accounts can choose. Peppol sends from a Peppol ID of the operator, which it needs first. */
+export const offeredFormats = ({ peppolId }: { readonly peppolId: ParticipantId | null }): ReadonlyArray<Format> =>
+  peppolId === null ? Format.pick(["pdf", "facturx", "xrechnung"]).literals : Format.literals;
+
 /** The formats that have a description. */
 export const Described = Format.pick(["facturx", "xrechnung", "peppol"]);
 export type Described = typeof Described.Type;
@@ -64,7 +68,10 @@ interface Named {
   readonly peppolId: ParticipantId | null;
 }
 
-/** Peppol delivers to a participant, and its rules and those of XRechnung want a reference of the buyer. */
+/**
+ * Peppol delivers to a participant, and its rules and those of XRechnung want a reference of the buyer. A missing
+ * Peppol ID is told at the format, as it has no field until somebody enters one.
+ */
 const isNamedFor = ({ format, peppolId }: Named): boolean => format !== "peppol" || peppolId !== null;
 const isReferencedFor = ({ format, leitwegId, reference }: Named): boolean =>
   (format !== "xrechnung" && format !== "peppol") || leitwegId !== null || reference !== "";
@@ -81,7 +88,7 @@ export const Receiving = Schema.Struct({
   reference: OptionalLine,
   /** BT-49, where documents for it are sent through Peppol. */
   peppolId: Schema.NullOr(ParticipantId),
-}).check(fitting("peppolId", "peppol_id", isNamedFor), fitting("reference", "buyer_reference", isReferencedFor));
+}).check(fitting("format", "peppol_id", isNamedFor), fitting("reference", "buyer_reference", isReferencedFor));
 export type Receiving = typeof Receiving.Type;
 
 /** What an account receives before anybody chooses. */

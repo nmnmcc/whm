@@ -355,7 +355,11 @@ const sample: Sheet = {
   notes: null,
 };
 
-const alone = (sheet: Sheet): Printable => ({ stationery: { accent: "#0a6549", logo: null }, sheets: [sheet] });
+const alone = (sheet: Sheet): Printable => ({
+  stationery: { accent: "#0a6549", logo: null },
+  sheets: [sheet],
+  facturX: null,
+});
 
 /** A picture of one pixel. */
 const pixel =
@@ -438,7 +442,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
         footer: "Town\nBank",
         payTo: { title: "Pay to", text: "DE00 0000" },
       }));
-      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets });
+      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets, facturX: null });
       const text = new TextDecoder("latin1").decode(pdf);
       assert.strictEqual(pagesOf(pdf), 3);
       assert.lengthOf(Array.fromIterable(String.matchAll(/\/Subtype \/Image/g)(text)), 1);

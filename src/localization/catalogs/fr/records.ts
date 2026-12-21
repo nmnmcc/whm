@@ -308,6 +308,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Fait de nouveau établir les factures au nom du client"
       : `Fait établir les factures au nom de ${payer}`,
   MailsChosen: () => "A choisi les e-mails à recevoir",
+  ReceivingChosen: () => "A choisi comment les factures arrivent",
   ConsentGiven: ({ words }) =>
     words === null
       ? "Souhaite recevoir les actualités et les offres"

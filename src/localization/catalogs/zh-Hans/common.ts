@@ -66,7 +66,7 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "请输入一个词，不含空格和逗号。",
   leitweg_id: "请输入带校验位的 Leitweg-ID，例如 04011000-1234512345-06。",
   bic: "请输入由 8 位或 11 位字母和数字组成的 BIC，例如 BYLADEM1001。",
-  peppol_id: "请输入接收单据的 Peppol 标识。",
+  peppol_id: "Peppol 需要该账户接收单据的 Peppol 标识。",
   buyer_reference: "请输入这些电子账单所需的 Leitweg-ID 或买方参考号。",
   number_pattern: "请使用大写字母、数字和连字符，并包含 {{number}} 或 {{code}}。编号最长 20 个字符。",
   web_address: "请输入网址，例如 https://example.com。",
@@ -142,6 +142,8 @@ export const common: Common = {
   forbiddenPage: { title: "无法访问", text: "您没有查看此内容的权限。" },
   einvoice: {
     title: "电子账单",
+    /** One of them, of one document. */
+    file: "电子账单",
     format: "账单以此格式送达",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `照常：${format}`,

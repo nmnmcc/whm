@@ -1,8 +1,9 @@
-/** What an account receives of its documents, and Peppol IDs, as both sides enter and show them. */
+/** What an account receives of its documents, Peppol IDs and e-invoices, as both sides enter and show them. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { type Format, type Receiving } from "#domain/Electronic";
+import { type Format, type Receiving, Syntax } from "#domain/Electronic";
 import { type ParticipantId, type Scheme, schemes } from "#domain/Peppol";
 
 import type { Fields, Labelled } from "./Fields.ts";
@@ -48,14 +49,14 @@ export const ReceivingFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   cell: Form.Cell<typeof Receiving.Encoded, Whole>,
-  { formats, usual }: { readonly formats: ReadonlyArray<Format>; readonly usual: Format },
+  { offered, usual }: { readonly offered: ReadonlyArray<Format>; readonly usual: Format },
 ) => {
   const { einvoice } = words.messages.common;
   return h.div.class("stack").children(
     fields.optionalSelect(Form.at(cell, "format"), {
       label: einvoice.format,
       none: einvoice.usual(words.messages.vocabulary.einvoiceFormat[usual]),
-      options: formatOptions(words, formats),
+      options: formatOptions(words, offered),
     }),
     fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId, hint: einvoice.leitwegIdHint }),
     fields.text(Form.at(cell, "reference"), { label: einvoice.reference, hint: einvoice.referenceHint }),
@@ -65,3 +66,23 @@ export const ReceivingFields = <M, Whole extends object>(
 
 /** A Peppol ID as people read it. */
 export const peppolIdText = ({ scheme, value }: ParticipantId): string => `${scheme}:${value}`;
+
+/** The e-invoice of a document in each syntax, as buttons beside the one for its PDF. */
+export const ElectronicButtons = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
+  Array.map(Syntax.literals, (syntax) =>
+    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax), color: "outlined" }).attr(
+      "rel",
+      "external",
+    ),
+  );
+
+/** The same as links, as a row of a table has them. */
+export const ElectronicLinks = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
+  h.span.class("row").children(
+    Array.map(Syntax.literals, (syntax) =>
+      h.a
+        .key(syntax)
+        .attrs({ href: hrefOf(syntax), rel: "external" })
+        .children(messages.common.einvoice[syntax]),
+    ),
+  );

@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { Described } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -59,6 +60,8 @@ export const InvoiceView = Schema.Struct({
   ways: Schema.NullOr(WaysToPay),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
+  /** What its e-invoice is, and those of its credit notes and debit notes, if it has one. */
+  einvoice: Schema.NullOr(Described),
 });
 export type InvoiceView = typeof InvoiceView.Type;
 

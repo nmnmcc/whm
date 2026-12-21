@@ -72,7 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
   leitweg_id: "Geben Sie eine Leitweg-ID mit ihren Prüfziffern ein, etwa 04011000-1234512345-06.",
   bic: "Geben Sie eine BIC aus 8 oder 11 Buchstaben und Ziffern ein, etwa BYLADEM1001.",
-  peppol_id: "Geben Sie die Peppol-ID ein, an die Dokumente gesendet werden.",
+  peppol_id: "Peppol braucht die Peppol-ID des Kontos, an die Dokumente gesendet werden.",
   buyer_reference: "Geben Sie eine Leitweg-ID oder eine Käuferreferenz ein, die diese E-Rechnungen brauchen.",
   number_pattern:
     "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
@@ -152,6 +152,8 @@ export const common: Common = {
   forbiddenPage: { title: "Kein Zugriff", text: "Sie haben keine Berechtigung, das zu sehen." },
   einvoice: {
     title: "E-Rechnungen",
+    /** One of them, of one document. */
+    file: "E-Rechnung",
     format: "Rechnungen kommen als",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `Wie üblich: ${format}`,

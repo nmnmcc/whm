@@ -72,7 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "Use a single word without spaces and commas.",
   leitweg_id: "Enter a Leitweg-ID with its check digits, such as 04011000-1234512345-06.",
   bic: "Enter a BIC of 8 or 11 letters and digits, such as BYLADEM1001.",
-  peppol_id: "Enter the Peppol ID to which documents are sent.",
+  peppol_id: "Peppol needs the Peppol ID of the account, to which documents are sent.",
   buyer_reference: "Enter a Leitweg-ID or a buyer reference, which these e-invoices need.",
   number_pattern:
     "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
@@ -152,6 +152,8 @@ export const common = {
   forbiddenPage: { title: "No access", text: "You do not have permission to see this." },
   einvoice: {
     title: "E-invoices",
+    /** One of them, of one document. */
+    file: "E-invoice",
     format: "Invoices arrive as",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `As usual: ${format}`,

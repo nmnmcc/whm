@@ -284,6 +284,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "修改帳戶資料",
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭已改回客戶" : `帳單抬頭已改為 ${payer}`),
   MailsChosen: () => "選擇了要接收的郵件",
+  ReceivingChosen: () => "選擇了帳單的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
   ConsentWithdrawn: () => "不再接收最新消息與優惠",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,

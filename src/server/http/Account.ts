@@ -24,6 +24,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
   handlers.handleAll({
     get: () => readOwn(Accounts.view),
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
+    chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
     contacts: () => readOwn(Accounts.contactList),
     addContact: ({ payload }) => changeOwn(Accounts.addContact(payload)),
     editContact: ({ params, payload }) => changeOwn(Accounts.editContact(params.id, payload)),

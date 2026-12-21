@@ -70,7 +70,7 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "Use uma só palavra, sem espaços nem vírgulas.",
   leitweg_id: "Informe um Leitweg-ID com seus dígitos verificadores, como 04011000-1234512345-06.",
   bic: "Informe um BIC de 8 ou 11 letras e dígitos, como BYLADEM1001.",
-  peppol_id: "Informe o identificador Peppol para o qual os documentos são enviados.",
+  peppol_id: "O Peppol precisa do identificador Peppol da conta, para o qual os documentos são enviados.",
   buyer_reference: "Informe um Leitweg-ID ou uma referência do comprador, de que essas faturas eletrônicas precisam.",
   number_pattern:
     "Use letras maiúsculas, algarismos e hifens, além de {{number}} ou {{code}}. Os números podem ter até 20 caracteres.",
@@ -150,6 +150,8 @@ export const common: Common = {
   forbiddenPage: { title: "Sem acesso", text: "Você não tem permissão para ver isto." },
   einvoice: {
     title: "Faturas eletrônicas",
+    /** One of them, of one document. */
+    file: "Fatura eletrônica",
     format: "As faturas chegam como",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `Como de costume: ${format}`,

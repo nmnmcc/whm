@@ -17,6 +17,7 @@ import {
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
+import type { Receiving } from "#domain/Electronic";
 import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
@@ -272,6 +273,12 @@ const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Conta
   return isCovered ? undefined : yield* refuse("permission_not_yours");
 });
 
+/** Changes how documents arrive, and what they name to find their reader. */
+export const chooseReceiving = Effect.fn("Accounts.chooseReceiving")(function* (receiving: Receiving) {
+  yield* update({ receiving });
+  yield* auditAccount({ _tag: "ReceivingChosen" });
+});
+
 /** Changes which mails go to the address of the account. */
 export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (mailKinds: ReadonlyArray<AccountMailKind>) {
   yield* update({ mailKinds });
@@ -421,6 +428,7 @@ export const view = Effect.gen(function* () {
       "email",
       "currency",
       "credit",
+      "receiving",
       "createdAt",
     ]),
     postal: postalOf(customer),

@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -117,6 +118,7 @@ export const Invoice = Html.component({
         const {
           buyer,
           corrections,
+          einvoice,
           hold,
           id,
           issuedOn,
@@ -151,6 +153,11 @@ export const Invoice = Html.component({
                     href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
                     color: "outlined",
                   }).attr("rel", "external"),
+                  ...(einvoice === null
+                    ? []
+                    : ElectronicButtons(h, words, (syntax) =>
+                        addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
+                      )),
                 ],
               }),
               h.div.attr("role", "status").children(state(invoice)),
@@ -199,6 +206,20 @@ export const Invoice = Html.component({
                       },
                       { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
                       { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
+                      ...(einvoice === null
+                        ? []
+                        : [
+                            {
+                              name: words.messages.common.einvoice.file,
+                              cell: ({ id: correction }: (typeof corrections)[number]) =>
+                                ElectronicLinks(h, words, (syntax) =>
+                                  addressIn(
+                                    visit.site,
+                                    addresses.documents.correctionXml({ params: { id: correction, syntax } }),
+                                  ),
+                                ),
+                            },
+                          ]),
                       {
                         name: document.amount,
                         cell: ({ total: amount }) => format.money({ amount, currency }),

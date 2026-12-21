@@ -210,6 +210,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
+    einvoice: invoice.electronic?.format ?? null,
   } satisfies InvoiceView;
 });
 

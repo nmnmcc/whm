@@ -68,7 +68,7 @@ const shape: Readonly<Record<Shape, string>> = {
   word: "スペースや読点を含まない 1 語を入力してください。",
   leitweg_id: "04011000-1234512345-06 のように、チェックディジットを含む Leitweg-ID を入力してください。",
   bic: "BYLADEM1001 のように、8 文字または 11 文字の英数字で BIC を入力してください。",
-  peppol_id: "書類の送信先となる Peppol ID を入力してください。",
+  peppol_id: "Peppol には、書類の送信先となるアカウントの Peppol ID が必要です。",
   buyer_reference: "この電子請求書に必要な Leitweg-ID または買い手の参照番号を入力してください。",
   number_pattern: "英大文字、数字、ハイフンと、{{number}} または {{code}} を使用してください。番号は 20 文字までです。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
@@ -147,6 +147,8 @@ export const common: Common = {
   forbiddenPage: { title: "アクセスできません", text: "このページを見る権限がありません。" },
   einvoice: {
     title: "電子請求書",
+    /** One of them, of one document. */
+    file: "電子請求書",
     format: "請求書の受け取り形式",
     /** What an account receives that has not chosen, by the name of what the operator sends. */
     usual: (format: string) => `通常どおり：${format}`,

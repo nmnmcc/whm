@@ -307,6 +307,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
       : `Lässt Rechnungen auf ${payer} ausstellen`,
   MailsChosen: () => "Ausgewählt, welche E-Mails ankommen sollen",
+  ReceivingChosen: () => "Ausgewählt, wie Rechnungen ankommen",
   ConsentGiven: ({ words }) =>
     words === null ? "Möchte Neuigkeiten und Angebote" : `Möchte Neuigkeiten und Angebote: „${words}“`,
   ConsentWithdrawn: () => "Möchte keine Neuigkeiten und Angebote mehr",

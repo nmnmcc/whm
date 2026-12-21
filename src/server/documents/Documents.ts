@@ -9,6 +9,7 @@ import { Base64 } from "effect/encoding";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { type InvoicesInFile, mostInFile } from "#domain/Documents";
+import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -18,7 +19,7 @@ import type { Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
-import type { InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
+import type { DocumentKind, InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
 import { depositOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
@@ -29,8 +30,9 @@ import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
 import { Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
+import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
-import { refuse } from "../Ledger.ts";
+import { type Invoice, refuse } from "../Ledger.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
@@ -41,6 +43,7 @@ import type { Storage } from "../stores/Storage.ts";
 import * as Stores from "../stores/Stores.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
+import { cii } from "./Cii.ts";
 import { type Han, hanOf } from "./Fonts.ts";
 import { Printer } from "./Printer.ts";
 import type { Sheet } from "./Sheet.ts";
@@ -133,22 +136,73 @@ const stationery = Effect.gen(function* () {
   };
 });
 
-/** Prints sheets into one file, under a name that a file can have. */
-const printed = Effect.fnUntraced(function* (name: string, sheets: Array.NonEmptyReadonlyArray<Sheet>) {
+/** A name as a file can have it. */
+const fileName = String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-");
+
+/** Prints sheets into one file, which carries the e-invoice of a document that is a Factur-X. */
+const printed = Effect.fnUntraced(function* (
+  name: string,
+  sheets: Array.NonEmptyReadonlyArray<Sheet>,
+  electronic: Description | null,
+) {
   const printer = yield* Printer;
   return {
-    name: `${String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-")(name)}.pdf`,
+    name: `${fileName(name)}.pdf`,
     type: "application/pdf",
-    content: yield* printer.print({ stationery: yield* stationery, sheets }),
+    content: yield* printer.print({
+      stationery: yield* stationery,
+      sheets,
+      facturX: electronic?.format === "facturx" ? cii(electronic) : null,
+    }),
   } satisfies Enclosure;
 });
 
-/** Prints a document alone, under the name that the operator wants. */
-const publish = Effect.fnUntraced(function* (sheet: Sheet) {
+/** The name that the operator wants for the file of a document. */
+const nameOf = (
+  { companyName, documentFileName }: Settings,
+  { day, number, title }: Pick<Sheet, "day" | "number" | "title">,
+) => fill(documentFileName, { title, number, date: day, company: companyName });
+
+/** Prints a document alone, with its e-invoice if it has one. */
+const publish = Effect.fnUntraced(function* (electronic: Description | null, sheet: Sheet) {
   const { settings } = yield* Office;
-  const { day, number, title } = sheet;
-  const name = fill(settings.documentFileName, { title, number, date: day, company: settings.companyName });
-  return yield* printed(name, [sheet]);
+  return yield* printed(nameOf(settings, sheet), [sheet], electronic);
+});
+
+/** A document as it is printed, and its e-invoice if it has one. */
+interface Issued {
+  readonly sheet: Sheet;
+  readonly electronic: Description | null;
+}
+
+/**
+ * What goes with a mail about a document: its file of print, which is a Factur-X for those who receive that, and the
+ * XRechnung beside it for those who receive that. Peppol delivers the e-invoice by itself.
+ */
+const filesOf = Effect.fnUntraced(function* ({ electronic, sheet }: Issued) {
+  const { settings } = yield* Office;
+  const pdf = yield* publish(electronic, sheet);
+  return electronic?.format === "xrechnung"
+    ? [pdf, Electronic.fileOf(electronic, "ubl", fileName(nameOf(settings, sheet)))]
+    : [pdf];
+});
+
+/** The e-invoice of a document in a syntax, named as its file of print is. */
+const electronicFile = Effect.fnUntraced(function* (
+  electronic: Description | null,
+  syntax: Syntax,
+  { buyer, language }: Pick<Invoice, "buyer" | "language">,
+  kind: DocumentKind,
+) {
+  if (electronic === null) return yield* new NotFound();
+  const { settings } = yield* Office;
+  const { messages } = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const title = messages.vocabulary.documentKind[kind];
+  return Electronic.fileOf(
+    electronic,
+    syntax,
+    fileName(nameOf(settings, { title, number: electronic.number, day: electronic.issuedOn })),
+  );
 });
 
 const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
@@ -163,7 +217,7 @@ const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
 const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { allocations, corrections, customer, items, replaces, ...invoice } = yield* asked(
+  const { allocations, corrections, customer, electronic, items, replaces, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       where: {
         id,
@@ -195,7 +249,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const policy = Corrections.policyOf(invoice);
-  return {
+  const sheet = {
     ...letterhead({ buyer, seller, language, settings, wording }),
     day: invoice.issuedOn,
     title: isFinal || Predicate.isNull(proforma) ? document.invoice : document.proforma,
@@ -260,11 +314,28 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
     payTo: status === "unpaid" ? titled(document.payTo, wording.translate(settings.payTo)) : null,
     notes: titled(document.notes, notes),
   } satisfies Sheet;
+  return { sheet, electronic } satisfies Issued;
 });
 
 /** The document of an invoice. */
 export const invoicePdf = (id: InvoiceId, customerId?: CustomerId) =>
-  Effect.flatMap(invoiceSheet(id, customerId), publish);
+  Effect.flatMap(invoiceSheet(id, customerId), ({ electronic, sheet }) => publish(electronic, sheet));
+
+/** The e-invoice of an invoice. Only those of accounts that receive e-invoices have one. */
+export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
+  id: InvoiceId,
+  syntax: Syntax,
+  customerId?: CustomerId,
+) {
+  const { read } = yield* Database;
+  const invoice = yield* asked(
+    read.query.invoices.findFirst({
+      where: { id, customerId: given(customerId) },
+      columns: { buyer: true, electronic: true, language: true },
+    }),
+  );
+  return yield* electronicFile(invoice.electronic, syntax, invoice, "invoice");
+});
 
 /** Those of the invoices that are wanted together, by their numbers. There is one more if there are too many. */
 const chosen = Effect.fnUntraced(function* ({ from, gateway, status, until }: InvoicesInFile) {
@@ -291,11 +362,12 @@ export const invoicesInFile = Effect.fn("Documents.invoicesInFile")(function* (w
 export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted: InvoicesInFile) {
   const found = yield* chosen(wanted);
   if (found.length > mostInFile) return yield* refuse("documents_too_many");
-  const sheets = yield* Effect.forEach(found, ({ id }) => invoiceSheet(id));
+  const sheets = yield* Effect.forEach(found, ({ id }) => Effect.map(invoiceSheet(id), Struct.get("sheet")));
   if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
   const { messages } = yield* officeWording;
   const last = Array.lastNonEmpty(sheets);
-  return yield* printed(`${messages.document.invoices}-${sheets[0].number}-${last.number}`, sheets);
+  // Factur-X is one invoice in one file.
+  return yield* printed(`${messages.document.invoices}-${sheets[0].number}-${last.number}`, sheets, null);
 });
 
 /** A made-up invoice, on which staff see how their documents look. */
@@ -308,7 +380,7 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
   const currency = yield* standard;
   const { invoice } = yield* facts(wording);
   const total = Amount.Amount.make(20 * 10 ** currency.decimals);
-  return yield* publish({
+  return yield* publish(null, {
     ...letterhead({
       buyer: { name: customer, company: "", taxId: "", country: settings.companyCountry, address: [] },
       seller: Issuing.sellerOf(settings),
@@ -341,11 +413,8 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
   });
 });
 
-/** The document of a credit note or debit note, in the language of the invoice that it corrects. */
-export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
-  id: CorrectionId,
-  customerId?: CustomerId,
-) {
+/** A credit note or debit note, in the language of the invoice that it corrects. */
+const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: CorrectionId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { added, credited, invoice, ...correction } = yield* asked(
@@ -368,7 +437,7 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
     ...Array.map(added, Struct.pick(["amount", "description", "taxable"])),
     ...Array.map(credited, ({ amount, item }) => ({ amount, ...Struct.pick(item, ["description", "taxable"]) })),
   ];
-  return yield* publish({
+  const sheet = {
     ...letterhead({ buyer, seller, language, settings, wording }),
     day: correction.issuedOn,
     title: messages.vocabulary.documentKind[correction.kind],
@@ -404,7 +473,29 @@ export const correctionPdf = Effect.fn("Documents.correctionPdf")(function* (
     payments: null,
     payTo: null,
     notes: null,
-  });
+  } satisfies Sheet;
+  return { sheet, electronic: correction.electronic } satisfies Issued;
+});
+
+/** The document of a credit note or debit note. */
+export const correctionPdf = (id: CorrectionId, customerId?: CustomerId) =>
+  Effect.flatMap(correctionSheet(id, customerId), ({ electronic, sheet }) => publish(electronic, sheet));
+
+/** The e-invoice of a credit note or debit note, which it has if its invoice has one. */
+export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
+  id: CorrectionId,
+  syntax: Syntax,
+  customerId?: CustomerId,
+) {
+  const { read } = yield* Database;
+  const { electronic, invoice, kind } = yield* asked(
+    read.query.corrections.findFirst({
+      where: { id, invoice: { customerId: given(customerId) } },
+      columns: { electronic: true, kind: true },
+      with: { invoice: { columns: { buyer: true, language: true } } },
+    }),
+  );
+  return yield* electronicFile(electronic, syntax, invoice, kind);
 });
 
 /** A quote that waits for an answer says how long, which is enough. */
@@ -425,7 +516,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });
   const tone = stages[own.stage];
-  return yield* publish({
+  return yield* publish(null, {
     ...letterhead({
       buyer: Issuing.buyerOf(buyer),
       seller: Issuing.sellerOf(settings),
@@ -478,7 +569,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const said = own.change(format);
   const period = format.span(span);
   const written = (amount: Amount.Amount) => (amount === 0 ? "" : format.money({ ...closing, amount }));
-  return yield* publish({
+  return yield* publish(null, {
     ...letterhead({
       buyer: Issuing.buyerOf(customer),
       seller: Issuing.sellerOf(settings),
@@ -527,6 +618,14 @@ export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ custo
 export const ownCorrectionPdf = (id: CorrectionId) =>
   Effect.flatMap(Account, ({ customer }) => correctionPdf(id, customer.id));
 
+/** The e-invoice of an invoice of the account. */
+export const ownInvoiceXml = (id: InvoiceId, syntax: Syntax) =>
+  Effect.flatMap(Account, ({ customer }) => invoiceXml(id, syntax, customer.id));
+
+/** The e-invoice of what corrects an invoice of the account. */
+export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
+  Effect.flatMap(Account, ({ customer }) => correctionXml(id, syntax, customer.id));
+
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
@@ -535,11 +634,13 @@ export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
     const services = yield* Effect.context<Database | Printer | Storage | Vault>();
-    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Storage | Vault>) =>
+    const some = (
+      made: Effect.Effect<ReadonlyArray<Enclosure>, NotFound | Failure, Database | Office | Printer | Storage | Vault>,
+    ) =>
       inquiry(
         Effect.gen(function* () {
           const { settings } = yield* Office;
-          const files: ReadonlyArray<Enclosure> = settings.mailsCarryDocuments ? [yield* pdf] : [];
+          const files: ReadonlyArray<Enclosure> = settings.mailsCarryDocuments ? yield* made : [];
           return files;
         }),
       ).pipe(
@@ -547,15 +648,21 @@ export const enclosures = Layer.effect(
         Effect.orDie,
         Effect.provide(services),
       );
+    const one = (pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Storage | Vault>) =>
+      some(Effect.map(pdf, Array.of));
+    const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) =>
+      some(Effect.flatMap(invoiceSheet(invoiceId), filesOf));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
-      Predicate.isNull(correctionId) ? Effect.succeed([]) : one(correctionPdf(correctionId));
+      Predicate.isNull(correctionId)
+        ? Effect.succeed([])
+        : some(Effect.flatMap(correctionSheet(correctionId), filesOf));
     return (message) =>
       Match.value(message).pipe(
         Match.tags({
-          InvoiceCreated: ({ invoiceId }) => one(invoicePdf(invoiceId)),
-          InvoiceReminder: ({ invoiceId }) => one(invoicePdf(invoiceId)),
-          InvoiceOverdue: ({ invoiceId }) => one(invoicePdf(invoiceId)),
-          InvoicePaid: ({ invoiceId }) => one(invoicePdf(invoiceId)),
+          InvoiceCreated: invoiceOf,
+          InvoiceReminder: invoiceOf,
+          InvoiceOverdue: invoiceOf,
+          InvoicePaid: invoiceOf,
           PaymentRefunded: noteOf,
           PaymentCredited: noteOf,
           CreditNoteIssued: noteOf,
