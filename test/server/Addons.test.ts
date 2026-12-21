@@ -24,7 +24,19 @@ const onSale = (productId: ProductId, values: Partial<typeof tables.products.$in
 const feature = { feature: { key: "feature.backup", value: "1" } } as const;
 
 /** Has an account of its own. */
-const account = { module: "cpanel", moduleSettings: { package: "mail", dedicatedIp: false, reseller: false } } as const;
+const account = {
+  module: "cpanel",
+  moduleSettings: {
+    package: "mail",
+    dedicatedIp: false,
+    reseller: false,
+    resellerAccounts: null,
+    resellerDiskGigabytes: null,
+    resellerTrafficGigabytes: null,
+    oversell: false,
+    keepDns: false,
+  },
+} as const;
 
 const addonsOf = (parentId: ServiceId) =>
   Database.use(({ read }) => read.query.services.findMany({ where: { parentId }, orderBy: { id: "asc" } }));
