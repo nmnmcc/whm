@@ -97,6 +97,7 @@ export const titles = {
   Gateways: "Payment providers",
   Registrars: "Registrars",
   Currencies: "Currencies",
+  Files: "File storage",
   TaxRules: "Tax rules",
   UnionTaxRules: "Rules of the European Union",
   Authorities: "Tax authorities",

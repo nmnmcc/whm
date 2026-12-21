@@ -23,6 +23,8 @@ const shape: Readonly<Record<Shape, string>> = {
   email: "Este não é um endereço de e-mail.",
   end_after_start: "O fim precisa vir depois do início.",
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
+  bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
+  host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
   file_extension: "Digite uma extensão de arquivo, como .pdf.",
   file_size: "Este arquivo é grande demais.",
   file_type: "Este tipo de arquivo não é aceito.",

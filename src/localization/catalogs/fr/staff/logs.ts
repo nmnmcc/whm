@@ -104,6 +104,8 @@ export const logs: StaffTexts["logs"] = {
         "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
       wsctl:
         "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
+      store:
+        "C’est la réponse du stockage d’objets. Vérifiez le compartiment et ses clés. Les fichiers restent où ils sont jusqu’à ce qu’ils puissent être déplacés.",
     },
   },
   daily: {

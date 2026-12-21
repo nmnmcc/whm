@@ -12,6 +12,7 @@ export const setup = {
       money: "Money and taxes",
       delivery: "Delivery",
       contact: "Mails and support",
+      keeping: "Files and backups",
     },
     about: {
       company: "Name, address, language and time zone, and the links at the bottom of every page.",
@@ -33,6 +34,7 @@ export const setup = {
       TaxRules: "Which tax is charged where, at which rate.",
       Authorities: "Who confirms VAT numbers.",
       Currencies: "What customers can pay in, and the exchange rates.",
+      Files: "Whether files stay on this server or go to buckets of an object store such as S3.",
       Gateways: "Cards, PayPal, bank transfer and other ways to pay.",
       affiliates: "What people earn who bring customers.",
       services: "What happens after an order, and when a service is suspended or ended.",
@@ -475,6 +477,43 @@ export const setup = {
     question: (code: string) => `Make ${code} your default currency?`,
     consequence: "Rates and fees are converted. The prices of your products stay as they are.",
     worth: (standard: string, rate: string, code: string) => `1 ${standard} = ${rate} ${code}`,
+  },
+  files: {
+    homes: "Where files go",
+    homesAbout:
+      "New files of each kind go where you choose. The files that are there already follow in the background.",
+    here: "This server",
+    held: (count: Count) => plural(count, { one: `${count.text} file`, other: `${count.text} files` }),
+    moving: (count: Count, moving: Count) =>
+      `${plural(count, { one: `${count.text} file`, other: `${count.text} files` })}, still to move: ${moving.text}`,
+    saved: "Saved. What lies elsewhere is moved in the background.",
+    stuck: "What cannot be moved is tried again several times, and then shows under Reports → Failed work.",
+    moveAgain: "Move again",
+    movingAgain: "The files are being moved.",
+    buckets: "Buckets",
+    add: "New bucket",
+    edit: "Edit bucket",
+    none: "No buckets yet. Until there is one, all files stay on this server.",
+    endpoint: "Address of the service",
+    endpointHint:
+      "Such as https://s3.eu-central-1.amazonaws.com, or the address of MinIO, Ceph or another service that speaks the S3 API.",
+    region: "Region",
+    regionHint: "Such as eu-central-1. Services without regions mostly take us-east-1.",
+    bucket: "Bucket",
+    prefix: "Beginning of the names",
+    prefixHint:
+      "Such as wsctl/, if the bucket holds other things as well. The bucket and this beginning cannot be changed once saved.",
+    where: (place: string) => `The files lie in ${place}. That cannot be changed.`,
+    pathStyle: "Bucket in the path",
+    pathStyleHint:
+      "Addresses name the bucket after the host and not before it. Many services other than AWS need this.",
+    accessKey: "Access key",
+    secretKey: "Secret key",
+    trial: "Before saving, wsctl writes a file there, reads it, lists it and removes it again.",
+    files: "Files",
+    question: (name: string) => `Remove the bucket ${name}?`,
+    consequence:
+      "wsctl forgets how to reach it. Only a bucket without files of wsctl can be removed, and the bucket itself stays as it is.",
   },
   taxRules: {
     add: "New tax rule",

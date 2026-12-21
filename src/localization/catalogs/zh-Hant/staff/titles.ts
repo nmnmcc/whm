@@ -98,6 +98,7 @@ export const titles: StaffTexts["titles"] = {
   Gateways: "付款平台",
   Registrars: "註冊商",
   Currencies: "貨幣",
+  Files: "檔案儲存",
   TaxRules: "稅務規則",
   UnionTaxRules: "歐盟的規則",
   Authorities: "稅務機關",

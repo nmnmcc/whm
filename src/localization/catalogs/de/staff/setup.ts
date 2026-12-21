@@ -13,6 +13,7 @@ export const setup: StaffTexts["setup"] = {
       money: "Geld und Steuern",
       delivery: "Bereitstellung",
       contact: "E-Mails und Support",
+      keeping: "Dateien und Sicherungen",
     },
     about: {
       company: "Name, Anschrift, Sprache, Zeitzone und die Links am Ende jeder Seite.",
@@ -34,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       TaxRules: "Welche Steuer wo zu welchem Satz anfällt.",
       Authorities: "Wer Umsatzsteuer-Identifikationsnummern bestätigt.",
       Currencies: "Womit bezahlt werden kann und zu welchen Wechselkursen.",
+      Files: "Ob Dateien auf diesem Server bleiben oder in Buckets eines Objektspeichers wie S3 liegen.",
       Gateways: "Karten, PayPal, Überweisung und andere Zahlungswege.",
       affiliates: "Was verdient, wer neue Kundschaft bringt.",
       services: "Was nach einer Bestellung geschieht und wann ein Dienst gesperrt oder beendet wird.",
@@ -484,6 +486,43 @@ export const setup: StaffTexts["setup"] = {
     question: (code: string) => `${code} zur Standardwährung machen?`,
     consequence: "Kurse und Gebühren werden umgerechnet. Die Preise Ihrer Produkte bleiben, wie sie sind.",
     worth: (standard: string, rate: string, code: string) => `1 ${standard} = ${rate} ${code}`,
+  },
+  files: {
+    homes: "Wohin Dateien kommen",
+    homesAbout: "Neue Dateien jeder Art kommen dorthin, wo Sie es wählen. Die vorhandenen folgen im Hintergrund.",
+    here: "Dieser Server",
+    held: (count: Count) => plural(count, { one: `${count.text} Datei`, other: `${count.text} Dateien` }),
+    moving: (count: Count, moving: Count) =>
+      `${plural(count, { one: `${count.text} Datei`, other: `${count.text} Dateien` })}, noch zu verschieben: ${moving.text}`,
+    saved: "Gespeichert. Was anderswo liegt, wird im Hintergrund verschoben.",
+    stuck:
+      "Was sich nicht verschieben lässt, wird mehrmals erneut versucht und erscheint dann unter Berichte → Fehlgeschlagene Aufgaben.",
+    moveAgain: "Erneut verschieben",
+    movingAgain: "Die Dateien werden verschoben.",
+    buckets: "Buckets",
+    add: "Neuer Bucket",
+    edit: "Bucket bearbeiten",
+    none: "Noch keine Buckets. Bis es einen gibt, bleiben alle Dateien auf diesem Server.",
+    endpoint: "Adresse des Dienstes",
+    endpointHint:
+      "Etwa https://s3.eu-central-1.amazonaws.com oder die Adresse von MinIO, Ceph oder einem anderen Dienst, der die S3-API spricht.",
+    region: "Region",
+    regionHint: "Etwa eu-central-1. Dienste ohne Regionen nehmen meist us-east-1.",
+    bucket: "Bucket",
+    prefix: "Anfang der Namen",
+    prefixHint:
+      "Etwa wsctl/, wenn der Bucket auch anderes enthält. Bucket und Anfang lassen sich nach dem Speichern nicht mehr ändern.",
+    where: (place: string) => `Die Dateien liegen in ${place}. Das lässt sich nicht ändern.`,
+    pathStyle: "Bucket im Pfad",
+    pathStyleHint: "Adressen nennen den Bucket hinter dem Host statt davor. Viele Dienste außer AWS brauchen das.",
+    accessKey: "Zugriffsschlüssel",
+    secretKey: "Geheimer Schlüssel",
+    trial:
+      "Vor dem Speichern schreibt wsctl dort eine Datei, liest sie, findet sie in der Liste und entfernt sie wieder.",
+    files: "Dateien",
+    question: (name: string) => `Bucket ${name} entfernen?`,
+    consequence:
+      "wsctl vergisst, wie es ihn erreicht. Nur ein Bucket ohne Dateien von wsctl lässt sich entfernen, und der Bucket selbst bleibt, wie er ist.",
   },
   taxRules: {
     add: "Neue Steuerregel",

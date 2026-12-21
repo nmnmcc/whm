@@ -168,8 +168,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const { id } = yield* World.addCustomer();
       const admin = yield* addAdmin("Grace");
       const ticket = yield* open(id, yield* addDepartment("Desk"));
-      const note = withFiles([upload("log.txt")], (files) =>
-        operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+      const note = withFiles(
+        [upload("log.txt")],
+        (files) => operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+        "attachments",
       ).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* telling(note), []);
       assert.strictEqual(yield* status(ticket.id), "open");
@@ -203,8 +205,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const eve = yield* World.addCustomer("Eve");
       const admin = yield* addAdmin("Grace");
       const desk = yield* addDepartment("Desk");
-      const ticket = yield* withFiles([upload("a.txt")], (files) =>
-        World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+      const ticket = yield* withFiles(
+        [upload("a.txt")],
+        (files) => World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
       );
       yield* answer(admin, ticket.id);
       const [first, second] = (yield* view(ada.id, ticket.number)).replies;
@@ -276,8 +280,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const desk = yield* addDepartment("Desk");
       const seller = yield* addAdmin("Mary", [sales]);
       const admin = yield* addAdmin("Grace");
-      const { id: ticket } = yield* withFiles([upload("a.txt")], (files) =>
-        World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+      const { id: ticket } = yield* withFiles(
+        [upload("a.txt")],
+        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
       );
       const forSales = yield* open(id, sales);
       const [first] = (yield* staffView(admin, ticket)).replies;

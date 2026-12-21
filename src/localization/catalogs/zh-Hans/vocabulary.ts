@@ -245,7 +245,15 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "发送邮件",
     mailbox: "读取邮箱",
     daily: "每日任务",
+    move: "移动文件",
     look: "检查托管的域名",
+  },
+  fileKind: {
+    attachments: "工单附件",
+    mails: "邮件附件",
+    downloads: "下载文件",
+    pictures: "图片",
+    look: "徽标、图标和字体",
   },
   leading: {
     here: "指向其服务器",

@@ -13,6 +13,7 @@ import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
+import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { CancelKind, DocumentKind, DomainExtra, PlanState, TicketField } from "./Vocabulary.ts";
 
@@ -83,6 +84,7 @@ export const RecordKind = Schema.Literals([
   "role",
   "server",
   "settings",
+  "store",
   "taxRule",
   "template",
   "ticketRule",
@@ -252,5 +254,9 @@ export const Activity = Schema.TaggedUnion({
   DailyWorkDone: { failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
+  /** Files of a kind go into another store from then on, or onto the machine itself without one. */
+  FileHomeChanged: { kind: FileKind, store: Schema.NullOr(Text) },
+  /** Files that lay elsewhere were moved where their kind goes. */
+  FilesMoved: { kind: FileKind, files: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

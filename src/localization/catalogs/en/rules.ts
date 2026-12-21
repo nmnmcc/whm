@@ -10,6 +10,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "There is already an administrator with this e-mail address.",
   admins_full_access: "At least one active administrator must keep full access.",
   roles_name_taken: "There is already a role with this name.",
+  stores_name_taken: "There is already a bucket with this name.",
   currencies_pkey: "This currency is already on offer.",
   currencies_one_default: "There is already a default currency.",
   currencies_default_stays: "There must be a default currency. Choose another one first.",

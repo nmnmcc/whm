@@ -30,14 +30,15 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { Storage } from "#server/Attachments";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { relations } from "#server/database/relations";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
+import { refused, unreachable } from "#server/modules/ModuleError";
 import * as Program from "#server/Program";
 import { Passwords } from "#server/security/Passwords";
+import { type Place, Storage } from "#server/stores/Storage";
 
 import * as Counter from "./Counter.ts";
 import * as Elsewhere from "./Elsewhere.ts";
@@ -54,25 +55,44 @@ const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));
 
-/** Keeps files for as long as the world is open. */
+/** No store outside of the world can be reached. */
+const elsewhere = unreachable("Nothing outside of the demo can be reached.");
+
+const nowhere: Place = {
+  write: () => elsewhere,
+  read: () => Stream.fromEffect(elsewhere),
+  remove: () => elsewhere,
+  list: Stream.fromEffect(elsewhere),
+};
+
+/** Keeps files on the machine for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
   const all = MutableHashMap.empty<string, { readonly bytes: Uint8Array; readonly writtenAt: DateTime.Utc }>();
   return Storage.of({
-    write: (name, content) =>
-      Effect.gen(function* () {
-        const bytes = yield* Stream.mkUint8Array(content);
-        MutableHashMap.set(all, name, { bytes, writtenAt: yield* DateTime.now });
-        return bytes.length;
-      }),
-    read: (name) =>
-      Stream.fromIterable(Option.toArray(Option.map(MutableHashMap.get(all, name), ({ bytes }) => bytes))),
-    remove: (name) => Effect.sync(() => MutableHashMap.remove(all, name)),
-    untouchedSince: (then) =>
-      Effect.sync(() =>
-        Array.flatMap(Array.fromIterable(all), ([name, { writtenAt }]) =>
-          DateTime.isLessThan(writtenAt, then) ? [name] : [],
+    disk: {
+      write: (name, content) =>
+        Effect.gen(function* () {
+          const bytes = yield* Stream.mkUint8Array(content);
+          MutableHashMap.set(all, name, { bytes, writtenAt: yield* DateTime.now });
+          return bytes.length;
+        }),
+      read: (name) =>
+        Option.match(MutableHashMap.get(all, name), {
+          onNone: () => Stream.fromEffect(refused(`${name} is not there.`)),
+          onSome: ({ bytes }) => Stream.succeed(bytes),
+        }),
+      remove: (name) => Effect.sync(() => MutableHashMap.remove(all, name)),
+      list: Stream.suspend(() =>
+        Stream.fromIterable(
+          Array.map(Array.fromIterable(all), ([name, { bytes, writtenAt }]) => ({
+            name,
+            size: bytes.length,
+            modified: writtenAt,
+          })),
         ),
       ),
+    },
+    bucket: () => nowhere,
   });
 });
 

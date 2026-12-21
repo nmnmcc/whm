@@ -23,7 +23,8 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 13. tells staff where registrars knew something else of domains,
 14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
-16. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+16. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
+    [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -138,13 +139,39 @@ Two files can be had:
 
 No other format is written.
 
+## Where files are kept
+
+Attachments of tickets and of mails, files to download, pictures, and the logos and fonts of the look lie on the machine in
+`WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
+Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
+describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
+
+A bucket needs the address of the service, its region, the name of the bucket, and keys that may write, read, list and
+delete there. Most services other than AWS want **Bucket in the path**. With a **Beginning of the names** such as `wsctl/`,
+the bucket can hold other things too. The bucket and that beginning stay as they are once saved, since the files are there.
+Before wsctl saves a bucket, it writes a file there, reads it back, lists the bucket and removes the file. The secret key is
+[sealed with your key](configuration.md#the-secret-key).
+
+Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in the
+background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
+removed, so a move that breaks off loses nothing. The page counts for each kind what is still to move. A file that cannot be
+moved is tried again like all [work in the background](#work-in-the-background), and is then in **Reports → Failed work**.
+**Move again** on the page, or the next daily work, goes on from where it stopped.
+
+Let wsctl have the bucket, or at least its beginning of the names, to itself. The daily work removes what nobody refers to
+there after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f3a-9d2b-4e5f60718293`. Other names it
+leaves alone. A bucket can only be removed when no file lies in it and no kind goes into it.
+
+With every kind in a bucket, processes on [several machines](#several-processes) need no directory that they share.
+
 ## Backups
 
 Three things belong together:
 
 1. **The database.** It has everything but the files.
 2. **The directory in `WSCTL_DATA_DIR`**, with the attachments of tickets, the files that customers can download, and
-   pictures.
+   pictures. Files in [buckets](#where-files-are-kept) are not there: keep copies of them as the service allows, many keep
+   versions of what is changed or deleted.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
 
@@ -211,7 +238,8 @@ requests among them. What they must agree on is in the database:
 
 Three things are for each process itself. It counts [attempts to sign in](security.md#limits) for itself, so the same visitor
 should always come to the same one. It opens up to `WSCTL_DATABASE_CONNECTIONS` connections. And on several machines,
-`WSCTL_DATA_DIR` has to be one directory that all of them share.
+`WSCTL_DATA_DIR` has to be one directory that all of them share, unless every kind of file lies in a
+[bucket](#where-files-are-kept).
 
 For an update, stop all of them, and migrate once.
 

@@ -17,7 +17,6 @@ import type { CustomerId } from "#domain/Ids";
 import { AuthorityName } from "#domain/Modules";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
-import * as Attachments from "./Attachments.ts";
 import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -34,6 +33,7 @@ import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as TaxRules from "./TaxRules.ts";
 
 /** How often something went wrong. */
@@ -547,7 +547,8 @@ export const run = Effect.gen(function* () {
     hostedLooks,
     taxIds,
     leftovers,
-    reported(Attachments.sweep, "attachments"),
+    reported(Stores.sweep, "files"),
+    reported(Stores.resume, "moves"),
   ]);
   const total = Number.sumAll(failures);
   yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));

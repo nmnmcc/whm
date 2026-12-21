@@ -10,6 +10,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "Já existe uma conta de administrador com este endereço de e-mail.",
   admins_full_access: "Pelo menos uma conta de administrador ativa deve manter acesso total.",
   roles_name_taken: "Já existe uma função com este nome.",
+  stores_name_taken: "Já existe um bucket com este nome.",
   currencies_pkey: "Esta moeda já está disponível.",
   currencies_one_default: "Já existe uma moeda padrão.",
   currencies_default_stays: "É preciso haver uma moeda padrão. Escolha outra primeiro.",

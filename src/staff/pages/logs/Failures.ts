@@ -60,7 +60,7 @@ const DismissButton = Action.make("DismissButton", FailureId, {
 });
 const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
 
-type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "wsctl";
+type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "store" | "wsctl";
 
 /** Which other system has a part in a work, and so may be what stands against it. */
 const outside: Readonly<Record<Task, Outside>> = {
@@ -87,10 +87,11 @@ const outside: Readonly<Record<Task, Outside>> = {
   mailbox: "mailbox",
   look: "wsctl",
   daily: "wsctl",
+  move: "store",
 };
 
 interface Place {
-  readonly tag: "Authorities" | "Gateways" | "MailAccounts" | "Registrars" | "Servers";
+  readonly tag: "Authorities" | "Files" | "Gateways" | "MailAccounts" | "Registrars" | "Servers";
   readonly href: string;
 }
 
@@ -101,6 +102,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   processor: { tag: "Gateways", href: StaffRoute.Gateways.href() },
   authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
+  store: { tag: "Files", href: StaffRoute.Files.href() },
   mailbox: null,
   rates: null,
   wsctl: null,

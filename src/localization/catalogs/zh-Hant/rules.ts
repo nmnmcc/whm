@@ -10,6 +10,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "已有管理員使用此電子郵件地址。",
   admins_full_access: "至少須有一名有效的管理員保留全部權限。",
   roles_name_taken: "已有同名的角色。",
+  stores_name_taken: "已有同名的儲存桶。",
   currencies_pkey: "此貨幣已存在。",
   currencies_one_default: "已設定預設貨幣。",
   currencies_default_stays: "必須有一種預設貨幣，請先將其他貨幣設為預設。",

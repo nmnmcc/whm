@@ -245,7 +245,15 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     daily: "每日工作",
+    move: "移動檔案",
     look: "檢查代管的網域",
+  },
+  fileKind: {
+    attachments: "工單附件",
+    mails: "郵件附件",
+    downloads: "下載檔案",
+    pictures: "圖片",
+    look: "標誌、圖示和字型",
   },
   leading: {
     here: "指向其伺服器",

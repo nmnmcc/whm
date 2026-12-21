@@ -99,6 +99,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "レジストラ",
   role: "役割",
   server: "サーバー",
+  store: "バケット",
   settings: "設定",
   taxRule: "税規則",
   template: "メールテンプレート",
@@ -267,6 +268,9 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
+  FileHomeChanged: ({ kind, store }) =>
+    `ファイルの保存先を変更：${vocabulary.fileKind[kind]} → ${store ?? "このサーバー"}`,
+  FilesMoved: ({ kind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[kind]}`,
 });
 
 export const installation: Messages["installation"] = {

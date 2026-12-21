@@ -67,7 +67,7 @@ import { address, id, instant, json } from "../columns.ts";
 import { addons, products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
-import { admins } from "./system.ts";
+import { admins, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
@@ -337,13 +337,14 @@ export const attachments = snakeCase.table(
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name in the directory of attachments. */
+    /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
+    storeId: storeOf(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.replyId), unique().on(t.storedAs)],
+  (t) => [index().on(t.replyId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What a rule or a plan does with a ticket. Those who are gone cannot be given any, which the two see in their own ways. */
@@ -562,6 +563,7 @@ export const downloads = snakeCase.table(
     name: text(),
     size: bigint({ mode: "number" }),
     storedAs: text(),
+    storeId: storeOf(),
     downloads: bigint({ mode: "number" }).notNull().default(0),
     updatedAt: instant()
       .notNull()
@@ -570,9 +572,11 @@ export const downloads = snakeCase.table(
   (t) => [
     index().on(t.categoryId),
     unique().on(t.storedAs),
+    index().on(t.storeId),
     check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
     check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
     check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}) in (0, 3)`),
+    check("downloads_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
   ],
 );
 
@@ -616,11 +620,12 @@ export const pictures = snakeCase.table(
     type: text().$type<PictureType>().notNull(),
     size: bigint({ mode: "number" }).notNull(),
     storedAs: text().notNull(),
+    storeId: storeOf(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique().on(t.storedAs)],
+  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** Tells customers about an outage or maintenance. */

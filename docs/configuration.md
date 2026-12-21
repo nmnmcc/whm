@@ -9,12 +9,12 @@ on the pages at `/admin`. A change of a variable counts after the next start.
 
 ## Variables that are required
 
-| Variable             | Meaning                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                     |
-| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)          |
-| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                    |
-| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures. wsctl makes `attachments` in it, which only its own user can read |
+| Variable             | Meaning                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                                                                                  |
+| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)                                                                       |
+| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                                                                                 |
+| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures that are not in [buckets](operating.md#where-files-are-kept). wsctl makes `attachments` in it, which only its own user can read |
 
 For a socket, the address of the database names the directory of the socket and the user:
 `postgres:///wsctl?host=/var/run/postgresql&user=wsctl`.

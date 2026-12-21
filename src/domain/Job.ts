@@ -7,6 +7,7 @@ import { AdminId, CustomerId, DomainId, InvoiceId, MailAccountId, MailId, QuoteI
 import { Message } from "./Message.ts";
 import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
+import { FileKind } from "./Stores.ts";
 import { Email } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 
@@ -76,6 +77,8 @@ export const Job = Schema.TaggedUnion({
   Daily: { day: CalendarDate },
   /** Looks at where the domains of some hosting services lead, and at their certificates. */
   Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
+  /** Moves the files of a kind that do not lie where such files go. */
+  Move: { kind: FileKind },
 });
 export type Job = typeof Job.Type;
 
@@ -91,6 +94,7 @@ export const Task = Schema.Literals([
   "mailbox",
   "daily",
   "look",
+  "move",
 ]);
 export type Task = typeof Task.Type;
 
@@ -105,6 +109,7 @@ export const taskOf = Job.match({
   Mailbox: (): Task => "mailbox",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
+  Move: (): Task => "move",
 });
 
 /** Why a job was given up. */

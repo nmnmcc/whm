@@ -54,7 +54,6 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Storage } from "#server/Attachments";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -84,9 +83,11 @@ import * as Registration from "#server/Registration";
 import { Passwords } from "#server/security/Passwords";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
+import { Storage } from "#server/stores/Storage";
 import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "./database.ts";
+import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
 export const dollars = (cents: number): Money => ({
@@ -515,12 +516,19 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own. */
+/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
+    const s3 = yield* S3.client;
+    return Layer.provide(
+      Storage.layer,
+      Layer.merge(
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
+        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3 })),
+      ),
+    );
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
@@ -550,7 +558,10 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       storage,
       printer,
       Layer.succeed(Actor, system),
-    ).pipe(Layer.provide(config), Layer.provideMerge(Layer.mergeAll(Outside.layer, database, NodeCrypto.layer))),
+    ).pipe(
+      Layer.provide(config),
+      Layer.provideMerge(Layer.mergeAll(Outside.layer, S3.ObjectStore.layer, database, NodeCrypto.layer)),
+    ),
   ),
 );
 

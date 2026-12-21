@@ -39,9 +39,11 @@ const store = Effect.fnUntraced(function* (rules: Settings) {
   return value;
 });
 
-/** Changes the rules as they are at this moment. */
+/** Changes the rules as they are at this moment, and answers how they were. */
 export const change = Effect.fn("Settings.change")(function* (modify: (settings: Settings) => Settings) {
-  yield* store(modify(yield* locked));
+  const before = yield* locked;
+  yield* store(modify(before));
+  return before;
 });
 
 /** Saves some of the rules, or all. The log names those that are others than before. */

@@ -1,89 +1,22 @@
 /**
- * Files that come with messages, and others that staff send. They lie in the
- * directory of data under random names. What people call them is kept in the database only and never
- * becomes a path.
+ * Files that come with messages, and others that staff send. They lie in
+ * stores under random names. What people call them is kept in the database
+ * only and never becomes a path.
  */
-import { inArray, sql } from "drizzle-orm";
-import { unionAll } from "drizzle-orm/pg-core";
-import {
-  Array,
-  ByteSize,
-  Config,
-  Context,
-  DateTime,
-  Duration,
-  Effect,
-  FileSystem,
-  HashSet,
-  Layer,
-  Option,
-  Path,
-  pipe,
-  Record,
-  Stream,
-  String,
-} from "effect";
+import { Array, ByteSize, Effect, Option, pipe, Stream, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Mime from "effect/http/Mime";
 
 import { Refused } from "#domain/Errors";
 import { type FilePurpose, isAcceptedType, limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
+import type { FileKind } from "#domain/Stores";
 
-import { Database } from "./database/Database.ts";
-import * as tables from "./database/schema/index.ts";
+import type * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
 import { office } from "./Operation.ts";
-
-export class Storage extends Context.Service<
-  Storage,
-  {
-    /** Writes what a stream brings under a name that is not in use, and answers how many bytes that were. */
-    readonly write: <E, R>(name: string, content: Stream.Stream<Uint8Array, E, R>) => Effect.Effect<number, E, R>;
-    readonly read: (name: string) => Stream.Stream<Uint8Array>;
-    /** Removes a file if there is one. */
-    readonly remove: (name: string) => Effect.Effect<void>;
-    /** The names of the files that nobody has written to since then. */
-    readonly untouchedSince: (then: DateTime.Utc) => Effect.Effect<ReadonlyArray<string>>;
-  }
->()("wsctl/server/Attachments/Storage") {
-  /** The files are in `attachments` within the directory `WSCTL_DATA_DIR`. Nobody else on the machine can read them. */
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const files = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const directory = path.join(yield* Config.NonEmptyString("WSCTL_DATA_DIR"), "attachments");
-      yield* files.makeDirectory(directory, { recursive: true, mode: 0o700 });
-      const pathOf = (name: string) => path.join(directory, name);
-      const isOlder = (then: DateTime.Utc) => (name: string) =>
-        files.stat(pathOf(name)).pipe(
-          Effect.map(({ mtime }) =>
-            Option.exists(mtime, (touched) => DateTime.isLessThan(DateTime.fromDateUnsafe(touched), then)),
-          ),
-          // It can be removed while the list is read.
-          Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(false)),
-        );
-      return Storage.of({
-        write: (name, content) =>
-          Effect.scoped(
-            Effect.gen(function* () {
-              const file = yield* Effect.orDie(files.open(pathOf(name), { flag: "wx", mode: 0o600 }));
-              yield* Stream.runForEach(content, (bytes) => Effect.orDie(file.writeAll(bytes)));
-              yield* Effect.orDie(file.sync);
-              const { size } = yield* Effect.orDie(file.stat);
-              return Number(size);
-            }),
-          ),
-        read: (name) => Stream.orDie(files.stream(pathOf(name))),
-        remove: (name) => Effect.orDie(files.remove(pathOf(name), { force: true })),
-        untouchedSince: (then) =>
-          files.readDirectory(directory).pipe(Effect.flatMap(Effect.filter(isOlder(then))), Effect.orDie),
-      });
-    }),
-  );
-}
+import * as Stores from "./stores/Stores.ts";
 
 /** A file that someone sends. */
 export interface Upload<E = never, R = never> {
@@ -91,8 +24,8 @@ export interface Upload<E = never, R = never> {
   readonly content: Stream.Stream<Uint8Array, E, R>;
 }
 
-/** A file that lies in the directory, as the database refers to it. */
-export type StoredFile = Pick<typeof tables.attachments.$inferSelect, "name" | "size" | "storedAs">;
+/** A file that lies in a store, as the database refers to it. */
+export type StoredFile = Pick<typeof tables.attachments.$inferSelect, "name" | "size" | "storedAs" | "storeId">;
 
 const longestName = 200;
 
@@ -120,39 +53,52 @@ export const largest = (settings: Settings) => ByteSize.mebibytes(limitsOf(setti
 
 const refusal = (name: string) => new Refused({ rule: "attachment_refused", detail: name });
 
+/** The limits that hold for each kind of file that people send. */
+const limitsFor = {
+  attachments: "messages",
+  mails: "messages",
+  downloads: "downloads",
+  pictures: "pictures",
+} satisfies Record<Exclude<FileKind, "look">, FilePurpose>;
+
 /**
- * Puts files into the directory and has an operation record them. They are
+ * Puts files where their kind goes and has an operation record them. They are
  * removed unless it succeeds. Once they are written, nothing but the
  * operation itself decides about that, not even a visitor who leaves.
  */
 export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, E2, R2>(
   uploads: ReadonlyArray<Upload<E, R>>,
   record: (files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E2, R2>,
-  purpose: FilePurpose = "messages",
+  kind: keyof typeof limitsFor,
 ) {
   const { settings } = yield* office;
-  const { megabytes, most, types } = limitsOf(settings)[purpose];
+  const { megabytes, most, types } = limitsOf(settings)[limitsFor[kind]];
   if (uploads.length > most) return yield* refuse("attachments_too_many");
-  const storage = yield* Storage;
   const random = yield* SecureRandom.SecureRandom;
+  const storeId = yield* Stores.homeOf(kind);
   const named = yield* Effect.forEach(uploads, ({ content, name }) =>
     Effect.map(random.uuidV4(), (storedAs) => ({ content, name: cleanName(name), storedAs })),
   );
   const store = Effect.forEach(named, ({ content, name, storedAs }) =>
     isAcceptedType(name, types)
       ? Effect.map(
-          storage.write(
-            storedAs,
+          Stores.write(
+            { storedAs, storeId },
             Stream.limitBytes<E | Refused, R>(content, ByteSize.mebibytes(megabytes), () => Stream.fail(refusal(name))),
           ),
-          (size): StoredFile => ({ name, size, storedAs }),
+          (size): StoredFile => ({ name, size, storedAs, storeId }),
         )
       : Effect.fail(refusal(name)),
   );
   return yield* Effect.uninterruptibleMask((restore) =>
     restore(store).pipe(
       Effect.flatMap(record),
-      Effect.onError(() => Effect.forEach(named, ({ storedAs }) => storage.remove(storedAs), { discard: true })),
+      // What cannot be removed now is removed by the sweep.
+      Effect.onError(() =>
+        Effect.forEach(named, ({ storedAs }) => Effect.ignore(Stores.discard({ storedAs, storeId })), {
+          discard: true,
+        }),
+      ),
     ),
   );
 });
@@ -187,48 +133,17 @@ export const dispositionOf = (name: string): string =>
   );
 
 /** A file to be sent to someone who may have it. */
-export const sending = ({ name, size, storedAs }: StoredFile) =>
-  Effect.map(Storage, ({ read }) => ({
-    name,
-    size,
-    mediaType: mediaTypeOf(name),
-    disposition: dispositionOf(name),
-    content: read(storedAs),
+export const sending = (file: StoredFile) =>
+  Effect.map(Stores.opened(file), (content) => ({
+    name: file.name,
+    size: file.size,
+    mediaType: mediaTypeOf(file.name),
+    disposition: dispositionOf(file.name),
+    content,
   }));
 
 /** A file that goes along with a mail. */
-export const enclosed = Effect.fn("Attachments.enclosed")(function* ({ name, storedAs }: StoredFile) {
-  const { read } = yield* Storage;
-  const parts = yield* Stream.runCollect(read(storedAs));
-  return { name, type: mediaTypeOf(name), content: Buffer.concat(parts) } satisfies Enclosure;
+export const enclosed = Effect.fn("Attachments.enclosed")(function* (file: StoredFile) {
+  const parts = yield* Stream.runCollect(Stores.contentOf(file));
+  return { name: file.name, type: mediaTypeOf(file.name), content: Buffer.concat(parts) } satisfies Enclosure;
 });
-
-/** Removes files that no record refers to, such as those of deleted accounts. One that was just written has no record yet. */
-export const sweep = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const storage = yield* Storage;
-  const { settings } = yield* office;
-  const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
-  const { attachments, downloads, pictures, templateFiles } = tables;
-  yield* Effect.forEach(Array.chunksOf(yield* storage.untouchedSince(then), 1000), (names) =>
-    Effect.gen(function* () {
-      const rows = yield* unionAll(
-        read.select({ storedAs: attachments.storedAs }).from(attachments).where(inArray(attachments.storedAs, names)),
-        read
-          .select({ storedAs: sql<string>`${downloads.storedAs}`.as("stored_as") })
-          .from(downloads)
-          .where(inArray(downloads.storedAs, names)),
-        read.select({ storedAs: pictures.storedAs }).from(pictures).where(inArray(pictures.storedAs, names)),
-        read
-          .select({ storedAs: templateFiles.storedAs })
-          .from(templateFiles)
-          .where(inArray(templateFiles.storedAs, names)),
-      );
-      const used = HashSet.fromIterable([
-        ...Array.map(rows, (row) => row.storedAs),
-        ...Array.flatMap(Record.values(settings.lookFiles), (file) => (file === null ? [] : [file.storedAs])),
-      ]);
-      yield* Effect.forEach(names, (name) => (HashSet.has(used, name) ? Effect.void : storage.remove(name)));
-    }),
-  );
-}).pipe(Effect.withSpan("Attachments.sweep"));

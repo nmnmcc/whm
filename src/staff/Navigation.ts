@@ -120,6 +120,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       rules("content", "campaign"),
     ],
   },
+  { group: "keeping", places: [place("Files", StaffRoute.Files, "cloud")] },
 ];
 
 interface Log extends Linked {

@@ -13,6 +13,7 @@ export const setup: StaffTexts["setup"] = {
       money: "Argent et taxes",
       delivery: "Mise en service",
       contact: "E-mails et assistance",
+      keeping: "Fichiers et sauvegardes",
     },
     about: {
       company: "Nom, adresse, langue, fuseau horaire et liens au bas de chaque page.",
@@ -34,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       TaxRules: "Quelle taxe s’applique où, et à quel taux.",
       Authorities: "Qui confirme les numéros de TVA.",
       Currencies: "Les devises de paiement et leurs taux de change.",
+      Files: "Si les fichiers restent sur ce serveur ou vont dans les compartiments d’un stockage d’objets comme S3.",
       Gateways: "Cartes, PayPal, virement et autres moyens de paiement.",
       affiliates: "Ce que gagnent ceux qui amènent des clients.",
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
@@ -530,6 +532,48 @@ export const setup: StaffTexts["setup"] = {
     question: (code: string) => `Faire de ${code} votre devise par défaut ?`,
     consequence: "Les taux et les frais sont convertis. Les prix de vos produits restent tels quels.",
     worth: (standard: string, rate: string, code: string) => `1 ${standard} = ${rate} ${code}`,
+  },
+  files: {
+    homes: "Où vont les fichiers",
+    homesAbout:
+      "Les nouveaux fichiers de chaque type vont là où vous le choisissez. Ceux qui existent déjà suivent en arrière-plan.",
+    here: "Ce serveur",
+    held: (count: Count) =>
+      plural(count, {
+        one: `${count.text} fichier`,
+        many: `${count.text} de fichiers`,
+        other: `${count.text} fichiers`,
+      }),
+    moving: (count: Count, moving: Count) =>
+      `${plural(count, { one: `${count.text} fichier`, many: `${count.text} de fichiers`, other: `${count.text} fichiers` })}, encore à déplacer : ${moving.text}`,
+    saved: "Enregistré. Ce qui se trouve ailleurs est déplacé en arrière-plan.",
+    stuck: "Ce qui ne peut pas être déplacé est retenté plusieurs fois, puis apparaît dans Rapports → Tâches en échec.",
+    moveAgain: "Déplacer à nouveau",
+    movingAgain: "Les fichiers sont en cours de déplacement.",
+    buckets: "Compartiments",
+    add: "Nouveau compartiment",
+    edit: "Modifier le compartiment",
+    none: "Aucun compartiment pour l’instant. Tant qu’il n’y en a pas, tous les fichiers restent sur ce serveur.",
+    endpoint: "Adresse du service",
+    endpointHint:
+      "Par exemple https://s3.eu-central-1.amazonaws.com, ou l’adresse de MinIO, de Ceph ou d’un autre service compatible avec l’API S3.",
+    region: "Région",
+    regionHint: "Par exemple eu-central-1. Les services sans régions acceptent le plus souvent us-east-1.",
+    bucket: "Compartiment",
+    prefix: "Début des noms",
+    prefixHint:
+      "Par exemple wsctl/, si le compartiment contient aussi autre chose. Le compartiment et ce début ne peuvent plus être modifiés une fois enregistrés.",
+    where: (place: string) => `Les fichiers se trouvent dans ${place}. Cela ne peut pas être modifié.`,
+    pathStyle: "Compartiment dans le chemin",
+    pathStyleHint:
+      "Les adresses nomment le compartiment après l’hôte et non avant. Beaucoup de services autres qu’AWS l’exigent.",
+    accessKey: "Clé d’accès",
+    secretKey: "Clé secrète",
+    trial: "Avant d’enregistrer, wsctl y écrit un fichier, le lit, le retrouve dans la liste puis le supprime.",
+    files: "Fichiers",
+    question: (name: string) => `Supprimer le compartiment ${name} ?`,
+    consequence:
+      "wsctl oublie comment l’atteindre. Seul un compartiment sans fichiers de wsctl peut être supprimé, et le compartiment lui-même reste tel quel.",
   },
   taxRules: {
     add: "Nouvelle règle de taxation",

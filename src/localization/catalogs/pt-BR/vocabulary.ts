@@ -255,7 +255,15 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de correio",
     daily: "Tarefas diárias",
+    move: "Mover arquivos",
     look: "Verificar domínios hospedados",
+  },
+  fileKind: {
+    attachments: "Anexos de chamados",
+    mails: "Anexos de e-mails",
+    downloads: "Arquivos para baixar",
+    pictures: "Imagens",
+    look: "Logotipos, ícone e fontes",
   },
   leading: {
     here: "Para o servidor dele",

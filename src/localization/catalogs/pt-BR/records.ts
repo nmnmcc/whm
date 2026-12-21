@@ -103,6 +103,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrador",
   role: "função",
   server: "servidor",
+  store: "bucket",
   settings: "configurações",
   taxRule: "regra de imposto",
   template: "modelo de e-mail",
@@ -286,6 +287,10 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
   HostedLooksOrdered: ({ services }) =>
     `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
+  FileHomeChanged: ({ kind, store }) =>
+    `Local dos arquivos alterado: ${vocabulary.fileKind[kind]} → ${store ?? "este servidor"}`,
+  FilesMoved: ({ kind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[kind]}`,
 });
 
 export const installation: Messages["installation"] = {

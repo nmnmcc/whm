@@ -13,6 +13,7 @@ export const setup: StaffTexts["setup"] = {
       money: "Dinheiro e impostos",
       delivery: "Entrega",
       contact: "E-mails e suporte",
+      keeping: "Arquivos e backups",
     },
     about: {
       company: "Nome, endereço, idioma, fuso horário e os links no fim de cada página.",
@@ -34,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       TaxRules: "Qual imposto é cobrado onde, e com que alíquota.",
       Authorities: "Quem confirma números de IVA.",
       Currencies: "As moedas de pagamento e as taxas de câmbio.",
+      Files: "Se os arquivos ficam neste servidor ou vão para buckets de um armazenamento de objetos como o S3.",
       Gateways: "Cartões, PayPal, transferência e outras formas de pagamento.",
       affiliates: "Quanto ganha quem traz clientes.",
       services: "O que acontece depois de um pedido, e quando um serviço é suspenso ou encerrado.",
@@ -524,6 +526,49 @@ export const setup: StaffTexts["setup"] = {
     question: (code: string) => `Tornar ${code} a sua moeda padrão?`,
     consequence: "As taxas e os encargos são convertidos. Os preços dos seus produtos continuam iguais.",
     worth: (standard: string, rate: string, code: string) => `1 ${standard} = ${rate} ${code}`,
+  },
+  files: {
+    homes: "Para onde vão os arquivos",
+    homesAbout:
+      "Os novos arquivos de cada tipo vão para onde você escolher. Os que já existem seguem em segundo plano.",
+    here: "Este servidor",
+    held: (count: Count) =>
+      plural(count, {
+        one: `${count.text} arquivo`,
+        many: `${count.text} de arquivos`,
+        other: `${count.text} arquivos`,
+      }),
+    moving: (count: Count, moving: Count) =>
+      `${plural(count, { one: `${count.text} arquivo`, many: `${count.text} de arquivos`, other: `${count.text} arquivos` })}, ainda a mover: ${moving.text}`,
+    saved: "Salvo. O que está em outro lugar é movido em segundo plano.",
+    stuck:
+      "O que não puder ser movido é tentado de novo várias vezes e depois aparece em Relatórios → Tarefas com falha.",
+    moveAgain: "Mover de novo",
+    movingAgain: "Os arquivos estão sendo movidos.",
+    buckets: "Buckets",
+    add: "Novo bucket",
+    edit: "Editar bucket",
+    none: "Ainda não há buckets. Até que haja um, todos os arquivos ficam neste servidor.",
+    endpoint: "Endereço do serviço",
+    endpointHint:
+      "Como https://s3.eu-central-1.amazonaws.com, ou o endereço do MinIO, do Ceph ou de outro serviço compatível com a API do S3.",
+    region: "Região",
+    regionHint: "Como eu-central-1. Serviços sem regiões geralmente aceitam us-east-1.",
+    bucket: "Bucket",
+    prefix: "Início dos nomes",
+    prefixHint:
+      "Como wsctl/, se o bucket também guarda outras coisas. O bucket e esse início não podem ser alterados depois de salvos.",
+    where: (place: string) => `Os arquivos ficam em ${place}. Isso não pode ser alterado.`,
+    pathStyle: "Bucket no caminho",
+    pathStyleHint:
+      "Os endereços indicam o bucket depois do host, e não antes. Muitos serviços além da AWS exigem isso.",
+    accessKey: "Chave de acesso",
+    secretKey: "Chave secreta",
+    trial: "Antes de salvar, o wsctl grava um arquivo lá, lê, encontra na lista e remove de novo.",
+    files: "Arquivos",
+    question: (name: string) => `Remover o bucket ${name}?`,
+    consequence:
+      "O wsctl esquece como acessá-lo. Só um bucket sem arquivos do wsctl pode ser removido, e o bucket em si fica como está.",
   },
   taxRules: {
     add: "Nova regra de impostos",

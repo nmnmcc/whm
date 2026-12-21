@@ -99,6 +99,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
+  store: "儲存桶",
   settings: "設定",
   taxRule: "稅務規則",
   template: "郵件範本",
@@ -263,6 +264,8 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
   HostedLooksOrdered: ({ services }) => `重新檢查了 ${format.number(services)} 個代管服務的網域`,
+  FileHomeChanged: ({ kind, store }) => `變更了檔案的存放位置：${vocabulary.fileKind[kind]} → ${store ?? "本伺服器"}`,
+  FilesMoved: ({ kind, files }) => `移動了 ${format.number(files)} 個檔案：${vocabulary.fileKind[kind]}`,
 });
 
 export const installation: Messages["installation"] = {

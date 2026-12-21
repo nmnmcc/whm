@@ -244,6 +244,10 @@ export const activity: Messages["activity"] = (format) => ({
         })}`,
   HostedLooksOrdered: ({ services }) =>
     `Had ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })} looked at again`,
+  FileHomeChanged: ({ kind, store }) =>
+    `Changed where files are kept: ${vocabulary.fileKind[kind]} → ${store ?? "this server"}`,
+  FilesMoved: ({ kind, files }) =>
+    `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[kind]}`,
 });
 
 /** What was there before is named if there was something. */
@@ -282,6 +286,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrar",
   role: "role",
   server: "server",
+  store: "bucket",
   settings: "settings",
   taxRule: "tax rule",
   template: "mail template",

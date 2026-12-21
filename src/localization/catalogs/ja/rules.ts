@@ -10,6 +10,7 @@ export const rule: Messages["rule"] = {
   admins_email_taken: "このメールアドレスの管理者がすでにいます。",
   admins_full_access: "すべての権限を持つ有効な管理者が少なくとも 1 人必要です。",
   roles_name_taken: "同じ名前の役割がすでにあります。",
+  stores_name_taken: "同じ名前のバケットがすでにあります。",
   currencies_pkey: "この通貨はすでに登録されています。",
   currencies_one_default: "既定の通貨はすでに設定されています。",
   currencies_default_stays: "既定の通貨が必要です。先に別の通貨を既定にしてください。",

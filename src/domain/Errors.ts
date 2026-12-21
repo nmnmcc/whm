@@ -17,6 +17,7 @@ export const StoredRule = Schema.Literals([
   "admins_email_taken",
   "admins_full_access",
   "roles_name_taken",
+  "stores_name_taken",
   "currencies_pkey",
   "currencies_one_default",
   "currencies_default_stays",

@@ -18,6 +18,7 @@ export type Purpose =
   | "plugin"
   | "server"
   | "service"
+  | "store"
   | "totp"
   | "unsubscribe";
 

@@ -48,6 +48,7 @@ import {
   QuoteId,
   RoleId,
   ServerId,
+  StoreId,
   ServiceId,
   TaxRuleId,
   TicketId,
@@ -303,6 +304,7 @@ export const StaffRoute = Route.union({
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
   Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
+  Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
   Currencies: Route.make("/admin/currencies", {
     search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
   }),
@@ -450,6 +452,7 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",
+  Files: "settings",
   Numbers: "settings",
   TaxRules: "settings",
   UnionTaxRules: "settings",

@@ -29,6 +29,7 @@ import { SetupLive } from "./Setup.ts";
 import { AdminsLive, StaffSelfLive, StaffSignInLive } from "./Staff.ts";
 import { StaffStatementsLive, StatementsLive } from "./Statements.ts";
 import { StoreLive } from "./Store.ts";
+import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
 
 export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
@@ -80,6 +81,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffStatementsLive,
     CustomerDataLive,
     LookLive,
+    StoresLive,
   ]),
   Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
 );

@@ -98,6 +98,7 @@ export const titles: StaffTexts["titles"] = {
   Gateways: "Zahlungsanbieter",
   Registrars: "Registrare",
   Currencies: "Währungen",
+  Files: "Dateiablage",
   TaxRules: "Steuerregeln",
   UnionTaxRules: "Regeln der Europäischen Union",
   Authorities: "Steuerbehörden",
