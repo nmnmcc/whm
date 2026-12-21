@@ -23,14 +23,6 @@ export const billing = {
     pending: "Your payment is on its way. This page shows it as soon as it arrives, which can take a few minutes.",
     awaited: "Your payment is under way. With some banks this takes a few days. There is nothing that you have to do.",
     failed: "The payment did not go through. Please try again or choose another way to pay.",
-    gateway: {
-      authorizenet: "Pay by card or bank account",
-      banktransfer: "Pay by bank transfer",
-      gocardless: "Pay by direct debit",
-      mollie: "Pay online",
-      paypal: "Pay with PayPal",
-      stripe: "Pay by card or bank account",
-    },
     stored: (method: string) => `Pay with ${method}`,
     payAmount: (amount: string) => `Pay ${amount}`,
     credit: (amount: string) => `Use ${amount} of your credit`,
@@ -39,6 +31,11 @@ export const billing = {
       title: "Bank transfer",
       number: "Payment reference",
       hint: "Please give this reference, so that we can tell whose payment it is.",
+    },
+    scan: {
+      label: "Code to pay with your telephone",
+      until: (time: string) => `The code is valid until ${time}.`,
+      waiting: "As soon as you have paid, this page says so.",
     },
   },
   joint: {

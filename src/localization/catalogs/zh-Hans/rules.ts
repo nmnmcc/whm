@@ -115,6 +115,8 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "此草稿至少须保留一个条目。",
   email_not_verified: "请先验证您的电子邮箱。",
   gateway_disabled: "该付款方式不可用。",
+  gateway_currency: "该付款方式不支持此账单的货币。",
+  gateway_currencies: "该支付平台不支持您的任何货币。请先在“货币”中添加一种它支持的货币。",
   invitation_not_open: "该联系人没有待接受的邀请。",
   in_use: "该项仍在使用中，无法删除。",
   reference_missing: "此处所选的某一项已不存在，请刷新页面后重新选择。",

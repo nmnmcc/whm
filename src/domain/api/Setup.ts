@@ -10,16 +10,17 @@ import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import {
-  AuthorityInput,
   AuthorityView,
-  GatewayInput,
   GatewayName,
   GatewayView,
+  ModuleInput,
+  ModuleName,
   RegistrarInput,
   RegistrarView,
 } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
+import { PluginsView, Remains } from "../Plugins.ts";
 import { ServerConnection, ServerEdit, ServerInput, ServerView } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
@@ -85,11 +86,24 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
 
     /**
-     * All processors, registrars and tax authorities that there are, whether or not they are in use. Their secrets
-     * are only named. One that is to be used is only saved if it works.
+     * The plugins that the installation names, loaded or not, and what those that are gone left. A plugin that is
+     * switched off is asked for nothing, and keeps its settings and records.
+     */
+    HttpApiEndpoint.get("plugins", "/plugins", { success: PluginsView, error }),
+    HttpApiEndpoint.put("switchPlugin", "/plugins/:name", {
+      params: { name: ModuleName },
+      payload: Schema.Struct({ enabled: Schema.Boolean }),
+      error,
+    }),
+    /** Forgets the settings and records that a plugin that is gone left. */
+    HttpApiEndpoint.delete("forgetRemains", "/plugin-remains/:kind/:name", { params: Remains.fields, error }),
+
+    /**
+     * All payment providers that the plugins bring, registrars and tax authorities, whether or not they are in use.
+     * Their secrets are only named. One that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
-    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }),
+    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: ModuleInput, error }),
     /** How customers see each way to pay, and in which currency it takes their money. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
     HttpApiEndpoint.put("saveWay", "/ways/:gateway", { params: { gateway: GatewayName }, payload: WaySettings, error }),
@@ -97,7 +111,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error }),
 
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
-    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error }),
+    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error }),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(

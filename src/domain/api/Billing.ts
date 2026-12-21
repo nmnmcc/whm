@@ -54,6 +54,12 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: Checkout,
       error,
     }),
+    /** Whether what the customer pays by scanning a code is paid, which the provider is asked about now and then. */
+    HttpApiEndpoint.get("scanned", "/payables/:id/scans/:gateway", {
+      params: { ...payable, gateway: GatewayName },
+      success: Schema.Struct({ isPaid: Schema.Boolean }),
+      error,
+    }),
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
       payload: Schema.Struct({ payMethodId: PayMethodId }),

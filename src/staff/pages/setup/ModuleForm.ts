@@ -13,10 +13,10 @@ import * as Fields from "#components/Fields";
 import { Front } from "#components/Front";
 import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { SettingName } from "#domain/Modules";
+import type { ModuleSettings } from "#domain/Modules";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { blankSettings, type Inputs, ModuleFields, type ModuleSettings } from "../../ModuleFields.ts";
+import { blankSettings, type Inputs, ModuleFields } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 
 /** An account as it is shown. */
@@ -51,10 +51,10 @@ export const withoutSecrets = <Name extends string>(values: Values<Name>): Value
 });
 
 /** All that wsctl knows, whether or not they are in use, and the form for the one that the address names. */
-export const Accounts = <M, Name extends string, Form extends View.Content<M, any>>(
+export const Accounts = <M, A extends Account<string>, Form extends View.Content<M, any>>(
   h: Html.H<M>,
   { setup }: StaffTexts,
-  accounts: ReadonlyArray<Account<Name>>,
+  accounts: ReadonlyArray<A>,
   {
     about,
     edit,
@@ -63,24 +63,24 @@ export const Accounts = <M, Name extends string, Form extends View.Content<M, an
     icon,
     label,
   }: {
-    readonly label: (name: Name) => string;
+    readonly label: (account: A) => string;
     /** One line for whoever does not know it. */
-    readonly about: Readonly<Record<Name, string>>;
+    readonly about: (account: A) => string;
     readonly icon: string;
-    readonly href: (name: Name) => string;
-    readonly edit: Name | undefined;
-    readonly form: (account: Account<Name>) => Form;
+    readonly href: (name: A["name"]) => string;
+    readonly edit: string | undefined;
+    readonly form: (account: A) => Form;
   },
 ) => {
   const own = setup.modules;
   const open = Option.getOrUndefined(Array.findFirst(accounts, ({ name }) => name === edit));
   return h.div.class("stack").children(
     h.div.class("tiles tiles-l").children(
-      ...Array.map(accounts, ({ enabled, name, settings }) =>
+      ...Array.map(accounts, (account) =>
         Card(h, { variant: "filled" })
-          .key(name)
+          .key(account.name)
           .children(
-            CardLink(h, { label: label(name), href: href(name) }),
+            CardLink(h, { label: label(account), href: href(account.name) }),
             CardContent(h).children(
               h.div
                 .class("stack")
@@ -88,21 +88,21 @@ export const Accounts = <M, Name extends string, Form extends View.Content<M, an
                   h.div
                     .class("row-apart")
                     .children(
-                      h.h2.class("with-icon").children(Icon(h, icon), h.span(label(name))),
-                      settings === null
+                      h.h2.class("with-icon").children(Icon(h, icon), h.span(label(account))),
+                      account.settings === null
                         ? Badge(h, "quiet", own.unset)
-                        : enabled
+                        : account.enabled
                           ? Badge(h, "good", own.inUse)
                           : Badge(h, "quiet", setup.isOff),
                     ),
-                  CardSupportingText(h).children(about[name]),
+                  CardSupportingText(h).children(about(account)),
                 ),
             ),
           ),
       ),
     ),
     Front(h, {
-      props: { title: open === undefined ? null : label(open.name), name: "edit" },
+      props: { title: open === undefined ? null : label(open), name: "edit" },
       slots: { form: h.div.key(open?.name ?? "none").children(open === undefined ? null : form(open)) },
     }),
   );
@@ -127,15 +127,14 @@ export const AccountInputs = <M, Name extends string, Before extends View.Childr
     /** The list. */
     readonly href: string;
     /** What has to be done elsewhere before a setting can be filled in. */
-    readonly before?: { readonly setting: SettingName; readonly view: Before };
+    readonly before?: { readonly setting: string; readonly view: Before } | undefined;
   },
 ) => {
   const fields = Fields.of(h, words, form);
   const own = texts.setup.modules;
   const isTried = Array.some(inputs, ({ input }) => input._tag === "Secret");
   return fields.form(
-    ModuleFields(h, texts, fields, fields.cell("settings"), {
-      name: account.name,
+    ModuleFields(h, fields, fields.cell("settings"), {
       inputs,
       stored: Array.fromIterable(account.secrets),
       before,

@@ -22,7 +22,6 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
 import { InvoiceId } from "#domain/Ids";
-import { GatewayName } from "#domain/Modules";
 import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
@@ -34,6 +33,7 @@ import { dayIn, documents, grants, movements } from "./Books.ts";
 import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
@@ -196,8 +196,7 @@ const partsOf = Effect.fnUntraced(function* (accounts: BookAccounts, document: D
   return parts;
 });
 
-const moneyAccount = (accounts: BookAccounts, gateway: string) =>
-  Schema.is(GatewayName)(gateway) ? accounts.money[gateway] : accounts.elsewhere;
+const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money[gateway] ?? accounts.elsewhere;
 
 type Words = ReturnType<typeof wordingFor>;
 
@@ -294,6 +293,7 @@ export const journal = Effect.fn("Journal.journal")(function* (
       Array.map(journalColumns, (column) => wording.messages.report.column[column]),
       Stream.fromIterable(rows),
       wording,
+      yield* Modules.named,
     ),
   };
 });

@@ -50,6 +50,7 @@ import * as Domains from "../Domains.ts";
 import { shown } from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
+import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Pricing from "../Pricing.ts";
@@ -656,12 +657,13 @@ const abouts = {
     );
     const { href: link } = yield* Site.staffDisputePage(id);
     const { code, decimals } = dispute.customer.money;
+    const modules = yield* Modules.named;
     return {
-      facts: ({ format, messages }) => ({
+      facts: ({ format, translate }) => ({
         customer: dispute.customer.name,
         amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
         payment: dispute.payment.reference,
-        provider: moduleName(dispute.gateway, messages.modules),
+        provider: moduleName(dispute.gateway, { modules, translate }),
         reason: dispute.reason,
         dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
         link,

@@ -45,14 +45,14 @@ export const Balances = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { format, messages } = words;
+      const { format } = words;
       const own = texts.billing.balances;
 
       const provider = (told: ProviderBalances) =>
         Part(
           h,
           {
-            title: moduleName(told.gateway, messages),
+            title: moduleName(told.gateway, words.naming),
             more: h.p(own.asOf, " ", Moment(h, words, told.askedAt)),
           },
           told._tag === "Untold"

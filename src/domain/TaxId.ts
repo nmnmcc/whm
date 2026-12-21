@@ -13,8 +13,6 @@ export interface VatNumber {
   /** What follows the prefix. */
   readonly digits: string;
   readonly country: CountryCode;
-  /** Who can tell whether it is valid. */
-  readonly authority: AuthorityName;
 }
 
 const form =
@@ -31,7 +29,6 @@ export const read = (taxId: string): Option.Option<VatNumber> => {
     prefix,
     digits,
     country: CountryCode.make(countries[prefix] ?? prefix),
-    authority: prefix === "GB" ? "hmrc" : "vies",
   }));
 };
 

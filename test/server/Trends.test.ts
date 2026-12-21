@@ -12,6 +12,7 @@ import { cellText } from "#localization/Cells";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import * as Modules from "#server/Modules";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Transactions from "#server/Transactions";
@@ -29,10 +30,11 @@ const tableOf = (name: ReportName, filter = {}) =>
     Effect.gen(function* () {
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
+      const modules = yield* Modules.named;
       const wording = wordingFor({ language: "en", timeZone: null, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
-          Array.map(cells, (cell) => cellText(cell, wording)),
+          Array.map(cells, (cell) => cellText(cell, wording, modules)),
           " | ",
         ),
       );

@@ -118,6 +118,7 @@ export const titles = {
   Captcha: "Protection against bots",
   IdentityProviders: "Sign-in with other services",
   Applications: "Applications",
+  Plugins: "Plugins",
   UnionTaxRules: "Rules of the European Union",
   Authorities: "Tax authorities",
   MailTemplates: "Mail templates",

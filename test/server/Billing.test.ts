@@ -9,11 +9,11 @@ import { type InvoiceInput, InvoiceView, type StaffInvoiceFilter, StaffInvoiceVi
 import type { TransactionFilter, Way } from "#domain/Payments";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
-import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -119,11 +119,12 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       World.isWith(view.lines[0], { description: "Work by hand", amount: 1000 });
       World.isWith(view.taxes[0], { name: "VAT", amount: 200 });
       World.isWith(view.payments[0], { gateway: "Cheque", reference: "cheque-1", amount: 200 });
-      assert.deepStrictEqual(view.ways, {
-        gateways: [{ gateway: "stripe", name: {} }],
-        payMethods: [],
-        credit: Amount.make(300),
-      });
+      const { gateways, ...ways } = view.ways ?? { gateways: [] };
+      assert.deepStrictEqual(ways, { payMethods: [], credit: Amount.make(300) });
+      assert.deepStrictEqual(
+        Array.map(gateways, ({ gateway, name, pay }) => ({ gateway, name, pay: pay.en })),
+        [{ gateway: "stripe", name: {}, pay: "Pay by card or bank account" }],
+      );
       const forStaff = yield* staffView(id);
       World.isWith(forStaff.payments[0], { note: "Came by post", refundable: 200 });
 
@@ -152,7 +153,10 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       assert.strictEqual(yield* answerOf(viewFor(grace.id, id)), "NotFound");
       assert.deepStrictEqual(yield* listFor(grace.id), []);
       assert.strictEqual(yield* answerOf(World.onAccount(grace.id, Billing.payFromCredit(id))), "NotFound");
-      assert.strictEqual(yield* answerOf(Payments.checkout({ customerId: grace.id, id }, "stripe")), "NotFound");
+      assert.strictEqual(
+        yield* answerOf(Payments.checkout({ customerId: grace.id, id }, "stripe", computer)),
+        "NotFound",
+      );
     }),
   );
 
@@ -369,10 +373,10 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* invoiceFor(customerId, 1000);
-      const begin = Payments.checkout({ customerId, id }, "banktransfer");
+      const begin = Payments.checkout({ customerId, id }, "banktransfer", computer);
       assert.strictEqual(yield* answerOf(begin), "gateway_disabled");
       const text = { en: "Pay to DE02 1203 0000 0000 2020 51." };
-      yield* Modules.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } });
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } });
       const { number } = yield* World.invoiceNow(id);
       yield* note(id, 100, "cheque-1");
       assert.deepStrictEqual(yield* begin, {

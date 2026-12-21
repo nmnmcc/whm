@@ -103,6 +103,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",
+  plugin: "插件",
   picture: "图片",
   product: "产品",
   productGroup: "产品组",
@@ -155,6 +156,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentCredited: ({ invoice: number, amount, reference }) =>
     `将账单 ${number} 的付款 ${reference} 中的 ${format.money(amount)} 转为余额`,
   ChargeFailed: ({ invoice: number, gateway, reason }) => `通过 ${gateway} 自动扣款账单 ${number} 失败：${reason}`,
+  RefundFailed: ({ gateway, payment, refund, reason }) =>
+    `通过 ${gateway} 退还付款 ${payment}（${refund}）失败：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
     `通过 ${gateway} 收到 ${format.money(amount)}，不对应账单（${reference}）`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>

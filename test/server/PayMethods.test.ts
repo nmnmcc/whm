@@ -137,7 +137,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const paths = [
         `/api/payment-methods/visitor/${id}/return/stripe`,
         `/api/payment-methods/customer/1/return/stripe`,
-        `/api/payment-methods/customer/${id}/return/nobody`,
+        `/api/payment-methods/customer/${id}/return/No_Body`,
         `/api/payment-methods/customer/019b3a5e-0000-7000-8000-000000000099/return/stripe?session=tok_1`,
       ];
       assert.deepStrictEqual(yield* Effect.forEach(paths, statusOf), [404, 404, 404, 404]);

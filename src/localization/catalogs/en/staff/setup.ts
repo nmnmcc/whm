@@ -66,6 +66,7 @@ export const setup = {
       Captcha: "What tells people from programs that sign up or ask for a password.",
       IdentityProviders: "Google, Microsoft, GitHub and others with which customers sign in.",
       Applications: "Your other applications, in which customers sign in with their sign-in here.",
+      Plugins: "Packages that bring payment providers and tax authorities, and what those that are gone left.",
     },
   },
   name: "Name",
@@ -480,16 +481,6 @@ export const setup = {
   },
   modules: {
     about: {
-      authorizenet:
-        "Customers pay by card or bank account on a page of Authorize.net. With kept payment methods, renewals are charged to the card or bank account that the customer saves there.",
-      banktransfer: "Customers send the money themselves. Staff enter what has arrived.",
-      gocardless:
-        "Customers give a mandate for direct debits on a page of GoCardless. It is kept, and renewals are collected through it.",
-      mollie:
-        "Customers pay on a page of Mollie, in any way that you switch on there. With kept payment methods, renewals are charged to the card, PayPal account or bank account of the first payment.",
-      paypal: "Customers pay on a page of PayPal.",
-      stripe:
-        "Customers pay on a page of Stripe, by card or in any other way that you switch on there. Renewals can be charged to a saved card.",
       namecheap: "You need an API key there, and have to let this server in.",
       namesilo: "You need an API key there.",
       resellerclub: "You need an account as a reseller there, and an API key.",
@@ -507,6 +498,8 @@ export const setup = {
       convertsTo: "Take payments in",
       convertsToHint:
         "What is owed in another currency is converted at the latest rate. The books keep the payment in the currency of the invoice, with what was taken beside it.",
+      takes: (currencies: string) =>
+        `The provider takes only ${currencies}. Customers who owe another currency see this way only if it converts into one of these.`,
       ownCurrency: "The currency of the invoice",
     },
     noWay: "Customers cannot pay yet. Set up one way to pay at least.",
@@ -641,15 +634,34 @@ export const setup = {
     unionComplete: "There is a rule for every member state.",
     empty: "There is no tax rule yet, so wsctl charges no tax anywhere.",
   },
+  plugins: {
+    intro:
+      "Plugins bring payment providers and tax authorities. Those that come with wsctl are part of it; others are installed on the server by whoever runs it. A plugin runs with all the rights of wsctl, so install only those whose makers you trust.",
+    source: { bundled: "Comes with wsctl", npm: "From npm", directory: "From a directory" },
+    version: (version: string) => `Version ${version}`,
+    on: "On",
+    off: "Off",
+    notLoaded: "Not loaded",
+    problems: "Why it was not loaded",
+    kind: { plugin: "Plugin", gateway: "Payment provider", authority: "Tax authority" },
+    failed: (time: string) => `A call failed on ${time}`,
+    switchOff: "Switch off",
+    switchOn: "Switch on",
+    offQuestion: (name: string) => `Switch off ${name}?`,
+    offConsequence:
+      "Customers can no longer pay through its payment providers, and its tax authorities are no longer asked. Payments under way still arrive and can be refunded. Its settings and records stay.",
+    remains: "Left by plugins that are gone",
+    remainsHint:
+      "Settings and records of plugins that are no longer installed. What was paid through them stays in the books.",
+    forget: "Forget",
+    forgetQuestion: (name: string) => `Forget what ${name} left?`,
+    forgetConsequence: "Its settings and records are deleted. If it is installed again, it has to be set up anew.",
+  },
   authorities: {
     intro:
       "They say whether the VAT number of a customer is valid. A company in another country whose number is confirmed pays no tax to you, because it owes the tax itself. Its invoices say so.",
     use: "Ask it about VAT numbers",
     useHint: "New numbers are checked at once, and all of them again every 30 days.",
-    about: {
-      hmrc: "Knows the numbers of the United Kingdom, which begin with GB. You have to register your installation there as an application.",
-      vies: "Knows the numbers of all member states of the European Union, and those of Northern Ireland, which begin with XI. You need no account. If your own VAT number is in the settings, each answer comes with a reference that proves your question.",
-    },
   },
   /** Who can make an account. */
   registration: {

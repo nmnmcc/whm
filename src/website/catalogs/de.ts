@@ -63,7 +63,6 @@ export const texts: Texts = {
     payments: {
       name: "Zahlungen",
       about: "Gespeicherte Karten zahlen am Tag der Fälligkeit von selbst.",
-      transfer: "Überweisung",
     },
     support: {
       name: "Support",

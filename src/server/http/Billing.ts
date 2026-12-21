@@ -8,6 +8,7 @@ import type { PayableId } from "#domain/Ids";
 import * as Balances from "../Balances.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
+import { changing } from "../database/Changes.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
 import * as Invoices from "../Invoices.ts";
@@ -20,7 +21,7 @@ import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
-import { holdNote } from "./Gateways.ts";
+import { holdNote, visitor } from "./Gateways.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
@@ -35,7 +36,11 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
-      Effect.flatMap(own(params.id), (subject) => summarized(Payments.checkout(subject, payload.gateway))),
+      Effect.flatMap(Effect.all([own(params.id), visitor]), ([subject, who]) =>
+        summarized(Payments.checkout(subject, payload.gateway, who)),
+      ),
+    scanned: ({ params }) =>
+      Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(Payments.pay(subject, payload.payMethodId))).pipe(
         Effect.map(outcome),

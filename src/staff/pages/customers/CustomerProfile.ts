@@ -125,7 +125,7 @@ export const CustomerProfile = Html.component({
                     hint: own.gatewayHint,
                     options: Array.map(gateways, ({ gateway: value }) => ({
                       value,
-                      label: moduleName(value, words.messages),
+                      label: moduleName(value, words.naming),
                     })),
                   }),
                 ),

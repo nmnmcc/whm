@@ -211,7 +211,7 @@ export const Customer = Html.component({
               ? null
               : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
           ],
-          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
+          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, words.naming)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],
           [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],

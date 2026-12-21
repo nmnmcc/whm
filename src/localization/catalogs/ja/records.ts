@@ -103,6 +103,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "メールフィルター",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
+  plugin: "プラグイン",
   picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
@@ -158,6 +159,8 @@ export const activity: Messages["activity"] = (format) => ({
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を残高に振替`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `${gateway} による請求書 ${number} の自動決済に失敗：${reason}`,
+  RefundFailed: ({ gateway, payment, refund, reason }) =>
+    `${gateway} による支払い ${payment} の返金（${refund}）に失敗：${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
     `${gateway} で請求書のない ${format.money(amount)} を受領（${reference}）`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>

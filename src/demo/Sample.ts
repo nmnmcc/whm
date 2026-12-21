@@ -19,7 +19,7 @@ import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
-import { GatewayInput } from "#domain/Modules";
+import { ModuleInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -192,7 +192,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   });
   yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
   yield* setup.saveGateway({
-    payload: yield* given(GatewayInput, {
+    payload: yield* given(ModuleInput, {
       name: "banktransfer",
       enabled: true,
       settings: {

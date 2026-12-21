@@ -52,6 +52,7 @@ const site: SiteView = {
   phonePin: false,
   signInWith: [],
   staffReset: false,
+  modules: {},
 };
 
 /** Who looks at the pages reads German. */

@@ -12,14 +12,14 @@ import type { AddonEntry } from "#domain/Addons";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
 import { ProductId } from "#domain/Ids";
-import { fieldsOf, PanelName, PanelPlan, panels } from "#domain/Modules";
+import { fieldsOf, ModuleSettings, PanelName, PanelPlan, panels } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
 import { type Payment, ProductInput, type ProductView } from "#domain/Products";
 import { ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { blankSettings, type Inputs, ModuleFields, ModuleSettings } from "../../ModuleFields.ts";
+import { blankSettings, catalogued, ModuleFields } from "../../ModuleFields.ts";
 import { searchFields } from "../../SearchFields.ts";
 import {
   followedName,
@@ -128,7 +128,7 @@ const blankPayments = {
   Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0 },
 } as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
 
-const inputs: Readonly<Record<PanelName, Inputs>> = {
+const fieldsIn = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
   plesk: fieldsOf(panels.plesk.settings),
@@ -261,7 +261,7 @@ export const ProductInputs = <M>(
           value: plan?.name ?? null,
           set: (name) => ({
             ...whole.value,
-            plan: name === null ? null : { name, settings: blankSettings(inputs[name]) },
+            plan: name === null ? null : { name, settings: blankSettings(fieldsIn[name]) },
             serverGroup: "",
           }),
         },
@@ -275,14 +275,13 @@ export const ProductInputs = <M>(
       plan !== null &&
         ModuleFields(
           h,
-          texts,
           fields,
           {
             path: "plan.settings",
             value: plan.settings,
             set: (settings) => ({ ...whole.value, plan: { ...plan, settings } }),
           },
-          { name: plan.name, inputs: inputs[plan.name] },
+          { inputs: catalogued(texts, plan.name, fieldsIn[plan.name]) },
         ),
       plan !== null &&
         serverGroups.length > 0 &&

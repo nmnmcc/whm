@@ -20,6 +20,7 @@ import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
+import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
@@ -229,6 +230,7 @@ export const file = Effect.fn("Exports.file")(function* (id: ExportId, { languag
       Array.map(columnsOf(wanted.kind, wanted.columns), ([column]) => wording.messages.report.column[column]),
       yield* rowsOf(wanted),
       wording,
+      yield* Modules.named,
     ),
   };
 });

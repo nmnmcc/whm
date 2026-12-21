@@ -80,7 +80,7 @@ export const BookAccounts = Schema.Struct({
   untaxed: AccountNumber,
   reverseCharge: AccountNumber,
   tax: AccountNumber,
-  /** Where the money of each way to pay arrives. */
+  /** Where the money of a way to pay arrives. That of a way without an account of its own arrives as from elsewhere. */
   money: Schema.Record(GatewayName, AccountNumber),
   /** Where money arrives that came another way, as staff entered it. */
   elsewhere: AccountNumber,

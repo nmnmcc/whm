@@ -24,14 +24,6 @@ export const billing: CustomerTexts["billing"] = {
     pending: "您的付款正在处理，到账后本页会立即显示，可能需要几分钟。",
     awaited: "您的付款正在处理中。部分银行需要几天时间，您无需进行任何操作。",
     failed: "付款未成功。请重试，或选择其他付款方式。",
-    gateway: {
-      authorizenet: "使用银行卡或银行账户付款",
-      banktransfer: "通过银行转账付款",
-      gocardless: "通过银行直接扣款付款",
-      mollie: "在线支付",
-      paypal: "使用 PayPal 付款",
-      stripe: "使用银行卡或银行账户付款",
-    },
     stored: (method: string) => `使用 ${method} 付款`,
     payAmount: (amount: string) => `支付 ${amount}`,
     credit: (amount: string) => `使用余额 ${amount}`,
@@ -40,6 +32,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "银行转账",
       number: "转账附言",
       hint: "请务必填写该附言，以便我们识别您的付款。",
+    },
+    scan: {
+      label: "用手机付款的二维码",
+      until: (time: string) => `二维码有效期至 ${time}。`,
+      waiting: "您付款后，本页面会立即显示。",
     },
   },
   joint: {

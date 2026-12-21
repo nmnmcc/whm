@@ -130,6 +130,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
+  gateway_currency: "Ce moyen de paiement n’accepte pas la devise de la facture.",
+  gateway_currencies:
+    "Le prestataire n’accepte aucune de vos devises. Ajoutez d’abord, sous Devises, une devise qu’il accepte.",
   invitation_not_open: "Ce contact n’a pas d’invitation en attente.",
   in_use: "Cet élément est encore utilisé et ne peut pas être supprimé.",
   reference_missing: "Un élément choisi ici n’existe plus. Veuillez recharger la page et choisir à nouveau.",

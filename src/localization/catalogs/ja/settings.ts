@@ -589,70 +589,36 @@ export const settings: Messages["settings"] = {
 };
 
 export const modules: Messages["modules"] = {
-  bankTransfer: "銀行振込",
   setting: {
-    accessToken: "アクセストークン",
     account: "アカウント",
     apiKey: "API キー",
-    apiLoginId: "API ログイン ID",
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
-    clientId: "クライアント ID",
-    clientSecret: "クライアントシークレット",
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
     cores: "CPU コア数",
-    currency: "通貨",
     customerId: "顧客 ID",
     dedicatedIp: "専用 IP アドレス",
     diskGigabytes: "ディスク（GB）",
     guest: "ゲストの種類",
-    instructions: "お支払いのご案内",
     ip: "IP アドレス",
-    keepMethods: "更新用にお支払い方法を保存する",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
     package: "パッケージ",
     plan: "サービスプラン",
-    publishableKey: "公開可能キー",
     reseller: "リセラーアカウント",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
-    secret: "シークレット",
-    secretKey: "シークレットキー",
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
-    transactionKey: "トランザクションキー",
-    webhookId: "Webhook ID",
-    webhookSecret: "Webhook の署名シークレット",
   },
   help: {
-    "authorizenet.apiLoginId":
-      "Merchant Interface の Account › Settings › API Credentials and Keys で、新しいトランザクションキーと一緒に確認できます。",
-    "authorizenet.currency":
-      "Authorize.net のアカウントで使える唯一の通貨です。ほかの通貨の請求書は、この支払い方法で換算する場合にだけ支払えます。",
-    "authorizenet.keepMethods":
-      "保存されたカードと銀行口座は Authorize.net の顧客プロファイルに保管され、更新料金は自動で請求されます。",
-    "authorizenet.sandbox": "apitest.authorize.net を使います。別のアカウントが必要です。",
-    "banktransfer.instructions":
-      "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
-    "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
-    "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",
-    "gocardless.webhookSecret":
-      "GoCardless で上記のアドレスを使って Webhook のエンドポイントを作成し、そのシークレットをコピーしてください。",
-    "hmrc.clientId":
-      "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
-    "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
-    "mollie.apiKey":
-      "Mollie ダッシュボードの Developers › API keys にあります。test_ で始まるテストキーでは、試しの支払いだけが行われます。",
-    "mollie.keepMethods":
-      "顧客の最初の支払いで Mollie に委任が残り、以後の更新料金はそこから自動で請求されます。このとき Mollie は再び請求できる支払い方法だけを表示し、支払いなしで追加されたカードは 0 円の支払いで確認します。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":
@@ -661,11 +627,6 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
     "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
-    "paypal.keepMethods":
-      "顧客が承認した PayPal アカウントは PayPal に保管され、更新の請求は自動で引き落とされます。PayPal がアプリにお支払い方法の保存を許可している必要があります。",
-    "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
-    "paypal.webhookId":
-      "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "proxmox.clone": "複製元のテンプレートの ID です。",
     "proxmox.cloudInit":
@@ -676,12 +637,6 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
     "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
     "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
-    "stripe.keepMethods": "顧客が支払いに使ったカードや銀行口座を Stripe に保存し、以後の更新を自動で決済します。",
-    "stripe.publishableKey":
-      "シークレットキーの隣にあり、pk_ で始まります。設定すると、顧客はこのサイトのページ上の Stripe のフォームで支払い、金額と国に応じて Stripe が提供する方法を選べます。設定しない場合は Stripe のページで支払います。",
-    "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
-    "stripe.webhookSecret":
-      "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",
   },
   guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
 };

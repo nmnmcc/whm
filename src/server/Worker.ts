@@ -9,7 +9,7 @@ import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
-import { authorities } from "#domain/Modules";
+import { moduleName } from "#localization/Cells";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
@@ -22,8 +22,9 @@ import * as Hosted from "./Hosted.ts";
 import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
+import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, office, officeWording, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -119,7 +120,12 @@ const subjectOf = Job.match({
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
   TaxId: ({ number }) => Effect.succeed(number),
-  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxIds: ({ authority }) =>
+    inquiry(
+      Effect.map(Effect.all([officeWording, Modules.named]), ([{ translate }, modules]) =>
+        moduleName(authority, { modules, translate }),
+      ),
+    ),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),

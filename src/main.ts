@@ -26,6 +26,8 @@ import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import * as Installed from "#server/plugins/Installed";
+import * as Loader from "#server/plugins/Loader";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
@@ -48,6 +50,7 @@ const core = Program.core.pipe(
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
+  Layer.provideMerge(Loader.layer(Installed.all)),
   Layer.provideMerge(
     Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
   ),
@@ -171,6 +174,30 @@ const receive = Command.make("receive", {}, () =>
   Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
 ).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
+/** Says of each plugin whether it loads, and why not. */
+const pluginsReport = Effect.flatMap(Installed.all, (candidates) =>
+  Effect.forEach(Loader.found(candidates), ({ name, origin, problems, source, version }) =>
+    Console.log(
+      Array.join(
+        [
+          `${name} ${version} (${source}, ${origin}): ${Array.isReadonlyArrayEmpty(problems) ? "loads" : "is not loaded"}`,
+          ...Array.map(problems, (problem) => `  ${problem}`),
+        ],
+        "\n",
+      ),
+    ),
+  ),
+);
+
+const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
+  Command.withDescription("Say of each plugin whether it loads, and why not"),
+  Command.withSubcommands([
+    Command.make("install", {}, () => Effect.andThen(Installed.install, pluginsReport)).pipe(
+      Command.withDescription("Install the npm packages that WSCTL_PLUGINS names, without running their scripts"),
+    ),
+  ]),
+);
+
 const keygen = Command.make("keygen", {}, () =>
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)).pipe(
     Effect.flatMap((key) => Console.log(Base64.encode(key))),
@@ -179,7 +206,7 @@ const keygen = Command.make("keygen", {}, () =>
 
 Command.make("wsctl").pipe(
   Command.withDescription("Web System Control: billing, provisioning and support for web hosting providers"),
-  Command.withSubcommands([serve, migrate, install, recover, receive, keygen]),
+  Command.withSubcommands([serve, migrate, install, recover, receive, plugins, keygen]),
   Command.run({ version: packageJson.version }),
   Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   NodeRuntime.runMain,

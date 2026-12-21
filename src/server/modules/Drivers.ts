@@ -1,23 +1,14 @@
 /**
- * Every panel, registrar, payment processor and tax authority that wsctl speaks
- * to, and how it asks servers whether they work.
+ * Every panel and registrar that wsctl speaks to, the sources of rates, and
+ * how it asks servers whether they work. Payment providers and tax
+ * authorities come from plugins.
  */
 import { Effect, Layer } from "effect";
 
 import { ecb } from "./authorities/Ecb.ts";
-import { hmrc } from "./authorities/Hmrc.ts";
 import { tedb } from "./authorities/Tedb.ts";
-import { vies } from "./authorities/Vies.ts";
-import { Authorities } from "./Authority.ts";
 import { dialing } from "./Dialing.ts";
 import { ExchangeRates } from "./ExchangeRates.ts";
-import { Gateways } from "./Gateway.ts";
-import { authorizenet } from "./gateways/AuthorizeNet.ts";
-import { banktransfer } from "./gateways/BankTransfer.ts";
-import { gocardless } from "./gateways/GoCardless.ts";
-import { mollie } from "./gateways/Mollie.ts";
-import { paypal } from "./gateways/PayPal.ts";
-import { stripe } from "./gateways/Stripe.ts";
 import { Panels } from "./Panel.ts";
 import { cpanel } from "./panels/CPanel.ts";
 import { directadmin } from "./panels/DirectAdmin.ts";
@@ -33,9 +24,7 @@ import { StandardRates } from "./StandardRates.ts";
 export const layer = Layer.mergeAll(
   Layer.effect(Panels, Effect.all({ cpanel, directadmin, plesk, proxmox })),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),
-  Layer.effect(Gateways, Effect.all({ authorizenet, banktransfer, gocardless, mollie, paypal, stripe })),
   Layer.effect(Probe, dialing),
-  Layer.effect(Authorities, Effect.all({ hmrc, vies })),
   Layer.effect(StandardRates, tedb),
   Layer.effect(ExchangeRates, ecb),
 );

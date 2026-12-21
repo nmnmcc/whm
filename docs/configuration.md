@@ -72,6 +72,15 @@ For documents wsctl needs `NotoSans-Regular.ttf` and `NotoSansCJK-Regular.ttc`. 
 variable weights does not do. The other fonts of the family are used if they are there, for names in scripts such as
 Arabic or Thai.
 
+## Plugins
+
+| Variable        | Without it                    | Meaning                                                                                                   |
+| --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `WSCTL_PLUGINS` | the plugins that come with it | Other plugins to load, separated by commas: npm packages with a version, or absolute paths of directories |
+
+`wsctl plugins install` installs the npm packages into `plugins` in `WSCTL_DATA_DIR`. [Writing a
+plugin](plugins.md#installing-one) says how plugins are installed, and what to trust.
+
 ## Watching it
 
 wsctl sends traces, metrics and logs to a collector of [OpenTelemetry](https://opentelemetry.io) if you ask for them:

@@ -119,6 +119,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "防機器人保護",
   IdentityProviders: "透過其他服務登入",
   Applications: "應用程式",
+  Plugins: "擴充功能",
   UnionTaxRules: "歐盟的規則",
   Authorities: "稅務機關",
   MailTemplates: "郵件範本",

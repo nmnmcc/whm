@@ -36,6 +36,7 @@ import type {
 import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
+import type { CurrencyCode } from "#domain/Text";
 import { resolve, type Translated } from "#domain/Translated";
 
 import * as Billables from "./Billables.ts";
@@ -172,9 +173,13 @@ type Found = Effect.Success<ReturnType<typeof find>>;
 const waysFor = Effect.fnUntraced(function* (
   customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
+  currency: CurrencyCode,
 ) {
   const fixed = yield* Payments.fixedWayOf(invoices);
-  const gateways = Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed);
+  const gateways = yield* Payments.takingIn(
+    Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed),
+    currency,
+  );
   const methods = yield* Payments.methodsOf(customer.id);
   const paying = yield* Payments.payingWays;
   // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
@@ -212,7 +217,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
     corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
-    ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
+    ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice], invoice.customer.money.code) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
   } satisfies InvoiceView;
 });
@@ -225,7 +230,7 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
 
 /** Several invoices of the account that are paid at once. */
 export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaymentId) {
-  const { customer } = yield* Account;
+  const { currency, customer } = yield* Account;
   const found = yield* select({ customerId: customer.id }, { ...issued, jointPayments: { id } });
   if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
   const open = yield* Payables.openOf(id).pipe(
@@ -235,7 +240,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
     id,
     invoices: Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])),
     balance: yield* accountMoney(Payables.balanceOf(open)),
-    ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, open),
+    ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, open, currency.code),
   } satisfies JointPaymentView;
 });
 

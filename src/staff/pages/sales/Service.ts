@@ -118,7 +118,7 @@ export const Service = Html.component({
                   : null,
               ],
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
-              [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
+              [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.naming)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
             h.div.class("row").children(

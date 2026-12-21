@@ -1,25 +1,35 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Option, pipe, Result, Schema } from "effect";
 
-import { fieldsOf, gateways, panels } from "#domain/Modules";
+import { fieldsOf, panels } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
+import * as Setting from "#plugin/Setting";
 
 describe("Modules", () => {
   it("tell a form what their settings are", () => {
-    assert.deepStrictEqual(fieldsOf(gateways.stripe.settings), [
+    const plugin = Schema.Struct({
+      keepMethods: Setting.Flag,
+      publishableKey: Setting.OptionalLine,
+      certificate: Setting.Text,
+      secretKey: Setting.Secret,
+      privateKey: Setting.SecretText,
+      instructions: Setting.Translated,
+      mode: Setting.Choice(["live", "test"]),
+    });
+    assert.deepStrictEqual(fieldsOf(plugin), [
       { name: "keepMethods", input: { _tag: "Flag" } },
-      { name: "publishableKey", input: { _tag: "Text" } },
-      { name: "secretKey", input: { _tag: "Secret" } },
-      { name: "webhookSecret", input: { _tag: "Secret" } },
-    ]);
-    assert.deepStrictEqual(fieldsOf(gateways.banktransfer.settings), [
+      { name: "publishableKey", input: { _tag: "Text", lines: false } },
+      { name: "certificate", input: { _tag: "Text", lines: true } },
+      { name: "secretKey", input: { _tag: "Secret", lines: false } },
+      { name: "privateKey", input: { _tag: "Secret", lines: true } },
       { name: "instructions", input: { _tag: "Translated" } },
+      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] } },
     ]);
     const [node, guest, , clone] = fieldsOf(panels.proxmox.settings);
     assert.deepStrictEqual(
       [node, guest, clone],
       [
-        { name: "node", input: { _tag: "Text" } },
+        { name: "node", input: { _tag: "Text", lines: false } },
         { name: "guest", input: { _tag: "Choice", choices: ["lxc", "qemu"] } },
         { name: "clone", input: { _tag: "Number" } },
       ],

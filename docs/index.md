@@ -17,18 +17,18 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
-| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl       |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
-| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
-| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
+| Area          | What there is                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                        |
+| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents      |
+| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer as plugins, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl |
+| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                         |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                                    |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                   |
+| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                     |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                         |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                           |
 
 ## What it does not do
 
@@ -37,9 +37,10 @@ If you come from another billing system, look here first.
 - **There is no importer.** wsctl cannot take over customers, services or invoices from WHMCS or any other system.
   Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
   the API](api.md). Invoices of the past cannot.
-- **There are no plugins, templates or hooks.** A panel, a registrar or a payment provider that is missing has to be added to
-  the source. [Contributing](contributing.md) says how. The [look, the words, the menu and the start page](customizing.md) are
-  set up on the pages. The order of what is on any other page cannot be changed.
+- **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates or hooks. A
+  panel or a registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and
+  [Writing a plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
+  page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
@@ -94,4 +95,5 @@ To understand it:
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 
-To build on it: the [API](api.md), the [architecture](architecture.md), and how to [contribute](contributing.md).
+To build on it: the [API](api.md), [plugins](plugins.md), the [architecture](architecture.md), and how to
+[contribute](contributing.md).

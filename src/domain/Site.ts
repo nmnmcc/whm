@@ -7,6 +7,7 @@ import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
+import { NamedModules } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
@@ -79,6 +80,11 @@ export const SiteView = Schema.Struct({
   /** Whether staff keep projects, and whether customers see theirs. */
   projects: Schema.Boolean,
   projectsShown: Schema.Boolean,
+  /**
+   * The payment providers and tax authorities of plugins that were ever set
+   * up, which payments and answers name. Those that never were stay unnamed.
+   */
+  modules: NamedModules,
 });
 export type SiteView = typeof SiteView.Type;
 

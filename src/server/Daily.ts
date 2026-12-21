@@ -14,7 +14,6 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
-import { AuthorityName } from "#domain/Modules";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
 import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -553,8 +552,10 @@ const missedRenewals = part(
 );
 
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
-const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules.isAsked), (authority) =>
-  operation(askAuthorityAll(authority)),
+const taxIds = part(
+  "tax numbers",
+  Effect.flatMap(Modules.authorityNames, Effect.filter(Modules.isAsked)),
+  (authority) => operation(askAuthorityAll(authority)),
 );
 
 const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) =>

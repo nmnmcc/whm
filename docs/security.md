@@ -337,6 +337,8 @@ who writes SQL by hand:
   accounts.
 - Give wsctl no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a
   restricted key at Stripe.
+- Install only [plugins](plugins.md) whose source you have read, or whose authors you trust as you trust wsctl. A plugin
+  runs with all the rights of wsctl.
 - Give each colleague an account and a role of their own.
 - Make [backups](operating.md#backups), and try to restore one.
 - If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.

@@ -10,10 +10,9 @@ import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { mostInFile } from "#domain/Documents";
-import { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import { InvoiceStatus } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -58,7 +57,7 @@ export const InvoicesFile = Html.component({
                 label: messages.document.method,
                 name: "gateway",
                 value: search.gateway,
-                options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, messages) })),
+                options: gatewayChoices(words.naming),
               }),
               FilterChoice({
                 label: sales.state,

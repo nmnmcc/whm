@@ -7,10 +7,10 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { GatewayName, gateways } from "#domain/Modules";
+import type { GatewayName } from "#domain/Modules";
 import type { PayMethodEdit, PayMethodView } from "#domain/Payments";
 import type { CountryCode } from "#domain/Text";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices, moduleName } from "#localization/Cells";
 
 import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
@@ -45,7 +45,7 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
         cell: ({ gateway, label, name }) =>
           h.div(
             name === "" ? label : name,
-            h.div.class("small faint").children(name === "" ? null : `${label} · `, gateways[gateway].label),
+            h.div.class("small faint").children(name === "" ? null : `${label} · `, moduleName(gateway, words.naming)),
           ),
       },
       {
@@ -130,5 +130,5 @@ export const WayField = <M, Whole extends object>(
     label: words.messages.common.payMethods.way,
     none: words.messages.common.payMethods.anyWay,
     hint: words.messages.common.payMethods.wayHint,
-    options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, words.messages) })),
+    options: gatewayChoices(words.naming),
   });

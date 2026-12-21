@@ -119,6 +119,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("Captcha", StaffRoute.Captcha, "smart_toy"),
       place("IdentityProviders", StaffRoute.IdentityProviders, "login"),
       place("Applications", StaffRoute.Applications, "apps"),
+      place("Plugins", StaffRoute.Plugins, "extension"),
     ],
   },
   {

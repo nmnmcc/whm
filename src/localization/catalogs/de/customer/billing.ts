@@ -25,14 +25,6 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "Ihre Zahlung ist unterwegs. Bei manchen Banken dauert das einige Tage. Sie müssen nichts weiter tun.",
     failed:
       "Die Zahlung hat nicht geklappt. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes Zahlungsmittel.",
-    gateway: {
-      authorizenet: "Per Karte oder Bankkonto bezahlen",
-      banktransfer: "Per Überweisung bezahlen",
-      gocardless: "Per Lastschrift bezahlen",
-      mollie: "Online bezahlen",
-      paypal: "Mit PayPal bezahlen",
-      stripe: "Mit Karte oder Bankkonto bezahlen",
-    },
     stored: (method: string) => `Mit ${method} bezahlen`,
     payAmount: (amount: string) => `${amount} bezahlen`,
     credit: (amount: string) => `${amount} Guthaben verwenden`,
@@ -41,6 +33,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "Überweisung",
       number: "Verwendungszweck",
       hint: "Bitte geben Sie diesen Verwendungszweck an, damit wir Ihre Zahlung zuordnen können.",
+    },
+    scan: {
+      label: "Code zum Bezahlen mit dem Telefon",
+      until: (time: string) => `Der Code gilt bis ${time}.`,
+      waiting: "Sobald Sie bezahlt haben, zeigt diese Seite es an.",
     },
   },
   joint: {

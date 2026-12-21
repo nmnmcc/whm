@@ -10,6 +10,6 @@ export const activityText = (
 ): string =>
   Activity.match(
     // The log keeps the name by which wsctl knows a processor.
-    "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, texts.modules) } : activity,
+    "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, words.naming) } : activity,
     texts.activity(words.format),
   );

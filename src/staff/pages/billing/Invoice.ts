@@ -124,7 +124,7 @@ export const Invoice = Html.component({
               },
               {
                 name: document.method,
-                cell: (payment) => wayOf(payment, messages),
+                cell: (payment) => wayOf(payment, messages, words.naming),
               },
               {
                 name: document.reference,
@@ -218,7 +218,7 @@ export const Invoice = Html.component({
             [document.dueOn, Day(h, words, dueOn)],
             [
               messages.common.payMethods.way,
-              invoice.gateway === null ? null : moduleName(invoice.gateway, words.messages),
+              invoice.gateway === null ? null : moduleName(invoice.gateway, words.naming),
             ],
             [own.awaited, hold?._tag === "Payment" ? Day(h, words, hold.until) : null],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],

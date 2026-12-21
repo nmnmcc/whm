@@ -21,6 +21,7 @@ import { encode } from "./Csv.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { queries, type Question } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
@@ -101,7 +102,7 @@ export const file = Effect.fn("Reports.file")(function* (
   return {
     name: `${name}-${question.until}.csv`,
     type: "text/csv; charset=utf-8",
-    content: encode(titles, yield* rowsOf(name, question), wording),
+    content: encode(titles, yield* rowsOf(name, question), wording, yield* Modules.named),
   };
 });
 

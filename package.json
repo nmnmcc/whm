@@ -22,6 +22,10 @@
   "imports": {
     "#*": "./src/*.ts"
   },
+  "exports": {
+    "./plugin": "./src/plugin/index.ts",
+    "./plugin/testing": "./src/plugin/Testing.ts"
+  },
   "scripts": {
     "prepare": "effect-tsgo patch --typescript --oxlint",
     "wsctl": "node src/main.ts",
@@ -43,6 +47,16 @@
     "@effect/sql-pg": "catalog:",
     "@formatjs/intl-localematcher": "catalog:",
     "@nmnmcc/material": "catalog:",
+    "@nmnmcc/wsctl-authorize-net": "workspace:*",
+    "@nmnmcc/wsctl-bank-transfer": "workspace:*",
+    "@nmnmcc/wsctl-gocardless": "workspace:*",
+    "@nmnmcc/wsctl-hmrc": "workspace:*",
+    "@nmnmcc/wsctl-mollie": "workspace:*",
+    "@nmnmcc/wsctl-paypal": "workspace:*",
+    "@nmnmcc/wsctl-stripe": "workspace:*",
+    "@nmnmcc/wsctl-vies": "workspace:*",
+    "@peculiar/asn1-schema": "catalog:",
+    "@peculiar/asn1-x509": "catalog:",
     "@stripe/stripe-js": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
@@ -55,6 +69,7 @@
     "pdfkit": "catalog:",
     "postal-mime": "catalog:",
     "punycode": "catalog:",
+    "semver": "catalog:",
     "ssh2": "catalog:",
     "uqr": "catalog:"
   },
@@ -74,6 +89,7 @@
     "@types/nodemailer": "catalog:",
     "@types/pdfkit": "catalog:",
     "@types/punycode": "catalog:",
+    "@types/semver": "catalog:",
     "@types/ssh2": "catalog:",
     "drizzle-kit": "catalog:",
     "fontkit": "catalog:",

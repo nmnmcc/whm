@@ -21,10 +21,11 @@ import {
   type TransactionId,
 } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { GatewayName } from "#domain/Modules";
+import { GatewayName, type ModuleInput } from "#domain/Modules";
 import { convert, type Money } from "#domain/Money";
 import type {
   Checkout,
+  Element,
   Keepers,
   Keeping as KeepingView,
   KeptOutcome,
@@ -35,6 +36,7 @@ import type {
   Unpaid,
   WayToPay,
 } from "#domain/Payments";
+import type { CurrencyCode } from "#domain/Text";
 
 import { Actor } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
@@ -49,7 +51,18 @@ import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Event, Holder, Keeping, Kept, Notification, Payable, Posted, Started } from "./modules/Gateway.ts";
+import {
+  type Event,
+  Gateways,
+  type Holder,
+  type Keeping,
+  type Kept,
+  type Notification,
+  type Payable,
+  type Posted,
+  type Started,
+  type Visitor,
+} from "./modules/Gateway.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -251,9 +264,55 @@ const bookRefund = Effect.fnUntraced(function* (
   );
 });
 
+/**
+ * Tells the staff once of a refund that failed after the provider took it,
+ * which providers may tell again with each later notice of the payment. The
+ * money is back with the operator, so whatever was booked for it is for staff
+ * to settle.
+ */
+const refundFailed = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  { payment, reason, reference }: Extract<Event, { _tag: "RefundFailed" }>,
+) {
+  const { read } = yield* Database;
+  const found = yield* inquiry(asked(read.query.transactions.findFirst({ where: Ledger.called(gateway, payment) })));
+  yield* operation(
+    withAccount(found.customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        const { activity, customerId } = tables.activities;
+        const told = yield* Effect.orDie(
+          writer
+            .select({ id: tables.activities.id })
+            .from(tables.activities)
+            .where(
+              and(
+                eq(customerId, found.customerId),
+                sql`${activity}->>'_tag' = 'RefundFailed'`,
+                sql`${activity}->>'gateway' = ${gateway}`,
+                sql`${activity}->>'refund' = ${reference}`,
+              ),
+            )
+            .limit(1),
+        );
+        if (Array.isReadonlyArrayEmpty(told)) {
+          yield* auditAccount({
+            _tag: "RefundFailed",
+            gateway,
+            payment: found.reference ?? payment,
+            refund: reference,
+            reason,
+          });
+        }
+      }),
+    ),
+  );
+});
+
 const bookEvent = Effect.fnUntraced(
   function* (gateway: GatewayName, event: Event, terms: Terms) {
     if (event._tag === "Refunded") return yield* bookRefund(gateway, event, terms);
+    if (event._tag === "RefundFailed") return yield* refundFailed(gateway, event);
     if (event._tag === "Kept") return yield* operation(withAccount(event.customerId)(keep(gateway, event.kept)));
     if (event._tag === "Renewed") return yield* renew(gateway, event.kept);
     if (event._tag === "Lapsed") return yield* lapse(gateway, event.token);
@@ -409,18 +468,68 @@ const beginning = (subject: Subject, gateway: GatewayName) =>
     Effect.flatMap((payable) => quoted(subject, gateway, payable)),
   );
 
-/** Begins a payment: where the customer goes to pay, or how they pay by themselves. */
-export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subject, gateway: GatewayName) {
+/**
+ * Begins a payment: where the customer goes to pay, a code that they scan,
+ * or how they pay by themselves.
+ */
+export const checkout = Effect.fn("Payments.checkout")(function* (
+  subject: Subject,
+  gateway: GatewayName,
+  visitor: Visitor,
+) {
   yield* allow(subject.customerId);
   yield* inquiry(holdTo(subject, gateway));
   const opened = yield* Modules.gateway(gateway);
   const payable = yield* beginning(subject, gateway);
-  const begun = yield* opened.checkout(payable).pipe(Modules.logged(gateway, "checkout", payable.number));
-  if (begun._tag === "Posted") return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
-  return (
-    begun._tag === "Instructions" ? { ...begun, ...Struct.pick(payable, ["number", "amount"]) } : begun
-  ) satisfies Checkout;
+  const { amount } = payable;
+  if (opened.currencies !== undefined && !Array.contains(opened.currencies, amount.currency.code)) {
+    return yield* Ledger.refuse("gateway_currency");
+  }
+  const begun = yield* opened.checkout(payable, visitor).pipe(Modules.logged(gateway, "checkout", payable.number));
+  switch (begun._tag) {
+    case "Posted":
+      return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
+    case "Instructions":
+      return { ...begun, number: payable.number, amount } satisfies Checkout;
+    case "Scan":
+      return { ...begun, amount } satisfies Checkout;
+    default:
+      return begun satisfies Checkout;
+  }
 });
+
+/**
+ * Whether a way takes what is owed in a currency: its provider takes any, or
+ * that one, or the one into which the way converts.
+ */
+const takes = Effect.fnUntraced(function* (gateway: GatewayName, currency: CurrencyCode) {
+  const opened = yield* Effect.option(Modules.gateway(gateway));
+  if (Option.isNone(opened)) return false;
+  const { currencies } = opened.value;
+  if (currencies === undefined) return true;
+  const { convertsTo } = yield* Ways.of(gateway);
+  return Array.contains(currencies, convertsTo ?? currency);
+});
+
+/**
+ * Saves the settings of a provider. One that takes only some currencies is
+ * switched on only if one of them is on offer, in which customers pay or into
+ * which their way converts.
+ */
+export const saveGateway = (input: ModuleInput) =>
+  Modules.saveGateway(input, ({ currencies }) =>
+    currencies === undefined
+      ? Effect.void
+      : Effect.flatMap(Currencies.list, (offered) =>
+          Array.some(offered, ({ code }) => Array.contains(currencies, code))
+            ? Effect.void
+            : Effect.fail(new Refused({ rule: "gateway_currencies", detail: Array.join(currencies, ", ") })),
+        ),
+  );
+
+/** The ways of those that take what is owed in a currency. */
+export const takingIn = (names: ReadonlyArray<GatewayName>, currency: CurrencyCode) =>
+  Effect.filter(names, (name) => takes(name, currency));
 
 /** A form that the browser posts to a processor, and the language of the page that it is posted from. */
 const Forwarded = Schema.fromJsonString(
@@ -484,6 +593,21 @@ export const returned = Effect.fn("Payments.returned")(function* (
   if (yield* book(gateway, events)) return null;
   const unpaid: Unpaid = Array.some(events, ({ _tag }) => _tag === "Failed") ? "failed" : "pending";
   return unpaid;
+});
+
+/**
+ * Whether what a customer pays by a code is paid. While they look at the code,
+ * the provider is asked about it at most every ten seconds; its notification
+ * is usually there first.
+ */
+export const scanned = Effect.fn("Payments.scanned")(function* ({ customerId, id }: Subject, gateway: GatewayName) {
+  if (yield* Limits.isFirst(["scan", id], "10 seconds")) {
+    yield* returned(id, gateway, {}).pipe(
+      Effect.catchTags({ ModuleError: () => Effect.void, Refused: () => Effect.void }),
+    );
+  }
+  const invoices = yield* inquiry(Payables.invoicesOf(id, customerId));
+  return { isPaid: !Array.some(invoices, ({ status }) => status === "unpaid") };
 });
 
 /** Whether an event could be booked later. A refund may be told before its payment. */
@@ -757,22 +881,23 @@ export const strike = Effect.fn("Payments.strike")(
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );
 
-/** The processors that customers can pay with. */
+/** The providers that customers can pay through. */
 export const available = remembering<ReadonlyArray<GatewayName>>()(
   "available",
   Effect.flatMap(Ways.list, (all) =>
-    Effect.filter(Array.map(all, Struct.get("gateway")), (name) =>
-      Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
-    ),
+    Effect.filter(Array.map(all, Struct.get("gateway")), (name) => Modules.isOfferedGateway(name)),
   ).pipe(Effect.withSpan("Payments.available")),
 );
 
 /** Ways to pay as customers see them, in their order. */
 export const seen = (names: ReadonlyArray<GatewayName>) =>
-  Effect.map(Ways.list, (all) =>
-    Array.filterMap(all, ({ gateway, name }) =>
-      Array.contains(names, gateway) ? Result.succeed({ gateway, name } satisfies WayToPay) : Result.failVoid,
-    ),
+  Effect.map(Effect.all([Ways.list, Gateways]), ([all, modules]) =>
+    Array.filterMap(all, ({ gateway, name }) => {
+      const module = modules.get(gateway);
+      return module !== undefined && Array.contains(names, gateway)
+        ? Result.succeed({ gateway, name, pay: module.nature.pay } satisfies WayToPay)
+        : Result.failVoid;
+    }),
   );
 
 /** The ways that are offered when ordering. */
@@ -831,17 +956,33 @@ export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side
   } satisfies Keepers;
 });
 
-/** The hosts that the forms of processors on the pages for customers load from and talk to. */
+/**
+ * What each form of a provider that wsctl draws on its pages loads from and
+ * talks to, as the provider documents it. Stripe's comes with Link, its way to
+ * pay with what a customer keeps there.
+ */
+const elementHosts: Readonly<Record<Element["_tag"], ReadonlyArray<string>>> = {
+  Stripe: [
+    "https://js.stripe.com",
+    "https://*.js.stripe.com",
+    "https://api.stripe.com",
+    "https://hooks.stripe.com",
+    "https://link.com",
+    "https://*.link.com",
+  ],
+};
+
+/** The hosts that the forms of providers on the pages for customers load from and talk to. */
 export const formHosts = remembering<ReadonlyArray<string>>()(
   "formHosts",
   Effect.flatMap(available, (names) =>
     Effect.forEach(names, (name) =>
       Modules.gateway(name).pipe(
-        Effect.map((opened) => opened.hosts ?? []),
+        Effect.map(({ element }) => (element === undefined ? [] : elementHosts[element])),
         Effect.orElseSucceed(() => []),
       ),
     ),
-  ).pipe(Effect.map(Array.flatten), Effect.withSpan("Payments.formHosts")),
+  ).pipe(Effect.map(Array.flatten), Effect.map(Array.dedupe), Effect.withSpan("Payments.formHosts")),
 );
 
 /** Who has a payment method kept, as a processor sees them, and where they come back to on which side. */

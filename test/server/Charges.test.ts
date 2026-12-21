@@ -7,12 +7,11 @@ import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
-import * as Modules from "#server/Modules";
-import * as Gateway from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -24,7 +23,7 @@ const declined = new ModuleError({ reason: "Refused", detail: "Do not honour." }
 
 /** Switches bank transfers on or off. In the world, they are off. */
 const transfer = (enabled: boolean) =>
-  Modules.saveGateway({ name: "banktransfer", enabled, settings: { instructions: { en: "To our bank." } } });
+  Payments.saveGateway({ name: "banktransfer", enabled, settings: { instructions: { en: "To our bank." } } });
 
 const payThrough = (id: ServiceId, gateway: GatewayName | null) =>
   operation(Writer.use((writer) => writer.update(tables.services).set({ gateway }).where(eq(tables.services.id, id))));
@@ -157,11 +156,11 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
         Array.map(ways?.gateways ?? [], Struct.get("gateway")),
       );
       assert.deepStrictEqual(yield* waysOf, ["banktransfer", "stripe"]);
-      yield* Payments.checkout(subject, "stripe");
+      yield* Payments.checkout(subject, "stripe", computer);
 
       yield* World.setRules({ gatewayChoice: false });
       assert.deepStrictEqual(yield* waysOf, ["banktransfer"]);
-      const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe"));
+      const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe", computer));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_not_chosen" });
       yield* World.addPayMethod(customerId);
       const method = yield* firstMethodOf(customerId);
@@ -169,7 +168,7 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
 
       yield* transfer(false);
       assert.deepStrictEqual(yield* waysOf, ["stripe"]);
-      yield* Payments.checkout(subject, "stripe");
+      yield* Payments.checkout(subject, "stripe", computer);
     }),
   );
 
@@ -179,7 +178,7 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       yield* World.addPayMethod(id);
       assert.isDefined(yield* Payments.methodFor(id, "stripe"));
       assert.isDefined(yield* Payments.methodFor(id, "gocardless"), "a way that is off is as if none was chosen");
-      yield* Modules.saveGateway({
+      yield* Payments.saveGateway({
         name: "stripe",
         enabled: false,
         settings: {
@@ -274,15 +273,7 @@ const written = (customerId: CustomerId) =>
   );
 
 /** The processor of the world, as one that charges what it keeps only without its holder. */
-const absentOnly = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.gen(function* () {
-    const drivers = yield* Gateway.Gateways;
-    const stripe: Gateway.GatewayDriver = {
-      open: (settings) =>
-        Effect.map(drivers.stripe.open(settings), (opened) => ({ ...opened, chargesAbsentOnly: true })),
-    };
-    return yield* Effect.provideService(effect, Gateway.Gateways, { ...drivers, stripe });
-  });
+const absentOnly = World.stripeWith({ chargesAbsentOnly: true });
 
 layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
   const charges = Effect.flatMap(World.Outside, ({ calls }) =>

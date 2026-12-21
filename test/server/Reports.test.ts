@@ -17,6 +17,7 @@ import * as Corrections from "#server/Corrections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Ledger from "#server/Ledger";
+import * as Modules from "#server/Modules";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
@@ -150,10 +151,11 @@ const tableOf = (name: ReportName, filter = {}) =>
     Effect.gen(function* () {
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
+      const modules = yield* Modules.named;
       const wording = wordingFor({ ...reader, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
-          Array.map(cells, (cell) => cellText(cell, wording)),
+          Array.map(cells, (cell) => cellText(cell, wording, modules)),
           " | ",
         ),
       );

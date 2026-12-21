@@ -119,6 +119,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "この下書きには明細を 1 行以上残してください。",
   email_not_verified: "先にメールアドレスを確認してください。",
   gateway_disabled: "このお支払い方法は利用できません。",
+  gateway_currency: "このお支払い方法では、請求書の通貨でお支払いいただけません。",
+  gateway_currencies:
+    "この決済サービスは、お使いのどの通貨にも対応していません。先に「通貨」で、この決済サービスが対応する通貨を追加してください。",
   invitation_not_open: "この担当者には、承諾待ちの招待がありません。",
   in_use: "使用中のため削除できません。",
   reference_missing: "ここで選ばれた項目の一部はすでに存在しません。ページを再読み込みして選び直してください。",

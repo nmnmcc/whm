@@ -65,6 +65,7 @@ export const setup: StaffTexts["setup"] = {
       Captcha: "登録やパスワードの再設定を求めるのが人かプログラムかを見分ける方法。",
       IdentityProviders: "顧客がログインに使える Google、Microsoft、GitHub などのサービス。",
       Applications: "顧客がここのログインでログインできる、ほかのアプリケーション。",
+      Plugins: "決済サービスや税務当局を追加するパッケージと、削除されたものが残したデータです。",
     },
   },
   name: "名前",
@@ -212,7 +213,7 @@ export const setup: StaffTexts["setup"] = {
       noted: "記録のみの入出金",
       notedHint: "スタッフが請求書に割り当てず、残高にもせずに記録したお金です。",
       fees: "手数料",
-      feesHint: "決済事業者が差し引く金額です。",
+      feesHint: "決済サービスが差し引く金額です。",
       consultant: "コンサルタント番号",
       client: "クライアント番号",
       yearBegins: "会計年度の開始月",
@@ -473,16 +474,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "顧客は Authorize.net のページでカードまたは銀行口座で支払います。お支払い方法を保存する場合、更新料金は顧客がそこで保存したカードまたは銀行口座に請求されます。",
-      banktransfer: "顧客が自分で振り込み、入金をスタッフが記録します。",
-      gocardless:
-        "顧客は GoCardless のページで口座振替の依頼（マンデート）を行います。依頼は保存され、更新の料金はそこから引き落とされます。",
-      mollie:
-        "顧客は Mollie のページで、そこで有効にした方法で支払います。お支払い方法を保存する場合、更新料金は最初の支払いに使ったカード、PayPal アカウント、または銀行口座に請求されます。",
-      paypal: "顧客は PayPal のページで支払います。",
-      stripe:
-        "顧客は Stripe のページで、カードやそこで有効にした方法で支払います。更新は登録済みのカードで決済できます。",
       namecheap: "API キーと、このサーバーの接続許可が必要です。",
       namesilo: "API キーが必要です。",
       resellerclub: "リセラーアカウントと API キーが必要です。",
@@ -499,6 +490,8 @@ export const setup: StaffTexts["setup"] = {
       convertsTo: "受け取る通貨",
       convertsToHint:
         "ほかの通貨での請求額は最新のレートで換算されます。会計では支払いを請求書の通貨で記録し、実際に受け取った金額を併記します。",
+      takes: (currencies: string) =>
+        `この決済サービスが対応する通貨は ${currencies} のみです。ほかの通貨で請求される顧客には、これらのいずれかに換算する場合にだけこの方法が表示されます。`,
       ownCurrency: "請求書の通貨",
     },
     noWay: "顧客はまだ支払えません。支払い方法を少なくとも 1 つ設定してください。",
@@ -629,15 +622,33 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "すべての加盟国にルールがあります。",
     empty: "税率ルールはまだありません。どの地域でも税金は請求されません。",
   },
+  plugins: {
+    intro:
+      "プラグインは決済サービスや税務当局を追加します。wsctl に同梱のものは wsctl の一部です。そのほかのものは、サーバーの運用者がインストールします。プラグインは wsctl と同じ権限で動作するため、作成者を信頼できるものだけをインストールしてください。",
+    source: { bundled: "wsctl に同梱", npm: "npm から", directory: "ディレクトリから" },
+    version: (version: string) => `バージョン ${version}`,
+    on: "有効",
+    off: "無効",
+    notLoaded: "読み込まれていません",
+    problems: "読み込まれなかった理由",
+    kind: { plugin: "プラグイン", gateway: "決済サービス", authority: "税務当局" },
+    failed: (time: string) => `${time} に呼び出しが失敗しました`,
+    switchOff: "無効にする",
+    switchOn: "有効にする",
+    offQuestion: (name: string) => `${name} を無効にしますか？`,
+    offConsequence:
+      "顧客はこのプラグインの決済サービスで支払えなくなり、税務当局への照会も行われなくなります。処理中の支払いは引き続き受け付け、返金もできます。設定と記録は残ります。",
+    remains: "削除されたプラグインが残したデータ",
+    remainsHint: "インストールされていないプラグインの設定と記録です。これらを通じて支払われたものは帳簿に残ります。",
+    forget: "削除",
+    forgetQuestion: (name: string) => `${name} が残したデータを削除しますか？`,
+    forgetConsequence: "設定と記録が削除されます。再度インストールした場合は、設定し直す必要があります。",
+  },
   authorities: {
     intro:
       "顧客の VAT 番号が有効かどうかを回答します。番号が確認された他国の企業は、自ら税を納める義務があるため、税金を請求されません。その旨が請求書に記載されます。",
     use: "VAT 番号を照会する",
     useHint: "新しい番号はすぐに、すべての番号は 30 日ごとに改めて照会します。",
-    about: {
-      hmrc: "GB で始まる英国の番号を扱います。wsctl をアプリケーションとして登録する必要があります。",
-      vies: "EU 全加盟国の番号と、XI で始まる北アイルランドの番号を扱います。アカウントは不要です。設定に自社の VAT 番号があれば、照会を証明する参照番号が回答に付きます。",
-    },
   },
   registration: {
     open: "誰でも",

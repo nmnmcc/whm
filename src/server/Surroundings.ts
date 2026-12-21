@@ -9,6 +9,7 @@ import type { SiteView, Surroundings } from "#domain/Site";
 import * as Currencies from "./Currencies.ts";
 import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
+import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { Site } from "./Site.ts";
 
@@ -22,8 +23,8 @@ const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView
 
 export const siteView = (settings: Settings) =>
   Effect.map(
-    Effect.all([Currencies.list, Site, Identities.offered]),
-    ([currencies, { source, url: address }, signInWith]): SiteView => ({
+    Effect.all([Currencies.list, Site, Identities.offered, Modules.named]),
+    ([currencies, { source, url: address }, signInWith, modules]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: settings.companyCountry,
@@ -51,6 +52,7 @@ export const siteView = (settings: Settings) =>
       phonePin: settings.phonePin,
       signInWith,
       staffReset: settings.staffReset,
+      modules,
     }),
   );
 

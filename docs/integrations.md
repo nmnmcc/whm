@@ -4,9 +4,9 @@ description: What each panel, registrar, payment provider and tax authority can 
 order: 6
 ---
 
-wsctl speaks to four panels, three registrars, two payment providers and two tax authorities, and it takes bank
-transfers. There are no others, and no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new
-one takes.
+wsctl speaks to four panels and three registrars, and its plugins bring the payment providers and tax authorities below,
+bank transfers among them. [Contributing](contributing.md#add-a-panel) says what a new panel or registrar takes, and
+[Writing a plugin](plugins.md) what a new payment provider or tax authority takes.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -286,6 +286,11 @@ wsctl never sees the number of a card. It books a payment only when the provider
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
 **Reports → Module calls** has it as `booking`, since the money has moved.
 
+A provider that takes only some currencies says so in its form, and can be switched on only once one of them is among
+yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
+When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason.
+What was booked for the refund stays, and staff settle it.
+
 ### Stripe
 
 1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
@@ -303,6 +308,7 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    charge.refunded
    refund.created
    refund.updated
+   refund.failed
    setup_intent.succeeded
    payment_method.automatically_updated
    mandate.updated
@@ -347,7 +353,8 @@ payment methods, here and at Stripe.
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
    events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
-   `PAYMENT.CAPTURE.REFUNDED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and `CUSTOMER.DISPUTE.RESOLVED`.
+   `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
+   `CUSTOMER.DISPUTE.RESOLVED`.
    Enter its **Webhook ID**.
 3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
 

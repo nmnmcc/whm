@@ -100,7 +100,7 @@ export const DomainForms = Html.component({
                 none: own.byHand,
                 options: Array.map(RegistrarName.literals, (value) => ({
                   value,
-                  label: moduleName(value, words.messages),
+                  label: moduleName(value, words.naming),
                 })),
               }),
               isInternational(domain.name) &&

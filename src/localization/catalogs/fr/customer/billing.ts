@@ -26,14 +26,6 @@ export const billing: CustomerTexts["billing"] = {
     awaited:
       "Votre paiement est en cours. Avec certaines banques, cela prend quelques jours. Vous n’avez rien à faire.",
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
-    gateway: {
-      authorizenet: "Payer par carte ou compte bancaire",
-      banktransfer: "Payer par virement",
-      gocardless: "Payer par prélèvement",
-      mollie: "Payer en ligne",
-      paypal: "Payer avec PayPal",
-      stripe: "Payer par carte ou compte bancaire",
-    },
     stored: (method: string) => `Payer avec ${method}`,
     payAmount: (amount: string) => `Payer ${amount}`,
     credit: (amount: string) => `Utiliser ${amount} de votre crédit`,
@@ -42,6 +34,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "Virement",
       number: "Référence du virement",
       hint: "Indiquez cette référence pour que nous puissions identifier votre paiement.",
+    },
+    scan: {
+      label: "Code pour payer avec votre téléphone",
+      until: (time: string) => `Le code est valable jusqu’à ${time}.`,
+      waiting: "Dès que vous aurez payé, cette page l’indiquera.",
     },
   },
   joint: {

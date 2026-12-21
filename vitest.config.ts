@@ -19,6 +19,8 @@ export default defineConfig({
           exclude: [...configDefaults.exclude, "test/browser/**"],
         },
       },
+      // Plugins talk to nothing but their fakes, and need no database.
+      { test: { ...shared, name: "plugins", include: ["plugins/*/test/**/*.test.ts"] } },
       // The whole of wsctl in a browser wants a machine of its own: beside the other tests, a small one took
       // longer than its limits for it. So these come one after the other, once everything else is done.
       {

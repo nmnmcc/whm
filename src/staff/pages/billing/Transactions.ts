@@ -75,7 +75,7 @@ export const Transactions = Html.component({
                     },
                     {
                       name: document.method,
-                      cell: (transaction) => wayOf(transaction, messages),
+                      cell: (transaction) => wayOf(transaction, messages, words.naming),
                     },
                     {
                       name: document.reference,

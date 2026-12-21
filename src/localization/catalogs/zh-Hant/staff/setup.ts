@@ -65,6 +65,7 @@ export const setup: StaffTexts["setup"] = {
       Captcha: "區分註冊或申請密碼的是人還是程式的方式。",
       IdentityProviders: "客戶可用於登入的 Google、Microsoft、GitHub 等服務。",
       Applications: "您的其他應用程式，客戶可在其中使用此處的登入資訊登入。",
+      Plugins: "提供付款平台與稅務機關的套件，以及已移除的擴充功能留下的資料。",
     },
   },
   name: "名稱",
@@ -468,14 +469,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "客戶在 Authorize.net 的頁面上使用信用卡或銀行帳戶付款。儲存付款方式後，續約費用將從客戶在那裡儲存的信用卡或銀行帳戶扣款。",
-      banktransfer: "客戶自行匯款，由員工登記到帳。",
-      gocardless: "客戶在 GoCardless 的頁面上簽署直接扣款授權。授權會被保存，續約費用將透過它扣款。",
-      mollie:
-        "客戶在 Mollie 的頁面上付款，可以使用您在那裡啟用的任何方式。儲存付款方式後，續約費用將從首次付款所用的信用卡、PayPal 帳戶或銀行帳戶扣款。",
-      paypal: "客戶在 PayPal 的頁面上付款。",
-      stripe: "客戶在 Stripe 的頁面上以卡片或您在那裡啟用的其他方式付款。續約可以向已儲存的卡片扣款。",
       namecheap: "您需要那裡的 API 金鑰，並允許此伺服器存取。",
       namesilo: "您需要那裡的 API 金鑰。",
       resellerclub: "您需要那裡的經銷商帳戶及 API 金鑰。",
@@ -491,6 +484,8 @@ export const setup: StaffTexts["setup"] = {
       atOrderHint: "帳單仍可透過此方式支付。",
       convertsTo: "收款貨幣",
       convertsToHint: "以其他貨幣應付的金額依最新匯率換算。帳目以帳單貨幣記錄付款，並在旁邊註明實際收取的金額。",
+      takes: (currencies: string) =>
+        `此付款平台僅支援 ${currencies}。以其他貨幣付款的客戶，只有在此方式換算為其中一種貨幣時才能看到它。`,
       ownCurrency: "帳單的貨幣",
     },
     noWay: "客戶還無法付款。請至少設定一種付款方式。",
@@ -616,15 +611,33 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "每個成員國都已有規則。",
     empty: "還沒有稅務規則，因此 wsctl 在任何地方都不收取稅項。",
   },
+  plugins: {
+    intro:
+      "擴充功能用於新增付款平台與稅務機關。隨 wsctl 提供的擴充功能是其一部分；其他擴充功能由伺服器的維運人員安裝。擴充功能擁有與 wsctl 相同的全部權限，因此請只安裝您信任其開發者的擴充功能。",
+    source: { bundled: "隨 wsctl 提供", npm: "來自 npm", directory: "來自目錄" },
+    version: (version: string) => `版本 ${version}`,
+    on: "已啟用",
+    off: "已停用",
+    notLoaded: "未載入",
+    problems: "未載入的原因",
+    kind: { plugin: "擴充功能", gateway: "付款平台", authority: "稅務機關" },
+    failed: (time: string) => `${time} 有一次呼叫失敗`,
+    switchOff: "停用",
+    switchOn: "啟用",
+    offQuestion: (name: string) => `要停用 ${name} 嗎？`,
+    offConsequence:
+      "客戶將無法再透過其付款平台付款，也不再向其稅務機關查詢。處理中的付款仍會入帳，並可退款。其設定與記錄會保留。",
+    remains: "已移除擴充功能留下的資料",
+    remainsHint: "已不再安裝的擴充功能的設定與記錄。透過它們支付的款項仍保留在帳目中。",
+    forget: "刪除",
+    forgetQuestion: (name: string) => `要刪除 ${name} 留下的資料嗎？`,
+    forgetConsequence: "其設定與記錄將被刪除。若重新安裝，需要重新設定。",
+  },
   authorities: {
     intro:
       "它們告知客戶的增值稅號是否有效。稅號已確認的外國企業自行承擔納稅義務，因此您不向其收稅，其帳單上會註明這一點。",
     use: "向它查詢增值稅號",
     useHint: "新稅號會立即核驗，所有稅號每 30 天重新核驗一次。",
-    about: {
-      hmrc: "掌握以 GB 開頭的英國稅號。您需要在那裡將您的系統註冊為應用程式。",
-      vies: "掌握歐盟所有成員國的稅號，以及以 XI 開頭的北愛爾蘭稅號。無需帳戶。如果設定中填有您自己的增值稅號，每次答覆都會附帶可證明查詢的編號。",
-    },
   },
   registration: {
     open: "所有人",

@@ -1,42 +1,47 @@
 /** The values of reports as their readers see them. */
-import { Array, Predicate, Schema } from "effect";
+import { Array, Predicate, Record, Result, Schema } from "effect";
 
 import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import { endonyms } from "#domain/Language";
-import {
-  authorities,
-  AuthorityName,
-  GatewayName,
-  gateways,
-  PanelName,
-  panels,
-  RegistrarName,
-  registrars,
-} from "#domain/Modules";
+import { type NamedModules, PanelName, panels, RegistrarName, registrars } from "#domain/Modules";
 import type { PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
+import type { Translated } from "#domain/Translated";
 
-import type { Messages, ModuleWords } from "./Messages.ts";
+import type { Messages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
-const isAuthority = Schema.is(AuthorityName);
-const isGateway = Schema.is(GatewayName);
 const isPanel = Schema.is(PanelName);
 const isRegistrar = Schema.is(RegistrarName);
 
-/** What people call a panel, a registrar, a processor or an authority. Only a bank transfer has a name in each language. */
-export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "bankTransfer">): string =>
-  isGateway(name)
-    ? gateways[name].label || bankTransfer
+/** What names modules: those that plugins bring, and the language of the reader. */
+export interface Naming {
+  readonly modules: NamedModules;
+  readonly translate: (text: Translated) => string;
+}
+
+/**
+ * What people call a panel, a registrar, or a module of a plugin. One whose
+ * plugin is gone is called by the name that is stored.
+ */
+/** The payment providers that were ever set up, to choose from. */
+export const gatewayChoices = ({ modules, translate }: Naming) =>
+  Array.filterMap(Record.toEntries(modules), ([value, { kind, label }]) =>
+    kind === "gateway" ? Result.succeed({ value, label: translate(label) }) : Result.failVoid,
+  );
+
+export const moduleName = (name: string, { modules, translate }: Naming): string => {
+  const brought = modules[name];
+  return brought !== undefined
+    ? translate(brought.label)
     : isRegistrar(name)
       ? registrars[name].label
       : isPanel(name)
         ? panels[name].label
-        : isAuthority(name)
-          ? authorities[name].label
-          : name;
+        : name;
+};
 
 /** The name that the operator gave a way to pay in the language of the reader, if it has one there. */
 export const ownWayName = ({ name }: WayToPay, { language }: Pick<Words<unknown>, "language">): string | undefined =>
@@ -61,15 +66,17 @@ export const differencesOf = (
 /** How money moved, and what that was if it was no payment. */
 export const wayOf = (
   { gateway, kind }: Pick<PaymentView, "gateway" | "kind">,
-  { bankTransfer, document, vocabulary }: Pick<Messages, "document" | "vocabulary"> & Pick<ModuleWords, "bankTransfer">,
+  { document, vocabulary }: Pick<Messages, "document" | "vocabulary">,
+  naming: Naming,
 ): string => {
-  const way = moduleName(gateway, { bankTransfer });
+  const way = moduleName(gateway, naming);
   return kind === "payment" ? way : document.moved(vocabulary.transactionKind[kind], way);
 };
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "credit" | "modules" | "report" | "suspension" | "vocabulary">>,
+  { format, messages, translate }: Words<Pick<Messages, "credit" | "report" | "suspension" | "vocabulary">>,
+  modules: NamedModules,
 ): string =>
   Cell.match(cell, {
     Count: ({ value }) => format.number(value),
@@ -81,9 +88,9 @@ export const cellText = (
     Text: ({ value }) => (Predicate.isString(value) ? value : translate(value)),
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
-    Module: ({ value }) => moduleName(value, messages.modules),
-    Gateway: ({ value }) => moduleName(value, messages.modules),
-    Registrar: ({ value }) => moduleName(value, messages.modules),
+    Module: ({ value }) => moduleName(value, { modules, translate }),
+    Gateway: ({ value }) => moduleName(value, { modules, translate }),
+    Registrar: ({ value }) => moduleName(value, { modules, translate }),
     Age: ({ value }) => messages.report.age[value],
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],

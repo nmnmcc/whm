@@ -64,7 +64,6 @@ export const texts: Texts = {
     payments: {
       name: "Paiements",
       about: "Les cartes enregistrées paient d’elles-mêmes le jour de l’échéance.",
-      transfer: "Virement bancaire",
     },
     support: {
       name: "Assistance",

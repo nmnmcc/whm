@@ -18,6 +18,7 @@ import {
   tests,
 } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
+import type { NamedModules } from "#domain/Modules";
 import { noNumber } from "#domain/Problem";
 import { Cell } from "#domain/Reports";
 import type { CountryCode } from "#domain/Text";
@@ -68,14 +69,14 @@ export const blankOf = (kinds: ReadonlyArray<ExportKind>) =>
     "",
   );
 
-const blankFilter = (column: string, kind: Filterable): Written =>
+const blankFilter = (column: string, kind: Filterable, modules: NamedModules): Written =>
   (
     {
       words: { column, test: "contains", value: "" },
       number: { column, test: "atLeast", value: noNumber },
       day: { column, test: "from", value: "" },
       // A country is chosen by whoever filters, as there is no first one.
-      choice: { column, test: "is", value: Option.getOrElse(Array.head(choicesOf(kind)), () => "") },
+      choice: { column, test: "is", value: Option.getOrElse(Array.head(choicesOf(kind, modules)), () => "") },
     } satisfies Record<ReturnType<typeof askedOf>, Written>
   )[askedOf(kind)];
 
@@ -102,7 +103,7 @@ export const ExportInputs = <M>(
   const fields = Fields.of(h, words, form);
   const own = texts.reports.exports;
   const { column: titles } = texts.report;
-  const reading = { ...words, messages: { ...words.messages, modules: texts.modules, report: texts.report } };
+  const reading = { ...words, messages: { ...words.messages, report: texts.report } };
   const { whole } = form;
   const { kind, name } = whole.value;
   const columns = columnsIn(kind);
@@ -112,7 +113,7 @@ export const ExportInputs = <M>(
   const labelOf = (filterable: Filterable, value: string) =>
     Option.match(decodeCell({ _tag: filterable, value: filterable === "Answer" ? value === "true" : value }), {
       onNone: () => value,
-      onSome: (cell) => cellText(cell, reading),
+      onSome: (cell) => cellText(cell, reading, words.naming.modules),
     });
 
   const testOf = (cell: Form.Cell<Written, Values>) => {
@@ -153,7 +154,10 @@ export const ExportInputs = <M>(
             options:
               filterable === "Country"
                 ? countries(words.format, codes)
-                : Array.map(choicesOf(filterable), (value) => ({ value, label: labelOf(filterable, value) })),
+                : Array.map(choicesOf(filterable, words.naming.modules), (value) => ({
+                    value,
+                    label: labelOf(filterable, value),
+                  })),
           },
         );
       case "atLeast":
@@ -190,7 +194,7 @@ export const ExportInputs = <M>(
         label: own.filters,
         hint: own.filtersHint(words.format.number(mostFilters)),
         add: own.add,
-        blank: blankFilter(first, firstKind),
+        blank: blankFilter(first, firstKind, words.naming.modules),
         entry: (cell) =>
           h.div.class("stack").children(
             fields.select(
@@ -200,7 +204,7 @@ export const ExportInputs = <M>(
                 set: (column) =>
                   Option.match(columnOf(kind, column), {
                     onNone: () => whole.value,
-                    onSome: (filterable) => cell.set(blankFilter(column, filterable)),
+                    onSome: (filterable) => cell.set(blankFilter(column, filterable, words.naming.modules)),
                   }),
               },
               { label: own.column, options: columnChoices },

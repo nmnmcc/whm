@@ -107,6 +107,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "E-Mail-Filter",
   networkIssue: "Netzwerkmeldung",
   optionGroup: "Optionsgruppe",
+  plugin: "Erweiterung",
   picture: "Bild",
   product: "Produkt",
   productGroup: "Produktgruppe",
@@ -164,6 +165,8 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} der Zahlung ${reference} für Rechnung ${number} in Guthaben umgewandelt`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Einzug der Rechnung ${number} über ${gateway} fehlgeschlagen: ${reason}`,
+  RefundFailed: ({ gateway, payment, refund, reason }) =>
+    `Erstattung ${refund} der Zahlung ${payment} über ${gateway} fehlgeschlagen: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
     `${format.money(amount)} ohne Rechnung über ${gateway} erhalten (${reference})`,
   MoneyPaidOut: ({ amount, gateway, reference }) => `${format.money(amount)} über ${gateway} ausgezahlt (${reference})`,

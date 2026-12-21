@@ -24,5 +24,33 @@
     "node": true,
     "browser": true
   },
-  "ignorePatterns": ["**/dist"]
+  "ignorePatterns": ["**/dist"],
+  "overrides": [
+    {
+      "files": ["plugins/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!effect",
+                  "!effect/**",
+                  "!@nmnmcc/wsctl/plugin",
+                  "!@nmnmcc/wsctl/plugin/testing",
+                  "!@effect/vitest",
+                  "!./**",
+                  "!../**",
+                  "../../**"
+                ],
+                "message": "A plugin uses only the plugin API of wsctl and effect, so that it keeps working as wsctl changes."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

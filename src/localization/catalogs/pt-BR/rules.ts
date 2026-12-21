@@ -123,6 +123,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Pelo menos um item precisa ficar neste rascunho.",
   email_not_verified: "Confirme primeiro o seu endereço de e-mail.",
   gateway_disabled: "Esta forma de pagamento não está disponível.",
+  gateway_currency: "Esta forma de pagamento não aceita a moeda da fatura.",
+  gateway_currencies:
+    "O provedor não aceita nenhuma das suas moedas. Adicione primeiro, em Moedas, uma que ele aceite.",
   invitation_not_open: "Este contato não tem convite pendente.",
   in_use: "Este item ainda está em uso e não pode ser excluído.",
   reference_missing: "Algo selecionado aqui não existe mais. Recarregue a página e escolha novamente.",

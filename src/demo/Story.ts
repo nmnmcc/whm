@@ -11,7 +11,7 @@ import { Registration } from "#domain/Accounts";
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Agreed } from "#domain/Discount";
-import { GatewayInput, RegistrarInput } from "#domain/Modules";
+import { ModuleInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { Slug } from "#domain/Text";
@@ -197,7 +197,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     }),
   });
   yield* setup.saveGateway({
-    payload: yield* given(GatewayInput, {
+    payload: yield* given(ModuleInput, {
       name: "stripe",
       enabled: true,
       settings: {

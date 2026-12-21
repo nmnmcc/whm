@@ -132,6 +132,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
+  gateway_currency: "Diese Zahlungsart nimmt die Währung der Rechnung nicht an.",
+  gateway_currencies:
+    "Der Anbieter nimmt keine Ihrer Währungen an. Fügen Sie zuerst unter Währungen eine hinzu, die er annimmt.",
   invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
   reference_missing:

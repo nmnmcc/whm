@@ -2,7 +2,8 @@
  * The other systems that wsctl speaks to, as the demo plays them: a panel, a
  * registrar, a payment processor, mailboxes and tax authorities. They remember
  * what they were told in the same database, so that a world that was put away
- * comes back as a whole.
+ * comes back as a whole. Payment providers and tax authorities are those of
+ * the plugins that come with wsctl, as an installation has them.
  */
 import {
   Array,
@@ -32,8 +33,7 @@ import { CountryCode, CurrencyCode, type HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
-import * as Gateway from "#server/modules/Gateway";
-import { banktransfer } from "#server/modules/gateways/BankTransfer";
+import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
@@ -41,6 +41,8 @@ import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import { bundled } from "#server/plugins/Bundled";
+import * as Loader from "#server/plugins/Loader";
 import { Site } from "#server/Site";
 
 import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
@@ -153,7 +155,10 @@ const held = (amount: number, code: string): Money => ({
 
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
-const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bills }, { url }, transfer]) => {
+/** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
+const processors = ["stripe", "paypal", "gocardless", "mollie", "authorizenet"] as const;
+
+const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }]) => {
   const gateway: Gateway.Gateway = {
     checkout: (payable) =>
       bills
@@ -213,14 +218,7 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
       { available: held(41_200, "USD"), total: held(41_200, "USD") },
     ]),
   };
-  return Gateway.Gateways.of({
-    banktransfer: transfer,
-    authorizenet: Gateway.define("authorizenet", () => gateway),
-    gocardless: Gateway.define("gocardless", () => gateway),
-    mollie: Gateway.define("mollie", () => gateway),
-    paypal: Gateway.define("paypal", () => gateway),
-    stripe: Gateway.define("stripe", () => gateway),
-  });
+  return gateway;
 });
 
 /** The servers of the demo always work, and have a little more to do at some hours than at others. */
@@ -246,10 +244,14 @@ const authority: Authority.Authority = {
     ),
 };
 
-const authorities = Authority.Authorities.of({
-  hmrc: Authority.define("hmrc", () => authority),
-  vies: Authority.define("vies", () => authority),
-});
+/** The plugins that come with wsctl, with the systems below some of them played. */
+const plugins = Loader.playing(
+  Effect.succeed(bundled),
+  Effect.map(processor, (played) => ({
+    gateways: Record.fromEntries(Array.map(processors, (name) => [name, played])),
+    authorities: { vies: authority, hmrc: authority },
+  })),
+);
 
 /** The usual rates of the European Union, as if no state ever changed its own. */
 const percentages = {
@@ -317,19 +319,20 @@ const nowhere = HttpClient.make((request) =>
   Effect.fail(new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) })),
 );
 
+const http = Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere }));
+
 /** Every system that wsctl knows how to speak to. */
 export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
-  Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),
+  http,
   Layer.effect(Panel.Panels, panels),
   Layer.effect(
     Registrar.Registrars,
     Effect.map(registry, (played) => registrarsOf(play(played))),
   ),
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
-  Layer.effect(Gateway.Gateways, gateways),
+  Layer.provide(plugins, http),
   Layer.succeed(Probe, probe),
-  Layer.succeed(Authority.Authorities, authorities),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Elsewhere.layer));
