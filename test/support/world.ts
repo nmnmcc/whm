@@ -485,6 +485,7 @@ const outer = Layer.mergeAll(
       return {
         cpanel: panel(outside),
         directadmin: other,
+        enhance: other,
         hestiacp: other,
         hetzner: other,
         interworx: other,

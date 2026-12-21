@@ -434,6 +434,10 @@ export const setup: StaffTexts["setup"] = {
     hestiaKeyHint: "Créée avec le premier compte d’administration sous « Access Keys », pour toutes les commandes.",
     masterAdministrator:
       "Le compte d’administration principal, par exemple root. Virtualmin ne permet à aucun autre compte d’utiliser son API distante.",
+    organisationId: "ID de l’organisation",
+    organisationIdHint:
+      "L’identifiant de votre propre organisation dans Enhance, à laquelle appartiennent les clients.",
+    enhanceTokenHint: "Un jeton d’accès avec le rôle SuperAdmin, créé dans le panneau de contrôle d’Enhance.",
     verified: "Vérifier son certificat",
     verifiedHint: "Ne désactivez cela que si le serveur a créé lui-même son certificat.",
     forCustomers: "Ce que les clients reçoivent",

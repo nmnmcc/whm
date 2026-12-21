@@ -138,6 +138,7 @@ const blankPayments = {
 const inputs: Readonly<Record<PanelName, Inputs>> = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
+  enhance: fieldsOf(panels.enhance.settings),
   hestiacp: fieldsOf(panels.hestiacp.settings),
   interworx: fieldsOf(panels.interworx.settings),
   plesk: fieldsOf(panels.plesk.settings),

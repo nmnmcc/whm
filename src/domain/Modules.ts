@@ -177,6 +177,14 @@ export const panels = {
     ],
     actions: [],
   },
+  enhance: {
+    label: "Enhance",
+    lists: true,
+    plan: "plan",
+    settings: Schema.Struct({ plan: Line }),
+    options: ["plan"],
+    actions: [],
+  },
   hestiacp: {
     label: "HestiaCP",
     lists: true,
@@ -384,6 +392,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
       },
     },
     directadmin: { name: "directadmin", settings: { package: name, ip: "", reseller: false } },
+    enhance: { name: "enhance", settings: { plan: name } },
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "", reseller: false } },
@@ -538,6 +547,7 @@ export const notificationsPath = (gateway: string): `/${string}` => `/api/gatewa
 export const PanelName = Schema.Literals([
   "cpanel",
   "directadmin",
+  "enhance",
   "hestiacp",
   "hetzner",
   "interworx",
@@ -706,6 +716,7 @@ export type ExplainedSetting =
   | "cpanel.reseller"
   | "directadmin.ip"
   | "directadmin.reseller"
+  | "enhance.plan"
   | "gocardless.accessToken"
   | "gocardless.sandbox"
   | "gocardless.webhookSecret"
@@ -764,6 +775,7 @@ const planOf = <Name extends PanelName>(name: Name) =>
 export const PanelPlan = Schema.Union([
   planOf("cpanel"),
   planOf("directadmin"),
+  planOf("enhance"),
   planOf("hestiacp"),
   planOf("hetzner"),
   planOf("interworx"),

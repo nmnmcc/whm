@@ -632,6 +632,7 @@ export const modules: Messages["modules"] = {
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
     "directadmin.reseller": "客戶可以建立並管理自己的帳戶。此時套裝方案須為經銷商套裝方案，IP 位址留空。",
+    "enhance.plan": "您的組織在 Enhance 中的主機方案名稱。訂閱的所有限制皆由該方案決定。",
     "gocardless.accessToken": "具有讀寫權限的 GoCardless 存取權杖。",
     "gocardless.sandbox": "使用 api-sandbox.gocardless.com，需要另外的帳戶。",
     "gocardless.webhookSecret": "在 GoCardless 使用上方的位址建立 Webhook 端點，然後複製其密鑰。",

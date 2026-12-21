@@ -21,6 +21,7 @@ import { stripe } from "./gateways/Stripe.ts";
 import { Panels } from "./Panel.ts";
 import { cpanel } from "./panels/CPanel.ts";
 import { directadmin } from "./panels/DirectAdmin.ts";
+import { enhance } from "./panels/Enhance.ts";
 import { hestiacp } from "./panels/HestiaCP.ts";
 import { hetzner } from "./panels/Hetzner.ts";
 import { interworx } from "./panels/InterWorx.ts";
@@ -43,6 +44,7 @@ export const layer = Layer.mergeAll(
     Effect.all({
       cpanel,
       directadmin,
+      enhance,
       hestiacp,
       hetzner,
       interworx,

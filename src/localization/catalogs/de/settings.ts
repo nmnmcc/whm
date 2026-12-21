@@ -748,6 +748,7 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "directadmin.reseller":
       "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",
+    "enhance.plan": "Name eines Hosting-Plans Ihrer Organisation in Enhance. Er enthält alle Limits des Abonnements.",
     "gocardless.accessToken": "Ein Zugriffstoken von GoCardless mit Lese- und Schreibzugriff.",
     "gocardless.sandbox": "Verwendet api-sandbox.gocardless.com, wofür ein eigenes Konto nötig ist.",
     "gocardless.webhookSecret":

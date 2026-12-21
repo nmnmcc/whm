@@ -206,6 +206,11 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
       open: (_, settings) => panelOf(settings.package),
     }),
+    enhance: Panel.define("enhance", {
+      ...definition,
+      ...listing,
+      open: (_, settings) => panelOf(settings.plan),
+    }),
     hestiacp: Panel.define("hestiacp", {
       ...definition,
       ...listing,

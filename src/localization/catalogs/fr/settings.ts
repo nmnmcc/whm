@@ -752,6 +752,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
     "directadmin.reseller":
       "Les clients peuvent créer et gérer leurs propres comptes. Le forfait est alors un forfait revendeur, et l’adresse IP reste vide.",
+    "enhance.plan":
+      "Nom d’un plan d’hébergement de votre organisation dans Enhance. Il contient toutes les limites de l’abonnement.",
     "gocardless.accessToken": "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
     "gocardless.sandbox": "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
     "gocardless.webhookSecret":

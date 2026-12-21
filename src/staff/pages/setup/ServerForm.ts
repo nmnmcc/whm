@@ -99,6 +99,10 @@ export const ServerInputs = <M>(
   const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
     directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
+    enhance: {
+      username: { label: own.organisationId, hint: own.organisationIdHint },
+      secret: { label: own.token, hint: own.enhanceTokenHint },
+    },
     hestiacp: {
       username: { label: own.accessKey, hint: own.hestiaKeyHint },
       secret: { label: own.secretKey },
