@@ -397,7 +397,7 @@ export const mail: Messages["mail"] = {
     StaffDispute: {
       subject: "異議申し立て：{{customer}} の {{amount}}",
       body: paragraphs(
-        "{{customer}} が {{gateway}} での支払い {{payment}} のうち {{amount}} に異議を申し立てました。理由：{{reason}}",
+        "{{customer}} が {{provider}} での支払い {{payment}} のうち {{amount}} に異議を申し立てました。理由：{{reason}}",
         "{{#dueBy}}{{dueBy}} まで回答できます。{{/dueBy}}{{^dueBy}}現時点で回答は不要です。{{/dueBy}}",
         "異議申し立てはこちらです。\n{{link}}",
       ),

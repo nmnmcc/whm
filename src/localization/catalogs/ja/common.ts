@@ -66,6 +66,8 @@ const shape: Readonly<Record<Shape, string>> = {
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
   one_file: "ファイルを 1 つだけ選んでください。",
   measurement_id: "G-ABC123DEF4 のような測定 ID を入力してください。",
+  month: "2027-04 のように月を入力してください。",
+  publishable_key: "pk_ で始まる公開可能キーを入力してください。",
   script: "<script> と </script> を除いたコードだけを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };

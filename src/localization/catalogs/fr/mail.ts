@@ -401,7 +401,7 @@ export const mail: Messages["mail"] = {
     StaffDispute: {
       subject: "Contestation : {{amount}} de {{customer}}",
       body: paragraphs(
-        "{{customer}} conteste {{amount}} du paiement {{payment}} via {{gateway}}. Motif : {{reason}}",
+        "{{customer}} conteste {{amount}} du paiement {{payment}} via {{provider}}. Motif : {{reason}}",
         "{{#dueBy}}Vous pouvez répondre jusqu’au {{dueBy}}.{{/dueBy}}{{^dueBy}}Aucune réponse n’est nécessaire pour le moment.{{/dueBy}}",
         "Le litige se trouve ici :\n{{link}}",
       ),

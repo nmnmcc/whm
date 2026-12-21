@@ -70,6 +70,8 @@ const shape: Readonly<Record<Shape, string>> = {
   web_address: "Informe um endereço da web, por exemplo https://example.com.",
   one_file: "Escolha exatamente um arquivo.",
   measurement_id: "Informe um ID da métrica, por exemplo G-ABC123DEF4.",
+  month: "Informe um mês, como 2027-04.",
+  publishable_key: "Informe a chave publicável, que começa com pk_.",
   script: "Informe só o código, sem <script> e </script>.",
   zone: "Escolha um fuso horário.",
 };

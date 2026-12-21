@@ -4,7 +4,7 @@
  */
 import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "effect";
 
-import { secretly } from "./Problem.ts";
+import { expects, secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedBody } from "./Translated.ts";
 import type { DomainExtra } from "./Vocabulary.ts";
@@ -125,7 +125,7 @@ export const gateways = {
     {
       keepMethods: Schema.Boolean,
       /** With it, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
-      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/)),
+      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/, expects("publishable_key"))),
     },
     { secretKey: Secret, webhookSecret: Secret },
   ),

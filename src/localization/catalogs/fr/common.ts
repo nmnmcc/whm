@@ -72,6 +72,8 @@ const shape: Readonly<Record<Shape, string>> = {
   web_address: "Saisissez une adresse web, par exemple https://example.com.",
   one_file: "Choisissez un seul fichier.",
   measurement_id: "Saisissez un ID de mesure, par exemple G-ABC123DEF4.",
+  month: "Saisissez un mois, par exemple 2027-04.",
+  publishable_key: "Saisissez la clé publiable, qui commence par pk_.",
   script: "Saisissez uniquement le code, sans <script> ni </script>.",
   zone: "Choisissez un fuseau horaire.",
 };

@@ -659,7 +659,7 @@ const abouts = {
         customer: dispute.customer.name,
         amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
         payment: dispute.payment.reference,
-        gateway: moduleName(dispute.gateway, messages.modules),
+        provider: moduleName(dispute.gateway, messages.modules),
         reason: dispute.reason,
         dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
         link,

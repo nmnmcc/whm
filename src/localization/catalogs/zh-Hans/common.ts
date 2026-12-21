@@ -64,6 +64,8 @@ const shape: Readonly<Record<Shape, string>> = {
   web_address: "请输入网址，例如 https://example.com。",
   one_file: "请只选择一个文件。",
   measurement_id: "请输入衡量 ID，例如 G-ABC123DEF4。",
+  month: "请输入月份，例如 2027-04。",
+  publishable_key: "请输入以 pk_ 开头的可发布密钥。",
   script: "请只输入代码，不要包含 <script> 和 </script>。",
   zone: "请选择时区。",
 };

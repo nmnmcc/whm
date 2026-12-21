@@ -362,7 +362,7 @@ export const mail: Messages["mail"] = {
     StaffDispute: {
       subject: "争议：{{customer}} 的 {{amount}}",
       body: paragraphs(
-        "{{customer}} 对通过 {{gateway}} 的付款 {{payment}} 中的 {{amount}} 提出争议。原因：{{reason}}",
+        "{{customer}} 对通过 {{provider}} 的付款 {{payment}} 中的 {{amount}} 提出争议。原因：{{reason}}",
         "{{#dueBy}}您可以在 {{dueBy}} 之前答复。{{/dueBy}}{{^dueBy}}目前无需答复。{{/dueBy}}",
         "争议详情：\n{{link}}",
       ),

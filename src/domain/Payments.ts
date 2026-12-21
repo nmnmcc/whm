@@ -7,13 +7,14 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
 /** A month, written `YYYY-MM`, such as the last one in which a card is valid. Such texts sort as months follow each other. */
-export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/));
+export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, expects("month")));
 export type Month = typeof Month.Type;
 
 /** A payment method that the processor keeps for the customer. */
