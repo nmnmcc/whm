@@ -4,14 +4,19 @@
  */
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";
+import * as Drizzle from "drizzle-orm/effect-pglite";
+import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import { Array, Clock, Duration, Effect, FileSystem, Layer, Path, Redacted, String } from "effect";
 import { HttpClient } from "effect/http";
 
 import { Installation } from "#domain/Installation";
+import { relations } from "#server/database/relations";
 import { Printer } from "#server/documents/Printer";
 import { Assets } from "#server/http/Assets";
 import * as Installations from "#server/Installations";
 import { Mailer } from "#server/mail/Mailer";
+import * as Installed from "#server/plugins/Installed";
+import * as Tables from "#server/plugins/Tables";
 
 import { given, password } from "./Browser.ts";
 import { staffEmail } from "./Sample.ts";
@@ -36,6 +41,9 @@ const migrated = Effect.gen(function* () {
     Effect.flatMap(files.readFileString(path.join(directory, folder, "migration.sql")), (statements) =>
       Effect.promise(() => pglite.exec(statements)),
     ),
+  );
+  yield* Tables.migrations(yield* Installed.bundledHere, (config) =>
+    Effect.flatMap(Drizzle.makeWithDefaults({ relations }), (database) => migrate(database, config)),
   );
 });
 

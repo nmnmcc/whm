@@ -259,5 +259,5 @@ of.
 Sign in at `/admin`, below the address in `WSCTL_URL`, and go on with the [first steps](first-steps.md).
 
 The payment providers and tax authorities that come with wsctl are there already. Others come as
-[plugins](plugins.md#installing-one): name them in `WSCTL_PLUGINS`, run `wsctl plugins install` as the user of wsctl, and
-restart it.
+[plugins](plugins.md#installing-one): name them in `WSCTL_PLUGINS`, run `wsctl plugins install` and `wsctl migrate` as the
+user of wsctl, and restart it.

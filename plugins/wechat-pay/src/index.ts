@@ -17,4 +17,5 @@ export default Plugin.make({
   name: "wechat-pay",
   texts,
   provides: { gateways: { "wechat-pay": wechatPay, "wechat-pay-global": wechatPayGlobal } },
+  migrations: "drizzle",
 });

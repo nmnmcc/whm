@@ -701,8 +701,6 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Versão ${version}`,
     on: "Ativado",
     off: "Desativado",
-    notLoaded: "Não carregado",
-    problems: "Por que não foi carregado",
     kind: { plugin: "Plugin", gateway: "Provedor de pagamento", authority: "Autoridade fiscal" },
     failed: (time: string) => `Uma chamada falhou em ${time}`,
     switchOff: "Desativar",

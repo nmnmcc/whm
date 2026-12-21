@@ -1,12 +1,14 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a payment provider or a tax authority to wsctl, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a payment provider or a tax authority to wsctl, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings payment providers and tax authorities to wsctl. Every payment provider and every tax
 authority of wsctl is one, so that there is one way for all of them: those that come with wsctl are plugins of its source,
-and others are installed beside them by whoever runs the server.
+and others are installed beside them by whoever runs the server. A plugin is a part of wsctl as much as they are: it
+keeps what it needs in tables of its own, beside those of wsctl and through the same database, and what it does fails as
+what wsctl does.
 
 A plugin runs in the process of wsctl, with all of its rights. It can read the database and every secret that wsctl can,
 whatever it says it does. Install only plugins whose source you have read, or whose authors you trust as you trust wsctl.
@@ -42,13 +44,15 @@ WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
 
 `wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
 without running any script of theirs, and then says of each plugin whether it would load, and why not. `wsctl plugins`
-says the same without installing anything. `wsctl serve` never downloads: it loads what is installed, once, when it
-starts. So adding, updating or removing a plugin is a restart, as an update of wsctl is.
+says the same without installing anything. `wsctl migrate` brings the [tables](#tables) of the plugins up to date after
+those of wsctl. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
+removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
-A plugin is loaded whole or not at all. One is left out, and wsctl starts without it, when it is not installed, when its
-import fails, when its default export was not made by `Plugin.make`, when it is made for another version of wsctl, when an
-English text is missing, when a setting is of no shape that a form can show, or when a name that it uses was taken by a
-plugin that loaded before it. **Setup → Plugins** lists it with the reasons.
+A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
+plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
+for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
+when a name that it uses was taken by a plugin that loaded before it. `wsctl serve` and `wsctl migrate` then name each
+plugin that cannot be loaded, with the reasons.
 
 ## On, off, and gone
 
@@ -57,8 +61,8 @@ a call of one of its modules last failed, with a link to those calls in **Report
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
-  notification arrives, and a payment can be refunded. Its settings and records stay.
-- **Gone**: a plugin that is no longer installed leaves its settings and records behind. They are listed under **Left by
+  notification arrives, and a payment can be refunded. Its settings and tables stay.
+- **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
   plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
   name of its provider for ever.
 
@@ -67,8 +71,9 @@ providers** and **Setup → Tax authorities**.
 
 ## The package
 
-A plugin is an ES module whose default export is made by `Plugin.make`. Its `package.json` names wsctl and Effect as
-peers, which wsctl gives it: every plugin imports the same Effect and the same plugin API as wsctl, wherever it lies.
+A plugin is an ES module whose default export is made by `Plugin.make`. Its `package.json` names wsctl, Effect and, if it
+has tables, Drizzle as peers, which wsctl gives it: every plugin imports the same Effect, Drizzle and plugin API as
+wsctl, wherever it lies.
 
 ```json
 {
@@ -77,7 +82,8 @@ peers, which wsctl gives it: every plugin imports the same Effect and the same p
   "type": "module",
   "keywords": ["wsctl-plugin"],
   "exports": { ".": "./dist/index.js" },
-  "peerDependencies": { "@nmnmcc/wsctl": "~0.1.0", "effect": "^4.2.1" }
+  "files": ["dist", "drizzle"],
+  "peerDependencies": { "@nmnmcc/wsctl": "~0.1.0", "drizzle-orm": "1.0.0-rc.6", "effect": "^4.2.1" }
 }
 ```
 
@@ -149,6 +155,36 @@ A module that is switched on is opened with its settings once before they are sa
 run: settings that do not work are not saved. wsctl keeps a module open for as long as its settings stay the same, so
 what it keeps, such as a token that serves for hours, lasts as long.
 
+## Tables
+
+A plugin that has to remember something, such as the payments that it has begun, keeps it in tables of its own. They
+are in a schema of PostgreSQL that has the name of the plugin, with underscores for hyphens, and are made as those of
+wsctl are: Drizzle describes them, and drizzle-kit makes their migrations.
+
+```ts
+import { Tables } from "@nmnmcc/wsctl/plugin";
+import { text, timestamp } from "drizzle-orm/pg-core";
+
+/** The codes that were shown, by the payment that they are for. */
+export const codes = Tables.schema("counter").table("codes", {
+  payable: text().primaryKey(),
+  shownAt: timestamp("shown_at", { withTimezone: true }).notNull(),
+});
+```
+
+```sh
+drizzle-kit generate --dialect postgresql --schema src/tables.ts --out drizzle
+```
+
+`Plugin.make` names the folder of the migrations, beside the `package.json`, with `migrations: "drizzle"`. `wsctl migrate`
+runs them after those of wsctl, in the order in which the plugins load, and keeps the record of each plugin's in
+`drizzle.plugin_<schema>`, so that the plugin's schema holds its tables alone.
+
+A module reads and writes them through `Tables.Database`, the database of wsctl: it reads with `read`, and changes in a
+`transaction`, which must do nothing else, as it runs again when it loses a race. Their changes are noted as those of
+wsctl's tables are, so that an answer that was made from them is made again once they change, and they are in every
+backup. A plugin that is switched off keeps its tables; **Forget** drops them.
+
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`, which
@@ -185,32 +221,31 @@ A module is given what its `open` asks for, and nothing else:
 
 - `Http`, with the clients through which wsctl speaks to others: `verifying` demands a valid certificate, and
   `trusting` does not, for servers that the operator has marked so.
+- `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
-- A `KeyValueStore` of its plugin, whose records stay when the plugin is switched off and go when it is forgotten.
 
 The plugin API has what the plugins of wsctl need besides: money in the units of a provider (`Money`), XML (`Xml`),
 certificates (`Certificates`), tokens of OAuth (`Http.authorized`), and the failures of a module (`Failure`):
 `refused` for what the provider refuses, which is not tried again, and `unreachable` for what may work later.
 
-When a module dies of a defect or throws, wsctl writes the cause into the log of module calls, and the call fails as if
-the provider could not be reached: a payment is offered another way, and a notification is answered with an error, so
-that the provider sends it again. What no border can stop, a loop that never ends or memory that grows, stops wsctl.
+A defect of a module, or a function of it that throws, is a defect of wsctl, as one in its own code is: what was asked
+fails, and the cause is in the log of wsctl.
 
 ## Testing
 
 `@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
-answer, without any network. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of
-its channel, which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland
-China.
+answer, without any network. `database` gives a test a database in memory with the tables that the migrations of the
+plugin make. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
+which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland China.
 
 ```ts
-import { assert, describe, it } from "@effect/vitest";
-import { computer, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { assert, layer } from "@effect/vitest";
+import { computer, database, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
 import { Effect } from "effect";
 
 import plugin, { counter } from "../src/index.ts";
 
-describe("Counter", () => {
+layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
   it("loads", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

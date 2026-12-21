@@ -274,8 +274,9 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts mig
 systemctl start wsctl
 ```
 
-`migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself. There is no way
-back from a migration but the backup.
+`migrate` brings the tables up to date, those of the [plugins](plugins.md#tables) after those of wsctl, and does nothing
+if they are. `serve` does not do that by itself. There is no way back from a migration but the backup. Adding or updating
+a plugin is an update too.
 
 Once releases are published, the **Overview** tells those who may do everything when one is newer than the version that
 runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of

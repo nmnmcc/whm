@@ -1,24 +1,27 @@
-/** The plugins of an installation, as staff see them. */
-import { Schema } from "effect";
+/** The plugins of an installation, as staff see them, and where their tables are. */
+import { Schema, String } from "effect";
 
 import { ModuleKind, ModuleName, Words } from "./Modules.ts";
+
+/**
+ * The schema of the tables of a plugin, named after it. A hyphen becomes an
+ * underscore, as names of plugins have no underscore, and a word of SQL has no
+ * hyphen.
+ */
+export const schemaOf = (plugin: string): string => String.replaceAll(plugin, "-", "_");
 
 /** Where a plugin comes from: with wsctl, from npm, or from a directory of the machine. */
 export const PluginSource = Schema.Literals(["bundled", "npm", "directory"]);
 export type PluginSource = typeof PluginSource.Type;
 
-/**
- * A plugin that is named in the configuration, whether or not it was loaded.
- * One that was not has the problems that kept it out, and nothing else.
- */
+/** A plugin that is loaded. */
 export const PluginView = Schema.Struct({
-  /** Its name, or for one that was not loaded what named it. */
-  name: Schema.String,
+  name: ModuleName,
   source: PluginSource,
   /** Its package, or its directory. */
   origin: Schema.String,
   version: Schema.String,
-  about: Schema.NullOr(Words),
+  about: Words,
   modules: Schema.Array(
     Schema.Struct({
       name: ModuleName,
@@ -28,14 +31,12 @@ export const PluginView = Schema.Struct({
       failedAt: Schema.NullOr(Schema.DateTimeUtc),
     }),
   ),
-  /** Why it was not loaded. */
-  problems: Schema.Array(Schema.String),
-  /** Whether it is asked for anything. One that is off keeps its settings and records. */
+  /** Whether it is asked for anything. One that is off keeps its settings and tables. */
   enabled: Schema.Boolean,
 });
 export type PluginView = typeof PluginView.Type;
 
-/** What a plugin that is no longer installed left: its settings and records, or the settings of one of its modules. */
+/** What a plugin that is no longer installed left: its settings and tables, or the settings of one of its modules. */
 export const Remains = Schema.Struct({
   kind: Schema.Literals(["plugin", "gateway", "authority"]),
   name: ModuleName,

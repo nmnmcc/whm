@@ -9,19 +9,21 @@
  * With the setting to keep accounts, a customer authorises auto debit once in
  * Alipay, and renewals are then charged to the account without them.
  *
- * Each checkout is a payment request of its own, which the records of the
- * plugin keep with the payable that it pays. A new checkout cancels those
+ * Each checkout is a payment request of its own, which the plugin keeps in
+ * its table with the payable that it pays. A new checkout cancels those
  * before it that still wait, and a payment of any of them is still booked.
  * Antom signs its answers and its notifications, the latter over the path at
  * which they arrive, and nothing that lacks its signature is believed.
  */
-import { Domain, Failure, Gateway, Http, Money, Plugin, Records, Setting } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Money, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import * as Signing from "./Signing.ts";
+import { charges, refunds, trades } from "./Tables.ts";
 import { texts } from "./texts.ts";
 
 /** Where Antom keeps the account. Merchants in the United States have a host of their own in North America. */
@@ -71,18 +73,6 @@ const believed = { days: 2 };
 
 /** What Antom answers when it takes a notification. */
 const takenBody = '{"result":{"resultCode":"SUCCESS","resultStatus":"S","resultMessage":"success"}}';
-
-/**
- * A payment request: what it pays, in the smallest unit of its currency,
- * until when, and whether it charges a kept account.
- */
-const Trade = Schema.Struct({
-  payable: Gateway.PayableId,
-  units: Schema.Int,
-  currency: Domain.CurrencyCode,
-  expires: Schema.DateTimeUtc,
-  charge: Schema.Boolean,
-});
 
 /** `S` for success, `F` for a failure, `U` for one that may pass or is not over. */
 const Outcome = Schema.Struct({ resultCode: Schema.String, resultStatus: Schema.String, resultMessage: Schema.String });
@@ -175,9 +165,6 @@ const systemOf = ({ userAgent }: Gateway.Visitor) => {
   return /Android/.test(userAgent) ? { osType: "ANDROID" } : {};
 };
 
-/** The key under which a charge keeps its request, so that repeating it charges once. */
-const chargeKey = (payableId: Gateway.PayableId, units: number) => `charge/${payableId}/${units}`;
-
 const unitsOf = (money: Money.Money) => Money.toUnits(money, Money.usualDecimals(money.currency.code));
 
 const unclear = (detail: string) => () => new Failure.ModuleError({ reason: "Unreachable", detail });
@@ -221,9 +208,7 @@ export const alipayGlobal = Gateway.make({
   }) {
     const { verifying: client } = yield* Http.Http;
     const random = yield* SecureRandom.SecureRandom;
-    const trades = yield* Records.typed(Trade);
-    const lists = yield* Records.typed(Schema.Array(Schema.String));
-    const names = yield* Records.typed(Schema.String);
+    const { read, transaction } = yield* Tables.Database;
     const { sign, verify } = yield* Signing.signing;
     const own = yield* Signing.privateKey(Redacted.value(privateKey), "The private key");
     const antoms = yield* Signing.publicKey(antomPublicKey, "Antom's public key");
@@ -263,26 +248,53 @@ export const alipayGlobal = Gateway.make({
       return { ...answer, result };
     });
 
-    const tradeOf = (id: string) => Effect.orDie(trades.get(`trade/${id}`));
+    const tradeOf = (id: string) =>
+      read.select().from(trades).where(eq(trades.id, id)).pipe(Effect.map(Array.head), Effect.orDie);
 
-    /** The payment requests of a payable that may still be paid or told of, the latest first. */
+    /**
+     * The payment requests of the checkouts of a payable that may still be
+     * paid or told of, the latest first. Those that ended more than a day ago
+     * are not told of any more.
+     */
     const tradesOf = Effect.fnUntraced(function* (payableId: Gateway.PayableId) {
-      const ids = Option.getOrElse(yield* Effect.orDie(lists.get(`payable/${payableId}`)), () => []);
-      const found = yield* Effect.forEach(ids, (id) =>
-        Effect.map(
-          tradeOf(id),
-          Option.map((trade) => ({ id, ...trade })),
+      const now = yield* DateTime.now;
+      return yield* read
+        .select()
+        .from(trades)
+        .where(
+          and(
+            eq(trades.payable, payableId),
+            eq(trades.charge, false),
+            gt(trades.expires, DateTime.subtract(now, { days: 1 })),
+          ),
+        )
+        .orderBy(desc(trades.expires))
+        .pipe(Effect.orDie);
+    });
+
+    /**
+     * A new payment request, kept before it is sent, so that whatever Antom
+     * tells of it is known to be ours. That of a charge is the one that the
+     * charge sends again.
+     */
+    const begin = Effect.fnUntraced(function* (trade: Omit<typeof trades.$inferInsert, "id">) {
+      const id = yield* fresh;
+      yield* Effect.orDie(
+        transaction(
+          Effect.gen(function* () {
+            const writer = yield* Tables.Writer;
+            yield* writer.insert(trades).values({ id, ...trade });
+            if (trade.charge)
+              yield* writer.insert(charges).values({ payable: trade.payable, units: trade.units, trade: id });
+          }),
         ),
       );
-      return Array.getSomes(found);
-    });
-
-    /** A new payment request, kept before it is sent, so that whatever Antom tells of it is known to be ours. */
-    const begin = Effect.fnUntraced(function* (trade: typeof Trade.Type) {
-      const id = yield* fresh;
-      yield* Effect.orDie(trades.set(`trade/${id}`, trade));
       return id;
     });
+
+    /** Antom fails the same request again, so the next charge makes a new one. */
+    const forgetFailed = (id: string) =>
+      Effect.orDie(transaction(Tables.Writer.use((writer) => writer.delete(charges).where(eq(charges.trade, id)))));
 
     /** The payment that Antom tells of, if it is one of a request of ours, for what the request asked. */
     const paymentOf = Effect.fnUntraced(function* (id: string, paymentId: string, paid: Amount) {
@@ -309,8 +321,7 @@ export const alipayGlobal = Gateway.make({
     const chargeFailed = Effect.fnUntraced(function* (id: string, reference: string, reason: string) {
       const trade = yield* tradeOf(id);
       if (Option.isNone(trade) || !trade.value.charge) return [];
-      // Antom fails the same request again, so the next charge makes a new one.
-      yield* Effect.orDie(names.remove(chargeKey(trade.value.payable, trade.value.units)));
+      yield* forgetFailed(id);
       const event: Gateway.Event = { _tag: "Failed", payableId: trade.value.payable, reference, reason };
       return [event];
     });
@@ -396,11 +407,14 @@ export const alipayGlobal = Gateway.make({
       // Antom has no field that tells who started a charge of a kept Alipay account.
       charge: Effect.fn("Antom.charge")(function* (payable: Gateway.Payable, token: Redacted.Redacted) {
         const units = yield* inCurrency(payable);
-        const key = chargeKey(payable.payableId, units);
-        const known = yield* Effect.orDie(names.get(key));
+        const known = yield* read
+          .select({ trade: charges.trade })
+          .from(charges)
+          .where(and(eq(charges.payable, payable.payableId), eq(charges.units, units)))
+          .pipe(Effect.map(Array.head), Effect.orDie);
         const now = yield* DateTime.now;
         const id = Option.isSome(known)
-          ? known.value
+          ? known.value.trade
           : yield* begin({
               payable: payable.payableId,
               units,
@@ -408,7 +422,6 @@ export const alipayGlobal = Gateway.make({
               expires: DateTime.add(now, paying),
               charge: true,
             });
-        yield* Effect.orDie(names.set(key, id));
         const answered = yield* call("/v1/payments/pay", {
           productCode: "AGREEMENT_PAYMENT",
           paymentRequestId: id,
@@ -418,8 +431,7 @@ export const alipayGlobal = Gateway.make({
         });
         // How it ends is told by notification.
         if (answered.result.resultCode === "PAYMENT_IN_PROCESS") return [];
-        // Antom fails the same request again, so the next charge makes a new one.
-        if (answered.result.resultStatus === "F") yield* Effect.orDie(names.remove(key));
+        if (answered.result.resultStatus === "F") yield* forgetFailed(id);
         const { paymentAmount, paymentId } = yield* succeeded(Charged)(answered);
         return yield* paymentOf(id, paymentId, paymentAmount);
       }),
@@ -460,11 +472,6 @@ export const alipayGlobal = Gateway.make({
           expires: DateTime.add(now, paying),
           charge: false,
         });
-        // Those that ended more than a day ago are not told of any more.
-        const recent = Array.filter(before, ({ expires }) =>
-          DateTime.isGreaterThan(DateTime.add(expires, { days: 1 }), now),
-        );
-        yield* Effect.orDie(lists.set(`payable/${payableId}`, [id, ...Array.map(recent, (trade) => trade.id)]));
         const telephone = isTelephone(visitor);
         const wallet = walletOf(customer);
         const answered = yield* call("/v1/payments/pay", {
@@ -519,19 +526,24 @@ export const alipayGlobal = Gateway.make({
         if (notifyType === "REFUND_RESULT") {
           const { refundAmount, refundRequestId, refundStatus, result } =
             yield* Gateway.notice(RefundNotice)(notification);
-          const payment = yield* Effect.orDie(names.get(`refund/${refundRequestId}`));
-          if (Option.isNone(payment)) return [];
+          const refund = yield* read
+            .select({ payment: refunds.payment })
+            .from(refunds)
+            .where(eq(refunds.request, refundRequestId))
+            .pipe(Effect.map(Array.head), Effect.orDie);
+          if (Option.isNone(refund)) return [];
+          const payment = refund.value.payment;
           const event: Gateway.Event =
             refundStatus === "SUCCESS"
               ? {
                   _tag: "Refunded",
-                  payment: payment.value,
+                  payment,
                   reference: refundRequestId,
                   amount: yield* moneyOf(refundAmount),
                 }
               : {
                   _tag: "RefundFailed",
-                  payment: payment.value,
+                  payment,
                   reference: refundRequestId,
                   reason: result.resultMessage,
                 };
@@ -563,7 +575,16 @@ export const alipayGlobal = Gateway.make({
       refund: Effect.fn("Antom.refund")(function* (payment: string, amount: Money.Money, key: string) {
         const units = yield* unitsOf(amount);
         // The notification of a refund names its payment only at times.
-        yield* Effect.orDie(names.set(`refund/${key}`, payment));
+        yield* Effect.orDie(
+          transaction(
+            Tables.Writer.use((writer) =>
+              writer
+                .insert(refunds)
+                .values({ request: key, payment })
+                .onConflictDoUpdate({ target: refunds.request, set: { payment } }),
+            ),
+          ),
+        );
         const answered = yield* call("/v1/payments/refund", {
           refundRequestId: key,
           paymentId: payment,

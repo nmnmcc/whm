@@ -61,12 +61,7 @@ export const Plugins = Html.component({
       const own = texts.setup.plugins;
       const { format } = words;
 
-      const state = ({ enabled, problems }: PluginView) =>
-        Array.isReadonlyArrayNonEmpty(problems)
-          ? Badge(h, "bad", own.notLoaded)
-          : enabled
-            ? Badge(h, "good", own.on)
-            : Badge(h, "quiet", own.off);
+      const state = ({ enabled }: PluginView) => (enabled ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off));
 
       const modules = ({ modules: brought }: PluginView) =>
         Array.isReadonlyArrayNonEmpty(brought) &&
@@ -103,31 +98,23 @@ export const Plugins = Html.component({
                 h.div
                   .class("row-apart")
                   .children(h.h2.class("with-icon").children(Icon(h, "extension"), h.span(found.name)), state(found)),
-                found.about !== null && CardSupportingText(h).children(words.translate(found.about)),
+                CardSupportingText(h).children(words.translate(found.about)),
                 h.p
                   .class("small faint")
                   .children(`${own.source[found.source]} · ${found.origin} · ${own.version(found.version)}`),
                 modules(found),
-                Array.isReadonlyArrayNonEmpty(found.problems) &&
-                  h.div
-                    .class("notice notice-bad stack stack-s")
-                    .children(
-                      h.p(own.problems),
-                      h.ul(...Array.map(found.problems, (problem, index) => h.li.key(String(index)).children(problem))),
-                    ),
-                Array.isReadonlyArrayEmpty(found.problems) &&
-                  h.div.children(
-                    Switch(h, {
-                      props: {
-                        subject: { name: found.name, enabled: !found.enabled },
-                        label: found.enabled ? own.switchOff : own.switchOn,
-                        look: "usual",
-                        ...(found.enabled
-                          ? { doubt: { question: own.offQuestion(found.name), consequence: own.offConsequence } }
-                          : {}),
-                      },
-                    }),
-                  ),
+                h.div.children(
+                  Switch(h, {
+                    props: {
+                      subject: { name: found.name, enabled: !found.enabled },
+                      label: found.enabled ? own.switchOff : own.switchOn,
+                      look: "usual",
+                      ...(found.enabled
+                        ? { doubt: { question: own.offQuestion(found.name), consequence: own.offConsequence } }
+                        : {}),
+                    },
+                  }),
+                ),
               ),
             ),
           );

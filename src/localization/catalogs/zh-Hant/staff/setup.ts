@@ -620,8 +620,6 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `版本 ${version}`,
     on: "已啟用",
     off: "已停用",
-    notLoaded: "未載入",
-    problems: "未載入的原因",
     kind: { plugin: "擴充功能", gateway: "付款平台", authority: "稅務機關" },
     failed: (time: string) => `${time} 有一次呼叫失敗`,
     switchOff: "停用",

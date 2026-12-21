@@ -15,10 +15,12 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "peerDependencies": {
     "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   }
 }

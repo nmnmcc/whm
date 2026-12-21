@@ -4,19 +4,21 @@
  * Alipay: the one for computers, which shows Alipay's code and its sign-in, or
  * the one for telephones, which opens Alipay's app.
  *
- * Each checkout is a trade of its own, which the records of the plugin keep
+ * Each checkout is a trade of its own, which the plugin keeps in its table
  * with the payable that it pays. A new checkout closes the trades before it,
  * and a payment of any of them is still booked. Alipay signs its answers and
  * its notifications, and nothing that lacks its signature is believed. What
  * the browser brings back is not believed at all: Alipay is asked.
  */
-import { Domain, Failure, Gateway, Http, Money, Records, Setting } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Money, Setting, Tables } from "@nmnmcc/wsctl/plugin";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Redacted, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import * as Signing from "./Signing.ts";
+import { trades } from "./Tables.ts";
 
 const addresses = {
   live: "https://openapi.alipay.com/gateway.do",
@@ -41,9 +43,6 @@ const paying = { hours: 2 };
  * is older is not believed, though booking it again would be harmless.
  */
 const believed = { days: 2 };
-
-/** A trade of a checkout: what it pays, how much in yuan, and until when. */
-const Trade = Schema.Struct({ payable: Gateway.PayableId, amount: Schema.String, expires: Schema.DateTimeUtc });
 
 /** What every answer of Alipay says, and why it failed if it did. */
 const Outcome = Schema.Struct({
@@ -146,8 +145,7 @@ export const alipay = Gateway.make({
   open: Effect.fnUntraced(function* ({ alipayPublicKey, appId, privateKey, sandbox, sellerId }) {
     const { verifying: client } = yield* Http.Http;
     const random = yield* SecureRandom.SecureRandom;
-    const trades = yield* Records.typed(Trade);
-    const payables = yield* Records.typed(Schema.Array(Schema.String));
+    const { read, transaction } = yield* Tables.Database;
     const { sign, verify } = yield* Signing.signing;
     const own = yield* Signing.privateKey(Redacted.value(privateKey), "The app private key");
     const alipays = yield* Signing.publicKey(alipayPublicKey, "Alipay's public key");
@@ -201,18 +199,21 @@ export const alipay = Gateway.make({
       return { ...answer, text, outcome };
     });
 
-    const tradeOf = (number: string) => Effect.orDie(trades.get(`trade/${number}`));
+    const tradeOf = (number: string) =>
+      read.select().from(trades).where(eq(trades.number, number)).pipe(Effect.map(Array.head), Effect.orDie);
 
-    /** The trades of a payable that may still be paid or told of, the latest first. */
+    /**
+     * The trades of a payable that may still be paid or told of, the latest
+     * first. Those that ended more than a day ago are not told of any more.
+     */
     const tradesOf = Effect.fnUntraced(function* (payableId: Gateway.PayableId) {
-      const numbers = Option.getOrElse(yield* Effect.orDie(payables.get(`payable/${payableId}`)), () => []);
-      const found = yield* Effect.forEach(numbers, (number) =>
-        Effect.map(
-          tradeOf(number),
-          Option.map((trade) => ({ number, ...trade })),
-        ),
-      );
-      return Array.getSomes(found);
+      const now = yield* DateTime.now;
+      return yield* read
+        .select()
+        .from(trades)
+        .where(and(eq(trades.payable, payableId), gt(trades.expires, DateTime.subtract(now, { days: 1 }))))
+        .orderBy(desc(trades.expires))
+        .pipe(Effect.orDie);
     });
 
     /** Whether a payment that Alipay names is that of a trade of ours, for what the trade asked. */
@@ -263,12 +264,12 @@ export const alipay = Gateway.make({
         const number = Hex.encode(yield* random.randomBytes(16));
         const total = yield* Money.toDecimal(amount, 2);
         const expires = DateTime.add(now, paying);
-        yield* Effect.orDie(trades.set(`trade/${number}`, { payable: payableId, amount: total, expires }));
-        const recent = Array.filter(before, (trade) =>
-          DateTime.isGreaterThan(DateTime.add(trade.expires, { days: 1 }), now),
-        );
         yield* Effect.orDie(
-          payables.set(`payable/${payableId}`, [number, ...Array.map(recent, (trade) => trade.number)]),
+          transaction(
+            Tables.Writer.use((writer) =>
+              writer.insert(trades).values({ number, payable: payableId, amount: total, expires }),
+            ),
+          ),
         );
         const content = {
           out_trade_no: number,

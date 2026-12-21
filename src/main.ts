@@ -28,6 +28,7 @@ import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
+import * as Tables from "#server/plugins/Tables";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
@@ -65,8 +66,16 @@ const serve = Command.make("serve", {}, () =>
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
-const migrate = Command.make("migrate", {}, () => Postgres.migrations).pipe(
-  Command.withDescription("Bring the database up to date, as is needed before each new version is served"),
+/** The tables of wsctl, and then those of its plugins. */
+const migrated = Effect.andThen(
+  Postgres.migrations,
+  Effect.flatMap(Installed.all, (candidates) => Tables.migrations(candidates, Postgres.migrate)),
+);
+
+const migrate = Command.make("migrate", {}, () => migrated).pipe(
+  Command.withDescription(
+    "Bring the database up to date, as is needed before each new version of wsctl or of a plugin is served",
+  ),
   Command.provide(Postgres.layerClient),
 );
 
@@ -142,7 +151,7 @@ const install = Command.make(
   },
   ({ companyCountry, email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* Postgres.migrations;
+      yield* migrated;
       const admin = { name, email, password: yield* newPassword };
       const isNew = yield* Installations.install(
         Installation.make({ ...company, companyCountry: Option.getOrNull(companyCountry), admin }),
@@ -180,7 +189,7 @@ const pluginsReport = Effect.flatMap(Installed.all, (candidates) =>
     Console.log(
       Array.join(
         [
-          `${name} ${version} (${source}, ${origin}): ${Array.isReadonlyArrayEmpty(problems) ? "loads" : "is not loaded"}`,
+          `${name} ${version} (${source}, ${origin}): ${Array.isReadonlyArrayEmpty(problems) ? "loads" : "cannot be loaded"}`,
           ...Array.map(problems, (problem) => `  ${problem}`),
         ],
         "\n",

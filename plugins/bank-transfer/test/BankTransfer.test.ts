@@ -1,10 +1,10 @@
-import { assert, describe, it } from "@effect/vitest";
-import { computer, failureOf, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { assert, layer } from "@effect/vitest";
+import { computer, database, failureOf, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
 import { Effect } from "effect";
 
 import transfer, { banktransfer } from "../src/index.ts";
 
-describe("Bank transfer", () => {
+layer(database())("Bank transfer", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(transfer), []);
   });

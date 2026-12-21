@@ -1,5 +1,6 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import {
+  database,
   json,
   open,
   problemsOf,
@@ -43,7 +44,7 @@ const answering = (answers: Readonly<Record<string, Reply>>) =>
 const trial = (answers: Readonly<Record<string, Reply>>) =>
   Effect.flatMap(answering(answers), ({ opened: authority }) => authority.trial ?? Effect.die("It cannot be tried."));
 
-describe("HMRC", () => {
+layer(database())("HMRC", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

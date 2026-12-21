@@ -643,8 +643,6 @@ export const setup = {
     version: (version: string) => `Version ${version}`,
     on: "On",
     off: "Off",
-    notLoaded: "Not loaded",
-    problems: "Why it was not loaded",
     kind: { plugin: "Plugin", gateway: "Payment provider", authority: "Tax authority" },
     failed: (time: string) => `A call failed on ${time}`,
     switchOff: "Switch off",

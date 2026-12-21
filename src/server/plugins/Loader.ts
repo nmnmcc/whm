@@ -1,14 +1,14 @@
 /**
  * Plugins as wsctl loads them. Each is checked as a whole before anything of
- * it is used: that it is one, its name, its English words, and the settings of
- * its modules. Whatever another language lacks is said in English. A plugin is loaded whole or not at all, and one that
- * is not loaded says why. What a module then does goes through a border that
- * turns a defect of the plugin into the failure of an outage.
+ * it is used: that it is one, its name, its English words, the settings of its
+ * modules, and where its migrations are. Whatever another language lacks is
+ * said in English. wsctl does not start when a plugin that it is to load
+ * cannot be, as it would not with a part of its own broken, and says why.
  */
 import {
   Array,
-  Cause,
   Context,
+  Data,
   Effect,
   Equal,
   Function,
@@ -22,23 +22,17 @@ import {
   String,
   Struct,
 } from "effect";
-import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
-import { KeyValueStore } from "effect/persistence";
 
 import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
 import type { PluginSource } from "#domain/Plugins";
-import type { AuthorityKind, GatewayKind, Provides } from "#plugin/Kinds";
+import type { AuthorityKind, GatewayKind, Provides, Services } from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isSetting } from "#plugin/Setting";
 
-import type { Database } from "../database/Database.ts";
-import { log } from "../Modules.ts";
 import { type Authority, Authorities, type AuthorityModule } from "../modules/Authority.ts";
 import { type Gateway, type GatewayModule, Gateways } from "../modules/Gateway.ts";
-import type { Http } from "../modules/Http.ts";
-import { ModuleError } from "../modules/ModuleError.ts";
-import { recordsOf } from "./Records.ts";
+import type { ModuleError } from "../modules/ModuleError.ts";
 
 /** A plugin to be loaded: where it comes from, and its default export, or why it has none. */
 export interface Candidate {
@@ -46,11 +40,13 @@ export interface Candidate {
   /** Its package, or its directory. */
   readonly origin: string;
   readonly version: string;
+  /** Where it lies, which its migrations are below. The demo, which has no files, has none. */
+  readonly directory: string | null;
   readonly exported: Result.Result<unknown, string>;
 }
 
-/** A plugin as wsctl found it: loaded, with its modules, or not, with the reasons. */
-export interface Found extends Omit<Candidate, "exported"> {
+/** A plugin as wsctl found it: with its modules, or with what keeps it from loading. */
+export interface Found extends Omit<Candidate, "exported" | "directory"> {
   readonly name: string;
   readonly about: Words | null;
   readonly gateways: ReadonlyArray<ModuleName>;
@@ -58,8 +54,14 @@ export interface Found extends Omit<Candidate, "exported"> {
   readonly problems: ReadonlyArray<string>;
 }
 
+/** A plugin that is loaded. */
+export type Loaded = Omit<Found, "problems" | "about"> & { readonly about: Words };
+
 /** Every plugin that the installation names, in the order in which they were loaded. */
-export class Plugins extends Context.Service<Plugins, ReadonlyArray<Found>>()("wsctl/server/plugins/Plugins") {}
+export class Plugins extends Context.Service<Plugins, ReadonlyArray<Loaded>>()("wsctl/server/plugins/Plugins") {}
+
+/** Plugins that are named and cannot be loaded, without which wsctl does not start. */
+export class Unloadable extends Data.TaggedError("Unloadable")<{ readonly message: string }> {}
 
 const Text = Schema.NonEmptyString;
 
@@ -118,6 +120,8 @@ interface Described<Kind> {
 
 interface Checked {
   readonly plugin: Plugin;
+  /** Where it comes from. */
+  readonly candidate: Omit<Candidate, "exported">;
   readonly about: Words;
   readonly gateways: ReadonlyArray<Described<GatewayKind>>;
   readonly authorities: ReadonlyArray<Described<AuthorityKind>>;
@@ -190,12 +194,18 @@ const describe = <Kind extends { readonly settings: SettingsSchema }>(
 };
 
 /** Checks a plugin as a whole. Anything that it throws while it is read is a problem of its own. */
-const check = (exported: unknown, taken: ReadonlySet<string>): Result.Result<Checked, ReadonlyArray<string>> => {
+const check = (
+  exported: unknown,
+  taken: ReadonlySet<string>,
+): Result.Result<Omit<Checked, "candidate">, ReadonlyArray<string>> => {
   if (!isPlugin(exported)) return Result.fail(["Its default export is not made by Plugin.make."]);
   if (Option.isNone(Schema.decodeOption(ModuleName)(exported.name))) {
     return Result.fail([`Its name "${exported.name}" is not of lower-case letters, digits and hyphens.`]);
   }
   if (taken.has(exported.name)) return Result.fail([`The name ${exported.name} is taken by a plugin loaded before.`]);
+  if (exported.migrations !== undefined && !folder.test(exported.migrations)) {
+    return Result.fail([`Its migrations are to be in a folder below its own, and not in "${exported.migrations}".`]);
+  }
   const english = Result.mapError(Schema.decodeUnknownResult(Needed)(exported.texts.en), ({ message }) => [
     `The English words: ${message}`,
   ]);
@@ -228,6 +238,9 @@ const check = (exported: unknown, taken: ReadonlySet<string>): Result.Result<Che
   });
 };
 
+/** A folder below that of a plugin, which nothing leads out of. */
+const folder = /^[\w-]+(?:\/[\w-]+)*$/u;
+
 /** What something that was thrown says, with the file and line where it was thrown if it is an error. */
 export const told = (cause: unknown): string =>
   Predicate.isError(cause) ? (cause.stack ?? cause.message) : globalThis.String(cause);
@@ -254,7 +267,7 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
           found: [
             ...sum.found,
             {
-              ...candidate,
+              ...Struct.omit(candidate, ["directory"]),
               name: nameOf(Result.getOrUndefined(exported), candidate.origin),
               about: null,
               gateways: [],
@@ -273,7 +286,7 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
             found: [
               ...sum.found,
               {
-                ...candidate,
+                ...Struct.omit(candidate, ["directory"]),
                 name: checked.plugin.name,
                 about: checked.about,
                 gateways: Array.map(checked.gateways, Struct.get("name")),
@@ -281,7 +294,7 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
                 problems: [],
               },
             ],
-            checked: [...sum.checked, checked],
+            checked: [...sum.checked, { ...checked, candidate }],
             taken: new Set([...sum.taken, ...names]),
           };
         },
@@ -289,8 +302,26 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
     },
   );
 
-/** Every plugin as the page about plugins shows it, with what keeps one from loading. */
+/** Every plugin, with what keeps one from loading. */
 export const found = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Found> => checkAll(candidates).found;
+
+/** The plugins that are given, checked, if every one of them can be loaded. */
+export const loadable = (candidates: ReadonlyArray<Candidate>) => {
+  const { checked, found: listed } = checkAll(candidates);
+  const unloadable = Array.filter(listed, ({ problems: kept }) => Array.isReadonlyArrayNonEmpty(kept));
+  return Array.isReadonlyArrayNonEmpty(unloadable)
+    ? Effect.die(
+        new Unloadable({
+          message: Array.join(
+            Array.map(unloadable, ({ name, problems: kept }) =>
+              Array.join([`The plugin ${name} cannot be loaded:`, ...Array.map(kept, (one) => `  ${one}`)], "\n"),
+            ),
+            "\n",
+          ),
+        }),
+      )
+    : Effect.succeed(checked);
+};
 
 const named = ({ label, name }: { readonly label: Words; readonly name: ModuleName }) => ({ name, label });
 
@@ -306,83 +337,10 @@ export const brought = (candidates: ReadonlyArray<Candidate>) => {
 /** What keeps a plugin from loading by itself, if anything. */
 export const problems = (exported: unknown): ReadonlyArray<string> =>
   Array.flatMap(
-    checkAll([{ source: "bundled", origin: "", version: "", exported: Result.succeed(exported) }]).found,
+    checkAll([{ source: "bundled", origin: "", version: "", directory: null, exported: Result.succeed(exported) }])
+      .found,
     Struct.get("problems"),
   );
-
-/** What a module may use, as `Kinds.Services` says. */
-type Shared = Http | Digest.Digest | Mac.Mac | Aead.Aead | Signature.Signature | SecureRandom.SecureRandom;
-
-/** A call of a module, behind the border: what the plugin throws or dies of is written into the log of calls, and fails as an outage. */
-const border =
-  (context: Context.Context<Database>, module: ModuleName) =>
-  <A>(action: string, call: () => Effect.Effect<A, ModuleError>): Effect.Effect<A, ModuleError> =>
-    Effect.suspend(call).pipe(
-      Effect.catchDefect((defect) =>
-        log({ module, action, request: "", response: Cause.pretty(Cause.die(defect)), failed: true }).pipe(
-          Effect.orDie,
-          Effect.provideContext(context),
-          Effect.andThen(
-            Effect.fail(
-              new ModuleError({ reason: "Unreachable", detail: "The plugin failed. The log of its calls says how." }),
-            ),
-          ),
-        ),
-      ),
-    );
-
-type Guard = ReturnType<typeof border>;
-
-/** Puts every function of a payment provider behind the border. */
-const guardedGateway = (gateway: Gateway, guard: Guard): Gateway => {
-  const {
-    accept,
-    answer,
-    balance,
-    change,
-    charge,
-    checkout,
-    forget,
-    keep,
-    kept,
-    notified,
-    refund,
-    returned,
-    trial,
-    ...values
-  } = gateway;
-  return {
-    ...values,
-    checkout: (payable, visitor) => guard("checkout", () => checkout(payable, visitor)),
-    ...(trial === undefined ? {} : { trial: guard("trial", () => trial) }),
-    ...(balance === undefined ? {} : { balance: guard("balance", () => balance) }),
-    ...(notified === undefined ? {} : { notified: (notification) => guard("notified", () => notified(notification)) }),
-    ...(returned === undefined
-      ? {}
-      : { returned: (payable, parameters) => guard("returned", () => returned(payable, parameters)) }),
-    ...(charge === undefined
-      ? {}
-      : { charge: (payable, token, started) => guard("charge", () => charge(payable, token, started)) }),
-    ...(refund === undefined
-      ? {}
-      : { refund: (payment, amount, key) => guard("refund", () => refund(payment, amount, key)) }),
-    ...(forget === undefined ? {} : { forget: (token) => guard("forget", () => forget(token)) }),
-    ...(keep === undefined ? {} : { keep: (keeping) => guard("keep", () => keep(keeping)) }),
-    ...(kept === undefined
-      ? {}
-      : { kept: (customer, parameters, held) => guard("kept", () => kept(customer, parameters, held)) }),
-    ...(change === undefined ? {} : { change: (token, details) => guard("change", () => change(token, details)) }),
-    ...(answer === undefined
-      ? {}
-      : { answer: (dispute, evidence, submit) => guard("answer", () => answer(dispute, evidence, submit)) }),
-    ...(accept === undefined ? {} : { accept: (dispute) => guard("accept", () => accept(dispute)) }),
-  };
-};
-
-const guardedAuthority = ({ check: asked, trial }: Authority, guard: Guard): Authority => ({
-  check: (number, asker) => guard("check", () => asked(number, asker)),
-  ...(trial === undefined ? {} : { trial: guard("trial", () => trial) }),
-});
 
 /** The modules, with those that `opened` names opened as it gives them. */
 const over = <Opened, M extends { readonly open: (stored: Schema.Json) => Effect.Effect<Opened, ModuleError> }>(
@@ -437,49 +395,44 @@ const keptOpen = <Opened>(open: (stored: Schema.Json) => Effect.Effect<Opened, M
 
 /**
  * The plugins and their modules, from the plugins that are given in their
- * order. Each module is opened with the services of its plugin, and its
- * records are those of its plugin.
+ * order. Each module is opened with the services that wsctl gives every
+ * module, and what it does is done as by a part of wsctl.
  */
 export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, E, R>) =>
   Layer.effectContext(
     Effect.gen(function* () {
-      const { checked, found: listed } = checkAll(yield* candidates);
-      const shared = yield* Effect.context<Shared | Database>();
+      const checked = yield* Effect.flatMap(candidates, loadable);
+      const loaded = Array.map(checked, (one): Loaded => ({
+        ...Struct.omit(one.candidate, ["directory"]),
+        name: one.plugin.name,
+        about: one.about,
+        gateways: Array.map(one.gateways, Struct.get("name")),
+        authorities: Array.map(one.authorities, Struct.get("name")),
+      }));
+      const shared = yield* Effect.context<Services>();
       const gateways = new Map<ModuleName, GatewayModule>();
       const authorities = new Map<ModuleName, AuthorityModule>();
       for (const { plugin, ...modules } of checked) {
-        const records = yield* Effect.provideContext(recordsOf(plugin.name), shared);
-        const context = Context.add(shared, KeyValueStore.KeyValueStore, records);
         for (const { kind, ...described } of modules.gateways) {
-          const guard = border(shared, described.name);
           const { means, notifications, taken } = kind;
           gateways.set(described.name, {
             ...described,
             plugin: plugin.name,
             settings: kind.settings,
             nature: { means, notifications, taken, pay: described.pay },
-            open: keptOpen((stored) =>
-              guard("open", () => Effect.provideContext(kind.open(stored), context)).pipe(
-                Effect.map((opened) => guardedGateway(opened, guard)),
-              ),
-            ),
+            open: keptOpen((stored) => Effect.provideContext(kind.open(stored), shared)),
           });
         }
         for (const { kind, ...described } of modules.authorities) {
-          const guard = border(shared, described.name);
           authorities.set(described.name, {
             ...Struct.omit(described, ["pay"]),
             plugin: plugin.name,
             settings: kind.settings,
             nature: { prefixes: kind.prefixes },
-            open: keptOpen((stored) =>
-              guard("open", () => Effect.provideContext(kind.open(stored), context)).pipe(
-                Effect.map((opened) => guardedAuthority(opened, guard)),
-              ),
-            ),
+            open: keptOpen((stored) => Effect.provideContext(kind.open(stored), shared)),
           });
         }
       }
-      return Context.make(Plugins, listed).pipe(Context.add(Gateways, gateways), Context.add(Authorities, authorities));
+      return Context.make(Plugins, loaded).pipe(Context.add(Gateways, gateways), Context.add(Authorities, authorities));
     }),
   );

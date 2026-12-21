@@ -7,12 +7,15 @@ import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import * as Fake from "../src/fake/index.ts";
-import { wechatPayGlobal } from "../src/index.ts";
+import { wechatPay, wechatPayGlobal } from "../src/index.ts";
 
 const crypto = Layer.provideMerge(
   Layer.mergeAll(Signature.layerWebCrypto, Aead.layerWebCrypto),
   SecureRandom.layerWebCrypto,
 );
+
+/** An empty database for each test, which the modules that it opens share. */
+const tables = Testing.database(new URL("../drizzle", import.meta.url));
 
 const now = DateTime.makeUnsafe("2026-12-21T02:00:00Z");
 
@@ -65,7 +68,7 @@ const paid = (reference: string): Gateway.Event => ({
   kept: null,
 });
 
-layer(crypto)("WeChat Pay outside mainland China", (test) => {
+layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay outside mainland China", (test) => {
   test.effect("shows a code to scan, priced in the currency of the merchant ID", () =>
     Effect.gen(function* () {
       const { fake, gateway, received } = yield* opened();
@@ -183,6 +186,25 @@ layer(crypto)("WeChat Pay outside mainland China", (test) => {
       assert.lengthOf(yield* fetches, 2);
       const events = yield* gateway.notified(notification);
       assert.deepStrictEqual(events, [paid(referenceOf(events))]);
+    }),
+  );
+
+  test.effect("keeps its trades apart from those of WeChat Pay in mainland China", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(now));
+      const mainland = yield* Fake.channel({ region: "mainland", signing: "publicKey", h5: true, refunds: "now" });
+      const inMainland = yield* Testing.open(wechatPay, mainland.settings, mainland.answer);
+      yield* Testing.complete(inMainland.opened).checkout(
+        { ...payable, amount: Testing.money(123_45, "CNY", 2) },
+        Testing.computer,
+      );
+      const { calls, fake, gateway } = yield* opened();
+      yield* gateway.checkout(payable, Testing.computer);
+      const number = yield* numberOf(fake);
+      assert.deepStrictEqual(yield* gateway.returned(payable, {}), []);
+      assert.deepStrictEqual(Array.filter(yield* calls, String.includes("/out-trade-no/")), [
+        `GET /v3/global/transactions/out-trade-no/${number}?mchid=1900000001`,
+      ]);
     }),
   );
 

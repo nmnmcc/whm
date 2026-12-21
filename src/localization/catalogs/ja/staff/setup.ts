@@ -631,8 +631,6 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `バージョン ${version}`,
     on: "有効",
     off: "無効",
-    notLoaded: "読み込まれていません",
-    problems: "読み込まれなかった理由",
     kind: { plugin: "プラグイン", gateway: "決済サービス", authority: "税務当局" },
     failed: (time: string) => `${time} に呼び出しが失敗しました`,
     switchOff: "無効にする",

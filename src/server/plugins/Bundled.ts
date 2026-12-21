@@ -34,10 +34,11 @@ const plugins = [
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
 ] as const;
 
-/** They have the version of wsctl, as they come with it. */
+/** They have the version of wsctl, as they come with it. Where they lie is known where there are files. */
 export const bundled: ReadonlyArray<Candidate> = Array.map(plugins, ([origin, plugin]) => ({
   source: "bundled",
   origin,
   version: packageJson.version,
+  directory: null,
   exported: Result.succeed(plugin),
 }));

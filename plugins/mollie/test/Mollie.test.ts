@@ -1,6 +1,16 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import type { Gateway } from "@nmnmcc/wsctl/plugin";
-import { computer, failureOf, money, ok, payable, play, problemsOf, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  computer,
+  database,
+  failureOf,
+  money,
+  ok,
+  payable,
+  play,
+  problemsOf,
+  type Reply,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Redacted, Schema } from "effect";
 import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
@@ -98,7 +108,7 @@ const told = (name = id) => ({
 
 const commandsOf = Effect.map(Array.map(([command]: readonly [string, unknown]) => command));
 
-describe("Mollie", () => {
+layer(database())("Mollie", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

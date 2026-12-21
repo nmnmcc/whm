@@ -1,7 +1,8 @@
 /** Connects to the PostgreSQL of an installation, and brings its tables up to date. */
 import { PgClient } from "@effect/sql-pg";
 import * as Drizzle from "drizzle-orm/effect-postgres";
-import { migrate } from "drizzle-orm/effect-postgres/migrator";
+import { migrate as migrateWith } from "drizzle-orm/effect-postgres/migrator";
+import type { MigrationConfig } from "drizzle-orm/migrator";
 import { Config, Effect, Layer, Path } from "effect";
 
 import { Database, Queries } from "./Database.ts";
@@ -19,9 +20,12 @@ export const layerClient = PgClient.layerConfig({
   applicationName: Config.succeed("wsctl"),
 });
 
-/** Brings the tables up to date. */
+/** Runs the migrations that are in a folder, such as those of a plugin. */
+export const migrate = (config: MigrationConfig) =>
+  Effect.flatMap(drizzle, (database) => migrateWith(database, config));
+
+/** Brings the tables of wsctl up to date. */
 export const migrations = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const migrationsFolder = yield* path.fromFileUrl(new URL("../../../drizzle", import.meta.url));
-  yield* migrate(yield* drizzle, { migrationsFolder });
+  yield* migrate({ migrationsFolder: yield* path.fromFileUrl(new URL("../../../drizzle", import.meta.url)) });
 }).pipe(Effect.orDie, Effect.withSpan("Database.migrations"));

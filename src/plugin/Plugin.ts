@@ -153,11 +153,15 @@ export interface Plugin {
   readonly name: string;
   readonly texts: Texts<unknown>;
   readonly provides: Provides;
+  /** The folder of the migrations of its tables, beside its `package.json`, if it has tables. */
+  readonly migrations?: string;
 }
 
 /**
  * Makes a plugin. Its name becomes part of addresses and keys: lower-case
- * letters, digits and hyphens, beginning with a letter.
+ * letters, digits and hyphens, beginning with a letter. A plugin with tables
+ * names the folder of their migrations, such as `drizzle`, beside its
+ * `package.json`.
  *
  * @since 0.1.0
  */
@@ -165,6 +169,7 @@ export const make = <const P extends Provides, T extends Needed<P>>(plugin: {
   readonly name: string;
   readonly texts: Texts<T>;
   readonly provides: P;
+  readonly migrations?: string;
 }): Plugin => ({ [TypeId]: TypeId, ...plugin });
 
 /**

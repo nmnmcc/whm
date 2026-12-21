@@ -1,6 +1,16 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import type { Gateway } from "@nmnmcc/wsctl/plugin";
-import { computer, failureOf, money, ok, payable, play, problemsOf, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  computer,
+  database,
+  failureOf,
+  money,
+  ok,
+  payable,
+  play,
+  problemsOf,
+  type Reply,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Context, Effect, Layer, Redacted } from "effect";
 import { Mac, SecureRandom } from "effect/crypto";
 import { Hex } from "effect/encoding";
@@ -125,7 +135,7 @@ const signed = Effect.fnUntraced(function* (events: ReadonlyArray<string>, secre
   };
 });
 
-describe("GoCardless", () => {
+layer(database())("GoCardless", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

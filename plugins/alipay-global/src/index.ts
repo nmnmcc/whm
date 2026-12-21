@@ -6,4 +6,9 @@ import { texts } from "./texts.ts";
 
 export { alipayGlobal } from "./Antom.ts";
 
-export default Plugin.make({ name: "alipay-global", texts, provides: { gateways: { "alipay-global": alipayGlobal } } });
+export default Plugin.make({
+  name: "alipay-global",
+  texts,
+  provides: { gateways: { "alipay-global": alipayGlobal } },
+  migrations: "drizzle",
+});

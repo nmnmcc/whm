@@ -38,6 +38,8 @@
                   "*",
                   "!effect",
                   "!effect/**",
+                  "!drizzle-orm",
+                  "!drizzle-orm/**",
                   "!@nmnmcc/wsctl/plugin",
                   "!@nmnmcc/wsctl/plugin/testing",
                   "!@effect/vitest",
@@ -45,7 +47,7 @@
                   "!../**",
                   "../../**"
                 ],
-                "message": "A plugin uses only the plugin API of wsctl and effect, so that it keeps working as wsctl changes."
+                "message": "A plugin uses the plugin API of wsctl, Effect and Drizzle, as the parts of wsctl that are plugins do."
               }
             ]
           }

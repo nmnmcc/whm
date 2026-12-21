@@ -1,11 +1,16 @@
 /**
  * What the tests of a plugin need: the systems that its modules speak to,
- * played by functions, the services that wsctl gives a module, and an invoice
- * to be paid.
+ * played by functions, the services that wsctl gives a module, a database with
+ * the tables of the plugin, and an invoice to be paid.
  *
  * @since 0.1.0
  */
+import { fileURLToPath } from "node:url";
+
 import { NodeCrypto } from "@effect/platform-node";
+import { PgliteClient } from "@effect/sql-pglite";
+import * as Drizzle from "drizzle-orm/effect-pglite";
+import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import {
   Array,
   Effect,
@@ -21,13 +26,14 @@ import {
   Struct,
 } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
-import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CurrencyCode, Email } from "#domain/Text";
+import { Database, Queries } from "#server/database/Database";
+import { relations } from "#server/database/relations";
 import type { Gateway, Payable, Visitor } from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
@@ -98,13 +104,34 @@ export const simulate = (answer: (received: Received) => Reply | Effect.Effect<R
   });
 
 /**
- * The services that wsctl gives a module, with the clients of `simulate`,
- * records in memory, and the cryptography of Node.js.
+ * The services that wsctl gives a module, but the database: the clients of
+ * `simulate`, and the cryptography of Node.js.
  *
  * @since 0.1.0
  */
-export const services = <E, R>(http: Layer.Layer<Http, E, R>): Layer.Layer<Services, E, R> =>
-  Layer.mergeAll(http, NodeCrypto.layer, KeyValueStore.layerMemory);
+export const services = <E, R>(http: Layer.Layer<Http, E, R>): Layer.Layer<Exclude<Services, Database>, E, R> =>
+  Layer.merge(http, NodeCrypto.layer);
+
+/**
+ * A database in memory, which a test gives the modules that it opens, with
+ * the tables that the migrations in a folder make, such as
+ * `new URL("../drizzle", import.meta.url)`, or with none.
+ *
+ * @since 0.1.0
+ */
+export const database = (migrations?: URL): Layer.Layer<Database> => {
+  const drizzle = Drizzle.makeWithDefaults({ relations });
+  const migrated = Layer.effectDiscard(
+    migrations === undefined
+      ? Effect.void
+      : Effect.flatMap(drizzle, (made) => migrate(made, { migrationsFolder: fileURLToPath(migrations) })),
+  );
+  return Database.layer.pipe(
+    Layer.provide(Layer.merge(Layer.effect(Queries, drizzle), migrated)),
+    Layer.provide(PgliteClient.layer({})),
+    Layer.orDie,
+  );
+};
 
 /**
  * An amount in a currency with so many decimals.

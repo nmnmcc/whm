@@ -1,5 +1,13 @@
-import { assert, describe, it } from "@effect/vitest";
-import { bodiesOf, json as ok, open, problemsOf, type Reply, vatNumber as number } from "@nmnmcc/wsctl/plugin/testing";
+import { assert, layer } from "@effect/vitest";
+import {
+  bodiesOf,
+  database,
+  json as ok,
+  open,
+  problemsOf,
+  type Reply,
+  vatNumber as number,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Struct } from "effect";
 
 import plugin from "../src/index.ts";
@@ -36,7 +44,7 @@ const asked = Effect.fnUntraced(function* (...answers: ReadonlyArray<Reply>) {
 
 const answerTo = (...answers: ReadonlyArray<Reply>) => Effect.map(asked(...answers), Struct.get("answer"));
 
-describe("VIES", () => {
+layer(database())("VIES", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

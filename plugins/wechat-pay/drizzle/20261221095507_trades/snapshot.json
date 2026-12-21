@@ -1,0 +1,344 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "458095e2-831d-4aa8-ab31-ce37933eed7f",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "wechat_pay"
+      ],
+      "writes": [
+        "s|sch|wechat_pay",
+        "n|sch|wechat_pay",
+        "e|sch|wechat_pay"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "wechat_pay",
+        "certificates"
+      ],
+      "writes": [
+        "s|tbl|wechat_pay.certificates",
+        "n|tbl|wechat_pay.certificates",
+        "e|tbl|wechat_pay.certificates",
+        "n|rel|wechat_pay.certificates",
+        "n|type|wechat_pay.certificates",
+        "n|rel|wechat_pay.certificates_pkey"
+      ],
+      "reads": [
+        "n|sch|wechat_pay"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "wechat_pay",
+        "fetches"
+      ],
+      "writes": [
+        "s|tbl|wechat_pay.fetches",
+        "n|tbl|wechat_pay.fetches",
+        "e|tbl|wechat_pay.fetches",
+        "n|rel|wechat_pay.fetches",
+        "n|type|wechat_pay.fetches",
+        "n|rel|wechat_pay.fetches_pkey"
+      ],
+      "reads": [
+        "n|sch|wechat_pay"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "wechat_pay",
+        "trades"
+      ],
+      "writes": [
+        "s|tbl|wechat_pay.trades",
+        "n|tbl|wechat_pay.trades",
+        "e|tbl|wechat_pay.trades",
+        "n|rel|wechat_pay.trades",
+        "n|type|wechat_pay.trades",
+        "n|rel|wechat_pay.trades_pkey"
+      ],
+      "reads": [
+        "n|sch|wechat_pay"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "wechat_pay",
+        "trades",
+        "trades_payable_id_index"
+      ],
+      "writes": [
+        "s|idx|wechat_pay.trades_payable_id_index",
+        "n|idx|wechat_pay.trades_payable_id_index",
+        "e|idx|wechat_pay.trades_payable_id_index",
+        "n|rel|wechat_pay.trades_payable_id_index"
+      ],
+      "reads": [
+        "n|tbl|wechat_pay.trades",
+        "n|sch|wechat_pay",
+        "n|col|wechat_pay.trades.payable_id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "wechat_pay",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "wechat_pay",
+      "name": "certificates",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "wechat_pay",
+      "name": "fetches",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "wechat_pay",
+      "name": "trades",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "certificates",
+      "name": "merchant_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "certificates",
+      "name": "serial",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "certificates",
+      "name": "certificate",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "fetches",
+      "name": "merchant_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "fetches",
+      "name": "fetched_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "number",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "module",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "payable_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "amount",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "notify_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "open",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "true",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "created_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "trades_payable_id_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "payable_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "certificates",
+      "name": "certificates_pkey",
+      "columns": [
+        "merchant_id",
+        "serial"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "fetches",
+      "name": "fetches_pkey",
+      "columns": [
+        "merchant_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "wechat_pay",
+      "table": "trades",
+      "name": "trades_pkey",
+      "columns": [
+        "number"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

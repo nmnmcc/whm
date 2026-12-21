@@ -1,6 +1,16 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import { Domain, Gateway, Money } from "@nmnmcc/wsctl/plugin";
-import { computer, failureOf, money, ok, payable, play, problemsOf, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  computer,
+  database,
+  failureOf,
+  money,
+  ok,
+  payable,
+  play,
+  problemsOf,
+  type Reply,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, DateTime, Effect, Exit, Option, Redacted, Schema, String, Struct } from "effect";
 import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
@@ -90,7 +100,7 @@ const refunded: Gateway.Event = {
   amount: money(10_00, "USD", 2),
 };
 
-describe("PayPal", () => {
+layer(database())("PayPal", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
@@ -279,7 +289,7 @@ describe("PayPal", () => {
   );
 });
 
-describe("Signing in at PayPal", () => {
+layer(database())("Signing in at PayPal", (it) => {
   it.effect("happens once for as long as the token is valid", () =>
     Effect.gen(function* () {
       const { gateway, received } = yield* play(paypal, settings, {
@@ -358,7 +368,7 @@ describe("Signing in at PayPal", () => {
   );
 });
 
-describe("Coming back from PayPal", () => {
+layer(database())("Coming back from PayPal", (it) => {
   const parameters = { token: "ORDER1", PayerID: "PAYER" };
 
   it.effect("takes the money that the customer has approved", () =>
@@ -498,7 +508,7 @@ const about = (type: string, resource: string) => ({
 const genuine = { [verify]: ok('{"verification_status":"SUCCESS"}') };
 const foreign = "";
 
-describe("Notifications of PayPal", () => {
+layer(database())("Notifications of PayPal", (it) => {
   it.effect("report a payment after PayPal has confirmed the signature of what arrived", () =>
     Effect.gen(function* () {
       const { calls, gateway, received } = yield* open(genuine);
@@ -661,7 +671,7 @@ describe("Notifications of PayPal", () => {
   );
 });
 
-describe("Refunds through PayPal", () => {
+layer(database())("Refunds through PayPal", (it) => {
   const amount = money(10_00, "USD", 2);
 
   it.effect("pay the amount back, once for the same key", () =>
@@ -714,7 +724,7 @@ const dispute = (status: string, outcome = "") =>
 
 const showDispute = "GET /v1/customer/disputes/PP-D-1";
 
-describe("Disputes at PayPal", () => {
+layer(database())("Disputes at PayPal", (it) => {
   it.effect("are reported as PayPal tells them when it is asked, and are answered at PayPal", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* open({
@@ -765,7 +775,7 @@ describe("Disputes at PayPal", () => {
   );
 });
 
-describe("The balance at PayPal", () => {
+layer(database())("The balance at PayPal", (it) => {
   it.effect("is what it holds in each currency, and what of it is available if it tells that", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* open({
@@ -798,7 +808,7 @@ describe("The balance at PayPal", () => {
   );
 });
 
-describe("Keeping PayPal accounts", () => {
+layer(database())("Keeping PayPal accounts", (it) => {
   const keeping = { ...settings, keepMethods: true };
   const vault = "https://uri.paypal.com/services/vault/payment-tokens/readwrite";
   const setUp = "POST /v3/vault/setup-tokens";
@@ -1013,7 +1023,7 @@ const AnyMoney = Schema.Struct({
 
 const succeeds = <A, E>(effect: Effect.Effect<A, E>) => Effect.map(Effect.exit(effect), Exit.isSuccess);
 
-describe("Amounts at PayPal", () => {
+layer(database())("Amounts at PayPal", (it) => {
   it.effect("are decimal numbers", () =>
     Effect.gen(function* () {
       const told = yield* Effect.forEach(

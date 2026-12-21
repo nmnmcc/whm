@@ -1,6 +1,16 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import { Domain, Gateway, Money } from "@nmnmcc/wsctl/plugin";
-import { computer, failureOf, money, ok, payable, play, problemsOf, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  computer,
+  database,
+  failureOf,
+  money,
+  ok,
+  payable,
+  play,
+  problemsOf,
+  type Reply,
+} from "@nmnmcc/wsctl/plugin/testing";
 import {
   Array,
   Context,
@@ -158,7 +168,7 @@ const answering = (reply: Reply, ...before: ReadonlyArray<string>) => ({
 const refunding = (reply: Reply) =>
   Effect.flatMap(play(stripe, settings, answering(reply)), ({ gateway }) => gateway.refund("pi_1", amount, "key"));
 
-describe("Stripe", () => {
+layer(database())("Stripe", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
@@ -318,7 +328,7 @@ describe("Stripe", () => {
   );
 });
 
-describe("Notifications of Stripe", () => {
+layer(database())("Notifications of Stripe", (it) => {
   it.effect("report a payment as Stripe tells it when it is asked", () =>
     Effect.gen(function* () {
       const bodies = [
@@ -569,7 +579,7 @@ describe("Notifications of Stripe", () => {
   );
 });
 
-describe("Coming back from Stripe", () => {
+layer(database())("Coming back from Stripe", (it) => {
   it.effect("reports the payment", () =>
     Effect.gen(function* () {
       const { gateway } = yield* play(stripe, settings, {
@@ -607,7 +617,7 @@ describe("Coming back from Stripe", () => {
   );
 });
 
-describe("Charging a card that Stripe keeps", () => {
+layer(database())("Charging a card that Stripe keeps", (it) => {
   const declined = { status: '"requires_payment_method"', amount_received: "0", latest_charge: "null" };
   const automatic = { metadata: `{"wsctl":"${invoiceId}","charged":"kept"}` };
 
@@ -755,7 +765,7 @@ describe("Charging a card that Stripe keeps", () => {
   );
 });
 
-describe("Refunds through Stripe", () => {
+layer(database())("Refunds through Stripe", (it) => {
   it.effect("pay the amount back", () =>
     Effect.gen(function* () {
       const { calls, gateway, received } = yield* play(stripe, settings, answering(ok(refund("re_1", "succeeded"))));
@@ -823,7 +833,7 @@ describe("Refunds through Stripe", () => {
   );
 });
 
-describe("The form of Stripe on the page", () => {
+layer(database())("The form of Stripe on the page", (it) => {
   const onPage = { ...settings, publishableKey: "pk_test_123" };
   const created = ok('{"id":"pi_1","client_secret":"pi_1_secret_abc"}');
 
@@ -951,7 +961,7 @@ const setupOf = (changes = "") =>
       `"payment_method":${visa},"last_setup_error":null${changes}}`,
   );
 
-describe("Keeping a payment method with Stripe", () => {
+layer(database())("Keeping a payment method with Stripe", (it) => {
   const asking: Gateway.Keeping = {
     customer: payable.customer,
     onPage: true,
@@ -1192,7 +1202,7 @@ const stateAfter = (changes: Readonly<Record<string, string>>) =>
 const mandate = (status: string) =>
   `{"id":"mandate_1","object":"mandate","payment_method":"pm_1","status":"${status}","type":"multi_use"}`;
 
-describe("Disputes at Stripe", () => {
+layer(database())("Disputes at Stripe", (it) => {
   it.effect("are reported as Stripe tells them when it is asked, if their payment is ours", () =>
     Effect.gen(function* () {
       const asked = {
@@ -1277,7 +1287,7 @@ describe("Disputes at Stripe", () => {
   );
 });
 
-describe("Mandates at Stripe", () => {
+layer(database())("Mandates at Stripe", (it) => {
   it.effect("that end make the bank account that they belong to lapse", () =>
     Effect.gen(function* () {
       const answers = (status: string) => ({
@@ -1293,7 +1303,7 @@ describe("Mandates at Stripe", () => {
   );
 });
 
-describe("The balance at Stripe", () => {
+layer(database())("The balance at Stripe", (it) => {
   it.effect("is what it can pay out and what is on its way, in each currency", () =>
     Effect.gen(function* () {
       const { gateway } = yield* play(stripe, settings, {
@@ -1321,7 +1331,7 @@ const AnyMoney = Schema.Struct({
 
 const succeeds = <A, E>(effect: Effect.Effect<A, E>) => Effect.map(Effect.exit(effect), Exit.isSuccess);
 
-describe("Amounts at Stripe", () => {
+layer(database())("Amounts at Stripe", (it) => {
   it.effect("are whole numbers of the units that Stripe counts in", () =>
     Effect.gen(function* () {
       const told = yield* Effect.forEach(

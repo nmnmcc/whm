@@ -6,23 +6,23 @@
  */
 import { Effect, Schema } from "effect";
 import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
-import type { KeyValueStore } from "effect/persistence";
 
 import type { SettingsSchema } from "#domain/Modules";
+import type { Database } from "#server/database/Database";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 
 /**
- * What a module may use when it is opened: the clients of HTTP, the records of
- * its plugin, and cryptography. Anything else it brings itself.
+ * What a module may use when it is opened: the clients of HTTP, the database
+ * of wsctl with the tables of its plugin, and cryptography.
  *
  * @since 0.1.0
  */
 export type Services =
   | Http
-  | KeyValueStore.KeyValueStore
+  | Database
   | Digest.Digest
   | Mac.Mac
   | Aead.Aead

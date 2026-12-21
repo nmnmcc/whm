@@ -1,6 +1,16 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import { Domain, Gateway } from "@nmnmcc/wsctl/plugin";
-import { computer, failureOf, money, ok, payable, play, problemsOf, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  computer,
+  database,
+  failureOf,
+  money,
+  ok,
+  payable,
+  play,
+  problemsOf,
+  type Reply,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Option, Redacted, Schema } from "effect";
 import { Headers } from "effect/http";
 
@@ -159,7 +169,7 @@ const paymentProfileTold = (change: string) =>
 
 const requestsOf = Effect.map(Array.map(([command]: readonly [string, unknown]) => command));
 
-describe("Authorize.net", () => {
+layer(database())("Authorize.net", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });

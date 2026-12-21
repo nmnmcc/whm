@@ -6,4 +6,4 @@ import { unionpay } from "./UnionPay.ts";
 
 export { make, unionpay } from "./UnionPay.ts";
 
-export default Plugin.make({ name: "unionpay", texts, provides: { gateways: { unionpay } } });
+export default Plugin.make({ name: "unionpay", texts, provides: { gateways: { unionpay } }, migrations: "drizzle" });

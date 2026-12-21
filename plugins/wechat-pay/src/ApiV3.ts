@@ -10,11 +10,14 @@
  * @see https://pay.weixin.qq.com/doc/v3/merchant/4012551764
  * @see https://pay.weixin.qq.com/doc/global/v3/en/4012357140
  */
-import { Certificates, Failure, Gateway, Http, Records } from "@nmnmcc/wsctl/plugin";
+import { Certificates, Failure, Gateway, Http, Tables } from "@nmnmcc/wsctl/plugin";
+import { and, eq, lte } from "drizzle-orm";
 import { Array, Clock, DateTime, Effect, Option, Redacted, Result, Schema, String } from "effect";
 import { Aead, Digest, KeyFormat, SecureRandom, Signature } from "effect/crypto";
 import { Base64, Hex } from "effect/encoding";
 import { Headers, HttpClientRequest } from "effect/http";
+
+import { certificates, fetches } from "./Tables.ts";
 
 /** How WeChat Pay signs, and how merchants sign for it. */
 export const rsa = Signature.rsaPkcs1v15({ hash: Digest.sha256, modulusLength: 2048 });
@@ -23,7 +26,7 @@ export const rsa = Signature.rsaPkcs1v15({ hash: Digest.sha256, modulusLength: 2
 const tolerance = 5 * 60;
 
 /** Anyone can name a certificate that is not known, so they are fetched again at most once a minute. */
-const refetching = 60 * 1000;
+const refetching = { minutes: 1 } as const;
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -181,8 +184,7 @@ export const connect = Effect.fnUntraced(function* (account: Account) {
   const signatures = yield* Signature.Signature;
   const aead = yield* Aead.Aead;
   const random = yield* SecureRandom.SecureRandom;
-  const certificates = yield* Records.typed(Schema.String);
-  const fetched = yield* Records.typed(Schema.Finite);
+  const { read, transaction } = yield* Tables.Database;
   const services = yield* Effect.context<Signature.Signature>();
 
   const privateKey = yield* KeyFormat.decodePrivate(
@@ -246,14 +248,17 @@ export const connect = Effect.fnUntraced(function* (account: Account) {
     );
   });
 
-  const at = (serial: string) => `certificates/${account.merchantId}/${serial}`;
-
   /** The key of a certificate that is kept and valid now. */
   const kept = (serial: string) =>
     Effect.gen(function* () {
-      const text = yield* Effect.orDie(certificates.get(at(serial)));
-      if (Option.isNone(text)) return Option.none<Signature.PublicKey>();
-      const certificate = yield* Effect.option(Certificates.read(text.value));
+      const [row] = yield* Effect.orDie(
+        read
+          .select({ text: certificates.certificate })
+          .from(certificates)
+          .where(and(eq(certificates.merchantId, account.merchantId), eq(certificates.serial, serial))),
+      );
+      if (row === undefined) return Option.none<Signature.PublicKey>();
+      const certificate = yield* Effect.option(Certificates.read(row.text));
       if (Option.isNone(certificate) || !Certificates.isValidAt(certificate.value, yield* DateTime.now)) {
         return Option.none<Signature.PublicKey>();
       }
@@ -283,20 +288,44 @@ export const connect = Effect.fnUntraced(function* (account: Account) {
     const isGenuine = Option.isSome(key) && (yield* signedBy(key.value, answer.headers, answer.text));
     if (!isGenuine)
       return yield* Failure.unreachable("The platform certificates bear no valid signature of WeChat Pay.");
-    return yield* Effect.forEach(
-      found,
-      ({ certificate, text }) => Effect.orDie(certificates.set(at(certificate.serialHex), text)),
-      { discard: true },
-    );
+    return yield* transaction(
+      Effect.forEach(
+        found,
+        ({ certificate, text }) =>
+          Tables.Writer.use((writer) =>
+            writer
+              .insert(certificates)
+              .values({ merchantId: account.merchantId, serial: certificate.serialHex, certificate: text })
+              .onConflictDoUpdate({
+                target: [certificates.merchantId, certificates.serial],
+                set: { certificate: text },
+              }),
+          ),
+        { discard: true },
+      ),
+    ).pipe(Effect.orDie);
   });
 
-  const download = Effect.gen(function* () {
-    const now = yield* Clock.currentTimeMillis;
-    const last = yield* Effect.orDie(fetched.get(`fetched/${account.merchantId}`));
-    if (Option.isSome(last) && now - last.value < refetching) return yield* Effect.void;
-    yield* Effect.orDie(fetched.set(`fetched/${account.merchantId}`, now));
-    return yield* fetch;
+  /** Whether the certificates may be fetched now, which then counts as the last time that they were. */
+  const mayFetch = Effect.gen(function* () {
+    const fetchedAt = yield* DateTime.now;
+    const noted = yield* transaction(
+      Tables.Writer.use((writer) =>
+        writer
+          .insert(fetches)
+          .values({ merchantId: account.merchantId, fetchedAt })
+          .onConflictDoUpdate({
+            target: fetches.merchantId,
+            set: { fetchedAt },
+            setWhere: lte(fetches.fetchedAt, DateTime.subtract(fetchedAt, refetching)),
+          })
+          .returning({ merchantId: fetches.merchantId }),
+      ),
+    ).pipe(Effect.orDie);
+    return Array.isReadonlyArrayNonEmpty(noted);
   });
+
+  const download = Effect.flatMap(mayFetch, (may) => (may ? fetch : Effect.void));
 
   /** The key that a serial number in the headers names: the public key, or a platform certificate. */
   const keyFor = (serial: string) =>

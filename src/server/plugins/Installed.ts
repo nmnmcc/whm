@@ -3,7 +3,7 @@
  * install` puts into `$WSCTL_DATA_DIR/plugins`, and directories, both named in
  * `WSCTL_PLUGINS`. Starting never downloads anything.
  */
-import { registerHooks } from "node:module";
+import { findPackageJSON, registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { Array, Config, Effect, FileSystem, Option, Path, Predicate, Result, Schema, String } from "effect";
@@ -72,16 +72,17 @@ const unfit = ({ peerDependencies }: Manifest): Option.Option<string> => {
     : Option.some(`It wants @nmnmcc/wsctl ${range}, and this is ${packageJson.version}.`);
 };
 
+/** Whether a specifier names a package or something of it. */
+const isOf = (specifier: string, peer: string) => specifier === peer || String.startsWith(specifier, `${peer}/`);
+
 /**
- * Lets every plugin import `effect` and the plugin API as wsctl has them,
- * wherever it lies, so that there is one Effect in the process.
+ * Lets every plugin import Effect, Drizzle and the plugin API as wsctl has
+ * them, wherever it lies, so that there is one of each in the process.
  */
 const shared = Effect.sync(() =>
   registerHooks({
     resolve: (specifier, context, next) =>
-      specifier === "effect" ||
-      String.startsWith(specifier, "effect/") ||
-      String.startsWith(specifier, "@nmnmcc/wsctl/plugin")
+      Array.some(["effect", "drizzle-orm", "@nmnmcc/wsctl/plugin"], (peer) => isOf(specifier, peer))
         ? next(specifier, { ...context, parentURL: import.meta.url })
         : next(specifier, context),
   }),
@@ -100,6 +101,7 @@ const read = (origin: string, root: string, source: Candidate["source"]) =>
       source,
       origin,
       version: manifest.version,
+      directory: root,
       exported: Result.fail(problem),
     });
     const problem = unfit(manifest);
@@ -110,13 +112,14 @@ const read = (origin: string, root: string, source: Candidate["source"]) =>
         source,
         origin,
         version: manifest.version,
+        directory: root,
         exported: Result.succeed(Predicate.hasProperty(module, "default") ? module.default : module),
       })),
       Effect.catch((cause) => Effect.succeed(failed(`Importing ${file} failed: ${cause}`))),
     );
   }).pipe(
     Effect.catch((problem) =>
-      Effect.succeed<Candidate>({ source, origin, version: "", exported: Result.fail(problem) }),
+      Effect.succeed<Candidate>({ source, origin, version: "", directory: root, exported: Result.fail(problem) }),
     ),
   );
 
@@ -134,8 +137,22 @@ export const installed = Effect.gen(function* () {
   );
 });
 
+/** The plugins that come with wsctl, with where Node.js finds them. */
+export const bundledHere = Effect.forEach(bundled, (candidate) =>
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+    const manifest = findPackageJSON(candidate.origin, import.meta.url);
+    return manifest === undefined
+      ? yield* Effect.die(`${candidate.origin}, which comes with wsctl, is not installed.`)
+      : { ...candidate, directory: path.dirname(manifest) };
+  }),
+);
+
 /** Every plugin: those that come with wsctl first, and then those that are installed. */
-export const all = Effect.map(installed, (others): ReadonlyArray<Candidate> => [...bundled, ...others]);
+export const all = Effect.map(Effect.all([bundledHere, installed]), ([own, others]): ReadonlyArray<Candidate> => [
+  ...own,
+  ...others,
+]);
 
 /**
  * Installs the npm packages that `WSCTL_PLUGINS` names, with a lockfile and

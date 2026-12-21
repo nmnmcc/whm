@@ -1,11 +1,14 @@
 /** The plugins of the installation as staff see them, and what those that are gone left. */
-import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Struct } from "effect";
+import { assert, it, layer } from "@effect/vitest";
+import { Array, Cause, Effect, Exit, Option, Result, Struct } from "effect";
+import { SqlClient } from "effect/sql";
 
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { operation } from "#server/Operation";
 import * as Plugins from "#server/Plugins";
+import { bundled } from "#server/plugins/Bundled";
+import * as Loader from "#server/plugins/Loader";
 
 import * as World from "../support/world.ts";
 
@@ -14,14 +17,43 @@ const pluginNamed = (name: string) =>
     Option.getOrUndefined(Array.findFirst(plugins, (one) => one.name === name)),
   );
 
-/** What a plugin that is no longer installed left: the settings of its payment provider, and a record of its own. */
+/** What a plugin that is no longer installed left: the settings of its payment provider, and a table of its own. */
 const leftByWorldpay = operation(
-  Writer.use((writer) =>
-    Effect.andThen(
-      writer.insert(tables.settings).values({ key: "gateway:worldpay", value: { enabled: true, sealed: "" } }),
-      writer.insert(tables.pluginRecords).values({ plugin: "worldpay", key: "token", value: "{}" }),
-    ),
-  ),
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    const sql = yield* SqlClient.SqlClient;
+    yield* writer.insert(tables.settings).values({ key: "gateway:worldpay", value: { enabled: true, sealed: "" } });
+    yield* sql`CREATE SCHEMA worldpay`;
+    yield* sql`CREATE TABLE worldpay.tokens (token text PRIMARY KEY)`;
+    yield* sql`CREATE TABLE drizzle.plugin_worldpay (id serial PRIMARY KEY)`;
+  }),
+);
+
+/** The tables that a plugin has, and whether the record of its migrations is still there. */
+const tablesOf = (schema: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const [own, record] = yield* Effect.all([
+      sql`SELECT FROM information_schema.tables WHERE table_schema = ${schema}`,
+      sql`SELECT FROM information_schema.tables WHERE table_schema = 'drizzle' AND table_name = ${`plugin_${schema}`}`,
+    ]);
+    return { own: own.length, record: record.length };
+  });
+
+it.effect("A plugin that cannot be loaded keeps wsctl from starting, as a part of its own would", () =>
+  Effect.gen(function* () {
+    const broken: Loader.Candidate = {
+      source: "directory",
+      origin: "/srv/wsctl/plugins/broken",
+      version: "1.0.0",
+      directory: "/srv/wsctl/plugins/broken",
+      exported: Result.fail("Its import failed: SyntaxError"),
+    };
+    const exit = yield* Effect.exit(Loader.loadable([...bundled, broken]));
+    const told = Exit.isFailure(exit) ? Cause.pretty(exit.cause) : "";
+    assert.include(told, "The plugin /srv/wsctl/plugins/broken cannot be loaded:\n  Its import failed: SyntaxError");
+    assert.lengthOf(yield* Loader.loadable(bundled), bundled.length);
+  }),
 );
 
 layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
@@ -35,12 +67,16 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
         "gocardless",
         "mollie",
         "authorize-net",
+        "alipay",
+        "alipay-global",
+        "wechat-pay",
+        "unionpay",
         "vies",
         "hmrc",
       ]);
       assert.deepStrictEqual(remains, []);
       const stripe = yield* pluginNamed("stripe");
-      World.isWith(stripe, { source: "bundled", origin: "@nmnmcc/wsctl-stripe", enabled: true, problems: [] });
+      World.isWith(stripe, { source: "bundled", origin: "@nmnmcc/wsctl-stripe", enabled: true });
       assert.deepStrictEqual(
         Array.map(stripe?.modules ?? [], ({ failedAt, kind, label, name }) => ({
           name,
@@ -67,8 +103,10 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
       ]);
       yield* Plugins.forget({ kind: "gateway", name: "worldpay" });
       assert.deepStrictEqual(yield* remains, [{ kind: "plugin", name: "worldpay" }]);
+      assert.deepStrictEqual(yield* tablesOf("worldpay"), { own: 1, record: 1 });
       yield* Plugins.forget({ kind: "plugin", name: "worldpay" });
       assert.deepStrictEqual(yield* remains, []);
+      assert.deepStrictEqual(yield* tablesOf("worldpay"), { own: 0, record: 0 });
       // Stripe is still there, and so has left nothing behind.
       World.isWith(yield* Effect.flip(Plugins.forget({ kind: "gateway", name: "stripe" })), { _tag: "NotFound" });
     }),

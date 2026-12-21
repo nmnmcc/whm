@@ -335,23 +335,6 @@ export const exports = snakeCase.table("exports", {
   filters: json(Schema.Array(Filter)).notNull(),
 });
 
-/**
- * What a plugin keeps for itself, by its name and a key of its own. The value
- * is text, as the plugin wrote it.
- */
-export const pluginRecords = snakeCase.table(
-  "plugin_records",
-  {
-    plugin: text().notNull(),
-    key: text().notNull(),
-    value: text().notNull(),
-    updatedAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (table) => [primaryKey({ columns: [table.plugin, table.key] })],
-);
-
 /** A call to a panel, registrar or gateway, without its secrets. */
 export const moduleLogs = snakeCase.table("module_logs", {
   id: id<ModuleLogId>(),

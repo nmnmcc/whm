@@ -1,14 +1,15 @@
 /**
- * The plugins of the installation as staff see them: what each brings, why
- * one was not loaded, and what those that are gone left behind. Switching a
- * plugin off ends what it is asked for, and keeps its settings and records.
+ * The plugins of the installation as staff see them: what each brings, and
+ * what those that are gone left behind. Switching a plugin off ends what it is
+ * asked for, and keeps its settings and tables.
  */
 import { and, eq, inArray, like, max, or } from "drizzle-orm";
-import { Array, Effect, Option, Record, Result, String } from "effect";
+import { Array, Effect, Option, Record, Result, Schema, String } from "effect";
+import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
-import type { ModuleName } from "#domain/Modules";
-import type { PluginsView, Remains } from "#domain/Plugins";
+import { ModuleName } from "#domain/Modules";
+import { type PluginsView, type Remains, schemaOf } from "#domain/Plugins";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -17,12 +18,27 @@ import { Authorities } from "./modules/Authority.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import { audit, operation } from "./Operation.ts";
 import { Plugins } from "./plugins/Loader.ts";
+import { recordOf, recordsSchema } from "./plugins/Tables.ts";
 
 /** What stored settings name: a plugin, or a module of one. */
 const kindOf = (key: string): Option.Option<Remains> => {
   const [kind, name = ""] = String.split(key, ":");
   return kind === "plugin" || kind === "gateway" || kind === "authority" ? Option.some({ kind, name }) : Option.none();
 };
+
+const Recorded = Schema.Array(Schema.Struct({ name: Schema.String }));
+
+/** The plugins whose tables were made, by the records of their migrations. */
+const migrated = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql`
+    SELECT substr(table_name, 8) AS name FROM information_schema.tables
+    WHERE table_schema = ${recordsSchema} AND table_name LIKE 'plugin\_%'
+  `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Recorded)), Effect.orDie);
+  return Array.getSomes(
+    Array.map(rows, ({ name }) => Schema.decodeOption(ModuleName)(String.replaceAll(name, "_", "-"))),
+  );
+});
 
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -68,15 +84,13 @@ export const list = Effect.gen(function* () {
         ),
       ),
   );
-  const recorded = yield* Effect.orDie(
-    read.selectDistinct({ plugin: tables.pluginRecords.plugin }).from(tables.pluginRecords),
-  );
+  const recorded = yield* migrated;
   const loaded = new Set(Array.map(found, ({ name }) => name));
   const isThere = ({ kind, name }: Remains) =>
     kind === "plugin" ? loaded.has(name) : (kind === "gateway" ? gateways : authorities).has(name);
   const left: ReadonlyArray<Remains> = [
     ...Array.getSomes(Array.map(stored, ({ key }) => kindOf(key))),
-    ...Array.map(recorded, ({ plugin }): Remains => ({ kind: "plugin", name: plugin })),
+    ...Array.map(recorded, (plugin): Remains => ({ kind: "plugin", name: plugin })),
   ];
   const remains = Array.dedupeWith(
     Array.filter(left, (remain) => !isThere(remain)),
@@ -87,18 +101,17 @@ export const list = Effect.gen(function* () {
 
 /** Switches a plugin that is loaded on or off. */
 export const switchTo = Effect.fn("Plugins.switchTo")(function* (name: ModuleName, enabled: boolean) {
-  const loaded = Array.findFirst(
-    yield* Plugins,
-    (plugin) => plugin.name === name && Array.isReadonlyArrayEmpty(plugin.problems),
+  yield* Effect.fromOption(
+    Array.findFirst(yield* Plugins, (plugin) => plugin.name === name),
+    () => new NotFound(),
   );
-  yield* Effect.fromOption(loaded, () => new NotFound());
   yield* Modules.switchPlugin(name, enabled);
 });
 
 /**
  * Forgets what a plugin that is gone left: the settings of one of its
- * modules, or its own state and records. What was paid through it stays in
- * the books.
+ * modules, or its own state and its tables with the record of their
+ * migrations. What was paid through it stays in the books.
  */
 export const forget = Effect.fn("Plugins.forget")(function* (remains: Remains) {
   const { remains: all } = yield* list;
@@ -109,7 +122,10 @@ export const forget = Effect.fn("Plugins.forget")(function* (remains: Remains) {
       const writer = yield* Writer;
       yield* writer.delete(tables.settings).where(eq(tables.settings.key, `${remains.kind}:${remains.name}`));
       if (remains.kind === "plugin") {
-        yield* writer.delete(tables.pluginRecords).where(eq(tables.pluginRecords.plugin, remains.name));
+        const sql = yield* SqlClient.SqlClient;
+        const { migrationsSchema, migrationsTable } = recordOf(remains.name);
+        yield* sql`DROP SCHEMA IF EXISTS ${sql(schemaOf(remains.name))} CASCADE`;
+        yield* sql`DROP TABLE IF EXISTS ${sql(migrationsSchema)}.${sql(migrationsTable)}`;
       }
       yield* audit({ _tag: "RecordDeleted", record: remains.kind, name: remains.name });
     }),

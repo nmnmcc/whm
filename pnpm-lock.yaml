@@ -331,6 +331,12 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
+      '@effect/sql-pglite':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.5.17
       '@formatjs/intl-localematcher':
         specifier: 'catalog:'
         version: 0.10.4
@@ -434,18 +440,12 @@ importers:
       '@effect/platform-browser':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
-      '@effect/sql-pglite':
-        specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.78.3
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
-      '@electric-sql/pglite':
-        specifier: 'catalog:'
-        version: 0.5.17
       '@fontsource-variable/roboto':
         specifier: 'catalog:'
         version: 5.3.1
@@ -524,6 +524,9 @@ importers:
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -536,6 +539,9 @@ importers:
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -632,6 +638,9 @@ importers:
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -656,6 +665,9 @@ importers:
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
       effect:
         specifier: 'catalog:'
         version: 4.2.1

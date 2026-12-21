@@ -4,7 +4,8 @@
  * with a card, online banking or 云闪付, and, with 二维码支付, a code on
  * computers that 云闪付 and the apps of banks scan.
  */
-import { Certificates, Domain, Failure, Gateway, Http, Money, Plugin, Records, Setting } from "@nmnmcc/wsctl/plugin";
+import { Certificates, Domain, Failure, Gateway, Http, Money, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
+import { asc, eq, type SQL } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Record, Redacted, Schema, String } from "effect";
 import { type Digest, KeyFormat, SecureRandom, type Signature } from "effect/crypto";
 import { Hex } from "effect/encoding";
@@ -12,6 +13,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { type Authorities, unionpay as published } from "./Authorities.ts";
 import { answerOf, chainOf, type Fields, rsa, sign, verified } from "./Messages.ts";
+import { refunds, trades } from "./Tables.ts";
 import { texts } from "./texts.ts";
 
 const hosts = { production: "https://acpgateway.cup.com.cn", test: "https://gateway.test.cup.com.cn" };
@@ -45,24 +47,23 @@ const underWay = ["03", "04", "05"];
 /** What is busy or not open now may work later. */
 const passing = ["02", "03", "04", "05", "06", "37"];
 
-/**
- * One checkout of a payable, which UnionPay knows by `orderId` and `txnTime`.
- * Its product (`bizType`, `channelType`) and address for notifications go
- * into a refund of it again.
- */
-const Trade = Schema.Struct({
-  payableId: Gateway.PayableId,
-  orderId: Schema.String,
-  txnTime: Schema.String,
-  txnAmt: Fen,
-  bizType: Schema.String,
-  channelType: Schema.String,
-  backUrl: Schema.String,
-});
-type Trade = typeof Trade.Type;
+/** One checkout of a payable, as UnionPay was sent it. */
+const columns = {
+  payableId: trades.payableId,
+  orderId: trades.orderId,
+  txnTime: trades.txnTime,
+  txnAmt: trades.txnAmt,
+  bizType: trades.bizType,
+  channelType: trades.channelType,
+  backUrl: trades.backUrl,
+};
+type Trade = Pick<typeof trades.$inferSelect, keyof typeof columns>;
 
-/** A refund that was asked for, so that asking again for the same is that refund. */
-const Asked = Schema.Struct({ orderId: Schema.String, txnTime: Schema.String });
+/** How UnionPay knows a trade or a refund: by its order and the time that it was sent. */
+interface Asked {
+  readonly orderId: string;
+  readonly txnTime: string;
+}
 
 /** What every answer says. */
 const Answer = Schema.Struct({ respCode: Schema.String, respMsg: Schema.String });
@@ -161,10 +162,7 @@ export const make = (authorities: Authorities) =>
       const { verifying: client } = yield* Http.Http;
       const random = yield* SecureRandom.SecureRandom;
       const crypto = yield* Effect.context<Digest.Digest | Signature.Signature>();
-      const trades = yield* Records.typed(Trade);
-      const payables = yield* Records.typed(Schema.Array(Schema.String));
-      const payments = yield* Records.typed(Schema.String);
-      const refunds = yield* Records.typed(Asked);
+      const database = yield* Tables.Database;
 
       const common = {
         version: "5.1.0",
@@ -196,26 +194,27 @@ export const make = (authorities: Authorities) =>
       });
 
       /** What UnionPay knows of a trade or a refund, if it knows it. */
-      const query = Effect.fnUntraced(function* (order: typeof Asked.Type) {
-        const answer = yield* ask("queryTrans.do", { txnType: "00", txnSubType: "00", bizType: "000000", ...order });
+      // Only what names the order is sent: the query has a business type of its own, and takes no other fields.
+      const query = Effect.fnUntraced(function* ({ orderId, txnTime }: Asked) {
+        const answer = yield* ask("queryTrans.do", {
+          txnType: "00",
+          txnSubType: "00",
+          bizType: "000000",
+          orderId,
+          txnTime,
+        });
         const { respCode } = yield* read(Answer)(answer);
         if (respCode === "34") return Option.none<Found>();
         if (respCode !== "00") return yield* refusal(answer);
         return Option.some(yield* read(Found)(answer));
       });
 
-      /**
-       * Keeps a trade before UnionPay hears of it, so that whatever UnionPay
-       * tells of it finds it. Two checkouts at once may lose one from the list
-       * of the payable, which only the way back reads; its trade stays.
-       */
-      const keep = Effect.fnUntraced(function* (trade: Trade) {
-        yield* trades.set(`trade/${trade.orderId}`, trade);
-        const key = `payable/${trade.payableId}`;
-        yield* payables.set(key, [...Option.getOrElse(yield* payables.get(key), () => []), trade.orderId]);
-      }, Effect.orDie);
+      const write = <A, E>(change: Effect.Effect<A, E, Tables.Writer>) =>
+        Effect.asVoid(Effect.orDie(database.transaction(change)));
 
-      const tradeOf = (orderId: string) => Effect.orDie(trades.get(`trade/${orderId}`));
+      /** The trades that a condition finds, the oldest first. */
+      const tradesWhere = (condition: SQL) =>
+        Effect.orDie(database.read.select(columns).from(trades).where(condition).orderBy(asc(trades.createdAt)));
 
       /** A payment of a trade of this module is booked with the amount that the trade asked for, and no other. */
       const paid = Effect.fnUntraced(function* (trade: Trade, queryId: string, txnAmt: string) {
@@ -223,7 +222,11 @@ export const make = (authorities: Authorities) =>
           return yield* Failure.refused(
             `UnionPay tells of ${txnAmt} fen for order ${trade.orderId}, which asked for ${trade.txnAmt}.`,
           );
-        yield* Effect.orDie(payments.set(`payment/${queryId}`, trade.orderId));
+        yield* write(
+          Tables.Writer.use((writer) =>
+            writer.update(trades).set({ queryId }).where(eq(trades.orderId, trade.orderId)),
+          ),
+        );
         return {
           _tag: "Paid",
           payableId: trade.payableId,
@@ -256,7 +259,8 @@ export const make = (authorities: Authorities) =>
             channelType: scans || onTelephone ? "08" : "07",
             backUrl: payable.notifyUrl.href,
           };
-          yield* keep(trade);
+          // Kept before UnionPay hears of it, so that whatever UnionPay tells of it finds it.
+          yield* write(Tables.Writer.use((writer) => writer.insert(trades).values(trade)));
           const fields = {
             orderId: trade.orderId,
             txnTime: trade.txnTime,
@@ -297,7 +301,7 @@ export const make = (authorities: Authorities) =>
           const payment = Schema.decodeUnknownOption(Consumed)(fields);
           if (Option.isSome(payment)) {
             const { orderId, queryId, txnAmt } = payment.value;
-            const trade = yield* tradeOf(orderId);
+            const trade = Array.head(yield* tradesWhere(eq(trades.orderId, orderId)));
             return Option.isSome(trade) ? [yield* paid(trade.value, queryId, txnAmt)] : [];
           }
           const refund = Schema.decodeUnknownOption(Refund)(fields);
@@ -312,13 +316,7 @@ export const make = (authorities: Authorities) =>
 
         // Nothing that comes back with the customer is believed: UnionPay is asked about each trade of the payable.
         returned: Effect.fn("UnionPay.returned")(function* (payable: Gateway.Payable) {
-          const named = yield* Effect.orDie(payables.get(`payable/${payable.payableId}`));
-          const kept = Array.getSomes(
-            yield* Effect.forEach(
-              Option.getOrElse(named, () => []),
-              tradeOf,
-            ),
-          );
+          const kept = yield* tradesWhere(eq(trades.payableId, payable.payableId));
           const found = yield* Effect.forEach(kept, (trade) =>
             Effect.map(
               query(trade),
@@ -341,10 +339,16 @@ export const make = (authorities: Authorities) =>
 
         refund: Effect.fn("UnionPay.refund")(function* (payment: string, money: Money.Money, key: string) {
           const txnAmt = yield* fenOf(money);
-          const named = yield* Effect.orDie(payments.get(`payment/${payment}`));
-          const trade = Option.isSome(named) ? yield* tradeOf(named.value) : Option.none<Trade>();
+          const trade = Array.head(yield* tradesWhere(eq(trades.queryId, payment)));
           if (Option.isNone(trade)) return yield* Failure.refused(`The payment ${payment} is not one of this module.`);
-          const before = yield* Effect.orDie(refunds.get(`refund/${key}`));
+          const before = Array.head(
+            yield* Effect.orDie(
+              database.read
+                .select({ orderId: refunds.orderId, txnTime: refunds.txnTime })
+                .from(refunds)
+                .where(eq(refunds.key, key)),
+            ),
+          );
           // Asked for before: UnionPay knows how it went, unless it never got it.
           const found = Option.isSome(before) ? yield* query(before.value) : Option.none<Found>();
           if (Option.isSome(found)) {
@@ -357,7 +361,14 @@ export const make = (authorities: Authorities) =>
             Option.isSome(before) && Option.isNone(found)
               ? before.value
               : { orderId: yield* newOrderId, txnTime: beijing(yield* DateTime.now) };
-          yield* Effect.orDie(refunds.set(`refund/${key}`, asked));
+          yield* write(
+            Tables.Writer.use((writer) =>
+              writer
+                .insert(refunds)
+                .values({ key, ...asked })
+                .onConflictDoUpdate({ target: refunds.key, set: asked }),
+            ),
+          );
           const answer = yield* ask("backTransReq.do", {
             ...asked,
             txnType: "04",
@@ -371,7 +382,7 @@ export const make = (authorities: Authorities) =>
           const { respCode } = yield* read(Answer)(answer);
           // UnionPay has taken it, now or before, and tells later whether the money went back.
           if (respCode === "00" || respCode === "12" || Array.contains(underWay, respCode)) return [];
-          yield* Effect.orDie(refunds.remove(`refund/${key}`));
+          yield* write(Tables.Writer.use((writer) => writer.delete(refunds).where(eq(refunds.key, key))));
           return yield* refusal(answer);
         }),
       };

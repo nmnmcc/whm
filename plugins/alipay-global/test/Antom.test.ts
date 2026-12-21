@@ -3,6 +3,7 @@ import { Domain, type Gateway } from "@nmnmcc/wsctl/plugin";
 import {
   complete,
   computer,
+  database,
   failureOf,
   money,
   open,
@@ -24,6 +25,8 @@ import * as Signing from "../src/Signing.ts";
 import { example, exampleSignature } from "./openssl.ts";
 
 const crypto = Layer.provideMerge(Signature.layerWebCrypto, SecureRandom.layerWebCrypto);
+
+const services = Layer.merge(crypto, database(new URL("../drizzle", import.meta.url)));
 
 const dollars = (cents: number) => money(cents, "USD", 2);
 
@@ -120,8 +123,8 @@ const kept = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gat
   return event?._tag === "Kept" ? event.kept : yield* Effect.die("Nothing was kept.");
 });
 
-// Each test has its own clock, as some move it.
-layer(crypto, { buildPerTest: true })("Alipay through Antom", (it) => {
+// Each test has its own clock, as some move it, and its own tables.
+layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
@@ -677,6 +680,62 @@ layer(crypto, { buildPerTest: true })("Alipay through Antom", (it) => {
         const { opened } = yield* open(alipayGlobal, { ...Fake.settings, keepAccounts: false }, fake.answer);
         assert.isUndefined(opened.keep);
         assert.isUndefined(opened.charge);
+      }),
+    );
+  });
+
+  describe("opened again", () => {
+    it.effect("knows the payment requests of before", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const notification = yield* checkoutAndPay(fake, gateway);
+        const { opened } = yield* open(alipayGlobal, Fake.settings, fake.answer);
+        const again = complete(opened);
+        assert.deepStrictEqual(yield* again.notified(notification), yield* gateway.notified(notification));
+        assert.deepStrictEqual(
+          Array.map(yield* again.returned(payable, {}), ({ _tag }) => _tag),
+          ["Paid"],
+        );
+      }),
+    );
+
+    it.effect("repeats a charge with the request of before", () =>
+      Effect.gen(function* () {
+        const { fake, gateway, received } = yield* setup();
+        const { token } = yield* kept(fake, gateway);
+        const events = yield* gateway.charge(payable, token, "renewal");
+        const again = yield* open(alipayGlobal, Fake.settings, fake.answer);
+        assert.deepStrictEqual(yield* complete(again.opened).charge(payable, token, "renewal"), events);
+        assert.strictEqual(
+          (yield* lastAt("/v1/payments/pay", yield* again.received))["paymentRequestId"],
+          (yield* lastAt("/v1/payments/pay", yield* received))["paymentRequestId"],
+        );
+      }),
+    );
+
+    it.effect("knows the payments of refunds in process", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup({}, (request) =>
+          endpointOf(request) === "/v1/payments/refund"
+            ? Option.some(
+                answered("/v1/payments/refund", inProcess("REFUND_IN_PROCESS", "The refund is being processed.")),
+              )
+            : Option.none(),
+        );
+        const payment = referenceOf(yield* gateway.notified(yield* checkoutAndPay(fake, gateway)));
+        assert.deepStrictEqual(yield* gateway.refund(payment, dollars(10_00), "t:12345"), []);
+        const { opened } = yield* open(alipayGlobal, Fake.settings, fake.answer);
+        const notification = yield* fake.notify(dashboard, {
+          notifyType: "REFUND_RESULT",
+          result: { resultCode: "SUCCESS", resultStatus: "S", resultMessage: "success" },
+          refundStatus: "SUCCESS",
+          refundId: "20270000000000000000000001",
+          refundRequestId: "t:12345",
+          refundAmount: { currency: "USD", value: "1000" },
+        });
+        assert.deepStrictEqual(yield* complete(opened).notified(notification), [
+          { _tag: "Refunded", payment, reference: "t:12345", amount: dollars(10_00) },
+        ]);
       }),
     );
   });

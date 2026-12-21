@@ -18,6 +18,9 @@ const crypto = Layer.provideMerge(
   SecureRandom.layerWebCrypto,
 );
 
+/** An empty database for each test, which the modules that it opens share. */
+const tables = Testing.database(new URL("../drizzle", import.meta.url));
+
 const now = DateTime.makeUnsafe("2026-12-21T02:00:00Z");
 
 const payable: Gateway.Payable = { ...Testing.payable, amount: Testing.money(123_45, "CNY", 2) };
@@ -82,7 +85,7 @@ describe("The plugin", () => {
   });
 });
 
-layer(crypto)("WeChat Pay", (test) => {
+layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay", (test) => {
   test.effect("signs a request as the example of WeChat Pay", () =>
     Effect.gen(function* () {
       const key = yield* KeyFormat.decodePrivate(KeyFormat.pem(KeyFormat.pkcs8), ApiV3.rsa, published.merchantKey);
@@ -381,14 +384,29 @@ layer(crypto)("WeChat Pay", (test) => {
         Array.filter(yield* calls, (call) => call === "GET /v3/certificates"),
         ["GET /v3/certificates"],
       );
-      const { gateway: locked } = yield* opened(
-        { signing: "certificate" },
-        { apiV3Key: "0123456789abcdef0123456789abcdef" },
-      );
-      assert.deepStrictEqual(yield* Testing.failureOf(locked.trial), {
+    }),
+  );
+
+  test.effect("takes no platform certificates that the APIv3 key does not open", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* opened({ signing: "certificate" }, { apiV3Key: "0123456789abcdef0123456789abcdef" });
+      assert.deepStrictEqual(yield* Testing.failureOf(gateway.trial), {
         reason: "Refused",
         detail: "What WeChat Pay sent cannot be decrypted with the APIv3 key.",
       });
+    }),
+  );
+
+  test.effect("remembers its trades and the platform certificates when it is opened again", () =>
+    Effect.gen(function* () {
+      const { fake, gateway } = yield* opened({ signing: "certificate" });
+      yield* gateway.checkout(payable, Testing.computer);
+      const number = yield* numberOf(fake);
+      const again = yield* Testing.open(wechatPay, fake.settings, fake.answer);
+      yield* fake.pay(number);
+      const events = yield* Testing.complete(again.opened).returned(payable, {});
+      assert.deepStrictEqual(events, [paid(referenceOf(events))]);
+      assert.deepStrictEqual(yield* again.calls, [`GET /v3/pay/transactions/out-trade-no/${number}`]);
     }),
   );
 

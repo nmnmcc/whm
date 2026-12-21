@@ -654,8 +654,6 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Version ${version}`,
     on: "Ein",
     off: "Aus",
-    notLoaded: "Nicht geladen",
-    problems: "Warum sie nicht geladen wurde",
     kind: { plugin: "Erweiterung", gateway: "Zahlungsanbieter", authority: "Steuerbehörde" },
     failed: (time: string) => `Ein Aufruf ist am ${time} fehlgeschlagen`,
     switchOff: "Ausschalten",

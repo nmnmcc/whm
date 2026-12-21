@@ -3,6 +3,7 @@ import { Certificates, type Gateway } from "@nmnmcc/wsctl/plugin";
 import {
   complete,
   computer,
+  database,
   failureOf,
   money,
   open,
@@ -26,6 +27,9 @@ import { answer } from "./vector.ts";
 const crypto = Layer.mergeAll(Digest.layerWebCrypto, Signature.layerWebCrypto).pipe(
   Layer.provideMerge(SecureRandom.layerWebCrypto),
 );
+
+/** An empty database for each test, which the modules that it opens share. */
+const tables = database(new URL("../drizzle", import.meta.url));
 
 /** The module as it believes the fake. */
 const played = make(Fake.authorities);
@@ -105,7 +109,7 @@ const lastRefund = (received: Effect.Effect<ReadonlyArray<Received>>) =>
     ),
   );
 
-layer(crypto)("UnionPay", (it) => {
+layer(Layer.merge(crypto, tables), { buildPerTest: true })("UnionPay", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
@@ -484,6 +488,23 @@ layer(crypto)("UnionPay", (it) => {
           reason: "Refused",
           detail: "The payment 000000000000000000009 is not one of this module.",
         });
+      }),
+    );
+  });
+
+  describe("opened again", () => {
+    it.effect("remembers its trades, their payments and the refunds that were asked for", () =>
+      Effect.gen(function* () {
+        const world = yield* setUp();
+        const notification = yield* world.fake.pay(yield* checkedOut(world));
+        const payment = queryIdOf(notification);
+        yield* world.gateway.notified(notification);
+        assert.deepStrictEqual(yield* world.gateway.refund(payment, yuan(50_00), "same"), []);
+        const { opened, received } = yield* open(played, Fake.settings, world.fake.answer);
+        const again = complete(opened);
+        assert.deepStrictEqual(yield* again.returned(invoice, {}), [paid(payment)]);
+        assert.deepStrictEqual(yield* again.refund(payment, yuan(50_00), "same"), []);
+        assert.isFalse(Array.some(yield* received, ({ body }) => form(body)["txnType"] === "04"));
       }),
     );
   });

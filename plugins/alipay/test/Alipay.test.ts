@@ -3,6 +3,7 @@ import type { Gateway } from "@nmnmcc/wsctl/plugin";
 import {
   complete,
   computer,
+  database,
   failureOf,
   money,
   open,
@@ -23,6 +24,8 @@ import * as Signing from "../src/Signing.ts";
 import { appPrivateKeyPkcs1, example, exampleSignature } from "./openssl.ts";
 
 const crypto = Layer.provideMerge(Signature.layerWebCrypto, SecureRandom.layerWebCrypto);
+
+const services = Layer.merge(crypto, database(new URL("../drizzle", import.meta.url)));
 
 const payable: Gateway.Payable = { ...anyPayable, amount: money(123_45, "CNY", 2) };
 
@@ -96,8 +99,8 @@ const checkoutAndPay = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Re
   return yield* fake.pay(waiting.trade);
 });
 
-// Each test has its own clock, as some move it.
-layer(crypto, { buildPerTest: true })("Alipay", (it) => {
+// Each test has its own clock, as some move it, and its own tables.
+layer(services, { buildPerTest: true })("Alipay", (it) => {
   it("loads, with its words in every language", () => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
@@ -316,6 +319,22 @@ layer(crypto, { buildPerTest: true })("Alipay", (it) => {
         assert.deepStrictEqual(
           Array.map(yield* fake.waiting, ({ trade }) => trade === closed),
           [false],
+        );
+      }),
+    );
+  });
+
+  describe("opened again", () => {
+    it.effect("knows the trades of before", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const notification = yield* checkoutAndPay(fake, gateway);
+        const { opened } = yield* open(alipay, Fake.settings, fake.answer);
+        const again = complete(opened);
+        assert.deepStrictEqual(yield* again.notified(notification), yield* gateway.notified(notification));
+        assert.deepStrictEqual(
+          Array.map(yield* again.returned(payable, {}), ({ _tag }) => _tag),
+          ["Paid"],
         );
       }),
     );

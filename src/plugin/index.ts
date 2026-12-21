@@ -1,6 +1,6 @@
 /**
  * The API of wsctl for plugins. A plugin imports nothing of wsctl but this
- * module, its part for tests, and Effect.
+ * module, its part for tests, Effect, and Drizzle for its tables.
  *
  * @since 0.1.0
  */
@@ -13,6 +13,6 @@ export * as Http from "./Http.ts";
 export * as Kinds from "./Kinds.ts";
 export * as Money from "./Money.ts";
 export * as Plugin from "./Plugin.ts";
-export * as Records from "./Records.ts";
 export * as Setting from "./Setting.ts";
+export * as Tables from "./Tables.ts";
 export * as Xml from "./Xml.ts";
