@@ -44,6 +44,10 @@ export const logs: StaffTexts["logs"] = {
       withheld: "O envio estava parado na hora. Ele não será enviado depois.",
     },
     rules: "Regras dos e-mails",
+    again: "Enviar de novo",
+    againIntro: (address: string) =>
+      `Ele vai de novo para ${address}. Mude o que quiser: o e-mail no registro continua como estava.`,
+    sentAgain: "O e-mail está a caminho de novo.",
   },
   incoming: {
     intro: "Todos os e-mails enviados aos departamentos e o que aconteceu com eles.",

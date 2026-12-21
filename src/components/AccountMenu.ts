@@ -47,6 +47,8 @@ export const AccountMenu = Html.component({
     /** Who is signed in. */
     name: Schema.String,
     email: Schema.String,
+    /** The address of the picture that stands for them, if there is one. */
+    picture: Schema.optionalKey(Schema.String),
     links: Schema.Array(Schema.Struct({ label: Schema.String, icon: Schema.String, href: Schema.String })),
     mode: Mode,
     /** Staff who act for a customer leave another way. */
@@ -77,7 +79,7 @@ export const AccountMenu = Html.component({
         Stayed: () => $.model,
       }),
     view: (h, { isOpen }) => {
-      const { email, hasSignOut, links, mode, name } = h.props;
+      const { email, hasSignOut, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
       return Menu(h, {
         props: {
@@ -96,7 +98,15 @@ export const AccountMenu = Html.component({
               : undefined,
         view: (menu) =>
           h.div.class("account-menu").children(
-            menu.trigger({ element: IconButton(h, { icon: "account_circle", ariaLabel: common.account }) }),
+            menu.trigger({
+              element:
+                picture === undefined
+                  ? IconButton(h, { icon: "account_circle", ariaLabel: common.account })
+                  : h.button
+                      .class("account-picture")
+                      .attrs({ type: "button", "aria-label": common.account })
+                      .children(h.img.attrs({ src: picture, alt: "" })),
+            }),
             menu.positioner(h.div).children(
               menu.popup(h.div.attr("aria-label", common.account)).children(
                 menu

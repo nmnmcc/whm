@@ -4,13 +4,18 @@
  */
 import { Effect, Layer } from "effect";
 
+import { ecb } from "./authorities/Ecb.ts";
 import { hmrc } from "./authorities/Hmrc.ts";
 import { tedb } from "./authorities/Tedb.ts";
 import { vies } from "./authorities/Vies.ts";
 import { Authorities } from "./Authority.ts";
 import { dialing } from "./Dialing.ts";
+import { ExchangeRates } from "./ExchangeRates.ts";
 import { Gateways } from "./Gateway.ts";
+import { authorizenet } from "./gateways/AuthorizeNet.ts";
 import { banktransfer } from "./gateways/BankTransfer.ts";
+import { gocardless } from "./gateways/GoCardless.ts";
+import { mollie } from "./gateways/Mollie.ts";
 import { paypal } from "./gateways/PayPal.ts";
 import { stripe } from "./gateways/Stripe.ts";
 import { Panels } from "./Panel.ts";
@@ -48,8 +53,9 @@ export const layer = Layer.mergeAll(
     }),
   ),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),
-  Layer.effect(Gateways, Effect.all({ banktransfer, paypal, stripe })),
+  Layer.effect(Gateways, Effect.all({ authorizenet, banktransfer, gocardless, mollie, paypal, stripe })),
   Layer.effect(Probe, dialing),
   Layer.effect(Authorities, Effect.all({ hmrc, vies })),
   Layer.effect(StandardRates, tedb),
+  Layer.effect(ExchangeRates, ecb),
 );

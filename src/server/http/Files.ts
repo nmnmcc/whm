@@ -68,13 +68,16 @@ export const download = ({ content, disposition, mediaType, size }: Effect.Succe
     },
   });
 
-/** Shows a picture. The same address always has the same one. */
-export const picture = ({ content, size, type }: Effect.Success<ReturnType<typeof Pictures.sending>>) =>
+/** Shows a picture. The same address always has the same one. Only the browser keeps one that not everybody may see. */
+export const picture = (
+  { content, size, type }: Effect.Success<ReturnType<typeof Pictures.sending>>,
+  isPublic: boolean,
+) =>
   HttpServerResponse.stream(content, {
     contentType: type,
     contentLength: size,
     headers: {
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": `${isPublic ? "public" : "private"}, max-age=31536000, immutable`,
       "content-security-policy": "default-src 'none'; sandbox",
       "x-content-type-options": "nosniff",
     },

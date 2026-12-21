@@ -8,11 +8,11 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { worked } from "#components/Projects";
 import { Words } from "#components/Words";
+import { Invoicing } from "#domain/Billables";
 import { ProjectId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
 import {
   InvoiceLink,
-  Invoicing,
   minutesBetween,
   ProjectStatusView,
   ProjectView,
@@ -116,6 +116,7 @@ export const ProjectForms = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const { forms: own } = texts.projects;
+      const { billables } = texts.billing;
       const { form, lists, project, statuses, workers } = h.props;
       const { assignee, billing, customer, dueOn, id, status, tasks, time, title } = project;
       const back = StaffRoute.Project.href({ params: { id } });
@@ -184,8 +185,8 @@ export const ProjectForms = Html.component({
               fields.amount(fields.cell("rate"), billing.currency, { label: own.rate, hint: own.rateHint }),
               fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
               fields.radios(fields.cell("invoicing"), {
-                label: own.invoicing,
-                options: Array.map(Invoicing.literals, (value) => ({ value, label: own.invoicings[value] })),
+                label: billables.invoicing,
+                options: Array.map(Invoicing.literals, (value) => ({ value, label: billables.invoicings[value] })),
               }),
               fields.finish(own.bill, back),
             );

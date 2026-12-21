@@ -9,8 +9,17 @@ import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
-import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
+import {
+  AuthorityInput,
+  AuthorityView,
+  GatewayInput,
+  GatewayName,
+  GatewayView,
+  RegistrarInput,
+  RegistrarView,
+} from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
+import { WaySettings, WayView } from "../Payments.ts";
 import { ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
@@ -92,6 +101,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
     HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }),
+    /** How customers see each way to pay, and in which currency it takes their money. */
+    HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
+    HttpApiEndpoint.put("saveWay", "/ways/:gateway", { params: { gateway: GatewayName }, payload: WaySettings, error }),
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),
     HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error }),
 
@@ -108,6 +120,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.delete("removeCurrency", "/currencies/:code", { params: currency, error }),
     /** Makes it the default one, to which all rates refer. */
     HttpApiEndpoint.post("makeStandard", "/currencies/:code/default", { params: currency, error }),
+    /** Takes the latest rates of the European Central Bank, and makes the prices anew if they follow them. */
+    HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }),
 
     HttpApiEndpoint.get("taxRules", "/tax-rules", { success: Schema.Array(TaxRuleView), error }),
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),

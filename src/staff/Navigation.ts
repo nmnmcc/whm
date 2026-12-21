@@ -186,6 +186,8 @@ const all: ReadonlyArray<Section> = [
       entry("Invoices", StaffRoute.Invoices),
       entry("Corrections", StaffRoute.Corrections),
       entry("Transactions", StaffRoute.Transactions),
+      entry("Disputes", StaffRoute.Disputes),
+      entry("Balances", StaffRoute.Balances),
       entry("Billables", StaffRoute.Billables),
       entry("Quotes", StaffRoute.Quotes),
       entry("Affiliates", StaffRoute.Affiliates),

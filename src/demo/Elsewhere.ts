@@ -28,9 +28,10 @@ import { PayableId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import { CountryCode, Email, HostName } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
+import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
@@ -267,6 +268,12 @@ const registry = Effect.map(Elsewhere, ({ domains }) => ({
 }));
 
 /** What the processor keeps of a payment: one and a half percent. */
+/** What the payment provider of the demo holds in a currency of the sample. */
+const held = (amount: number, code: string): Money => ({
+  amount: Amount.make(amount),
+  currency: { code: CurrencyCode.make(code), decimals: 2 },
+});
+
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bills }, { url }, transfer]) => {
@@ -309,9 +316,31 @@ const gateways = Effect.map(Effect.all([Elsewhere, Site, banktransfer]), ([{ bil
     refund: (payment, amount, key) =>
       Effect.succeed([{ _tag: "Refunded", payment, reference: `refund_${key}`, amount }]),
     forget: () => Effect.void,
+    // The processor of the demo takes any card at once, and the customer comes straight back.
+    keep: ({ returnUrl }) => Effect.succeed({ _tag: "Redirect", url: returnUrl }),
+    kept: (customer) =>
+      Effect.map(DateTime.now, (now) => [
+        {
+          _tag: "Kept",
+          customerId: customer.id,
+          kept: {
+            token: Redacted.make(`card_${customer.id}_${DateTime.toEpochMillis(now)}`),
+            label: "Mastercard •••• 4444",
+            expires: String.slice(0, 7)(DateTime.formatIso(DateTime.add(now, { years: 3 }))),
+          },
+        },
+      ]),
+    change: () => Effect.void,
+    balance: Effect.succeed([
+      { available: held(184_250, "EUR"), total: held(203_975, "EUR") },
+      { available: held(41_200, "USD"), total: held(41_200, "USD") },
+    ]),
   };
   return Gateway.Gateways.of({
     banktransfer: transfer,
+    authorizenet: Gateway.define("authorizenet", () => gateway),
+    gocardless: Gateway.define("gocardless", () => gateway),
+    mollie: Gateway.define("mollie", () => gateway),
     paypal: Gateway.define("paypal", () => gateway),
     stripe: Gateway.define("stripe", () => gateway),
   });
@@ -382,6 +411,18 @@ const rates = HashMap.fromIterable(
   ]),
 );
 
+/** What one euro is worth in the currencies of the sample, as the central bank might publish it on any day. */
+const exchangeRates = ExchangeRates.of({
+  latest: Effect.map(DateTime.now, (now) => ({
+    day: CalendarDate.CalendarDate.make(DateTime.formatIsoDate(now)),
+    rates: HashMap.make(
+      [CurrencyCode.make("EUR"), 1],
+      [CurrencyCode.make("USD"), 1.1],
+      [CurrencyCode.make("JPY"), 160],
+    ),
+  })),
+});
+
 /** Nobody writes to the demo. */
 const mailboxes = Mailboxes.of({
   open: () =>
@@ -413,4 +454,5 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Probe, probe),
   Layer.succeed(Authority.Authorities, authorities),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
+  Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

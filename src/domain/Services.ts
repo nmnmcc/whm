@@ -7,7 +7,7 @@ import { Choices } from "./Choice.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
-import { MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
+import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { expects } from "./Problem.ts";
@@ -42,6 +42,8 @@ export const ServiceEdit = Schema.Struct({
   /** Left out if it shall stay. */
   billing: Schema.optionalKey(Billing),
   overdueExempt: Schema.Boolean,
+  /** How its renewals are paid, which decides who is charged. Without a way, as the customer likes. */
+  gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
@@ -176,6 +178,7 @@ export const StaffServiceView = Schema.Struct({
   terminatedOn: Schema.NullOr(CalendarDate),
   hasPassword: Schema.Boolean,
   overdueExempt: Schema.Boolean,
+  gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,
   /** The day of the month on which it is due. */
   anchorDay: Schema.Int,

@@ -8,11 +8,13 @@ import { Array, Effect, Option, Record, Schema } from "effect";
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { type Draft, isAnswerable, kinds, type Topic } from "#domain/Message";
+import { type Draft, isAnswerable, kinds, Message, type Topic } from "#domain/Message";
 import { maxAttachments } from "#domain/Support";
 import {
   type Attempt,
+  type Beginning,
   type DeliveryInput,
+  facts,
   type OwnTemplateEdit,
   type OwnTemplateInput,
   type OwnTemplateView,
@@ -77,6 +79,24 @@ export const view = Effect.fn("Templates.view")(function* (message: TemplateName
     delivery,
     files: changed?.files ?? [],
   } satisfies TemplateView;
+});
+
+/**
+ * The messages of wsctl whose words can begin a mail about a topic: they say
+ * nothing that the topic lacks, are not for staff, and let nobody in.
+ */
+export const beginnings = Effect.fn("Templates.beginnings")(function* (topic: Topic) {
+  const variables = variablesOf(topic);
+  const fitting = Array.filter(
+    TemplateName.literals,
+    (name) =>
+      kinds[name] !== "staff" &&
+      !("link" in Message.cases[name].fields) &&
+      Array.every(facts[name], (variable) => Array.contains(variables, variable)),
+  );
+  return yield* Effect.forEach(fitting, (name) =>
+    Effect.map(view(name), ({ drafts, message }): Beginning => ({ message, drafts })),
+  );
 });
 
 const titleOf = (message: TemplateName) => Effect.map(officeWording, ({ messages }) => messages.mail.title[message]);

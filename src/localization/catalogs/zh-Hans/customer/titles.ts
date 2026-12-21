@@ -26,6 +26,7 @@ export const titles: CustomerTexts["titles"] = {
   Consent: "登录应用",
   Contacts: "联系人",
   Mails: "邮件",
+  Files: "文件",
   Mail: "邮件",
   Services: "服务",
   Service: "服务",

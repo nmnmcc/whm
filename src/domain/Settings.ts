@@ -46,6 +46,8 @@ export const AccountNames = Schema.Literals(["domain", "random"]);
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
+/** A day that every month has. */
+const DayOfMonth = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 28 }));
 
 /** What is renewed, as far as it can be invoiced earlier or later than the rest. */
 export const Renewed = Schema.Literals([...Recurring.literals, "domains"]);
@@ -234,6 +236,24 @@ const rules = {
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
   chargeDaysBefore: setting(Days, 0),
+  /** Counted from the first try. Processors count declined tries, so they are not made every day. */
+  chargeAgain: setting(
+    Schema.NullOr(
+      Schema.Struct({
+        every: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 90 })),
+        times: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 })),
+      }),
+    ),
+    { every: 3, times: 3 },
+  ),
+  /** Otherwise an invoice is paid in the way of its service or order, if it has one. */
+  gatewayChoice: setting(Schema.Boolean, true),
+  /** Otherwise only staff remove what is kept, so that renewals are charged as agreed. */
+  payMethodsRemovable: setting(Schema.Boolean, true),
+  /** The day of the month on which those whose card ends in it are told. */
+  endingNoticeDay: setting(Schema.NullOr(DayOfMonth), 1),
+  /** Otherwise a card is forgotten in the month after its last one. */
+  keepExpiredMethods: setting(Schema.Boolean, false),
   lateFee: setting(
     /** The minimum is in the currency of the operator, as a fixed fee is. */
     Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
@@ -389,6 +409,10 @@ const rules = {
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** Whether the daily work takes the exchange rates that the European Central Bank publishes. */
+  ratesDaily: setting(Schema.Boolean, false),
+  /** Whether prices in other currencies are made from those in the default one whenever rates are taken. */
+  pricesFollowRates: setting(Schema.Boolean, false),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
@@ -516,6 +540,11 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   groupLines: "invoices",
   jointPayments: "invoices",
   chargeDaysBefore: "invoices",
+  chargeAgain: "invoices",
+  gatewayChoice: "invoices",
+  payMethodsRemovable: "invoices",
+  endingNoticeDay: "invoices",
+  keepExpiredMethods: "invoices",
   lateFee: "invoices",
   cancelInvoicesAfter: "invoices",
   suspendAfter: "services",
@@ -598,6 +627,8 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
+  ratesDaily: "automation",
+  pricesFollowRates: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
   askForReleases: "automation",

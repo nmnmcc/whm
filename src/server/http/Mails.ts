@@ -36,6 +36,9 @@ export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
     send: ({ payload }) => operation(Mails.send(payload)),
     count: ({ payload }) => inquiry(Mails.count(payload)),
+    belongings: ({ payload }) => inquiry(Mails.belongings(payload)),
+    beginnings: ({ query }) => inquiry(Templates.beginnings(query.topic)),
+    again: ({ params, payload }) => operation(Mails.again(params.customerId, params.id, payload)),
   }),
 );
 

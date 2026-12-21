@@ -1,9 +1,12 @@
+import { Icon } from "@nmnmcc/material/Icon";
 /** What an administrator says about themselves. */
 import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
+import { enclosing, Enclosures, Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
@@ -13,7 +16,7 @@ import { Words } from "#components/Words";
 import { OwnProfile } from "#domain/Staff";
 import { AfterAnswer } from "#domain/Vocabulary";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, portraitAt, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -31,11 +34,31 @@ class EditSelf extends UiHttpApi.CommandService<EditSelf>()("staff/EditSelf", {
   endpoint: "edit",
 }) {}
 
+class SavePicture extends UiHttpApi.CommandService<SavePicture>()("staff/SavePicture", {
+  ...commands,
+  group: "staffSelf",
+  endpoint: "savePicture",
+  args: { files: Files },
+  request: ({ files }) => ({ payload: enclosing(files) }),
+}) {}
+class RemovePicture extends UiHttpApi.CommandService<RemovePicture>()("staff/RemovePicture", {
+  ...commands,
+  group: "staffSelf",
+  endpoint: "removePicture",
+}) {}
+
 const ProfileForm = Form.make("ProfileForm", {
   input: OwnProfile,
   command: EditSelf,
   args: (payload) => ({ payload }),
 });
+const PictureForm = Form.make("PictureForm", {
+  input: Schema.Struct({ enclosures: Enclosures }),
+  command: SavePicture,
+  args: ({ enclosures: { files } }) => ({ files }),
+  isOnceOnly: true,
+});
+const RemoveButton = Action.make("RemovePicture", Schema.Null, { command: RemovePicture, args: () => ({}) });
 const filled = Form.filled(OwnProfile);
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -60,8 +83,35 @@ export const Profile = Html.component({
       return Page(h, {
         props: { title: texts.titles.Profile },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("narrow stack stack-l").children(
             page.title(h.h1),
+            visit.session !== null &&
+              h.section.class("stack").children(
+                h.div.class("row").children(
+                  visit.session.picture === null
+                    ? h.span.class("portrait").children(Icon(h, "account_circle"))
+                    : h.img.class("portrait").attrs({ src: portraitAt(visit.site, visit.session.picture), alt: "" }),
+                  visit.session.picture !== null &&
+                    RemoveButton(h, {
+                      props: { subject: null, label: own.pictureRemove, look: "plain" },
+                      onEmit: { Done: () => Message.Saved() },
+                    }),
+                ),
+                PictureForm(h, {
+                  props: {
+                    subject: null,
+                    initial: { enclosures: { files: [], limits: { ...visit.site.files.pictures, most: 1 } } },
+                  },
+                  onEmit: { Sent: () => Message.Saved() },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.files(fields.cell("enclosures"), { label: own.picture, hint: own.pictureHint }),
+                      fields.submit(own.pictureSave),
+                    );
+                  },
+                }),
+              ),
             Loaded(h, words, h.queries.self, (self) =>
               ProfileForm(h, {
                 props: { subject: null, initial: filled(self) },
@@ -110,4 +160,4 @@ export const Profile = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSelf.layer, EditSelf.layer]));
+  .pipe(Component.provide([GetSelf.layer, EditSelf.layer, SavePicture.layer, RemovePicture.layer]));

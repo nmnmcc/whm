@@ -42,6 +42,7 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "self" },
     { tag: "Contacts", icon: "group", href: CustomerRoute.Contacts.href, needs: "contacts" },
     { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "mails" },
+    { tag: "Files", icon: "folder", href: CustomerRoute.Files.href, needs: "profile" },
     { tag: "Accounts", icon: "switch_account", href: CustomerRoute.Accounts.href, needs: "self" },
   ],
 };
@@ -93,6 +94,7 @@ const areaOf: Partial<Record<Tag, Area>> = {
   NewAccount: "account",
   Mails: "account",
   Mail: "account",
+  Files: "account",
 };
 
 const areas: ReadonlyArray<Area> = ["services", "domains", "billing", "support"];

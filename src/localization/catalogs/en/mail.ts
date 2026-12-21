@@ -118,6 +118,21 @@ export const mail: Messages["mail"] = {
         "Please check the payment method, or pay here:\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "Nothing to charge for {{invoice}}",
+      body: letter(
+        "We wanted to charge {{invoice}} automatically, but no payment method is kept for that.",
+        "Still to pay: {{balance}}\nDue date: {{dueOn}}",
+        "Please pay here. You can also keep a payment method there for the next time:\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "Your card {{description}} ends this month",
+      body: letter(
+        "Your card {{description}} is valid until {{validUntil}}. After that, we cannot charge your renewals to it.",
+        "If your bank has sent you a new card, please add it or enter its new expiry date here:\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "Pay {{invoice}} together",
       body: letter(
@@ -384,12 +399,24 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} names you: {{project}}",
       body: paragraphs("{{actor}} has named you in a message in the project “{{project}}”:", "{{message}}", "{{link}}"),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} names you: {{customer}}",
+      body: paragraphs("{{actor}} has named you in a note about {{customer}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
         "This task has failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
         "Reason: {{reason}}",
         "You can repeat or dismiss it here:\n{{link}}",
+      ),
+    },
+    StaffDispute: {
+      subject: "Disputed: {{amount}} of {{customer}}",
+      body: paragraphs(
+        "{{customer}} disputes {{amount}} of payment {{payment}} through {{provider}}. Reason: {{reason}}",
+        "{{#dueBy}}It can be answered until {{dueBy}}.{{/dueBy}}{{^dueBy}}Nothing needs to be answered for now.{{/dueBy}}",
+        "The dispute is here:\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {

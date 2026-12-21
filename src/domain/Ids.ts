@@ -53,11 +53,17 @@ export type ContactId = typeof ContactId.Type;
 export const CreditEntryId = id.pipe(Schema.brand("CreditEntryId"));
 export type CreditEntryId = typeof CreditEntryId.Type;
 
+export const CustomerFileId = id.pipe(Schema.brand("CustomerFileId"));
+export type CustomerFileId = typeof CustomerFileId.Type;
+
 export const CustomerGroupId = id.pipe(Schema.brand("CustomerGroupId"));
 export type CustomerGroupId = typeof CustomerGroupId.Type;
 
 export const CustomerId = id.pipe(Schema.brand("CustomerId"));
 export type CustomerId = typeof CustomerId.Type;
+
+export const CustomerNoteId = id.pipe(Schema.brand("CustomerNoteId"));
+export type CustomerNoteId = typeof CustomerNoteId.Type;
 
 export const DepartmentId = id.pipe(Schema.brand("DepartmentId"));
 export type DepartmentId = typeof DepartmentId.Type;
@@ -132,6 +138,8 @@ export type OrderId = typeof OrderId.Type;
 export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
 export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
+export const DisputeId = id.pipe(Schema.brand("DisputeId"));
+export type DisputeId = typeof DisputeId.Type;
 export const OwnProjectStatusId = id.pipe(Schema.brand("OwnProjectStatusId"));
 export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
 
@@ -161,6 +169,9 @@ export type PayoutId = typeof PayoutId.Type;
 
 export const PictureId = id.pipe(Schema.brand("PictureId"));
 export type PictureId = typeof PictureId.Type;
+
+export const PortraitId = id.pipe(Schema.brand("PortraitId"));
+export type PortraitId = typeof PortraitId.Type;
 
 export const PriceId = id.pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;

@@ -56,7 +56,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       const mails = yield* reminded;
       for (const day of ["2025-02-18", "2025-02-26", "2025-03-01"]) yield* World.liveThrough(day);
       assert.strictEqual(yield* reminded, mails);
-      assert.deepStrictEqual(yield* called, ["charge INV-2"]);
+      assert.deepStrictEqual(yield* called, ["charge INV-2 as renewal"]);
       World.isWith(yield* World.invoiceNow(invoice.id), { payable: 1000, lateFeeAdded: false });
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
 
@@ -173,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that somebody else collec
       yield* World.addPayMethod(customerId);
       yield* World.liveThrough("2025-02-20");
       assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 0);
-      assert.notInclude(yield* Ref.get(calls), "charge INV-2");
+      assert.notInclude(yield* Ref.get(calls), "charge INV-2 as renewal");
       World.isWith(yield* World.invoiceNow(id), { payable: 1000, lateFeeAdded: false });
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
 

@@ -4,7 +4,7 @@ description: What each panel, registrar, payment provider and tax authority can 
 order: 6
 ---
 
-wsctl speaks to ten panels, three registrars, two payment providers and two tax authorities, and it takes bank
+wsctl speaks to ten panels, three registrars, five payment providers and two tax authorities, and it takes bank
 transfers. There are no others, and no plugins to add some. [Contributing](contributing.md#add-a-panel) says what a new
 one takes.
 
@@ -519,12 +519,13 @@ entry that staff get is for them to have it done.
 They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
 can be paid back.
 
-| What it can do           | Stripe                | PayPal               | Bank transfer        |
-| ------------------------ | --------------------- | -------------------- | -------------------- |
-| Pay an invoice           | on a page of Stripe   | on a page of PayPal  | by your instructions |
-| Keep a card for renewals | yes                   | no                   | no                   |
-| Pay back from wsctl      | yes                   | yes                  | no, only note it     |
-| Test environment         | keys of the test mode | **Test environment** |                      |
+| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
+| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | by your instructions |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no                   |
+| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it     |
+| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no                   |
+| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
@@ -532,7 +533,8 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
 
 ### Stripe
 
-1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`.
+1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
+   with `pk_`.
 2. In Stripe, create a webhook endpoint with the address `https://my.example.com/api/gateways/stripe/notifications`, with
    your own `WSCTL_URL` in front. The form shows the address and these events:
 
@@ -546,27 +548,177 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    charge.refunded
    refund.created
    refund.updated
+   setup_intent.succeeded
+   payment_method.automatically_updated
+   mandate.updated
+   charge.dispute.created
+   charge.dispute.updated
+   charge.dispute.closed
+   charge.dispute.funds_withdrawn
+   charge.dispute.funds_reinstated
    ```
 
 3. Enter its **Webhook signing secret**, which begins with `whsec_`.
-4. Decide whether to **Save cards for renewals**, and switch on **Offer it to customers**.
+4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
 
-Customers can pay by whatever you have switched on in Stripe, not only by card.
+Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
+card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
+as well. Without one, they go to a page of Stripe. Staff who add a payment method for a customer always go to a page of
+Stripe, since the pages for staff load nothing from other makers.
+
+A kept payment method that wsctl or staff charge is charged as one whose holder is not there to confirm it (`off_session`).
+One that the customer pays an invoice with on its page is charged as theirs. If their bank wants them to confirm it, the
+payment is declined, as the pages of wsctl cannot ask them to, and they pay in the form or on the page of Stripe instead.
+
+The form is Stripe's own: its fields are frames of Stripe, and what is typed in them goes to Stripe alone. The pages for
+customers let in the addresses of Stripe for it only while a publishable key is entered. Stripe documents that its page
+(Checkout) as well as its form (Elements) qualify for the shortest self-assessment of the card industry, SAQ A, in
+its [guide to PCI compliance](https://stripe.com/guides/pci-compliance). Which questionnaire you fill in is still yours
+and your bank's to decide.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
+
+#### Bank debits
+
+SEPA Direct Debit and ACH Direct Debit come with Stripe once you switch them on there; the form of Stripe shows the mandate
+and keeps the consent. Such a payment takes some days, during which the invoice shows **Payment under way**. If the bank
+refuses it, the invoice is unpaid again and the customer gets a mail. Stripe tells of a debit that fails after it was paid,
+and of one that the customer takes back at their bank, as a dispute that is lost at once, which [takes the payment
+back](billing.md#disputes-and-payments-taken-back). When a mandate ends, the bank account is removed from the kept
+payment methods, here and at Stripe.
 
 ### PayPal
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`
-   and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
+   `PAYMENT.CAPTURE.REFUNDED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and `CUSTOMER.DISPUTE.RESOLVED`.
+   Enter its **Webhook ID**.
+3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
+
+To keep PayPal accounts, PayPal has to let you first. In your business account, under Account Settings and Payment
+Preferences, apply to save PayPal and Venmo payment methods. In the developer dashboard, Vault has to be among the
+options of the app, and for live payments PayPal has to set up your account for billing agreements. wsctl tries it when you
+save, and says so if PayPal does not let the app keep payment methods yet.
+
+A customer then approves their account on a page of PayPal, from their page of payment methods, and PayPal keeps it for
+you. wsctl charges it as you, the operator, for renewals and when staff charge it. When the customer pays an invoice
+with it on its page, PayPal is told that the customer started the payment. PayPal wants data about the device of a
+customer who is there, which its scripts collect in the page; the pages of wsctl do not let them in, so PayPal may
+decline such a payment, and the customer then pays on a page of PayPal. wsctl does not keep cards at PayPal: its form
+for cards needs scripts in the page as well.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
 up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
+
+### Mollie
+
+1. In the Mollie Dashboard under Developers › API keys, copy the key and enter it as **API key**. One of the test mode,
+   which begins with `test_`, makes payments that are only tried. Mollie tests in euros only.
+2. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
+
+There is no webhook to create: with each payment, wsctl tells Mollie to report to
+`https://my.example.com/api/gateways/mollie/notifications`, with your own `WSCTL_URL` in front. Mollie has to reach that
+address from outside, so it cannot be `localhost`. Mollie signs nothing that it sends: a notification only names a payment,
+and wsctl asks Mollie how it stands.
+
+Customers pay on a page of Mollie, in any way that you have switched on there for the currency and the amount. They mostly
+come back before Mollie has told wsctl, so the invoice says that the payment is on its way until it arrives, which takes
+seconds. A bank transfer at Mollie takes days, in which the invoice shows **Payment under way**. Mollie tells an API key no
+fee for each payment, so payments are booked without one. wsctl does not capture what Mollie only authorizes, as for ways to
+pay later: switch those off at Mollie, or their payments stay under way.
+
+With **Keep payment methods for renewals**, every payment is the first of a series. Mollie then offers only the ways to
+pay that it can charge again: cards, PayPal, and bank payments such as iDEAL that leave a mandate for SEPA Direct Debit,
+if that is switched on at Mollie as well. Renewals and invoices that staff wrote are charged from the mandate as
+recurring payments, and staff can charge it as well. Mollie charges a mandate only without the customer, so a customer
+who pays an invoice by hand does so on a page of Mollie. A card can also be added without paying: Mollie checks it with
+a payment of nothing. Each kept payment method has a customer of its own at Mollie, and its mandate is revoked when it
+is removed.
+
+A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
+Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which shows **Won** if
+Mollie reverses it. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
+Balances** does not show them.
+
+The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
+page. One to which customers are sent, as here, is what the shortest one, SAQ A, is made for; which one you fill in is still
+yours and your bank's to decide.
+
+### Authorize.net
+
+1. In the Merchant Interface under Account › Settings › API Credentials and Keys, copy the **API login ID**, create a new
+   **Transaction key**, and enter both. A sandbox account has credentials of its own, and works with **Test environment**
+   switched on.
+2. Choose the **Currency** of the account. Authorize.net takes one currency for each account, so invoices in another one
+   are paid this way only if it [converts them](billing.md#payments-in-another-currency).
+3. On the same page, create a **Signature Key**: Authorize.net sends no notifications without one, though wsctl does not
+   use it. Then, in the Webhooks section of the Merchant Interface, add a webhook with the address
+   `https://my.example.com/api/gateways/authorizenet/notifications`, with your own `WSCTL_URL` in front, and these events,
+   which the form shows as well:
+
+   ```text
+   net.authorize.payment.authcapture.created
+   net.authorize.payment.refund.created
+   net.authorize.payment.void.created
+   net.authorize.payment.fraud.held
+   net.authorize.payment.fraud.approved
+   net.authorize.payment.fraud.declined
+   net.authorize.customer.deleted
+   net.authorize.customer.paymentProfile.created
+   net.authorize.customer.paymentProfile.updated
+   net.authorize.customer.paymentProfile.deleted
+   ```
+
+A notification only names what has changed, and wsctl asks Authorize.net how it stands, so one that somebody else sends
+tells nothing.
+
+Customers pay by card, or from a bank account if eCheck is on for your account, on a page of Authorize.net. A short page
+of wsctl hands them on, as Authorize.net wants its page asked for with a form; it holds for a quarter of an hour, as long
+as the form does. After paying they see a receipt there, and **Continue** brings them back. The payment arrives with its
+notification, mostly within seconds. One that your fraud filters hold is under way until you approve or decline it in the
+Merchant Interface. Authorize.net tells no fee for each payment, so payments are booked without one.
+
+With **Keep payment methods for renewals**, each customer has a profile at Authorize.net, its page offers to save what
+they pay with, and renewals are charged from it as recurring payments. Each charge says who started it, as its guide to
+stored payment methods asks: a renewal is recurring, an invoice that staff wrote and a charge by staff are started by
+you without a schedule, and an invoice that the customer pays with it on its page is started by the customer. Customers
+can also add a card or a bank account on a page of their profile without paying. A kept payment method is deleted from
+the profile when it is removed in wsctl, and removed from wsctl when it is deleted at Authorize.net.
+
+A card payment is paid back from wsctl once Authorize.net has settled it, which it does once a day. Until then it can only
+be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and booked
+when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those out with
+**Take out of the books** on the page of the payment, as described under
+[refunds](billing.md#refunds). It tells no balances either, so **Billing → Balances** does not show them.
+
+The numbers of cards and bank accounts are typed into the pages of Authorize.net alone. Authorize.net documents both, the
+one for paying (Accept Hosted) and the one for saving payment methods (Accept Customer), as keeping you at the shortest
+self-assessment of the card industry, SAQ A.
+
+### GoCardless
+
+1. In GoCardless, create an access token with read and write access, and enter it as **Access token**. One of the sandbox
+   works with **Test environment** switched on.
+2. Create a webhook endpoint there with the address `https://my.example.com/api/gateways/gocardless/notifications`, with
+   your own `WSCTL_URL` in front, and enter its secret as **Webhook signing secret**. GoCardless sends all of its events
+   there, so there are none to choose.
+3. To pay back from wsctl, allow refunds in the dashboard of GoCardless, where they are off until you do.
+
+Customers give a mandate for direct debits on a page of GoCardless, where they also enter their bank details, and come
+back. wsctl then collects the invoice from it, which takes some days, in which the invoice shows **Payment under way**.
+The mandate is kept as a payment method, and renewals are collected from it as from a kept card. GoCardless does not ask
+who started a debit. GoCardless collects Australian, Canadian and US dollars, Danish and Swedish kronor, euros, pounds
+and New Zealand dollars; customers choose the way of debit where their bank and the currency allow more than one.
+
+A debit that the bank refuses is unpaid again, and the customer gets a mail. One that fails after GoCardless said it had
+arrived, and one that the customer takes back at their bank, take the payment back as a lost
+[dispute](billing.md#disputes-and-payments-taken-back), which nobody can answer. If the bank cancels such a chargeback
+later, the dispute shows **Won**, and staff enter the payment again. A mandate that the customer cancels at their bank is
+removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
 ### Bank transfer
 
@@ -574,6 +726,14 @@ Write the instructions in every language that your customers read: bank, account
 them with the amount and the number of the invoice, which they give with the transfer. When the money is there, staff open
 the invoice and choose **Enter a payment**. If one transfer is for several invoices, note it from the page of the customer with
 **Note a payment**. wsctl does not read statements of accounts.
+
+### What the providers hold
+
+**Billing → Balances** shows what Stripe and PayPal hold for you in each currency: in all, and what can be paid out now. It
+needs the permission **See the balances at payment providers**. Each provider is asked at most once a quarter of an hour, so
+what is shown can be that old; **Ask again** asks at once. Stripe counts what is still on its way to you in the total. PayPal
+says that a balance can take up to three hours to appear, tells it only to an app that may use its Transaction Search API,
+and does not always tell what is available. What a provider answers instead is shown in its words.
 
 ### If notifications do not arrive
 
@@ -596,7 +756,8 @@ VIES passes each question on to the member state. Some of them are away for hour
 name and the address that belong to a number.
 
 The rates of the member states come from a third place, TEDB of the European Commission, which needs no account. wsctl
-asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union).
+asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union). Exchange rates come from the European
+Central Bank, which needs none either, and only when you [take them](billing.md#several-currencies).
 
 For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at

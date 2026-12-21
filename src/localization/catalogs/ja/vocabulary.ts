@@ -129,6 +129,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消" },
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: { Payment: "入金待ち", Collections: "回収委託中" },
+  disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
   restart: { never: "ずっと通し番号", yearly: "毎年 1 から開始", monthly: "毎月 1 から開始" },
   quoteStage: {
     draft: "下書き",
@@ -313,6 +314,8 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "ダウンロード",
     pictures: "画像",
     look: "ロゴ、アイコン、フォント",
+    accounts: "顧客アカウントのファイル",
+    portraits: "スタッフの写真",
   },
   leading: {
     here: "自社サーバー",

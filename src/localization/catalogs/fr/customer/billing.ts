@@ -27,11 +27,15 @@ export const billing: CustomerTexts["billing"] = {
       "Votre paiement est en cours. Avec certaines banques, cela prend quelques jours. Vous n’avez rien à faire.",
     failed: "Le paiement n’a pas abouti. Réessayez ou choisissez un autre moyen de paiement.",
     gateway: {
+      authorizenet: "Payer par carte ou compte bancaire",
       banktransfer: "Payer par virement",
+      gocardless: "Payer par prélèvement",
+      mollie: "Payer en ligne",
       paypal: "Payer avec PayPal",
-      stripe: "Payer par carte",
+      stripe: "Payer par carte ou compte bancaire",
     },
     stored: (method: string) => `Payer avec ${method}`,
+    payAmount: (amount: string) => `Payer ${amount}`,
     credit: (amount: string) => `Utiliser ${amount} de votre crédit`,
     noWay: "Cette facture ne peut pas être payée ici. Veuillez nous écrire.",
     transfer: {
@@ -68,15 +72,9 @@ export const billing: CustomerTexts["billing"] = {
   },
   payMethods: {
     intro:
-      "Le prestataire de paiement les conserve pour vous. Lorsqu’une facture arrive à échéance, le moyen par défaut est débité.",
+      "Le prestataire de paiement les conserve pour vous. Lorsqu’une facture arrive à échéance, celui qui est débité par défaut la règle.",
     empty:
-      "Il n’y en a pas encore. Une carte utilisée pour payer une facture est conservée pour la fois suivante et apparaît alors ici.",
-    method: "Moyen de paiement",
-    expired: "Expiré",
-    isDefault: "Par défaut",
-    prefer: "Utiliser par défaut",
-    question: (method: string) => `Supprimer ${method} ?`,
-    consequence: "Il ne sera plus débité. Pour le retrouver ici, payez une facture avec.",
+      "Aucun moyen de paiement n’est encore enregistré. Ajoutez-en un, ou payez une facture par carte ou par compte bancaire pour le conserver pour la prochaine fois.",
   },
   corrections: {
     about: "Ils modifient le montant d’une facture déjà émise.",

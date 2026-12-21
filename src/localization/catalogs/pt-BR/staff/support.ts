@@ -96,6 +96,7 @@ export const support: StaffTexts["support"] = {
     meanwhile: "Desde que você abriu esta página, algo aconteceu com o chamado:",
     noticed: "Estou ciente",
     move: "Passar para outro cliente ou contato",
+    bill: "Cobrar do cliente",
     moveHint: "Quem tinha o chamado até agora deixa de ter acesso a ele. O que escreveu permanece, com o endereço.",
     noContact: "A própria conta",
     rewrite: "Mensagem",
@@ -221,6 +222,12 @@ export const support: StaffTexts["support"] = {
     drop: "Descartar",
     by: (name) => `por ${name}`,
     again: "Ainda não funcionou e será tentado de novo.",
+  },
+  billing: {
+    title: "Cobrar do cliente",
+    hint: "O valor vira um item a faturar do cliente e fica no histórico do chamado.",
+    bill: "Cobrar",
+    billed: "O valor foi cobrado.",
   },
   mailFilters: {
     intro:

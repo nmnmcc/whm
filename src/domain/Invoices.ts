@@ -7,6 +7,7 @@ import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import { PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
@@ -103,6 +104,8 @@ export const StaffInvoiceView = Schema.Struct({
   ),
   payments: Schema.Array(StaffPaymentView),
   hold: Schema.NullOr(Hold),
+  /** How it is to be paid, which decides who is charged. */
+  gateway: Schema.NullOr(GatewayName),
 });
 export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 
@@ -183,3 +186,7 @@ export type Withdrawal = typeof Withdrawal.Type;
 /** A later day until which an invoice can be paid. */
 export const Deferral = Schema.Struct({ due: CalendarDate });
 export type Deferral = typeof Deferral.Type;
+
+/** How an invoice is to be paid, which decides who is charged. Without a way, as the customer likes. */
+export const WayChoice = Schema.Struct({ gateway: Schema.NullOr(GatewayName) });
+export type WayChoice = typeof WayChoice.Type;

@@ -4,7 +4,7 @@
  */
 import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, String, Struct } from "effect";
 
-import { secretly } from "./Problem.ts";
+import { expects, secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedBody } from "./Translated.ts";
 import type { DomainExtra } from "./Vocabulary.ts";
@@ -83,15 +83,6 @@ export type Shortcut = typeof Shortcut.Type;
 /** The name under which options give a panel its add-on plans: every option whose name at the panel begins with it. */
 export const addonPrefix = "addon";
 
-/**
- * Panels and hypervisors, with what a product tells them about its accounts.
- * Where `lists` is true, all accounts of a server can be read and compared
- * with the services, and where `signsIn` is, staff can be signed in to the
- * panel; `plan` is the setting that names the plan of an account.
- * Options of a product may set what `options` names: settings, which they
- * override, and `limits`. `actions` is what staff, and customers where the
- * operator allows it, can do to a machine.
- */
 /** WHM limits the disk and the traffic of a reseller only together. */
 const resourcesTogether = Schema.makeFilter(
   ({
@@ -108,6 +99,17 @@ const resourcesTogether = Schema.makeFilter(
   { expected: "limits of both disk and traffic", problem: { _tag: "Missing" } },
 );
 
+/**
+ * Panels and hypervisors, with what a product tells them about its accounts.
+ * Where `lists` is true, all accounts of a server can be read and compared
+ * with the services, and where `signsIn` is, staff can be signed in to the
+ * panel; `plan` is the setting that names the plan of an account. Where
+ * `keyAlone` is, a secret key lets a program in, which elsewhere belongs to
+ * a user.
+ * Options of a product may set what `options` names: settings, which they
+ * override, and `limits`. `actions` is what staff, and customers where the
+ * operator allows it, can do to a machine.
+ */
 export const panels = {
   cpanel: {
     label: "cPanel & WHM",
@@ -185,6 +187,7 @@ export const panels = {
   interworx: {
     label: "InterWorx",
     lists: true,
+    keyAlone: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, ip: OptionalLine }),
     options: [
@@ -209,6 +212,7 @@ export const panels = {
   plesk: {
     label: "Plesk",
     lists: true,
+    keyAlone: true,
     plan: "plan",
     settings: Schema.Struct({ plan: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: ["plan", addonPrefix],
@@ -284,6 +288,7 @@ export const panels = {
   solusvm2: {
     label: "SolusVM 2",
     lists: false,
+    keyAlone: true,
     plan: null,
     options: ["planId", "locationId", "osId"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -299,6 +304,7 @@ export const panels = {
   hetzner: {
     label: "Hetzner Cloud",
     lists: false,
+    keyAlone: true,
     plan: null,
     options: ["serverType", "image", "location"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -307,6 +313,7 @@ export const panels = {
   pterodactyl: {
     label: "Pterodactyl",
     lists: false,
+    keyAlone: true,
     plan: null,
     options: [
       "eggId",
@@ -379,10 +386,6 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
   return named[panel];
 };
 
-/** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
-export const hasSecretKeys = (panel: PanelName): boolean =>
-  panel === "plesk" || panel === "interworx" || panel === "solusvm2" || panel === "hetzner" || panel === "pterodactyl";
-
 /**
  * A system that the operator has an account at. A form is filled in with
  * `shown`, which has no secrets, and sends `given`, from which a secret is
@@ -422,11 +425,47 @@ export const registrars = {
   ),
 } as const;
 
+/** Authorize.net takes one currency for each account, one of these. Most of its accounts take US dollars. */
+const AuthorizeNetCurrency = Schema.Literals([
+  "USD",
+  "AUD",
+  "CAD",
+  "CHF",
+  "DKK",
+  "EUR",
+  "GBP",
+  "NOK",
+  "NZD",
+  "PLN",
+  "SEK",
+  "ZAR",
+]);
+
 /** Ways to pay. A bank transfer has no name of its own, but one in each language. */
 export const gateways = {
+  authorizenet: connection(
+    "Authorize.net",
+    { apiLoginId: Line, currency: AuthorizeNetCurrency, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { transactionKey: Secret },
+  ),
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
-  paypal: connection("PayPal", { clientId: Line, webhookId: Line, sandbox: Schema.Boolean }, { secret: Secret }),
-  stripe: connection("Stripe", { saveCards: Schema.Boolean }, { secretKey: Secret, webhookSecret: Secret }),
+  gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
+  /** Whether payments are made in test mode follows from the key. */
+  mollie: connection("Mollie", { keepMethods: Schema.Boolean }, { apiKey: Secret }),
+  paypal: connection(
+    "PayPal",
+    { clientId: Line, webhookId: Line, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { secret: Secret },
+  ),
+  stripe: connection(
+    "Stripe",
+    {
+      keepMethods: Schema.Boolean,
+      /** With it, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
+      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/, expects("publishable_key"))),
+    },
+    { secretKey: Secret, webhookSecret: Secret },
+  ),
 } as const;
 
 /** Tax authorities that say whether a number is valid. Anyone may ask the one of the European Union. */
@@ -437,12 +476,29 @@ export const authorities = {
 
 /** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
+  authorizenet: [
+    "net.authorize.payment.authcapture.created",
+    "net.authorize.payment.refund.created",
+    "net.authorize.payment.void.created",
+    "net.authorize.payment.fraud.held",
+    "net.authorize.payment.fraud.approved",
+    "net.authorize.payment.fraud.declined",
+    "net.authorize.customer.deleted",
+    "net.authorize.customer.paymentProfile.created",
+    "net.authorize.customer.paymentProfile.updated",
+    "net.authorize.customer.paymentProfile.deleted",
+  ],
+  // It sends all of its events, as nobody chooses them there.
+  gocardless: [],
   paypal: [
     "PAYMENT.CAPTURE.COMPLETED",
     "PAYMENT.CAPTURE.PENDING",
     "PAYMENT.CAPTURE.DENIED",
     "PAYMENT.CAPTURE.DECLINED",
     "PAYMENT.CAPTURE.REFUNDED",
+    "CUSTOMER.DISPUTE.CREATED",
+    "CUSTOMER.DISPUTE.UPDATED",
+    "CUSTOMER.DISPUTE.RESOLVED",
   ],
   stripe: [
     "checkout.session.completed",
@@ -454,6 +510,14 @@ export const notifications = {
     "charge.refunded",
     "refund.created",
     "refund.updated",
+    "setup_intent.succeeded",
+    "payment_method.automatically_updated",
+    "mandate.updated",
+    "charge.dispute.created",
+    "charge.dispute.updated",
+    "charge.dispute.closed",
+    "charge.dispute.funds_withdrawn",
+    "charge.dispute.funds_reinstated",
   ],
 } as const;
 
@@ -475,7 +539,14 @@ export const PanelName = Schema.Literals([
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
-export const GatewayName = Schema.Literals(["banktransfer", "paypal", "stripe"]);
+export const GatewayName = Schema.Literals([
+  "authorizenet",
+  "banktransfer",
+  "gocardless",
+  "mollie",
+  "paypal",
+  "stripe",
+]);
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
@@ -569,6 +640,7 @@ const described: {
     readonly options: ReadonlyArray<keyof PanelSettings<Name> | Limit | typeof addonPrefix>;
     readonly actions: ReadonlyArray<MachineAction>;
     readonly signsIn?: boolean;
+    readonly keyAlone?: boolean;
     readonly shortcuts?: ReadonlyArray<Shortcut>;
   };
 } = panels;
@@ -582,6 +654,9 @@ export const actionsOf = (panel: PanelName): ReadonlyArray<MachineAction> => des
 
 /** The parts of its panel that a customer can be signed in to directly. */
 export const shortcutsOf = (panel: PanelName): ReadonlyArray<Shortcut> => described[panel].shortcuts ?? [];
+
+/** Whether a secret key alone lets a program into a panel. Elsewhere it belongs to a user. */
+export const hasSecretKeys = (panel: PanelName): boolean => described[panel].keyAlone === true;
 
 /** Whether staff can be signed in to the panel itself as the user of wsctl there. */
 export const signsIn = (panel: PanelName): boolean => described[panel].signsIn === true;
@@ -607,6 +682,10 @@ export type SettingName =
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
+  | "authorizenet.apiLoginId"
+  | "authorizenet.currency"
+  | "authorizenet.keepMethods"
+  | "authorizenet.sandbox"
   | "banktransfer.instructions"
   | "cpanel.dedicatedIp"
   | "cpanel.keepDns"
@@ -615,12 +694,17 @@ export type ExplainedSetting =
   | "cpanel.reseller"
   | "directadmin.ip"
   | "directadmin.reseller"
+  | "gocardless.accessToken"
+  | "gocardless.sandbox"
+  | "gocardless.webhookSecret"
   | "hestiacp.ip"
   | "hestiacp.package"
   | "hetzner.image"
   | "hetzner.location"
   | "hetzner.serverType"
   | "hmrc.clientId"
+  | "mollie.apiKey"
+  | "mollie.keepMethods"
   | "hmrc.sandbox"
   | "interworx.ip"
   | "interworx.package"
@@ -631,6 +715,7 @@ export type ExplainedSetting =
   | "namesilo.apiKey"
   | "namesilo.sandbox"
   | "paypal.clientId"
+  | "paypal.keepMethods"
   | "paypal.webhookId"
   | "plesk.ip"
   | "plesk.reseller"
@@ -649,7 +734,8 @@ export type ExplainedSetting =
   | "resellerclub.sandbox"
   | "solusvm2.osId"
   | "solusvm2.projectId"
-  | "stripe.saveCards"
+  | "stripe.keepMethods"
+  | "stripe.publishableKey"
   | "stripe.secretKey"
   | "stripe.webhookSecret"
   | "virtualizor.cores"
@@ -708,14 +794,38 @@ export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, r
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
 
+const authorizenet = accountOf("authorizenet", gateways.authorizenet);
 const banktransfer = accountOf("banktransfer", gateways.banktransfer);
+const gocardless = accountOf("gocardless", gateways.gocardless);
+const mollie = accountOf("mollie", gateways.mollie);
 const paypal = accountOf("paypal", gateways.paypal);
 const stripe = accountOf("stripe", gateways.stripe);
-export const GatewayInput = Schema.Union([banktransfer.given, paypal.given, stripe.given]);
+export const GatewayInput = Schema.Union([
+  authorizenet.given,
+  banktransfer.given,
+  gocardless.given,
+  mollie.given,
+  paypal.given,
+  stripe.given,
+]);
 export type GatewayInput = typeof GatewayInput.Type;
 /** A processor with everything that it has to be told. */
-export const GatewayAccount = Schema.Union([banktransfer.whole, paypal.whole, stripe.whole]);
-export const GatewayView = Schema.Union([banktransfer.shown, paypal.shown, stripe.shown]);
+export const GatewayAccount = Schema.Union([
+  authorizenet.whole,
+  banktransfer.whole,
+  gocardless.whole,
+  mollie.whole,
+  paypal.whole,
+  stripe.whole,
+]);
+export const GatewayView = Schema.Union([
+  authorizenet.shown,
+  banktransfer.shown,
+  gocardless.shown,
+  mollie.shown,
+  paypal.shown,
+  stripe.shown,
+]);
 export type GatewayView = typeof GatewayView.Type;
 
 const hmrc = accountOf("hmrc", authorities.hmrc);

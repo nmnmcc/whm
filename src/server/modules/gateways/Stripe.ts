@@ -1,22 +1,27 @@
 /**
- * Payments through Stripe. The customer pays on a page of Stripe, with any of
- * the ways that the operator has switched on there.
+ * Payments through Stripe. The customer pays in a form of Stripe on the page,
+ * or on a page of Stripe if the operator has given no publishable key, with
+ * any of the ways that the operator has switched on there and that fit the
+ * amount and the country.
  *
  * Notifications only say that something happened to a payment. What happened
  * is asked of Stripe, in a version of its API that is known here, as the
  * version of a notification is a setting of the operator.
  *
- * A kept card is named by a customer and a payment method of Stripe, since a
- * charge needs both: `cus_…|pm_…`.
+ * A kept card or bank account is named by a customer and a payment method of
+ * Stripe, since a charge needs both: `cus_…|pm_…`.
  */
 import {
   Array,
   Clock,
+  DateTime,
   Effect,
   identity,
   Match,
   Option,
+  pipe,
   Predicate,
+  Record,
   Redacted,
   Schema,
   SchemaTransformation,
@@ -27,11 +32,25 @@ import { Mac } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { Headers, HttpClientRequest, type UrlParams } from "effect/http";
 
+import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
+import type { Balance } from "#domain/Balances";
+import type { DisputeState, Evidence } from "#domain/Disputes";
+import { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { Element, StripeLocale } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
 
-import { define, type Event, type GatewayDriver, type Kept, type Notification, type Payable } from "../Gateway.ts";
+import {
+  define,
+  type Embedded,
+  type Event,
+  type GatewayDriver,
+  type Holder,
+  type Kept,
+  type Notification,
+  type Payable,
+} from "../Gateway.ts";
 import { exchange, Http, isSuccess, json } from "../Http.ts";
 import { type ModuleError, refused } from "../ModuleError.ts";
 import { fromStripe, toStripe } from "./MinorUnits.ts";
@@ -40,7 +59,20 @@ import { failure, localeOf, named, notice, Page, payableIn } from "./Processor.t
 const base = "https://api.stripe.com/v1";
 const version = "2026-12-16.endive";
 
-const locales: Record<Language, string> = {
+/**
+ * What the form of Stripe loads from and talks to, as Stripe documents it,
+ * with Link, its way to pay with what a customer keeps there.
+ */
+const hosts = [
+  "https://js.stripe.com",
+  "https://*.js.stripe.com",
+  "https://api.stripe.com",
+  "https://hooks.stripe.com",
+  "https://link.com",
+  "https://*.link.com",
+];
+
+const locales: Record<Language, StripeLocale> = {
   en: "en",
   "zh-Hans": "zh",
   "zh-Hant": "zh-TW",
@@ -51,7 +83,11 @@ const locales: Record<Language, string> = {
 };
 
 const IntentId = Schema.String.check(Schema.isPattern(/^pi_\w+$/));
+const SetupId = Schema.String.check(Schema.isPattern(/^seti_\w+$/));
 const SessionId = Schema.String.check(Schema.isPattern(/^cs_\w+$/));
+const MethodId = Schema.String.check(Schema.isPattern(/^pm_\w+$/));
+const DisputeId = Schema.String.check(Schema.isPattern(/^du_\w+$/));
+const MandateId = Schema.String.check(Schema.isPattern(/^mandate_\w+$/));
 
 const Token = Schema.TemplateLiteralParser([
   Schema.String.check(Schema.isPattern(/^cus_\w+$/)),
@@ -80,7 +116,38 @@ const Customer = Schema.Struct({ id: Schema.String, metadata: Metadata });
 const Session = Schema.Struct({
   client_reference_id: Schema.NullOr(Schema.String),
   payment_intent: Schema.NullOr(IntentId),
+  setup_intent: Schema.optionalKey(Schema.NullOr(SetupId)),
 });
+
+/** What the page needs of a payment or a method to keep, to finish it in its form. */
+const Secret = Schema.Struct({ client_secret: Schema.String });
+
+/** A card or a bank account, with what its holder knows it by. */
+const Method = Schema.Struct({
+  id: MethodId,
+  type: Schema.String,
+  customer: Schema.NullOr(Schema.String),
+  card: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        display_brand: Schema.NullOr(Schema.String),
+        last4: Schema.String,
+        exp_month: Schema.Int,
+        exp_year: Schema.Int,
+      }),
+    ),
+  ),
+  sepa_debit: Schema.optionalKey(Schema.NullOr(Schema.Struct({ last4: Schema.NullOr(Schema.String) }))),
+  us_bank_account: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ bank_name: Schema.NullOr(Schema.String), last4: Schema.NullOr(Schema.String) })),
+  ),
+});
+type Method = typeof Method.Type;
+
+/** Whether a payment was asked to keep its method. */
+const Usage = Schema.optionalKey(
+  Schema.NullOr(Schema.Struct({ setup_future_usage: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
+);
 
 /** A payment, whether it succeeded or not. */
 const Intent = Schema.Struct({
@@ -105,25 +172,19 @@ const DetailedIntent = Schema.Struct({
   latest_charge: Schema.NullOr(
     Schema.Struct({ balance_transaction: Schema.NullOr(Schema.Struct({ fee: Amount, currency: Currency })) }),
   ),
-  payment_method: Schema.NullOr(
-    Schema.Struct({
-      id: Schema.String,
-      card: Schema.optionalKey(
-        Schema.NullOr(
-          Schema.Struct({
-            display_brand: Schema.NullOr(Schema.String),
-            last4: Schema.String,
-            exp_month: Schema.Int,
-            exp_year: Schema.Int,
-          }),
-        ),
-      ),
-    }),
-  ),
-  payment_method_options: Schema.NullOr(
-    Schema.Struct({
-      card: Schema.optionalKey(Schema.Struct({ setup_future_usage: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
-    }),
+  payment_method: Schema.NullOr(Method),
+  payment_method_options: Schema.NullOr(Schema.Struct({ card: Usage, sepa_debit: Usage, us_bank_account: Usage })),
+});
+
+/** A method to keep, which the customer has given or is giving. */
+const Setup = Schema.Struct({
+  id: SetupId,
+  status: Schema.String,
+  customer: Schema.NullOr(Schema.String),
+  metadata: Schema.NullOr(Metadata),
+  payment_method: Schema.NullOr(Method),
+  last_setup_error: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ message: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
   ),
 });
 
@@ -134,8 +195,6 @@ const Refund = Schema.Struct({
   currency: Currency,
   metadata: Schema.NullOr(Metadata),
 });
-
-const PaymentMethod = Schema.Struct({ customer: Schema.NullOr(Schema.String) });
 
 /** The names by which people know the brands of cards. */
 const brands: Readonly<Record<string, string>> = {
@@ -151,20 +210,67 @@ const brands: Readonly<Record<string, string>> = {
   visa: "Visa",
 };
 
-const labelOf = (brand: string | null, last4: string): string =>
-  String.trim(`${brands[brand ?? ""] ?? ""} •••• ${last4}`);
+const labelOf = (name: string, last4: string | null): string => String.trim(`${name} •••• ${last4 ?? ""}`);
 
-/** The card that a payment was asked to keep. A charge of a kept card keeps nothing new. */
-const keptBy = (intent: typeof DetailedIntent.Type): Kept | null => {
-  const { customer, payment_method: method, payment_method_options: options } = intent;
-  const card = method?.card;
-  const wasAsked = options?.card?.setup_future_usage === "off_session";
-  if (!wasAsked || customer === null || method === null || Predicate.isNullish(card)) return null;
-  return {
-    token: Redacted.make(`${customer}|${method.id}`),
-    label: labelOf(card.display_brand, card.last4),
-    expires: `${card.exp_year}-${String.padStart(2, "0")(`${card.exp_month}`)}`,
-  };
+/** The ways to pay that are kept for later, and how each is known. A bank account has no end. */
+const describe = ({ card, sepa_debit: sepa, type, us_bank_account: bank }: Method) => {
+  if (type === "card" && !Predicate.isNullish(card)) {
+    return {
+      label: labelOf(brands[card.display_brand ?? ""] ?? "", card.last4),
+      expires: `${card.exp_year}-${String.padStart(2, "0")(`${card.exp_month}`)}`,
+    };
+  }
+  if (type === "sepa_debit" && !Predicate.isNullish(sepa)) return { label: labelOf("IBAN", sepa.last4), expires: null };
+  if (type === "us_bank_account" && !Predicate.isNullish(bank)) {
+    return { label: labelOf(bank.bank_name ?? "", bank.last4), expires: null };
+  }
+  return null;
+};
+
+/** What is kept of a method of a customer at Stripe, if it is one that can be charged later. */
+const keptOf = (customer: string | null, method: Method | null): Kept | null => {
+  const described = method === null ? null : describe(method);
+  if (customer === null || method === null || described === null) return null;
+  return { token: Redacted.make(`${customer}|${method.id}`), ...described };
+};
+
+/** What a payment was asked to keep. A charge of a kept method keeps nothing new. */
+const keptBy = ({ customer, payment_method: method, payment_method_options: options }: typeof DetailedIntent.Type) => {
+  const usage = (type: string) =>
+    type === "card" || type === "sepa_debit" || type === "us_bank_account"
+      ? options?.[type]?.setup_future_usage
+      : undefined;
+  return method !== null && usage(method.type) === "off_session" ? keptOf(customer, method) : null;
+};
+
+/** The ways to pay that are kept if they are used, as the operator wants it. Others are offered all the same. */
+const keeping = {
+  card: { setup_future_usage: "off_session" },
+  sepa_debit: { setup_future_usage: "off_session" },
+  us_bank_account: { setup_future_usage: "off_session" },
+};
+
+/** An address as Stripe writes it, which has no place for a district or a sorting code. Parts that are empty are left out. */
+const addressOf = ({ area, country, district, lines: [first = "", ...rest], locality, postcode }: Address) =>
+  Record.filter(
+    {
+      line1: first,
+      line2: Array.join(Array.filter([...rest, district], String.isNonEmpty), ", "),
+      city: locality,
+      state: area,
+      postal_code: postcode,
+      country,
+    },
+    String.isNonEmpty,
+  );
+
+/** What became of a method that a customer gave to be kept, if it is ours. */
+const setupOutcome = (setup: typeof Setup.Type): ReadonlyArray<Event> => {
+  const customerId = Schema.decodeUnknownOption(CustomerId)(setup.metadata?.["wsctl"]);
+  const kept = keptOf(setup.customer, setup.payment_method);
+  return setup.status === "succeeded" && Option.isSome(customerId) && kept !== null
+    ? [{ _tag: "Kept", customerId: customerId.value, kept }]
+    : [];
 };
 
 /** What has become of a payment, if it is ours. One that the customer has not finished yet is no news. */
@@ -192,6 +298,84 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => 
   ];
 };
 
+const Dispute = Schema.Struct({
+  id: DisputeId,
+  amount: Schema.Int,
+  currency: Currency,
+  payment_intent: Schema.NullOr(IntentId),
+  reason: Schema.String,
+  status: Schema.String,
+  evidence_details: Schema.Struct({ due_by: Schema.NullOr(Schema.Int) }),
+  balance_transactions: Schema.Array(Schema.Struct({ fee: Schema.Int, currency: Currency })),
+});
+
+const Mandate = Schema.Struct({ payment_method: MethodId, status: Schema.String });
+
+const Funds = Schema.Array(Schema.Struct({ amount: Amount, currency: Currency }));
+
+/** What Stripe holds: what it can pay out, and what is still on its way, in each currency. */
+const Holding = Schema.Struct({ available: Funds, pending: Funds });
+
+const balancesOf = ({ available, pending }: typeof Holding.Type): ReadonlyArray<Balance> =>
+  pipe(
+    [...available, ...pending],
+    Array.map(Struct.get("currency")),
+    Array.dedupe,
+    Array.map((code) => {
+      const sum = (funds: typeof Funds.Type) =>
+        Array.reduce(funds, 0, (all, fund) => (fund.currency === code ? all + fund.amount : all));
+      const ready = sum(available);
+      return {
+        available: fromStripe(Amount.make(ready), code),
+        total: fromStripe(Amount.make(ready + sum(pending)), code),
+      };
+    }),
+  );
+
+/** Where a dispute stands. One that the bank lets nobody answer waits for its end. */
+const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.Type): DisputeState => {
+  if (status === "needs_response" || status === "warning_needs_response") return (due ?? 0) > 0 ? "answer" : "waits";
+  if (status === "lost") return "lost";
+  return status === "won" || status === "warning_closed" || status === "prevented" ? "won" : "waits";
+};
+
+/** What Stripe kept of the operator for a dispute, in the currency of the payment. */
+const disputeFee = ({ balance_transactions: moves, currency }: typeof Dispute.Type) => {
+  const fees = Array.filter(moves, (move) => move.currency === currency && move.fee > 0);
+  return Array.isReadonlyArrayNonEmpty(fees)
+    ? fromStripe(Amount.make(Array.reduce(fees, 0, (sum, { fee }) => sum + fee)), currency)
+    : null;
+};
+
+const disputedBy = (payment: string, dispute: typeof Dispute.Type): Event => {
+  const state = stateOf(dispute);
+  const due = dispute.evidence_details.due_by;
+  return {
+    _tag: "Disputed",
+    payment,
+    reference: dispute.id,
+    amount: fromStripe(Amount.make(dispute.amount), dispute.currency),
+    reason: dispute.reason,
+    state,
+    dueBy: state === "answer" && due !== null ? DateTime.makeUnsafe(due * 1000) : null,
+    fee: state === "lost" ? disputeFee(dispute) : null,
+    takesBack: true,
+  };
+};
+
+/** The evidence as Stripe names it. */
+const evidenceOf = (evidence: Evidence) => ({
+  product_description: evidence.productDescription,
+  customer_name: evidence.customerName,
+  customer_email_address: evidence.customerEmailAddress,
+  billing_address: evidence.billingAddress,
+  service_date: evidence.serviceDate,
+  access_activity_log: evidence.accessActivityLog,
+  cancellation_policy_disclosure: evidence.cancellationPolicyDisclosure,
+  refund_policy_disclosure: evidence.refundPolicyDisclosure,
+  uncategorized_text: evidence.uncategorizedText,
+});
+
 const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Type): Event => ({
   _tag: "Refunded",
   payment,
@@ -202,8 +386,8 @@ const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Typ
 /** Says what a payment is for: to us, and to people who look at it at Stripe. */
 const metadataOf = (payable: Payable) => ({ wsctl: payable.payableId, invoice: payable.number });
 
-/** Marks a payment that was made without the customer. */
-const automatically = "automatically";
+/** Marks a payment that wsctl charged from a kept payment method, which it can confirm again, unlike one of the page of Stripe. */
+const fromKept = "kept";
 
 /** At once, not some time later, so that the fee is known as soon as the payment is. */
 const capture = { capture_method: "automatic" };
@@ -279,7 +463,13 @@ const isSigned = Effect.fn("Stripe.isSigned")(function* (
 }, Effect.orDie);
 
 /** Notifications, of which each kind names a payment in its own way. */
-const AboutPayment = Schema.Struct({ data: Schema.Struct({ object: Schema.Struct({ id: IntentId }) }) });
+const aboutOne = <S extends Schema.Constraint>(id: S) =>
+  Schema.Struct({ data: Schema.Struct({ object: Schema.Struct({ id }) }) });
+const AboutPayment = aboutOne(IntentId);
+const AboutSetup = aboutOne(SetupId);
+const AboutMethod = aboutOne(MethodId);
+const AboutDispute = aboutOne(DisputeId);
+const AboutMandate = aboutOne(MandateId);
 const AboutOther = Schema.Struct({
   data: Schema.Struct({ object: Schema.Struct({ payment_intent: Schema.NullOr(IntentId) }) }),
 });
@@ -290,17 +480,22 @@ type Events = Effect.Effect<ReadonlyArray<Event>, ModuleError>;
 const ifAny = (payment: string | null, report: (payment: string) => Events): Events =>
   payment === null ? Effect.succeed([]) : report(payment);
 
+/** The method in a token of a kept card or bank account. */
+const methodOf = (token: Redacted.Redacted) => Effect.map(named(Token, Redacted.value(token)), ([, , id]) => id);
+
 const isUnderway = (status: string): boolean => status === "succeeded" || status === "processing";
 
 export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effect.gen(function* () {
   const http = yield* Http;
   const mac = yield* Mac.Mac;
 
-  return define("stripe", ({ saveCards, secretKey, webhookSecret }) => {
+  return define("stripe", ({ keepMethods, publishableKey, secretKey, webhookSecret }) => {
     const { get, post } = connect(http, secretKey);
 
     const paymentOf = (id: string): Events =>
       Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
+
+    const setupOf = (id: string) => get(Setup, `/setup_intents/${id}`, { "expand[]": ["payment_method"] });
 
     const refundsOf = (payment: string) =>
       Effect.map(get(listOf(Refund), "/refunds", { payment_intent: payment, limit: 100 }), Struct.get("data"));
@@ -313,8 +508,35 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
       return Array.map(made, (refund) => refundedBy(payment, refund));
     });
 
-    /** The customer as Stripe knows them, to whom the cards that it keeps belong. */
-    const customerOf = Effect.fn("Stripe.customerOf")(function* ({ customer: { email, id, name } }: Payable) {
+    /** What Stripe knows of a method that it keeps for a customer of ours. */
+    const renewed = Effect.fn("Stripe.renewed")(function* (id: string) {
+      const method = yield* get(Method, `/payment_methods/${id}`);
+      const kept = keptOf(method.customer, method);
+      if (kept === null) return [];
+      const { metadata } = yield* get(Customer, `/customers/${method.customer}`);
+      return Option.isSome(Schema.decodeUnknownOption(CustomerId)(metadata["wsctl"]))
+        ? [{ _tag: "Renewed", kept } satisfies Event]
+        : [];
+    });
+
+    /** A dispute, if the payment that it is about is ours. */
+    const disputed = Effect.fn("Stripe.disputed")(function* (dispute: typeof Dispute.Type) {
+      const payment = dispute.payment_intent;
+      if (payment === null) return [];
+      const { metadata } = yield* get(Intent, `/payment_intents/${payment}`);
+      return Option.isNone(payableIn(metadata["wsctl"])) ? [] : [disputedBy(payment, dispute)];
+    });
+
+    /** A bank account whose mandate ended, if it is kept for a customer of ours. */
+    const lapsed = Effect.fn("Stripe.lapsed")(function* (id: string) {
+      const mandate = yield* get(Mandate, `/mandates/${id}`);
+      if (mandate.status !== "inactive") return [];
+      const kept = yield* renewed(mandate.payment_method);
+      return Array.map(kept, (event): Event => ({ _tag: "Lapsed", token: event.kept.token }));
+    });
+
+    /** The customer as Stripe knows them, to whom the methods that it keeps belong. */
+    const customerOf = Effect.fn("Stripe.customerOf")(function* ({ email, id, name }: Holder) {
       const { data } = yield* get(listOf(Customer), "/customers", { email, limit: 100 });
       const known = Array.findFirst(data, ({ metadata }) => metadata["wsctl"] === id);
       if (Option.isSome(known)) return known.value.id;
@@ -322,18 +544,53 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
       return created.id;
     });
 
+    /** The form of Stripe on the page, for a payment or for a method to keep. */
+    const embedded = (
+      holder: Holder,
+      intent: Element["intent"],
+      returnUrl: URL,
+      { client_secret }: typeof Secret.Type,
+    ): Embedded => ({
+      _tag: "Embedded",
+      element: {
+        _tag: "Stripe",
+        publishableKey,
+        clientSecret: client_secret,
+        locale: localeOf(locales, holder),
+        intent,
+        returnUrl: returnUrl.href,
+      },
+    });
+
+    const isEmbedded = publishableKey !== "";
+
     return {
+      ...(isEmbedded ? { hosts } : {}),
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
+      balance: Effect.map(get(Holding, "/balance"), balancesOf),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
         const { amount, cancelUrl, customer, description, payableId, returnUrl } = payable;
         const units = yield* toStripe(amount);
-        // Only cards are asked to be kept. Asked of every way to pay, Stripe
-        // would hide those that cannot be charged again.
-        const payer = saveCards
-          ? {
-              customer: yield* customerOf(payable),
-              payment_method_options: { card: { setup_future_usage: "off_session" } },
-            }
+        const currency = String.toLowerCase(amount.currency.code);
+        if (isEmbedded) {
+          const payer = keepMethods
+            ? { customer: yield* customerOf(customer), payment_method_options: keeping }
+            : { receipt_email: customer.email };
+          const intent = yield* post(Secret, "/payment_intents", {
+            ...payer,
+            ...capture,
+            amount: units,
+            currency,
+            description,
+            metadata: metadataOf(payable),
+            automatic_payment_methods: { enabled: true },
+          });
+          return embedded(customer, "payment", returnUrl, intent);
+        }
+        // Only methods that can be charged again are asked to be kept. Asked
+        // of every way to pay, Stripe would hide the others.
+        const payer = keepMethods
+          ? { customer: yield* customerOf(customer), payment_method_options: keeping }
           : { customer_email: customer.email };
         const { url } = yield* post(Schema.Struct({ url: Page }), "/checkout/sessions", {
           ...payer,
@@ -345,11 +602,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
           line_items: {
             0: {
               quantity: 1,
-              price_data: {
-                currency: String.toLowerCase(amount.currency.code),
-                unit_amount: units,
-                product_data: { name: description },
-              },
+              price_data: { currency, unit_amount: units, product_data: { name: description } },
             },
           },
           payment_intent_data: { ...capture, description, metadata: metadataOf(payable) },
@@ -374,11 +627,41 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
             () => report(paymentOf),
           ),
           Match.whenOr("charge.refunded", "refund.created", "refund.updated", () => report(refundsMade)),
+          Match.when("setup_intent.succeeded", () =>
+            Effect.flatMap(notice(AboutSetup)(notification), ({ data }) =>
+              Effect.map(setupOf(data.object.id), setupOutcome),
+            ),
+          ),
+          Match.when("payment_method.automatically_updated", () =>
+            Effect.flatMap(notice(AboutMethod)(notification), ({ data }) => renewed(data.object.id)),
+          ),
+          Match.whenOr(
+            "charge.dispute.created",
+            "charge.dispute.updated",
+            "charge.dispute.closed",
+            "charge.dispute.funds_withdrawn",
+            "charge.dispute.funds_reinstated",
+            () =>
+              Effect.flatMap(notice(AboutDispute)(notification), ({ data }) =>
+                Effect.flatMap(get(Dispute, `/disputes/${data.object.id}`), disputed),
+              ),
+          ),
+          Match.when("mandate.updated", () =>
+            Effect.flatMap(notice(AboutMandate)(notification), ({ data }) => lapsed(data.object.id)),
+          ),
           Match.orElse((): Events => Effect.succeed([])),
         );
       }),
 
       returned: Effect.fn("Stripe.returned")(function* ({ payableId }, parameters) {
+        // The form on the page names the payment, the page of Stripe its session.
+        if (parameters["payment_intent"] !== undefined) {
+          const id = yield* named(IntentId, parameters["payment_intent"]);
+          const intent = yield* get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details });
+          return intent.metadata["wsctl"] === payableId
+            ? outcomeOf(intent)
+            : yield* refused("The payment is for something else.");
+        }
         const id = yield* named(SessionId, parameters["session_id"]);
         const session = yield* get(Session, `/checkout/sessions/${id}`);
         return session.client_reference_id === payableId
@@ -386,7 +669,73 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
           : yield* refused("The payment is for something else.");
       }),
 
-      charge: Effect.fn("Stripe.charge")(function* (payable, token) {
+      keep: Effect.fn("Stripe.keep")(function* ({ cancelUrl, currency, customer, onPage, returnUrl }) {
+        const payer = yield* customerOf(customer);
+        const metadata = { wsctl: customer.id };
+        if (isEmbedded && onPage) {
+          const intent = yield* post(Secret, "/setup_intents", {
+            customer: payer,
+            usage: "off_session",
+            metadata,
+            automatic_payment_methods: { enabled: true },
+          });
+          return embedded(customer, "setup", returnUrl, intent);
+        }
+        const { url } = yield* post(Schema.Struct({ url: Page }), "/checkout/sessions", {
+          mode: "setup",
+          customer: payer,
+          // Stripe offers what fits a currency, and asks for one even if nothing is paid.
+          currency: String.toLowerCase(currency),
+          client_reference_id: customer.id,
+          locale: localeOf(locales, customer),
+          success_url: returnAddress(returnUrl),
+          cancel_url: cancelUrl.href,
+          setup_intent_data: { metadata },
+        });
+        return { _tag: "Redirect", url };
+      }),
+
+      kept: Effect.fn("Stripe.kept")(function* (customer, parameters) {
+        // The form on the page names what it kept, the page of Stripe its session.
+        const id =
+          parameters["setup_intent"] === undefined
+            ? (yield* get(Session, `/checkout/sessions/${yield* named(SessionId, parameters["session_id"])}`))
+                .setup_intent
+            : yield* named(SetupId, parameters["setup_intent"]);
+        if (Predicate.isNullish(id)) return yield* refused("The session keeps nothing.");
+        const setup = yield* setupOf(id);
+        if (setup.metadata?.["wsctl"] !== customer.id) return yield* refused("The method is for someone else.");
+        if (setup.status === "requires_payment_method" || setup.status === "canceled") {
+          return yield* refused(setup.last_setup_error?.message ?? setup.status);
+        }
+        return setupOutcome(setup);
+      }),
+
+      change: Effect.fn("Stripe.change")(function* (token, { address, expires }) {
+        const id = yield* methodOf(token);
+        const { type } = yield* get(Method, `/payment_methods/${id}`);
+        const [year, month = ""] = String.split(expires ?? "", "-");
+        yield* post(Method, `/payment_methods/${id}`, {
+          ...(type === "card" && expires !== null
+            ? { card: { exp_month: Number.parseInt(month, 10), exp_year: Number.parseInt(year, 10) } }
+            : {}),
+          // An empty address takes the one that Stripe had away.
+          billing_details: { address: address === null ? "" : addressOf(address) },
+        });
+      }),
+
+      answer: Effect.fn("Stripe.answer")(function* (reference, evidence, submit) {
+        const id = yield* named(DisputeId, reference);
+        const dispute = yield* post(Dispute, `/disputes/${id}`, { evidence: evidenceOf(evidence), submit });
+        return yield* disputed(dispute);
+      }),
+
+      accept: Effect.fn("Stripe.accept")(function* (reference) {
+        const id = yield* named(DisputeId, reference);
+        return yield* disputed(yield* post(Dispute, `/disputes/${id}/close`, {}));
+      }),
+
+      charge: Effect.fn("Stripe.charge")(function* (payable, token, started) {
         const { amount, description, returnUrl } = payable;
         const [customer, , method] = yield* named(Token, Redacted.value(token));
         const units = yield* toStripe(amount);
@@ -407,11 +756,12 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
         // succeed only once. Those of its own page cannot be tried from here.
         const declined = Array.findFirst(
           same,
-          (intent) => intent.status !== "canceled" && intent.metadata["charged"] === automatically,
+          (intent) => intent.status !== "canceled" && intent.metadata["charged"] === fromKept,
         );
+        // A customer who pays on the page is in the flow of the payment, but cannot confirm it to their bank there.
         const trial = {
           payment_method: method,
-          off_session: true,
+          ...(started === "customer" ? { error_on_requires_action: true } : { off_session: true }),
           return_url: returnUrl.href,
           "expand[]": details,
         };
@@ -429,7 +779,7 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
                 amount: units,
                 currency: String.toLowerCase(amount.currency.code),
                 description,
-                metadata: { ...metadata, charged: automatically },
+                metadata: { ...metadata, charged: fromKept },
               },
               once(`charge/${metadata.wsctl}/${units}`),
             ),
@@ -466,9 +816,9 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
       }),
 
       forget: Effect.fn("Stripe.forget")(function* (token) {
-        const [, , method] = yield* named(Token, Redacted.value(token));
-        const { customer } = yield* get(PaymentMethod, `/payment_methods/${method}`);
-        if (customer !== null) yield* post(PaymentMethod, `/payment_methods/${method}/detach`, {});
+        const id = yield* methodOf(token);
+        const { customer } = yield* get(Method, `/payment_methods/${id}`);
+        if (customer !== null) yield* post(Method, `/payment_methods/${id}/detach`, {});
       }),
     };
   });

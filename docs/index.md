@@ -21,7 +21,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
 | Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, with stored cards through Stripe                                                                                                                              |
+| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl       |
 | Panels        | Hosting with cPanel & WHM, DirectAdmin, HestiaCP, InterWorx and Plesk; machines with Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud; game servers with Pterodactyl                        |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
@@ -49,6 +49,13 @@ If you come from another billing system, look here first.
   they reach a machine itself by its own means, such as SSH.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
+- **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
+  accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
+  on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
+  cannot be answered from wsctl, Authorize.net tells none, and the fees of both are not booked. Authorize.net takes one
+  currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in
+  the currency of the invoice, and the gain or loss of exchange until the payout is not booked. Evidence for a dispute
+  is text: files, such as a signed contract, are attached at Stripe.
 - **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates, and customers read their [projects](projects.md) but do not write in them.
 - **There is no release, no package and no container image.** You run it from the source. It does not update itself:
@@ -71,8 +78,8 @@ wsctl is complete in scope and young in use. What these pages describe is implem
 panels, registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider
 runs it in production yet.
 
-So try it with your own test accounts first: Stripe, PayPal, Namecheap, NameSilo and ResellerClub each have an environment
-for tests, and a panel can have a package that nobody buys.
+So try it with your own test accounts first: Stripe, PayPal, Mollie, Authorize.net, GoCardless, Namecheap, NameSilo and
+ResellerClub each have an environment for tests, and a panel can have a package that nobody buys.
 
 ## Where to go next
 

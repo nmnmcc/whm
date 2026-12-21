@@ -194,6 +194,43 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
     }),
   );
 
+  test.effect(
+    "takes a payment back on the day that a payment provider took it back, so the invoice is owed again",
+    () =>
+      Effect.gen(function* () {
+        const { id } = yield* World.addCustomer();
+        const invoice = yield* invoiced(id, 10_000);
+        yield* World.onAccount(
+          id,
+          Effect.flatMap(Ledger.invoiceOf(invoice.id), (now) =>
+            Ledger.receive(now, { gateway: "stripe", reference: "pi_1", amount: Amount.Amount.make(10_000) }),
+          ),
+        );
+        yield* World.setDay("2025-02-10");
+        // The customer's bank decided for them, and Stripe kept a fee, which is the operator's.
+        yield* World.tell({
+          _tag: "Disputed",
+          payment: "pi_1",
+          reference: "du_1",
+          amount: World.dollars(10_000),
+          reason: "fraudulent",
+          state: "lost",
+          dueBy: null,
+          fee: World.dollars(1500),
+          takesBack: true,
+        });
+
+        const statement = yield* statementOf(id, "2025-01-01", ahead);
+        assert.deepStrictEqual(linesOf(statement), [
+          ["Invoiced", 10_000, 10_000],
+          ["Paid", -10_000, 0],
+          ["Struck", 10_000, 10_000],
+        ]);
+        assert.strictEqual(statement.lines[2]?.day, "2025-02-10");
+        assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+      }),
+  );
+
   test.effect("has proformas only once they are paid, as they are in no books before", () =>
     Effect.gen(function* () {
       yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });

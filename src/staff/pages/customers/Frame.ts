@@ -15,6 +15,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { StickyNotes } from "./StickyNotes.ts";
 
 export class GetCustomer extends UiHttpApi.QueryService<GetCustomer>()("staff/GetCustomer", {
   ...queries,
@@ -36,10 +37,13 @@ type Tab =
   | "CustomerProfile"
   | "CustomerContacts"
   | "CustomerCredit"
+  | "CustomerPayMethods"
   | "CustomerStatement"
   | "CustomerData"
   | "CustomerTaxId"
-  | "CustomerMails";
+  | "CustomerMails"
+  | "CustomerNotes"
+  | "CustomerFiles";
 
 const tab = (tag: Tab, label: string, href: string) => ({ tag, label, href });
 
@@ -48,8 +52,11 @@ const tabsOf = (id: CustomerId, { customers, titles }: StaffTexts) => {
   return [
     tab("Customer", titles.Overview, StaffRoute.Customer.href({ params })),
     tab("CustomerProfile", customers.tabs.profile, StaffRoute.CustomerProfile.href({ params })),
+    tab("CustomerNotes", titles.CustomerNotes, StaffRoute.CustomerNotes.href({ params })),
+    tab("CustomerFiles", titles.CustomerFiles, StaffRoute.CustomerFiles.href({ params })),
     tab("CustomerContacts", titles.CustomerContacts, StaffRoute.CustomerContacts.href({ params })),
     tab("CustomerCredit", titles.CustomerCredit, StaffRoute.CustomerCredit.href({ params })),
+    tab("CustomerPayMethods", titles.CustomerPayMethods, StaffRoute.CustomerPayMethods.href({ params })),
     tab("CustomerStatement", titles.CustomerStatement, StaffRoute.CustomerStatement.href({ params })),
     tab("CustomerTaxId", titles.CustomerTaxId, StaffRoute.CustomerTaxId.href({ params })),
     tab("CustomerMails", titles.CustomerMails, StaffRoute.CustomerMails.href({ params })),
@@ -86,6 +93,8 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
                 ),
               ),
           ),
+          // The page of the notes has them all.
+          current !== "CustomerNotes" && StickyNotes(h, { props: { customerId: found.id } }),
           view(found),
         ),
     }),

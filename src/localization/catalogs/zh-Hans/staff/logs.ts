@@ -42,6 +42,9 @@ export const logs: StaffTexts["logs"] = {
       withheld: "应发送时邮件发送已停用，之后也不会补发。",
     },
     rules: "邮件设置",
+    again: "重新发送",
+    againIntro: (address: string) => `将再次发送到 ${address}。您可以随意修改，日志中的邮件保持原样。`,
+    sentAgain: "邮件已重新发送。",
   },
   incoming: {
     intro: "发给各部门的所有邮件及其处理结果。",

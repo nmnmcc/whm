@@ -9,24 +9,26 @@ order: 11
 Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this order:
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
-2. issues the invoices for renewals,
-3. charges stored cards,
-4. sends reminders and overdue notices,
-5. adds late fees,
-6. ends the services whose cancellation is due,
-7. suspends services,
-8. deletes services, if you have set that,
-9. cancels unpaid orders, if you have set that,
-10. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-11. sends the notices about domains that expire or have expired,
-12. orders renewals of domains again that were paid and did not happen,
-13. tells staff where registrars knew something else of domains,
-14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-15. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
+2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
+   of the European Central Bank every day** in **Setup → Automation** is on,
+3. issues the invoices for renewals,
+4. charges kept cards, tells whose card ends this month, and removes those that have ended,
+5. sends reminders and overdue notices,
+6. adds late fees,
+7. ends the services whose cancellation is due,
+8. suspends services,
+9. deletes services, if you have set that,
+10. cancels unpaid orders, if you have set that,
+11. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+12. sends the notices about domains that expire or have expired,
+13. orders renewals of domains again that were paid and did not happen,
+14. tells staff where registrars knew something else of domains,
+15. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+16. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
     **Look at hosted domains every day** in **Setup → Automation** is off,
-16. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
+17. deletes old entries of the log of calls, old sessions, and files that belong to nothing, in every
     [bucket](#where-files-are-kept) as well, and takes up moves of files that stopped,
-17. makes a [backup](#backups-by-wsctl), if you have set where they go.
+18. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -145,8 +147,8 @@ No other format is written.
 
 ## Where files are kept
 
-Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look
-lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
+Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
+staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
 Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
 describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
 
@@ -248,7 +250,7 @@ recovery to a point in time.
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
      Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
-   - Payments that Stripe or PayPal took since then are missing. Enter them by hand, with the same provider and its
+   - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
 5. Start wsctl. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.

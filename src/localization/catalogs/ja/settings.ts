@@ -177,7 +177,7 @@ export const settings: Messages["settings"] = {
     remindDaysBefore: { label: "支払い期限の前にお知らせする", help: "未払いの請求書をメールでお知らせします。" },
     overdueNoticeDays: {
       label: "督促",
-      help: "1, 3, 7 のように指定した各日に督促を送り、登録済みのお支払い方法で再度決済します。何も指定しない場合は送りません。",
+      help: "1, 3, 7 のように指定した各日に督促を送ります。何も指定しない場合は送りません。",
     },
     applyCredit: {
       label: "クレジット残高で支払う",
@@ -214,6 +214,26 @@ export const settings: Messages["settings"] = {
     cancelInvoicesAfter: {
       label: "未払いの請求書を取り消す",
       help: "入金がまったくない請求書が対象です。継続中のサービスやドメインの請求書は残ります。",
+    },
+    chargeAgain: {
+      label: "拒否された後に再度決済する",
+      help: "最初の試行から数えます。決済サービスは拒否された試行を数えるため、毎日は行いません。",
+    },
+    gatewayChoice: {
+      label: "請求書ごとに別の決済サービスを顧客が選べるようにする",
+      help: "サービスや注文の請求書は、それに選ばれた決済サービスで支払われます。オフにすると、顧客はその決済サービスで支払い、変更できるのはスタッフだけです。",
+    },
+    payMethodsRemovable: {
+      label: "保存されたお支払い方法の削除を顧客に許可する",
+      help: "許可しない場合は、更新が取り決めどおりに決済されるよう、スタッフだけが削除できます。顧客はいつでも別のお支払い方法を追加し、決済に使うものを選べます。",
+    },
+    endingNoticeDay: {
+      label: "今月でカードの有効期限が切れる顧客に知らせる",
+      help: "毎月この日に、カードごとにメールを送ります。",
+    },
+    keepExpiredMethods: {
+      label: "有効期限が切れたカードを残す",
+      help: "残さない場合、カードは最後の月の翌月に、ここと決済サービスの両方から削除されます。",
     },
     lateFee: { label: "延滞料を請求する", help: "未払いのままの請求書に一度だけ加算します。" },
 
@@ -466,6 +486,14 @@ export const settings: Messages["settings"] = {
       label: "日次処理の開始時刻",
       help: "更新、お知らせ、停止などの処理を、設定したタイムゾーンのこの時刻以降に一日一回行います。",
     },
+    ratesDaily: {
+      label: "欧州中央銀行の為替レートを毎日取り込む",
+      help: "毎日の処理とともに行います。営業日に約 30 通貨が公表されます。それ以外の通貨は、入力したレートのままです。",
+    },
+    pricesFollowRates: {
+      label: "価格を為替レートに追従させる",
+      help: "レートを取り込むたびに、他の通貨の価格を既定の通貨の価格から計算し直します。対象は商品、アドオン、オプション、ドメインです。他の通貨にしかない価格はそのままです。",
+    },
     domainNoticesBefore: {
       label: "期限前のお知らせ",
       help: "有効期限の何日前に顧客と登録者に知らせるかを指定します（例：30 と 7）。ICANN は、汎用ドメインについて約 1 か月前と約 1 週間前の通知を義務付けています。",
@@ -583,8 +611,10 @@ export const settings: Messages["settings"] = {
 export const modules: Messages["modules"] = {
   bankTransfer: "銀行振込",
   setting: {
+    accessToken: "アクセストークン",
     account: "アカウント",
     apiKey: "API キー",
+    apiLoginId: "API ログイン ID",
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
     clientId: "クライアント ID",
@@ -604,25 +634,28 @@ export const modules: Messages["modules"] = {
     startup: "起動コマンド",
     swapMegabytes: "スワップ（MB）",
     cores: "CPU コア数",
+    currency: "通貨",
     customerId: "顧客 ID",
     dedicatedIp: "専用 IP アドレス",
     diskGigabytes: "ディスク（GB）",
     guest: "ゲストの種類",
     instructions: "お支払いのご案内",
     ip: "IP アドレス",
-    keepDns: "DNS ゾーンを残す",
-    ips: "IPv4 アドレス数",
     image: "イメージ",
-    locationId: "ロケーション ID",
+    ips: "IPv4 アドレス数",
+    keepDns: "DNS ゾーンを残す",
+    keepMethods: "更新用にお支払い方法を保存する",
     location: "ロケーション",
+    locationId: "ロケーション ID",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
     osId: "OS の ID",
     package: "パッケージ",
     plan: "サービスプラン",
     planId: "プラン ID",
-    serverType: "サーバータイプ",
     projectId: "プロジェクト ID",
+    publishableKey: "公開可能キー",
+    serverType: "サーバータイプ",
     reseller: "リセラーアカウント",
     resellerAccounts: "リセラーのアカウント数",
     resellerDiskGigabytes: "リセラーのディスク容量（GB）",
@@ -630,17 +663,24 @@ export const modules: Messages["modules"] = {
     oversell: "オーバーセル",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
-    saveCards: "更新用にカードを保存する",
     secret: "シークレット",
     secretKey: "シークレットキー",
     serverId: "サーバー ID",
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
+    transactionKey: "トランザクションキー",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook の署名シークレット",
   },
   help: {
+    "authorizenet.apiLoginId":
+      "Merchant Interface の Account › Settings › API Credentials and Keys で、新しいトランザクションキーと一緒に確認できます。",
+    "authorizenet.currency":
+      "Authorize.net のアカウントで使える唯一の通貨です。ほかの通貨の請求書は、この支払い方法で換算する場合にだけ支払えます。",
+    "authorizenet.keepMethods":
+      "保存されたカードと銀行口座は Authorize.net の顧客プロファイルに保管され、更新料金は自動で請求されます。",
+    "authorizenet.sandbox": "apitest.authorize.net を使います。別のアカウントが必要です。",
     "banktransfer.instructions":
       "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
@@ -653,6 +693,10 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "directadmin.reseller":
       "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
+    "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
+    "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",
+    "gocardless.webhookSecret":
+      "GoCardless で上記のアドレスを使って Webhook のエンドポイントを作成し、そのシークレットをコピーしてください。",
     "hestiacp.ip": "空欄の場合は、HestiaCP がアドレスを選びます。",
     "hestiacp.package": "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
     "hetzner.image": "マシンの作成と再インストールに使うイメージです（例：ubuntu-24.04）。",
@@ -663,6 +707,10 @@ export const modules: Messages["modules"] = {
     "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
     "interworx.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "interworx.package": "NodeWorx にある SiteWorx パッケージの名前です。その制限がアカウントにコピーされます。",
+    "mollie.apiKey":
+      "Mollie ダッシュボードの Developers › API keys にあります。test_ で始まるテストキーでは、試しの支払いだけが行われます。",
+    "mollie.keepMethods":
+      "顧客の最初の支払いで Mollie に委任が残り、以後の更新料金はそこから自動で請求されます。このとき Mollie は再び請求できる支払い方法だけを表示し、支払いなしで追加されたカードは 0 円の支払いで確認します。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":
@@ -671,6 +719,8 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
     "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
+    "paypal.keepMethods":
+      "顧客が承認した PayPal アカウントは PayPal に保管され、更新の請求は自動で引き落とされます。PayPal がアプリにお支払い方法の保存を許可している必要があります。",
     "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
     "paypal.webhookId":
       "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
@@ -695,7 +745,9 @@ export const modules: Messages["modules"] = {
     "solusvm2.osId": "マシンの作成と再インストールに使う OS イメージです。",
     "solusvm2.projectId":
       "wsctl が使うトークンのユーザーのプロジェクトです。すべてのマシンがこのプロジェクトに作成されます。",
-    "stripe.saveCards": "顧客が支払い時にカードを保存でき、以後の更新が自動で決済されます。",
+    "stripe.keepMethods": "顧客が支払いに使ったカードや銀行口座を Stripe に保存し、以後の更新を自動で決済します。",
+    "stripe.publishableKey":
+      "シークレットキーの隣にあり、pk_ で始まります。設定すると、顧客はこのサイトのページ上の Stripe のフォームで支払い、金額と国に応じて Stripe が提供する方法を選べます。設定しない場合は Stripe のページで支払います。",
     "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
     "stripe.webhookSecret":
       "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",

@@ -12,6 +12,7 @@ import { BlockInput } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
+import { NoteInput } from "#domain/CustomerNotes";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
@@ -847,6 +848,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
       plan: { _tag: "NextInvoice" },
+    }),
+  });
+  // What everybody who deals with Lena should know.
+  yield* office.staff.customerNotes.add({
+    params: { id },
+    payload: yield* given(NoteInput, {
+      text: "Pays by **bank transfer** only. Wants a call before anything on toechter.de changes.",
+      sticky: true,
     }),
   });
   // Lena is asked to pay all that is open with one payment.

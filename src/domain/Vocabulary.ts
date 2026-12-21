@@ -312,7 +312,15 @@ export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subje
 export type MailFilterKind = typeof MailFilterKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "customers", "failures", "security", "domains"]);
+export const StaffNotice = Schema.Literals([
+  "tickets",
+  "orders",
+  "customers",
+  "failures",
+  "security",
+  "domains",
+  "disputes",
+]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

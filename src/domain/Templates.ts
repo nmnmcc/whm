@@ -21,6 +21,7 @@ export const Variable = Schema.Literals([
   "description",
   "domain",
   "domains",
+  "dueBy",
   "dueOn",
   "email",
   "event",
@@ -41,9 +42,11 @@ export const Variable = Schema.Literals([
   "order",
   "owner",
   "password",
+  "payment",
   "period",
   "product",
   "project",
+  "provider",
   "quote",
   "reason",
   "renewableUntil",
@@ -104,6 +107,8 @@ const ofMessages = {
   InvoiceOverdue: ["invoice", "balance", "dueOn", "link"],
   InvoicePaid: ["invoice", "total", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "link"],
+  ChargeImpossible: ["invoice", "balance", "dueOn", "link"],
+  PayMethodEnding: ["description", "validUntil", "link"],
   PaymentRequested: ["invoice", "balance", "dueOn", "link"],
   PaymentRefunded: ["invoice", "amount", "link"],
   PaymentCredited: ["invoice", "amount", "link"],
@@ -139,7 +144,9 @@ const ofMessages = {
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffProjectNews: ["actor", "event", "project", "link"],
   StaffProjectMention: ["actor", "project", "message", "link"],
+  StaffNoteMention: ["actor", "customer", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
+  StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
@@ -218,6 +225,10 @@ export const TemplateView = Schema.Struct({
   ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
+
+/** The words of a message of wsctl with which staff can begin a mail of their own. */
+export const Beginning = TemplateView.mapFields(Struct.pick(["message", "drafts"]));
+export type Beginning = typeof Beginning.Type;
 
 /** Whether a message is sent at all. */
 export const TemplateState = TemplateView.mapFields(Struct.pick(["disabled"]));

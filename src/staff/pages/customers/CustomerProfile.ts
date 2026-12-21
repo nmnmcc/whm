@@ -123,10 +123,12 @@ export const CustomerProfile = Html.component({
                   fields.optionalSelect(fields.cell("gateway"), {
                     label: own.gateway,
                     hint: own.gatewayHint,
-                    options: Array.map(gateways, (value) => ({ value, label: moduleName(value, words.messages) })),
+                    options: Array.map(gateways, ({ gateway: value }) => ({
+                      value,
+                      label: moduleName(value, words.messages),
+                    })),
                   }),
                 ),
-                fields.area(fields.cell("notes"), { label: own.notes, hint: own.notesHint }),
                 fields.submit(words.messages.common.save),
               );
             },

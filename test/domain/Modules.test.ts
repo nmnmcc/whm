@@ -15,7 +15,8 @@ const problemsOf = <A>(decoded: Result.Result<A, Schema.SchemaError>) =>
 describe("Modules", () => {
   it("tell a form what their settings are", () => {
     assert.deepStrictEqual(fieldsOf(gateways.stripe.settings), [
-      { name: "saveCards", input: { _tag: "Flag" } },
+      { name: "keepMethods", input: { _tag: "Flag" } },
+      { name: "publishableKey", input: { _tag: "Text" } },
       { name: "secretKey", input: { _tag: "Secret" } },
       { name: "webhookSecret", input: { _tag: "Secret" } },
     ]);

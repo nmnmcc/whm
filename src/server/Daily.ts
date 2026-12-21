@@ -8,18 +8,21 @@
  * cause trouble does not stop the others.
  */
 import { and, eq, exists, lt, lte, ne, or, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result, String } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
 import { AuthorityName } from "#domain/Modules";
+import type { Month } from "#domain/Payments";
+import type { Settings } from "#domain/Settings";
 import { LiveDomainStatus, LiveServiceStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
@@ -33,6 +36,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
@@ -87,6 +91,9 @@ const taxRates = reported(
   Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
   "tax rates",
 );
+
+/** What is renewed today in another currency costs what the rates of today make of it. */
+const exchangeRates = reported(Currencies.takeDaily, "exchange rates");
 
 const renewals = part(
   "renewals",
@@ -179,37 +186,102 @@ const missingPayments = part(
   ({ customerId, id }) => onAccount(customerId, Holds.lapse(id)),
 );
 
-/** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
+/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
+const chargeDays = ({ chargeAgain, chargeDaysBefore }: Settings): ReadonlyArray<number> => [
+  -chargeDaysBefore,
+  ...(chargeAgain === null
+    ? []
+    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
+];
+
+/**
+ * Charges an invoice on its days with what is kept for its way to pay. If
+ * nothing is kept for a way in which something could be, the customer learns
+ * it at the first try. The notices about the invoice follow anyway.
+ */
 const charges = part(
   "charges",
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const offsets = [-settings.chargeDaysBefore, ...settings.overdueNoticeDays];
+    const offsets = chargeDays(settings);
+    const keepers = yield* Payments.keepers;
+    const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
-      columns: { id: true, customerId: true, dueOn: true, chargesTried: true },
+      columns: { id: true, customerId: true, dueOn: true, chargesTried: true, gateway: true },
       where: {
         ...pursued,
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
-        customer: { payMethods: true, chargeExempt: false },
+        customer: { chargeExempt: false },
+        ...(Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept),
       },
     });
     return pipe(
       invoices,
-      Array.map((invoice) => ({ ...invoice, reached: daysReached(invoice.dueOn, today, offsets) })),
+      Array.map((invoice) => ({
+        ...invoice,
+        reached: daysReached(invoice.dueOn, today, offsets),
+        canKeep: invoice.gateway !== null && Array.contains(keepers, invoice.gateway),
+      })),
       Array.filter(({ chargesTried, reached }) => reached > chargesTried),
     );
   }),
-  ({ customerId, id, reached }) =>
+  ({ canKeep, chargesTried, customerId, gateway, id, reached }) =>
     onAccount(
       customerId,
       Effect.gen(function* () {
         const writer = yield* Writer;
         yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
-        yield* charge(id);
+        const method = yield* Payments.methodFor(customerId, gateway);
+        if (method !== undefined) yield* charge(id);
+        else if (canKeep && chargesTried === 0) {
+          yield* mailCustomer(customerId, { _tag: "ChargeImpossible", payableId: id });
+        }
       }),
     ),
+);
+
+/** The month of a day, as a payment method names its last one. */
+const monthOf = (day: CalendarDate.CalendarDate): Month => String.slice(0, 7)(day);
+
+/** Tells the customers whose card ends this month, from the day that the operator chose. */
+const endingMethods = part(
+  "ending payment methods",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const day = settings.endingNoticeDay;
+    if (day === null || CalendarDate.dayOfMonth(today) < day) return [];
+    return yield* read.query.payMethods.findMany({
+      columns: { id: true, customerId: true },
+      where: { expires: monthOf(today), endingTold: false },
+    });
+  }),
+  ({ customerId, id }) =>
+    onAccount(
+      customerId,
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(tables.payMethods).set({ endingTold: true }).where(eq(tables.payMethods.id, id));
+        yield* mailCustomer(customerId, { _tag: "PayMethodEnding", payMethodId: id });
+      }),
+    ),
+);
+
+/** Forgets the cards whose last month has passed, unless the operator keeps them. */
+const endedMethods = part(
+  "ended payment methods",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    if (settings.keepExpiredMethods) return [];
+    return yield* read.query.payMethods.findMany({
+      columns: { id: true, customerId: true },
+      where: { expires: { lt: monthOf(today) } },
+    });
+  }),
+  ({ customerId, id }) => Payments.forget(customerId, id),
 );
 
 const reminders = part(
@@ -591,11 +663,14 @@ export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
     taxRates,
+    exchangeRates,
     premiumPrices,
     renewals,
     // What is not waited for any more is reminded of on the same day.
     missingPayments,
     charges,
+    endingMethods,
+    endedMethods,
     reminders,
     lateFees,
     unpaidInvoices,

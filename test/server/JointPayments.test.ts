@@ -50,7 +50,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const { customerId, id, ids } = yield* joint;
       const before = yield* viewOf(customerId, id);
       World.isWith(before, { balance: World.dollars(6000) });
-      assert.deepStrictEqual(before.ways?.gateways[0], "stripe");
+      assert.deepStrictEqual(before.ways?.gateways[0]?.gateway, "stripe");
       yield* Payments.checkout({ customerId, id }, "stripe");
       assert.include(yield* Ref.get(calls), "checkout INV-1, INV-2, INV-3");
 

@@ -105,12 +105,6 @@ export const projects = {
     former: "A former colleague",
     rate: "Rate per hour",
     rateHint: "In the currency of the customer.",
-    invoicing: "When it is invoiced",
-    invoicings: {
-      now: "At once, on an invoice of its own",
-      next: "With the next invoice",
-      held: "When staff decide",
-    },
     bill: "Bill",
     billed: "The time was billed.",
     keepHint: "New projects can begin with these tasks. Their due days count from the day on which the list is taken.",

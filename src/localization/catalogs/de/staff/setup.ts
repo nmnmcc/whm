@@ -115,6 +115,9 @@ export const setup: StaffTexts["setup"] = {
     when: "Wann",
     lateFeeMinimum: "Mindestens",
     lateFeeMinimumHint: "In der Standardwährung. Lassen Sie das Feld leer, wenn es kein Minimum gibt.",
+    againEvery: "Alle",
+    againTimes: "Wie oft",
+    dayOfMonth: "Tag des Monats",
     asAbove: "wie oben",
     format: "Format",
     noProforma: "Keine Proformarechnungen",
@@ -141,6 +144,7 @@ export const setup: StaffTexts["setup"] = {
       collect: "Bis zur Fälligkeit",
       late: "Nach der Fälligkeit",
       credit: "Guthaben aufladen",
+      kept: "Hinterlegte Zahlungsmittel",
       orders: "Bestellungen",
       accounts: "Neue Konten an Panels",
       unpaid: "Unbezahlte Dienste",
@@ -153,6 +157,7 @@ export const setup: StaffTexts["setup"] = {
       around: "Um jede E-Mail herum",
       daily: "Jeden Tag",
       logs: "Protokolle",
+      rates: "Wechselkurse",
       outside: "Was wsctl von sich aus fragt",
       signUp: "Registrierung",
       signIn: "Anmeldung",
@@ -183,6 +188,7 @@ export const setup: StaffTexts["setup"] = {
       beforeDue: (count: Count) => plural(count, { one: `Tag vor der Fälligkeit`, other: `Tage vor der Fälligkeit` }),
       afterDue: (count: Count) => plural(count, { one: `Tag nach der Fälligkeit`, other: `Tage nach der Fälligkeit` }),
       days: (count: Count) => plural(count, { one: `Tag`, other: `Tage` }),
+      times: (count: Count) => plural(count, { one: `Mal`, other: `Mal` }),
       hours: (count: Count) => plural(count, { one: `Stunde`, other: `Stunden` }),
       afterLast: (count: Count) =>
         plural(count, { one: `Stunde nach der letzten Nachricht`, other: `Stunden nach der letzten Nachricht` }),
@@ -234,7 +240,8 @@ export const setup: StaffTexts["setup"] = {
         `${what}: Die Rechnung wird gesendet und so weit wie möglich aus dem Guthaben bezahlt`,
       reminded: "Eine E-Mail erinnert daran",
       charged: "Das hinterlegte Zahlungsmittel wird belastet",
-      noticed: "Eine Mahnung wird gesendet und das hinterlegte Zahlungsmittel erneut belastet",
+      chargedAgain: "Das hinterlegte Zahlungsmittel wird erneut belastet",
+      noticed: "Eine Mahnung wird gesendet",
       fee: "Die Mahngebühr kommt hinzu",
       suspended: "Der Dienst wird gesperrt",
       terminated: "Der Dienst wird mit allen Daten gelöscht",
@@ -502,7 +509,13 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
+      authorizenet:
+        "Ihre Kundschaft bezahlt per Karte oder Bankkonto auf einer Seite von Authorize.net. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte oder dem Bankkonto abgebucht, die dort gespeichert sind.",
       banktransfer: "Die Überweisung geschieht ohne wsctl. Ihr Team trägt ein, was angekommen ist.",
+      gocardless:
+        "Die Kundschaft erteilt auf einer Seite von GoCardless ein Lastschriftmandat. Es wird hinterlegt, und Verlängerungen werden darüber eingezogen.",
+      mollie:
+        "Ihre Kundschaft bezahlt auf einer Seite von Mollie, auf jede Weise, die Sie dort einschalten. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte, dem PayPal-Konto oder dem Bankkonto der ersten Zahlung abgebucht.",
       paypal: "Bezahlt wird auf einer Seite von PayPal.",
       stripe:
         "Bezahlt wird auf einer Seite von Stripe, mit Karte oder allem, was Sie dort einschalten. Verlängerungen können von einer hinterlegten Karte abgebucht werden.",
@@ -512,6 +525,19 @@ export const setup: StaffTexts["setup"] = {
     },
     unset: "Noch nicht eingerichtet",
     inUse: "In Gebrauch",
+    way: {
+      title: "So sieht die Kundschaft es",
+      name: "Name für die Kundschaft",
+      nameHint:
+        "Er steht in der Liste der Zahlungswege und auf der Schaltfläche. In einer Sprache ohne eigenen Namen erscheint der übliche.",
+      positionHint: "Die Zahlungswege werden in der Reihenfolge ihrer Positionen angeboten.",
+      atOrder: "Bei Bestellungen anbieten",
+      atOrderHint: "Rechnungen können trotzdem auf diesem Weg bezahlt werden.",
+      convertsTo: "Zahlungen annehmen in",
+      convertsToHint:
+        "Beträge in einer anderen Währung werden zum neuesten Kurs umgerechnet. Die Buchhaltung führt die Zahlung in der Währung der Rechnung, mit dem tatsächlich eingezogenen Betrag daneben.",
+      ownCurrency: "Währung der Rechnung",
+    },
     noWay: "Bezahlen ist noch nicht möglich. Richten Sie mindestens einen Zahlungsanbieter ein.",
     tried: "wsctl probiert dieses Konto beim Speichern aus und speichert es nur, wenn es funktioniert.",
     calls: "Was wsctl dort gefragt hat und was zurückkam",
@@ -532,7 +558,9 @@ export const setup: StaffTexts["setup"] = {
     decimalsHint: "Sie lassen sich nicht mehr ändern, sobald es Preise oder Konten in dieser Währung gibt.",
     rate: "Wechselkurs",
     rateHint: (code: string) =>
-      `So viel ist 1 ${code} in dieser Währung wert. Dient nur für Preisvorschläge und zum Umrechnen Ihrer Gebühren.`,
+      `So viel ist 1 ${code} in dieser Währung wert. Dient für Preisvorschläge und zum Umrechnen Ihrer Gebühren und bestimmt die Preise, wenn sie den Kursen folgen.`,
+    take: "Neueste Kurse übernehmen",
+    taken: "Die Kurse sind jetzt die der Europäischen Zentralbank.",
     standard: "Standard",
     makeStandard: "Zum Standard machen",
     question: (code: string) => `${code} zur Standardwährung machen?`,
@@ -788,6 +816,7 @@ export const setup: StaffTexts["setup"] = {
       description: "Bezeichnung",
       domain: "Domain",
       domains: "Domains",
+      dueBy: "Antwort bis",
       dueOn: "Fälligkeit",
       email: "Anmeldeadresse",
       event: "Was geschehen ist",
@@ -808,9 +837,11 @@ export const setup: StaffTexts["setup"] = {
       order: "Bestellnummer",
       owner: "Wem das Konto nun gehört",
       password: "Passwort",
+      payment: "Zahlung",
       period: "Zeitraum",
       product: "Produkt",
       project: "Projekt",
+      provider: "Zahlungsanbieter",
       quote: "Angebotsnummer",
       reason: "Grund",
       renewableUntil: "Verlängerbar bis",

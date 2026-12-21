@@ -38,7 +38,7 @@ export const failure = (status: number, detail: string): Effect.Effect<never, Mo
   status === 409 || status === 424 || status === 429 || status >= 500 ? unreachable(detail) : refused(detail);
 
 /** The language of a page, out of those that a processor has. Traditional characters are written in two ways. */
-export const localeOf = (
-  locales: Readonly<Record<Language, string>>,
+export const localeOf = <Locale extends string>(
+  locales: Readonly<Record<Language, Locale>>,
   { country, language }: Payable["customer"],
-): string => (language === "zh-Hant" && (country === "HK" || country === "MO") ? "zh-HK" : locales[language]);
+): Locale | "zh-HK" => (language === "zh-Hant" && (country === "HK" || country === "MO") ? "zh-HK" : locales[language]);

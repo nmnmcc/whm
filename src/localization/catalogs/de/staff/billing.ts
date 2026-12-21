@@ -133,6 +133,12 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     hint: "Notieren Sie hier, was Sie abrechnen möchten, zum Beispiel Arbeit nach Stunden. In Rechnung gestellt wird es, wann Sie es bestimmen.",
+    invoicing: "Wann abgerechnet wird",
+    invoicings: {
+      now: "Sofort, auf einer eigenen Rechnung",
+      next: "Mit der nächsten Rechnung",
+      held: "Wann das Team es bestimmt",
+    },
     worth: "Preis",
     fixed: "Ein Betrag",
     byHours: "Stunden zu einem Satz",
@@ -206,6 +212,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "Was übrig bleibt, wird Guthaben des Kundenkontos",
     fromCredit: "Vom Guthaben des Kundenkontos abziehen",
     notedHint: "Andernfalls wird es nur vermerkt.",
+    taken: "Vom Zahlungsanbieter eingezogen",
+    takenAt: (amount: string, rate: string) => `${amount} zum Kurs von ${rate}`,
     asCreditNow: "Als Guthaben",
     notedBy: "Eingetragen von",
     notedOn: "Eingetragen am",
@@ -313,5 +321,66 @@ export const billing: StaffTexts["billing"] = {
     way: "Wie wird ausgezahlt?",
     wayCredit: (amount: string) => `Alles als Guthaben: ${amount}`,
     wayExternal: "Ich habe bereits gezahlt",
+  },
+  balances: {
+    intro:
+      "Was die eingeschalteten Zahlungsanbieter für Sie halten, wie sie es in der letzten Viertelstunde mitgeteilt haben.",
+    refresh: "Erneut abfragen",
+    asOf: "Stand:",
+    currency: "Währung",
+    available: "Verfügbar",
+    total: "Gesamt",
+    notTold: "Nicht mitgeteilt",
+    nothing: "Es wird nichts gehalten.",
+    none: "Kein eingeschalteter Zahlungsanbieter teilt sein Guthaben mit.",
+    untold: (problem: string) => `Keine Auskunft: ${problem}`,
+  },
+  disputes: {
+    title: (reference: string) => `Streitfall ${reference}`,
+    state: "Status",
+    reason: "Grund",
+    opened: "Eröffnet",
+    none: "Keine Zahlung ist angefochten.",
+    until: (moment: string) => `bis ${moment}`,
+    payment: "Zahlung",
+    dueBy: "Beantwortbar bis",
+    submitted: "Nachweise eingereicht",
+    answer: "Beantworten",
+    answerHint:
+      "Dies geht über den Zahlungsanbieter an die Bank. Zeigen Sie, dass die Kundschaft bestellt und genutzt hat, was sie bezahlt hat. Was das Konto dazu enthält, ist bereits eingetragen.",
+    submit: "Jetzt an die Bank senden",
+    submitHint: "Danach lässt es sich nicht mehr ändern. Sonst wird es nur gespeichert, und Sie können es ergänzen.",
+    atProvider: "Beim Zahlungsanbieter beantworten",
+    accept: "Aufgeben",
+    acceptQuestion: (amount: string) => `Den Streitfall über ${amount} aufgeben?`,
+    acceptConsequence:
+      "Die Kundschaft behält das Geld, und die Zahlung wird aus den Büchern genommen. Das lässt sich nicht rückgängig machen.",
+    takenBack: "Die Zahlung ist aus den Büchern genommen. Die damit bezahlten Rechnungen sind erneut zu bezahlen.",
+    notTakenBack:
+      "Der Streitfall ist verloren, aber die Zahlung steht noch in den Büchern, weil ein Teil schon zurückgegangen ist oder die Kundschaft nur einen Teil zurückgeholt hat. Entscheiden Sie bei der Zahlung, was daraus wird.",
+    evidenceTitle: "Nachweise",
+    evidence: {
+      productDescription: {
+        label: "Was verkauft wurde",
+        hint: "Der Dienst, sein Tarif und wie er bereitgestellt wurde.",
+      },
+      serviceDate: { label: "Wann er erbracht wurde", hint: "Ein Tag oder der bezahlte Zeitraum." },
+      accessActivityLog: {
+        label: "Nutzung des Dienstes",
+        hint: "Anmeldungen und Nutzungen mit Zeiten und Adressen, die zeigen, dass die Kundschaft ihn genutzt hat.",
+      },
+      customerName: { label: "Name der Kundschaft" },
+      customerEmailAddress: { label: "E-Mail-Adresse der Kundschaft" },
+      billingAddress: { label: "Rechnungsadresse" },
+      cancellationPolicyDisclosure: {
+        label: "Regeln zur Kündigung",
+        hint: "Ihre Bedingungen zur Kündigung und wo die Kundschaft sie gesehen hat.",
+      },
+      refundPolicyDisclosure: {
+        label: "Regeln zur Erstattung",
+        hint: "Ihre Bedingungen zur Erstattung und wo die Kundschaft sie gesehen hat.",
+      },
+      uncategorizedText: { label: "Weiteres", hint: "Was sonst zeigt, dass die Zahlung rechtens ist." },
+    },
   },
 };

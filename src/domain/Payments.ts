@@ -1,33 +1,98 @@
 /** How customers pay, and how money goes back to them. */
 import { Schema } from "effect";
 
+import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
+
+/** A month, written `YYYY-MM`, such as the last one in which a card is valid. Such texts sort as months follow each other. */
+export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, expects("month")));
+export type Month = typeof Month.Type;
 
 /** A payment method that the processor keeps for the customer. */
 export const PayMethodView = Schema.Struct({
   id: PayMethodId,
   gateway: GatewayName,
-  /** What the customer knows it by, such as `Visa •••• 4242`. */
+  /** What the processor tells about it, such as `Visa •••• 4242`. */
   label: Schema.String,
-  /** The month until which it is valid, written `YYYY-MM`, or nothing if it has no end. */
-  expires: Schema.String,
+  /** What the customer calls it, if anything. */
+  name: Schema.String,
+  /** The last month in which it is valid, or nothing if it has no end. */
+  expires: Schema.NullOr(Month),
+  /** Where its bills go, if not to the address of the account. */
+  address: Schema.NullOr(Address),
   /** Whether it is the one that is charged by itself. */
   isDefault: Schema.Boolean,
+  /** Whether its processor is still in use. Otherwise it is charged no more. */
+  isUsable: Schema.Boolean,
 });
 export type PayMethodView = typeof PayMethodView.Type;
 
+/** What the customer or staff change of a kept payment method. The processor learns of the end and the address. */
+export const PayMethodEdit = Schema.Struct({
+  name: OptionalLine,
+  /** Only cards have an end, and only their holder knows a new one. */
+  expires: Schema.NullOr(Month),
+  address: Schema.NullOr(Address),
+});
+export type PayMethodEdit = typeof PayMethodEdit.Type;
+
+/** The languages of the forms of Stripe that wsctl speaks too. */
+export const StripeLocale = Schema.Literals(["en", "zh", "zh-TW", "zh-HK", "ja", "de", "fr", "pt-BR"]);
+export type StripeLocale = typeof StripeLocale.Type;
+
+/**
+ * A form of the processor on the page of wsctl, into which the customer
+ * types what only the processor may know. The secret lets the page finish
+ * this one payment or this one method to keep, and nothing else.
+ */
+export const Element = Schema.TaggedUnion({
+  Stripe: {
+    publishableKey: Schema.String,
+    clientSecret: Schema.String,
+    locale: StripeLocale,
+    intent: Schema.Literals(["payment", "setup"]),
+    /** Where the customer goes when it is done, which learns there what came of it. */
+    returnUrl: Schema.String,
+  },
+});
+export type Element = typeof Element.Type;
+
+/** A way to pay as customers see it. Without a name of its own in their language, it has the usual one. */
+export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes });
+export type WayToPay = typeof WayToPay.Type;
+
+/** What the operator decides about a way to pay, apart from the processor. */
+export const WaySettings = Schema.Struct({
+  name: TranslatedNotes,
+  /** Ways are offered in the order of their positions. */
+  position: Schema.Int,
+  /** Whether someone who orders can choose it. Invoices can be paid with it all the same. */
+  atOrder: Schema.Boolean,
+  /** The currency in which it takes what is owed in any other, at the rate of the moment. */
+  convertsTo: Schema.NullOr(CurrencyCode),
+});
+export type WaySettings = typeof WaySettings.Type;
+
+export const WayView = Schema.Struct({ gateway: GatewayName, ...WaySettings.fields });
+export type WayView = typeof WayView.Type;
+
+/** What a processor took or gave back in another currency, and what one unit of the customer's was worth in it. */
+export const Taken = Schema.Struct({ amount: Money, rate: Schema.Finite });
+export type Taken = typeof Taken.Type;
+
 /** How an unpaid invoice can be paid. */
 export const WaysToPay = Schema.Struct({
-  /** The processors in use, beginning with the one that the customer has chosen. */
-  gateways: Schema.Array(GatewayName),
+  /** The ways in use, in their order, beginning with the one that the customer has chosen. */
+  gateways: Schema.Array(WayToPay),
   /** The payment methods that can be charged, beginning with the usual one. */
   payMethods: Schema.Array(PayMethodView),
   /** How much the credit of the customer can pay. */
@@ -39,10 +104,38 @@ export type WaysToPay = typeof WaysToPay.Type;
 export const Checkout = Schema.TaggedUnion({
   /** The customer goes to a page of the processor. */
   Redirect: { url: Schema.URLFromString },
+  /** The customer pays in a form of the processor on the page. */
+  Embedded: { element: Element },
   /** The customer sends the amount by themselves, and names the invoice by its number. */
   Instructions: { text: TranslatedNotes, number: Schema.String, amount: Money },
 });
 export type Checkout = typeof Checkout.Type;
+
+/** What someone does to have a payment method kept without paying now. */
+export const Keeping = Schema.TaggedUnion({
+  Redirect: { url: Schema.URLFromString },
+  Embedded: { element: Element },
+});
+export type Keeping = typeof Keeping.Type;
+
+/** Who has a payment method kept: the customer, or staff for them. Each comes back to their own page. */
+export const Side = Schema.Literals(["customer", "staff"]);
+export type Side = typeof Side.Type;
+
+/** With which processors a payment method can be kept without paying, and whether the reader can remove one. */
+export const Keepers = Schema.Struct({ gateways: Schema.Array(GatewayName), canRemove: Schema.Boolean });
+export type Keepers = typeof Keepers.Type;
+
+/** What became of a payment method that someone wanted to be kept. If it is not kept yet, the processor will tell. */
+export const KeptOutcome = Schema.Literals(["kept", "pending", "failed"]);
+export type KeptOutcome = typeof KeptOutcome.Type;
+
+/** What the page of the kept payment methods of a customer shows: one in a form, the form of a provider, or what came of one. */
+export const PayMethodsSearch = {
+  edit: Schema.optionalKey(PayMethodId),
+  add: Schema.optionalKey(GatewayName),
+  kept: Schema.optionalKey(KeptOutcome),
+};
 
 /** What became of a payment or a refund that was asked for. If it is not booked yet, the processor will tell later. */
 export const Outcome = Schema.Struct({ isBooked: Schema.Boolean });
@@ -136,6 +229,8 @@ export const TransactionView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
   /** What was paid back of it, what took it out of the books, or what it pays back itself. */
   related: Schema.Array(PaymentView),
+  /** What the processor took, if it was another currency. */
+  taken: Schema.NullOr(Taken),
 });
 export type TransactionView = typeof TransactionView.Type;
 

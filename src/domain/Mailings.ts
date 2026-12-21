@@ -1,13 +1,29 @@
 /** What staff write to one customer or to many. */
 import { Schema, Struct } from "effect";
 
-import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { AccountFileView } from "./CustomerFiles.ts";
+import { CustomerFileId, CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
+import { Addressee } from "./Job.ts";
 import { matters, Message, Topic } from "./Message.ts";
+import { maxAttachments } from "./Support.ts";
+import { Email } from "./Text.ts";
+
+/** What a mail to one customer can have besides. */
+const ofOne = {
+  /** Those of the account who get it, in place of those who get such mails. */
+  to: Schema.optionalKey(Schema.NonEmptyArray(Addressee).check(Schema.isUnique())),
+  /** Files of the account that go along. */
+  files: Schema.optionalKey(Schema.Array(CustomerFileId).check(Schema.isMaxLength(maxAttachments), Schema.isUnique())),
+};
 
 /** The customers a message goes to. Closed accounts are never among them. */
 export const Audience = Schema.TaggedUnion({
   /** The one whom that concerns. */
-  ...matters,
+  Customer: { ...matters.Customer, ...ofOne },
+  Service: { ...matters.Service, ...ofOne },
+  Domain: { ...matters.Domain, ...ofOne },
+  Invoice: { ...matters.Invoice, ...ofOne },
+  Project: { ...matters.Project, ...ofOne },
   Group: { id: CustomerGroupId },
   /** Those who have a running service of a product. */
   Product: { id: ProductId },
@@ -39,3 +55,16 @@ export const Mailed = Schema.Struct({ customers: Schema.Int });
 /** Who would get it: how many, and the names of the first. */
 export const Reach = Schema.Struct({ ...Mailed.fields, names: Schema.Array(Schema.String) });
 export type Reach = typeof Reach.Type;
+
+/** Somebody of the account that a mail is about, and whether they get such mails without being chosen. */
+export const Addressed = Schema.Struct({
+  addressee: Addressee,
+  name: Schema.String,
+  email: Email,
+  isUsual: Schema.Boolean,
+});
+export type Addressed = typeof Addressed.Type;
+
+/** What a mail about something can take from its account: whom it goes to, and what goes along. */
+export const Belongings = Schema.Struct({ people: Schema.Array(Addressed), files: Schema.Array(AccountFileView) });
+export type Belongings = typeof Belongings.Type;

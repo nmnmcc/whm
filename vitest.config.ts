@@ -1,11 +1,35 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+const shared = {
+  sequence: { concurrent: false },
+  // Small machines take their time. Only what hangs shall fail for it.
+  testTimeout: 60_000,
+};
 
 export default defineConfig({
   test: {
-    include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+    // Once, before the first test of any project.
     globalSetup: ["test/support/template.ts"],
-    sequence: { concurrent: false },
-    // Small machines take their time. Only what hangs shall fail for it.
-    testTimeout: 60_000,
+    projects: [
+      {
+        test: {
+          ...shared,
+          name: "wsctl",
+          include: ["src/**/*.test.ts", "test/**/*.test.ts"],
+          exclude: [...configDefaults.exclude, "test/browser/**"],
+        },
+      },
+      // The whole of wsctl in a browser wants a machine of its own: beside the other tests, a small one took
+      // longer than its limits for it. So these come one after the other, once everything else is done.
+      {
+        test: {
+          ...shared,
+          name: "browser",
+          include: ["test/browser/**/*.test.ts"],
+          maxWorkers: 1,
+          sequence: { ...shared.sequence, groupOrder: 1 },
+        },
+      },
+    ],
   },
 });
