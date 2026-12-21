@@ -281,6 +281,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Alteração conjunta de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} de domínio`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Adotou as taxas de câmbio do Banco Central Europeu de ${format.day(day)}, que os preços acompanharam`
+      : `Adotou as taxas de câmbio do Banco Central Europeu de ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,

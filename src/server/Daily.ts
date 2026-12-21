@@ -21,6 +21,7 @@ import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
 import * as Billables from "./Billables.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
@@ -87,6 +88,9 @@ const taxRates = reported(
   Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
   "tax rates",
 );
+
+/** What is renewed today in another currency costs what the rates of today make of it. */
+const exchangeRates = reported(Currencies.takeDaily, "exchange rates");
 
 const renewals = part(
   "renewals",
@@ -594,6 +598,7 @@ export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
     taxRates,
+    exchangeRates,
     premiumPrices,
     renewals,
     // What is not waited for any more is reminded of on the same day.

@@ -257,6 +257,8 @@ export const Activity = Schema.TaggedUnion({
   UnionRulesAdded: { rules: Schema.Int },
   /** A rule has followed the rate that its state publishes. */
   TaxRateChanged: { country: CountryCode, before: Rate, rate: Rate },
+  /** The rates of a central bank were taken, and the prices in other currencies made from them if they follow them. */
+  ExchangeRatesTaken: { day: CalendarDate, pricesFollowed: Schema.Boolean },
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },

@@ -49,6 +49,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     editCurrency: ({ params, payload }) => operation(Currencies.edit(params.code, payload)),
     removeCurrency: ({ params }) => operation(Currencies.remove(params.code)),
     makeStandard: ({ params }) => operation(Currencies.makeStandard(params.code)),
+    takeRates: () => explained(Currencies.takeRates),
 
     taxRules: () => inquiry(TaxRules.list),
     addTaxRule: ({ payload }) => operation(TaxRules.add(payload)),

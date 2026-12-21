@@ -96,6 +96,7 @@ export const rule: Messages["rule"] = {
   invoice_not_final: "它还不是带有正式编号的账单。请直接修改。",
   invoice_not_unpaid: "仅可对未付账单执行此操作。",
   dispute_not_answerable: "无法在此答复或放弃该争议。",
+  currency_not_published: "欧洲中央银行未公布您默认货币的汇率。",
   invoice_on_hold: "该账单已搁置，因为付款正在处理中或已委托催收。请先解除搁置。",
   invoice_renewal_exists: "此项目已有未付账单，需先付清。",
   invoice_sells_credit: "不能向购买余额的账单添加任何内容。",

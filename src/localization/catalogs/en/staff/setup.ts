@@ -38,7 +38,7 @@ export const setup = {
       services: "What happens after an order, and when a service is suspended or ended.",
       Servers: "Where hosting accounts are set up.",
       Registrars: "Where domains are registered.",
-      automation: "When the daily work is done, and how long logs are kept.",
+      automation: "When the daily work is done, whether it takes exchange rates, and how long logs are kept.",
       domains:
         "Notices of expiry, name servers, renewals and premium names, and what customers may do with their domains.",
       support: "When tickets close by themselves, how they are numbered, and which files can come with them.",
@@ -131,6 +131,7 @@ export const setup = {
       around: "Around every mail",
       daily: "Every day",
       logs: "Logs",
+      rates: "Exchange rates",
       signUp: "Signing up",
       payout: "Payout",
       colors: "Colours and corners",
@@ -477,7 +478,9 @@ export const setup = {
     decimalsHint: "They cannot be changed once there are prices or customers in this currency.",
     rate: "Exchange rate",
     rateHint: (code: string) =>
-      `What 1 ${code} is worth in this currency. Only used to propose prices and to convert your fees.`,
+      `What 1 ${code} is worth in this currency. It proposes prices and converts your fees, and sets the prices if they follow the rates.`,
+    take: "Take the latest rates of the European Central Bank",
+    taken: "The rates are those of the European Central Bank now.",
     standard: "Default",
     makeStandard: "Make it the default",
     question: (code: string) => `Make ${code} your default currency?`,

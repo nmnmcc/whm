@@ -383,6 +383,14 @@ export const settings: Messages["settings"] = {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
+    ratesDaily: {
+      label: "Take the exchange rates of the European Central Bank every day",
+      help: "With the daily tasks. It publishes about 30 currencies on working days. The others keep the rate that you enter.",
+    },
+    pricesFollowRates: {
+      label: "Let prices follow the exchange rates",
+      help: "Whenever rates are taken, the prices in other currencies are calculated anew from those in your default currency: of products, add-ons, options and domains. A price that exists only in another currency stays as it is.",
+    },
     domainNoticesBefore: {
       label: "Notices before expiry",
       help: "How many days before a domain expires its customer and registrant are told, such as 30 and 7. For generic domains, ICANN demands one notice about a month and one about a week before.",

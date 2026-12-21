@@ -711,9 +711,19 @@ empty, the group pays what everyone pays. A domain keeps the price to renew it t
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter. wsctl does not fetch any. They are used for two things: to propose prices that
-are missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make
-another currency the default, those and the rates are converted, and prices stay.
+The exchange rates are yours to enter, or those of the European Central Bank: **Take the latest rates of the European
+Central Bank** in **Setup → Currencies** takes them once, and **Take the exchange rates of the European Central Bank every
+day** in **Setup → Settings → Automation** with the daily work. The bank publishes about 30 currencies on working days, as
+what one euro is worth in each. wsctl tells them in your default currency, which has to be among them. A currency that the
+bank does not publish keeps the rate that you entered.
+
+The rates propose prices that are missing, and convert the late fee and the fixed commission, which are in your default
+currency. With **Let prices follow the exchange rates** they set prices as well: whenever rates are taken, each price in
+another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
+domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
+is, and services and domains that were ordered cost what was agreed.
+
+If you make another currency the default, the fees and the rates are converted, and prices stay.
 
 Reports show each currency by itself.
 

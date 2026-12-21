@@ -383,7 +383,8 @@ VIES passes each question on to the member state. Some of them are away for hour
 name and the address that belong to a number.
 
 The rates of the member states come from a third place, TEDB of the European Commission, which needs no account. wsctl
-asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union).
+asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union). Exchange rates come from the European
+Central Bank, which needs none either, and only when you [take them](billing.md#several-currencies).
 
 For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at

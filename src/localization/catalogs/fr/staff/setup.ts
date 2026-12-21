@@ -39,7 +39,8 @@ export const setup: StaffTexts["setup"] = {
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
-      automation: "L’heure des tâches quotidiennes et la durée de conservation des journaux.",
+      automation:
+        "L’heure des tâches quotidiennes, la reprise des taux de change et la durée de conservation des journaux.",
       domains:
         "Avis d’expiration, serveurs de noms, renouvellements et noms premium, et ce que les clients peuvent faire eux-mêmes de leurs domaines.",
       support:
@@ -135,6 +136,7 @@ export const setup: StaffTexts["setup"] = {
       around: "Autour de chaque e-mail",
       daily: "Chaque jour",
       logs: "Journaux",
+      rates: "Taux de change",
       signUp: "Inscription",
       payout: "Versement",
       colors: "Couleurs et angles",
@@ -532,7 +534,9 @@ export const setup: StaffTexts["setup"] = {
     decimalsHint: "Elles ne peuvent plus changer dès qu’il existe des prix ou des clients dans cette devise.",
     rate: "Taux de change",
     rateHint: (code: string) =>
-      `Ce que vaut 1 ${code} dans cette devise. Sert seulement à proposer des prix et à convertir vos frais.`,
+      `Ce que vaut 1 ${code} dans cette devise. Sert à proposer des prix et à convertir vos frais, et fixe les prix s’ils suivent les taux.`,
+    take: "Reprendre les derniers taux de la Banque centrale européenne",
+    taken: "Les taux sont désormais ceux de la Banque centrale européenne.",
     standard: "Par défaut",
     makeStandard: "Choisir par défaut",
     question: (code: string) => `Faire de ${code} votre devise par défaut ?`,

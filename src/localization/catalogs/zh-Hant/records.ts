@@ -265,6 +265,10 @@ export const activity: Messages["activity"] = (format) => ({
   PricesAdopted: ({ registrar, extensions }) => `從 ${registrar} 匯入了 ${format.number(extensions)} 個後綴的價格`,
   ExtensionsChanged: ({ extensions }) => `批次修改了 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增了 ${format.number(rules)} 條稅務規則`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `採用了歐洲中央銀行 ${format.day(day)} 的匯率，價格隨之調整`
+      : `採用了歐洲中央銀行 ${format.day(day)} 的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,

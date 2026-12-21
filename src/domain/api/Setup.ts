@@ -93,6 +93,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.delete("removeCurrency", "/currencies/:code", { params: currency, error }),
     /** Makes it the default one, to which all rates refer. */
     HttpApiEndpoint.post("makeStandard", "/currencies/:code/default", { params: currency, error }),
+    /** Takes the latest rates of the European Central Bank, and makes the prices anew if they follow them. */
+    HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }),
 
     HttpApiEndpoint.get("taxRules", "/tax-rules", { success: Schema.Array(TaxRuleView), error }),
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),

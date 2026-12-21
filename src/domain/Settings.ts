@@ -349,6 +349,10 @@ const rules = {
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** Whether the daily work takes the exchange rates that the European Central Bank publishes. */
+  ratesDaily: setting(Schema.Boolean, false),
+  /** Whether prices in other currencies are made from those in the default one whenever rates are taken. */
+  pricesFollowRates: setting(Schema.Boolean, false),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
@@ -529,6 +533,8 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
+  ratesDaily: "automation",
+  pricesFollowRates: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
   bookAccounts: "books",

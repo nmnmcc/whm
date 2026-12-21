@@ -39,7 +39,8 @@ export const setup: StaffTexts["setup"] = {
       services: "Was nach einer Bestellung geschieht und wann ein Dienst gesperrt oder beendet wird.",
       Servers: "Wo Hostingkonten eingerichtet werden.",
       Registrars: "Wo Domains registriert werden.",
-      automation: "Wann die täglichen Aufgaben laufen und wie lange Protokolle aufbewahrt werden.",
+      automation:
+        "Wann die täglichen Aufgaben laufen, ob sie Wechselkurse übernehmen und wie lange Protokolle aufbewahrt werden.",
       domains:
         "Ablaufhinweise, Nameserver, Verlängerungen und Premium-Namen, und was Kundinnen und Kunden mit ihren Domains selbst tun dürfen.",
       support: "Wann Anfragen von selbst geschlossen werden, wie sie nummeriert sind und welche Dateien erlaubt sind.",
@@ -133,6 +134,7 @@ export const setup: StaffTexts["setup"] = {
       around: "Um jede E-Mail herum",
       daily: "Jeden Tag",
       logs: "Protokolle",
+      rates: "Wechselkurse",
       signUp: "Registrierung",
       payout: "Auszahlung",
       colors: "Farben und Ecken",
@@ -486,7 +488,9 @@ export const setup: StaffTexts["setup"] = {
     decimalsHint: "Sie lassen sich nicht mehr ändern, sobald es Preise oder Konten in dieser Währung gibt.",
     rate: "Wechselkurs",
     rateHint: (code: string) =>
-      `So viel ist 1 ${code} in dieser Währung wert. Dient nur für Preisvorschläge und zum Umrechnen Ihrer Gebühren.`,
+      `So viel ist 1 ${code} in dieser Währung wert. Dient für Preisvorschläge und zum Umrechnen Ihrer Gebühren und bestimmt die Preise, wenn sie den Kursen folgen.`,
+    take: "Neueste Kurse der Europäischen Zentralbank übernehmen",
+    taken: "Die Kurse sind jetzt die der Europäischen Zentralbank.",
     standard: "Standard",
     makeStandard: "Zum Standard machen",
     question: (code: string) => `${code} zur Standardwährung machen?`,

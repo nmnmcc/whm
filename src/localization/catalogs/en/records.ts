@@ -240,6 +240,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Changed ${plural(format.count(extensions), { one: `${format.number(extensions)} domain extension`, other: `${format.number(extensions)} domain extensions` })} at once`,
   UnionRulesAdded: ({ rules }) =>
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Took the exchange rates of the European Central Bank of ${format.day(day)}, which the prices followed`
+      : `Took the exchange rates of the European Central Bank of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `The tax rate of ${format.country(country)} went from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,

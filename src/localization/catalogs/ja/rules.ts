@@ -99,6 +99,7 @@ export const rule: Messages["rule"] = {
   invoice_not_final: "まだ正式な番号のある請求書ではありません。代わりに編集してください。",
   invoice_not_unpaid: "この操作は未払いの請求書に対してのみ可能です。",
   dispute_not_answerable: "この異議申し立てには、ここで回答することも受け入れることもできません。",
+  currency_not_published: "欧州中央銀行は、既定の通貨のレートを公表していません。",
   invoice_on_hold: "入金待ちまたは回収委託中のため、この請求書は保留されています。先に保留を解除してください。",
   invoice_renewal_exists: "これには未払いの請求書があります。先にお支払いが必要です。",
   invoice_sells_credit: "残高を購入する請求書には追加できません。",

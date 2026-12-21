@@ -23,13 +23,15 @@ import { HttpClient, HttpClientError } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { PayableId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import { CountryCode, type HostName } from "#domain/Text";
+import { CountryCode, CurrencyCode, type HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
+import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
@@ -274,6 +276,18 @@ const rates = HashMap.fromIterable(
   ]),
 );
 
+/** What one euro is worth in the currencies of the sample, as the central bank might publish it on any day. */
+const exchangeRates = ExchangeRates.of({
+  latest: Effect.map(DateTime.now, (now) => ({
+    day: CalendarDate.make(DateTime.formatIsoDate(now)),
+    rates: HashMap.make(
+      [CurrencyCode.make("EUR"), 1],
+      [CurrencyCode.make("USD"), 1.1],
+      [CurrencyCode.make("JPY"), 160],
+    ),
+  })),
+});
+
 /** Nobody writes to the demo. */
 const mailboxes = Mailboxes.of({
   open: () =>
@@ -305,4 +319,5 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Probe, probe),
   Layer.succeed(Authority.Authorities, authorities),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
+  Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Elsewhere.layer));

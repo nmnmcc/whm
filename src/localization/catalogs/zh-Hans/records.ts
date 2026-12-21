@@ -265,6 +265,10 @@ export const activity: Messages["activity"] = (format) => ({
   PricesAdopted: ({ registrar, extensions }) => `从 ${registrar} 导入了 ${format.number(extensions)} 个后缀的价格`,
   ExtensionsChanged: ({ extensions }) => `批量修改了 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加了 ${format.number(rules)} 条税务规则`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `采用了欧洲中央银行 ${format.day(day)} 的汇率，价格随之调整`
+      : `采用了欧洲中央银行 ${format.day(day)} 的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,

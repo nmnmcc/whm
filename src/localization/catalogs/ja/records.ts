@@ -271,6 +271,10 @@ export const activity: Messages["activity"] = (format) => ({
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を追従させました`
+      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込みました`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,

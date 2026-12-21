@@ -407,6 +407,14 @@ export const settings: Messages["settings"] = {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
     },
+    ratesDaily: {
+      label: "Täglich die Wechselkurse der Europäischen Zentralbank übernehmen",
+      help: "Mit den täglichen Aufgaben. Sie veröffentlicht an Arbeitstagen etwa 30 Währungen. Die übrigen behalten den Kurs, den Sie eingeben.",
+    },
+    pricesFollowRates: {
+      label: "Preise den Wechselkursen folgen lassen",
+      help: "Immer wenn Kurse übernommen werden, werden die Preise in anderen Währungen aus denen in Ihrer Standardwährung neu berechnet: von Produkten, Zusatzleistungen, Optionen und Domains. Ein Preis, den es nur in einer anderen Währung gibt, bleibt, wie er ist.",
+    },
     domainNoticesBefore: {
       label: "Hinweise vor dem Ablauf",
       help: "Wie viele Tage vor dem Ablauf einer Domain Kunde und Inhaber benachrichtigt werden, zum Beispiel 30 und 7. Für generische Domains verlangt die ICANN einen Hinweis etwa einen Monat und einen etwa eine Woche vorher.",

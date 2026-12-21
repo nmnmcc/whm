@@ -103,6 +103,7 @@ export const rule: Messages["rule"] = {
   invoice_not_final: "Esta ainda não é uma fatura com número definitivo. Edite-a em vez disso.",
   invoice_not_unpaid: "Isso só é possível enquanto a fatura não estiver paga.",
   dispute_not_answerable: "Esta disputa não pode ser respondida nem encerrada aqui.",
+  currency_not_published: "O Banco Central Europeu não publica taxa para a sua moeda padrão.",
   invoice_on_hold:
     "A fatura está suspensa, porque há um pagamento em andamento ou ela está em cobrança externa. Encerre isso primeiro.",
   invoice_renewal_exists: "Já existe uma fatura não paga para isso. Ela precisa ser paga primeiro.",

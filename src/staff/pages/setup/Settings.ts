@@ -523,6 +523,11 @@ export const Settings = Html.component({
               ),
             ),
             group(
+              "rates",
+              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
+              fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates")),
+            ),
+            group(
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),

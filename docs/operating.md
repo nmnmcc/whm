@@ -9,21 +9,22 @@ order: 11
 Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this order:
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
-2. issues the invoices for renewals,
-3. charges kept cards, tells whose card ends this month, and removes those that have ended,
-4. sends reminders and overdue notices,
-5. adds late fees,
-6. ends the services whose cancellation is due,
-7. suspends services,
-8. deletes services, if you have set that,
-9. cancels unpaid orders, if you have set that,
-10. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-11. sends the notices about domains that expire or have expired,
-12. orders renewals of domains again that were paid and did not happen,
-13. tells staff where registrars knew something else of domains,
-14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
-16. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if you have set that,
+3. issues the invoices for renewals,
+4. charges kept cards, tells whose card ends this month, and removes those that have ended,
+5. sends reminders and overdue notices,
+6. adds late fees,
+7. ends the services whose cancellation is due,
+8. suspends services,
+9. deletes services, if you have set that,
+10. cancels unpaid orders, if you have set that,
+11. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+12. sends the notices about domains that expire or have expired,
+13. orders renewals of domains again that were paid and did not happen,
+14. tells staff where registrars knew something else of domains,
+15. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+16. has the hosted domains looked at: where their names lead, and which certificates their websites show,
+17. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

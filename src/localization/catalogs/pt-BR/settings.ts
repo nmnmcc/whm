@@ -404,6 +404,14 @@ export const settings: Messages["settings"] = {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
     },
+    ratesDaily: {
+      label: "Adotar todos os dias as taxas de câmbio do Banco Central Europeu",
+      help: "Junto com as tarefas diárias. Ele publica cerca de 30 moedas nos dias úteis. As demais mantêm a taxa que você informar.",
+    },
+    pricesFollowRates: {
+      label: "Fazer os preços acompanharem as taxas de câmbio",
+      help: "Sempre que as taxas são adotadas, os preços em outras moedas são recalculados a partir dos preços na sua moeda padrão: de produtos, complementos, opções e domínios. Um preço que só existe em outra moeda fica como está.",
+    },
     domainNoticesBefore: {
       label: "Avisos antes da expiração",
       help: "Quantos dias antes da expiração de um domínio o cliente e o titular são avisados, por exemplo 30 e 7. Para domínios genéricos, a ICANN exige um aviso cerca de um mês antes e outro cerca de uma semana antes.",

@@ -407,6 +407,14 @@ export const settings: Messages["settings"] = {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
+    ratesDaily: {
+      label: "Reprendre chaque jour les taux de change de la Banque centrale européenne",
+      help: "Avec les tâches quotidiennes. Elle publie environ 30 devises les jours ouvrés. Les autres gardent le taux que vous saisissez.",
+    },
+    pricesFollowRates: {
+      label: "Faire suivre les taux de change aux prix",
+      help: "À chaque reprise des taux, les prix dans les autres devises sont recalculés à partir de ceux de votre devise par défaut : produits, compléments, options et domaines. Un prix qui n’existe que dans une autre devise reste tel quel.",
+    },
     domainNoticesBefore: {
       label: "Avis avant l’expiration",
       help: "Combien de jours avant l’expiration d’un domaine le client et le titulaire sont prévenus, par exemple 30 et 7. Pour les domaines génériques, l’ICANN exige un avis environ un mois et un autre environ une semaine avant.",

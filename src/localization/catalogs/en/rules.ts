@@ -101,6 +101,7 @@ export const rule: Messages["rule"] = {
   invoice_not_final: "This is not an invoice with a final number yet. Edit it instead.",
   invoice_not_unpaid: "This is only possible while the invoice is unpaid.",
   dispute_not_answerable: "This dispute cannot be answered or given up here.",
+  currency_not_published: "The European Central Bank publishes no rate of your default currency.",
   invoice_on_hold:
     "The invoice is on hold, because a payment is under way or somebody else collects it. End that first.",
   invoice_renewal_exists: "There is an unpaid invoice for this. It has to be paid first.",

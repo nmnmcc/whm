@@ -70,6 +70,7 @@ import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import * as Authority from "#server/modules/Authority";
+import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
 import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
@@ -125,6 +126,8 @@ export class Outside extends Context.Service<
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
     readonly rates: Ref.Ref<HashMap.HashMap<CountryCode, Rate.Rate>>;
+    /** What one euro is worth in the currencies that the central bank publishes. */
+    readonly exchangeRates: Ref.Ref<HashMap.HashMap<CurrencyCode, number>>;
     /** What every other system answers as long as it is set. */
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
@@ -149,6 +152,7 @@ export class Outside extends Context.Service<
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
+      exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
@@ -431,6 +435,16 @@ const outer = Layer.mergeAll(
     StandardRates,
     Effect.map(Outside, (outside) => ({
       on: (day) => Effect.andThen(called(outside, `rates ${day}`), Ref.get(outside.rates)),
+    })),
+  ),
+  Layer.effect(
+    ExchangeRates,
+    Effect.map(Outside, (outside) => ({
+      latest: Effect.gen(function* () {
+        yield* called(outside, "exchange rates");
+        const day = CalendarDate.make(DateTime.formatIsoDate(yield* DateTime.now));
+        return { day, rates: yield* Ref.get(outside.exchangeRates) };
+      }),
     })),
   ),
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
