@@ -51,8 +51,9 @@ that by itself.
 ## 3. Currencies
 
 The currency from the installation is the default one. Others are added in **Setup → Currencies**, with an exchange rate. The
-rate proposes prices and converts your late fee and the like. No customer ever pays a converted price: each product has a
-price of its own in each currency, and what has none is not offered in it.
+rate proposes prices and converts your late fee and the like. Each product has a price of its own in each currency, and what
+has none is not offered in it. These prices can also [follow the rates](billing.md#several-currencies) of the European
+Central Bank.
 
 ## 4. Mail
 
@@ -116,6 +117,11 @@ permissions that they do not have themselves.
 
 In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
+
+In **Your profile** everybody also chooses their name as one field, the language of the pages and of their mails, their time
+zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Setup →
+Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what suits
+one screen may not suit another.
 
 ## 10. The first order
 

@@ -122,18 +122,27 @@ export const corrected = (invoice: Tax.Totals, corrections: ReadonlyArray<Kept>)
   );
 
 /**
- * What a credit note over some lines comes to. The taxes of several notes
- * would not always add up to those of the invoice, as each is rounded. So no
- * note takes back more tax than is left.
+ * What a credit note over some lines comes to. Its taxes are those left on the
+ * invoice less those of the lines that it leaves. Taxes rounded on the taken
+ * lines alone would not add up to those of the invoice, and could leave more
+ * tax than what is left costs, or tax on lines that are not taxed.
  */
-export const creditOf = (policy: Tax.Policy, left: Tax.Totals, lines: ReadonlyArray<Tax.Line>): Tax.Totals => {
-  const { subtotal, total, ...taxes } = Tax.compute(policy, lines);
-  const tax1 = Amount.min(taxes.tax1, left.tax1);
-  const tax2 = Amount.min(taxes.tax2, left.tax2);
-  const both = Amount.sum(tax1, tax2);
-  return policy.inclusive
-    ? { subtotal: Amount.subtract(total, both), tax1, tax2, total }
-    : { subtotal, tax1, tax2, total: Amount.sum(subtotal, both) };
+export const creditOf = (
+  policy: Tax.Policy,
+  left: Tax.Totals,
+  taken: ReadonlyArray<Tax.Line>,
+  kept: ReadonlyArray<Tax.Line>,
+): Tax.Totals => {
+  const { subtotal, total } = Tax.compute(policy, taken);
+  const after = Tax.compute(policy, kept);
+  // A note for an amount spreads the taxes otherwise, so what is left may differ from them by what was rounded. A note
+  // takes back no less tax than nothing, and none that its lines do not cost.
+  const tax1 = Amount.max(Amount.zero, Amount.subtract(left.tax1, after.tax1));
+  const tax2 = Amount.max(Amount.zero, Amount.subtract(left.tax2, after.tax2));
+  if (!policy.inclusive) return { subtotal, tax1, tax2, total: Amount.sum(subtotal, Amount.sum(tax1, tax2)) };
+  const within1 = Amount.min(tax1, Amount.max(Amount.zero, total));
+  const within2 = Amount.min(tax2, Amount.max(Amount.zero, Amount.subtract(total, within1)));
+  return { subtotal: Amount.subtract(total, Amount.sum(within1, within2)), tax1: within1, tax2: within2, total };
 };
 
 /**

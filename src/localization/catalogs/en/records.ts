@@ -11,6 +11,8 @@ const plural = pluralOf("en");
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Invoice ${number} – ${company}`,
+  keeping: (company) => `Payment method for ${company}`,
+  onward: "Continue to the payment provider",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h at ${rate})`,
@@ -81,6 +83,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Invoice ${number} was paid`,
   LateFeeAdded: ({ invoice: number, fee }) => `Added a late fee of ${format.money(fee)} to invoice ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Gave more time to pay invoice ${number}: until ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `Let invoice ${number} be paid in any way` : `Invoice ${number} is to be paid through ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
@@ -117,6 +121,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
+  PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
+  PayMethodLapsed: ({ label }) => `The payment method ${label} can be charged no more and was removed`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `The customer disputes ${format.money(amount)} of payment ${payment} (${reference})`,
+  DisputeChanged: ({ reference, state }) => `Dispute ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `Submitted evidence for dispute ${reference}` : `Wrote evidence for dispute ${reference}`,
+  DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,
@@ -286,6 +298,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Changed ${plural(format.count(extensions), { one: `${format.number(extensions)} domain extension`, other: `${format.number(extensions)} domain extensions` })} at once`,
   UnionRulesAdded: ({ rules }) =>
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Took the exchange rates of the European Central Bank of ${format.day(day)}, which the prices followed`
+      : `Took the exchange rates of the European Central Bank of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `The tax rate of ${format.country(country)} went from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
@@ -311,6 +327,18 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
+  NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
+  NoteRemoved: () => "Removed a note",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Shared the file “${title}” with the customer` : `Kept the file “${title}”`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Changed the file “${title}”, which the customer sees`
+      : `Changed the file “${title}”, which only staff see`,
+  AccountFileRemoved: ({ title }) => `Removed the file “${title}”`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
 });
 
 /** What was there before is named if there was something. */

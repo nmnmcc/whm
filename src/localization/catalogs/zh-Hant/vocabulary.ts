@@ -129,6 +129,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "沖銷" },
   standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款處理中", Collections: "已委託催收" },
+  disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },
   restart: { never: "一直累計", yearly: "每年從 1 開始", monthly: "每月從 1 開始" },
   quoteStage: {
     draft: "草稿",
@@ -312,6 +313,8 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "下載檔案",
     pictures: "圖片",
     look: "標誌、圖示和字型",
+    accounts: "客戶帳戶的檔案",
+    portraits: "員工頭像",
   },
   leading: {
     here: "指向其伺服器",

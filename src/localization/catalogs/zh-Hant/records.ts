@@ -8,6 +8,8 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 帳單 ${number}`,
+  keeping: (company) => `${company} – 付款方式`,
+  onward: "前往付款平台",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小時 × ${rate}）`,
@@ -133,6 +135,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `帳單 ${number} 已付清`,
   LateFeeAdded: ({ invoice: number, fee }) => `為帳單 ${number} 加收逾期費用 ${format.money(fee)}`,
   InvoiceDeferred: ({ invoice: number, due }) => `將帳單 ${number} 的付款期限延至 ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `帳單 ${number} 可以任何方式付款` : `帳單 ${number} 須透過 ${gateway} 付款`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換了帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `解除擱置帳單 ${number}`,
@@ -167,6 +171,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
+  PayMethodChanged: ({ label }) => `修改付款方式 ${label}`,
+  PayMethodLapsed: ({ label }) => `付款方式 ${label} 已無法扣款，已移除`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `客戶對付款 ${payment} 中的 ${format.money(amount)} 提出爭議（${reference}）`,
+  DisputeChanged: ({ reference, state }) => `爭議 ${reference}：${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `提交爭議 ${reference} 的證據` : `撰寫爭議 ${reference} 的證據`,
+  DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,
   OrderPlaced: ({ order }) => `送出訂單 ${order}`,
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
@@ -320,6 +332,10 @@ export const activity: Messages["activity"] = (format) => ({
   PricesAdopted: ({ registrar, extensions }) => `從 ${registrar} 匯入了 ${format.number(extensions)} 個後綴的價格`,
   ExtensionsChanged: ({ extensions }) => `批次修改了 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增了 ${format.number(rules)} 條稅務規則`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `採用了歐洲中央銀行 ${format.day(day)} 的匯率，價格隨之調整`
+      : `採用了歐洲中央銀行 ${format.day(day)} 的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
@@ -336,6 +352,15 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "建立了登入備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立了備份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載了備份：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "新增了置頂備註" : "新增了備註"),
+  NoteEdited: ({ sticky }) => (sticky ? "修改了置頂備註" : "修改了備註"),
+  NoteRemoved: () => "刪除了備註",
+  AccountFileAdded: ({ shared, title }) => (shared ? `與客戶共用了檔案「${title}」` : `儲存了檔案「${title}」`),
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `修改了客戶可見的檔案「${title}」` : `修改了僅員工可見的檔案「${title}」`,
+  AccountFileRemoved: ({ title }) => `刪除了檔案「${title}」`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });
 
 export const installation: Messages["installation"] = {

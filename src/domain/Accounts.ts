@@ -14,7 +14,7 @@ import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { TaxIdState } from "./TaxId.ts";
-import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
+import { CountryCode, CurrencyCode, Email, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import {
   AccountMailKind,
   ContactMailKind,
@@ -96,7 +96,6 @@ export const CustomerEdit = Schema.Struct({
   /** Whether lines of an invoice that are alike are shown one by one. */
   separateLines: Schema.Boolean,
   receiving: Receiving,
-  notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
 

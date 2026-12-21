@@ -6,6 +6,7 @@ import * as schema from "./schema/index.ts";
 export const relations = defineRelations(schema, (r) => ({
   admins: {
     role: r.one.roles({ from: r.admins.roleId, to: r.roles.id, optional: false }),
+    portrait: r.one.portraits({ from: r.admins.id, to: r.portraits.adminId }),
     departments: r.many.departments({
       from: r.admins.id.through(r.adminDepartments.adminId),
       to: r.departments.id.through(r.adminDepartments.departmentId),
@@ -114,6 +115,19 @@ export const relations = defineRelations(schema, (r) => ({
     orders: r.many.orders(),
     invoices: r.many.invoices(),
     taxIdChecks: r.many.taxIdChecks(),
+    notes: r.many.customerNotes(),
+    files: r.many.customerFiles(),
+  },
+  portraits: {
+    admin: r.one.admins({ from: r.portraits.adminId, to: r.admins.id, optional: false }),
+  },
+  customerFiles: {
+    customer: r.one.customers({ from: r.customerFiles.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.customerFiles.adminId, to: r.admins.id }),
+  },
+  customerNotes: {
+    customer: r.one.customers({ from: r.customerNotes.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.customerNotes.adminId, to: r.admins.id }),
   },
   taxIdChecks: {
     customer: r.one.customers({ from: r.taxIdChecks.customerId, to: r.customers.id, optional: false }),
@@ -168,6 +182,11 @@ export const relations = defineRelations(schema, (r) => ({
     refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
     strike: r.one.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
     struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
+    takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
+  },
+  disputes: {
+    customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),
+    payment: r.one.transactions({ from: r.disputes.transactionId, to: r.transactions.id, optional: false }),
   },
   allocations: {
     transaction: r.one.transactions({

@@ -79,6 +79,29 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
 the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
 
+## Billing from a ticket
+
+**Bill the customer**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
+the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
+the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
+which can be changed in **Billing → Billable items** until it is invoiced, and the ticket shows under **What has happened** who
+billed what.
+
+## Notes about a customer
+
+Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a
+customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
+sight** stands above every page of the customer and in each of its tickets, until somebody takes the tick away. Whoever is
+named in a note with an @ gets a mail with it, as in a note in a ticket; who is named only once a note is changed gets it then.
+
+## Files of an account
+
+Under **Files** among the pages of a customer, staff keep files with the account, such as a signed contract, each with a
+title. Only staff see a file, unless **The customer sees it too** is ticked. Then it is also in the account of the customer,
+under **Files**, for the owner and for contacts who may change the details of the account. Any type of file is taken, up to
+the **Maximum size of files to download** in the settings. Files of accounts lie where the other files of wsctl lie, and can have
+[a bucket of their own](operating.md#where-files-are-kept).
+
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.

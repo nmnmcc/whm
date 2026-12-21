@@ -27,7 +27,7 @@ import {
 } from "#domain/Ids";
 import { InvoiceFilter } from "#domain/Invoices";
 import { OrderFilter } from "#domain/Orders";
-import { Unpaid } from "#domain/Payments";
+import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
@@ -83,9 +83,10 @@ export const CustomerRoute = Route.union({
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
+  Files: Route.make("/account/files"),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
-  PayMethods: Route.make("/account/payment-methods"),
+  PayMethods: Route.make("/account/payment-methods", { search: PayMethodsSearch }),
   Affiliate: Route.make("/account/affiliate", {
     search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
   }),

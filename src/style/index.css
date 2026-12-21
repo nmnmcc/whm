@@ -1824,6 +1824,20 @@
     --md-snackbar-bottom: 1rem;
   }
 
+  /* Without sticky notes about a customer, they take no room. */
+  .sticky-notes:empty {
+    display: none;
+  }
+
+  /* The form of a payment provider keeps the place that it takes once it has loaded. */
+  .element {
+    min-block-size: 12rem;
+    max-inline-size: 40rem;
+  }
+  .element-problem {
+    color: var(--md-sys-color-error);
+  }
+
   .only-narrow {
     display: contents;
   }
@@ -1942,6 +1956,47 @@
   .account-menu-name > span {
     color: var(--faint);
     font: var(--body-small);
+  }
+  /* A picture stands where the icon of the account would, in the same size. */
+  .account-picture {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .account-picture > img {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .account-picture:focus-visible {
+    outline: 2px solid var(--md-sys-color-secondary);
+    outline-offset: 2px;
+  }
+  .face {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    color: var(--faint);
+  }
+  .portrait {
+    display: grid;
+    place-items: center;
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--faint);
   }
 
   .fab {

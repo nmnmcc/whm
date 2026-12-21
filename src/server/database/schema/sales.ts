@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -24,6 +25,7 @@ import { Choices } from "#domain/Choice";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
+import { DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
@@ -38,15 +40,17 @@ import type {
   CorrectionId,
   CreditEntryId,
   CustomerId,
+  DisputeId,
   DomainExtraId,
   DomainFindingId,
   DomainId,
   DomainNoticeId,
   InvoiceId,
   InvoiceItemId,
-  MailId,
   JointPaymentId,
+  MailId,
   OrderId,
+  PayableId,
   PayoutId,
   ProductId,
   PromotionId,
@@ -61,7 +65,7 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
-import type { RegistrarName } from "#domain/Modules";
+import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
@@ -211,7 +215,8 @@ export const invoices = snakeCase.table(
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */
     credit: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
-    gateway: text(),
+    /** How it is paid, which decides who is charged. Without one, as the customer likes. */
+    gateway: text().$type<GatewayName>(),
     notes: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
@@ -312,6 +317,8 @@ export const services = snakeCase.table(
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
     overdueExempt: boolean().notNull().default(false),
+    /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */
+    gateway: text().$type<GatewayName>(),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** What the module keeps. */
@@ -802,11 +809,23 @@ export const transactions = snakeCase.table(
     /** Whether another one takes it out of the books. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
+    /** What the processor took or gave back, if it was another currency than the customer's. */
+    takenAmount: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    takenCurrency: text()
+      .$type<CurrencyCode>()
+      .references(() => currencies.code),
+    /** What one unit of the customer's currency was worth in that one. */
+    rate: doublePrecision(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    check(
+      "transactions_taken",
+      sql`(${t.takenAmount} is null) = (${t.takenCurrency} is null) and (${t.takenAmount} is null) = (${t.rate} is null)
+        and (${t.takenAmount} is null or sign(${t.takenAmount}) = sign(${t.amount}) and ${t.rate} > 0)`,
+    ),
     // Whoever has noted something wrong can note it again under the same name.
     uniqueIndex("transactions_reference_taken")
       .on(t.gateway, t.reference)
@@ -817,6 +836,94 @@ export const transactions = snakeCase.table(
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
     check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
+  ],
+);
+
+/** How customers see a way to pay, and in which currency it takes what they owe in another one. */
+export const ways = snakeCase.table("ways", {
+  gateway: text().$type<GatewayName>().primaryKey(),
+  /** The name that customers read instead of the usual one, in each language that has one. */
+  name: json(TranslatedNotes).notNull().default({}),
+  position: integer().notNull().default(0),
+  /** Whether it is offered when someone orders. Invoices can be paid with it all the same. */
+  atOrder: boolean().notNull().default(true),
+  convertsTo: text()
+    .$type<CurrencyCode>()
+    .references(() => currencies.code),
+});
+
+/**
+ * What paying in another currency would settle, at the rate of the moment when
+ * it was asked for. The amount that the processor takes tells which it was.
+ */
+export const conversions = snakeCase.table(
+  "conversions",
+  {
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    payableId: uuid().$type<PayableId>().notNull(),
+    gateway: text().$type<GatewayName>().notNull(),
+    /** In the currency of the customer. */
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    taken: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    rate: doublePrecision().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.payableId, t.gateway, t.currency, t.taken] }),
+    index().on(t.customerId),
+    check("conversions_positive", sql`${t.amount} > 0 and ${t.taken} > 0 and ${t.rate} > 0`),
+  ],
+);
+
+export const disputeState = pgEnum("dispute_state", DisputeState.literals);
+
+/** A payment that its payer questions at their bank or at the provider. */
+export const disputes = snakeCase.table(
+  "disputes",
+  {
+    id: id<DisputeId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    /** The payment that it is about. */
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id),
+    gateway: text().$type<GatewayName>().notNull(),
+    /** The provider's name for it, which makes a repeated notification harmless. */
+    reference: text().notNull(),
+    /** In the currency of the payment. */
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    reason: text().notNull(),
+    state: disputeState().notNull(),
+    dueBy: instant(),
+    /** What was written for the bank. */
+    evidence: json(Evidence),
+    submittedAt: instant(),
+    /** What took the payment out of the books when the dispute was lost. */
+    strikeId: uuid()
+      .$type<TransactionId>()
+      .references(() => transactions.id),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique().on(t.gateway, t.reference),
+    index().on(t.customerId, t.id),
+    index().on(t.transactionId),
+    check("disputes_amount", sql`${t.amount} > 0`),
   ],
 );
 

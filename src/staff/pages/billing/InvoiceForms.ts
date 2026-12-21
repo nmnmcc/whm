@@ -5,11 +5,12 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { PaymentAwaited, usualWait } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
-import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, Withdrawal } from "#domain/Invoices";
+import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
 import { ReceivedPayment, StaffPaymentView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
@@ -42,6 +43,11 @@ class DeferInvoice extends UiHttpApi.CommandService<DeferInvoice>()("staff/Defer
   group: "staffBilling",
   endpoint: "deferInvoice",
 }) {}
+class ChooseWay extends UiHttpApi.CommandService<ChooseWay>()("staff/ChooseWay", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "chooseWay",
+}) {}
 class AwaitInvoice extends UiHttpApi.CommandService<AwaitInvoice>()("staff/AwaitInvoice", {
   ...commands,
   group: "staffBilling",
@@ -68,6 +74,11 @@ const DeferForm = Form.about("DeferForm", InvoiceId, {
   command: DeferInvoice,
   args: (payload, id) => ({ params: { id }, payload }),
 });
+const WayForm = Form.about("WayForm", InvoiceId, {
+  input: WayChoice,
+  command: ChooseWay,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
 const AwaitForm = Form.about("AwaitForm", InvoiceId, {
   input: PaymentAwaited,
   command: AwaitInvoice,
@@ -88,6 +99,7 @@ export const InvoiceForms = Html.component({
       payment: {},
       cancel: {},
       defer: {},
+      way: {},
       await: {},
       refund: { payment: StaffPaymentView },
     }),
@@ -158,7 +170,7 @@ export const InvoiceForms = Html.component({
             subject: id,
             initial: {
               paidOn: today,
-              gateway: invoice.ways?.gateways[0] ?? "",
+              gateway: invoice.ways?.gateways[0]?.gateway ?? "",
               reference: "",
               amount: invoice.balance.amount,
               fee: 0,
@@ -221,6 +233,16 @@ export const InvoiceForms = Html.component({
           },
         });
 
+      const choosing = () =>
+        WayForm(h, {
+          props: { subject: id, initial: { gateway: invoice.gateway } },
+          onEmit,
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(WayField(fields, words, fields.cell("gateway")), fields.finish(common.save, back));
+          },
+        });
+
       const awaiting = () =>
         AwaitForm(h, {
           props: { subject: id, initial: { _tag: "Payment", until: addDays(today, usualWait) } },
@@ -249,6 +271,7 @@ export const InvoiceForms = Html.component({
             payment: () => [h.h2(own.enter), paying()] as const,
             cancel: () => [h.h2(own.cancel), cancelling()] as const,
             defer: () => [h.h2(own.defer), deferring()] as const,
+            way: () => [h.h2(common.payMethods.chooseWay), choosing()] as const,
             await: () => [h.h2(own.await), awaiting()] as const,
             refund: ({ payment }) => [h.h2(refunding.title), payingBack(payment)] as const,
           }),
@@ -263,6 +286,7 @@ export const InvoiceForms = Html.component({
       AddPayment.layer,
       CancelInvoice.layer,
       DeferInvoice.layer,
+      ChooseWay.layer,
       AwaitInvoice.layer,
     ]),
   );

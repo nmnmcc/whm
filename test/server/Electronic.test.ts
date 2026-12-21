@@ -341,6 +341,15 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
           const { id: customerId } = yield* publicBuyer(receiving);
           const { id } = yield* raise(customerId);
           const files = yield* enclosuresOf({ _tag: "InvoiceCreated", invoiceId: id });
+          // A mail that staff write about it has the same.
+          const written = yield* enclosuresOf({
+            _tag: "Custom",
+            about: { _tag: "Invoice", id },
+            draft: {},
+            templateId: null,
+            isMarketing: false,
+          });
+          assert.deepStrictEqual(written, files);
           return Array.map(files, ({ name, type }) => [String.slice(-4)(name), type]);
         });
       assert.deepStrictEqual(yield* filesFor({}), [[".pdf", "application/pdf"]]);

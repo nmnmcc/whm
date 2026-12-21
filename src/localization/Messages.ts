@@ -12,6 +12,7 @@ import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Rule } from "#domain/Errors";
@@ -91,6 +92,10 @@ export type Cases<Union extends { readonly _tag: string }> = {
 export interface InvoiceWords {
   /** What the payment of an invoice is called at the processor and on the statement of the customer. */
   readonly payment: (number: string, company: string) => string;
+  /** What a payment method that is kept without a payment is called at the processor. */
+  readonly keeping: (company: string) => string;
+  /** What a page says that hands the browser on to a payment processor, which it does by itself. */
+  readonly onward: string;
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;
@@ -244,6 +249,7 @@ export interface Vocabulary {
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
+  readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;

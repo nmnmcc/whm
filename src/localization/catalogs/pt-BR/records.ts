@@ -12,6 +12,8 @@ const years = (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} d
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Fatura ${number} – ${company}`,
+  keeping: (company) => `Forma de pagamento para ${company}`,
+  onward: "Continuar para o provedor de pagamento",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,
@@ -137,6 +139,8 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
   InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === "" ? `Fatura ${number} pode ser paga de qualquer forma` : `Fatura ${number} a ser paga via ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Fatura ${number} não está mais suspensa`,
@@ -172,6 +176,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
   PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,
   PayMethodRemoved: ({ label }) => `Forma de pagamento ${label} removida`,
+  PayMethodChanged: ({ label }) => `Forma de pagamento ${label} alterada`,
+  PayMethodLapsed: ({ label }) => `A forma de pagamento ${label} não pode mais ser cobrada e foi removida`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `O cliente contesta ${format.money(amount)} do pagamento ${payment} (${reference})`,
+  DisputeChanged: ({ reference, state }) => `Disputa ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `Provas da disputa ${reference} enviadas` : `Provas da disputa ${reference} redigidas`,
+  DisputeAccepted: ({ reference }) => `Desistência da disputa ${reference}`,
   OrderPlaced: ({ order }) => `Pedido ${order} feito`,
   OrderAccepted: ({ order }) => `Pedido ${order} aceito`,
   OrderCancelled: ({ order }) => `Pedido ${order} cancelado`,
@@ -343,6 +355,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Alteração conjunta de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} de domínio`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Adotou as taxas de câmbio do Banco Central Europeu de ${format.day(day)}, que os preços acompanharam`
+      : `Adotou as taxas de câmbio do Banco Central Europeu de ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,
@@ -369,6 +385,18 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
   BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup baixado: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Nota fixada adicionada" : "Nota adicionada"),
+  NoteEdited: ({ sticky }) => (sticky ? "Nota fixada alterada" : "Nota alterada"),
+  NoteRemoved: () => "Nota removida",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Arquivo “${title}” compartilhado com o cliente` : `Arquivo “${title}” guardado`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared
+      ? `Arquivo “${title}” alterado, visível para o cliente`
+      : `Arquivo “${title}” alterado, visível só para a equipe`,
+  AccountFileRemoved: ({ title }) => `Arquivo “${title}” removido`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `${format.money(amount)} cobrados por “${description}” no chamado ${ticket}`,
 });
 
 export const installation: Messages["installation"] = {

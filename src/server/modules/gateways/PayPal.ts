@@ -3,20 +3,26 @@
  * and comes back, and only then is the money taken. So a customer who does not
  * come back has not paid.
  *
+ * A PayPal account is kept without a payment: the customer approves a setup
+ * token on a page of PayPal, which wsctl makes into a payment token when they
+ * come back. PayPal does not say on the way back which token it was, so wsctl
+ * keeps it with the visit.
+ *
  * PayPal signs notifications in a way that it verifies for us.
  */
-import { Array, Clock, Effect, Option, pipe, Record, Schema, String } from "effect";
+import { Array, Clock, DateTime, Effect, Option, pipe, Record, Redacted, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
+import type { DisputeState } from "#domain/Disputes";
 import type { Language } from "#domain/Language";
 import type { GatewaySettings } from "#domain/Modules";
 import { inDecimals, type Money } from "#domain/Money";
 import { CurrencyCode } from "#domain/Text";
 
 import { Access, authorized } from "../Access.ts";
-import { define, type Event, type GatewayDriver, type Notification } from "../Gateway.ts";
+import { define, type Event, type GatewayDriver, type Kept, type Notification } from "../Gateway.ts";
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { refused, unreachable } from "../ModuleError.ts";
 import { fromPayPal, toPayPal } from "./MinorUnits.ts";
@@ -39,6 +45,33 @@ const locales: Record<Language, string> = {
 
 /** The name of an order, a payment or a refund. */
 const Name = Schema.String.check(Schema.isPattern(/^[\w-]{1,64}$/));
+
+/** The name of a setup token or of a payment token. */
+const VaultName = Schema.String.check(Schema.isPattern(/^[0-9a-zA-Z_-]{1,36}$/));
+
+/** What the app may do: a token tells it, and keeping accounts needs the vault. */
+const Granted = Schema.Struct({ ...Access.fields, scope: Schema.optionalKey(Schema.String) });
+const vault = "https://uri.paypal.com/services/vault/payment-tokens/readwrite";
+
+/** Whose a token is in wsctl. PayPal gives back what it was told. */
+const Owner = Schema.optionalKey(Schema.Struct({ merchant_customer_id: Schema.optionalKey(Schema.String) }));
+
+/** An account that the customer approves to be kept, or has approved. */
+const SetupToken = Schema.Struct({
+  id: VaultName,
+  status: Schema.String,
+  customer: Owner,
+  links: Schema.optionalKey(Schema.Array(Schema.Struct({ rel: Schema.String, href: Page }))),
+});
+
+/** An account that PayPal keeps for the operator. */
+const PaymentToken = Schema.Struct({
+  id: VaultName,
+  customer: Owner,
+  payment_source: Schema.Struct({
+    paypal: Schema.optionalKey(Schema.Struct({ email_address: Schema.optionalKey(Schema.String) })),
+  }),
+});
 
 const Sum = Schema.Struct({ currency_code: CurrencyCode, value: Schema.String });
 
@@ -77,12 +110,39 @@ const Refund = Schema.Struct({ id: Name, status: Schema.String, amount: Sum });
 
 const AboutPayment = Schema.Struct({ resource: Capture });
 
+const DisputeName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]{1,255}$/));
+
+const AboutDispute = Schema.Struct({ resource: Schema.Struct({ dispute_id: DisputeName }) });
+
+const Dispute = Schema.Struct({
+  dispute_id: DisputeName,
+  disputed_transactions: Schema.Array(Schema.Struct({ seller_transaction_id: Schema.optionalKey(Name) })),
+  reason: Schema.String,
+  status: Schema.String,
+  dispute_amount: Sum,
+  dispute_outcome: Schema.optionalKey(Schema.Struct({ outcome_code: Schema.optionalKey(Schema.String) })),
+  seller_response_due_date: Schema.optionalKey(Schema.String),
+});
+
+/** Outcomes in which the customer got the money. The others leave it with the operator, or PayPal pays. */
+const lostIn = ["RESOLVED_BUYER_FAVOUR", "ACCEPTED"];
+
+const stateOf = ({ dispute_outcome: outcome, status }: typeof Dispute.Type): DisputeState => {
+  if (status === "RESOLVED") return Array.contains(lostIn, outcome?.outcome_code) ? "lost" : "won";
+  return status === "WAITING_FOR_SELLER_RESPONSE" ? "answer" : "waits";
+};
+
 /** The refund is told with links, of which the one up leads to its payment. */
 const AboutRefund = Schema.Struct({
   resource: Schema.Struct({
     ...Refund.fields,
     links: Schema.Array(Schema.Struct({ rel: Schema.String, href: Schema.String })),
   }),
+});
+
+/** What PayPal holds in each currency. Only the total is always told. */
+const Holdings = Schema.Struct({
+  balances: Schema.Array(Schema.Struct({ total_balance: Sum, available_balance: Schema.optionalKey(Sum) })),
 });
 
 const signature = {
@@ -176,26 +236,46 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       Effect.orDie,
     );
 
-  const send = yield* authorized(client, (settings: Settings) =>
+  const grant = (settings: Settings) =>
     exchange(
       client,
       HttpClientRequest.post(`${baseOf(settings)}/v1/oauth2/token`).pipe(
         HttpClientRequest.basicAuth(settings.clientId, settings.secret),
         HttpClientRequest.bodyUrlParams({ grant_type: "client_credentials" }),
       ),
-    ).pipe(Effect.flatMap((answer) => understand(Access, answer))),
-  );
+    ).pipe(Effect.flatMap((answer) => understand(Granted, answer)));
+
+  const send = yield* authorized(client, grant);
 
   return define("paypal", (settings) => {
     const base = baseOf(settings);
 
-    const ask = Effect.fn("PayPal.ask")(function* <S extends Schema.Constraint>(
+    const call = Effect.fn("PayPal.call")(function* <S extends Schema.Constraint>(
       schema: S,
       request: HttpClientRequest.HttpClientRequest,
     ) {
+      return yield* understand(schema, yield* send(settings, request));
+    });
+
+    /** Asks for an order or a payment, which PayPal then tells in full. */
+    const ask = <S extends Schema.Constraint>(schema: S, request: HttpClientRequest.HttpClientRequest) =>
       // Without being asked, PayPal tells little more than that it is done.
-      const answer = yield* send(settings, HttpClientRequest.setHeader(request, "Prefer", "return=representation"));
-      return yield* understand(schema, answer);
+      call(schema, HttpClientRequest.setHeader(request, "Prefer", "return=representation"));
+
+    /** Makes the setup token that the customer approved into a payment token, once. */
+    const tokenFrom = Effect.fn("PayPal.tokenFrom")(function* (id: string) {
+      const made = yield* call(
+        PaymentToken,
+        HttpClientRequest.post(`${base}/v3/vault/payment-tokens`, { headers: yield* nameRequest(`kept/${id}`) }).pipe(
+          HttpClientRequest.bodyJsonUnsafe({ payment_source: { token: { id, type: "SETUP_TOKEN" } } }),
+        ),
+      );
+      const kept: Kept = {
+        token: Redacted.make(made.id),
+        label: made.payment_source.paypal?.email_address ?? "PayPal",
+        expires: null,
+      };
+      return kept;
     });
 
     const verify = Effect.fn("PayPal.verify")(function* ({ body, headers }: Notification) {
@@ -229,11 +309,55 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       return Option.isNone(payableIn(capture.custom_id)) ? [] : yield* refundedBy(capture.id, refund);
     });
 
+    /** A dispute, if the payment that it is about is ours. */
+    const disputed = Effect.fn("PayPal.disputed")(function* (name: string) {
+      const dispute = yield* ask(Dispute, HttpClientRequest.get(`${base}/v1/customer/disputes/${name}`));
+      const [disputedOne] = dispute.disputed_transactions;
+      const payment = disputedOne?.seller_transaction_id;
+      if (payment === undefined) return [];
+      const capture = yield* ask(Capture, HttpClientRequest.get(`${base}/v2/payments/captures/${payment}`));
+      if (Option.isNone(payableIn(capture.custom_id))) return [];
+      const state = stateOf(dispute);
+      const due = dispute.seller_response_due_date;
+      const event: Event = {
+        _tag: "Disputed",
+        payment,
+        reference: dispute.dispute_id,
+        amount: yield* moneyOf(dispute.dispute_amount),
+        reason: dispute.reason,
+        state,
+        dueBy: state === "answer" && due !== undefined ? Option.getOrNull(DateTime.make(due)) : null,
+        fee: null,
+        // PayPal pays the customer back with a refund, of which it tells as of any other.
+        takesBack: false,
+      };
+      return [event];
+    });
+
     return {
+      disputesPage: new URL(
+        settings.sandbox ? "https://www.sandbox.paypal.com/disputes" : "https://www.paypal.com/disputes",
+      ),
       // It also finds out whether the webhook is one of this account.
+      balance: Effect.gen(function* () {
+        const { balances } = yield* ask(Holdings, HttpClientRequest.get(`${base}/v1/reporting/balances`));
+        return yield* Effect.forEach(balances, ({ available_balance: available, total_balance: total }) =>
+          Effect.all({
+            available: available === undefined ? Effect.succeed(null) : moneyOf(available),
+            total: moneyOf(total),
+          }),
+        );
+      }).pipe(Effect.withSpan("PayPal.balance")),
       trial: Effect.gen(function* () {
         const id = yield* named(Name, settings.webhookId);
         yield* ask(Schema.Struct({ id: Name }), HttpClientRequest.get(`${base}/v1/notifications/webhooks/${id}`));
+        const { scope = "" } = yield* grant(settings);
+        if (settings.keepMethods && !Array.contains(String.split(scope, " "), vault)) {
+          return yield* refused(
+            "PayPal does not let this app keep payment methods. Switch on Save payment methods for the app in the PayPal Developer Dashboard, or ask PayPal to allow it.",
+          );
+        }
+        return undefined;
       }).pipe(Effect.withSpan("PayPal.trial")),
       checkout: Effect.fn("PayPal.checkout")(function* (payable) {
         const { amount, cancelUrl, customer, description, payableId, number, returnUrl } = payable;
@@ -306,8 +430,104 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
           return yield* outcomeOf((yield* notice(AboutPayment)(notification)).resource);
         if (type === "PAYMENT.CAPTURE.REFUNDED")
           return yield* refundOf((yield* notice(AboutRefund)(notification)).resource);
+        if (String.startsWith("CUSTOMER.DISPUTE.")(type))
+          return yield* disputed((yield* notice(AboutDispute)(notification)).resource.dispute_id);
         return [];
       }),
+
+      ...(settings.keepMethods
+        ? {
+            // Only the holder can sign in to their account to approve it.
+            keepsFromHolder: true,
+            keep: Effect.fn("PayPal.keep")(function* ({ cancelUrl, customer, returnUrl }) {
+              const now = yield* Clock.currentTimeMillis;
+              const token = yield* call(
+                SetupToken,
+                HttpClientRequest.post(`${base}/v3/vault/setup-tokens`, {
+                  headers: yield* nameRequest(`keep/${customer.id}/${now}`),
+                }).pipe(
+                  HttpClientRequest.bodyJsonUnsafe({
+                    customer: { merchant_customer_id: customer.id },
+                    payment_source: {
+                      paypal: {
+                        // Renewals are charged before the time that they pay for, of an amount that can change.
+                        usage_pattern: "RECURRING_PREPAID",
+                        usage_type: "MERCHANT",
+                        permit_multiple_payment_tokens: false,
+                        experience_context: {
+                          locale: localeOf(locales, customer),
+                          return_url: returnUrl.href,
+                          cancel_url: cancelUrl.href,
+                          shipping_preference: "NO_SHIPPING",
+                        },
+                      },
+                    },
+                  }),
+                ),
+              );
+              const approval = Array.findFirst(token.links ?? [], ({ rel }) => rel === "approve");
+              return Option.isSome(approval)
+                ? { _tag: "Redirect", url: approval.value.href, held: token.id }
+                : yield* unreachable("PayPal does not say where the customer can approve it.");
+            }),
+
+            kept: Effect.fn("PayPal.kept")(function* (customer, _parameters, held) {
+              if (held === null) return yield* refused("Nothing was begun at PayPal on this visit.");
+              const id = yield* named(VaultName, held);
+              const token = yield* call(SetupToken, HttpClientRequest.get(`${base}/v3/vault/setup-tokens/${id}`));
+              if (token.customer?.merchant_customer_id !== customer.id)
+                return yield* refused("The account is for someone else.");
+              if (token.status !== "APPROVED" && token.status !== "VAULTED")
+                return yield* refused("The customer has not approved it.");
+              const event: Event = { _tag: "Kept", customerId: customer.id, kept: yield* tokenFrom(id) };
+              return [event];
+            }),
+
+            charge: Effect.fn("PayPal.charge")(function* (payable, token, started) {
+              const { amount, description, number, payableId } = payable;
+              const value = yield* toPayPal(amount);
+              const order = yield* ask(
+                Order,
+                HttpClientRequest.post(`${base}/v2/checkout/orders`, {
+                  headers: yield* nameRequest(`charge/${payableId}/${value} ${amount.currency.code}`),
+                }).pipe(
+                  HttpClientRequest.bodyJsonUnsafe({
+                    intent: "CAPTURE",
+                    purchase_units: [
+                      {
+                        custom_id: payableId,
+                        invoice_id: number,
+                        description,
+                        amount: { currency_code: amount.currency.code, value },
+                      },
+                    ],
+                    payment_source: {
+                      paypal: {
+                        vault_id: yield* named(VaultName, Redacted.value(token)),
+                        // The pattern stays the one that the account was kept with, so a charge does not name it again.
+                        stored_credential: {
+                          payment_initiator: started === "customer" ? "CUSTOMER" : "MERCHANT",
+                          usage: "SUBSEQUENT",
+                        },
+                      },
+                    },
+                  }),
+                ),
+              );
+              return order.status === "COMPLETED"
+                ? yield* outcomeFor(order)
+                : yield* refused(`PayPal wants the customer to do something first: ${order.status}.`);
+            }),
+
+            forget: Effect.fn("PayPal.forget")(function* (token) {
+              const id = yield* named(VaultName, Redacted.value(token));
+              const answer = yield* send(settings, HttpClientRequest.delete(`${base}/v3/vault/payment-tokens/${id}`));
+              // What PayPal does not know any more is forgotten all the same.
+              if (isSuccess(answer) || answer.status === 404) return undefined;
+              return yield* failure(answer.status, explain(yield* json(Failure)(answer)));
+            }),
+          }
+        : {}),
 
       refund: Effect.fn("PayPal.refund")(function* (payment, amount, key) {
         const id = yield* named(Name, payment);

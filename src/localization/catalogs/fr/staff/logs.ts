@@ -46,6 +46,10 @@ export const logs: StaffTexts["logs"] = {
       withheld: "L’envoi était arrêté à ce moment-là. Il ne sera pas envoyé plus tard.",
     },
     rules: "Règles des e-mails",
+    again: "Renvoyer",
+    againIntro: (address: string) =>
+      `Il part de nouveau à ${address}. Modifiez ce que vous voulez : l’e-mail du journal reste tel quel.`,
+    sentAgain: "L’e-mail est reparti.",
   },
   incoming: {
     intro: "Tous les e-mails adressés aux services d’assistance, et ce qu’ils sont devenus.",

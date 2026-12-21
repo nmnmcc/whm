@@ -12,6 +12,8 @@ const years = (n: Count) => plural(n, { one: `${n.text} Jahr`, other: `${n.text}
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Rechnung ${number} – ${company}`,
+  keeping: (company) => `Zahlungsmittel für ${company}`,
+  onward: "Weiter zum Zahlungsanbieter",
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} Std. zu ${rate})`,
@@ -139,6 +141,10 @@ export const activity: Messages["activity"] = (format) => ({
     `Verspätungsgebühr von ${format.money(fee)} auf Rechnung ${number} gesetzt`,
   InvoiceDeferred: ({ invoice: number, due }) =>
     `Zahlungsfrist von Rechnung ${number} bis ${format.day(due)} verlängert`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === ""
+      ? `Rechnung ${number} kann beliebig bezahlt werden`
+      : `Rechnung ${number} wird über ${gateway} bezahlt`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `Rechnung ${number} wird wieder angemahnt`,
@@ -174,6 +180,16 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
   PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} entfernt`,
+  PayMethodChanged: ({ label }) => `Zahlungsmittel ${label} geändert`,
+  PayMethodLapsed: ({ label }) => `Zahlungsmittel ${label} kann nicht mehr belastet werden und wurde entfernt`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `Die Kundschaft ficht ${format.money(amount)} der Zahlung ${payment} an (${reference})`,
+  DisputeChanged: ({ reference, state }) => `Streitfall ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted
+      ? `Nachweise für Streitfall ${reference} eingereicht`
+      : `Nachweise für Streitfall ${reference} verfasst`,
+  DisputeAccepted: ({ reference }) => `Streitfall ${reference} aufgegeben`,
   OrderPlaced: ({ order }) => `Bestellung ${order} aufgegeben`,
   OrderAccepted: ({ order }) => `Bestellung ${order} angenommen`,
   OrderCancelled: ({ order }) => `Bestellung ${order} storniert`,
@@ -349,6 +365,10 @@ export const activity: Messages["activity"] = (format) => ({
     `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} auf einmal geändert`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} Steuerregel`, other: `${format.number(rules)} Steuerregeln` })} für die Europäische Union angelegt`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen, denen die Preise folgten`
+      : `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
@@ -371,6 +391,16 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),
+  NoteEdited: ({ sticky }) => (sticky ? "Angeheftete Notiz geändert" : "Notiz geändert"),
+  NoteRemoved: () => "Notiz entfernt",
+  AccountFileAdded: ({ shared, title }) =>
+    shared ? `Datei „${title}“ für den Kunden freigegeben` : `Datei „${title}“ abgelegt`,
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `Datei „${title}“ geändert, die der Kunde sieht` : `Datei „${title}“ geändert, die nur das Team sieht`,
+  AccountFileRemoved: ({ title }) => `Datei „${title}“ entfernt`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });
 
 export const installation: Messages["installation"] = {

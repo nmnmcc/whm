@@ -92,6 +92,19 @@ export const BillableInput = Schema.Struct({
 });
 export type BillableInput = typeof BillableInput.Type;
 
+/** Whether what staff bill while they work on something else is invoiced at once, with the next invoice, or when they decide. */
+export const Invoicing = Schema.Literals(["now", "next", "held"]);
+export type Invoicing = typeof Invoicing.Type;
+
+/** An amount with what it is for, which staff bill while they answer a ticket. */
+export const TicketBill = Schema.Struct({
+  description: Line,
+  amount: Amount.Price,
+  taxable: Schema.Boolean,
+  invoicing: Invoicing,
+});
+export type TicketBill = typeof TicketBill.Type;
+
 /** Something that was invoiced for the last time keeps its record, and can be planned again. */
 export const BillableEdit = Schema.Struct({ ...BillableInput.fields, plan: Schema.NullOr(PlanInput) });
 export type BillableEdit = typeof BillableEdit.Type;

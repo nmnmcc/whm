@@ -96,6 +96,7 @@ export const support: StaffTexts["support"] = {
     meanwhile: "自您打开此页面以来，工单有以下变化：",
     noticed: "我已知悉",
     move: "转给其他客户或联系人",
+    bill: "向客户计费",
     moveHint: "原提交人将无法再查看此工单。其已写的消息会保留，并标明其地址。",
     noContact: "账户本人",
     rewrite: "消息",
@@ -215,6 +216,12 @@ export const support: StaffTexts["support"] = {
     drop: "取消",
     by: (name) => `由 ${name} 安排`,
     again: "尚未成功，将会重试。",
+  },
+  billing: {
+    title: "向客户计费",
+    hint: "该金额将成为客户的一个待计费项目，并记录在工单的历史中。",
+    bill: "计费",
+    billed: "金额已计费。",
   },
   mailFilters: {
     intro: "符合任一条件的邮件会被忽略，并记录在收到的邮件中。员工的回复始终会被接收。",

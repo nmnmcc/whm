@@ -663,6 +663,8 @@ export const enclosures = Layer.effect(
           InvoiceReminder: invoiceOf,
           InvoiceOverdue: invoiceOf,
           InvoicePaid: invoiceOf,
+          // What staff write about an invoice takes it along as the mails of wsctl do.
+          Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
           PaymentRefunded: noteOf,
           PaymentCredited: noteOf,
           CreditNoteIssued: noteOf,

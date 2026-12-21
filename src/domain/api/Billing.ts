@@ -9,7 +9,16 @@ import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { Checkout, InvoiceGathering, Outcome, PayMethodView } from "../Payments.ts";
+import {
+  Checkout,
+  InvoiceGathering,
+  Keepers,
+  Keeping,
+  Outcome,
+  PayMethodEdit,
+  PayMethodView,
+  WayToPay,
+} from "../Payments.ts";
 import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -57,12 +66,24 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }),
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
     HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }),
+    HttpApiEndpoint.patch("editPayMethod", "/payment-methods/:id", {
+      params: payMethod,
+      payload: PayMethodEdit,
+      error,
+    }),
     HttpApiEndpoint.delete("removePayMethod", "/payment-methods/:id", { params: payMethod, error }),
+    HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
+    /** Begins to keep a payment method without paying: where the customer gives it. */
+    HttpApiEndpoint.post("keepPayMethod", "/payment-methods", {
+      payload: Schema.Struct({ gateway: GatewayName }),
+      success: Keeping,
+      error,
+    }),
   )
   .annotate(NeedsOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
 /** With what an order can be paid, also for someone who has no account yet. */
 export class GatewaysApi extends HttpApiGroup.make("gateways")
-  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(GatewayName), error }))
+  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(WayToPay), error }))
   .middleware(VisitorAccess) {}

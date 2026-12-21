@@ -5,9 +5,9 @@
  * ledger to settle.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { Array, Effect, pipe } from "effect";
+import { Array, Effect, pipe, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import * as Corrections from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
@@ -147,10 +147,21 @@ export const credit = Effect.fn("Corrections.credit")(function* (
   fate: Fate,
 ) {
   const left = leftOf(invoice);
+  const takenOf = (item: Item) =>
+    Amount.sumAll(
+      Array.map(
+        Array.filter(taken, (each) => each.item.id === item.id),
+        Struct.get("amount"),
+      ),
+    );
   const totals = Corrections.creditOf(
     policyOf(invoice),
     left,
     Array.map(taken, ({ amount, item }) => ({ amount, taxable: item.taxable })),
+    Array.map(billedOf(invoice), (item) => ({
+      amount: Amount.subtract(Corrections.restOf(item), takenOf(item)),
+      taxable: item.taxable,
+    })),
   );
   const isAll = pipe(
     billedOf(invoice),
