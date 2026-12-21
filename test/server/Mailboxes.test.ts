@@ -37,6 +37,23 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
     }),
   );
 
+  test.effect("are listed as the panel tells, for the customer of the service alone", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const subject = { customerId, id: service.id };
+      assert.isTrue((yield* Provisioning.abilities(subject)).listsMailboxes);
+      assert.deepStrictEqual(yield* Provisioning.mailboxes(subject).pipe(asCustomer(customerId)), [
+        { address: "info@example.com", usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false },
+      ]);
+      const { id: other } = yield* World.addCustomer();
+      const failure = yield* Effect.flip(
+        Provisioning.mailboxes({ customerId: other, id: service.id }).pipe(asCustomer(other)),
+      );
+      assert.strictEqual(failure._tag, "NotFound");
+    }),
+  );
+
   test.effect("is not made for the service of another customer, which is not there for them", () =>
     Effect.gen(function* () {
       const { id: owner } = yield* World.addCustomer();

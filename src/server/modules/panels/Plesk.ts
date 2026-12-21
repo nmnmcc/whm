@@ -8,7 +8,7 @@
  * counts, so they are written here in that order.
  */
 import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String } from "effect";
-import type { Xml } from "effect/encoding";
+import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import type { ServiceId } from "#domain/Ids";
@@ -410,12 +410,45 @@ const resellers = (
   };
 };
 
+/** Whose a secret key is, as Plesk tells of its keys. */
+const ownerOfKey = Effect.fn("Plesk.ownerOfKey")(function* ({ read }: Connection, key: Redacted.Redacted) {
+  const results = yield* read(
+    "secret_key",
+    element("get_info", element("filter", element("key", Redacted.value(key)))),
+  );
+  const login = Array.findFirst(results, (result) => Record.get(textsAt(result, "key_info"), "login"));
+  return Option.isSome(login) ? login.value : yield* unreachable("Plesk does not say whose the secret key is.");
+});
+
+/**
+ * A session of the user of wsctl, and the address that enters it once. Of
+ * what Plesk may be told about the session, it demands only the address of
+ * whoever asked, written in Base64.
+ */
+const signInOf = Effect.fn("Plesk.signIn")(function* (http: Http["Service"], server: Server, address: string) {
+  const connection = connect(http, server);
+  const login = String.isNonEmpty(server.username) ? server.username : yield* ownerOfKey(connection, server.secret);
+  const { id } = yield* connection.one(
+    "server",
+    element(
+      "create_session",
+      element("login", login),
+      element("data", element("user_ip", Base64.encode(address)), element("source_server")),
+    ),
+  );
+  if (id === undefined) return yield* unreachable("Plesk does not say which session it made.");
+  const url = new URL("/enterprise/rsession_init.php", endpoint(http, server, usualPort).base);
+  url.searchParams.set("PLESKSESSID", id);
+  return url;
+});
+
 export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
   define("plesk", {
     // The name is also that of a user of the system.
     usernameLength: 16,
     test: (server) => Effect.asVoid(connect(http, server).one("server", element("get", element("gen_info")))),
     accounts: (server) => accountsOf(http, server),
+    signIn: (server, address) => signInOf(http, server, address),
     open: (server, settings) => {
       const connection = connect(http, server);
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;

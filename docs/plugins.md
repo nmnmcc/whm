@@ -224,7 +224,8 @@ which, with `taken`.
 A module is given what its `open` asks for, and nothing else:
 
 - `Http`, with the clients through which wsctl speaks to others: `verifying` demands a valid certificate, and
-  `trusting` does not, for servers that the operator has marked so.
+  `pinned` takes only the one whose fingerprint staff trust, for a server whose certificate is not valid, such as one
+  that it signed itself.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 

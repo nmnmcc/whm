@@ -7,7 +7,7 @@
  *
  * A reseller is suspended and deleted with all users that it made.
  */
-import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -72,6 +72,16 @@ const Allocation = Schema.Struct({
 const ResellerUsage = Schema.Struct({ quotaBytes: Allocation, bandwidthBytes: Allocation });
 
 const megabytesOf = (bytes: number): number => Math.round(bytes / 1024 / 1024);
+
+/** A login URL that DirectAdmin made. */
+const LoginUrl = Schema.Struct({
+  url: Schema.URLFromString.check(
+    Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
+  ),
+});
+
+/** Why the newer interface did not do something. */
+const Problem = Schema.Struct({ type: Schema.String, message: Schema.optionalKey(Schema.String) });
 
 /** A limit that is less than nothing is none. */
 const allocatedOf = ({ limit, unlimited }: typeof Allocation.Type): number | null =>
@@ -224,7 +234,29 @@ const connect = (http: Http["Service"], server: Server) => {
         : unreachable(`DirectAdmin answered with status ${answered.status}.`);
     });
 
-  return { ask, run, read, users };
+  /** A login URL for the user who asks, which DirectAdmin keeps as one of their login keys. */
+  const loginUrl = Effect.fn("DirectAdmin.loginUrl")(function* () {
+    const answered = yield* answer(
+      HttpClientRequest.post(`${base}/api/login-keys/urls`).pipe(
+        HttpClientRequest.bodyJsonUnsafe({
+          // It is bound to no address: the one that wsctl sees need not be the one that DirectAdmin sees.
+          allowNetworks: [],
+          // DirectAdmin reads the current password only in a session, but wants it in every request.
+          currentPassword: Redacted.value(server.secret),
+        }),
+      ),
+    );
+    if (isSuccess(answered)) return (yield* json(LoginUrl)(answered)).url;
+    if (answered.status === 404) return yield* unsupported("This version of DirectAdmin makes no login URLs.");
+    const problem = yield* Effect.option(json(Problem)(answered));
+    const detail = Option.match(problem, {
+      onNone: () => `DirectAdmin answered with status ${answered.status}.`,
+      onSome: ({ message, type }) => message ?? type,
+    });
+    return yield* answered.status >= 500 ? unreachable(detail) : refused(detail);
+  });
+
+  return { ask, loginUrl, run, read, users };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
@@ -274,6 +306,7 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
     // Both administrators and resellers may ask for their accounts.
     test: (server) => Effect.asVoid(connect(http, server).users("CMD_API_SHOW_USERS")),
     accounts: (server) => accountsOf(http, server),
+    signIn: (server) => connect(http, server).loginUrl(),
     open: (server, settings) => {
       const { ask, read, run, users } = connect(http, server);
       const { reseller } = settings;

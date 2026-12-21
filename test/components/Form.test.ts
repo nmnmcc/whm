@@ -128,6 +128,45 @@ const FeePage = Component.provide(
   [{ provider: Words, props: () => reader }, Rights],
 );
 
+/** A number that names something rather than counts it. */
+const Port = Schema.Struct({ port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })) });
+
+class SetPort extends Command.Service<SetPort>()("test/SetPort", {
+  args: Port,
+  success: Schema.Void,
+  error: Failure,
+}) {}
+
+const PortForm = Form.make("PortForm", { input: Port, command: SetPort, args: (port) => port });
+
+const PortPage = Component.provide(
+  Html.component({
+    name: "PortPage",
+    props: Schema.Struct({}),
+    model: Schema.Struct({}),
+    message: Schema.Never,
+    reads: { words: Words },
+  }).make({
+    init: () => ({}),
+    update: ($) => $.model,
+    view: (h) => {
+      const { words } = h.reads;
+      return Telling(h, words, () =>
+        h.main(
+          PortForm(h, {
+            props: { subject: null, initial: { port: 65_535 } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.submit("Speichern"));
+            },
+          }),
+        ),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights],
+);
+
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
 const Both = Component.provide(
   Html.component({
@@ -170,7 +209,7 @@ class Fees extends Context.Service<
   );
 }
 
-const clients = Layer.merge(
+const clients = Layer.mergeAll(
   AddFee.toLayer(
     Effect.gen(function* () {
       const { answer, sent } = yield* Fees;
@@ -178,6 +217,7 @@ const clients = Layer.merge(
     }),
   ),
   ChoosePassword.toLayer(() => Effect.void),
+  SetPort.toLayer(() => Effect.void),
 ).pipe(Layer.provideMerge(Fees.layer));
 
 const name = HtmlLocator.role("textbox", { name: "Name" });
@@ -217,6 +257,13 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.click(save);
       const { sent } = yield* Fees;
       assert.deepStrictEqual(yield* Ref.get(sent), [setupFee]);
+    }),
+  );
+
+  effect("writes a whole number as it is typed, without separators of thousands", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(PortPage, {});
+      yield* play.expect(HtmlLocator.role("textbox", { name: "Port" })).toHaveValue("65535");
     }),
   );
 

@@ -4,9 +4,10 @@ description: What each panel, registrar, payment provider, tax authority and acc
 order: 6
 ---
 
-wsctl speaks to ten panels, three registrars and one access point of Peppol, and its plugins bring the payment providers
-and tax authorities below, bank transfers among them. [Contributing](contributing.md#add-a-panel) says what a new panel,
-registrar or access point takes, and [Writing a plugin](plugins.md) what a new payment provider or tax authority takes.
+wsctl speaks to thirteen panels, three registrars and one access point of Peppol, and its plugins bring the payment
+providers and tax authorities below, bank transfers among them. [Contributing](contributing.md#add-a-panel) says what a
+new panel, registrar or access point takes, and [Writing a plugin](plugins.md) what a new payment provider or tax
+authority takes.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -55,19 +56,23 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | ------------- | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
 | cPanel & WHM  | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
 | DirectAdmin   | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
+| Enhance       | 443        | organisation and access token  | no                 | yes                   | no                           | no                                   | yes                |
 | HestiaCP      | 8083       | access key and secret key      | disk and traffic   | no                    | no                           | no                                   | yes                |
 | InterWorx     | 2443       | e-mail and password, or a key  | disk and traffic   | no                    | 14                           | no                                   | yes                |
 | Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
+| Virtualmin    | 10000      | master administrator, password | disk and traffic   | yes                   | 7                            | no                                   | yes                |
 | Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
 | Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 1     | 5656       | API ID and API key             | no                 | no                    | plan                         | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
-| Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | traffic            | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
 
-cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain, except for a reseller at Plesk. Proxmox VE changes cores
-and memory, and a larger disk for containers, and the password of virtual machines only if they have cloud-init, from
-their next start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its
-password.
+cPanel & WHM, DirectAdmin, InterWorx, Plesk and Virtualmin need a domain, except for a reseller at Plesk. Proxmox VE
+changes cores and memory, and a larger disk for containers, and the password of virtual machines only if they have
+cloud-init, from their next start. Virtualizor changes neither the plan nor the password of a machine. SolusVM 2 and
+Hetzner Cloud choose a new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as
+the password of the service, and the customer who asked sees it once.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
@@ -77,8 +82,18 @@ answered in the last week, those nearest to their limits first. A server that do
 wsctl, and asked again the next day. Without **Look at servers every minute** in **Setup → Automation**, servers are not
 asked for this either.
 
-If a server has a certificate that it made itself, switch off **Check its certificate** for it. Whoever sits between
-wsctl and the server can then read what wsctl sends, so give it a real certificate if you can.
+If a server has a certificate that it made itself, switch off **Check its certificate** for it. wsctl then speaks to it
+only through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint
+of the certificate that the server shows, and **Trust this certificate** takes it. Compare it first with what the server
+itself says, at the port of its panel:
+
+```bash
+openssl s_client -connect localhost:2087 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+A server that later shows another certificate, such as a new one of its own, is not reached until you trust that one.
+The page of the server asks for it again, and the log keeps who trusted which. Its status address is read in the same way,
+so it has to show the same certificate. A real certificate spares you all of that.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer, and the
 rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after a payment,
@@ -98,8 +113,9 @@ With **Overselling**, it may give its customers more of these than it has. wsctl
 so changes made in WHM last only until then. The name servers of a reseller are those of the server, as WHM gives them.
 
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
-domains, or to webmail, without a password. They also make a mailbox for the domain of the service right there, with
-its password and, if they like, its space.
+domains, or to webmail, without a password. They also see there the mailboxes of the account, with the space that each
+uses and whether cPanel suspended it, and make a mailbox for the domain of the service, with its password and, if they
+like, its space.
 
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
@@ -134,6 +150,36 @@ the server, and the product has no IP address.
 - To suspend a reseller also suspends all users that it made, and to delete a reseller also deletes all of them.
 - What a reseller uses is what it and its users use together, of the limits of the reseller. DirectAdmin tells this only
   through its newer interface, under `/api`.
+
+Staff whose role has **Sign in to the panels of servers** go from the page of the server to DirectAdmin with **Sign in to
+the panel**, as the user of the login key, without its password. DirectAdmin makes a login URL for this, which it keeps
+among the login keys of that user, so login keys have to be allowed for it. The URL is bound to no address, as the one
+that wsctl sees need not be the one that DirectAdmin sees. The log says who signed in.
+
+### Enhance
+
+wsctl speaks to the API of the control panel of Enhance. Make an access token with the role SuperAdmin there, and enter
+it with the ID of your organisation as the **Organisation ID**. The reference of the API does not name its address;
+wsctl uses `/api` at the address of the control panel, at port 443.
+
+- Each customer is an organisation of its own, a customer of yours, owned by a login with the e-mail address of the
+  customer. wsctl makes both with the first service of a customer, with the password of that service and the language of
+  the customer, and finds the organisation again by the address of its owner, so that a customer signs in once for all
+  their services. This address is the user name of each service. If Enhance has a login with that address already, it
+  becomes the owner. Organisations and logins stay when services are deleted. If the answer to the making of an
+  organisation gets lost, the organisation stays behind without an owner, and wsctl makes another one: delete the empty
+  one in Enhance.
+- Each service is a subscription of that organisation to the **Service plan** of your organisation, named by the ID of the
+  service, which is how wsctl finds a subscription that an earlier attempt made. A service with a domain gets a website
+  for it in the subscription.
+- Enhance keeps all limits in plans, so an option can only choose another plan.
+- To suspend and to reactivate are those of the subscription; Enhance keeps no reason. To delete deletes the subscription
+  with its websites and all their data.
+- A new password is that of the login, so it is the same for all services of the customer.
+- Customers go from the page of their service to Enhance as the owner of their organisation, through a link that signs
+  them in once.
+
+wsctl does not show what a subscription uses: Enhance tells it, but does not document in which unit it counts disk space.
 
 ### HestiaCP
 
@@ -195,6 +241,36 @@ so wsctl has to sign in as the administrator, or with a key of theirs.
   say what becomes of the reseller's customers and their subscriptions when it is suspended or deleted. Try both with a
   reseller that has a customer of no value before you sell resellers.
 
+Staff whose role has **Sign in to the panels of servers** go from the page of the server to Plesk with **Sign in to the
+panel**, as the user that wsctl signs in as, or as the owner of its secret key, without a password. Plesk makes a session
+for this, for the address from which they asked, but holds the session to that address only if **Allow IP address
+changes during a single session** is switched off in its settings. The log says who signed in.
+
+### Virtualmin
+
+wsctl signs in as the master administrator of Virtualmin, such as `root`, with its password, at the port of Webmin:
+Virtualmin lets nobody else use its remote API. Each call runs one of Virtualmin's programs for the command line.
+
+Each service is a top-level virtual server for the domain of the service, with the user name from wsctl, the password of
+the service, the e-mail address of the customer as its contact and the name of the customer as its description. It gets
+the features and the limits of the **Service plan**, which names an account plan of Virtualmin.
+
+- Options can choose another plan, and set the disk space of the server and of its owner, the traffic, and how many
+  domains, parked domains, mailboxes, forwarders and databases the owner may have. Virtualmin calls these sub-servers,
+  alias servers, mailboxes, aliases and databases.
+- A change gives the server the limits of its plan, and then those of its options. Its features stay as they are, as
+  Virtualmin deletes what a feature holds when it is switched off.
+- To suspend disables the server with the reason. To delete deletes it with its sub-servers, mailboxes and alias servers.
+- What a server uses is told only where Virtualmin keeps disk quotas, and its traffic only where Virtualmin counts it.
+- Virtualmin takes each line of a value for an argument of its own, so wsctl gives it no password of several lines. A
+  name loses its colons, which Virtualmin does not take in a description.
+- Customers go from the page of their service to Virtualmin as the owner of the server, through a link that signs them in
+  once within an hour.
+
+Virtualmin documents its programs and their options, but not the names in its answers in JSON. wsctl reads them as
+Virtualmin's own code writes them. wsctl cannot sign staff in to Virtualmin: its links for that sign in as `root`, who need
+not be the user of wsctl.
+
 ### Proxmox VE
 
 Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
@@ -238,9 +314,35 @@ those of the plan, if they are given.
 - What a machine uses is what Virtualizor counts on its active server.
 
 wsctl cannot set the password of a machine later, as Virtualizor changes it only together with settings that it would
-reset. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
+reset to their defaults, such as ACPI and the firmware. Nor can it sign customers in: the single sign-on of Virtualizor
+needs an API pair of the customer's own user. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
 the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
 in the list of all machines, and tries again later if it is not there yet.
+
+### SolusVM 1
+
+In SolusVM, add an API user under **API Access** in **Configuration** for the IP address of wsctl's server, and enter its
+ID as the **API ID** and its key as the **API key**. SolusVM lets the pair in from that address alone. wsctl speaks to the
+master, at port 5656, which often has a certificate that it made itself.
+
+A product names the **Virtualization**, the **Node** by its name or else a **Node group ID** of which SolusVM chooses a
+node, the **Plan name**, the **Operating system template** by its file name without the extension, and how many **IPv4
+addresses** a machine gets.
+
+- Each service has a client of its own in SolusVM, with the user name and the password of the service and the e-mail
+  address of the customer. With them, the customer signs in to the panel of SolusVM. wsctl makes the client with the
+  machine and deletes it with the machine, and takes over no client of the same name with another e-mail address.
+- The host name of a machine is the domain of its service, or else the user name. The root password is the one of the
+  service, and a new password is that of root and of the client.
+- wsctl keeps the ID of each machine and of its client, and does nothing to a machine that has another client now. If the
+  answer to the creation of a machine gets lost, wsctl looks for the machine of the client on the nodes of its
+  virtualization.
+- To suspend and to reactivate, to shut down and to restart are those of SolusVM. To reinstall builds the machine anew
+  from the template of the product; what was on the disk is lost, and SolusVM takes no password for it.
+- A change of the plan changes the disk with it.
+
+wsctl does not show what a machine uses, as SolusVM does not document the units in which it tells that. Nor does it sign
+customers in: SolusVM does not document how its keys for signing in lead to its panel.
 
 ### SolusVM 2
 
@@ -261,7 +363,7 @@ ID**, the **Location ID** and the **Operating system ID** of the image.
 - What a machine uses is its disk and the traffic in both directions. SolusVM does not document the units of its
   traffic limits, so wsctl shows none.
 
-wsctl cannot set the password of a machine later, as SolusVM only makes a new one of its own. A change of the plan
+A new password of root is one that SolusVM chooses. A change of the plan
 resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
 may still be being made, or deleted, for a while.
 
@@ -282,15 +384,17 @@ as `nbg1`.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
   `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init, and the
   password is written in the user data, which Hetzner keeps with the machine. Customers should change it once they have
-  signed in.
+  signed in, or have Hetzner choose a new one.
+- A new password of root is one that Hetzner chooses. It can set it only on a machine that runs, with the QEMU guest
+  agent.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.
 - To shut down asks the system of the machine to end, and so does a restart. To reinstall makes the machine anew from the
   image of the product; what was on its disk is lost.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
-wsctl cannot set the password of a machine later, as Hetzner only makes a new one of its own. It does not show what a
-machine uses: Hetzner tells its traffic, but not how full its disk is.
+What a machine uses is its traffic in both directions in the current billing period of Hetzner. Hetzner does not tell how
+full its disk is, and the traffic that it includes is not a limit of the service, so wsctl shows none.
 
 ### Pterodactyl
 
@@ -331,14 +435,18 @@ choice is the value. For a quantity, the panel is told the number.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
   spam filter, DNS records and system information. Of a reseller, only the package, disk space and traffic.
+- **Enhance**: the plan.
 - **HestiaCP**: the package.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
 - **Plesk**: the service plan and add-on plans. Of a reseller, only the reseller plan.
+- **Virtualmin**: the plan, and as limits disk space, traffic, domains, parked domains, mailboxes, forwarders and
+  databases.
 - **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
+- **SolusVM 1**: the plan name and the operating system template. The plan alone can change later.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
 - **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
@@ -371,11 +479,13 @@ panel as above.
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
-user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx and Plesk, but by its user name if it is a
-reseller at Plesk.
+user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its user name
+if it is a reseller at Plesk. At Enhance, wsctl acts only on a service that it made or took over, as it needs the IDs that
+Enhance gave.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
-  at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as.
+  at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as; at
+  Virtualmin, the servers of a reseller; at Enhance, the subscriptions of the customers of a reseller.
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
@@ -385,6 +495,9 @@ reseller at Plesk.
   administrator.
 - InterWorx tells the package of an account only if NodeWorx lists that package.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
+- Virtualmin lists its top-level servers; their sub-servers and aliases belong to them.
+- Enhance lists each subscription of a customer, with the e-mail address of the owner of the organisation as its user
+  name and its first website as its domain.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
   machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
   Hetzner Cloud, nor servers of Pterodactyl.

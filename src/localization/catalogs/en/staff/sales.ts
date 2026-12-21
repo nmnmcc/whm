@@ -190,6 +190,11 @@ export const sales = {
     suspendHint: "The customer gets a mail and reads this reason.",
     password: "Change the password",
     passwordHint: "It changes on the server at once.",
+    newPassword: "New password",
+    newPasswordQuestion: (name: string) => `Have a new password chosen for ${name}?`,
+    newPasswordConsequence:
+      "The server chooses it, and the old one stops working. It is kept here, where you can show it.",
+    newPasswordDone: "The new password is kept with the service.",
     showPassword: "Show the password",
     storedPassword: "Password at the panel",
     terminate: "Delete",

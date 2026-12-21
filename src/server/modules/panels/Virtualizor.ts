@@ -16,6 +16,10 @@
  *
  * Virtualizor does most of the work in tasks after it has answered. They are
  * not waited for, as its documentation gives two meanings of their status.
+ *
+ * The password of root is not changed. Virtualizor takes a new one only when
+ * it installs the machine anew, or together with settings of the machine
+ * that it resets to their defaults where the request leaves them out.
  */
 import {
   Array,
@@ -37,7 +41,7 @@ import { type Limit, panels, type PanelSettings } from "#domain/Modules";
 
 import { text } from "../../security/Tokens.ts";
 import { exchange, Http, isSuccess, json } from "../Http.ts";
-import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { limitsOf } from "./Limits.ts";
@@ -348,10 +352,6 @@ export const virtualizor: Effect.Effect<PanelDriver, never, Digest.Digest | Http
             if (Array.isReadonlyArrayEmpty(Struct.keys(resources))) return;
             yield* ask(order("editvs", { vpsid }, { vpsid, editvps: 1, ...resources }), Schema.Unknown);
           }),
-          setPassword: () =>
-            unsupported(
-              "Virtualizor sets the root password of a machine only when it reinstalls it, or together with settings that it resets.",
-            ),
           usage: Effect.fn("Virtualizor.usage")(function* (account) {
             const vpsid = yield* existing(account);
             const { vps_data: machines = [] } = yield* ask(command("vps_stats", { vpsid }), Statistics);

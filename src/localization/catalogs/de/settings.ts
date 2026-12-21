@@ -733,10 +733,13 @@ export const modules: Messages["modules"] = {
     locationId: "Standort-ID",
     memoryMegabytes: "Arbeitsspeicher (MB)",
     node: "Knoten",
+    nodeGroup: "Knotengruppen-ID",
     osId: "Betriebssystem-ID",
+    osTemplate: "Betriebssystem-Vorlage",
     package: "Paket",
     plan: "Serviceplan",
     planId: "Plan-ID",
+    planName: "Name des Plans",
     projectId: "Projekt-ID",
     serverType: "Servertyp",
     reseller: "Reseller-Konto",
@@ -750,6 +753,7 @@ export const modules: Messages["modules"] = {
     start: "Nach dem Erstellen starten",
     storage: "Speicherort",
     template: "Container-Vorlage",
+    virtualization: "Virtualisierung",
   },
   help: {
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
@@ -764,6 +768,7 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "directadmin.reseller":
       "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",
+    "enhance.plan": "Name eines Hosting-Plans Ihrer Organisation in Enhance. Er enthält alle Limits des Abonnements.",
     "hestiacp.ip": "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt.",
     "hestiacp.package": "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos.",
     "hetzner.image": "Das Image, aus dem Maschinen erstellt und neu installiert werden, etwa ubuntu-24.04.",
@@ -799,6 +804,11 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Das Kundenkonto bei ResellerClub, unter dem alle Domains registriert werden.",
     "resellerclub.resellerId": "Steht in Ihrem Profil im Control Panel von ResellerClub.",
     "resellerclub.sandbox": "Verwendet test.httpapi.com, wofür ein Demokonto nötig ist.",
+    "solusvm1.node": "Der Name des Knotens, auf dem Maschinen erstellt werden. Für eine Knotengruppe leer lassen.",
+    "solusvm1.nodeGroup": "Ist kein Knoten genannt, wählt SolusVM einen aus dieser Gruppe.",
+    "solusvm1.osTemplate":
+      "Der Dateiname der Vorlage ohne Endung, zum Beispiel centos-7-x86_64. Daraus werden Maschinen erstellt und neu installiert.",
+    "solusvm1.planName": "Der Name des Plans in SolusVM. Eine Maschine erhält daraus ihre Ressourcen.",
     "solusvm2.osId": "Das Betriebssystem-Image, aus dem Maschinen erstellt und neu installiert werden.",
     "solusvm2.projectId":
       "Ein Projekt des Benutzerkontos, dessen Token wsctl verwendet. Alle Maschinen werden darin erstellt.",
@@ -807,8 +817,17 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "Die Betriebssystemvorlage, aus der Maschinen erstellt und neu installiert werden.",
     "virtualizor.planId": "Der Plan in Virtualizor. Eine Maschine erhält daraus alles, was das Produkt nicht festlegt.",
     "virtualizor.serverId": "Der Server, auf dem Maschinen erstellt werden. Der Master hat die 0.",
+    "virtualmin.plan":
+      "Name eines Kontoplans (Account Plan) in Virtualmin. Ein neuer Server erhält seine Funktionen und Limits, eine Änderung nur seine Limits.",
   },
-  guest: { lxc: "Container (LXC)", qemu: "Virtuelle Maschine (QEMU)" },
+  guest: {
+    lxc: "Container (LXC)",
+    qemu: "Virtuelle Maschine (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
   limit: {
     disk: "Speicherplatz (GB)",
     traffic: "Datenverkehr pro Monat (GB)",

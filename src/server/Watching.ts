@@ -16,7 +16,7 @@ const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<ServerC
 
 const watched = Effect.flatMap(Database, ({ read }) =>
   read.query.servers.findMany({
-    columns: { id: true, hostname: true, statusUrl: true, verified: true },
+    columns: { id: true, hostname: true, statusUrl: true, verified: true, fingerprint: true },
     with: { answers: true, vitals: true },
   }),
 );
@@ -48,7 +48,7 @@ const noteVitals = Effect.fnUntraced(function* ({ id: serverId, statusUrl }: Wat
 
 const look = Effect.fnUntraced(function* (server: Watched) {
   const probe = yield* Probe;
-  const { answers, hostname, id, statusUrl, verified } = server;
+  const { answers, hostname, id, statusUrl } = server;
   const [found, vitals] = yield* Effect.all(
     [
       Effect.forEach(
@@ -59,7 +59,7 @@ const look = Effect.fnUntraced(function* (server: Watched) {
       ),
       Predicate.isNull(statusUrl)
         ? Effect.succeed(null)
-        : Effect.orElseSucceed(probe.vitals(statusUrl, { isVerified: verified }), () => null),
+        : Effect.orElseSucceed(probe.vitals(statusUrl, server), () => null),
     ],
     { concurrency: "unbounded" },
   );

@@ -5,7 +5,7 @@ import { ServiceId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
-import type { Account, PanelDriver, Server } from "#server/modules/Panel";
+import type { Account, Panel, PanelDriver, Server } from "#server/modules/Panel";
 
 import { type Received, type Reply, simulate } from "./http.ts";
 
@@ -14,6 +14,7 @@ export const server: Server = {
   ip: "192.0.2.10",
   port: null,
   verified: true,
+  fingerprint: null,
   username: "reseller",
   secret: Redacted.make("TOKEN123"),
   nameservers: [],
@@ -58,3 +59,7 @@ export const play = Effect.fnUntraced(function* (
 /** Why something was not done. */
 export const failureOf = <A, R>(attempt: Effect.Effect<A, ModuleError, R>) =>
   pipe(attempt, Effect.flip, Effect.map(Struct.pick(["reason", "detail"])));
+
+/** Gives an account the password that it carries, at a panel that takes one. */
+export const givePassword = (panel: Panel, given: Account) =>
+  Effect.flatMap(Effect.orDie(Effect.fromNullishOr(panel.setPassword)), (give) => give(given));

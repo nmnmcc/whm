@@ -1,6 +1,8 @@
 /** Why another system did not do what it was asked to. */
 import { Effect, Schema } from "effect";
 
+import { Fingerprint } from "#domain/Servers";
+
 export class ModuleError extends Schema.TaggedError<ModuleError, { readonly brand: unique symbol }>()("ModuleError", {
   /**
    * - `Unreachable`: there was no answer, or one that makes no sense. It may work later.
@@ -10,6 +12,8 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   reason: Schema.Literals(["Unreachable", "Refused", "Unsupported"]),
   /** In the words of the other system, without any secret. */
   detail: Schema.String,
+  /** The certificate that a server showed in place of the one that staff trust. */
+  certificate: Schema.optionalKey(Fingerprint),
 }) {}
 
 export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";

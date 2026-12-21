@@ -25,6 +25,7 @@ import {
   String,
   Struct,
 } from "effect";
+import type { SecureRandom } from "effect/crypto";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
@@ -50,6 +51,7 @@ import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
+import { panelPassword } from "#server/security/Tokens";
 import { Site } from "#server/Site";
 
 import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
@@ -147,121 +149,165 @@ const known = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>): Effect.Ef
     Option.match({ onNone: () => refused("There is no such thing here."), onSome: Effect.succeed }),
   );
 
-const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }]) => {
-  const change = (username: string, values: Partial<typeof PanelAccount.Type>) =>
-    Effect.flatMap(known(accounts.get(username)), (account) =>
-      Effect.orDie(accounts.set(username, { ...account, ...values })),
-    );
-  // A machine here does nothing that one could see, so it only has to be there.
-  const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
-  const panelOf = (plan: string): Panel.Panel => ({
-    create: ({ domain, options, username }) =>
-      accounts
-        .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
-        .pipe(Effect.orDie, Effect.as({ username, data: {} })),
-    suspend: ({ username }) => change(username, { isSuspended: true }),
-    unsuspend: ({ username }) => change(username, { isSuspended: false }),
-    terminate: ({ username }) => Effect.orDie(accounts.remove(username)),
-    change: ({ options, username }) => change(username, { plan: options["package"] ?? plan }),
-    setPassword: ({ username }) => Effect.asVoid(known(accounts.get(username))),
-    usage: ({ username }) =>
-      Effect.succeed({
-        // It differs between accounts, and stays the same for each.
-        diskMegabytes: 400 + (Math.abs(Hash.string(username)) % 4000),
-        diskLimit: 10_240,
-        trafficMegabytes: null,
-        trafficLimit: null,
+const panels = Effect.map(
+  Effect.all([Elsewhere, Site, Effect.context<SecureRandom.SecureRandom>()]),
+  ([{ accounts }, { url }, random]) => {
+    const change = (username: string, values: Partial<typeof PanelAccount.Type>) =>
+      Effect.flatMap(known(accounts.get(username)), (account) =>
+        Effect.orDie(accounts.set(username, { ...account, ...values })),
+      );
+    // A machine here does nothing that one could see, so it only has to be there.
+    const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
+    const panelOf = (plan: string): Panel.Panel => ({
+      create: ({ domain, options, username }) =>
+        accounts
+          .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
+          .pipe(Effect.orDie, Effect.as({ username, data: {} })),
+      suspend: ({ username }) => change(username, { isSuspended: true }),
+      unsuspend: ({ username }) => change(username, { isSuspended: false }),
+      terminate: ({ username }) => Effect.orDie(accounts.remove(username)),
+      change: ({ options, username }) => change(username, { plan: options["package"] ?? plan }),
+      setPassword: ({ username }) => Effect.asVoid(known(accounts.get(username))),
+      usage: ({ username }) =>
+        Effect.succeed({
+          // It differs between accounts, and stays the same for each.
+          diskMegabytes: 400 + (Math.abs(Hash.string(username)) % 4000),
+          diskLimit: 10_240,
+          trafficMegabytes: null,
+          trafficLimit: null,
+        }),
+      login: ({ username }) => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel(username)))),
+    });
+    // Where the panel chooses passwords, it has a new one each time.
+    const choosing = (panel: Panel.Panel) => ({
+      ...Struct.omit(panel, ["setPassword"]),
+      newPassword: (account: Panel.Account) =>
+        Effect.andThen(exists(account), Effect.provideContext(panelPassword(16, false), random)),
+    });
+    const definition = {
+      usernameLength: 8,
+      reservedPrefixes: ["test"],
+      test: () => Effect.void,
+    };
+    const listing = {
+      accounts: () =>
+        Effect.gen(function* () {
+          const usernames = yield* Effect.orDie(accounts.keys);
+          return yield* Effect.forEach(usernames, (username) =>
+            Effect.map(known(accounts.get(username)), ({ domain, email, isSuspended, plan, since }): Panel.Listed => ({
+              id: username,
+              username,
+              domain,
+              name: "",
+              company: "",
+              email: email ?? null,
+              plan,
+              ip: "",
+              suspended: isSuspended,
+              since: since ?? null,
+              reseller: null,
+              data: {},
+            })),
+          );
+        }),
+    };
+    return Panel.Panels.of({
+      cpanel: Panel.define("cpanel", {
+        ...definition,
+        ...listing,
+        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
+        // Its mailboxes are not kept: each account has one, and the demo shows only that a new one is asked for.
+        open: (_, settings) => ({
+          ...panelOf(settings.package),
+          addMailbox: () => Effect.void,
+          mailboxes: ({ domain, username }) =>
+            Effect.succeed([
+              {
+                address: `info@${domain ?? `${username}.example`}`,
+                usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
+                quotaMegabytes: 1024,
+                suspended: false,
+              },
+            ]),
+        }),
       }),
-    login: ({ username }) => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel(username)))),
-  });
-  const definition = {
-    usernameLength: 8,
-    reservedPrefixes: ["test"],
-    test: () => Effect.void,
-  };
-  const listing = {
-    accounts: () =>
-      Effect.gen(function* () {
-        const usernames = yield* Effect.orDie(accounts.keys);
-        return yield* Effect.forEach(usernames, (username) =>
-          Effect.map(known(accounts.get(username)), ({ domain, email, isSuspended, plan, since }): Panel.Listed => ({
-            id: username,
-            username,
-            domain,
-            name: "",
-            company: "",
-            email: email ?? null,
-            plan,
-            ip: "",
-            suspended: isSuspended,
-            since: since ?? null,
-            reseller: null,
-            data: {},
-          })),
-        );
+      directadmin: Panel.define("directadmin", {
+        ...definition,
+        ...listing,
+        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
+        open: (_, settings) => panelOf(settings.package),
       }),
-  };
-  return Panel.Panels.of({
-    cpanel: Panel.define("cpanel", {
-      ...definition,
-      ...listing,
-      signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
-      // Its mailboxes are not kept: the demo shows only that they are asked for.
-      open: (_, settings) => ({ ...panelOf(settings.package), addMailbox: () => Effect.void }),
-    }),
-    directadmin: Panel.define("directadmin", {
-      ...definition,
-      ...listing,
-      open: (_, settings) => panelOf(settings.package),
-    }),
-    hestiacp: Panel.define("hestiacp", {
-      ...definition,
-      ...listing,
-      open: (_, settings) => panelOf(settings.package),
-    }),
-    interworx: Panel.define("interworx", {
-      ...definition,
-      ...listing,
-      open: (_, settings) => panelOf(settings.package),
-    }),
-    plesk: Panel.define("plesk", { ...definition, ...listing, open: (_, settings) => panelOf(settings.plan) }),
-    proxmox: Panel.define("proxmox", {
-      ...definition,
-      open: (_, settings) => ({
-        ...panelOf(settings.guest),
-        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      enhance: Panel.define("enhance", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.plan),
       }),
-    }),
-    virtualizor: Panel.define("virtualizor", {
-      ...definition,
-      open: (_, settings) => ({
-        ...panelOf(`${settings.planId}`),
-        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      hestiacp: Panel.define("hestiacp", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.package),
       }),
-    }),
-    solusvm2: Panel.define("solusvm2", {
-      ...definition,
-      open: (_, settings) => ({
-        ...panelOf(`${settings.planId}`),
-        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      interworx: Panel.define("interworx", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.package),
       }),
-    }),
-    hetzner: Panel.define("hetzner", {
-      ...definition,
-      open: (_, settings) => ({
-        ...panelOf(settings.serverType),
-        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      plesk: Panel.define("plesk", {
+        ...definition,
+        ...listing,
+        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
+        open: (_, settings) => panelOf(settings.plan),
       }),
-    }),
-    pterodactyl: Panel.define("pterodactyl", {
-      ...definition,
-      open: (_, settings) => ({
-        ...panelOf(`${settings.eggId}`),
-        act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+      virtualmin: Panel.define("virtualmin", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.plan),
       }),
-    }),
-  });
-});
+      proxmox: Panel.define("proxmox", {
+        ...definition,
+        open: (_, settings) => ({
+          ...panelOf(settings.guest),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+      virtualizor: Panel.define("virtualizor", {
+        ...definition,
+        open: (_, settings) => ({
+          ...panelOf(`${settings.planId}`),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+      solusvm1: Panel.define("solusvm1", {
+        ...definition,
+        open: (_, settings) => ({
+          ...panelOf(settings.planName),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+      solusvm2: Panel.define("solusvm2", {
+        ...definition,
+        open: (_, settings) => ({
+          ...choosing(panelOf(`${settings.planId}`)),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+      hetzner: Panel.define("hetzner", {
+        ...definition,
+        open: (_, settings) => ({
+          ...choosing(panelOf(settings.serverType)),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+      pterodactyl: Panel.define("pterodactyl", {
+        ...definition,
+        open: (_, settings) => ({
+          ...panelOf(`${settings.eggId}`),
+          act: { start: exists, shutdown: exists, reboot: exists, reinstall: exists },
+        }),
+      }),
+    });
+  },
+);
 
 /** For how many days a domain is on its way from another registrar. */
 const journey = 5;
@@ -490,7 +536,7 @@ const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
 const http = Layer.effect(
   Http,
   Effect.map(Channels, (played) => {
-    const clientOf = (isVerified: boolean) =>
+    const clientOf = (isVerified: boolean, pinned: string | null) =>
       HttpClient.make((request, url) =>
         Option.match(Option.fromNullishOr(hosts.get(url.host)), {
           onNone: () =>
@@ -504,6 +550,7 @@ const http = Layer.effect(
               headers: request.headers,
               body: bodyOf(request),
               isVerified,
+              pinned,
             };
             return Effect.map(played[channel].answer(received), ({ body, headers = {}, status = 200 }) =>
               HttpClientResponse.fromWeb(request, new Response(body, { status, headers })),
@@ -511,7 +558,7 @@ const http = Layer.effect(
           },
         }),
       );
-    return Http.of({ verifying: clientOf(true), trusting: clientOf(false) });
+    return Http.of({ verifying: clientOf(true, null), pinned: (certificate) => clientOf(false, certificate) });
   }),
 );
 

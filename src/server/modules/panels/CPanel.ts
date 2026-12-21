@@ -11,6 +11,7 @@ import {
   Predicate,
   Record,
   Redacted,
+  Result,
   Schema,
   SchemaTransformation,
   String,
@@ -107,6 +108,31 @@ const applications: Readonly<Record<Exclude<Shortcut, "webmail">, string>> = {
 const Uapi = Schema.Struct({
   data: Schema.Struct({
     uapi: Schema.Struct({ status: Schema.Literals([0, 1]), errors: Schema.NullOr(Schema.Array(Schema.String)) }),
+  }),
+});
+
+/**
+ * The mailboxes of an account, as `Email::list_pops_with_disk` tells them, in
+ * bytes. A quota of nothing is none. The main account of cPanel is among them,
+ * by its name and without an address.
+ */
+const Pops = Schema.Struct({
+  data: Schema.Struct({
+    uapi: Schema.Struct({
+      status: Schema.Literals([0, 1]),
+      errors: Schema.NullOr(Schema.Array(Schema.String)),
+      data: Schema.NullOr(
+        Schema.Array(
+          Schema.Struct({
+            email: Schema.String,
+            used: Schema.Finite,
+            quota: Schema.Finite,
+            suspended_login: Schema.Literals([0, 1]),
+            suspended_incoming: Schema.Literals([0, 1]),
+          }).pipe(Schema.encodeKeys({ used: "_diskused", quota: "_diskquota" })),
+        ),
+      ),
+    }),
   }),
 });
 
@@ -333,6 +359,29 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               Uapi,
             ),
             ({ data: { uapi } }) => (uapi.status === 1 ? Effect.void : refused(Array.join(uapi.errors ?? [], " "))),
+          ),
+        mailboxes: ({ username }) =>
+          Effect.flatMap(
+            ask(
+              "uapi_cpanel",
+              { "cpanel.user": username, "cpanel.module": "Email", "cpanel.function": "list_pops_with_disk" },
+              Pops,
+            ),
+            ({ data: { uapi } }) =>
+              uapi.status === 1
+                ? Effect.succeed(
+                    Array.filterMap(uapi.data ?? [], (pop) =>
+                      String.includes("@")(pop.email)
+                        ? Result.succeed({
+                            address: pop.email,
+                            usedMegabytes: pop.used / 2 ** 20,
+                            quotaMegabytes: pop.quota === 0 ? null : pop.quota / 2 ** 20,
+                            suspended: pop.suspended_login === 1 || pop.suspended_incoming === 1,
+                          })
+                        : Result.failVoid,
+                    ),
+                  )
+                : refused(Array.join(uapi.errors ?? [], " ")),
           ),
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {

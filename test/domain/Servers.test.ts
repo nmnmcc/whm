@@ -18,6 +18,7 @@ const problemsOf = (ip: string) =>
       disabled: false,
       groupName: "",
       location: "",
+      monthlyCost: null,
       publicName: "",
       checks: [],
       statusUrl: null,

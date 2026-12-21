@@ -49,7 +49,7 @@ const setup = Effect.fnUntraced(function* (
 /** The browser opens the page that the module sent it to, as the customer does. */
 const visit = (fake: Fake.Fake, checkout: Gateway.Checkout) =>
   checkout._tag === "Redirect"
-    ? fake.answer({ method: "GET", url: checkout.url, headers: {}, body: "", isVerified: true })
+    ? fake.answer({ method: "GET", url: checkout.url, headers: {}, body: "", isVerified: true, pinned: null })
     : Effect.die("The checkout is no page.");
 
 const parametersOf = (checkout: Gateway.Checkout) =>

@@ -736,10 +736,13 @@ export const modules: Messages["modules"] = {
     locationId: "Identifiant de l’emplacement",
     memoryMegabytes: "Mémoire (Mo)",
     node: "Nœud",
+    nodeGroup: "Identifiant du groupe de nœuds",
     osId: "Identifiant du système d’exploitation",
+    osTemplate: "Modèle de système d’exploitation",
     package: "Forfait",
     plan: "Plan de service",
     planId: "Identifiant du plan",
+    planName: "Nom du plan",
     projectId: "Identifiant du projet",
     serverType: "Type de serveur",
     reseller: "Compte revendeur",
@@ -753,6 +756,7 @@ export const modules: Messages["modules"] = {
     start: "Démarrer après la création",
     storage: "Stockage",
     template: "Modèle de conteneur",
+    virtualization: "Virtualisation",
   },
   help: {
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
@@ -768,6 +772,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
     "directadmin.reseller":
       "Les clients peuvent créer et gérer leurs propres comptes. Le forfait est alors un forfait revendeur, et l’adresse IP reste vide.",
+    "enhance.plan":
+      "Nom d’un plan d’hébergement de votre organisation dans Enhance. Il contient toutes les limites de l’abonnement.",
     "hestiacp.ip": "Laissez ce champ vide pour que HestiaCP choisisse l’adresse.",
     "hestiacp.package": "Nom d’un forfait dans HestiaCP. Il contient toutes les limites du compte.",
     "hetzner.image": "L’image à partir de laquelle les machines sont créées et réinstallées, par exemple ubuntu-24.04.",
@@ -802,6 +808,11 @@ export const modules: Messages["modules"] = {
     "resellerclub.customerId": "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
     "resellerclub.resellerId": "Figure dans votre profil, dans le panneau de ResellerClub.",
     "resellerclub.sandbox": "Utilise test.httpapi.com, qui nécessite un compte de démonstration.",
+    "solusvm1.node": "Le nom du nœud sur lequel les machines sont créées. Laissez-le vide pour un groupe de nœuds.",
+    "solusvm1.nodeGroup": "Si aucun nœud n’est indiqué, SolusVM en choisit un dans ce groupe.",
+    "solusvm1.osTemplate":
+      "Le nom de fichier du modèle sans son extension, par exemple centos-7-x86_64. Les machines sont créées et réinstallées à partir de celui-ci.",
+    "solusvm1.planName": "Le nom du plan dans SolusVM. Une machine en reçoit ses ressources.",
     "solusvm2.osId": "L’image de système d’exploitation à partir de laquelle les machines sont créées et réinstallées.",
     "solusvm2.projectId": "Un projet de l’utilisateur dont wsctl utilise le jeton. Toutes les machines y sont créées.",
     "virtualizor.cores": "Laissez ce champ vide pour reprendre la valeur du plan.",
@@ -809,8 +820,17 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "Le modèle de système d’exploitation à partir duquel les machines sont créées et réinstallées.",
     "virtualizor.planId": "Le plan dans Virtualizor. Une machine en reçoit tout ce que le produit ne définit pas.",
     "virtualizor.serverId": "Le serveur sur lequel les machines sont créées. Le serveur maître porte le numéro 0.",
+    "virtualmin.plan":
+      "Nom d’un plan de compte (Account Plan) dans Virtualmin. Un nouveau serveur en reçoit les fonctionnalités et les limites ; une modification, les limites seulement.",
   },
-  guest: { lxc: "Conteneur (LXC)", qemu: "Machine virtuelle (QEMU)" },
+  guest: {
+    lxc: "Conteneur (LXC)",
+    qemu: "Machine virtuelle (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
   limit: {
     disk: "Espace disque (Go)",
     traffic: "Trafic par mois (Go)",
