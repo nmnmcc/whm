@@ -11,6 +11,7 @@ import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -18,6 +19,10 @@ import * as Payments from "#server/Payments";
 import * as World from "../support/world.ts";
 
 const declined = new ModuleError({ reason: "Refused", detail: "Do not honour." });
+
+/** Switches bank transfers on or off. In the world, they are off. */
+const transfer = (enabled: boolean) =>
+  Modules.saveGateway({ name: "banktransfer", enabled, settings: { instructions: { en: "To our bank." } } });
 
 const payThrough = (id: ServiceId, gateway: GatewayName | null) =>
   operation(Writer.use((writer) => writer.update(tables.services).set({ gateway }).where(eq(tables.services.id, id))));
@@ -75,6 +80,7 @@ layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       yield* World.setRules({ suspendAfter: null });
+      yield* transfer(true);
       const byTransfer = yield* renewing("banktransfer");
       yield* World.addPayMethod(byTransfer.id);
       const byCard = yield* renewing("stripe");
@@ -137,22 +143,47 @@ const byTransfer = Effect.gen(function* () {
 });
 
 layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) => {
-  test.effect("binds customers only if the operator wants that", () =>
+  test.effect("binds customers only if the operator wants that, and only while it is switched on", () =>
     Effect.gen(function* () {
+      yield* transfer(true);
       const subject = yield* byTransfer;
       const { customerId, id } = subject;
       const waysOf = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) => ways?.gateways);
-      // Only Stripe is switched on.
-      assert.deepStrictEqual(yield* waysOf, ["stripe"]);
+      assert.deepStrictEqual(yield* waysOf, ["banktransfer", "stripe"]);
       yield* Payments.checkout(subject, "stripe");
 
       yield* World.setRules({ gatewayChoice: false });
-      assert.deepStrictEqual(yield* waysOf, []);
+      assert.deepStrictEqual(yield* waysOf, ["banktransfer"]);
       const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe"));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_not_chosen" });
       yield* World.addPayMethod(customerId);
       const method = yield* Effect.flatMap(methodsOf(customerId), (all) => Effect.orDie(Effect.fromNullishOr(all[0])));
       assert.deepInclude(yield* Effect.flip(Payments.pay(subject, method.id)), { rule: "gateway_not_chosen" });
+
+      yield* transfer(false);
+      assert.deepStrictEqual(yield* waysOf, ["stripe"]);
+      yield* Payments.checkout(subject, "stripe");
+    }),
+  );
+
+  test.effect("charges nothing kept with a provider that was switched off", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.addPayMethod(id);
+      assert.isDefined(yield* Payments.methodFor(id, "stripe"));
+      assert.isDefined(yield* Payments.methodFor(id, "gocardless"), "a way that is off is as if none was chosen");
+      yield* Modules.saveGateway({
+        name: "stripe",
+        enabled: false,
+        settings: {
+          secretKey: Redacted.make("sk"),
+          webhookSecret: Redacted.make("whsec"),
+          keepMethods: true,
+          publishableKey: "",
+        },
+      });
+      assert.isUndefined(yield* Payments.methodFor(id, "stripe"));
+      assert.isUndefined(yield* Payments.methodFor(id, null));
     }),
   );
 

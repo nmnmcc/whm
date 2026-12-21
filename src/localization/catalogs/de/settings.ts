@@ -236,6 +236,10 @@ export const settings: Messages["settings"] = {
       label: "Kundschaft darf für eine Rechnung einen anderen Zahlungsanbieter wählen",
       help: "Eine Rechnung eines Dienstes oder einer Bestellung wird über den dafür gewählten Anbieter bezahlt. Ist dies aus, zahlt die Kundschaft über diesen, und nur das Team kann ihn ändern.",
     },
+    notAtOrder: {
+      label: "Nur für Rechnungen angeboten, nicht bei Bestellungen",
+      help: "Kunden bezahlen Rechnungen über diese Zahlungsanbieter, wählen sie aber nicht für eine Bestellung.",
+    },
     payMethodsRemovable: {
       label: "Kundschaft darf hinterlegte Zahlungsmittel entfernen",
       help: "Sonst kann nur das Team sie entfernen, damit Verlängerungen wie vereinbart abgebucht werden. Weitere hinzufügen und wählen, welches belastet wird, kann die Kundschaft immer.",

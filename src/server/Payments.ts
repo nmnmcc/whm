@@ -304,7 +304,9 @@ export const fixedWayOf = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   if (settings.gatewayChoice) return null;
   const ways = Array.dedupe(Array.map(invoices, Struct.get("gateway")));
-  return ways.length === 1 ? (ways[0] ?? null) : null;
+  const [way = null] = ways;
+  // A way that was switched off since binds nobody: then the customer chooses among the others.
+  return ways.length === 1 && way !== null && Array.contains(yield* available, way) ? way : null;
 });
 
 /** Refuses a way to pay that the customer may not choose. */
@@ -458,13 +460,16 @@ const declined = <E, R>(
  * The kept payment method that pays in a way, beginning with the one that the
  * customer chose. In no particular way, any of them does.
  */
-export const methodFor = (customerId: CustomerId, gateway: GatewayName | null) =>
-  Database.use(({ read }) =>
-    read.query.payMethods.findFirst({
-      where: { customerId, ...(gateway === null ? {} : { gateway }) },
-      orderBy: { isDefault: "desc", id: "desc" },
-    }),
-  );
+export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
+  const { read } = yield* Database;
+  const usable = yield* available;
+  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
+  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
+  return yield* read.query.payMethods.findFirst({
+    where: { customerId, gateway: { in: [...ways] } },
+    orderBy: { isDefault: "desc", id: "desc" },
+  });
+});
 
 /**
  * Pays an invoice with the payment method that the customer left for the way
@@ -609,6 +614,12 @@ export const available = remembering<ReadonlyArray<GatewayName>>()(
     Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
   ).pipe(Effect.withSpan("Payments.available")),
 );
+
+/** The processors that are offered when ordering. */
+export const orderable = Effect.gen(function* () {
+  const { settings } = yield* office;
+  return Array.difference(yield* available, settings.notAtOrder);
+}).pipe(Effect.withSpan("Payments.orderable"));
 
 /** The processors with which customers can have a payment method kept without paying. */
 export const keepers = remembering<ReadonlyArray<GatewayName>>()(

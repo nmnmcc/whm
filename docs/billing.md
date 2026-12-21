@@ -324,6 +324,12 @@ Staff change the provider of a service in its form, and that of an unpaid invoic
 Customers can pay an invoice through any provider, unless **Let customers choose another payment provider for an
 invoice** is off. Then they pay through the one of the invoice.
 
+A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
+and what is kept with it is charged no more, but another kept payment method is. Providers under **Offered only for
+invoices, not when ordering** pay invoices and are not offered in the order form. Customers see each provider by a name
+such as "Pay with PayPal", which is one of the [texts of the pages](customizing.md#say-it-in-your-words) that you can change.
+Customers see providers in a fixed order, and pay in the currency of their account: no provider converts it to another.
+
 ### Payments that take some days
 
 A bank debit or a transfer is under way for days. Stripe, PayPal and GoCardless tell wsctl when one begins, and the invoice then

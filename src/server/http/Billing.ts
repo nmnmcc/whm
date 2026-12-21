@@ -57,7 +57,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
 );
 
 export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
-  handlers.handleAll({ list: () => Payments.available }),
+  handlers.handleAll({ list: () => inquiry(Payments.orderable) }),
 );
 
 export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>

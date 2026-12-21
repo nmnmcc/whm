@@ -233,6 +233,10 @@ export const settings: Messages["settings"] = {
       label: "Permitir que os clientes escolham outro provedor de pagamento para uma fatura",
       help: "A fatura de um serviço ou de um pedido é paga pelo provedor escolhido para ele. Se isto estiver desligado, os clientes pagam por esse provedor, e só a equipe pode mudá-lo.",
     },
+    notAtOrder: {
+      label: "Oferecidos só para faturas, não ao fazer pedidos",
+      help: "Os clientes pagam faturas por esses provedores de pagamento, mas não os escolhem para um pedido.",
+    },
     payMethodsRemovable: {
       label: "Permitir que os clientes removam formas de pagamento salvas",
       help: "Caso contrário, só a equipe pode removê-las, para que as renovações sejam cobradas como combinado. Os clientes sempre podem adicionar outras e escolher qual é cobrada.",
