@@ -544,6 +544,6 @@ At e-invoice.be, sign in to its app, open the company, and copy the key from **A
 include the **Peppol ID** in **Setup → E-invoices**, or it refuses each document. A sandbox company there has a key of
 its own and sends each document by mail to its own address instead of through Peppol: try that first.
 
-wsctl hands over each document once and keeps the number that e-invoice.be gives it. If the answer gets lost, wsctl
-hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be tells no reason when a delivery fails, so
-**Failed** says only that it did. Its app may know more.
+wsctl keeps the name that e-invoice.be gives a document before it sends it, so that it is never sent twice. If the
+answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
+tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.

@@ -184,8 +184,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
   DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
-  DeliveryChanged: ({ document, kind, state }) =>
-    `Peppol での${vocabulary.documentKind[kind]} ${document}：${vocabulary.deliveryState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Peppol での請求書 ${number}：${vocabulary.deliveryState[state]}`
+      : `Peppol での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,

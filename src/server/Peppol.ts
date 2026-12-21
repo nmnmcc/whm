@@ -65,18 +65,16 @@ const change = (delivery: Found, state: DeliveryState, detail: string | null) =>
       const dueAt = state === "transit" ? DateTime.addDuration(now, firstLook) : null;
       yield* writer.update(deliveries).set({ state, dueAt }).where(eq(deliveries.id, delivery.id));
       yield* writer.insert(deliverySteps).values({ deliveryId: delivery.id, state, detail, at: now });
-      const { kind, number } = documentOf(delivery);
-      const { customerId, number: invoice } = delivery.invoice;
+      const { correction, invoice } = delivery;
       yield* audit(
         {
           _tag: "DeliveryChanged",
           invoiceId: delivery.invoiceId,
-          invoice: invoice ?? "",
-          kind,
-          document: number,
+          invoice: invoice.number ?? "",
+          correction: correction === null ? null : { kind: correction.kind, number: correction.number },
           state,
         },
-        customerId,
+        invoice.customerId,
       );
     }),
   );

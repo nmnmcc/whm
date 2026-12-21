@@ -186,8 +186,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `O cliente contesta ${format.money(amount)} do pagamento ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Disputa ${reference}: ${vocabulary.disputeState[state]}`,
-  DeliveryChanged: ({ document, kind, state }) =>
-    `${vocabulary.documentKind[kind]} ${document} pelo Peppol: ${vocabulary.deliveryState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Provas da disputa ${reference} enviadas` : `Provas da disputa ${reference} redigidas`,
   DisputeAccepted: ({ reference }) => `Desistência da disputa ${reference}`,

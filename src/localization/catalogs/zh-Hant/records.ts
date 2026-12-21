@@ -181,8 +181,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客戶對付款 ${payment} 中的 ${format.money(amount)} 提出爭議（${reference}）`,
   DisputeChanged: ({ reference, state }) => `爭議 ${reference}：${vocabulary.disputeState[state]}`,
-  DeliveryChanged: ({ document, kind, state }) =>
-    `透過 Peppol 傳送的${vocabulary.documentKind[kind]} ${document}：${vocabulary.deliveryState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `透過 Peppol 傳送的帳單 ${number}：${vocabulary.deliveryState[state]}`
+      : `透過 Peppol 傳送的針對帳單 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交爭議 ${reference} 的證據` : `撰寫爭議 ${reference} 的證據`,
   DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,

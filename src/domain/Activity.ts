@@ -19,6 +19,7 @@ import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelKind,
+  CorrectionKind,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
@@ -194,11 +195,10 @@ export const Activity = Schema.TaggedUnion({
   PayMethodLapsed: { label: Text },
   DisputeOpened: { reference: Text, payment: Text, amount: Money },
   DisputeChanged: { reference: Text, state: DisputeState },
-  /** A document of the invoice went on through Peppol. */
+  /** The invoice, or one of its credit and debit notes, went on through Peppol. */
   DeliveryChanged: {
     ...Invoice,
-    kind: DocumentKind.pick(["invoice", "credit_note", "debit_note"]),
-    document: Text,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     state: DeliveryState,
   },
   /** Evidence was written down. Until it is submitted, it can still change. */
