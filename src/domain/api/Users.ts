@@ -23,7 +23,15 @@ import {
   UserProfile,
   UserView,
 } from "../Users.ts";
-import { NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess, VisitorAccess } from "./Access.ts";
+import {
+  AreaOfStaff,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+  UserAccess,
+  VisitorAccess,
+} from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
@@ -75,7 +83,7 @@ export class UsersApi extends HttpApiGroup.make("users")
       NeedsOfStaff,
       "customers.access",
     ),
-    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }).annotate(NeedsOfStaff, "customers.delete"),
     HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }).annotate(
       NeedsOfStaff,
       "customers.access",
@@ -92,7 +100,7 @@ export class UsersApi extends HttpApiGroup.make("users")
       "customers.access",
     ),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

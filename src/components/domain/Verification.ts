@@ -21,6 +21,7 @@ class ResendVerification extends UiHttpApi.CommandService<ResendVerification>()(
 
 const ResendButton = Action.make("ResendButton", DomainId, {
   command: ResendVerification,
+  needs: "services.commands",
   args: (id) => ({ params: { id } }),
 });
 

@@ -49,6 +49,7 @@ export const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId
 });
 const LockButton = Action.make("LockButton", Schema.Struct({ id: DomainId, isLocked: Schema.Boolean }), {
   command: SetLock,
+  needs: "services.commands",
   args: ({ id, isLocked }) => ({ params: { id }, payload: { isLocked } }),
 });
 const TransferCode = Revealed.make("TransferCode", DomainId, {
@@ -127,6 +128,7 @@ export const Registrar = Html.component({
             Opening(h, {
               props: {
                 label: own.nameservers,
+                needs: "services.commands",
                 href: StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }),
               },
             }),

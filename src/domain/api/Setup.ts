@@ -27,7 +27,7 @@ import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const server = { id: ServerId };
@@ -40,7 +40,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
   .add(
     HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
     /** Saves the rules that are sent. The others stay as they are. */
-    HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }),
+    HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
 
     /** The next number of each kind of document that has numbers of its own. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),
@@ -49,13 +52,22 @@ export class SetupApi extends HttpApiGroup.make("setup")
       params: { document: DocumentKind },
       payload: NumberChange,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
 
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
-    HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error }),
+    HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
-    HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
-    HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
+    HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** A link that signs whoever asks in to the panel of the server, as the user of wsctl there. */
     HttpApiEndpoint.post("enterServer", "/servers/:id/sign-ins", {
       params: server,
@@ -66,13 +78,16 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(StaffInPerson),
     /** The groups that servers name, and how each of them fills. */
     HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
-    HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }),
+    HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** Takes this certificate as that of a server whose certificate is not checked, and no other from then on. */
     HttpApiEndpoint.put("trustCertificate", "/servers/:id/certificate", {
       params: server,
       payload: Schema.Struct({ certificate: Fingerprint }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Finds out whether the panel can be reached and lets wsctl in. */
     HttpApiEndpoint.get("serverConnection", "/servers/:id/connection", {
       params: server,
@@ -86,77 +101,144 @@ export class SetupApi extends HttpApiGroup.make("setup")
       payload: MailAccountInput,
       success: MailAccountId,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
     HttpApiEndpoint.put("editMailAccount", "/mail-accounts/:id", {
       params: mailAccount,
       payload: MailAccountEdit,
       error,
-    }),
-    HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }),
+    }).annotate(NeedsOfStaff, "settings.change"),
+    HttpApiEndpoint.delete("removeMailAccount", "/mail-accounts/:id", { params: mailAccount, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** Where whoever the mailbox belongs to lets wsctl in. They come back to wsctl from there. */
     HttpApiEndpoint.post("askConsent", "/mail-accounts/:id/consent", {
       params: mailAccount,
       success: Schema.URLFromString,
       error,
-    }).middleware(StaffInPerson),
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(StaffInPerson),
     /** Signs in once more, and sends a mail to whoever asks if wsctl sends from there. */
-    HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }),
+    HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
 
     /**
      * All processors, registrars, tax authorities and access points that there are, whether or not they are in use. Their secrets
      * are only named. One that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
-    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }),
+    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** How customers see each way to pay, and in which currency it takes their money. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
-    HttpApiEndpoint.put("saveWay", "/ways/:gateway", { params: { gateway: GatewayName }, payload: WaySettings, error }),
+    HttpApiEndpoint.put("saveWay", "/ways/:gateway", {
+      params: { gateway: GatewayName },
+      payload: WaySettings,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),
-    HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error }),
+    HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
 
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
-    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error }),
+    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(AccessPointView), error }),
-    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error }),
+    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(
       NeedsOfStaff,
       "any",
     ),
-    HttpApiEndpoint.post("addCurrency", "/currencies", { payload: CurrencyInput, error }),
-    HttpApiEndpoint.put("editCurrency", "/currencies/:code", { params: currency, payload: CurrencyEdit, error }),
-    HttpApiEndpoint.delete("removeCurrency", "/currencies/:code", { params: currency, error }),
+    HttpApiEndpoint.post("addCurrency", "/currencies", { payload: CurrencyInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.put("editCurrency", "/currencies/:code", {
+      params: currency,
+      payload: CurrencyEdit,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    HttpApiEndpoint.delete("removeCurrency", "/currencies/:code", { params: currency, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** Makes it the default one, to which all rates refer. */
-    HttpApiEndpoint.post("makeStandard", "/currencies/:code/default", { params: currency, error }),
+    HttpApiEndpoint.post("makeStandard", "/currencies/:code/default", { params: currency, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** Takes the latest rates of the European Central Bank, and makes the prices anew if they follow them. */
-    HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }),
+    HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }).annotate(NeedsOfStaff, "settings.change"),
 
     HttpApiEndpoint.get("taxRules", "/tax-rules", { success: Schema.Array(TaxRuleView), error }),
-    HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),
-    HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }),
-    HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }),
+    HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
 
     /** The networks from which nothing is answered, and those from which nobody signs in as staff for a while. */
     HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
-    HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }),
-    HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }),
-    HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }),
+    HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
 
     HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
-    HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }),
-    HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", { params: { domain: HostName }, error }),
+    HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", {
+      params: { domain: HostName },
+      error,
+    }).annotate(NeedsOfStaff, "settings.delete"),
 
     HttpApiEndpoint.get("captcha", "/captcha", { success: CaptchaView, error }),
     /** Makes sure that a service has its keys. */
-    HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error }),
+    HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** The member states of the European Union for which there is no rule yet, and a name for them in every language. */
     HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
     /** Adds a rule for each of them with the rate that it publishes, which it follows from then on. */
-    HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }),
+    HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

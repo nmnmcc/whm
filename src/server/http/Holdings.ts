@@ -1,11 +1,14 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { isRecurring } from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { type HoldingsOrder, HoldingsWork } from "#domain/Holdings";
+import { Forbidden } from "#domain/Errors";
+import { type HoldingsOrder, HoldingsWork, needOfWork } from "#domain/Holdings";
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 
 import * as Domains from "../Domains.ts";
 import { refuse } from "../Ledger.ts";
@@ -85,5 +88,12 @@ export const work = (customerId: CustomerId, { domains, services, work: wanted }
   });
 
 export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
-  handlers.handleAll({ work: ({ params, payload }) => work(params.id, payload) }),
+  handlers.handleAll({
+    work: ({ params, payload }) =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentStaff;
+        if (!grants(session.permissions, needOfWork(payload.work))) return yield* new Forbidden();
+        return yield* work(params.id, payload);
+      }),
+  }),
 );

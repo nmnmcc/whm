@@ -1,44 +1,37 @@
 /**
- * Who may call which part of the API. Each endpoint, or else its group, names
- * what it needs. One that does not is closed to everyone.
+ * Who may call which part of the API. One that does not say what it needs is
+ * closed to everyone.
  */
-import { Array, Context, Option, Predicate, type Redacted } from "effect";
+import { Context, Option, Predicate, type Redacted } from "effect";
 import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
 import { Forbidden, Unauthorized, Unproven } from "../Errors.ts";
-import { type Need, neededTo, Permission } from "../Permission.ts";
+import { type Need, neededTo, type Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 import { ContactPermission } from "../Vocabulary.ts";
 
-/**
- * What an administrator needs to call an endpoint, as `neededTo` reads it.
- * What is `self` is about themselves, and the first that they get to.
- */
-export class NeedsOfStaff extends Context.Service<
-  NeedsOfStaff,
-  Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self"
->()("wsctl/api/NeedsOfStaff") {}
+/** One of several is enough. What is `self` is about the administrators themselves, and the first that they get to. */
+type StaffNeed = Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | "self";
 
-/** Says of a call that it changes nothing, though its method lets one think so as it is sent much to look at. */
-export const isHarmless = Context.Reference<boolean>("wsctl/api/isHarmless", { defaultValue: () => false });
+/** What an administrator needs to call an endpoint. */
+export class NeedsOfStaff extends Context.Service<NeedsOfStaff, StaffNeed>()("wsctl/api/NeedsOfStaff") {}
 
-/**
- * What a call needs of an administrator, by its method and the annotations that
- * apply to it. One of several is enough.
- */
+/** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
+export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
+
+/** What a call needs of an administrator, by its method and the annotations that apply to it. */
 export const needOfStaff = (
   method: string,
   annotations: Context.Context<never>,
 ): Option.Option<ReadonlyArray<Need> | "any" | "self"> =>
-  Option.map(Context.getOption(annotations, NeedsOfStaff), (needs) =>
-    needs === "any" || needs === "self"
-      ? needs
-      : Array.map(Predicate.isString(needs) ? [needs] : needs.oneOf, (area) =>
-          neededTo<Need>(Permission.literals, Context.get(annotations, isHarmless) ? "GET" : method, area),
-        ),
+  Context.getOption(annotations, NeedsOfStaff).pipe(
+    Option.orElse(() => (method === "GET" ? Context.getOption(annotations, AreaOfStaff) : Option.none())),
+    Option.map((needs) =>
+      needs === "any" || needs === "self" ? needs : Predicate.isString(needs) ? [needs] : needs.oneOf,
+    ),
   );
 
 /**

@@ -20,15 +20,30 @@ import {
 const error = [Refused, NotFound];
 const params = { id: DomainId };
 
-export const registrarEndpoints = [
+/** What is asked of the registrar, which changes nothing. */
+export const registrarViews = [
+  /** What the registrar knows of it at this moment. */
+  HttpApiEndpoint.get("information", "/domains/:id/information", { params, success: Information, error }),
+  /** The contacts as the registry has them. */
+  HttpApiEndpoint.get("contacts", "/domains/:id/contacts", { params, success: DomainContacts, error }),
+  /** Whether the registrant has confirmed their e-mail address, as ICANN demands. */
+  HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
+  /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
+  HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),
+  /** To whom the mail of the domain goes on. An extra of the domain. */
+  HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
+  /** The name servers below the domain, whose addresses the registry tells. */
+  HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
+] as const;
+
+/** What the registrar does. */
+export const registrarWork = [
   /** Does the same with each of these domains, as with each alone, and tells how it went with each. */
   HttpApiEndpoint.post("changeMany", "/domains/many", {
     payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
     success: Schema.Array(DomainOutcome),
     error,
   }),
-  /** What the registrar knows of it at this moment. */
-  HttpApiEndpoint.get("information", "/domains/:id/information", { params, success: Information, error }),
   /** Leads it to these name servers, or to those of the registrar if there are none. */
   HttpApiEndpoint.put("setNameservers", "/domains/:id/nameservers", {
     params,
@@ -41,28 +56,13 @@ export const registrarEndpoints = [
     payload: Schema.Struct({ isLocked: Schema.Boolean }),
     error,
   }),
-  HttpApiEndpoint.put("setAutoRenew", "/domains/:id/renewal", {
-    params,
-    payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
-    error,
-  }),
-  /** The contacts as the registry has them. */
-  HttpApiEndpoint.get("contacts", "/domains/:id/contacts", { params, success: DomainContacts, error }),
   /** Where the operator looks after all domains, customers only change the registrant. */
   HttpApiEndpoint.put("setContacts", "/domains/:id/contacts", { params, payload: ContactsInput, error }),
-  /** Whether the registrant has confirmed their e-mail address, as ICANN demands. */
-  HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
-  /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
-  HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
   HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
-  /** To whom the mail of the domain goes on. An extra of the domain. */
-  HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
   /** Makes these the forwards of the domain. Others are gone then. */
   HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }),
-  /** The name servers below the domain, whose addresses the registry tells. */
-  HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
   /** Registers one, or gives it other addresses. */
   HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }),
   HttpApiEndpoint.delete("removeHost", "/domains/:id/hosts/:label", {
@@ -78,6 +78,13 @@ export const registrarEndpoints = [
   /** Has the registry delete it before it expires. */
   HttpApiEndpoint.post("remove", "/domains/:id/removal", { params, error }),
 ] as const;
+
+/** Only wsctl keeps it, and renews the domain at the registrar or does not. */
+export const setAutoRenew = HttpApiEndpoint.put("setAutoRenew", "/domains/:id/renewal", {
+  params,
+  payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
+  error,
+});
 
 /** Answers with the code that a transfer needs, or with nothing if the registrar mails it to the registrant. */
 export const showAuthCode = HttpApiEndpoint.post("showAuthCode", "/domains/:id/auth-code", {

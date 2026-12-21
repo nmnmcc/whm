@@ -17,6 +17,7 @@ class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("registr
 
 const OwnServersButton = Action.make("OwnServersButton", DomainId, {
   command: SetNameservers,
+  needs: "services.commands",
   args: (id) => ({ params: { id }, payload: { nameservers: null } }),
 });
 

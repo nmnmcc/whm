@@ -8,7 +8,7 @@ import { ExportInput, ExportView } from "../Exports.ts";
 import { ExportId } from "../Ids.ts";
 import { ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 /** Each report has a permission of its own. Without it the answer is `Forbidden`. */
 const error = [Refused, NotFound, Forbidden];
@@ -28,9 +28,18 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     }),
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     HttpApiEndpoint.get("export", "/exports/:id", { params: anExport, success: ExportView, error }),
-    HttpApiEndpoint.post("addExport", "/exports", { payload: ExportInput, success: ExportId, error }),
-    HttpApiEndpoint.put("editExport", "/exports/:id", { params: anExport, payload: ExportInput, error }),
-    HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }),
+    HttpApiEndpoint.post("addExport", "/exports", { payload: ExportInput, success: ExportId, error }).annotate(
+      NeedsOfStaff,
+      "reports",
+    ),
+    HttpApiEndpoint.put("editExport", "/exports/:id", { params: anExport, payload: ExportInput, error }).annotate(
+      NeedsOfStaff,
+      "reports",
+    ),
+    HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }).annotate(
+      NeedsOfStaff,
+      "reports",
+    ),
     /** All rows of an export, in the language of whoever asks. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
     /** The books are what billing has posted, and belong to it. */
@@ -49,7 +58,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       "billing",
     ),
   )
-  .annotate(NeedsOfStaff, "reports")
+  .annotate(AreaOfStaff, "reports")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

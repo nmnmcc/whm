@@ -24,7 +24,7 @@ import {
   TemplateState,
   TemplateView,
 } from "../Templates.ts";
-import { isHarmless, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -36,12 +36,16 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
   .add(
     HttpApiEndpoint.get("list", "/mail-templates", { success: Schema.Array(TemplateEntry), error }),
     HttpApiEndpoint.get("get", "/mail-templates/:message", { params: template, success: TemplateView, error }),
-    HttpApiEndpoint.put("mark", "/mail-templates/:message", { params: template, payload: TemplateState, error }),
+    HttpApiEndpoint.put("mark", "/mail-templates/:message", {
+      params: template,
+      payload: TemplateState,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.put("save", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       payload: Draft,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "settings.change"),
     HttpApiEndpoint.delete("reset", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },
       error,
@@ -50,16 +54,28 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       params: { template: TemplateKey },
       payload: withFiles(DeliveryInput),
       error,
-    }).middleware(UploadLimit),
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(UploadLimit),
     /** The templates of the operator's own, with which any colleague can begin a mail. */
     HttpApiEndpoint.get("own", "/own-mail-templates", {
       success: Schema.Array(OwnTemplateView),
       error,
     }).annotate(NeedsOfStaff, "any"),
     HttpApiEndpoint.get("getOwn", "/own-mail-templates/:id", { params: own, success: OwnTemplateView, error }),
-    HttpApiEndpoint.post("add", "/own-mail-templates", { payload: OwnTemplateInput, success: TemplateId, error }),
-    HttpApiEndpoint.put("edit", "/own-mail-templates/:id", { params: own, payload: OwnTemplateEdit, error }),
-    HttpApiEndpoint.delete("remove", "/own-mail-templates/:id", { params: own, error }),
+    HttpApiEndpoint.post("add", "/own-mail-templates", {
+      payload: OwnTemplateInput,
+      success: TemplateId,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    HttpApiEndpoint.put("edit", "/own-mail-templates/:id", { params: own, payload: OwnTemplateEdit, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    HttpApiEndpoint.delete("remove", "/own-mail-templates/:id", { params: own, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** Shows what words would look like, with made-up facts. */
     HttpApiEndpoint.post("preview", "/mail-attempts/preview", {
       payload: Attempt,
@@ -69,25 +85,28 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     /** Sends the same to whoever asks for it. */
     HttpApiEndpoint.post("sendTest", "/mail-attempts/test", { payload: Attempt, error }).annotate(NeedsOfStaff, "any"),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
 export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
-    HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }),
+    HttpApiEndpoint.post("send", "/mailings", { payload: Mailing, success: Mailed, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     /** Sends nothing. It says who would get it. */
     HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }).annotate(
-      isHarmless,
-      true,
+      NeedsOfStaff,
+      "customers",
     ),
     /** The people and the files of the account that a mail is about. */
     HttpApiEndpoint.post("belongings", "/mailings/belongings", {
       payload: Matter,
       success: Belongings,
       error,
-    }).annotate(isHarmless, true),
+    }).annotate(NeedsOfStaff, "customers"),
     /** The messages of wsctl with whose words a mail about a topic can begin. */
     HttpApiEndpoint.get("beginnings", "/mailings/beginnings", {
       query: { topic: Topic },
@@ -99,9 +118,9 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       params: { customerId: CustomerId, id: EmailLogId },
       payload: Draft,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.change"),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
@@ -135,7 +154,7 @@ export class MailLogApi extends HttpApiGroup.make("mailLog")
       error,
     }),
   )
-  .annotate(NeedsOfStaff, "logs")
+  .annotate(AreaOfStaff, "logs")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

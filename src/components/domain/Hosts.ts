@@ -25,6 +25,7 @@ class RemoveHost extends UiHttpApi.CommandService<RemoveHost>()("registrar/Remov
 const HostForm = Form.about("HostForm", DomainId, {
   input: HostInput,
   command: SetHost,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
   isOnceOnly: true,
 });
@@ -32,11 +33,13 @@ const HostForm = Form.about("HostForm", DomainId, {
 const RemovalForm = Form.about("HostRemovalForm", DomainId, {
   input: Schema.Struct({ label: HostLabel }),
   command: RemoveHost,
+  needs: "services.commands",
   args: ({ label }, id) => ({ params: { id, label } }),
   isOnceOnly: true,
 });
 const RemoveButton = Action.make("RemoveHostButton", Schema.Struct({ id: DomainId, label: HostLabel }), {
   command: RemoveHost,
+  needs: "services.commands",
   args: (params) => ({ params }),
 });
 
