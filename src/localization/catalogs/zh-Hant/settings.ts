@@ -395,6 +395,7 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套裝方案名稱，如有經銷商字首也請寫上，例如 reseller_basic。",
     "cpanel.reseller": "客戶可以建立並管理自己的帳戶。",
     "directadmin.ip": "留空則使用伺服器的 IP 位址。",
+    "directadmin.reseller": "客戶可以建立並管理自己的帳戶。此時套裝方案須為經銷商套裝方案，IP 位址留空。",
     "hestiacp.ip": "留空則由 HestiaCP 選擇位址。",
     "hestiacp.package": "HestiaCP 中套裝方案的名稱。帳戶的所有限制皆由套裝方案決定。",
     "hetzner.image": "用於建立及重新安裝機器的映像檔，例如 ubuntu-24.04。",

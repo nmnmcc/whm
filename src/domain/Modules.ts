@@ -30,6 +30,13 @@ const absent = (setting: keyof typeof onlyFor) => ({
   issue: new SchemaIssue.MissingKey(undefined),
 });
 
+/** A reseller's own domain at DirectAdmin is at the main address of the server: it cannot be told the address of a product. */
+const unaddressedReseller = Schema.makeFilter(
+  ({ ip, reseller }: { readonly ip: string; readonly reseller: boolean }) =>
+    !reseller || ip === "" || { path: ["ip"], issue: "no IP address for a reseller" },
+  { expected: "no IP address for a reseller", problem: { _tag: "Unknown" } },
+);
+
 /**
  * What an option can limit at a panel besides the plan, and in which unit an
  * option tells it: gigabytes, a number, or whether it is allowed. An option
@@ -113,7 +120,7 @@ export const panels = {
     label: "DirectAdmin",
     lists: true,
     plan: "package",
-    settings: Schema.Struct({ package: Line, ip: OptionalLine }),
+    settings: Schema.Struct({ package: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: [
       "package",
       "disk",
@@ -319,7 +326,7 @@ export const planSetting = (panel: PanelName): string | null => panels[panel].pl
 export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
   const named: Readonly<Record<PanelName, PanelPlan | null>> = {
     cpanel: { name: "cpanel", settings: { package: name, dedicatedIp: false, reseller: false, keepDns: false } },
-    directadmin: { name: "directadmin", settings: { package: name, ip: "" } },
+    directadmin: { name: "directadmin", settings: { package: name, ip: "", reseller: false } },
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "" } },
@@ -485,6 +492,7 @@ export type ExplainedSetting =
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "directadmin.reseller"
   | "hestiacp.ip"
   | "hestiacp.package"
   | "hetzner.image"

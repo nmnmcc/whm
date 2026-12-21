@@ -395,6 +395,7 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
+    "directadmin.reseller": "客户可以创建并管理自己的账户。此时套餐须为代理商套餐，IP 地址留空。",
     "hestiacp.ip": "留空则由 HestiaCP 选择地址。",
     "hestiacp.package": "HestiaCP 中套餐的名称。账户的所有限制均由套餐决定。",
     "hetzner.image": "用于创建和重装机器的镜像，例如 ubuntu-24.04。",

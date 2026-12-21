@@ -508,6 +508,8 @@ export const modules: Messages["modules"] = {
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "directadmin.reseller":
+      "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",
     "hestiacp.ip": "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt.",
     "hestiacp.package": "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos.",
     "hetzner.image": "Das Image, aus dem Maschinen erstellt und neu installiert werden, etwa ubuntu-24.04.",

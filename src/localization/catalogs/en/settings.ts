@@ -482,6 +482,8 @@ export const modules: Messages["modules"] = {
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
+    "directadmin.reseller":
+      "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",
     "hestiacp.ip": "Leave it empty to let HestiaCP choose the address.",
     "hestiacp.package": "Name of a package in HestiaCP. It holds all limits of the account.",
     "hetzner.image": "The image from which machines are made and reinstalled, such as ubuntu-24.04.",

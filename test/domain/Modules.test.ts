@@ -4,6 +4,14 @@ import { Option, pipe, Result, Schema } from "effect";
 import { fieldsOf, gateways, panels } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 
+/** What is wrong with settings, by where it is. */
+const problemsOf = <A>(decoded: Result.Result<A, Schema.SchemaError>) =>
+  pipe(
+    decoded,
+    Result.getFailure,
+    Option.map(({ issue }) => Problem.ofIssue(issue)),
+  );
+
 describe("Modules", () => {
   it("tell a form what their settings are", () => {
     assert.deepStrictEqual(fieldsOf(gateways.stripe.settings), [
@@ -38,24 +46,33 @@ describe("Modules", () => {
       cloudInit: false,
       start: true,
     };
-    const problemsOf = (guest: string) =>
-      pipe(
+    const problemsFor = (guest: string) =>
+      problemsOf(
         Schema.decodeUnknownResult(panels.proxmox.settings, { errors: "all", reportInput: true })({
           ...settings,
           guest,
         }),
-        Result.getFailure,
-        Option.map(({ issue }) => Problem.ofIssue(issue)),
       );
-    assert.deepStrictEqual(problemsOf("qemu"), Option.none());
+    assert.deepStrictEqual(problemsFor("qemu"), Option.none());
     assert.deepStrictEqual(
-      problemsOf("lxc"),
+      problemsFor("lxc"),
       Option.some(
         new Map<string, Problem.Problem>([
           ["bridge", { _tag: "Missing" }],
           ["diskGigabytes", { _tag: "Missing" }],
         ]),
       ),
+    );
+  });
+
+  it("give no address of the product to a reseller at DirectAdmin", () => {
+    const decode = Schema.decodeResult(panels.directadmin.settings, { errors: "all" });
+    const product = { package: "agency", ip: "192.0.2.20" };
+    assert.deepStrictEqual(problemsOf(decode({ ...product, reseller: false })), Option.none());
+    assert.deepStrictEqual(problemsOf(decode({ ...product, ip: "", reseller: true })), Option.none());
+    assert.deepStrictEqual(
+      problemsOf(decode({ ...product, reseller: true })),
+      Option.some(new Map<string, Problem.Problem>([["ip", { _tag: "Unknown" }]])),
     );
   });
 });

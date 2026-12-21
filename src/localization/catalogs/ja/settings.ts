@@ -481,6 +481,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "directadmin.reseller":
+      "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
     "hestiacp.ip": "空欄の場合は、HestiaCP がアドレスを選びます。",
     "hestiacp.package": "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
     "hetzner.image": "マシンの作成と再インストールに使うイメージです（例：ubuntu-24.04）。",

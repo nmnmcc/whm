@@ -100,6 +100,17 @@ panel**, as the user of the token, without its password. The log says who did.
 Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the
 server if the product has none. One of them has to be there.
 
+With **Reseller account**, each service is a reseller, made with the reseller package that **Package** names. Only an
+administrator makes resellers, so wsctl needs the login key of one. The reseller's own domain is at the main address of
+the server, and the product has no IP address.
+
+- Options can set the disk space and the traffic of a reseller, which DirectAdmin then calls a custom package. It takes
+  its other limits only together with everything else that a reseller may do, and its documentation does not say what
+  that is. So they stay those of the package, and wsctl makes or changes no reseller whose options set one.
+- To suspend a reseller also suspends all users that it made, and to delete a reseller also deletes all of them.
+- What a reseller uses is what it and its users use together, of the limits of the reseller. DirectAdmin tells this only
+  through its newer interface, under `/api`.
+
 ### HestiaCP
 
 Make an access key as the first administrator of HestiaCP, under **Access Keys** with all permissions, or on the server
@@ -284,7 +295,7 @@ choice is the value. For a quantity, the panel is told the number.
   mailing lists, databases, FTP accounts, CGI and shell.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
-  spam filter, DNS records and system information.
+  spam filter, DNS records and system information. Of a reseller, only the package, disk space and traffic.
 - **HestiaCP**: the package.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
@@ -317,7 +328,8 @@ user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx an
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
-  accounts need a product that is there already.
+  accounts need a product that is there already. So do the resellers of DirectAdmin, which are listed without their
+  package: a new product made from it would make accounts of users.
 - InterWorx tells the package of an account only if NodeWorx lists that package.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
