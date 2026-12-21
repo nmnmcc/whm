@@ -107,7 +107,7 @@ export const Assortment = Schema.Struct({
   currency: Currency,
   products: Schema.Array(SellableProduct),
   /** With what the registry of each asks when a name is ordered. */
-  extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, asked: Schema.Array(RegistryField) })),
+  extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, fields: Schema.Array(RegistryField) })),
   contact: Schema.Struct({
     name: Schema.String,
     company: Schema.String,

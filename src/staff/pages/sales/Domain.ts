@@ -215,7 +215,7 @@ export const Domain = Html.component({
                 h,
                 Array.map(keptFacts(words, domain.registryFields), ([field, kept]) => [
                   field,
-                  kept === "" ? messages.registry.asked.none : kept,
+                  kept === "" ? common.notGiven : kept,
                 ]),
               ),
               h.div.class("row").children(opening("registry", common.edit)),

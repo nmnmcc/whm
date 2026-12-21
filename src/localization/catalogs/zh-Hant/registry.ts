@@ -127,7 +127,6 @@ export const registry: RegistryWords = {
     title: "註冊局要求的資訊",
     forDomain: (domain: string) => `${domain} 的註冊局要求的資訊`,
     hint: "註冊局只有收到這些資訊才會核准註冊網域，並且可能會公開這些資訊。",
-    none: "未填寫",
   },
   together: {
     title: "對已勾選的網域",

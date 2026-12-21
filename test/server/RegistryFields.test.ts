@@ -86,7 +86,7 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
       yield* furnish;
       const { id } = yield* World.addCustomer();
       const { domains } = yield* inquiry(Store.quote(cartOf(american, {}), { language: "en", customerId: id }));
-      const asked = Array.flatMap(domains, Struct.get("asked"));
+      const asked = Array.flatMap(domains, Struct.get("fields"));
       const isTaken = (filled: Filled) => Option.isSome(Schema.decodeOption(Questions)(questionsWith(asked, filled)));
 
       assert.isFalse(isTaken({}));
@@ -129,12 +129,12 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
       const { id } = yield* World.addCustomer("Ada Lovelace", { language: "de" });
       const quote = yield* inquiry(Store.quote(cartOf(american, {}), { language: "de", customerId: id }));
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
-      const names = Array.flatMap(quote.domains, ({ asked }) => Array.map(asked, ({ name }) => Struct.keys(name)));
+      const names = Array.flatMap(quote.domains, ({ fields }) => Array.map(fields, ({ name }) => Struct.keys(name)));
       assert.deepStrictEqual(names, [["de"], ["de"]]);
 
       const assortment = yield* inquiry(ofAccount(id)(Selling.assortment));
       yield* Schema.decodeEffect(Schema.toType(Assortment), exact)(assortment);
-      const asked = Array.map(assortment.extensions, ({ asked: fields, extension }) => [
+      const asked = Array.map(assortment.extensions, ({ extension, fields }) => [
         extension,
         Array.map(fields, ({ name }) => Struct.keys(name).length),
       ]);

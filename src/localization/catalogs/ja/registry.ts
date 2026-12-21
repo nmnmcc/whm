@@ -130,7 +130,6 @@ export const registry: RegistryWords = {
     title: "レジストリに伝える情報",
     forDomain: (domain: string) => `${domain} のレジストリに伝える情報`,
     hint: "レジストリはこの情報がなければドメインを登録しません。情報は公開されることがあります。",
-    none: "未回答",
   },
   together: {
     title: "チェックしたドメインに対して",

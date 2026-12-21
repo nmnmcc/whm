@@ -214,8 +214,8 @@ export const Checkout = Html.component({
               products: Array.map(quote.products, ({ fields }) => ({
                 questions: Array.map(fields, (field) => questionOf(field)),
               })),
-              domains: Array.map(quote.domains, ({ asked }) => ({
-                questions: Array.map(asked, (field) => questionOf(field)),
+              domains: Array.map(quote.domains, ({ fields }) => ({
+                questions: Array.map(fields, (field) => questionOf(field)),
               })),
               isAgreed: site.termsUrl === null,
             },
@@ -255,7 +255,7 @@ export const Checkout = Html.component({
                     h.p.class("faint").children(own.registrant.hint),
                     RegistrantFields(h, words, fields, { ...cell, value: cell.value }),
                   ),
-              ...Array.flatMap(registries, ([domain, { asked: those, name }]) =>
+              ...Array.flatMap(registries, ([domain, { fields: those, name }]) =>
                 Array.isReadonlyArrayEmpty(those)
                   ? []
                   : [

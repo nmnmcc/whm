@@ -131,7 +131,6 @@ export const registry: RegistryWords = {
     title: "Angaben für die Registrierungsstelle",
     forDomain: (domain: string) => `Angaben für die Registrierungsstelle von ${domain}`,
     hint: "Nur mit diesen Angaben vergibt die Registrierungsstelle die Domain. Sie darf sie veröffentlichen.",
-    none: "Keine Angabe",
   },
   together: {
     title: "Mit den angekreuzten Domains",

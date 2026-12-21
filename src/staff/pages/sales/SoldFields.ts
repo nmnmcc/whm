@@ -207,7 +207,7 @@ const askedFor = (extensions: Scene["extensions"], name: string): ReadonlyArray<
     Schema.decodeOption(HostName)(name),
     Option.flatMap(extensionOf),
     Option.flatMap((wanted) => Array.findFirst(extensions, ({ extension }) => extension === wanted)),
-    Option.match({ onNone: () => [], onSome: ({ asked }) => asked }),
+    Option.match({ onNone: () => [], onSome: ({ fields }) => fields }),
   );
 
 export const SoldDomainFields = <M, Whole extends object>(

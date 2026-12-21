@@ -174,6 +174,7 @@ export const common: Common = {
   yes: "はい",
   no: "いいえ",
   none: "なし",
+  notGiven: "未回答",
   optional: "任意",
   choose: "選択してください",
   stored: "保存済み（変更する場合のみ入力）",

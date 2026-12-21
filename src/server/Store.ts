@@ -554,7 +554,7 @@ export const quoteOf = Effect.fnUntraced(function* (
     })),
     domains: yield* Effect.forEach(domains, ({ extras, item, line, premium, recurringAmount, tld }) =>
       Effect.map(RegistryFields.askedAt({ registrar: tld.registrar, extension: tld.tld }), (fields) => ({
-        asked: Array.map(fields, RegistryFields.readBy(buyer.wording)),
+        fields: Array.map(fields, RegistryFields.readBy(buyer.wording)),
         name: item.name,
         kind: item.kind,
         premium: Predicate.isNotNull(premium),

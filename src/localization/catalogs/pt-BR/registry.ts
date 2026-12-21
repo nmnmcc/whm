@@ -131,7 +131,6 @@ export const registry: RegistryWords = {
     title: "Dados para o registro",
     forDomain: (domain: string) => `Dados para o registro de ${domain}`,
     hint: "O registro só concede o domínio com estes dados e pode publicá-los.",
-    none: "Não informado",
   },
   together: {
     title: "Com os domínios marcados",

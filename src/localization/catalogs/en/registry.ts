@@ -131,7 +131,6 @@ export const registry = {
     title: "Details for the registry",
     forDomain: (domain: string) => `Details for the registry of ${domain}`,
     hint: "The registry only gives out the domain with these details, and may publish them.",
-    none: "Not given",
   },
   together: {
     title: "With the ticked domains",
