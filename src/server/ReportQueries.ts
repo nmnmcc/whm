@@ -10,7 +10,7 @@ import { monthsOf, Recurring } from "#domain/Cycle";
 import { Language } from "#domain/Language";
 import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
-import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as tables from "./database/schema/index.ts";
 import type { Relieved } from "./Taxes.ts";
@@ -32,6 +32,8 @@ const {
   domainNotices,
   domains,
   emailLogs,
+  fields,
+  fieldValues,
   hostedLooks,
   invoiceItems,
   invoices,
@@ -272,6 +274,27 @@ const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done'
 const hoursOf = (isCounted: SQL = sql`true`) =>
   sql`round(coalesce(sum(round(extract(epoch from ${timeEntries.endedAt} - ${timeEntries.startedAt}) / 60))
     filter (where ${isCounted}), 0) / 60, 2)`;
+
+/** A month as long as months are on average, in days. */
+const daysInMonth = sql`30.4375`;
+
+/**
+ * An answer to the field that asks customers where they found the operator, as
+ * the report of origins counts it. A value that is not kept is no answer, and
+ * a choice that is gone since is known by its value.
+ */
+const originOf = (shape: SQL, value: AnyColumn) => {
+  const text = sql`${value} #>> '{}'`;
+  return sql`case
+    when ${value} is null then jsonb_build_object('_tag', 'None')
+    when ${shape} ->> '_tag' = 'Choice' then jsonb_build_object('_tag', 'Chosen', 'value', ${text}, 'text', coalesce(
+      (select choice -> 'text' from jsonb_array_elements(${shape} -> 'choices') as choice where choice ->> 'value' = ${text}),
+      '{}'::jsonb))
+    when ${shape} ->> '_tag' = 'Country' then jsonb_build_object('_tag', 'Country', 'country', ${text})
+    when ${shape} ->> '_tag' = 'Tick' then jsonb_build_object('_tag', 'Ticked')
+    else jsonb_build_object('_tag', 'Written', 'text', ${text})
+  end`;
+};
 
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
@@ -540,44 +563,70 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   countries: () => {
     const country = sql`${customers.address} ->> 'country'`;
     return {
+      given: sql`running as (
+        select ${services.customerId} as customer_id, count(*) as services
+        from ${services}
+        where ${services.parentId} is null and ${inArray(services.status, RunningServiceStatus.literals)}
+        group by 1
+      )`,
       columns: {
         country,
         customers: sql`count(*)`,
-        withService: sql`count(*) filter (where exists (
-          select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} = 'active'
-        ))`,
+        withService: sql`count(running.customer_id)`,
+        services: sql`coalesce(sum(running.services), 0)`,
       },
-      from: sql`from ${customers} where ${customers.status} <> 'closed'
-        group by ${country} order by count(*) desc, ${country} nulls last`,
+      from: sql`from ${customers}
+        left join running on running.customer_id = ${customers.id}
+        where ${customers.status} <> 'closed'
+        group by ${country} order by count(running.customer_id) desc, count(*) desc, ${country} nulls last`,
     };
   },
-  lifetimes: ({ today }) => ({
+  origins: (question) => ({
+    given: sql`asked as (select ${fields.id} as id, ${fields.shape} as shape from ${fields} where ${fields.origin}),
+      answered as (
+        select ${monthOf(customers.createdAt, question)} as month, ${originOf(sql`asked.shape`, fieldValues.value)} as origin
+        from ${customers}
+        cross join asked
+        left join ${fieldValues} on ${fieldValues.fieldId} = asked.id and ${fieldValues.customerId} = ${customers.id}
+        where ${within(customers.createdAt, question)}
+      )`,
+    columns: { month: sql`month`, origin: sql`origin`, customers: sql`count(*)` },
+    from: sql`from answered group by month, origin
+      order by month, origin ->> '_tag' = 'None', count(*) desc, origin::text`,
+  }),
+  lifetimes: () => ({
     given: sql`lives (source, name, cycle, is_live, began, ended) as (
-      select 'product', ${itemName}, ${services.cycle}::text, ${inArray(services.status, LiveServiceStatus.literals)},
+      select case when ${services.parentId} is null then 'product' else 'addon' end, ${itemName},
+        to_jsonb(${services.cycle}), ${inArray(services.status, LiveServiceStatus.literals)},
         ${services.registeredOn}, ${services.terminatedOn}
       from ${services}
       left join ${products} on ${products.id} = ${services.productId}
-      where ${services.registeredOn} is not null
-        and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
+      where ${inArray(services.status, LiveServiceStatus.literals)}
+        or ${inArray(services.status, ["terminated", "cancelled"])} and ${services.terminatedOn} is not null
       union all
-      select 'domain', to_jsonb(${domains.extension}), null, ${inArray(domains.status, LiveDomainStatus.literals)},
-        ${domains.registeredOn}, ${domains.expiresOn}
+      select 'domain', to_jsonb(${domains.extension}), to_jsonb(${domains.years}),
+        ${inArray(domains.status, LiveDomainStatus.literals)}, ${domains.registeredOn},
+        least(${domains.endedOn}, ${domains.expiresOn})
       from ${domains}
-      where ${domains.registeredOn} is not null and (
-        ${inArray(domains.status, LiveDomainStatus.literals)}
-        or ${inArray(domains.status, ["expired", "cancelled", "transferred_away"])} and ${domains.expiresOn} is not null
-      )
+      where ${inArray(domains.status, LiveDomainStatus.literals)}
+        or ${inArray(domains.status, ["expired", "cancelled", "transferred_away"])} and ${domains.endedOn} is not null
+    ),
+    lived as (
+      select *, greatest(lives.ended - lives.began, 0) / ${daysInMonth} as months from lives
     )`,
     columns: {
-      source: sql`lives.source`,
-      product: sql`lives.name`,
-      cycle: sql`lives.cycle`,
-      live: sql`count(*) filter (where lives.is_live)`,
-      ended: sql`count(*) filter (where not lives.is_live)`,
-      months: sql`round(avg((case when lives.is_live then ${today}::date else lives.ended end) - lives.began) / 30.4375, 1)`,
+      source: sql`lived.source`,
+      product: sql`lived.name`,
+      cycle: sql`lived.cycle`,
+      live: sql`count(*) filter (where lived.is_live)`,
+      ended: sql`count(*) filter (where not lived.is_live)`,
+      averageMonths: sql`round(avg(lived.months) filter (where not lived.is_live), 1)`,
+      medianMonths: sql`round((percentile_cont(0.5) within group (order by lived.months)
+        filter (where not lived.is_live))::numeric, 1)`,
     },
-    from: sql`from lives group by lives.source, lives.name, lives.cycle
-      order by lives.source desc, count(*) desc, lives.cycle`,
+    from: sql`from lived group by lived.source, lived.name, lived.cycle
+      order by array_position(array['product', 'addon', 'domain'], lived.source), count(*) desc, lived.name::text,
+        lived.cycle::text`,
   }),
   top_customers: (question) => ({
     given: movements(question),

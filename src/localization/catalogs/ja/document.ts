@@ -47,6 +47,7 @@ export const document: Messages["document"] = {
   day: "日付",
   method: "お支払い方法",
   moved: (kind, way) => `${kind}（${way}）`,
+  ticked: "はい",
   reference: "取引番号",
   notes: "備考",
   payTo: "お支払い先",

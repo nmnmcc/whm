@@ -3,6 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
+import { Shown } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { DailyState } from "./DailyWork.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
@@ -22,6 +23,14 @@ export type Age = typeof Age.Type;
 /** What is sold again and again. */
 export const Source = Schema.Literals(["product", "addon", "domain"]);
 export type Source = typeof Source.Type;
+
+/** What a customer answered to the custom field that asks where they found the operator, if anything. */
+export const Origin = Schema.Union([Shown, Schema.TaggedStruct("None", {})]);
+export type Origin = typeof Origin.Type;
+
+/** How often something is billed: a cycle, or for a domain the number of years for which it is registered. */
+export const Term = Schema.Union([Cycle, Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))]);
+export type Term = typeof Term.Type;
 
 /** One value of a table, by what it is, which decides how it is written. */
 export const Cell = Schema.TaggedUnion({
@@ -50,6 +59,8 @@ export const Cell = Schema.TaggedUnion({
   DomainStatus: { value: DomainStatus },
   InvoiceStatus: { value: InvoiceStatus },
   Cycle: { value: Cycle },
+  Term: { value: Term },
+  Origin: { value: Origin },
   Language: { value: Language },
   Leading: { value: Leading },
   Certificate: { value: CertificateState },
@@ -146,20 +157,23 @@ export const reports = {
   aging: about(false, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
   /** Months in which nobody came are in it too. */
   customers: about(true, { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
-  /** Accounts that are not closed, by the country of their address. */
-  countries: about(false, { country: "Country", customers: "Count", withService: "Count" }),
+  /** Accounts that are not closed, by the country of their address, with the services that run. Add-ons are none. */
+  countries: about(false, { country: "Country", customers: "Count", withService: "Count", services: "Count" }),
+  /** Customers who registered, by the month and what they answered to the field that asks where they found the operator. */
+  origins: about(true, { month: "Month", origin: "Origin", customers: "Count" }),
   /**
-   * How long services and domains live, from their registration until they
-   * end, or until today if they still live. Add-ons are not in it, as the day
-   * on which one ends is not kept.
+   * How many services, add-ons and domains still live, and how many months
+   * those that ended lived: from their registration until the day on which
+   * they ended. What never ran, such as an order that was withdrawn, is not in it.
    */
   lifetimes: about(false, {
     source: "Source",
     product: "Text",
-    cycle: "Cycle",
+    cycle: "Term",
     live: "Count",
     ended: "Count",
-    months: "Decimal",
+    averageMonths: "Decimal",
+    medianMonths: "Decimal",
   }),
   top_customers: about(true, {
     customer: "Text",

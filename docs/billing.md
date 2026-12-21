@@ -1046,10 +1046,17 @@ Some reports look ahead or compare:
   the same month a year earlier.
 - **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
   cancellation requests on each day.
-- **Customers by country** counts the accounts that are not closed by the country of their address.
+- **Customers by country** counts the accounts that are not closed by the country of their address, how many of them
+  have an active service, and how many active services there are. Add-ons are not counted.
+- **Where customers come from** counts who registered in the period, by month and by their answer to the custom field
+  that is marked as **Where customers come from** under **Setup → Custom fields**. Choices are named in the language of
+  whoever reads, and customers who left it empty are counted as **No answer**. As long as no field is marked, the report
+  is empty.
 - **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
-  for how many months they lived on average; domains by their ending. Add-ons are not in it, as the day on which an add-on
-  ends is not kept. Where customers found you is in no report, as wsctl asks nobody about it.
+  for how many months those that ended lived, on average and as the median. Add-ons have lines of their own, and domains
+  are listed by their extension and the years for which they are registered. A service lives from its registration until
+  the day on which it was terminated, a domain until it expired, or until the day before on which it was deleted or moved
+  away. What never ran, such as an order that was cancelled before it was paid, is not in it.
 
 ## Quotes
 

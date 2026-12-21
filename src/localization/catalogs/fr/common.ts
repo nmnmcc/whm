@@ -33,6 +33,8 @@ const shape: Readonly<Record<Shape, string>> = {
   pattern:
     "Saisissez une expression régulière dans la syntaxe de RE2. Les références arrière et les assertions avant ou arrière ne sont pas possibles.",
   seen_by_customers: "Seul un champ que voient les clients peut être obligatoire, car eux seuls doivent le remplir.",
+  shown_not_secret:
+    "Un mot de passe n’est jamais affiché : il ne peut donc ni figurer sur les factures ni être compté dans les rapports.",
   bucket: "Saisissez le nom d’un compartiment : lettres, chiffres, points, tirets et traits de soulignement.",
   host_key: "Saisissez une empreinte qui commence par SHA256:, telle que ssh-keygen -l l’affiche.",
   certificate_fingerprint:

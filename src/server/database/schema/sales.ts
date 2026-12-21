@@ -350,6 +350,7 @@ export const services = snakeCase.table(
     completesOn: day(),
     /** The day on which it ends by itself, whatever was paid. */
     endsOn: day(),
+    /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
@@ -513,6 +514,8 @@ export const domains = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     registeredOn: day().notNull(),
     expiresOn: day(),
+    /** The day on which it stopped being here: it expired, was deleted early, or moved away. One that never came has none. */
+    endedOn: day(),
     /** The first day that is not paid for. */
     nextDue: day().notNull(),
     /** The first day that is not invoiced. */

@@ -50,6 +50,7 @@ export const document: Messages["document"] = {
   day: "Date",
   method: "Payment method",
   moved: (kind, way) => `${kind} (${way})`,
+  ticked: "Yes",
   reference: "Reference",
   notes: "Notes",
   payTo: "Pay to",

@@ -29,6 +29,7 @@ const shape: Readonly<Record<Shape, string>> = {
   field_pattern: "格式与字段说明的要求不符。",
   pattern: "请输入 RE2 语法的正则表达式。不支持反向引用和环视。",
   seen_by_customers: "只有客户能看到的字段才能设为必填，因为只有客户需要填写。",
+  shown_not_secret: "密码从不显示，因此不能显示在账单上，也不能在报告中统计。",
   bucket: "请输入存储桶名称：字母、数字、点、连字符和下划线。",
   host_key: "请输入以 SHA256: 开头的指纹，即 ssh-keygen -l 显示的格式。",
   certificate_fingerprint: "请输入 SHA-256 指纹：32 组由数字 0–9 和字母 A–F 组成的两位字符，以冒号分隔。",

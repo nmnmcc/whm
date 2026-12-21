@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Record, Redacted, Result, Schema, String } from "effect";
 
-import { answersOf, FieldKey, Pattern, type Question, Questions } from "#domain/CustomFields";
+import { answersOf, FieldInput, FieldKey, Pattern, type Question, Questions } from "#domain/CustomFields";
 import * as Problem from "#domain/Problem";
 
 const key = (text: string) => FieldKey.make(text);
@@ -83,6 +83,27 @@ describe("Custom fields", () => {
     assert.deepStrictEqual(answersOf([secret("", true)]), {});
     const [sent] = Record.values(answersOf([secret("hunter2", true)]));
     assert.isTrue(Redacted.isRedacted(sent));
+  });
+
+  it("are never passwords where they are shown, on invoices or in the report of where customers come from", () => {
+    const field: FieldInput = {
+      key: key("panel_password"),
+      name: { en: "Password" },
+      description: {},
+      shape: { _tag: "Password", pattern: null },
+      staffOnly: false,
+      required: false,
+      asked: true,
+      onInvoice: true,
+      origin: true,
+      position: 0,
+    };
+    const problems = Result.match(Schema.decodeResult(FieldInput)(field, { errors: "all" }), {
+      onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
+      onSuccess: () => ({}),
+    });
+    const shown = { _tag: "Misshapen", shape: "shown_not_secret" };
+    assert.deepStrictEqual(problems, { onInvoice: shown, origin: shown });
   });
 
   it("refuse patterns that RE2 cannot read, such as back-references", () => {

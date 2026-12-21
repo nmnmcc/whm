@@ -13,12 +13,17 @@ export const report: Messages["report"] = {
     },
     countries: {
       title: "按国家统计的客户",
-      about: "未关闭的账户按地址所在国家统计，以及其中有使用中服务的数量。",
+      about: "未关闭的账户按地址所在国家统计：其中有使用中服务的账户数，以及使用中的服务数。附加服务不计入。",
+    },
+    origins: {
+      title: "客户来源",
+      about:
+        "在该期间注册的客户，按月份以及对询问如何找到您的自定义字段的回答统计。未回答的客户计为“未回答”。在没有字段询问此问题之前，报告为空。",
     },
     lifetimes: {
       title: "服务的使用时长",
       about:
-        "服务和域名中仍在使用和已结束的数量，以及平均使用的月数：从注册到结束，仍在使用的则到今天。附加服务不计入，因为不保存其结束日期。",
+        "服务、附加服务和域名中仍在使用和已结束的数量，按产品或域名后缀以及计费周期统计；对已结束的，给出其从注册到结束之日的月数的平均值和中位数。从未运行过的（例如已取消的订单）不计入。",
     },
     daily: {
       title: "每日工作",
@@ -96,7 +101,10 @@ export const report: Messages["report"] = {
     customers: "客户数",
     live: "仍在使用",
     ended: "已结束",
-    months: "平均月数",
+    averageMonths: "平均月数",
+    medianMonths: "月数中位数",
+    services: "使用中的服务",
+    origin: "来源",
     newOrders: "新订单",
     acceptedOrders: "已接受的订单",
     invoicesIssued: "已开具的账单",
@@ -232,6 +240,8 @@ export const report: Messages["report"] = {
   },
   source: { product: "产品", addon: "附加服务", domain: "域名" },
   answer: { yes: "是", no: "否" },
+  unanswered: "未回答",
+  everyYears: (years) => `每 ${years.text} 年`,
   perCurrency: "金额按货币分别列出，不同货币之间不相加。",
   converted: "合计（按您设定的汇率换算）",
 };
