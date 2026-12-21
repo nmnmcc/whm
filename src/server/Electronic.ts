@@ -4,6 +4,7 @@
  */
 import { Array, Effect, Predicate, Result } from "effect";
 
+import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import {
@@ -31,11 +32,15 @@ import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
 import { Account, first, known, Office } from "./Operation.ts";
+import { areaOf } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What an account receives of its documents: what it chose, or else what the operator sends everyone. */
 export const formatOf = (receiving: Receiving, { invoiceFormat }: Pick<Settings, "invoiceFormat">): Format =>
   receiving.format ?? invoiceFormat;
+
+/** An address as a document has it, with its area by its name as in its lines. */
+const placed = (address: Address) => postalOf({ ...address, area: areaOf(address) });
 
 const sellerOf = (settings: Settings): SellerSource => ({
   name: settings.companyName,
@@ -44,7 +49,7 @@ const sellerOf = (settings: Settings): SellerSource => ({
   address:
     settings.companyAddress === null || settings.companyCountry === null
       ? null
-      : postalOf({ ...settings.companyAddress, country: settings.companyCountry }),
+      : placed({ ...settings.companyAddress, country: settings.companyCountry }),
   contact: { name: settings.invoiceContact, phone: settings.invoicePhone ?? "", email: settings.companyEmail ?? "" },
   peppolId: settings.peppolId,
 });
@@ -52,7 +57,7 @@ const sellerOf = (settings: Settings): SellerSource => ({
 const buyerOf = ({ address, company, name, taxId }: Payer, email: string, receiving: Receiving): BuyerSource => ({
   name: company === "" ? name : company,
   taxId,
-  address: address === null ? null : postalOf(address),
+  address: address === null ? null : placed(address),
   email,
   peppolId: receiving.peppolId,
   leitwegId: receiving.leitwegId,

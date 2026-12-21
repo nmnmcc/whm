@@ -53,7 +53,8 @@ registrars want two parts, so wsctl proposes them there and lets the customer co
 
 An address has the parts that are usual in its country, under the names that people use there, and in their order: a
 prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the country and one line is demanded, since
-wsctl cannot know every place.
+wsctl cannot know every place. Where a country has a list of states, provinces or prefectures, the address names one of
+them from that list or none, so that tax rules for one of them find it.
 
 A tax number is stored as it was entered. If it is a VAT number of a European country and you have switched on the
 [authority](billing.md#reverse-charge) that knows it, wsctl asks that one whether it is valid.

@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
+  address_area_unknown: "この都道府県・州・地域は、住所の国・地域に属していません。一覧から選んでください。",
   address_unknown: "このアカウントにはメールアドレスもドメインもないため、顧客を割り当てられません。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",

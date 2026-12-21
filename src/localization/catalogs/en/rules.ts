@@ -62,6 +62,8 @@ export const rule: Messages["rule"] = {
   action_not_offered: "This cannot be done to the machine here. Please write to us.",
   account_in_use: "The account still has services, domains or unpaid invoices. Please end them first.",
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
+  address_area_unknown:
+    "This state, province or region does not belong to the country of the address. Choose one from the list.",
   address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",

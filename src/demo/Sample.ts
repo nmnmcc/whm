@@ -164,7 +164,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       shareOn: ["facebook", "linkedin", "line"],
       companyEmail: "hello@example.com",
       companyAddress: {
-        area: "JP-13",
+        area: "13",
         locality: "千代田区",
         district: "",
         postcode: "100-0005",

@@ -64,6 +64,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
   account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
+  address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
   address_unknown:
     "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",

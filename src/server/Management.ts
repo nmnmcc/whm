@@ -2,7 +2,7 @@
  * What customers and staff manage of a domain at its registrar while it runs.
  * The registrar has the only record of most of it, and is asked each time.
  */
-import { Array, Effect, Match, Option, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
@@ -34,6 +34,7 @@ import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
+import { verifyArea } from "./Places.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
@@ -123,6 +124,7 @@ export const applyContacts = (subject: Subject, input: ContactsInput) =>
   });
 
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
+  yield* Effect.forEach(Record.values(input), (contact) => verifyArea(contact?.address ?? null));
   const { registrar } = yield* domainAt(subject);
   yield* Predicate.isNull(registrar)
     ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))

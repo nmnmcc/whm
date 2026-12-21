@@ -61,6 +61,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "此处无法对该机器执行此操作，请与我们联系。",
   account_in_use: "该账户仍有服务、域名或未付账单，请先终止或处理。",
   action_in_progress: "此项正在处理中，请几分钟后再试。",
+  address_area_unknown: "该省、州或地区不属于地址所在的国家或地区。请从列表中选择。",
   address_unknown: "此账户既没有电子邮件地址也没有域名，因此无法对应到客户。",
   addon_not_offered: "该服务不提供此附加服务。",
   affiliates_disabled: "推广计划目前未开放。",
