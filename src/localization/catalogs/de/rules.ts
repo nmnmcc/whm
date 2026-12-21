@@ -45,6 +45,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Dieses Postfach liest bereits ein anderes Konto.",
   mail_filters_taken: "Einen solchen Filter gibt es bereits.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
+  hooks_name_taken: "Es gibt bereits eine Benachrichtigung mit diesem Namen.",
   cancel_requests_one_open: "Die Kündigung dieses Dienstes wurde bereits beantragt.",
   affiliates_one_per_customer: "Dieses Konto nimmt bereits am Partnerprogramm teil.",
   invoice_items_funds: "Verkauftes Guthaben muss etwas kosten und wird nicht besteuert.",
@@ -103,6 +104,7 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Diese Zeichnung enthält mehr als Formen und Text, etwa ein Skript oder etwas von einer anderen Adresse. Speichern Sie sie als einfaches SVG oder als PNG.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  campaign_not_in_state: "Der Status der Kampagne lässt das nicht zu.",
   block_own_address: "Ihre eigene Adresse liegt in diesem Netz. Sie würden sich selbst aussperren.",
   books_not_set_up: "Die Konten der Buchhaltung sind noch nicht festgelegt.",
   books_rate_without_account:
@@ -182,6 +184,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
   network_blocked:
     "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
@@ -223,6 +226,7 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
+  note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
   price_change_outdated:

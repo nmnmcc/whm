@@ -25,7 +25,6 @@ import {
   type StaffServiceView,
 } from "#domain/Services";
 import type { Taxation } from "#domain/TaxRules";
-import { toAscii } from "#domain/Text";
 import {
   isBilledService,
   isLiveService,
@@ -40,10 +39,10 @@ import {
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
-import { mailCustomer, provision } from "./Jobs.ts";
+import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import {
@@ -304,6 +303,7 @@ export const requestCancellation = Effect.fn("Services.requestCancellation")(fun
     if (domain !== undefined) yield* Domains.setAutoRenew(domain.id, false);
   }
   if (kind === "immediate") yield* provision(id, "terminateRequested");
+  if (actor._tag === "User") yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
   yield* mailCustomer(service.customerId, { _tag: "CancellationReceived", requestId: request.id });
   return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
 });
@@ -505,8 +505,7 @@ const select = Effect.fnUntraced(function* (
       productId: given(productId),
       serverId: given(serverId),
       status: given(status),
-      RAW: ({ domain, username }) =>
-        given(or(matching(search, [username]), matching(search === undefined ? undefined : toAscii(search), [domain]))),
+      RAW: (service) => given(matching(search, searchable.service(service))),
     },
     columns: { ...ofEntry.columns, username: true, gateway: true, spareUntil: true },
     with: { ...ofEntry.with, customer: ofPayer },

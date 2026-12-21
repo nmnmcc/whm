@@ -10,10 +10,15 @@ import { HttpClient, type HttpClientRequest } from "effect/http";
 import type { Fingerprint } from "#domain/Servers";
 
 import { beyond } from "../database/Changes.ts";
+import { Reach } from "../security/Reach.ts";
+import { connector } from "./Guard.ts";
 import { Http, untrusted } from "./Http.ts";
 
-// Fresh, as a client that was built before for another purpose would otherwise stand in for any of these.
-const clientOf = (options: NonNullable<Parameters<typeof NodeHttpClient.layerUndiciOptions>[0]>, scope: Scope.Scope) =>
+/** A client with connections of its own, fresh as one that was built before would otherwise stand in for it. */
+export const clientOf = (
+  options: NonNullable<Parameters<typeof NodeHttpClient.layerUndiciOptions>[0]>,
+  scope: Scope.Scope,
+) =>
   Effect.map(Layer.buildWithScope(Layer.fresh(NodeHttpClient.layerUndiciOptions(options)), scope), (services) =>
     HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
   );
@@ -50,8 +55,10 @@ export const layer = Layer.effect(
       lookup: (certificate: Fingerprint | null) => clientOf({ connect: pinnedTo(certificate) }, scope),
       capacity: Number.MAX_SAFE_INTEGER,
     });
+    const { admits } = yield* Reach;
     return Http.of({
       verifying: yield* clientOf({ connect: { rejectUnauthorized: true } }, scope),
+      outward: yield* clientOf({ connect: connector(admits) }, scope),
       pinned: (certificate) =>
         HttpClient.makeWith(
           (request) =>

@@ -8,10 +8,12 @@
 import type { Activity, HandAction } from "#domain/Activity";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
+import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { DailyTask } from "#domain/DailyWork";
 import type { DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
@@ -258,6 +260,7 @@ export interface Vocabulary {
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
+  readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
   readonly domainExtra: Names<DomainExtra>;
   readonly extensionLabel: Names<ExtensionLabel>;
@@ -284,6 +287,7 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly dailyTask: Names<DailyTask>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
   readonly machineAction: Names<MachineAction>;
@@ -407,6 +411,18 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** What those are told besides who have hooks lead to a channel or a mail address. */
+  readonly event: {
+    readonly customer: string;
+    readonly subject: string;
+    readonly department: string;
+    readonly assignee: string;
+    readonly product: string;
+    readonly domain: string;
+    readonly total: string;
+    readonly status: string;
+    readonly open: string;
+  };
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
   /** The ticket that tells staff what to do by hand for a service without a panel. */

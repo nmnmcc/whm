@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
@@ -82,6 +83,9 @@ export const RecordKind = Schema.Literals([
   "application",
   "authority",
   "billable",
+  "boardNote",
+  "calendarEvent",
+  "campaign",
   "cannedReply",
   "category",
   "contact",
@@ -93,7 +97,9 @@ export const RecordKind = Schema.Literals([
   "field",
   "download",
   "export",
+  "followUp",
   "gateway",
+  "hook",
   "domain",
   "mailAccount",
   "mailFilter",
@@ -120,6 +126,7 @@ export const RecordKind = Schema.Literals([
   "ticketRule",
   "ticketStatus",
   "tld",
+  "todo",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -322,6 +329,8 @@ export const Activity = Schema.TaggedUnion({
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
+  /** A campaign begins, rests, goes on or ends. */
+  CampaignMoved: { name: Text, status: CampaignStatus },
 
   AccountCreated: {},
   AccountClosed: {},
@@ -410,8 +419,10 @@ export const Activity = Schema.TaggedUnion({
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },
+  /** An administrator tried whether a hook gets through. */
+  HookTested: { hook: Text },
   DailyWorkOrdered: {},
-  DailyWorkDone: { failures: Schema.Int },
+  DailyWorkDone: { day: CalendarDate, failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */

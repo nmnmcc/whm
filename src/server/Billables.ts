@@ -24,7 +24,7 @@ import type { CurrencyCode } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import type * as Invoices from "./Invoices.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { ofInvoice, ofPayer, type Payer, payerFrom } from "./Reference.ts";
@@ -199,8 +199,13 @@ export const list = Effect.fn("Billables.list")(function* ({ before, customerId,
     where: {
       id: after(before),
       customerId: given(customerId),
-      RAW: ({ description, plan }) =>
-        given(and(matching(search, [description]), state === undefined ? undefined : ofState[state](plan))),
+      RAW: (billable) =>
+        given(
+          and(
+            matching(search, searchable.billable(billable)),
+            state === undefined ? undefined : ofState[state](billable.plan),
+          ),
+        ),
     },
     with: { customer: ofPayer },
     orderBy: { id: "desc" },

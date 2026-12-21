@@ -1,0 +1,110 @@
+/** Mails to many customers: campaigns, and those that go out by themselves. */
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+
+import { CampaignStatus } from "#domain/Campaigns";
+import { CustomerConditions } from "#domain/Conditions";
+import { FollowUpConditions } from "#domain/FollowUps";
+import type { CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
+import { TranslatedDraft } from "#domain/Message";
+
+import { day, id, instant, json } from "../columns.ts";
+import { customers } from "./customers.ts";
+
+export const campaignStatus = pgEnum("campaign_status", CampaignStatus.literals);
+
+/** The ID of a mail is there before the mail is, so that what came of it is found in the log. */
+const mailId = () =>
+  uuid()
+    .$type<MailId>()
+    .notNull()
+    .default(sql`uuidv7()`);
+
+export const campaigns = snakeCase.table(
+  "campaigns",
+  {
+    id: id<CampaignId>(),
+    name: text().notNull(),
+    conditions: json(CustomerConditions).notNull(),
+    draft: json(TranslatedDraft).notNull(),
+    isMarketing: boolean().notNull(),
+    portion: integer().notNull(),
+    minutes: integer().notNull(),
+    status: campaignStatus().notNull().default("draft"),
+    startsAt: instant(),
+    /** How many customers it was for when it began. */
+    recipients: integer().notNull().default(0),
+    /** When the next portion goes out. */
+    nextAt: instant(),
+    endedAt: instant(),
+  },
+  (t) => [
+    index("campaigns_open")
+      .on(t.id)
+      .where(sql`${t.status} in ('scheduled', 'sending')`),
+    check(
+      "campaigns_times",
+      sql`(${t.startsAt} is null) = (${t.status} = 'draft') and (${t.nextAt} is null) = (${t.status} <> 'sending')
+        and (${t.endedAt} is null) = (${t.status} not in ('sent', 'cancelled'))`,
+    ),
+  ],
+);
+
+/** Those whom a campaign was for when it began. */
+export const campaignRecipients = snakeCase.table(
+  "campaign_recipients",
+  {
+    campaignId: uuid()
+      .$type<CampaignId>()
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    mailId: mailId(),
+    orderedAt: instant(),
+    /** Whether they were not to get it any more when their turn had come. */
+    skipped: boolean().notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.campaignId, t.customerId] }),
+    unique().on(t.mailId),
+    index("campaign_recipients_waiting")
+      .on(t.campaignId, t.customerId)
+      .where(sql`${t.orderedAt} is null and not ${t.skipped}`),
+  ],
+);
+
+export const followUps = snakeCase.table("follow_ups", {
+  id: id<FollowUpId>(),
+  name: text().notNull(),
+  enabled: boolean().notNull(),
+  conditions: json(FollowUpConditions).notNull(),
+  draft: json(TranslatedDraft).notNull(),
+  isMarketing: boolean().notNull(),
+  /** The day since which it is on. What would have been sent before is not made up for. */
+  since: day().notNull(),
+});
+
+/** What has been sent, so that it is not sent again for the same event. */
+export const followUpMails = snakeCase.table(
+  "follow_up_mails",
+  {
+    followUpId: uuid()
+      .$type<FollowUpId>()
+      .notNull()
+      .references(() => followUps.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** What it was sent for: a customer, an order, a service, or a service on the day of a renewal. */
+    event: text().notNull(),
+    mailId: mailId(),
+    sentAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [primaryKey({ columns: [t.followUpId, t.event] }), index().on(t.customerId)],
+);

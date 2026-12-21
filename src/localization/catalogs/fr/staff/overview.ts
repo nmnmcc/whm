@@ -1,7 +1,6 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
-  waiting: "À traiter",
   quiet: "Rien n’attend. Profitez du calme.",
   orders: "Commandes à examiner",
   tickets: "Demandes à traiter",
@@ -9,13 +8,52 @@ export const overview: StaffTexts["overview"] = {
   services: "Services pas encore créés",
   failures: "Tâches en échec",
   invoices: "Factures en retard",
-  running: "Ce qui est actif",
   activeServices: "Services actifs",
   activeDomains: "Noms de domaine actifs",
   activeCustomers: "Clients actifs",
-  income: "Revenus",
   today: "Aujourd’hui",
   month: "Ce mois-ci",
+  parts: {
+    waiting: "À traiter",
+    todos: "Vos tâches",
+    trend: "Commandes et revenus",
+    income: "Revenus",
+    running: "Ce qui est actif",
+    activity: "Dernières activités",
+    customersOnline: "Clients en ligne",
+    staffOnline: "Équipe en ligne",
+  },
+  arrange: "Organiser cette page",
+  about: "L’ordre et le choix ne valent que pour vous. Ce qui est replié n’affiche que son nom.",
+  show: "Affichage",
+  look: {
+    open: "Ouvert",
+    folded: "Replié",
+    hidden: "Masqué",
+  },
+  steps: {
+    day: "Jours",
+    month: "Mois",
+    year: "Années",
+  },
+  ordersPer: {
+    day: "Commandes par jour",
+    month: "Commandes par mois",
+    year: "Commandes par an",
+  },
+  incomePer: {
+    day: (c) => `Revenus par jour en ${c}`,
+    month: (c) => `Revenus par mois en ${c}`,
+    year: (c) => `Revenus par an en ${c}`,
+  },
+  allTodos: "Toutes les tâches",
+  allActivity: "Tout le journal",
+  noTodos: "Vous n’avez rien à faire.",
+  nobody: "Aucun client n’est venu au cours des 15 dernières minutes.",
+  lastMinutes: (c) => `Au cours des 15 dernières minutes : ${c}`,
+  seen: "Vu pour la dernière fois",
+  noServers: "Il n’y a pas encore de serveur.",
+  undrawn: "Rien à représenter pour l’instant.",
   newRelease: {
     title: (version: string) => `wsctl ${version} est disponible`,
     about: (running: string, day: string) =>

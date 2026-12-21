@@ -50,6 +50,8 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
 export const AccountNames = Schema.Literals(["domain", "random"]);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+/** For how long something is kept. A slip must not empty a log in the next night. */
+const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 /** A day that every month has. */
@@ -448,6 +450,11 @@ const rules = {
   pricesFollowRates: setting(Schema.Boolean, false),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
+  /** After how many days something is deleted, if it is at all. */
+  deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
+  deleteMailsAfter: setting(Schema.NullOr(Age), null),
+  deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
+  deleteTicketsAfter: setting(Schema.NullOr(Age), null),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
@@ -686,6 +693,10 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   ratesDaily: "automation",
   pricesFollowRates: "automation",
   keepModuleLogs: "automation",
+  deleteActivitiesAfter: "automation",
+  deleteMailsAfter: "automation",
+  deleteAttachmentsAfter: "automation",
+  deleteTicketsAfter: "automation",
   keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",

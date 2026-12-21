@@ -474,6 +474,17 @@ export const settings: Messages["settings"] = {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
+    keepModuleLogs: {
+      label: "保留模組紀錄",
+      help: "對控制面板、註冊商及付款平台的呼叫、失敗的工作、已傳送的通知以及每日工作的紀錄。",
+    },
+    deleteActivitiesAfter: { label: "活動紀錄刪除期限", help: "至少 30 天。此前客戶和員工的操作將無法再查詢。" },
+    deleteMailsAfter: { label: "已寄郵件刪除期限", help: "至少 30 天。員工的記錄和客戶的帳戶中都不再顯示。" },
+    deleteAttachmentsAfter: { label: "附件刪除期限", help: "至少 30 天，從已關閉工單的最後一則訊息算起。訊息會保留。" },
+    deleteTicketsAfter: {
+      label: "已關閉工單刪除期限",
+      help: "至少 30 天，從最後一則訊息算起。訊息、備註和附件會一併刪除。",
+    },
     domainContact: {
       label: "所有網域的聯絡人",
       help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",
@@ -506,7 +517,6 @@ export const settings: Messages["settings"] = {
       label: "用於推薦的網域後綴",
       help: "每行一個。留空時使用販售中的前四個後綴。",
     },
-    keepModuleLogs: { label: "保留模組紀錄", help: "對控制面板、註冊商及付款平台的呼叫。" },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
     askForReleases: {
       label: "向 GitHub 查詢新版本",

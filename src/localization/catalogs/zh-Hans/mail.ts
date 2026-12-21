@@ -377,6 +377,33 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{project}}",
       body: paragraphs("{{actor}} 在项目“{{project}}”的消息中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffCancellation: {
+      subject: "取消申请：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+      body: paragraphs(
+        "{{customer}} 申请终止以下服务：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+        "终止时间：{{end}}",
+        given("reason", "原因：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffTodo: {
+      subject: "待办：{{todo}}",
+      body: paragraphs(
+        "需要处理：{{todo}}",
+        given("dueOn", "截止日期：{{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
+    StaffSummary: {
+      subject: "{{day}} 每日任务{{#failures}}：{{failures}} 项失败{{/failures}}",
+      body: paragraphs(
+        "{{day}} 完成了以下工作：",
+        "{{details}}",
+        given("failures", "失败：{{failures}}"),
+        "查看全部详情：\n{{link}}",
+      ),
+    },
     StaffNoteMention: {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在关于客户“{{customer}}”的备注中提到了您：", "{{message}}", "{{link}}"),
@@ -397,6 +424,15 @@ export const mail: Messages["mail"] = {
         "争议详情：\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{customer}} 的电子账单：{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "客户：{{customer}}",
+        given("reason", "接入点的答复：{{reason}}"),
+        "账单详情：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登录失败次数过多",
       body: paragraphs(
@@ -404,6 +440,10 @@ export const mail: Messages["mail"] = {
         "在 {{until}} 之前，任何人都无法从该网络登录。",
         "如果不是您或同事所为，请查看该网络的其他访问，并在必要时延长屏蔽时间：\n{{link}}",
       ),
+    },
+    StaffEvent: {
+      subject: "事件：{{event}}",
+      body: paragraphs("{{event}}", "{{details}}", given("link", "请在此查看：\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),

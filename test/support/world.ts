@@ -25,7 +25,7 @@ import {
   Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
-import { Headers, HttpClient } from "effect/http";
+import { Headers, HttpClient, HttpClientResponse } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -55,7 +55,7 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Told } from "#server/Balances";
+import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
@@ -65,6 +65,7 @@ import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as Ledger from "#server/Ledger";
@@ -91,6 +92,7 @@ import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
+import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
@@ -128,6 +130,12 @@ interface Waiting {
   readonly job: Job;
 }
 
+interface Told {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string | undefined>>;
+  readonly body: string;
+}
+
 interface MailboxContent {
   readonly validity: bigint;
   readonly mails: ReadonlyArray<{ readonly uid: number; readonly bytes: Uint8Array }>;
@@ -153,6 +161,8 @@ export class Outside extends Context.Service<
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
+    /** What programs and chats were told. */
+    readonly told: Ref.Ref<ReadonlyArray<Told>>;
     /** What the mail server took. */
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
     /** The ways on which they went there, and those that were tried. Without one it is that of the environment. */
@@ -178,6 +188,7 @@ export class Outside extends Context.Service<
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
+      told: Ref.make<ReadonlyArray<Told>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
       routes: Ref.make<ReadonlyArray<Route | null>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
@@ -511,6 +522,7 @@ export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
 const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
+    isReal: true,
     check: ({ from }) => called(outside, `check ${from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
@@ -561,11 +573,26 @@ const jobs = ({ waiting }: Outer) =>
           ? all
           : Array.append(all, { id: options?.id, job }),
       ),
+    backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 
-/** Tests that need another system play it with `simulate`. */
-const unplayed = HttpClient.make(() => Effect.die("Nothing outside has a part in the test."));
+/** A program or a chat that takes what it is told, unless there is trouble. */
+const listening = ({ told, trouble }: Outer) =>
+  HttpClient.make((request, url) =>
+    Effect.gen(function* () {
+      const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
+      yield* Ref.update(told, Array.append({ url: url.href, headers: request.headers, body }));
+      const isWell = (yield* Ref.get(trouble)) === undefined;
+      const answer = isWell ? new Response("ok") : new Response("Under repair.", { status: 503 });
+      return HttpClientResponse.fromWeb(request, answer);
+    }),
+  );
+
+/** Other systems do not answer. Tests that need one play it with `simulate`. */
+const silent = HttpClient.make((request) =>
+  Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 503 }))),
+);
 
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
@@ -638,7 +665,11 @@ const outer = Layer.mergeAll(
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
-  Layer.succeed(Http, Http.of({ verifying: unplayed, pinned: () => unplayed })),
+  Layer.effect(
+    Http,
+    Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
+  ),
+  Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -779,7 +810,7 @@ const storage = Layer.unwrap(
       Storage.layer,
       Layer.merge(
         ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3 })),
+        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3, outward: s3 })),
       ),
     );
   }),
@@ -811,7 +842,7 @@ const printer = Layer.succeed(
 const leaks = Layer.unwrap(
   Effect.map(
     simulate(() => ({ status: 503, body: "" })),
-    ({ http }) => Layer.provideMerge(Layer.merge(Leaks.layer, OpenId.layer), http),
+    ({ http }) => Layer.provide(Layer.merge(Leaks.layer, OpenId.layer), http),
   ),
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
@@ -821,11 +852,10 @@ const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parall
 export const layer = Layer.effectDiscard(furnish).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      outer,
       Fulfilment.layer,
-      Told.layer,
+      Herald.layer,
+      Balances.Told.layer,
       Vault.layer,
-      Site.layer,
       passwords,
       leaks,
       limits,
@@ -835,6 +865,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
+      Layer.provideMerge(Layer.merge(outer, Site.layer)),
       Layer.provide(config),
       Layer.provideMerge(
         Layer.mergeAll(

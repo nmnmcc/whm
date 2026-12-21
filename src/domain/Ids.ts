@@ -27,6 +27,15 @@ export type AttachmentId = typeof AttachmentId.Type;
 export const BlockId = id.pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 
+export const BoardNoteId = id.pipe(Schema.brand("BoardNoteId"));
+export type BoardNoteId = typeof BoardNoteId.Type;
+
+export const CalendarEventId = id.pipe(Schema.brand("CalendarEventId"));
+export type CalendarEventId = typeof CalendarEventId.Type;
+
+export const CampaignId = id.pipe(Schema.brand("CampaignId"));
+export type CampaignId = typeof CampaignId.Type;
+
 export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
 export const ApplicationId = id.pipe(Schema.brand("ApplicationId"));
@@ -59,6 +68,11 @@ export type CustomerGroupId = typeof CustomerGroupId.Type;
 export const CustomerId = id.pipe(Schema.brand("CustomerId"));
 export type CustomerId = typeof CustomerId.Type;
 
+export const DailyEntryId = id.pipe(Schema.brand("DailyEntryId"));
+export type DailyEntryId = typeof DailyEntryId.Type;
+
+export const HookDeliveryId = id.pipe(Schema.brand("HookDeliveryId"));
+export type HookDeliveryId = typeof HookDeliveryId.Type;
 export const CustomerNoteId = id.pipe(Schema.brand("CustomerNoteId"));
 export type CustomerNoteId = typeof CustomerNoteId.Type;
 
@@ -91,6 +105,12 @@ export type ExportId = typeof ExportId.Type;
 
 export const FailureId = id.pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
+
+export const FollowUpId = id.pipe(Schema.brand("FollowUpId"));
+export type FollowUpId = typeof FollowUpId.Type;
+
+export const HookId = id.pipe(Schema.brand("HookId"));
+export type HookId = typeof HookId.Type;
 
 export const IncomingMailId = id.pipe(Schema.brand("IncomingMailId"));
 export type IncomingMailId = typeof IncomingMailId.Type;
@@ -259,11 +279,12 @@ export type UserId = typeof UserId.Type;
 
 export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
 export type TemplateFileId = typeof TemplateFileId.Type;
+
 export const TemplateId = id.pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
 
-export const WelcomeTemplateId = id.pipe(Schema.brand("WelcomeTemplateId"));
-export type WelcomeTemplateId = typeof WelcomeTemplateId.Type;
+export const TodoId = id.pipe(Schema.brand("TodoId"));
+export type TodoId = typeof TodoId.Type;
 
 /** What a customer pays at once: an invoice, or several of them together. */
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);

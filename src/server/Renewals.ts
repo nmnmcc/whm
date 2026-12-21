@@ -21,12 +21,11 @@ import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import type { DueDayMove, RenewalChoice, RenewalFilter, RenewalOffer, UpcomingRenewals } from "#domain/Renewals";
 import type { Renewed as Kind } from "#domain/Settings";
-import { toAscii } from "#domain/Text";
 import { BilledServiceStatus, isBilledService, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as Billables from "./Billables.ts";
 import { Database } from "./database/Database.ts";
-import { given, matching } from "./database/Search.ts";
+import { given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
@@ -370,7 +369,7 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: 
     where: {
       customerId: customer.id,
       status: { in: [...LiveDomainStatus.literals] },
-      RAW: ({ name }) => given(matching(search === undefined ? undefined : toAscii(search), [name])),
+      RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
     with: withBilled("paid"),
     orderBy: { nextDue: "asc", id: "asc" },

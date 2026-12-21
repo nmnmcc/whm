@@ -11,6 +11,7 @@ import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affili
 import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
 import { BackupsLive } from "./Backups.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
+import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
@@ -24,12 +25,14 @@ import { EntranceLive } from "./Entrance.ts";
 import { FieldsLive, ProductFieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
 import { HoldingsLive } from "./Holdings.ts";
+import { HooksLive } from "./Hooks.ts";
 import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
+import { PlanningLive } from "./Planning.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
@@ -65,6 +68,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     UsersLive,
     MailTemplatesLive,
     MailingsLive,
+    CampaignsLive,
+    FollowUpsLive,
     MailLogLive,
     OwnMailsLive,
     NewsLive,
@@ -84,6 +89,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffAffiliatesLive,
     LogsLive,
     OverviewLive,
+    HooksLive,
+    PlanningLive,
     StoreLive,
     OrdersLive,
     StaffOrdersLive,

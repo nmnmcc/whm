@@ -1,0 +1,385 @@
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, Effect, Exit, Redacted, Ref, Schema, String } from "effect";
+import { Mac } from "effect/crypto";
+import { Base64 } from "effect/encoding";
+
+import * as Amount from "#domain/Amount";
+import { Destination, Event, type HookInput, unconditional } from "#domain/Hooks";
+import type { HookId } from "#domain/Ids";
+import { Email } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Hooks from "#server/hooks/Hooks";
+import * as Ledger from "#server/Ledger";
+import { audit, inquiry, operation } from "#server/Operation";
+import * as Support from "#server/Support";
+import * as TicketStatuses from "#server/TicketStatuses";
+import * as Worker from "#server/Worker";
+
+import * as Desk from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+const program = Destination.make({ _tag: "Program", url: "https://program.example/events" });
+
+const input = (values: Partial<HookInput> = {}): HookInput => ({
+  name: "Accounting",
+  enabled: true,
+  events: ["InvoicePaid", "PaymentReceived"],
+  conditions: unconditional,
+  withContact: false,
+  language: "en",
+  ...values,
+});
+
+const addHook = (values: Partial<HookInput> = {}, destination: Destination = program) =>
+  operation(Hooks.add({ ...input(values), destination }));
+
+const told = World.Outside.use(({ told: all }) => Ref.get(all));
+const read = Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(Event)));
+const events = Effect.flatMap(told, (all) => Effect.forEach(all, ({ body }) => read(body)));
+const tags = Effect.map(events, (all) => Array.map(all, ({ activity }) => activity._tag));
+
+const deliveries = (id: HookId) => Effect.map(inquiry(Hooks.deliveryList(id, {})), ({ entries }) => entries);
+const failures = Database.use(({ read: find }) => find.query.failures.findMany());
+
+/** A customer with an invoice of twelve dollars. */
+const billed = (values: Parameters<typeof World.addCustomer>[1] = {}) =>
+  Effect.gen(function* () {
+    const customer = yield* World.addCustomer("Grace Hopper", values);
+    const plan = yield* World.addProduct({ prices: { monthly: 1200 } });
+    const { invoice } = yield* World.order(customer.id, { products: [World.cartProduct(plan)] });
+    return { customer, invoice, plan };
+  });
+
+const signature = Effect.fnUntraced(function* (secret: Redacted.Redacted, content: string) {
+  const mac = yield* Mac.Mac;
+  const bytes = yield* Effect.fromResult(Base64.decode(String.replace("whsec_", "")(Redacted.value(secret))));
+  const key = yield* Mac.key(Mac.hmacSha256, bytes);
+  return `v1,${Base64.encode(yield* mac.sign(key, new TextEncoder().encode(content)))}`;
+});
+
+layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
+  test.effect("tell of what they wait for, as it is once everything is done", () =>
+    Effect.gen(function* () {
+      yield* addHook();
+      const { customer, invoice } = yield* billed();
+      yield* World.pay(invoice, "payment-1");
+      assert.lengthOf(yield* told, 0);
+      yield* World.work;
+
+      const all = yield* events;
+      assert.sameMembers(yield* tags, ["PaymentReceived", "InvoicePaid"]);
+      const [event] = all;
+      assert(event !== undefined);
+      World.isWith(event, {
+        version: 1,
+        customer: { id: customer.id, name: "Grace Hopper", company: "", group: null },
+      });
+      // The payment is told of first, and by then the invoice is paid.
+      World.isWith(event.invoice, { id: invoice.id, status: "paid", balance: World.dollars(0) });
+      World.isWith(event.activity, { amount: World.dollars(1200), reference: "payment-1" });
+      assert.strictEqual(event.link, `https://my.example/admin/invoices/${invoice.id}`);
+    }),
+  );
+
+  test.effect("tell nothing of what did not happen in the end", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addHook({ events: ["AccountCreated"] });
+      const failing = operation(
+        Effect.gen(function* () {
+          yield* audit({ _tag: "AccountCreated" });
+          return yield* Ledger.refuse("in_use");
+        }),
+      );
+      assert.strictEqual(yield* Desk.answerOf(failing), "in_use");
+      assert.deepStrictEqual(yield* World.waiting, []);
+      assert.lengthOf(yield* deliveries(id), 0);
+    }),
+  );
+
+  test.effect("stay silent while they are off, and for what they do not wait for", () =>
+    Effect.gen(function* () {
+      yield* addHook({ enabled: false });
+      yield* addHook({ name: "Others", events: ["OrderCancelled"] });
+      const { invoice } = yield* billed();
+      yield* World.pay(invoice, "payment-1");
+      yield* World.work;
+      assert.lengthOf(yield* told, 0);
+    }),
+  );
+
+  test.effect("say how to reach a customer only if they are to", () =>
+    Effect.gen(function* () {
+      yield* addHook({ events: ["OrderPlaced"] });
+      yield* addHook({ name: "Newsletter", events: ["OrderPlaced"], withContact: true });
+      const { customer } = yield* billed({ marketing: true });
+      yield* World.work;
+      const contacts = Array.map(yield* events, (event) => event.customer?.contact);
+      assert.sameDeepMembers(contacts, [
+        undefined,
+        { email: customer.email, language: "en", country: null, marketing: true },
+      ]);
+    }),
+  );
+
+  test.effect("name statuses of tickets as the operator does, and follow what takes the place of another", () =>
+    Effect.gen(function* () {
+      const admin = yield* Desk.addAdmin("Ada");
+      const desk = yield* Desk.addDepartment("Help");
+      const sales = yield* Desk.addDepartment("Sales");
+      const maker = yield* Desk.addStatus("With the maker", "held");
+      const asked = yield* Desk.addStatus("We have asked", "resting");
+      const { id } = yield* addHook({
+        events: ["TicketOpened", "TicketReplied"],
+        conditions: { ...unconditional, departments: [desk], ticketStatuses: [maker] },
+      });
+      const customer = yield* World.addCustomer();
+      const ticket = yield* Desk.open(customer.id, desk);
+      yield* Desk.answer(admin, ticket.id, { status: maker });
+      yield* World.work;
+      const [event, ...others] = yield* events;
+      assert.isEmpty(others);
+      World.isWith(event?.ticket, { status: maker, statusName: "With the maker", meaning: "held" });
+
+      assert.strictEqual(yield* Desk.answerOf(operation(TicketStatuses.remove(maker, {}))), "in_use");
+      yield* operation(TicketStatuses.remove(maker, { successor: asked }));
+      yield* operation(Support.removeDepartment(desk, { successor: sales }));
+      World.isWith((yield* inquiry(Hooks.view(id))).conditions, { departments: [sales], ticketStatuses: [asked] });
+    }),
+  );
+
+  test.effect("sign with the present secret, and with the former one until it is forgotten", () =>
+    Effect.gen(function* () {
+      const { id, secret } = yield* addHook();
+      assert(secret !== null);
+      const signedWith = Effect.gen(function* () {
+        yield* operation(Hooks.test(id));
+        yield* World.work;
+        const last = Array.last(yield* told);
+        assert(last._tag === "Some");
+        const { body, headers } = last.value;
+        const { "webhook-id": name, "webhook-signature": signatures, "webhook-timestamp": at } = headers;
+        assert.strictEqual(at, "1736942400");
+        World.isWith(yield* read(body), { id: name });
+        return { content: `${name}.${at}.${body}`, signatures };
+      });
+
+      const before = yield* signedWith;
+      assert.strictEqual(before.signatures, yield* signature(secret, before.content));
+
+      const { secret: next } = yield* operation(Hooks.renewSecret(id));
+      const between = yield* signedWith;
+      assert.strictEqual(
+        between.signatures,
+        `${yield* signature(next, between.content)} ${yield* signature(secret, between.content)}`,
+      );
+
+      yield* operation(Hooks.forgetFormerSecret(id));
+      const after = yield* signedWith;
+      assert.strictEqual(after.signatures, yield* signature(next, after.content));
+    }),
+  );
+
+  test.effect("say once that nothing arrives, and send again what was given up", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addHook({ events: ["AccountCreated"] });
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      const [second, first] = yield* deliveries(id);
+      assert(first !== undefined && second !== undefined);
+
+      const bring = (deliveryId: typeof first.id, attempt: number) =>
+        Effect.exit(Worker.handle({ _tag: "Tell", deliveryId }, attempt));
+      assert.isTrue(Exit.isFailure(yield* bring(first.id, 1)));
+      assert.isNull((yield* inquiry(Hooks.view(id))).failingSince);
+      yield* bring(first.id, 8);
+      yield* bring(second.id, 8);
+      const given = yield* inquiry(Hooks.deliveryView(first.id));
+      assert.strictEqual(given.status, "failed");
+      assert.deepStrictEqual(
+        Array.map(given.attempts, ({ answer, status }) => [status, answer]),
+        [
+          [503, "Under repair."],
+          [503, "Under repair."],
+        ],
+      );
+      // The staff hear of the hook and not of each event.
+      assert.deepStrictEqual(
+        Array.map(yield* failures, ({ subject }) => subject),
+        ["Accounting"],
+      );
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 0);
+      const failing = yield* inquiry(Hooks.view(id));
+      assert.isNotNull(failing.failingSince);
+      assert.strictEqual(failing.failed, 2);
+
+      yield* Ref.set(trouble, undefined);
+      yield* operation(Hooks.sendFailed(id));
+      yield* World.work;
+      assert.deepStrictEqual(
+        Array.map(yield* deliveries(id), ({ status }) => status),
+        ["delivered", "delivered"],
+      );
+      assert.isNull((yield* inquiry(Hooks.view(id))).failingSince);
+
+      // A job that is done twice sends nothing twice.
+      const count = (yield* told).length;
+      yield* bring(first.id, 1);
+      assert.lengthOf(yield* told, count);
+      yield* operation(Hooks.sendAgain(first.id));
+      yield* World.work;
+      assert.lengthOf(yield* told, count + 1);
+    }),
+  );
+
+  test.effect("write to mail addresses in their language", () =>
+    Effect.gen(function* () {
+      const to = Array.map(["books@example.com", "boss@example.com"], (address) => Email.make(address));
+      const { id, secret } = yield* addHook({ language: "de" }, { _tag: "Mail", to });
+      assert.isNull(secret);
+      yield* operation(Hooks.test(id));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffEvent"), 1);
+      const [delivery] = yield* deliveries(id);
+      World.isWith(delivery, { status: "delivered" });
+    }),
+  );
+
+  test.effect("are copied without telling anything themselves", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addHook();
+      const copy = yield* operation(Hooks.copy(id));
+      const another = yield* operation(Hooks.copy(id));
+      World.isWith(yield* inquiry(Hooks.view(copy)), {
+        name: "Accounting 2",
+        enabled: false,
+        place: { channel: "Program", name: "https://program.example/events" },
+      });
+      World.isWith(yield* inquiry(Hooks.view(another)), { name: "Accounting 3" });
+      assert.strictEqual(yield* Desk.answerOf(operation(Hooks.edit(copy, input()))), "hooks_name_taken");
+    }),
+  );
+
+  test.effect("need an encrypted way unless whoever runs wsctl opened the own network", () =>
+    Effect.gen(function* () {
+      const inside = addHook({}, { _tag: "Program", url: "http://10.0.0.1/" });
+      assert.strictEqual(yield* Desk.answerOf(inside), "hook_not_encrypted");
+    }),
+  );
+
+  test.effect("are only for those who may see all that they tell", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Root");
+      const limited = yield* Desk.addAdmin("Limited");
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.roles)
+            .set({ permissions: ["settings", "support"] })
+            .where(eq(tables.roles.name, "Limited")),
+        ),
+      );
+      const as = Desk.asAdmin(limited);
+      assert.strictEqual(yield* Desk.answerOf(addHook().pipe(as)), "permission_not_yours");
+      const { id } = yield* addHook({ events: ["TicketOpened"] }).pipe(as);
+      const payments = input({ events: ["TicketOpened", "PaymentReceived"] });
+      assert.strictEqual(yield* Desk.answerOf(operation(Hooks.edit(id, payments)).pipe(as)), "permission_not_yours");
+
+      yield* operation(Hooks.edit(id, payments));
+      const elsewhere = Destination.make({ _tag: "Program", url: "https://elsewhere.example/" });
+      const refusals = yield* Effect.all([
+        Desk.answerOf(operation(Hooks.redirect(id, elsewhere)).pipe(as)),
+        Desk.answerOf(operation(Hooks.edit(id, input({ events: ["TicketOpened"] }))).pipe(as)),
+        Desk.answerOf(operation(Hooks.renewSecret(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.copy(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.remove(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.test(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.sendFailed(id)).pipe(as)),
+        Desk.answerOf(inquiry(Hooks.deliveryList(id, {})).pipe(as)),
+      ]);
+      assert.deepStrictEqual(Array.dedupe(refusals), ["permission_not_yours"]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) => {
+  test.effect("choose payments by their amount in the currency of the operator", () =>
+    Effect.gen(function* () {
+      yield* addHook({
+        events: ["PaymentReceived"],
+        conditions: { ...unconditional, atLeast: Amount.Positive.make(1200) },
+      });
+      const { invoice } = yield* billed();
+      yield* World.pay(invoice, "small", 200);
+      yield* World.work;
+      assert.lengthOf(yield* told, 0);
+      yield* World.pay(invoice, "rest", 1000);
+      yield* World.work;
+      assert.lengthOf(yield* told, 0);
+      const { invoice: next } = yield* billed();
+      yield* World.pay(next, "whole");
+      yield* World.work;
+      assert.lengthOf(yield* told, 1);
+    }),
+  );
+
+  test.effect("choose by group and product, and keep both from being deleted", () =>
+    Effect.gen(function* () {
+      const group = yield* World.addGroup("Partners", {});
+      const { customer, plan } = yield* billed({ groupId: group.id });
+      yield* World.work;
+      const { id } = yield* addHook({
+        events: ["OrderPlaced"],
+        conditions: { ...unconditional, groups: [group.id], products: [plan] },
+      });
+      const other = yield* World.addProduct({ prices: { monthly: 500 } });
+      const stranger = yield* World.addCustomer();
+      yield* World.order(stranger.id, { products: [World.cartProduct(plan)] });
+      yield* World.order(customer.id, { products: [World.cartProduct(other)] });
+      yield* World.work;
+      assert.lengthOf(yield* told, 0);
+      yield* World.order(customer.id, { products: [World.cartProduct(plan)] });
+      yield* World.work;
+      assert.lengthOf(yield* told, 1);
+
+      const removal = operation(Writer.use((writer) => writer.delete(tables.customerGroups)));
+      assert.strictEqual(yield* Desk.answerOf(removal), "in_use");
+      yield* operation(Hooks.remove(id));
+      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ groupId: null })));
+      yield* operation(Writer.use((writer) => writer.delete(tables.customerGroups)));
+      assert.strictEqual(
+        yield* Desk.answerOf(addHook({ conditions: { ...unconditional, groups: [group.id] } })),
+        "reference_missing",
+      );
+    }),
+  );
+
+  test.effect("judge only events that have what they are about", () =>
+    Effect.gen(function* () {
+      const sales = yield* Desk.addDepartment("Sales");
+      const help = yield* Desk.addDepartment("Help");
+      yield* addHook({
+        events: ["TicketOpened", "AccountCreated"],
+        conditions: { ...unconditional, departments: [sales], priorities: ["high"] },
+      });
+      const customer = yield* World.addCustomer();
+      const open = (departmentId: typeof sales, priority: "high" | "low") =>
+        World.onAccount(
+          customer.id,
+          Support.open({ departmentId, subject: "Hello", priority, message: "How much is it?", serviceId: null }, []),
+        );
+      yield* open(sales, "low");
+      yield* open(help, "high");
+      yield* open(sales, "high");
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      yield* World.work;
+      assert.deepStrictEqual(yield* tags, ["TicketOpened", "AccountCreated"]);
+      const [event] = yield* events;
+      World.isWith(event?.ticket, { subject: "Hello", priority: "high" });
+      assert.isFalse(Array.some(yield* told, ({ body }) => String.includes("How much is it?")(body)));
+    }),
+  );
+});

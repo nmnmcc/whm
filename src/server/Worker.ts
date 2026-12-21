@@ -10,14 +10,17 @@ import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { authorities } from "#domain/Modules";
+import { isHandWork } from "#domain/Todos";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
+import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
 import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
+import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
 import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
@@ -33,6 +36,7 @@ import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import * as Todos from "./Todos.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
@@ -70,9 +74,13 @@ const perform = Job.match({
     Effect.gen(function* () {
       yield* onService[work](yield* findService(serviceId));
     }),
-  Registrar: ({ domainId, work }) => Effect.flatMap(findDomain(domainId), (domain) => Registration.run(domain, work)),
+  Registrar: ({ domainId, work }) =>
+    Effect.flatMap(findDomain(domainId), (domain) =>
+      domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
+    ),
   Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
+  Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
@@ -127,6 +135,7 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Mail: ({ message }) => Effect.succeed(message._tag),
+  Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
@@ -162,7 +171,14 @@ const subjectOf = Job.match({
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
   yield* Effect.logError("A job was given up", { job: job._tag, subject, trouble });
-  yield* operation(Failures.record(job, subject, trouble));
+  yield* operation(
+    Effect.gen(function* () {
+      if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return;
+      yield* Failures.record(job, subject, trouble);
+      if (job._tag === "Registrar" && isHandWork(job.work))
+        yield* Todos.leave(yield* findDomain(job.domainId), job.work);
+    }),
+  );
 });
 
 /** Does a job. It fails only if it shall be tried again. */
@@ -189,6 +205,7 @@ const workers: ReadonlyArray<readonly [Lane, number]> = [
   ["files", 2],
   ["intake", 2],
   ["mail", 4],
+  ["news", 4],
   ["upkeep", 2],
   ["work", 8],
 ];
@@ -229,6 +246,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
     yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
     yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
+    yield* everyMinute(onItsOwn(Campaigns.advance, "No campaign went on"));
     yield* everyMinute(onItsOwn(Peppol.orderLooks, "No access point was ordered to be asked about deliveries"));
     yield* everyMinute(Automation.run);
     yield* everyMinute(Watching.run);

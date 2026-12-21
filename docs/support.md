@@ -129,8 +129,8 @@ wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply*
 | Waits for the customer, and closes by itself | It is among the open ones until it [has been silent for too long](#silent-tickets) |
 | Counts as closed                             | It is in no list but that of its status                                            |
 
-If you remove a status, you choose the one that takes its place: at tickets, in rules and in what is planned. The same goes for
-a department.
+If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
+of [notifications](notifications.md#conditions). The same goes for a department.
 
 ## Tickets left waiting
 

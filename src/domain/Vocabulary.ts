@@ -344,11 +344,15 @@ export type MailFilterKind = typeof MailFilterKind.Type;
 export const StaffNotice = Schema.Literals([
   "tickets",
   "orders",
+  "cancellations",
   "customers",
   "failures",
+  "todos",
+  "summary",
   "security",
   "domains",
   "disputes",
+  "einvoices",
 ]);
 export type StaffNotice = typeof StaffNotice.Type;
 

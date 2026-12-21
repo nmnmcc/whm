@@ -21,13 +21,15 @@ import { ModuleError, unreachable } from "./ModuleError.ts";
  * Clients that know whom they speak to. One demands a valid certificate. The
  * others are for panels whose certificate is not valid, such as one that they
  * signed themselves: each takes only the certificate that staff trust, and
- * none while there is none. They share no connection.
+ * none while there is none. `outward` is for addresses that someone typed in,
+ * and goes only where `Reach` admits. They share no connection.
  */
 export class Http extends Context.Service<
   Http,
   {
     readonly verifying: HttpClient.HttpClient;
     readonly pinned: (certificate: Fingerprint | null) => HttpClient.HttpClient;
+    readonly outward: HttpClient.HttpClient;
   }
 >()("wsctl/server/modules/Http") {}
 

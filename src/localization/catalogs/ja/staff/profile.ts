@@ -22,9 +22,13 @@ export const profile: StaffTexts["profile"] = {
     notice: {
       tickets: "お問い合わせの新しいメッセージ",
       orders: "新規注文",
+      cancellations: "顧客からの解約申請",
+      todos: "手作業が必要なドメインの処理",
+      summary: "日次処理の結果",
       customers: "顧客による登録情報の変更",
       failures: "失敗した処理",
       disputes: "異議が申し立てられた支払い",
+      einvoices: "Peppol で配信された、または配信に失敗した電子請求書",
       security: "スタッフのログイン失敗の多発",
       domains: "レジストラとの差異",
     },

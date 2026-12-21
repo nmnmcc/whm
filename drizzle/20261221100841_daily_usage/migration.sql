@@ -1,0 +1,1 @@
+ALTER TYPE "daily_task" ADD VALUE 'usage' BEFORE 'follow_up';

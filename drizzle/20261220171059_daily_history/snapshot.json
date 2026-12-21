@@ -1,0 +1,803 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3ad5f2b8-e574-4e2f-b6c5-76a6a5bf1146",
+  "prevIds": [
+    "1d61cbda-e7d0-4da1-beb4-cea76f366976"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task",
+        "n|enum|public.daily_task",
+        "e|enum|public.daily_task",
+        "n|type|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_days"
+      ],
+      "writes": [
+        "s|tbl|public.daily_days",
+        "n|tbl|public.daily_days",
+        "e|tbl|public.daily_days",
+        "n|rel|public.daily_days",
+        "n|type|public.daily_days",
+        "n|rel|public.daily_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|tbl|public.daily_entries",
+        "n|tbl|public.daily_entries",
+        "e|tbl|public.daily_entries",
+        "n|rel|public.daily_entries",
+        "n|type|public.daily_entries",
+        "n|rel|public.daily_entries_pkey",
+        "n|rel|public.daily_entries_once"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.daily_task"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_entries",
+        "daily_entries_day_id_index"
+      ],
+      "writes": [
+        "s|idx|public.daily_entries_day_id_index",
+        "n|idx|public.daily_entries_day_id_index",
+        "e|idx|public.daily_entries_day_id_index",
+        "n|rel|public.daily_entries_day_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|col|public.daily_entries.day",
+        "n|col|public.daily_entries.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_entries",
+        "daily_entries_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.daily_entries_ticket_id_index",
+        "n|idx|public.daily_entries_ticket_id_index",
+        "e|idx|public.daily_entries_ticket_id_index",
+        "n|rel|public.daily_entries_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|col|public.daily_entries.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "n|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "e|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "n|con|public.daily_entries.daily_entries_day_daily_days_day_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.daily_days",
+        "n|sch|public",
+        "n|col|public.daily_entries.day",
+        "n|col|public.daily_days.day",
+        "e|uniqueness|public.daily_days.day"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_customer_id_customers_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_customer_id_customers_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_customer_id_customers_id_fkey",
+        "n|con|public.daily_entries.daily_entries_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.daily_entries.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_invoice_id_invoices_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_invoice_id_invoices_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_invoice_id_invoices_id_fkey",
+        "n|con|public.daily_entries.daily_entries_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.daily_entries.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_order_id_orders_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_order_id_orders_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_order_id_orders_id_fkey",
+        "n|con|public.daily_entries.daily_entries_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.daily_entries.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_service_id_services_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_service_id_services_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_service_id_services_id_fkey",
+        "n|con|public.daily_entries.daily_entries_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.daily_entries.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_domain_id_domains_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_domain_id_domains_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_domain_id_domains_id_fkey",
+        "n|con|public.daily_entries.daily_entries_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.daily_entries.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_ticket_id_tickets_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_ticket_id_tickets_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_ticket_id_tickets_id_fkey",
+        "n|con|public.daily_entries.daily_entries_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.daily_entries.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_entries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_task",
+        "values": [
+          "invoice",
+          "charge",
+          "remind",
+          "late_fee",
+          "end",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "renew",
+          "compare",
+          "close",
+          "delete"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "began_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "ended_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "compared",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "deleted",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "task",
+        "type": "daily_task",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "trouble",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_day_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_day_daily_days_day_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "day"
+        ],
+        "schemaTo": "public",
+        "tableTo": "daily_days",
+        "columnsTo": [
+          "day"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_days",
+        "name": "daily_days_pkey",
+        "columns": [
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_once",
+        "nameExplicit": true,
+        "columns": [
+          "day",
+          "task",
+          "customer_id",
+          "invoice_id",
+          "order_id",
+          "service_id",
+          "domain_id",
+          "ticket_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_one_subject",
+        "value": "num_nonnulls(\"customer_id\", \"invoice_id\", \"order_id\", \"service_id\", \"domain_id\", \"ticket_id\") = 1 or (\"trouble\" is not null and num_nonnulls(\"customer_id\", \"invoice_id\", \"order_id\", \"service_id\", \"domain_id\", \"ticket_id\") = 0)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

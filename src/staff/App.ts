@@ -26,6 +26,7 @@ import { outside, portraitAt } from "./Client.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
 import { StaffRoute, usualOn } from "./routes.ts";
+import { FindEverything, SearchField } from "./Search.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 import { CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
@@ -174,33 +175,21 @@ const Frame = Html.component({
         skip,
         NavigationRail(h, {
           label: common.menu,
-          value: route._tag === "Overview" ? "overview" : (here?.area ?? null),
+          value: here?.area ?? null,
           expanded: menu !== "folded",
           modal: menu === "before",
           menu: { label: common.menu, onToggle: (isOpen) => Message.ToggledMenu({ isOpen, isInFront: false }) },
           fab: (isWide) => [Array.isReadonlyArrayNonEmpty(made) && create(isWide)],
           sections: [
             {
-              destinations: [
-                ...(Navigation.maySee(session, "Overview")
-                  ? [
-                      {
-                        value: "overview",
-                        label: titles.Overview,
-                        icon: "space_dashboard",
-                        href: StaffRoute.Overview.href(),
-                      },
-                    ]
-                  : []),
-                ...Array.flatMap(sections, ({ area, entries, home, icon }) =>
-                  Option.match(Array.head(entries), {
-                    onNone: () => [],
-                    onSome: ({ href }) => [
-                      { value: area, label: frame.areas[area], icon, href: (home ?? href)(), ...marked(entries) },
-                    ],
-                  }),
-                ),
-              ],
+              destinations: Array.flatMap(sections, ({ area, entries, home, icon }) =>
+                Option.match(Array.head(entries), {
+                  onNone: () => [],
+                  onSome: ({ href }) => [
+                    { value: area, label: frame.areas[area], icon, href: (home ?? href)(), ...marked(entries) },
+                  ],
+                }),
+              ),
             },
           ],
         }),
@@ -214,6 +203,7 @@ const Frame = Html.component({
               }),
             ),
             brand,
+            SearchField(h, {}),
             AccountMenu(h, {
               props: {
                 realm: "staff",
@@ -300,6 +290,7 @@ const Provided = Component.provide(Frame, [
   Address.layer,
   GetCounts.layer,
   CountTickets.layer,
+  FindEverything.layer,
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

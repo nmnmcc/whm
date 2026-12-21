@@ -23,9 +23,13 @@ export const profile: StaffTexts["profile"] = {
     notice: {
       tickets: "Neue Nachrichten in Anfragen",
       orders: "Neue Bestellungen",
+      cancellations: "Kündigungen aus der Kundschaft",
+      todos: "Arbeiten an Domains, die wsctl Ihnen überlässt",
+      summary: "Zusammenfassung der täglichen Arbeiten",
       customers: "Angaben, die Kundinnen und Kunden ändern",
       failures: "Fehlgeschlagene Aufgaben",
       disputes: "Angefochtene Zahlungen",
+      einvoices: "Über Peppol zugestellte oder gescheiterte E-Rechnungen",
       security: "Zu viele fehlgeschlagene Anmeldungen beim Team",
       domains: "Abweichungen bei Registraren",
     },

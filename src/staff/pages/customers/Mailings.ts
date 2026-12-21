@@ -25,10 +25,11 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { blankDraft, DraftFields, draftLayers, LanguageTabs } from "../setup/Drafts.ts";
+import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
 import { ListGroups } from "./Groups.ts";
 import { countLayer, Reached } from "./Reached.ts";
+import { Writing } from "./Writing.ts";
 
 const group = "mailings";
 
@@ -127,8 +128,6 @@ const blankAudience = (kind: Kind): TypedAudience => {
 
 const read = Schema.decodeOption(Mailing);
 
-const isBlank = ({ body, subject }: typeof blankDraft) => body === "" && subject === "";
-
 /** One after the other, they cannot be misunderstood. */
 const Step = <M, C extends View.Children<M>>(h: Html.H<M>, index: number, title: string, ...children: C) =>
   h.section
@@ -207,8 +206,6 @@ export const Mailings = Html.component({
         isMarketing: false,
         begun: null,
       };
-      const language = opened ?? words.house;
-
       const writing = MailingForm(h, {
         props: { success: null, subject: null, initial },
         onEmit: { Sent: ({ result }) => Message.Sent({ customers: result.customers }) },
@@ -255,7 +252,6 @@ export const Mailings = Html.component({
           };
 
           const { value: values } = form.whole;
-          const others = Struct.omit(draft.value, [language]);
           const matter = Schema.decodeUnknownOption(Matter)(values.audience);
           const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
             Belonging(h, {
@@ -391,37 +387,11 @@ export const Mailings = Html.component({
               2,
               own.content,
               h.div.class("form").children(beginning),
-              LanguageTabs(
-                h,
-                words,
-                {
-                  language,
-                  written: Struct.keys(draft.value),
-                  writtenLabel: texts.setup.ownTemplates.hasText,
-                  wrong: Array.filter(
-                    Language.literals,
-                    (each) => each !== language && form.problem(`${draft.path}.${each}`) !== undefined,
-                  ),
-                  wrongLabel: texts.catalog.options.incomplete,
-                  onSelect: (chosenLanguage) => Message.Chosen({ language: chosenLanguage }),
-                },
-                h.div.children(
-                  DraftFields(
-                    h,
-                    texts,
-                    fields,
-                    {
-                      path: `${draft.path}.${language}`,
-                      value: draft.value[language] ?? { subject: "", body: "" },
-                      set: (next) =>
-                        draft.set(
-                          isBlank(next) && Struct.keys(others).length > 0 ? others : { ...others, [language]: next },
-                        ),
-                    },
-                    { language, purpose: topic },
-                  ),
-                ),
-              ),
+              Writing(h, texts, words, form, fields, draft, {
+                opened,
+                onSelect: (language) => Message.Chosen({ language }),
+                purpose: topic,
+              }),
               h.p.class("faint small").children(own.intro),
               Option.match(
                 Schema.decodeOption(OwnTemplateInput)({

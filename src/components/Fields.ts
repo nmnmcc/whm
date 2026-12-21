@@ -56,7 +56,7 @@ export interface Labelled {
 }
 
 export interface Texted extends Labelled {
-  readonly type?: "email" | "search" | "tel" | "text" | "url";
+  readonly type?: "email" | "search" | "tel" | "text" | "time" | "url";
   /** What the browser may fill in, by the names of the HTML standard. */
   readonly autocomplete?: string;
 }

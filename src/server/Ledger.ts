@@ -27,7 +27,7 @@ import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Account, accountMoney, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -68,7 +68,7 @@ export const leftOf = ({ allocations, amount, isStruck, refunds }: Booked) => {
 
 type Delivering = (
   invoice: Invoice,
-) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Delivery>;
+) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery>;
 
 /** What a payment changes besides the books. */
 // oxlint-disable-next-line effecttsgo/leaking-requirements -- It takes part in the operation that books the payment.

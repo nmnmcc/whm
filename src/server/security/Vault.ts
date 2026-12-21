@@ -19,6 +19,7 @@ export type Purpose =
   | "consent"
   | "elsewhere"
   | "field"
+  | "hook"
   | "forwarding"
   | "keeping"
   | "mail"
