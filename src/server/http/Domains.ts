@@ -104,6 +104,8 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
           Effect.andThen(Domains.edit(params.id, payload), DomainExtras.settle(params.id, payload.agreedExtras)),
         ),
       ),
+    answerRegistry: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Management.answerRegistry(subject, payload.answers))),
     handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
     removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) =>

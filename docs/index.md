@@ -49,6 +49,8 @@ If you come from another billing system, look here first.
   SparkPost.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
+- **It asks for registries only what their registrars describe to it.** [The extensions](integrations.md#what-registries-ask)
+  with more questions, such as those of Italy, are registered by hand.
 - **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
   accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie

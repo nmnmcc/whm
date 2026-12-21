@@ -259,7 +259,6 @@ export type FieldView = typeof FieldView.Type;
 
 /** A field as those see it who fill it in. */
 export const AskedField = Schema.Struct({
-  id: FieldId,
   key: FieldKey,
   name: TranslatedLine,
   description: TranslatedNotes,

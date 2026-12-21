@@ -9,9 +9,9 @@ import * as Form from "#components/Form";
 import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { type FilledField, questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
+import { questionsOf, withAnswers, withQuestions } from "#domain/CustomFields";
 import { ActivityId, FieldId, TicketId } from "#domain/Ids";
-import { StaffTicketView, TicketFieldsInput } from "#domain/Support";
+import { StaffTicketView, type TicketField, TicketFieldsInput } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -67,7 +67,7 @@ export const TicketFields = Html.component({
       const { ticket: own } = texts.support;
       const { seen, ticket } = h.props;
       const { fields: asked, id, keptFields } = ticket;
-      const factsOf = (filled: ReadonlyArray<FilledField>) =>
+      const factsOf = (filled: ReadonlyArray<TicketField>) =>
         Facts(
           h,
           keptFactsWith(words, filled, (field) =>

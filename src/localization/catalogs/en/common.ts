@@ -180,6 +180,8 @@ export const common = {
   yes: "Yes",
   no: "No",
   none: "None",
+  /** Stands where nobody has answered yet, which is no answer. */
+  notGiven: "Not given",
   optional: "optional",
   /** A choice that has not been made yet. */
   choose: "Please choose",

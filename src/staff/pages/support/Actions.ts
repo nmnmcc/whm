@@ -8,9 +8,9 @@ import * as Form from "#components/Form";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
-import { type AskedField, questionOf } from "#domain/CustomFields";
+import { questionOf } from "#domain/CustomFields";
 import { beginningOf } from "#domain/Markdown";
-import { askedBy } from "#domain/Support";
+import { askedBy, type DepartmentField } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -22,11 +22,11 @@ interface Told {
 }
 
 /** The custom fields of a department that rules and plans can set: all but passwords. */
-const settableIn = (departments: Choices["departments"], departmentId: string | null): ReadonlyArray<AskedField> =>
+const settableIn = (departments: Choices["departments"], departmentId: string | null): ReadonlyArray<DepartmentField> =>
   Array.filter(askedBy(departments, departmentId), ({ shape }) => shape._tag !== "Password");
 
 /** What a field is set to at first: a tick is ticked, and a text empty. */
-const firstValue = ({ shape }: AskedField): FieldSetting["value"] => (shape._tag === "Tick" ? true : "");
+const firstValue = ({ shape }: DepartmentField): FieldSetting["value"] => (shape._tag === "Tick" ? true : "");
 
 /** The custom field that an action sets, of the department that the ticket is in then, and what it is set to. */
 const SettingFields = <M, Whole extends object>(
@@ -34,7 +34,7 @@ const SettingFields = <M, Whole extends object>(
   { texts, words }: Told,
   fields: Fields.Fields<M, Whole>,
   setting: Form.Cell<typeof FieldSetting.Encoded | null, Whole>,
-  settable: ReadonlyArray<AskedField>,
+  settable: ReadonlyArray<DepartmentField>,
 ) => {
   const own = texts.support.actions;
   const chosen = Array.findFirst(settable, ({ id }) => id === setting.value?.fieldId);

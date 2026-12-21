@@ -8,7 +8,7 @@ import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { CartDomain, CartProduct, CartRenewal, saidLast } from "#domain/Cart";
+import { CartProduct, CartRenewal, KeptDomain, saidLast } from "#domain/Cart";
 import { DomainId, ServiceId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
@@ -59,7 +59,7 @@ const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
 
 export const Contents = Schema.Struct({
   items: fitting(Item),
-  domains: fitting(CartDomain),
+  domains: fitting(KeptDomain),
   renewals: fitting(Renewal),
   renewedServices: fitting(RenewedService),
   promotion: fittingOrNone(PromotionCode),
@@ -78,7 +78,7 @@ export const empty: Contents = {
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was put in, or a domain that is in already was changed. */
-  Added: { items: Schema.Array(Item), domains: Schema.Array(CartDomain), renewals: Schema.Array(Renewal) },
+  Added: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain), renewals: Schema.Array(Renewal) },
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
   RenewalRemoved: { domainId: DomainId },

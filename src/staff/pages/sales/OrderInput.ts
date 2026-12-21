@@ -3,6 +3,7 @@ import { Array, Option, pipe, Record, Schema, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
 import { isOrderable } from "#domain/Cart";
+import { withAnswers, withQuestions } from "#domain/CustomFields";
 import { ProductId } from "#domain/Ids";
 import type { SellableProduct } from "#domain/Selling";
 import { OwnFees, Sale, SoldCart, SoldDomain, SoldProduct } from "#domain/Selling";
@@ -23,7 +24,7 @@ export type WrittenItem = typeof Item.Encoded;
 export const OrderInput = Schema.Struct({
   ...Struct.omit(Sale.fields, ["cart"]),
   products: Schema.Array(Item),
-  domains: Schema.Array(SoldDomain),
+  domains: Schema.Array(withQuestions(SoldDomain.fields)),
   reduction: SoldCart.fields.reduction,
 }).check(...isOrderable);
 export type OrderInput = typeof OrderInput.Type;
@@ -57,7 +58,7 @@ export const hasDomains =
 export const saleOf = ({ domains, products, reduction, ...sale }: OrderInput): Sale => ({
   ...sale,
   cart: {
-    domains,
+    domains: Array.map(domains, withAnswers),
     reduction,
     products: Array.map(products, ({ extras, settings, ...product }) => ({
       ...product,

@@ -1,0 +1,1 @@
+ALTER TABLE "domains" ADD COLUMN "registry_values" jsonb DEFAULT '{}' NOT NULL;

@@ -11,7 +11,6 @@ import {
   Questions,
   type Shape,
 } from "#domain/CustomFields";
-import { FieldId } from "#domain/Ids";
 import * as Problem from "#domain/Problem";
 
 const key = (text: string) => FieldKey.make(text);
@@ -27,7 +26,6 @@ const line = (value: string, pattern: string | null = null): Text => ({
 });
 
 const asked = (name: string, shape: Shape): AskedField => ({
-  id: FieldId.make("0199aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee"),
   key: key(name),
   name: { en: name },
   description: {},

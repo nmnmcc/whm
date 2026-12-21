@@ -82,6 +82,7 @@ export const QuestionField = <M, Whole extends object>(
         Link: () => fields.text(text, { ...labelled, type: "url" }),
         Choice: ({ choices }) =>
           fields.optionalSelect(chosen(text), {
+            none: words.messages.common.notGiven,
             ...labelled,
             options: Array.map(choices, (choice) => ({ value: choice.value, label: choiceLabel(words, choice) })),
           }),
@@ -89,7 +90,11 @@ export const QuestionField = <M, Whole extends object>(
           PlaceForm(h, {
             props: { country: Option.none(), language: words.language },
             view: ({ codes }) =>
-              fields.optionalSelect(chosen(text), { ...labelled, options: countries(words.format, codes) }),
+              fields.optionalSelect(chosen(text), {
+                none: words.messages.common.notGiven,
+                ...labelled,
+                options: countries(words.format, codes),
+              }),
           }),
       });
     },
@@ -127,10 +132,10 @@ export const keptFacts = (
   Array.map(filled, (field) => [words.translate(field.name), keptText(words, field)]);
 
 /** The same for staff, with a way to see each password that is stored. */
-export const keptFactsWith = <Shown>(
+export const keptFactsWith = <Field extends FilledField, Shown>(
   words: Wording,
-  filled: ReadonlyArray<FilledField>,
-  password: (field: FilledField) => Shown,
+  filled: ReadonlyArray<Field>,
+  password: (field: Field) => Shown,
 ): ReadonlyArray<readonly [name: string, value: string | Shown]> =>
   Array.map(filled, (field) => [
     words.translate(field.name),

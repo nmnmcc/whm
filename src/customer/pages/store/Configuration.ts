@@ -2,7 +2,7 @@
 import { Array, Option, pipe, Record, Schema } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type Cart, CartDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
+import { type Cart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
@@ -15,7 +15,7 @@ import type { Wanted } from "./Trial.ts";
 export const Source = Schema.Literals(["register", "transfer", "own"]);
 export type Source = typeof Source.Type;
 
-const { authCode, extras, language, name, years } = CartDomain.fields;
+const { authCode, extras, language, name, years } = KeptDomain.fields;
 
 const Domain = Schema.Struct({ source: Source, name, years, authCode, extras, language });
 
@@ -83,7 +83,7 @@ const productOf = (
   ),
 });
 
-const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
+const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
   if (domain === null || domain.source === "own") return [];
   const { source: kind, ...terms } = domain;
   return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];

@@ -12,6 +12,7 @@ import {
   ContactId,
   CustomerId,
   DepartmentId,
+  FieldId,
   IncomingMailId,
   MailFilterId,
   ServiceId,
@@ -296,18 +297,26 @@ export type ReplyView = typeof ReplyView.Type;
 export const isLatestFirst = (replies: ReadonlyArray<Pick<ReplyView, "id">>): boolean =>
   Option.exists(Option.all([Array.head(replies), Array.last(replies)]), ([first, last]) => first.id > last.id);
 
+/** A custom field of a department for staff, who name it by its ID in rules and plans. */
+export const DepartmentField = Schema.Struct({ ...AskedField.fields, id: FieldId });
+export type DepartmentField = typeof DepartmentField.Type;
+
+/** The same with what a ticket has of it. Fields that it kept from two departments can have the same key. */
+export const TicketField = Schema.Struct({ ...FilledField.fields, id: FieldId });
+export type TicketField = typeof TicketField.Type;
+
 /** What a ticket has of custom fields. */
-const filled = {
+const filled = <Field extends Schema.Top>(field: Field) => ({
   /** Those of its department, as they are asked of whoever reads them. */
-  fields: Schema.Array(FilledField),
+  fields: Schema.Array(field),
   /** What was filled in while it was in other departments, which nobody is asked any more. */
-  keptFields: Schema.Array(FilledField),
-};
+  keptFields: Schema.Array(field),
+});
 
 /** A ticket with its messages, for whoever opened it. */
 export const TicketView = Schema.Struct({
   ...TicketEntry.fields,
-  ...filled,
+  ...filled(FilledField),
   service: Schema.NullOr(ServiceName),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
@@ -382,7 +391,7 @@ export type StaffFieldsInput = typeof StaffFieldsInput.Type;
 
 export const StaffTicketView = Schema.Struct({
   ...StaffTicketEntry.fields,
-  ...filled,
+  ...filled(TicketField),
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
   closedBy: Schema.NullOr(Closers),
@@ -455,14 +464,14 @@ export const DepartmentView = Schema.Struct({
   id: DepartmentId,
   staff: Schema.Array(Colleague),
   /** Its custom fields, as staff fill them in. */
-  fields: Schema.Array(AskedField),
+  fields: Schema.Array(DepartmentField),
 });
 
 /** The custom fields that one of these departments asks. None are asked before one is chosen. */
-export const askedBy = (
-  departments: ReadonlyArray<typeof DepartmentChoice.Type>,
+export const askedBy = <Field>(
+  departments: ReadonlyArray<{ readonly id: DepartmentId; readonly fields: ReadonlyArray<Field> }>,
   id: string | null,
-): ReadonlyArray<AskedField> =>
+): ReadonlyArray<Field> =>
   Option.match(
     Array.findFirst(departments, (department) => department.id === id),
     { onNone: Array.empty, onSome: ({ fields }) => fields },
