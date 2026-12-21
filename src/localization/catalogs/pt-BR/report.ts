@@ -114,6 +114,19 @@ export const report: Messages["report"] = {
       title: "Crédito concedido",
       about: "O que entrou no crédito das contas a cada dia, e por quê. O que foi usado dele não está incluído.",
     },
+    projects: {
+      title: "Projetos",
+      about: "Projetos iniciados no período, o andamento deles e quanto tempo foi trabalhado neles.",
+    },
+    project_time: {
+      title: "Horas trabalhadas",
+      about: "As horas trabalhadas em projetos no período, por pessoa e por projeto, e quanto delas foi cobrado.",
+    },
+    project_money: {
+      title: "Receita de projetos",
+      about:
+        "O que os clientes pagaram no período pelas horas trabalhadas em projetos, descontado o que as notas de crédito devolveram.",
+    },
   },
   column: {
     renewals: "Renovações",
@@ -197,6 +210,14 @@ export const report: Messages["report"] = {
     department: "Departamento",
     tickets: "Chamados",
     stillOpen: "Ainda abertos",
+    project: "Projeto",
+    responsible: "Responsável",
+    createdOn: "Iniciado em",
+    isDone: "Concluído",
+    tasks: "Tarefas",
+    tasksDone: "Tarefas concluídas",
+    hours: "Horas",
+    billedHours: "Horas cobradas",
     firstReplyHours: "Tempo mediano até a primeira resposta (horas)",
     rating: "Avaliação média",
     company: "Empresa",

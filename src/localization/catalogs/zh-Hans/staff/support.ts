@@ -162,14 +162,8 @@ export const support: StaffTexts["support"] = {
   statuses: {
     intro:
       "前几个状态由 wsctl 自动设置。名称和颜色可以更改，但只有“已回复”的含义可以更改。您可以添加任意数量的自定义状态。",
-    add: "新建状态",
-    edit: "编辑状态",
-    name: "名称",
     nameHint: "客户也会看到。",
     usualNameHint: "客户也会看到。留空时，wsctl 在每种语言中使用自己的名称。",
-    hue: "颜色",
-    usualHue: "按含义",
-    meaning: "含义",
     meaningHint: "wsctl 据此判断哪些工单需要计数、优先显示给员工，以及在无回应时关闭。",
   },
   succession: {

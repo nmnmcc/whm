@@ -55,12 +55,17 @@ export interface Kept {
   readonly storeId: StoreId | null;
 }
 
-const { attachments, downloads, fileHomes, pictures, stores, templateFiles } = tables;
+const { attachments, downloads, fileHomes, pictures, projectFiles, stores, templateFiles } = tables;
 
-/** The tables whose rows are files of a kind. The files of the look are in the settings. */
-const records = { attachments, mails: templateFiles, downloads, pictures };
-type Recorded = keyof typeof records;
-type Table = (typeof records)[Recorded];
+/** The tables whose rows are files of a kind. Projects keep theirs as the desk does. The files of the look are in the settings. */
+type Recorded = Exclude<FileKind, "look">;
+type Table = typeof attachments | typeof projectFiles | typeof templateFiles | typeof downloads | typeof pictures;
+const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
+  attachments: [attachments, projectFiles],
+  mails: [templateFiles],
+  downloads: [downloads],
+  pictures: [pictures],
+};
 
 const isRecorded = (kind: FileKind): kind is Recorded => kind !== "look";
 
@@ -165,18 +170,18 @@ interface Counted {
 const counted = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* office;
-  const ofTable = (kind: Recorded) => {
-    const table: Table = records[kind];
-    return read
+  const ofTable = (kind: Recorded, table: Table) =>
+    read
       .select({ storeId: table.storeId, files: count() })
       .from(table)
       .where(isNotNull(table.storedAs))
       .groupBy(table.storeId)
       .pipe(Effect.orDie, Effect.map(Array.map(({ files, storeId }): Counted => ({ kind, storeId, files }))));
-  };
-  const rows = yield* Effect.forEach(Array.filter(FileKind.literals, isRecorded), ofTable, {
-    concurrency: "unbounded",
-  });
+  const kinds: ReadonlyArray<Recorded> = Array.filter(FileKind.literals, isRecorded);
+  const rows = yield* Effect.all(
+    Array.flatMap(kinds, (kind) => Array.map(records[kind], (table) => ofTable(kind, table))),
+    { concurrency: "unbounded" },
+  );
   const look = Array.map(lookFilesOf(settings), ([, { storeId }]): Counted => ({ kind: "look", storeId, files: 1 }));
   return [...Array.flatten(rows), ...look];
 });
@@ -344,21 +349,25 @@ const astray = Effect.fnUntraced(function* (kind: FileKind, home: StoreId | null
     );
   }
   const { read } = yield* Database;
-  const table: Table = records[kind];
-  const rows = yield* read
-    .select({ storedAs: table.storedAs, storeId: table.storeId })
-    .from(table)
-    .where(
-      and(
-        isNotNull(table.storedAs),
-        sql`${table.storeId} is distinct from ${home}`,
-        Array.isReadonlyArrayNonEmpty(skipped) ? notInArray(table.storedAs, [...skipped]) : undefined,
-      ),
-    )
-    .limit(batch)
-    .pipe(Effect.orDie);
-  return Array.filterMap(rows, ({ storeId, storedAs }) =>
-    storedAs === null ? Result.failVoid : Result.succeed({ storedAs, storeId }),
+  const rows = yield* Effect.forEach(records[kind], (table: Table) =>
+    read
+      .select({ storedAs: table.storedAs, storeId: table.storeId })
+      .from(table)
+      .where(
+        and(
+          isNotNull(table.storedAs),
+          sql`${table.storeId} is distinct from ${home}`,
+          Array.isReadonlyArrayNonEmpty(skipped) ? notInArray(table.storedAs, [...skipped]) : undefined,
+        ),
+      )
+      .limit(batch)
+      .pipe(Effect.orDie),
+  );
+  return Array.take(
+    Array.filterMap(Array.flatten(rows), ({ storeId, storedAs }) =>
+      storedAs === null ? Result.failVoid : Result.succeed({ storedAs, storeId }),
+    ),
+    batch,
   );
 });
 
@@ -377,13 +386,15 @@ const settle = (kind: FileKind, { storeId, storedAs }: Kept, home: StoreId | nul
         return Array.some(Record.values(before.lookFiles), isIt);
       }
       const writer = yield* Writer;
-      const table: Table = records[kind];
-      const rows = yield* writer
-        .update(table)
-        .set({ storeId: home })
-        .where(and(eq(table.storedAs, storedAs), sql`${table.storeId} is not distinct from ${storeId}`))
-        .returning({ storedAs: table.storedAs });
-      return Array.isReadonlyArrayNonEmpty(rows);
+      // A name is in one record only, so at most one of the tables has it.
+      const rows = yield* Effect.forEach(records[kind], (table: Table) =>
+        writer
+          .update(table)
+          .set({ storeId: home })
+          .where(and(eq(table.storedAs, storedAs), sql`${table.storeId} is not distinct from ${storeId}`))
+          .returning({ storedAs: table.storedAs }),
+      );
+      return Array.isReadonlyArrayNonEmpty(Array.flatten(rows));
     }),
   ).pipe(Effect.orDie);
 
@@ -438,7 +449,7 @@ const isOwnName = (name: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 const referred = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
   const { read } = yield* Database;
   const { settings } = yield* office;
-  const found = yield* Effect.forEach(Record.values(records), (table: Table) =>
+  const found = yield* Effect.forEach(Array.flatten(Record.values(records)), (table: Table) =>
     read
       .select({ storedAs: table.storedAs })
       .from(table)

@@ -4,14 +4,16 @@ import { Array, Effect, HashMap, Option, Order, Redacted, Ref, Stream, String } 
 import type { StoreId } from "#domain/Ids";
 import type { FileKind, Homes, StoreInput } from "#domain/Stores";
 import { Email } from "#domain/Text";
+import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Look from "#server/Look";
 import { inquiry, office, operation } from "#server/Operation";
+import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
-import { addDepartment, answerOf, stored, upload } from "../../support/desk.ts";
+import { addAdmin, addDepartment, answerOf, asAdmin, stored, upload } from "../../support/desk.ts";
 import * as S3 from "../../support/s3.ts";
 import * as World from "../../support/world.ts";
 
@@ -59,9 +61,39 @@ const asking = Effect.map(
     ),
 );
 
-/** What the attachments hold, wherever they lie. */
+/** Begins a project that keeps a file that holds a text. */
+const planning = (text: string) =>
+  Effect.gen(function* () {
+    yield* World.setRules({ projects: true });
+    const lead = { id: yield* addAdmin("Lead"), permissions: ["all"] as const };
+    const project = yield* operation(
+      Projects.create(
+        {
+          title: "Move",
+          customerId: null,
+          assigneeId: null,
+          status: "open",
+          dueOn: null,
+          ticketId: null,
+          taskListId: null,
+        },
+        lead,
+      ),
+    ).pipe(asAdmin(lead.id));
+    yield* withFiles(
+      [upload("plan.txt", text)],
+      (files) => operation(Projects.addFiles(project, files, lead)),
+      "attachments",
+    ).pipe(asAdmin(lead.id));
+  });
+
+/** What the files of tickets and projects hold, wherever they lie. */
 const attached = Effect.gen(function* () {
-  const rows = yield* Database.use(({ read }) => read.select().from(tables.attachments));
+  const { read } = yield* Database;
+  const rows = [
+    ...(yield* read.select().from(tables.attachments)),
+    ...(yield* read.select().from(tables.projectFiles)),
+  ];
   return yield* Effect.forEach(rows, (row) => Stream.mkString(Stream.decodeText(Stores.contentOf(row))));
 });
 
@@ -110,27 +142,29 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       const id = yield* Stores.add(bucket({ prefix: "wsctl/" }));
       const ask = yield* asking;
       yield* ask("on the machine");
-      assert.lengthOf(yield* stored, 1);
+      yield* planning("planned on the machine");
+      assert.lengthOf(yield* stored, 2);
 
       yield* goTo({ attachments: id });
       assert.deepStrictEqual(yield* World.waiting, ["move"]);
-      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 1, elsewhere: 1 });
+      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 2, elsewhere: 2 });
       yield* World.work;
-      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 1, elsewhere: 0 });
+      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { home: id, files: 2, elsewhere: 0 });
       assert.deepStrictEqual(yield* stored, []);
 
       yield* ask("in the bucket");
       assert.deepStrictEqual(yield* stored, []);
       const keys = yield* objects;
-      assert.lengthOf(keys, 2);
+      assert.lengthOf(keys, 3);
       assert.isTrue(Array.every(keys, String.startsWith("wsctl-files.s3.eu-central-1.example/wsctl/")));
-      assert.sameMembers(yield* attached, ["on the machine", "in the bucket"]);
+      const all = ["on the machine", "planned on the machine", "in the bucket"];
+      assert.sameMembers(yield* attached, all);
 
       yield* goTo({});
       yield* World.work;
-      assert.lengthOf(yield* stored, 2);
+      assert.lengthOf(yield* stored, 3);
       assert.deepStrictEqual(yield* objects, []);
-      assert.sameMembers(yield* attached, ["on the machine", "in the bucket"]);
+      assert.sameMembers(yield* attached, all);
 
       const logged = yield* Database.use(({ read }) => read.query.activities.findMany({ columns: { activity: true } }));
       const tags = Array.map(logged, ({ activity }) => activity._tag);

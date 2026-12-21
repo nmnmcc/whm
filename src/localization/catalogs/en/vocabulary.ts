@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "See domains",
     "domains.change": "Change domains: name servers, lock, renewal",
     support: "Support",
+    projects: "See projects",
     affiliate: "Affiliate programme",
   },
   signInChange: {
@@ -208,6 +209,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "Waits for the customer, and closes by itself",
     done: "Counts as closed",
   },
+  projectStatus: { open: "Open", done: "Done" },
+  projectMeaning: { open: "Work goes on", done: "Counts as done" },
+  projectPart: { tasks: "Tasks", time: "Time worked", files: "Files", messages: "Messages to the customer" },
+  projectField: { title: "Title", customer: "Customer", status: "Status", assignee: "Assigned to", dueOn: "Due" },
   planLimit: {
     always: "In any case",
     until_reply: "Only if the customer does not write before",
@@ -312,7 +317,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Look at hosted domains",
   },
   fileKind: {
-    attachments: "Attachments of tickets",
+    attachments: "Files of tickets and projects",
     mails: "Attachments of mails",
     downloads: "Files to download",
     pictures: "Pictures",

@@ -372,6 +372,18 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} names you: {{subject}}",
       body: paragraphs("{{actor}} has named you in a note in ticket {{ticket}}:", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "News: {{project}}",
+      body: paragraphs(
+        "{{actor}} has done something in the project “{{project}}”, which you watch:",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} names you: {{project}}",
+      body: paragraphs("{{actor}} has named you in a message in the project “{{project}}”:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -420,6 +432,8 @@ export const mail: Messages["mail"] = {
     message: "Thank you for your message.\n\nWe have looked into it, and everything works again.",
     name: "Sam Taylor",
     product: "Web hosting M",
+    project: "Website relaunch",
+    status: "In progress",
     reason: "Payment overdue",
     event: "Priority: Medium → High",
     rule: "Nobody has answered for a day",

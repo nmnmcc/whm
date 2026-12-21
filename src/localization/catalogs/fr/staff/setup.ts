@@ -45,6 +45,9 @@ export const setup: StaffTexts["setup"] = {
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
       automation: "L’heure des tâches quotidiennes et la durée de conservation des journaux.",
+      projects: "Si l’équipe gère des projets, le prix d’une heure et ce que les clients voient de leurs projets.",
+      ProjectStatuses: "Où peut en être un projet, avec vos propres mots.",
+      TaskLists: "Les tâches par lesquelles de nouveaux projets peuvent commencer.",
       domains:
         "Avis d’expiration, serveurs de noms, renouvellements et noms premium, et ce que les clients peuvent faire eux-mêmes de leurs domaines.",
       support:
@@ -75,6 +78,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Illimité",
   isOn: "Activé",
   isOff: "Désactivé",
+  statuses: {
+    add: "Nouveau statut",
+    edit: "Modifier le statut",
+    hue: "Couleur",
+    usualHue: "Selon le sens",
+    meaning: "Sens",
+  },
   settings: {
     others: {
       none: "Aucune",
@@ -121,6 +131,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "Mène à",
     ownLink: "Une adresse à vous",
     addAccount: "Ajouter un compte",
+    projectParts: "Ce qu’ils voient en plus",
     network: "Réseau",
     groups: {
       numbers: "Numéros",
@@ -827,6 +838,7 @@ export const setup: StaffTexts["setup"] = {
       password: "Mot de passe",
       period: "Période",
       product: "Produit",
+      project: "Projet",
       quote: "Numéro de devis",
       reason: "Motif",
       renewableUntil: "Renouvelable jusqu’au",
@@ -835,6 +847,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Serveur",
       services: "Services",
       signature: "Formule de politesse",
+      status: "Statut",
       subject: "Objet",
       task: "Tâche",
       taxId: "Numéro fiscal",
@@ -864,6 +877,7 @@ export const setup: StaffTexts["setup"] = {
       Service: "Un service",
       Domain: "Un domaine",
       Invoice: "Une facture",
+      Project: "Un projet",
     },
     hasText: "Avec un texte",
     empty: "Il n’y a pas encore de modèle à vous. Avec un modèle, personne n’écrit deux fois le même e-mail.",

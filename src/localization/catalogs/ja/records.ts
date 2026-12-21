@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -11,6 +11,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
+  projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
@@ -67,6 +68,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "追加オプション",
   admin: "管理者",
@@ -99,6 +104,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
+  projectStatus: "プロジェクトのステータス",
   promotion: "プロモーション",
   quote: "見積書",
   registrar: "レジストラ",
@@ -106,6 +112,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   server: "サーバー",
   store: "バケット",
   settings: "設定",
+  taskList: "タスクリスト",
   taxRule: "税規則",
   template: "メールテンプレート",
   ticketRule: "お問い合わせのルール",
@@ -221,6 +228,33 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
+  ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
+  ProjectEdited: ({ changes, project }) =>
+    `プロジェクト「${project}」を編集：${Array.join(Array.map(changes, projectChanged), "、")}`,
+  ProjectDeleted: ({ project }) => `プロジェクト「${project}」を削除`,
+  TaskAdded: ({ project, projectTask: task }) => `プロジェクト「${project}」にタスク「${task}」を追加`,
+  TaskEdited: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を編集`,
+  TaskDone: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を完了に変更`,
+  TaskReopened: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を未完了に変更`,
+  TaskRemoved: ({ project, projectTask: task }) => `プロジェクト「${project}」からタスク「${task}」を削除`,
+  TasksArranged: ({ project }) => `プロジェクト「${project}」のタスクを並べ替え`,
+  TaskListTaken: ({ list, project }) => `プロジェクト「${project}」にタスクリスト「${list}」のタスクを追加`,
+  TimerStarted: ({ project }) => `プロジェクト「${project}」でタイマーを開始`,
+  TimerStopped: ({ minutes, project }) => `プロジェクト「${project}」のタイマーを ${format.minutes(minutes)} で停止`,
+  TimeEntered: ({ minutes, project }) => `プロジェクト「${project}」に ${format.minutes(minutes)} の作業時間を記録`,
+  TimeEdited: ({ project }) => `プロジェクト「${project}」の作業時間を編集`,
+  TimeRemoved: ({ project }) => `プロジェクト「${project}」の作業時間を削除`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `プロジェクト「${project}」の作業時間 ${format.minutes(minutes)} を ${format.money(amount)} で請求`,
+  ProjectFileAdded: ({ file, project }) => `プロジェクト「${project}」に ${file} を追加`,
+  ProjectFileRemoved: ({ file, project }) => `プロジェクト「${project}」から ${file} を削除`,
+  ProjectNoted: ({ project }) => `プロジェクト「${project}」でスタッフ宛てのメッセージを投稿`,
+  ProjectMessaged: ({ project }) => `プロジェクト「${project}」で顧客宛てのメッセージを投稿`,
+  ProjectTicketLinked: ({ project, ticket }) => `お問い合わせ ${ticket} をプロジェクト「${project}」に関連付け`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `お問い合わせ ${ticket} とプロジェクト「${project}」の関連付けを解除`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `請求書 ${number} をプロジェクト「${project}」に関連付け`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) =>
+    `請求書 ${number} とプロジェクト「${project}」の関連付けを解除`,
   MessageSent: ({ subject, customers }) => `メッセージ「${subject}」を ${format.number(customers)} 件の顧客に送信`,
   TicketOpened: ({ ticket }) => `お問い合わせ ${ticket} を作成`,
   TicketReplied: ({ ticket }) => `お問い合わせ ${ticket} に返信`,

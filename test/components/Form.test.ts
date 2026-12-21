@@ -46,6 +46,8 @@ const site: SiteView = {
   cancellation: true,
   verification: false,
   jointPayments: true,
+  projects: false,
+  projectsShown: false,
   passwordLength: 12,
   phonePin: false,
   signInWith: [],

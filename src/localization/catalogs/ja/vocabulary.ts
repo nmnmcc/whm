@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "ドメインの閲覧",
     "domains.change": "ドメインの変更（ネームサーバー、ロック、更新）",
     support: "サポート",
+    projects: "プロジェクト",
     affiliate: "アフィリエイト",
   },
   signInChange: {
@@ -198,6 +199,10 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "顧客の返信待ち（返信がなければ自動で終了）",
     done: "終了として扱う",
   },
+  projectStatus: { open: "進行中", done: "完了" },
+  projectMeaning: { open: "作業を継続", done: "完了として扱う" },
+  projectPart: { tasks: "タスク", time: "作業時間", files: "ファイル", messages: "顧客へのメッセージ" },
+  projectField: { title: "タイトル", customer: "顧客", status: "ステータス", assignee: "担当者", dueOn: "期限" },
   planLimit: {
     always: "必ず実行する",
     until_reply: "それまでに顧客から返信がない場合のみ",
@@ -302,7 +307,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "ホスティング中のドメインを確認",
   },
   fileKind: {
-    attachments: "お問い合わせの添付ファイル",
+    attachments: "お問い合わせとプロジェクトのファイル",
     mails: "メールの添付ファイル",
     downloads: "ダウンロード",
     pictures: "画像",

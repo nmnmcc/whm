@@ -120,6 +120,20 @@ export const report: Messages["report"] = {
       title: "Crédit accordé",
       about: "Ce qui est venu au crédit des comptes chaque jour, et pourquoi. Ce qui en a été utilisé n’y figure pas.",
     },
+    projects: {
+      title: "Projets",
+      about: "Les projets commencés pendant la période, leur avancement et le temps passé dessus.",
+    },
+    project_time: {
+      title: "Temps passé",
+      about:
+        "Le temps passé sur les projets pendant la période, par personne et par projet, et la part qui en a été facturée.",
+    },
+    project_money: {
+      title: "Revenus des projets",
+      about:
+        "Ce que les clients ont payé pendant la période pour le temps passé sur les projets, moins ce que les avoirs ont repris.",
+    },
   },
   column: {
     renewals: "Renouvellements",
@@ -203,6 +217,14 @@ export const report: Messages["report"] = {
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
+    project: "Projet",
+    responsible: "Responsable",
+    createdOn: "Commencé le",
+    isDone: "Terminé",
+    tasks: "Tâches",
+    tasksDone: "Tâches terminées",
+    hours: "Heures",
+    billedHours: "Heures facturées",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
     company: "Société",

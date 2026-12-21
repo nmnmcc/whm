@@ -21,6 +21,7 @@ export const ContactPermission = Schema.Literals([
   "domains",
   "domains.change",
   "support",
+  "projects",
   "affiliate",
 ]);
 export type ContactPermission = typeof ContactPermission.Type;
@@ -168,6 +169,22 @@ export type UsualTicketStatus = typeof UsualTicketStatus.Type;
  */
 export const TicketMeaning = Schema.Literals(["waiting", "held", "resting", "done"]);
 export type TicketMeaning = typeof TicketMeaning.Type;
+
+/** The statuses that wsctl gives to projects by itself: a new one is open, and the other one says that it is done. */
+export const UsualProjectStatus = Schema.Literals(["open", "done"]);
+export type UsualProjectStatus = typeof UsualProjectStatus.Type;
+
+/** What the status of a project says: work goes on, or it is over, as it was finished or given up. */
+export const ProjectMeaning = Schema.Literals(["open", "done"]);
+export type ProjectMeaning = typeof ProjectMeaning.Type;
+
+/** What customers can see of their projects besides how they stand. */
+export const ProjectPart = Schema.Literals(["tasks", "time", "files", "messages"]);
+export type ProjectPart = typeof ProjectPart.Type;
+
+/** What staff can change about a project, as its log names it. */
+export const ProjectField = Schema.Literals(["title", "customer", "status", "assignee", "dueOn"]);
+export type ProjectField = typeof ProjectField.Type;
 
 /** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
 export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);

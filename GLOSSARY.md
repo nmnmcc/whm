@@ -75,6 +75,12 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | pinned (in a list)                               | angeheftet                 | épinglé                             | fixado                    | ピン留め                    | 置顶                    | 置頂                    |
 | settings                                         | Einstellungen              | paramètres                          | configurações             | 設定                        | 设置                    | 設定                    |
 | application (in which people sign in with wsctl) | Anwendung                  | application                         | aplicativo                | アプリケーション            | 应用                    | 應用程式                |
+| project                                          | Projekt                    | projet                              | projeto                   | プロジェクト                | 项目                    | 專案                    |
+| task (of a project)                              | Aufgabe                    | tâche                               | tarefa                    | タスク                      | 任务                    | 任務                    |
+| task list                                        | Aufgabenliste              | liste de tâches                     | lista de tarefas          | タスクリスト                | 任务清单                | 任務清單                |
+| time worked                                      | Arbeitszeit                | temps passé                         | horas trabalhadas         | 作業時間                    | 工时                    | 工時                    |
+| timer                                            | Zeitmessung                | chronomètre                         | cronômetro                | タイマー                    | 计时器                  | 計時器                  |
+| watch (a ticket, a project)                      | beobachten                 | suivre                              | acompanhar                | ウォッチ                    | 关注                    | 關注                    |
 
 ## What happens to a service
 

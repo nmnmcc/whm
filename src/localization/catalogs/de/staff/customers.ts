@@ -254,6 +254,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "Das Konto, zu dem dieser Dienst gehört",
       Domain: "Das Konto, zu dem diese Domain gehört",
       Invoice: "Das Konto, zu dem diese Rechnung gehört",
+      Project: "Das Kundenkonto dieses Projekts",
     },
     template: "Mit einer Vorlage beginnen",
     noTemplate: "Ohne Vorlage",

@@ -250,6 +250,7 @@ export const customers = {
       Service: "The customer of this service",
       Domain: "The customer of this domain",
       Invoice: "The customer of this invoice",
+      Project: "The customer of this project",
     },
     template: "Begin with a template",
     noTemplate: "Without a template",

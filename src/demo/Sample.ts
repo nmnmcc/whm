@@ -24,6 +24,7 @@ import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductInput } from "#domain/Products";
+import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
@@ -166,6 +167,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       affiliates: true,
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
+      projects: true,
+      projectRate: 9000,
+      projectsShown: ["tasks", "time", "messages"],
     }),
   });
   yield* Effect.forEach(
@@ -860,5 +864,46 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+
+  // The move is planned as a project, which Lena follows in her account.
+  const { projects } = office.staff;
+  const [ada] = yield* projects.colleagues();
+  const moving = yield* projects.create({
+    payload: yield* given(ProjectInput, {
+      title: "Umzug von drei Websites",
+      customerId: id,
+      assigneeId: ada?.id ?? null,
+      status: "open",
+      dueOn: CalendarDate.addDays(today, 21),
+      ticketId: null,
+      taskListId: null,
+    }),
+  });
+  const [copied] = yield* Effect.forEach(
+    [
+      { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
+      { title: "Kopie von Lena prüfen lassen", dueOn: CalendarDate.addDays(today, 14) },
+      { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
+    ],
+    (task) =>
+      Effect.flatMap(given(TaskInput, { ...task, assigneeId: ada?.id ?? null }), (payload) =>
+        projects.addTask({ params: { id: moving }, payload }),
+      ),
+  );
+  if (ada !== undefined && copied !== undefined) {
+    const endedAt = yield* DateTime.now;
+    yield* projects.enterTime({
+      params: { id: moving },
+      payload: { adminId: ada.id, taskId: copied, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+    });
+    yield* projects.tick({ params: { id: moving, taskId: copied }, payload: { isDone: true } });
+  }
+  yield* projects.post({
+    params: { id: moving },
+    payload: yield* given(ProjectMessageInput, {
+      message: "Die Kopie Ihrer Websites ist eingerichtet. Die Zugangsdaten zum Prüfen kommen gleich per E-Mail.",
+      toCustomer: true,
+    }),
+  });
   return lettersAbout(ticket.number);
 });

@@ -64,8 +64,12 @@ import type {
   ProviderKind,
   SignInChange,
   Setup,
+  ProjectField,
+  ProjectMeaning,
+  ProjectPart,
   TicketField,
   TicketMeaning,
+  UsualProjectStatus,
   UsualTicketStatus,
   LockableField,
 } from "#domain/Vocabulary";
@@ -90,6 +94,8 @@ export interface InvoiceWords {
   readonly during: (what: string, period: string) => string;
   /** Work that is paid by the hour. */
   readonly worked: (what: string, hours: string, rate: string) => string;
+  /** Work on a task of a project. */
+  readonly projectTask: (project: string, task: string) => string;
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;
@@ -248,6 +254,12 @@ export interface Vocabulary {
   readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<UsualTicketStatus>;
   readonly ticketMeaning: Names<TicketMeaning>;
+  readonly projectStatus: Names<UsualProjectStatus>;
+  readonly projectMeaning: Names<ProjectMeaning>;
+  /** What customers can see of their projects. */
+  readonly projectPart: Names<ProjectPart>;
+  /** What staff can change about a project. */
+  readonly projectField: Names<ProjectField>;
   readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;
   /** Who may close a ticket. */
@@ -302,7 +314,9 @@ export interface MailWords {
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
-  readonly sample: Names<"customer" | "event" | "message" | "name" | "product" | "reason" | "rule" | "subject">;
+  readonly sample: Names<
+    "customer" | "event" | "message" | "name" | "product" | "project" | "reason" | "rule" | "status" | "subject"
+  >;
 }
 
 /** A rule of the operator in a form. */

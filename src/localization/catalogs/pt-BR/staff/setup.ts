@@ -45,6 +45,9 @@ export const setup: StaffTexts["setup"] = {
       Servers: "Onde as contas de hospedagem são criadas.",
       Registrars: "Onde os domínios são registrados.",
       automation: "A hora das tarefas diárias e por quanto tempo os registros são guardados.",
+      projects: "Se a equipe trabalha com projetos, quanto custa uma hora e o que os clientes veem dos projetos deles.",
+      ProjectStatuses: "Em que situação um projeto pode estar, com as suas palavras.",
+      TaskLists: "Tarefas com que novos projetos podem começar.",
       domains:
         "Avisos de expiração, servidores de nomes, renovações e nomes premium, e o que os clientes podem fazer com os próprios domínios.",
       support: "Quando os chamados se fecham sozinhos, como são numerados e quais arquivos são aceitos.",
@@ -74,6 +77,13 @@ export const setup: StaffTexts["setup"] = {
   unlimited: "Sem limite",
   isOn: "Ativado",
   isOff: "Desativado",
+  statuses: {
+    add: "Novo status",
+    edit: "Editar status",
+    hue: "Cor",
+    usualHue: "Conforme o significado",
+    meaning: "Significado",
+  },
   settings: {
     others: {
       none: "Nenhuma",
@@ -119,6 +129,7 @@ export const setup: StaffTexts["setup"] = {
     leadsTo: "Leva a",
     ownLink: "Um endereço seu",
     addAccount: "Adicionar uma conta",
+    projectParts: "O que mais eles veem",
     network: "Rede",
     groups: {
       numbers: "Números",
@@ -822,6 +833,7 @@ export const setup: StaffTexts["setup"] = {
       password: "Senha",
       period: "Período",
       product: "Produto",
+      project: "Projeto",
       quote: "Número do orçamento",
       reason: "Motivo",
       renewableUntil: "Renovável até",
@@ -830,6 +842,7 @@ export const setup: StaffTexts["setup"] = {
       server: "Servidor",
       services: "Serviços",
       signature: "Despedida",
+      status: "Status",
       subject: "Assunto",
       task: "Tarefa",
       taxId: "Registro fiscal",
@@ -859,6 +872,7 @@ export const setup: StaffTexts["setup"] = {
       Service: "Um serviço",
       Domain: "Um domínio",
       Invoice: "Uma fatura",
+      Project: "Um projeto",
     },
     hasText: "Com texto",
     empty: "Ainda não há modelo próprio. Com um, ninguém precisa escrever o mesmo e-mail duas vezes.",

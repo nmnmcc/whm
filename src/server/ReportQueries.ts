@@ -38,6 +38,9 @@ const {
   orders,
   payouts,
   products,
+  projects,
+  projectStatuses,
+  projectTasks,
   promotions,
   referrals,
   servers,
@@ -48,6 +51,7 @@ const {
   ticketScores,
   ticketStatuses,
   tickets,
+  timeEntries,
   transactions,
   upgrades,
 } = tables;
@@ -255,6 +259,11 @@ const yearBefore = (question: Question): Question => ({
 
 /** How many of the tickets are not done. */
 const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
+
+/** Hours of time that has ended, from whole minutes as time is billed. */
+const hoursOf = (isCounted: SQL = sql`true`) =>
+  sql`round(coalesce(sum(round(extract(epoch from ${timeEntries.endedAt} - ${timeEntries.startedAt}) / 60))
+    filter (where ${isCounted}), 0) / 60, 2)`;
 
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
@@ -896,5 +905,63 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       ) as answered on true
       where ${ticketScores.score} <= 2 and ${within(ticketOpinions.createdAt, question)}
       order by ${ticketOpinions.createdAt} desc, ${tickets.id}, ${admins.id}`,
+  }),
+  projects: (question) => ({
+    columns: {
+      project: projects.title,
+      customer: customers.name,
+      responsible: admins.name,
+      createdOn: dayOf(projects.createdAt, question),
+      dueOn: projects.dueOn,
+      isDone: sql`${projectStatuses.meaning} = 'done'`,
+      tasks: sql`(select count(*) from ${projectTasks} where ${projectTasks.projectId} = ${projects.id})`,
+      tasksDone: sql`(select count(*) from ${projectTasks}
+        where ${projectTasks.projectId} = ${projects.id} and ${projectTasks.doneAt} is not null)`,
+      hours: sql`(select ${hoursOf()} from ${timeEntries} where ${timeEntries.projectId} = ${projects.id})`,
+    },
+    from: sql`from ${projects}
+      join ${projectStatuses} on ${projectStatuses.id} = ${projects.status}
+      left join ${customers} on ${customers.id} = ${projects.customerId}
+      left join ${admins} on ${admins.id} = ${projects.assigneeId}
+      where ${within(projects.createdAt, question)}
+      order by ${projects.createdAt} desc, ${projects.id}`,
+  }),
+  project_time: (question) => ({
+    columns: {
+      administrator: admins.name,
+      project: projects.title,
+      hours: hoursOf(),
+      billedHours: hoursOf(sql`${timeEntries.billableId} is not null`),
+    },
+    from: sql`from ${timeEntries}
+      join ${projects} on ${projects.id} = ${timeEntries.projectId}
+      left join ${admins} on ${admins.id} = ${timeEntries.adminId}
+      where ${timeEntries.endedAt} is not null and ${within(timeEntries.startedAt, question)}
+      group by ${admins.id}, ${projects.id}
+      order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
+  }),
+  project_money: (question) => ({
+    // Each billable item of time belongs to one project.
+    given: sql`${entries(question)},
+      billed as (
+        select distinct ${timeEntries.billableId} as billable_id, ${timeEntries.projectId} as project_id
+        from ${timeEntries}
+        where ${timeEntries.billableId} is not null
+      )`,
+    columns: {
+      project: projects.title,
+      customer: customers.name,
+      currency,
+      invoices: sql`count(distinct entries.invoice_id)`,
+      paid: money(sql`sum(entries.amount)`),
+    },
+    from: sql`from entries
+      join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
+      join billed on billed.billable_id = ${invoiceItems.billableId}
+      join ${projects} on ${projects.id} = billed.project_id
+      join ${customers} on ${customers.id} = ${projects.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      group by ${projects.id}, ${customers.id}, ${currencies.code}
+      order by ${currencies.code}, sum(entries.amount) desc, ${projects.id}`,
   }),
 };

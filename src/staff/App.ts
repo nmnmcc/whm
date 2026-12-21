@@ -123,7 +123,7 @@ const Frame = Html.component({
       );
     }
 
-    const sections = Navigation.sectionsFor(session);
+    const sections = Navigation.sectionsFor(session, site);
     const here = Option.getOrNull(
       Array.findFirst(
         sections,
@@ -270,7 +270,7 @@ const Frame = Html.component({
                   h.nav
                     .class("up")
                     .children(h.a.attr("href", here.home()).children(Icon(h, "arrow_back"), frame.areas[here.area])),
-                Navigation.maySee(session, route._tag)
+                Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag)
                   ? show(h, words, route)
                   : Page(h, {
                       key: "forbidden",

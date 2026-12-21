@@ -43,6 +43,9 @@ export const setup = {
       Servers: "Where hosting accounts are set up.",
       Registrars: "Where domains are registered.",
       automation: "When the daily work is done, and how long logs are kept.",
+      projects: "Whether staff keep projects, what an hour costs, and what customers see of theirs.",
+      ProjectStatuses: "How a project can stand, in your own words.",
+      TaskLists: "Tasks that new projects can begin with.",
       domains:
         "Notices of expiry, name servers, renewals and premium names, and what customers may do with their domains.",
       support: "When tickets close by themselves, how they are numbered, and which files can come with them.",
@@ -72,6 +75,14 @@ export const setup = {
   unlimited: "No limit",
   isOn: "Switched on",
   isOff: "Switched off",
+  /** What the statuses have that the operator keeps, such as those of tickets and of projects. */
+  statuses: {
+    add: "New status",
+    edit: "Edit status",
+    hue: "Colour",
+    usualHue: "By its meaning",
+    meaning: "Meaning",
+  },
   settings: {
     others: {
       none: "None",
@@ -116,6 +127,7 @@ export const setup = {
     leadsTo: "Leads to",
     ownLink: "An address of your own",
     addAccount: "Add an account",
+    projectParts: "What they see besides",
     network: "Network",
     groups: {
       numbers: "Numbers",
@@ -765,6 +777,7 @@ export const setup = {
       password: "Password",
       period: "Period",
       product: "Product",
+      project: "Project",
       quote: "Quote number",
       reason: "Reason",
       renewableUntil: "Renewable until",
@@ -773,6 +786,7 @@ export const setup = {
       server: "Server",
       services: "Services",
       signature: "Closing words",
+      status: "Status",
       subject: "Subject",
       task: "Task",
       taxId: "Tax number",
@@ -802,6 +816,7 @@ export const setup = {
       Service: "A service",
       Domain: "A domain",
       Invoice: "An invoice",
+      Project: "A project",
     },
     hasText: "Has a text",
     empty: "There is no template of your own yet. With one, nobody has to write the same mail twice.",

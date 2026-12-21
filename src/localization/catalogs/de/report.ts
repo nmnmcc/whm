@@ -125,6 +125,20 @@ export const report: Messages["report"] = {
       about:
         "Was an jedem Tag dem Guthaben von Konten zugeflossen ist, und warum. Was davon verwendet wurde, ist nicht enthalten.",
     },
+    projects: {
+      title: "Projekte",
+      about: "Im Zeitraum begonnene Projekte, wie weit sie sind und wie lange daran gearbeitet wurde.",
+    },
+    project_time: {
+      title: "Arbeitszeit",
+      about:
+        "Im Zeitraum an Projekten geleistete Arbeitszeit, nach Person und Projekt, und wie viel davon abgerechnet wurde.",
+    },
+    project_money: {
+      title: "Einnahmen aus Projekten",
+      about:
+        "Was die Kundschaft im Zeitraum für Arbeitszeit an Projekten bezahlt hat, abzüglich der Rechnungskorrekturen.",
+    },
   },
   column: {
     renewals: "Verlängerungen",
@@ -208,6 +222,14 @@ export const report: Messages["report"] = {
     department: "Abteilung",
     tickets: "Anfragen",
     stillOpen: "Noch offen",
+    project: "Projekt",
+    responsible: "Verantwortlich",
+    createdOn: "Begonnen am",
+    isDone: "Erledigt",
+    tasks: "Aufgaben",
+    tasksDone: "Erledigte Aufgaben",
+    hours: "Stunden",
+    billedHours: "Abgerechnete Stunden",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",
     company: "Firma",

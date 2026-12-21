@@ -3,7 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
-import { pluralOf } from "../../Plural.ts";
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const plural = pluralOf("pt-BR");
@@ -22,6 +22,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Digite uma data.",
   email: "Este não é um endereço de e-mail.",
   end_after_start: "O fim precisa vir depois do início.",
+  one_day: "Um registro pode ter no máximo um dia.",
   extension: "Digite uma extensão de domínio, como .com ou .jp.",
   bucket: "Digite o nome de um bucket: letras, números, pontos, hifens e sublinhados.",
   host_key: "Digite uma impressão digital que comece com SHA256:, como o ssh-keygen -l mostra.",
@@ -179,6 +180,24 @@ export const common: Common = {
     stars: (count) => `${count} de 5 estrelas`,
     edited: "Editada em",
     formerNumbers: "Números anteriores",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string =>
+      plural(tasks, {
+        one: `${done} de ${tasks.text} tarefa concluída`,
+        many: `${done} de ${tasks.text} tarefas concluídas`,
+        other: `${done} de ${tasks.text} tarefas concluídas`,
+      }),
+    noTasks: "Nenhuma tarefa ainda",
+    worked: (hours: string, minutes: string): string => `${hours} h ${minutes} min`,
+    dueOn: "Prazo",
+    done: "Concluída",
+    task: "Tarefa",
+    who: "Quem",
+    began: "Início",
+    duration: "Duração",
+    altogether: "Total",
   },
   writing: {
     seek: "Buscar pelo nome",

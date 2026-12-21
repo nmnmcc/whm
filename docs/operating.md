@@ -143,7 +143,8 @@ No other format is written.
 
 ## Where files are kept
 
-Attachments of tickets and of mails, files to download, pictures, and the logos and fonts of the look lie on the machine in
+Files of tickets and of projects, attachments of mails, files to download, pictures, and the logos and fonts of the look lie on
+the machine in
 `WSCTL_DATA_DIR`, until you choose a bucket for them on **Setup → File storage**. Any object store that speaks the API of
 Amazon S3 will do: S3 itself, MinIO, Ceph, Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS
 describes it for Signature Version 4, and sends files larger than 8 MiB in parts.
@@ -171,7 +172,7 @@ With every kind in a bucket, processes on [several machines](#several-processes)
 Three things belong together:
 
 1. **The database.** It has everything but the files.
-2. **The directory `attachments` in `WSCTL_DATA_DIR`**, with the attachments of tickets and mails, the files that customers
+2. **The directory `attachments` in `WSCTL_DATA_DIR`**, with the files of tickets and projects, attachments of mails, the files that customers
    can download, pictures, and the logos and fonts of the look. Files in [buckets](#where-files-are-kept) are not there:
    keep copies of them as the service allows, many keep versions of what is changed or deleted.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your

@@ -33,6 +33,18 @@ export const Permission = Schema.Literals([
   "support",
   "support.change",
   "support.delete",
+  /** To look at the projects that one is given, has a task of, or watches. */
+  "projects",
+  /** To work on them: tasks, time, messages and files. */
+  "projects.change",
+  "projects.delete",
+  /** To look at every project, and with `projects.change` to work on it. */
+  "projects.all",
+  "projects.create",
+  /** To change what a project is and whose, what it is linked to, and the time of others. */
+  "projects.edit",
+  /** To have time that was worked invoiced. */
+  "projects.bill",
   "catalog",
   "catalog.change",
   "catalog.delete",

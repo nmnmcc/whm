@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
@@ -15,6 +15,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,
+  projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – taxa de instalação`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
@@ -71,6 +72,10 @@ export const credit: Messages["credit"] = () => ({
 const changed = ({ field, from, to }: TicketChange): string =>
   `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
 const records: Readonly<Record<RecordKind, string>> = {
   addon: "adicional",
   admin: "conta de administrador",
@@ -103,6 +108,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   picture: "imagem",
   product: "produto",
   productGroup: "grupo de produtos",
+  projectStatus: "status de projetos",
   promotion: "promoção",
   quote: "orçamento",
   registrar: "registrador",
@@ -110,6 +116,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   server: "servidor",
   store: "bucket",
   settings: "configurações",
+  taskList: "lista de tarefas",
   taxRule: "regra de imposto",
   template: "modelo de e-mail",
   ticketRule: "regra de chamados",
@@ -227,6 +234,34 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
   QuoteHeld: ({ quote }) => `Orçamento ${quote} colocado em espera`,
   QuoteWithdrawn: ({ quote }) => `Orçamento ${quote} retirado`,
+  ProjectCreated: ({ project }) => `Projeto “${project}” criado`,
+  ProjectEdited: ({ changes, project }) =>
+    `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
+  ProjectDeleted: ({ project }) => `Projeto “${project}” excluído`,
+  TaskAdded: ({ project, projectTask: task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
+  TaskEdited: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” editada`,
+  TaskDone: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” marcada como concluída`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Tarefa “${task}” do projeto “${project}” marcada como não concluída`,
+  TaskRemoved: ({ project, projectTask: task }) => `Tarefa “${task}” removida do projeto “${project}”`,
+  TasksArranged: ({ project }) => `Tarefas do projeto “${project}” reordenadas`,
+  TaskListTaken: ({ list, project }) => `Tarefas da lista “${list}” adicionadas ao projeto “${project}”`,
+  TimerStarted: ({ project }) => `Cronômetro iniciado no projeto “${project}”`,
+  TimerStopped: ({ minutes, project }) =>
+    `Cronômetro parado no projeto “${project}” depois de ${format.minutes(minutes)}`,
+  TimeEntered: ({ minutes, project }) => `${format.minutes(minutes)} de trabalho registrados no projeto “${project}”`,
+  TimeEdited: ({ project }) => `Horas trabalhadas editadas no projeto “${project}”`,
+  TimeRemoved: ({ project }) => `Horas trabalhadas removidas do projeto “${project}”`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `${format.minutes(minutes)} de trabalho do projeto “${project}” cobrados por ${format.money(amount)}`,
+  ProjectFileAdded: ({ file, project }) => `${file} adicionado ao projeto “${project}”`,
+  ProjectFileRemoved: ({ file, project }) => `${file} removido do projeto “${project}”`,
+  ProjectNoted: ({ project }) => `Mensagem à equipe no projeto “${project}”`,
+  ProjectMessaged: ({ project }) => `Mensagem ao cliente no projeto “${project}”`,
+  ProjectTicketLinked: ({ project, ticket }) => `Chamado ${ticket} vinculado ao projeto “${project}”`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `Chamado ${ticket} desvinculado do projeto “${project}”`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `Fatura ${number} vinculada ao projeto “${project}”`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) => `Fatura ${number} desvinculada do projeto “${project}”`,
   MessageSent: ({ subject, customers }) =>
     `Mensagem “${subject}” enviada a ${plural(format.count(customers), {
       one: `${format.number(customers)} cliente`,

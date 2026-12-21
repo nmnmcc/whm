@@ -24,7 +24,7 @@ import { Account, asked, audit, Office, operation, withAccount } from "./Operati
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
-const { customers, domains, invoices, services } = tables;
+const { customers, domains, invoices, projects, services } = tables;
 
 /** Whom something goes to that staff write. */
 const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
@@ -55,6 +55,8 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
           .from(invoices)
           .where(and(eq(invoices.id, id), inArray(invoices.status, IssuedStatus.literals))),
       ),
+    Project: ({ id }) =>
+      inArray(customers.id, read.select({ id: projects.customerId }).from(projects).where(eq(projects.id, id))),
   });
   return yield* read
     .select({ id: customers.id, name: customers.name })

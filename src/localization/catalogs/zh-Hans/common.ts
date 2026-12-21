@@ -3,6 +3,7 @@ import type { Mode } from "#domain/Site";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
+import type { Count } from "../../Plural.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
@@ -19,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "请输入日期。",
   email: "请输入有效的电子邮箱。",
   end_after_start: "结束时间必须晚于开始时间。",
+  one_day: "一条记录最长为一天。",
   extension: "请输入域名后缀，例如 .com 或 .jp。",
   bucket: "请输入存储桶名称：字母、数字、点、连字符和下划线。",
   host_key: "请输入以 SHA256: 开头的指纹，即 ssh-keygen -l 显示的格式。",
@@ -170,6 +172,19 @@ export const common: Common = {
     stars: (count) => `${count} 星（满分 5 星）`,
     edited: "已编辑",
     formerNumbers: "原编号",
+  },
+  /** A project, as both sides see it. */
+  project: {
+    progress: (done: string, tasks: Count): string => `已完成 ${done}/${tasks.text} 项任务`,
+    noTasks: "尚无任务",
+    worked: (hours: string, minutes: string): string => `${hours} 小时 ${minutes} 分钟`,
+    dueOn: "截止日期",
+    done: "已完成",
+    task: "任务",
+    who: "人员",
+    began: "开始",
+    duration: "时长",
+    altogether: "合计",
   },
   writing: {
     seek: "按名称搜索",

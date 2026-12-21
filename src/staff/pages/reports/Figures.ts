@@ -50,6 +50,9 @@ export const shapes: Readonly<Record<ReportName, Shape>> = {
   scores: { totals: ["opinions"], picture: { by: "administrator", values: ["opinions"] } },
   opinions: { totals: [] },
   low_scores: { totals: [] },
+  projects: { totals: ["tasks", "tasksDone", "hours"] },
+  project_time: { totals: ["hours", "billedHours"], picture: { by: "administrator", values: ["hours"] } },
+  project_money: { totals: ["paid", "invoices"], picture: { by: "project", values: ["paid"] } },
 };
 
 const namesOf = (report: ReportName): ReadonlyArray<ColumnName> => Struct.keys(reports[report].columns);

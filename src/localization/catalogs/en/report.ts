@@ -109,6 +109,18 @@ export const report: Messages["report"] = {
       title: "Credit given",
       about: "What came to the credit of accounts on each day, and why. What was used of it is not in it.",
     },
+    projects: {
+      title: "Projects",
+      about: "Projects that were begun in the period, how far they have come, and how long was worked on them.",
+    },
+    project_time: {
+      title: "Time worked",
+      about: "Time that was worked on projects in the period, by whom and on what, and how much of it was billed.",
+    },
+    project_money: {
+      title: "Money from projects",
+      about: "What customers paid in the period for time worked on projects, less what credit notes took back.",
+    },
   },
   column: {
     renewals: "Renewals",
@@ -192,6 +204,14 @@ export const report: Messages["report"] = {
     department: "Department",
     tickets: "Tickets",
     stillOpen: "Still open",
+    project: "Project",
+    responsible: "Responsible",
+    createdOn: "Begun on",
+    isDone: "Done",
+    tasks: "Tasks",
+    tasksDone: "Tasks done",
+    hours: "Hours",
+    billedHours: "Hours billed",
     firstReplyHours: "Median time to first reply (hours)",
     rating: "Average rating",
     company: "Company",

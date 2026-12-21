@@ -20,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
+    projects: "Projekte",
     books: "Buchhaltung",
   },
   setting: {
@@ -370,6 +371,18 @@ export const settings: Messages["settings"] = {
       help: "Eines pro Zeile, zum Beispiel das Ihres Büros. Sie kommen immer herein, was auch in der Liste der gesperrten Netze steht.",
     },
 
+    projects: {
+      label: "Projekte",
+      help: "Das Team plant Arbeit für Kundenkonten in Projekten, mit Aufgaben, Arbeitszeit, Dateien und Nachrichten. Ausgeschaltet sieht niemand etwas davon.",
+    },
+    projectRate: {
+      label: "Stundensatz",
+      help: "Was eine Arbeitsstunde kostet, wenn Zeit abgerechnet wird und das Team keinen anderen Satz einträgt. Für Kundschaft in einer anderen Währung wird er umgerechnet.",
+    },
+    projectsShown: {
+      label: "Kundschaft sieht ihre Projekte",
+      help: "Sie sieht den Stand ihrer Projekte und die Teile, die Sie auswählen. Nachrichten, die das Team untereinander schreibt, sieht sie nie.",
+    },
     affiliates: {
       label: "Partnerprogramm",
       help: "Wer einen eigenen Link weitergibt, erhält eine Provision auf Bestellungen, die darüber eingehen.",

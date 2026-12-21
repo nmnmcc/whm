@@ -269,6 +269,22 @@ export const reports = {
     comment: "Text",
     answer: "Text",
   }),
+  /** Projects that were begun in the period, and how far they have come. */
+  projects: about(true, {
+    project: "Text",
+    customer: "Text",
+    responsible: "Text",
+    createdOn: "Day",
+    dueOn: "Day",
+    isDone: "Answer",
+    tasks: "Count",
+    tasksDone: "Count",
+    hours: "Decimal",
+  }),
+  /** Time that was worked in the period, by whom and on what. */
+  project_time: about(true, { administrator: "Text", project: "Text", hours: "Decimal", billedHours: "Decimal" }),
+  /** What was paid in the period for time worked on projects. Credit notes count against it. */
+  project_money: about(true, { project: "Text", customer: "Text", currency: "Text", invoices: "Count", paid: "Money" }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));

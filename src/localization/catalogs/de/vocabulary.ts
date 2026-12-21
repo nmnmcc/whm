@@ -39,6 +39,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "Domains ansehen",
     "domains.change": "Domains ändern: Nameserver, Sperre, Verlängerung",
     support: "Support",
+    projects: "Projekte",
     affiliate: "Partnerprogramm",
   },
   signInChange: {
@@ -208,6 +209,21 @@ export const vocabulary: Messages["vocabulary"] = {
     resting: "Wartet auf die Kundschaft und wird von selbst geschlossen",
     done: "Gilt als geschlossen",
   },
+  projectStatus: { open: "Offen", done: "Erledigt" },
+  projectMeaning: { open: "Die Arbeit läuft", done: "Gilt als erledigt" },
+  projectPart: {
+    tasks: "Aufgaben",
+    time: "Arbeitszeit",
+    files: "Dateien",
+    messages: "Nachrichten an die Kundschaft",
+  },
+  projectField: {
+    title: "Titel",
+    customer: "Kundenkonto",
+    status: "Status",
+    assignee: "Zuständig",
+    dueOn: "Fällig am",
+  },
   planLimit: {
     always: "Auf jeden Fall",
     until_reply: "Nur wenn bis dahin keine Kundennachricht kommt",
@@ -312,7 +328,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Gehostete Domains prüfen",
   },
   fileKind: {
-    attachments: "Anhänge von Anfragen",
+    attachments: "Dateien von Anfragen und Projekten",
     mails: "Anhänge von E-Mails",
     downloads: "Dateien zum Herunterladen",
     pictures: "Bilder",

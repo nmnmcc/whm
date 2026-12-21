@@ -35,7 +35,7 @@ export const nameOf = ({ admin, user }: { readonly admin: Named; readonly user: 
   (admin ?? user)?.name ?? null;
 
 /** What an entry of the log is about. */
-const entry = {
+export const entry = {
   columns: { id: true, actor: true, activity: true, program: true, ip: true, createdAt: true },
   with: { ...whoActed, person: { columns: { id: true, name: true } }, customer: ofName },
   orderBy: { id: "desc" },
@@ -43,7 +43,10 @@ const entry = {
 
 type Found = Omit<ActivityEntry, "name"> & Record<"admin" | "user", Named>;
 
-const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({ ...shown, name: nameOf({ admin, user }) });
+export const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
+  ...shown,
+  name: nameOf({ admin, user }),
+});
 
 /** What was done, the latest first. */
 export const activities = Effect.fn("Logs.activities")(function* ({

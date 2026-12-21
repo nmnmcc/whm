@@ -365,6 +365,14 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} citou você: {{subject}}",
       body: paragraphs("{{actor}} citou você em uma nota do chamado {{ticket}}:", "{{message}}", "{{link}}"),
     },
+    StaffProjectNews: {
+      subject: "Novidade: {{project}}",
+      body: paragraphs("{{actor}} fez algo no projeto “{{project}}”, que você acompanha:", "{{event}}", "{{link}}"),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} citou você: {{project}}",
+      body: paragraphs("{{actor}} citou você em uma mensagem do projeto “{{project}}”:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -413,6 +421,8 @@ export const mail: Messages["mail"] = {
     message: "Agradecemos pela sua mensagem.\n\nVerificamos o problema, e tudo voltou a funcionar.",
     name: "Alex Souza",
     product: "Hospedagem M",
+    project: "Novo site",
+    status: "Em andamento",
     reason: "Pagamento em atraso",
     event: "Prioridade: média → alta",
     rule: "Sem resposta há um dia",
