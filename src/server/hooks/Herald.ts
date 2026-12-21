@@ -225,7 +225,7 @@ export const layer = Layer.effect(
     const listeners = yield* Listeners;
     const toPlugins = ({ activity, customerId, id }: News) =>
       Effect.forEach(
-        Array.filter([...listeners], ([, { waitsFor }]) => waitsFor(activity)),
+        Array.filter([...listeners], ([, { hears }]) => Array.some(hears, (name) => name === activity._tag)),
         ([plugin]) => hear(plugin, id, customerId),
         { discard: true },
       );

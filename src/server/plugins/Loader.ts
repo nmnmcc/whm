@@ -24,8 +24,8 @@ import {
   Struct,
 } from "effect";
 
-import { Activity } from "#domain/Activity";
 import type { Refused } from "#domain/Errors";
+import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
 import type { PluginSource } from "#domain/Plugins";
@@ -70,7 +70,8 @@ export class Unloadable extends Data.TaggedError("Unloadable")<{ readonly messag
 
 /** A plugin that listens for what happens. */
 export interface Listener {
-  readonly waitsFor: (activity: Activity) => boolean;
+  /** What it listens for. */
+  readonly hears: ReadonlyArray<EventName>;
   readonly hear: (heard: Heard) => Effect.Effect<void, ModuleError | Refused | Failure>;
 }
 
@@ -234,8 +235,8 @@ const check = (
     );
     const authorities = describe(exported.texts, words, "authorities", provides.authorities, () => []);
     const listening = Array.flatMap(Record.toEntries<string, unknown>(exported.listens ?? {}), ([tag, listener]) =>
-      !Predicate.hasProperty(Activity.cases, tag)
-        ? [`It listens for ${tag}, which is no activity of wsctl.`]
+      !Schema.is(EventName)(tag)
+        ? [`It listens for ${tag}, which is nothing that a plugin hears of.`]
         : Predicate.isFunction(listener)
           ? []
           : [`What it does when it hears of ${tag} is no function.`],
@@ -422,7 +423,7 @@ const keptOpen = <Opened>(open: (stored: Schema.Json) => Effect.Effect<Opened, M
 const patience = Duration.minutes(2);
 
 const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Context<Services>): Listener => ({
-  waitsFor: ({ _tag }) => listens[_tag] !== undefined,
+  hears: Array.filter(EventName.literals, (name) => listens[name] !== undefined),
   hear: (heard) =>
     // What a plugin throws before it gives an effect is a defect as any other.
     Effect.suspend(() => tell(listens, heard.activity._tag, heard)).pipe(

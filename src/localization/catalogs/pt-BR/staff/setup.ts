@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("pt-BR");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Os clientes não podem mais pagar por meio dele. Pagamentos em andamento ainda chegam e podem ser reembolsados.",
+  authority: "Ele deixa de ser consultado sobre números de IVA.",
+  listener: "Ele não reage mais ao que acontece no wsctl.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -758,12 +768,13 @@ export const setup: StaffTexts["setup"] = {
     on: "Ativado",
     off: "Desativado",
     kind: { plugin: "Plugin", gateway: "Provedor de pagamento", authority: "Autoridade fiscal" },
+    hears: (events) => `Reage a: ${events}`,
     failed: (time: string) => `Uma chamada falhou em ${time}`,
     switchOff: "Desativar",
     switchOn: "Ativar",
     offQuestion: (name: string) => `Desativar ${name}?`,
-    offConsequence:
-      "Os clientes não podem mais pagar pelos provedores de pagamento dele, e as autoridades fiscais dele deixam de ser consultadas. Ele não reage mais ao que acontece no wsctl. Pagamentos em andamento ainda chegam e podem ser reembolsados. As configurações e os registros dele permanecem.",
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "As configurações e os registros dele permanecem."], " "),
     remains: "Deixado por plugins removidos",
     remainsHint:
       "Configurações e registros de plugins que não estão mais instalados. O que foi pago por meio deles continua na contabilidade.",

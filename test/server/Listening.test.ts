@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Exit, Fiber, Layer, Queue, Ref } from "effect";
+import { Array, Context, Effect, Exit, Fiber, Layer, Option, Queue, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { Activity as Entry } from "#domain/Activity";
@@ -10,6 +10,7 @@ import { Database } from "#server/database/Database";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import { audit, operation } from "#server/Operation";
+import * as Plugins from "#server/Plugins";
 import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
@@ -138,6 +139,23 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
         ),
       );
       assert.isEmpty(yield* waitingFor("attentive"));
+    }),
+  );
+
+  test.effect("are shown to staff with what they hear of", () =>
+    Effect.gen(function* () {
+      const { plugins } = yield* Plugins.list;
+      const hears = (name: string) =>
+        Array.findFirst(plugins, (plugin) => plugin.name === name).pipe(
+          Option.map(Struct.get("hears")),
+          Option.getOrUndefined,
+        );
+      assert.deepStrictEqual(hears("broken"), ["InvoicePaid"]);
+      assert.sameMembers(
+        [...(hears("attentive") ?? [])],
+        ["InvoicePaid", "AccountCreated", "DailyWorkOrdered", "HostedLooksOrdered"],
+      );
+      assert.isEmpty(hears("stripe"));
     }),
   );
 

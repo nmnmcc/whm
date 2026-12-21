@@ -1,8 +1,17 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("ja");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway: "顧客はこのプラグインを通じて支払えなくなります。処理中の支払いは引き続き受け付け、返金もできます。",
+  authority: "VAT 番号の照会は行われなくなります。",
+  listener: "wsctl での出来事に反応しなくなります。",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -685,12 +694,12 @@ export const setup: StaffTexts["setup"] = {
     on: "有効",
     off: "無効",
     kind: { plugin: "プラグイン", gateway: "決済サービス", authority: "税務当局" },
+    hears: (events) => `反応する出来事：${events}`,
     failed: (time: string) => `${time} に呼び出しが失敗しました`,
     switchOff: "無効にする",
     switchOn: "有効にする",
     offQuestion: (name: string) => `${name} を無効にしますか？`,
-    offConsequence:
-      "顧客はこのプラグインの決済サービスで支払えなくなり、税務当局への照会も行われなくなります。wsctl での出来事にも反応しなくなります。処理中の支払いは引き続き受け付け、返金もできます。設定と記録は残ります。",
+    offConsequence: (brought) => Array.join([...Array.map(brought, (one) => ended[one]), "設定と記録は残ります。"], ""),
     remains: "削除されたプラグインが残したデータ",
     remainsHint: "インストールされていないプラグインの設定と記録です。これらを通じて支払われたものは帳簿に残ります。",
     forget: "削除",

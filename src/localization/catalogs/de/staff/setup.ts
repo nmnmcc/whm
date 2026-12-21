@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("de");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Kunden können nicht mehr über sie bezahlen. Laufende Zahlungen gehen weiterhin ein und können erstattet werden.",
+  authority: "Sie wird nicht mehr nach USt-IdNrn. gefragt.",
+  listener: "Sie reagiert nicht mehr auf das, was in wsctl geschieht.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -708,12 +718,13 @@ export const setup: StaffTexts["setup"] = {
     on: "Ein",
     off: "Aus",
     kind: { plugin: "Erweiterung", gateway: "Zahlungsanbieter", authority: "Steuerbehörde" },
+    hears: (events) => `Reagiert auf: ${events}`,
     failed: (time: string) => `Ein Aufruf ist am ${time} fehlgeschlagen`,
     switchOff: "Ausschalten",
     switchOn: "Einschalten",
     offQuestion: (name: string) => `${name} ausschalten?`,
-    offConsequence:
-      "Kunden können nicht mehr über ihre Zahlungsanbieter bezahlen, und ihre Steuerbehörden werden nicht mehr gefragt. Sie reagiert nicht mehr auf das, was in wsctl geschieht. Laufende Zahlungen gehen weiterhin ein und können erstattet werden. Ihre Einstellungen und Daten bleiben erhalten.",
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "Ihre Einstellungen und Daten bleiben erhalten."], " "),
     remains: "Von entfernten Erweiterungen hinterlassen",
     remainsHint:
       "Einstellungen und Daten von Erweiterungen, die nicht mehr installiert sind. Was über sie bezahlt wurde, bleibt in der Buchhaltung.",

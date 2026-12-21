@@ -1,6 +1,7 @@
 /** The plugins of an installation, as staff see them, and where their tables are. */
 import { Schema, String } from "effect";
 
+import { EventName } from "./Hooks.ts";
 import { ModuleKind, ModuleName, Words } from "./Modules.ts";
 
 /**
@@ -31,6 +32,8 @@ export const PluginView = Schema.Struct({
       failedAt: Schema.NullOr(Schema.DateTimeUtc),
     }),
   ),
+  /** What it is told of when it has happened. */
+  hears: Schema.Array(EventName),
   /** Whether it is asked for anything. One that is off keeps its settings and tables. */
   enabled: Schema.Boolean,
 });

@@ -28,7 +28,6 @@ import {
 } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import type { Activity } from "#domain/Activity";
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
@@ -43,7 +42,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import { type Placed, verifyArea } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
-import { tell } from "./Activity.ts";
+import { type Heard, tell } from "./Activity.ts";
 import type { GatewayKind, Kind, Services, Settings } from "./Kinds.ts";
 import type { Plugin } from "./Plugin.ts";
 
@@ -408,7 +407,7 @@ export const open = Effect.fnUntraced(function* <Opened>(
  */
 export const hear = Effect.fnUntraced(function* (
   { listens = {} }: Plugin,
-  activity: Activity,
+  activity: Heard["activity"],
   answer: (received: Received) => Reply | Effect.Effect<Reply> = () => ({ status: 500, body: null }),
 ) {
   const { http, received } = yield* simulate(answer);
@@ -422,7 +421,7 @@ export const hear = Effect.fnUntraced(function* (
     actorId: null,
   }).pipe(Effect.provide(yield* Layer.build(services(http))));
   return yield* received;
-});
+}, Effect.scoped);
 
 /**
  * What keeps a plugin from loading, as wsctl checks it: its words in every

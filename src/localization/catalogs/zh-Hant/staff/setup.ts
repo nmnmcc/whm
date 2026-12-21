@@ -1,8 +1,17 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("zh-Hant");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway: "客戶將無法再透過它付款。處理中的付款仍會入帳，並可退款。",
+  authority: "不再向它查詢增值稅號。",
+  listener: "它不再回應 wsctl 中發生的事件。",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -670,12 +679,12 @@ export const setup: StaffTexts["setup"] = {
     on: "已啟用",
     off: "已停用",
     kind: { plugin: "擴充功能", gateway: "付款平台", authority: "稅務機關" },
+    hears: (events) => `回應的事件：${events}`,
     failed: (time: string) => `${time} 有一次呼叫失敗`,
     switchOff: "停用",
     switchOn: "啟用",
     offQuestion: (name: string) => `要停用 ${name} 嗎？`,
-    offConsequence:
-      "客戶將無法再透過其付款平台付款，也不再向其稅務機關查詢。它也不再回應 wsctl 中發生的事件。處理中的付款仍會入帳，並可退款。其設定與記錄會保留。",
+    offConsequence: (brought) => Array.join([...Array.map(brought, (one) => ended[one]), "其設定與記錄會保留。"], ""),
     remains: "已移除擴充功能留下的資料",
     remainsHint: "已不再安裝的擴充功能的設定與記錄。透過它們支付的款項仍保留在帳目中。",
     forget: "刪除",

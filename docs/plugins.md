@@ -57,13 +57,14 @@ plugin that cannot be loaded, with the reasons.
 
 ## On, off, and gone
 
-**Setup → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, and when
-a call of one of its modules last failed, with a link to those calls in **Reports → Module calls**.
+**Setup → Plugins** lists every plugin, where it came from, what it brings with links to where each is set up, what it
+[hears of](#hearing-of-what-happens), and when a call of one of its modules last failed, with a link to those calls in
+**Reports → Module calls**.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, and its authorities are not asked. What began with it goes on: a payment under way is booked when its
-  notification arrives, and a payment can be refunded. It no longer [hears](#hearing-of-what-happens) of what happens.
-  Its settings and tables stay.
+  notification arrives, and a payment can be refunded. It no longer hears of what happens. Its
+  settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Left by
   plugins that are gone**, with **Forget**, which deletes them. What wsctl has booked stays as it is: a payment keeps the
   name of its provider for ever.

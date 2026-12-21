@@ -12,6 +12,7 @@ import { type DateTime, Effect } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type { Refused } from "#domain/Errors";
+import type { EventName } from "#domain/Hooks";
 import type { ActivityId, AdminId, CustomerId, UserId } from "#domain/Ids";
 import type { ActorKind } from "#domain/Vocabulary";
 import type { Failure } from "#server/database/Database";
@@ -23,13 +24,16 @@ export { Activity } from "#domain/Activity";
 export { ActivityId, AdminId, CustomerId, UserId } from "#domain/Ids";
 export { ActorKind } from "#domain/Vocabulary";
 
+/** An activity by its tag. The test of a hook goes to that hook alone. */
+type Tagged<Tag extends EventName = EventName> = Extract<Activity, { readonly _tag: Tag }>;
+
 /**
  * An entry of the log. By its `id`, which is the same each time that a plugin
  * is told of it, a plugin knows what it has dealt with already.
  *
  * @since 0.1.0
  */
-export interface Heard<Done extends Activity = Activity> {
+export interface Heard<Done extends Activity = Tagged> {
   readonly id: ActivityId;
   readonly at: DateTime.Utc;
   readonly activity: Done;
@@ -48,19 +52,16 @@ export interface Heard<Done extends Activity = Activity> {
  *
  * @since 0.1.0
  */
-export type Listener<Done extends Activity = Activity> = (
+export type Listener<Done extends Activity = Tagged> = (
   heard: Heard<Done>,
 ) => Effect.Effect<unknown, ModuleError | Refused | Failure, Services>;
-
-/** An activity by its tag. */
-type Tagged<Tag extends Activity["_tag"]> = Extract<Activity, { readonly _tag: Tag }>;
 
 /**
  * The activities that a plugin listens for, by their tags.
  *
  * @since 0.1.0
  */
-export type Listens = { readonly [Tag in Activity["_tag"]]?: Listener<Tagged<Tag>> };
+export type Listens = { readonly [Tag in EventName]?: Listener<Tagged<Tag>> };
 
 /**
  * Tells what a plugin listens for of an activity, as wsctl does, and nothing
@@ -68,7 +69,7 @@ export type Listens = { readonly [Tag in Activity["_tag"]]?: Listener<Tagged<Tag
  *
  * @since 0.1.0
  */
-export const tell = <Tag extends Activity["_tag"]>(
+export const tell = <Tag extends EventName>(
   listens: Listens,
   tag: Tag,
   heard: Heard<Tagged<Tag>>,

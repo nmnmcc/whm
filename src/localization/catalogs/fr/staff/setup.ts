@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("fr");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Les clients ne peuvent plus payer par son intermédiaire. Les paiements en cours arrivent encore et peuvent être remboursés.",
+  authority: "Elle n’est plus interrogée sur les numéros de TVA.",
+  listener: "Elle ne réagit plus à ce qui se passe dans wsctl.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -766,12 +776,13 @@ export const setup: StaffTexts["setup"] = {
     on: "Activée",
     off: "Désactivée",
     kind: { plugin: "Extension", gateway: "Prestataire de paiement", authority: "Administration fiscale" },
+    hears: (events) => `Réagit à : ${events}`,
     failed: (time: string) => `Un appel a échoué le ${time}`,
     switchOff: "Désactiver",
     switchOn: "Activer",
     offQuestion: (name: string) => `Désactiver ${name} ?`,
-    offConsequence:
-      "Les clients ne peuvent plus payer par ses prestataires de paiement, et ses administrations fiscales ne sont plus interrogées. Elle ne réagit plus à ce qui se passe dans wsctl. Les paiements en cours arrivent encore et peuvent être remboursés. Ses paramètres et ses données sont conservés.",
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "Ses paramètres et ses données sont conservés."], " "),
     remains: "Laissé par des extensions retirées",
     remainsHint:
       "Paramètres et données d’extensions qui ne sont plus installées. Ce qui a été payé par leur intermédiaire reste en comptabilité.",

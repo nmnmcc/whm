@@ -1,7 +1,21 @@
+import { Array } from "effect";
+
+import type { ModuleKind } from "#domain/Modules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("en");
+
+/** What a plugin can bring. */
+type Brought = ModuleKind | "listener";
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended: Record<Brought, string> = {
+  gateway: "Customers can no longer pay through it. Payments under way still arrive and can be refunded.",
+  authority: "It is no longer asked about VAT numbers.",
+  listener: "It no longer acts on what happens in wsctl.",
+};
 
 export const setup = {
   hub: {
@@ -698,12 +712,14 @@ export const setup = {
     on: "On",
     off: "Off",
     kind: { plugin: "Plugin", gateway: "Payment provider", authority: "Tax authority" },
+    /** What it is told of, by the names that hooks have for it. */
+    hears: (events: string): string => `Acts on: ${events}`,
     failed: (time: string) => `A call failed on ${time}`,
     switchOff: "Switch off",
     switchOn: "Switch on",
     offQuestion: (name: string) => `Switch off ${name}?`,
-    offConsequence:
-      "Customers can no longer pay through its payment providers, and its tax authorities are no longer asked. It no longer acts on what happens in wsctl. Payments under way still arrive and can be refunded. Its settings and records stay.",
+    offConsequence: (brought: ReadonlyArray<Brought>): string =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "Its settings and records stay."], " "),
     remains: "Left by plugins that are gone",
     remainsHint:
       "Settings and records of plugins that are no longer installed. What was paid through them stays in the books.",

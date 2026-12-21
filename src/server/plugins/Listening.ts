@@ -14,7 +14,11 @@ export const hear = Effect.fn("Listening.hear")(function* (plugin: ModuleName, i
   const listener = (yield* Listeners).get(plugin);
   if (listener === undefined || !(yield* Modules.isOn(plugin))) return;
   const { read } = yield* Database;
-  const { createdAt: at, ...entry } = yield* inquiry(
+  const {
+    activity,
+    createdAt: at,
+    ...entry
+  } = yield* inquiry(
     asked(
       read.query.activities.findFirst({
         where: { id },
@@ -30,5 +34,5 @@ export const hear = Effect.fn("Listening.hear")(function* (plugin: ModuleName, i
       }),
     ),
   );
-  yield* listener.hear({ ...entry, at });
+  if (activity._tag !== "HookTested") yield* listener.hear({ ...entry, activity, at });
 });

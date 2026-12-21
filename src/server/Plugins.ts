@@ -17,7 +17,7 @@ import * as Modules from "./Modules.ts";
 import { Authorities } from "./modules/Authority.ts";
 import { Gateways } from "./modules/Gateway.ts";
 import { audit, operation } from "./Operation.ts";
-import { Plugins } from "./plugins/Loader.ts";
+import { Listeners, Plugins } from "./plugins/Loader.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
 
 /** What stored settings name: a plugin, or a module of one. */
@@ -45,6 +45,7 @@ export const list = Effect.gen(function* () {
   const found = yield* Plugins;
   const gateways = yield* Gateways;
   const authorities = yield* Authorities;
+  const listeners = yield* Listeners;
   const names = [...gateways.keys(), ...authorities.keys()];
   const failures = yield* Effect.orDie(
     read
@@ -58,6 +59,7 @@ export const list = Effect.gen(function* () {
     Effect.map(Modules.isOn(plugin.name), (enabled) => ({
       ...plugin,
       enabled,
+      hears: listeners.get(plugin.name)?.hears ?? [],
       modules: [
         ...Array.filterMap(plugin.gateways, (name) =>
           Result.fromNullishOr(gateways.get(name), () => undefined).pipe(

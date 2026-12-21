@@ -23,6 +23,16 @@ import { Texts } from "../../Texts.ts";
 
 const group = "setup";
 
+/** How many of the activities that a plugin hears of are named. */
+const told = 3;
+
+/** What ends when a plugin is switched off. */
+const broughtBy = ({ hears, modules }: PluginView) =>
+  Array.dedupe([
+    ...Array.map(modules, ({ kind }) => kind),
+    ...(Array.isReadonlyArrayNonEmpty(hears) ? ["listener" as const] : []),
+  ]);
+
 class ListPlugins extends UiHttpApi.QueryService<ListPlugins>()("staff/ListPlugins", {
   ...queries,
   group,
@@ -58,10 +68,17 @@ export const Plugins = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
+      const { hooks } = texts;
       const own = texts.setup.plugins;
       const { format } = words;
 
       const state = ({ enabled }: PluginView) => (enabled ? Badge(h, "good", own.on) : Badge(h, "quiet", own.off));
+
+      const activities = ({ hears }: PluginView) =>
+        format.list([
+          ...Array.map(Array.take(hears, told), (name) => hooks.name[name]),
+          ...(hears.length > told ? [hooks.more(format.number(hears.length - told))] : []),
+        ]);
 
       const modules = ({ modules: brought }: PluginView) =>
         Array.isReadonlyArrayNonEmpty(brought) &&
@@ -103,6 +120,7 @@ export const Plugins = Html.component({
                   .class("small faint")
                   .children(`${own.source[found.source]} · ${found.origin} · ${own.version(found.version)}`),
                 modules(found),
+                Array.isReadonlyArrayNonEmpty(found.hears) && h.p.class("small").children(own.hears(activities(found))),
                 h.div.children(
                   Switch(h, {
                     key: found.name,
@@ -111,7 +129,12 @@ export const Plugins = Html.component({
                       label: found.enabled ? own.switchOff : own.switchOn,
                       look: "usual",
                       ...(found.enabled
-                        ? { doubt: { question: own.offQuestion(found.name), consequence: own.offConsequence } }
+                        ? {
+                            doubt: {
+                              question: own.offQuestion(found.name),
+                              consequence: own.offConsequence(broughtBy(found)),
+                            },
+                          }
                         : {}),
                     },
                   }),
