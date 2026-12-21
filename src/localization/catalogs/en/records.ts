@@ -265,6 +265,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `Let a mail from ${sender} into ticket ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `Dismissed a mail from ${sender} in ticket ${ticket}`,
   TicketEdited: ({ ticket, changes }) => `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `Changed ${format.list(Array.map(fields, (name) => `“${name}”`))} in ticket ${ticket}`,
   TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,

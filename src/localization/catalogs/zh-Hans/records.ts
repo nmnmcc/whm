@@ -308,6 +308,8 @@ export const activity: Messages["activity"] = (format) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `将 ${sender} 的邮件加入工单 ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `舍弃工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketEdited: ({ ticket, changes }) => `修改工单 ${ticket}：${Array.join(Array.map(changes, changed), "；")}`,
+  TicketFieldsChanged: ({ fields, ticket }) =>
+    `修改工单 ${ticket} 的${format.list(Array.map(fields, (name) => `“${name}”`))}`,
   TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
   TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,

@@ -101,7 +101,14 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
     Effect.gen(function* () {
       const departmentId = yield* addDepartment("Support");
       const guest = { name: "Ada", email: Email.make("ada@example.com"), language: "en" } as const;
-      const question = { ...guest, departmentId, subject: "Help", message: "Please", priority: "low" } as const;
+      const question = {
+        ...guest,
+        departmentId,
+        subject: "Help",
+        message: "Please",
+        priority: "low",
+        answers: {},
+      } as const;
       const open = Support.openAsGuest(question, [upload("a.png")]);
       const { id } = yield* open;
       yield* open;

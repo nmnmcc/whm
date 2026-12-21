@@ -70,6 +70,8 @@ export const support = {
     after: "Status afterwards",
     unchanged: "Stays as it is",
     filing: "Handling",
+    fields: "Custom fields",
+    keptFields: "From departments it was in before",
     copies: "Copies to",
     copiesHint: "One address per line. Each gets our answers and can write back by mail.",
     pinned: "Pinned to the top of the list",
@@ -159,6 +161,8 @@ export const support = {
     name: "Name",
     nameHint: "Only staff see it, when they choose one.",
     message: "Text",
+    messageHint:
+      "A placeholder of a custom field, such as {{fields.server_name}}, takes the value of the ticket, or else that of its customer.",
     question: (name: string): string => `Remove “${name}”?`,
     consequence: "Answers that were sent with it stay as they are.",
   },
@@ -184,6 +188,10 @@ export const support = {
     note: "Internal note",
     answer: "Answer to the customer",
     answerHint: "It goes out by mail like any other answer.",
+    field: "Custom field",
+    emptied: "Emptied",
+    fieldsOfOne: "A rule can set a custom field once it is about one department, or moves the tickets to one.",
+    noFields: "This department has no custom fields that can be set here.",
   },
   rules: {
     intro:

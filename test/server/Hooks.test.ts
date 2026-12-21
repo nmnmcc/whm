@@ -369,7 +369,10 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       const open = (departmentId: typeof sales, priority: "high" | "low") =>
         World.onAccount(
           customer.id,
-          Support.open({ departmentId, subject: "Hello", priority, message: "How much is it?", serviceId: null }, []),
+          Support.open(
+            { departmentId, subject: "Hello", priority, message: "How much is it?", serviceId: null, answers: {} },
+            [],
+          ),
         );
       yield* open(sales, "low");
       yield* open(help, "high");

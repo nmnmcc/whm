@@ -4,7 +4,7 @@
  * rules of its field, the same ones that its form follows, and a password is
  * sealed at once and never shown again.
  */
-import { and, asc, eq, ne, type SQL } from "drizzle-orm";
+import { and, asc, eq, ne, type SQL, sql } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -165,6 +165,7 @@ const isAsked = (asking: Asking) => (field: Row) =>
 const askedOf =
   (asking: Asking) =>
   (field: Row): AskedField => ({
+    id: field.id,
     key: field.key,
     name: field.name,
     description: field.description,
@@ -193,7 +194,9 @@ const valuesOf = (whose: Whose): SQL =>
   Match.valueTags(whose, {
     Customer: ({ customerId }) => eq(fieldValues.customerId, customerId),
     Service: ({ serviceId }) => eq(fieldValues.serviceId, serviceId),
-    Ticket: ({ ticketId }) => eq(fieldValues.ticketId, ticketId),
+    // A ticket keeps what was filled in for the departments that it was in before, which are not the ones asked now.
+    Ticket: ({ departmentId, ticketId }): SQL =>
+      sql`${fieldValues.ticketId} = ${ticketId} and ${fieldValues.fieldId} in (select ${fields.id} from ${fields} where ${fields.departmentId} = ${departmentId})`,
   });
 
 /** Who has a value, as its row says. */
@@ -239,7 +242,7 @@ export const filledFields = Effect.fn("CustomFields.filledFields")(function* (wh
   }));
 });
 
-const wrongAnswer = (key: string) => new Refused({ rule: "field_answer", detail: key, part: `fields.${key}` });
+const wrongAnswer = (key: string) => new Refused({ rule: "field_answer", detail: key, part: `answers.${key}` });
 
 /** Puts an answer into a question. One of the wrong kind is refused. */
 const answered = (question: Question, answer: boolean | Redacted.Redacted): Result.Result<Question, Refused> =>
@@ -276,7 +279,7 @@ export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, 
     (key) => !Array.some(fieldsAsked, (field) => field.key === key),
   );
   if (Option.isSome(unknown)) {
-    return yield* new Refused({ rule: "field_unknown", detail: unknown.value, part: `fields.${unknown.value}` });
+    return yield* new Refused({ rule: "field_unknown", detail: unknown.value, part: `answers.${unknown.value}` });
   }
   const stored = yield* writer
     .select({ fieldId: fieldValues.fieldId, value: fieldValues.value, secret: fieldValues.secret })
@@ -331,16 +334,18 @@ export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, 
 /** A value as text, as placeholders and modules read it. A field that is ticked says so in the words of modules. */
 const textOf = (value: string | boolean): string => (value === true ? "on" : value === false ? "" : value);
 
-/** The values of a customer, a service or a ticket by the keys of their fields, without passwords. */
-export const textsOf = Effect.fn("CustomFields.textsOf")(function* (whose: Whose) {
+/** The values of a customer, a service or a ticket by the keys of their fields, as far as a reader sees them, without passwords. */
+export const textsOf = Effect.fn("CustomFields.textsOf")(function* (whose: Whose, asking: Asking) {
   const { read } = yield* Database;
   const rows = yield* read
-    .select({ key: fields.key, value: fieldValues.value })
+    .select({ field: fields, value: fieldValues.value })
     .from(fieldValues)
     .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
     .where(valuesOf(whose));
   return Record.fromEntries(
-    Array.flatMap(rows, ({ key, value }) => (value === null ? [] : [[key, textOf(value)] as const])),
+    Array.flatMap(rows, ({ field, value }) =>
+      value === null || !isAsked(asking)(field) ? [] : [[field.key, textOf(value)] as const],
+    ),
   );
 });
 

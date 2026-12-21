@@ -26,7 +26,7 @@ import { Array, Context, DateTime, Duration, Effect, Option, pipe, Predicate, Re
 import { Mac } from "effect/crypto";
 
 import type { Activity } from "#domain/Activity";
-import type { TicketAction } from "#domain/Automation";
+import type { FieldSetting, TicketAction } from "#domain/Automation";
 import { NotFound } from "#domain/Errors";
 import type {
   ActivityId,
@@ -36,6 +36,7 @@ import type {
   ContactId,
   CustomerId,
   DepartmentId,
+  FieldId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -63,11 +64,13 @@ import {
   type OpenedTicket,
   type ReplyInput,
   type Requester as RequesterView,
+  type StaffFieldsInput,
   type StaffReplyInput,
   type StaffTicketEntry,
   type StaffTicketView,
   type TicketEntry,
   type TicketEvent,
+  type TicketFieldsInput,
   type TicketFilter,
   type TicketInput,
   TicketNumber,
@@ -80,6 +83,7 @@ import type { Closers, Notation } from "#domain/Vocabulary";
 
 import { Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
+import * as CustomFields from "./CustomFields.ts";
 import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
@@ -94,6 +98,7 @@ import { Account, asked, audit, first, known, Office, officeWording, operation, 
 import { itemName, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
+import * as TicketFields from "./TicketFields.ts";
 import { wordingFor } from "./Wording.ts";
 
 const {
@@ -135,7 +140,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const named = { columns: { name: true } } as const;
-  const { contact, customer, department, guestName, language, number, service, subject } = yield* known(
+  const ticket = yield* known(
     read.query.tickets.findFirst({
       where: { id },
       with: {
@@ -146,6 +151,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
       },
     }),
   );
+  const { contact, customer, department, guestName, language, number, service, subject } = ticket;
   const admin = Predicate.isNull(adminId)
     ? undefined
     : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
@@ -160,6 +166,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
     domain: Predicate.isNull(domain) ? "" : format.host(domain),
     staff: admin?.name ?? settings.companyName,
     company: settings.companyName,
+    fields: yield* TicketFields.textsFor(ticket),
   });
 });
 
@@ -296,8 +303,9 @@ const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticke
 export const withCopies = (copies: ReadonlyArray<Email>, others: ReadonlyArray<Email>) =>
   Array.take(Array.dedupe([...copies, ...others]), maxCopies);
 
+/** What a ticket begins with. A mail cannot answer the custom fields of its department, so it has none. */
 type Question = Pick<TicketInput, "departmentId" | "message" | "priority" | "subject"> &
-  Partial<Pick<TicketInput, "serviceId">>;
+  Partial<Pick<TicketInput, "answers" | "serviceId">>;
 
 /** A number as the operator wants them. One that a ticket has or had is passed over, as the pattern may have been another one. */
 const newNumber = Effect.gen(function* () {
@@ -361,7 +369,7 @@ export const openedOf = ({ accessKey, id, number }: Ticket): OpenedTicket => ({
 export const begin = Effect.fn("Support.begin")(function* (
   owner: Owner,
   author: Author,
-  { message, ...values }: Question,
+  { answers, message, ...values }: Question,
   files: Files,
   /** Who gets copies of the answers. */
   copies: ReadonlyArray<Email> = [],
@@ -375,6 +383,8 @@ export const begin = Effect.fn("Support.begin")(function* (
     status: isOurs ? "answered" : "open",
     createdAt: now,
   });
+  // The first message may have placeholders for them.
+  if (answers !== undefined) yield* TicketFields.answer(ticket, answers, isOurs ? "staff" : "customer");
   const { read } = yield* Database;
   const { confirms } = yield* known(read.query.departments.findFirst({ where: { id: values.departmentId } }));
   const replyId = yield* add(ticket.id, author, { message }, files);
@@ -704,6 +714,20 @@ export const rate = Effect.fn("Support.rate")(function* (number: TicketNumber, r
   yield* asked(first(writer.update(ticketReplies).set({ rating }).where(isAnswer).returning({ id: ticketReplies.id })));
 });
 
+/** Writes into the log which custom fields of a ticket are different now, by their names. */
+export const fieldsChanged = Effect.fnUntraced(function* (ticket: Ticket, names: ReadonlyArray<Translated>) {
+  if (!Array.isReadonlyArrayNonEmpty(names)) return;
+  const { translate } = yield* officeWording;
+  yield* record(ticket, { _tag: "TicketFieldsChanged", ...referenceOf(ticket), fields: Array.map(names, translate) });
+});
+
+/** Changes what is filled in for the custom fields of one's own ticket. Those only for staff are not one's own. */
+export const fill = Effect.fn("Support.fill")(function* (number: TicketNumber, { answers }: TicketFieldsInput) {
+  const { find } = yield* Requester;
+  const ticket = yield* find(number);
+  yield* fieldsChanged(ticket, yield* TicketFields.answer(ticket, answers, "customer"));
+});
+
 interface Listed extends Pick<Ticket, "id" | "lastReplyAt" | "number" | "priority" | "subject"> {
   readonly department: { readonly name: Translated };
   readonly state: TicketStatus;
@@ -912,6 +936,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
   const ticket = yield* load(id, "for the requester");
   return {
     ...entryOf(ticket),
+    ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
     formerNumbers: formerNumbers(ticket),
     replies: Array.map(ticket.replies, replyOf(ticket)),
@@ -1080,6 +1105,18 @@ export const watch = Effect.fn("Support.watch")(function* (id: TicketId, watches
     watches
       ? writer.insert(ticketWatchers).values({ ticketId: id, adminId }).onConflictDoNothing()
       : writer.delete(ticketWatchers).where(and(eq(ticketWatchers.ticketId, id), eq(ticketWatchers.adminId, adminId))),
+  );
+});
+
+/** Changes what is filled in for the custom fields of a ticket. Answers what has happened to it last now. */
+export const staffFill = Effect.fn("Support.staffFill")(function* (id: TicketId, { answers, seen }: StaffFieldsInput) {
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      yield* fieldsChanged(ticket, yield* TicketFields.answer(ticket, answers, "staff"));
+      return yield* latestEvent(id);
+    }),
+    seen,
   );
 });
 
@@ -1321,9 +1358,23 @@ export const counts = Effect.gen(function* () {
     .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.id));
 }).pipe(Effect.withSpan("Support.counts"));
 
+type ActionColumns = Omit<TicketAction, "field"> & {
+  readonly fieldId: FieldId | null;
+  readonly fieldValue: FieldSetting["value"] | null;
+};
+
 /** What a rule or a plan does, as its record has it. */
-export const actionOf = (action: TicketAction): TicketAction =>
-  Struct.pick(action, ["departmentId", "status", "priority", "assigneeId", "pinned", "note", "answer"]);
+export const actionOf = ({ fieldId, fieldValue, ...action }: ActionColumns): TicketAction => ({
+  ...Struct.pick(action, ["departmentId", "status", "priority", "assigneeId", "pinned", "note", "answer"]),
+  field: Predicate.isNull(fieldId) || Predicate.isNull(fieldValue) ? null : { fieldId, value: fieldValue },
+});
+
+/** The same as its record keeps it. */
+export const actionColumns = ({ field, ...action }: TicketAction): ActionColumns => ({
+  ...action,
+  fieldId: field?.fieldId ?? null,
+  fieldValue: field?.value ?? null,
+});
 
 /** A ticket with its messages and notes. */
 export const staffView = Effect.fn("Support.staffView")(function* (name: TicketId) {
@@ -1348,6 +1399,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
   });
   return {
     ...entryOf(ticket),
+    ...(yield* TicketFields.shown(ticket, "staff")),
     requester: yield* requesterOf(ticket),
     service: serviceIn(ticket),
     assignee,
@@ -1381,14 +1433,20 @@ export const staffAttachment = Effect.fn("Support.staffAttachment")(function* (i
   );
 });
 
-/** The departments that someone can write to. */
+/** The departments that someone can write to, with what they ask. */
 export const departmentChoices = Effect.fn("Support.departmentChoices")(function* (visitor: "customer" | "guest") {
   const { read } = yield* Database;
-  return yield* read.query.departments.findMany({
+  const found = yield* read.query.departments.findMany({
     where: openTo(visitor),
     orderBy: { position: "asc", id: "asc" },
     columns: { id: true, name: true, description: true },
   });
+  return yield* Effect.forEach(found, (department) =>
+    Effect.map(CustomFields.askedFields({ _tag: "Department", departmentId: department.id }, "customer"), (fields) => ({
+      ...department,
+      fields,
+    })),
+  );
 });
 
 /** Everybody to whom a ticket can be given. */
@@ -1401,7 +1459,13 @@ export const departmentList = Effect.gen(function* () {
     orderBy: { position: "asc", id: "asc" },
     with: { admins: { columns: { id: true, name: true }, orderBy: { name: "asc" } } },
   });
-  return Array.map(found, ({ admins, ...department }) => ({ ...department, staff: admins }));
+  return yield* Effect.forEach(found, ({ admins, ...department }) =>
+    Effect.map(CustomFields.askedFields({ _tag: "Department", departmentId: department.id }, "staff"), (fields) => ({
+      ...department,
+      staff: admins,
+      fields,
+    })),
+  );
 }).pipe(Effect.withSpan("Support.departmentList"));
 
 const departmentSaved = Effect.fnUntraced(function* ({ name }: DepartmentInput) {
@@ -1467,6 +1531,7 @@ const cannedReplySaved = (name: string) => audit({ _tag: "RecordSaved", record: 
 
 export const addCannedReply = Effect.fn("Support.addCannedReply")(function* (input: CannedReplyInput) {
   const writer = yield* Writer;
+  yield* TicketFields.checkPlaceholders(input.message, "message");
   const { id } = yield* known(first(writer.insert(cannedReplies).values(input).returning({ id: cannedReplies.id })));
   yield* cannedReplySaved(input.name);
   return id;
@@ -1477,6 +1542,7 @@ export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
   input: CannedReplyInput,
 ) {
   const writer = yield* Writer;
+  yield* TicketFields.checkPlaceholders(input.message, "message");
   yield* asked(
     first(writer.update(cannedReplies).set(input).where(eq(cannedReplies.id, id)).returning({ id: cannedReplies.id })),
   );

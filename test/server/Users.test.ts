@@ -398,6 +398,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
         message: "Nothing arrives.",
         priority: "medium",
         serviceId: null,
+        answers: {},
       } as const;
       const asking = World.onAccount(customerId, Support.open({ ...question, departmentId: desk }, []));
       const ofOwner = yield* asking.pipe(asUser(ownerId));

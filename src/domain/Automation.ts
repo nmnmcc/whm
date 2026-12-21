@@ -1,14 +1,23 @@
 /**
  * What wsctl does with tickets by itself: by a rule when one is left waiting, or once because somebody has planned it.
  */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 
-import { AdminId, DepartmentId, TicketPlanId, TicketRuleId } from "./Ids.ts";
+import { AdminId, DepartmentId, FieldId, TicketPlanId, TicketRuleId } from "./Ids.ts";
 import { Trouble } from "./Job.ts";
 import { expects, type Shape } from "./Problem.ts";
 import { Line, Notes } from "./Text.ts";
 import { TicketStatusId } from "./TicketStatus.ts";
 import { PlanLimit, PlanState, Priority } from "./Vocabulary.ts";
+
+/**
+ * A custom field of the department that the ticket is in then, and the value
+ * that it gets. It is checked by the rules of the field when it is planned and
+ * again when it is done. Passwords are not set in this way, as what is planned
+ * is not sealed.
+ */
+export const FieldSetting = Schema.Struct({ fieldId: FieldId, value: Schema.Union([Schema.String, Schema.Boolean]) });
+export type FieldSetting = typeof FieldSetting.Type;
 
 /** What happens to a ticket. What is null or empty stays as it is. */
 export const TicketAction = Schema.Struct({
@@ -22,6 +31,7 @@ export const TicketAction = Schema.Struct({
   note: Notes,
   /** What the side that asked is told. It can have placeholders. */
   answer: Notes,
+  field: Schema.NullOr(FieldSetting),
 });
 export type TicketAction = typeof TicketAction.Type;
 
@@ -33,6 +43,7 @@ export const noAction: TicketAction = {
   pinned: null,
   note: "",
   answer: "",
+  field: null,
 };
 
 const doesSomething = (action: TicketAction): boolean =>
@@ -51,6 +62,13 @@ export const TicketCondition = Schema.Struct({
   silentMinutes: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 525_600 })),
 });
 export type TicketCondition = typeof TicketCondition.Type;
+
+/**
+ * The department of every ticket that a rule is about, if that is one. Only
+ * then can the rule set a field without moving the tickets somewhere.
+ */
+export const soleDepartment = <Id extends string>(departmentIds: ReadonlyArray<Id>): Id | null =>
+  departmentIds.length === 1 ? Option.getOrNull(Array.head(departmentIds)) : null;
 
 /** What is done with every ticket that is left waiting for too long. */
 export const TicketRuleInput = Schema.Struct({

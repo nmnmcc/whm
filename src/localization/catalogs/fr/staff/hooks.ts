@@ -166,6 +166,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketReplied: "Réponse à une demande",
     TicketNoted: "Note interne ajoutée à une demande",
     TicketEdited: "Demande modifiée",
+    TicketFieldsChanged: "Champs personnalisés d’une demande modifiés",
     TicketClosed: "Demande fermée",
     TicketMailAdmitted: "E-mail d’une autre personne admis dans une demande",
     TicketMailDismissed: "E-mail d’une autre personne écarté d’une demande",

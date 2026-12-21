@@ -258,6 +258,7 @@ export type FieldView = typeof FieldView.Type;
 
 /** A field as those see it who fill it in. */
 export const AskedField = Schema.Struct({
+  id: FieldId,
   key: FieldKey,
   name: TranslatedLine,
   description: TranslatedNotes,
@@ -287,6 +288,16 @@ export const questionOf = ({ key, required, shape }: AskedField, kept?: Kept): Q
 /** The questions that a form asks of fields, with what is kept of them already. */
 export const questionsOf = (fields: ReadonlyArray<FilledField>): ReadonlyArray<Question> =>
   Array.map(fields, (field) => questionOf(field, field.value));
+
+/** What a form holds that sends answers to fields: their questions in their place, which carry the rules. */
+export const withQuestions = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
+  Schema.Struct({ ...Struct.omit(fields, ["answers"]), questions: Questions });
+
+/** What such a form sends. */
+export const withAnswers = <A extends { readonly questions: ReadonlyArray<Question> }>({ questions, ...rest }: A) => ({
+  ...rest,
+  answers: answersOf(questions),
+});
 
 /** The text that people read for a value: the text of a choice if it has one, or else the value. */
 export const choiceText = (shape: Shape, value: string): Choice["text"] | string =>

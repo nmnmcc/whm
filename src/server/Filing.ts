@@ -45,6 +45,7 @@ import {
   update,
   withCopies,
 } from "./Support.ts";
+import * as TicketFields from "./TicketFields.ts";
 
 const { emailLogs, incomingMails, ticketAliases, ticketPlans, ticketReplies, tickets, ticketWatchers } = tables;
 
@@ -303,6 +304,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      yield* TicketFields.takeOver(id, formerIds);
       const watching = yield* writer
         .select({ adminId: ticketWatchers.adminId })
         .from(ticketWatchers)

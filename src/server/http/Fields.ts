@@ -5,6 +5,7 @@ import type { FieldOwner } from "#domain/CustomFields";
 
 import * as CustomFields from "../CustomFields.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as TicketFields from "../TicketFields.ts";
 
 const customers: FieldOwner = { _tag: "Customers" };
 
@@ -17,8 +18,7 @@ export const FieldsLive = HttpApiBuilder.group(Api, "fields", (handlers) =>
     departmentFields: ({ params }) => inquiry(CustomFields.list({ _tag: "Department", departmentId: params.id })),
     addDepartmentField: ({ params, payload }) =>
       operation(CustomFields.add({ _tag: "Department", departmentId: params.id }, payload)),
-    editDepartmentField: ({ params, payload }) =>
-      operation(CustomFields.edit({ _tag: "Department", departmentId: params.id }, params.field, payload)),
+    editDepartmentField: ({ params, payload }) => operation(TicketFields.editField(params.id, params.field, payload)),
     removeDepartmentField: ({ params }) =>
       operation(CustomFields.remove({ _tag: "Department", departmentId: params.id }, params.field)),
   }),

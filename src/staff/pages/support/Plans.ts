@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Badge, Moment, type Mood } from "#components/Show";
 import { Words } from "#components/Words";
 import { noAction, TicketPlanInput, TicketPlanView } from "#domain/Automation";
-import { ActivityId, TicketId, TicketPlanId } from "#domain/Ids";
+import { ActivityId, DepartmentId, TicketId, TicketPlanId } from "#domain/Ids";
 import { PlanLimit, type PlanState } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -119,7 +119,7 @@ const Sendings = UiSchema.TaggedEnum({ Planned: { latest: Latest } });
 /** The form by which something is planned. */
 export const Planning = Html.component({
   name: "Planning",
-  props: Schema.Struct({ ticketId: TicketId, choices: Choices }),
+  props: Schema.Struct({ ticketId: TicketId, departmentId: DepartmentId, choices: Choices }),
   model: Schema.Null,
   message: Sending,
   events: Sendings,
@@ -132,7 +132,7 @@ export const Planning = Html.component({
       const { texts, words } = h.reads;
       const { vocabulary } = words.messages;
       const { plans: own } = texts.support;
-      const { choices, ticketId } = h.props;
+      const { choices, departmentId, ticketId } = h.props;
       return PlanForm(h, {
         props: {
           subject: ticketId,
@@ -162,7 +162,7 @@ export const Planning = Html.component({
             ),
             after !== null && fields.integer(Form.at(after, "hours"), { label: own.hours }),
             at !== null && fields.moment(Form.at(at, "at"), { label: own.moment }),
-            ActionFields(h, h.reads, form, fields.cell("does"), choices),
+            ActionFields(h, h.reads, form, fields.cell("does"), choices, departmentId),
             fields.select(fields.cell("limit"), {
               label: own.limit,
               options: Array.map(PlanLimit.literals, (limit) => ({

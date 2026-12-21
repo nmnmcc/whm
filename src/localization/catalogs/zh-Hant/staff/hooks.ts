@@ -158,6 +158,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketReplied: "工單有新回覆",
     TicketNoted: "工單新增內部備註",
     TicketEdited: "已修改工單",
+    TicketFieldsChanged: "已修改工單的自訂欄位",
     TicketClosed: "已關閉工單",
     TicketMailAdmitted: "已將他人的郵件收入工單",
     TicketMailDismissed: "已拒收他人寄往工單的郵件",

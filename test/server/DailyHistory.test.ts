@@ -110,7 +110,7 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       const open = (subject: string) =>
         World.onAccount(
           id,
-          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null }, [
+          Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null, answers: {} }, [
             { name: "notes.txt", size: 7, storedAs: subject, storeId: null },
           ]),
         );

@@ -71,6 +71,8 @@ export const support: StaffTexts["support"] = {
     after: "之后的状态",
     unchanged: "保持不变",
     filing: "处理",
+    fields: "自定义字段",
+    keptFields: "之前所在部门的字段",
     copies: "抄送",
     copiesHint: "每行一个地址。对方会收到我们的回复，也可以通过邮件回信。",
     pinned: "在列表中置顶",
@@ -157,6 +159,7 @@ export const support: StaffTexts["support"] = {
     name: "名称",
     nameHint: "仅员工在选择时可见。",
     message: "正文",
+    messageHint: "自定义字段的占位符（如 {{fields.server_name}}）取工单的值，没有时取客户的值。",
     question: (name) => `要删除“${name}”吗？`,
     consequence: "已发送的回复不受影响。",
   },
@@ -180,6 +183,10 @@ export const support: StaffTexts["support"] = {
     note: "内部备注",
     answer: "给客户的回复",
     answerHint: "与其他回复一样通过邮件发送。",
+    field: "自定义字段",
+    emptied: "清空",
+    fieldsOfOne: "规则只针对一个部门，或会将工单移至某个部门时，才能设置自定义字段。",
+    noFields: "此部门没有可在这里设置的自定义字段。",
   },
   rules: {
     intro:
