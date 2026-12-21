@@ -1,6 +1,7 @@
 import { Array, Struct } from "effect";
 
 import { CreditReason } from "#domain/Credit";
+import type { Taken } from "#domain/Payments";
 
 import type { Messages } from "../../Messages.ts";
 import { credit } from "./records.ts";
@@ -20,14 +21,21 @@ export const statement: Messages["statement"] = {
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));
+    // What the payment provider took in another currency stands beside what it settled.
+    const rated = (taken: Taken | undefined, text: string) =>
+      taken === undefined
+        ? text
+        : `${text}（${format.money(taken.amount)}、レート ${format.exchangeRate(taken.rate)}）`;
     return {
       Invoiced: ({ invoice: n }) => `請求書 ${n}`,
       Debited: ({ invoice: n, note }) => `請求書 ${n} の追加請求書 ${note}`,
       Credited: ({ invoice: n, note }) => `請求書 ${n} の返還請求書 ${note}`,
-      Paid: ({ invoices }) => (invoices.length === 0 ? "お支払い" : `請求書 ${names(invoices)} へのお支払い`),
-      PaidBack: ({ invoices }) => (invoices.length === 0 ? "お客様への払い戻し" : `請求書 ${names(invoices)} の返金`),
-      Struck: ({ invoices }) =>
-        invoices.length === 0 ? "お支払いの取り消し" : `請求書 ${names(invoices)} へのお支払いの取り消し`,
+      Paid: ({ invoices, taken }) =>
+        rated(taken, invoices.length === 0 ? "お支払い" : `請求書 ${names(invoices)} へのお支払い`),
+      PaidBack: ({ invoices, taken }) =>
+        rated(taken, invoices.length === 0 ? "お客様への払い戻し" : `請求書 ${names(invoices)} の返金`),
+      Struck: ({ invoices, taken }) =>
+        rated(taken, invoices.length === 0 ? "お支払いの取り消し" : `請求書 ${names(invoices)} へのお支払いの取り消し`),
       Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
     };
   },

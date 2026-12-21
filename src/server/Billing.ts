@@ -34,7 +34,7 @@ import type {
   Withdrawal,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
-import type { ReceivedPayment, WaysToPay } from "#domain/Payments";
+import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 
@@ -180,8 +180,8 @@ const waysFor = Effect.fnUntraced(function* (
   const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
     gateways: Array.sort(
-      gateways,
-      Order.mapInput(Order.Boolean, (name: string) => !isChosen(name)),
+      yield* Payments.seen(gateways),
+      Order.mapInput(Order.Boolean, ({ gateway }: WayToPay) => !isChosen(gateway)),
     ),
     payMethods: Array.filter(methods, ({ gateway }) => Array.contains(gateways, gateway)),
     credit: Amount.min(

@@ -188,6 +188,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "残りを顧客のクレジット残高にする",
     fromCredit: "顧客のクレジット残高から差し引く",
     notedHint: "オフの場合は記録だけが残ります。",
+    taken: "決済サービスが受け取った金額",
+    takenAt: (amount: string, rate: string) => `${amount}（レート ${rate}）`,
     asCreditNow: "クレジット残高への増減",
     notedBy: "登録者",
     notedOn: "登録日時",

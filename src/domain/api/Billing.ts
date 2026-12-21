@@ -9,7 +9,16 @@ import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { Checkout, InvoiceGathering, Keepers, Keeping, Outcome, PayMethodEdit, PayMethodView } from "../Payments.ts";
+import {
+  Checkout,
+  InvoiceGathering,
+  Keepers,
+  Keeping,
+  Outcome,
+  PayMethodEdit,
+  PayMethodView,
+  WayToPay,
+} from "../Payments.ts";
 import { CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -76,5 +85,5 @@ export class BillingApi extends HttpApiGroup.make("billing")
 
 /** With what an order can be paid, also for someone who has no account yet. */
 export class GatewaysApi extends HttpApiGroup.make("gateways")
-  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(GatewayName), error }))
+  .add(HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(WayToPay), error }))
   .middleware(VisitorAccess) {}

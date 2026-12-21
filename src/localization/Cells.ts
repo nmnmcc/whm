@@ -13,7 +13,7 @@ import {
   RegistrarName,
   registrars,
 } from "#domain/Modules";
-import type { PaymentView } from "#domain/Payments";
+import type { PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
@@ -35,6 +35,10 @@ export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "ba
         : isAuthority(name)
           ? authorities[name].label
           : name;
+
+/** The name that the operator gave a way to pay in the language of the reader, if it has one there. */
+export const ownWayName = ({ name }: WayToPay, { language }: Pick<Words<unknown>, "language">): string | undefined =>
+  name[language];
 
 /** What a registrar knows differently of a domain, before and after. */
 export const differencesOf = (

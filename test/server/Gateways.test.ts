@@ -217,14 +217,14 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
       assert.include(yield* said("/api/invoices?status=unpaid", { headers }), `"id":"${id}"`);
       assert.include(yield* said("/api/invoices?status=paid", { headers }), `"entries":[]`);
       assert.strictEqual((yield* ask("/api/invoices?status=draft", { headers })).status, 400);
-      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":["stripe"]`);
+      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":[{"gateway":"stripe","name":{}}]`);
       const begun = yield* said(`/api/payables/${id}/checkouts`, {
         method: "POST",
         headers,
         body: `{"gateway":"stripe"}`,
       });
       assert.strictEqual(begun, `{"_tag":"Redirect","url":"https://pay.example/${number}"}`);
-      assert.strictEqual(yield* said("/api/gateways", {}), `["stripe"]`);
+      assert.strictEqual(yield* said("/api/gateways", {}), `[{"gateway":"stripe","name":{}}]`);
     }),
   );
 });

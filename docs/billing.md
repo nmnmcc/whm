@@ -254,8 +254,9 @@ and reports count it there.
 way, the reference, the fee and the note of what staff have entered. Of what a payment provider told, only the note is yours.
 The amount is final: **Take out of the books**, and then **Note it again** takes you through the same form once more.
 
-A payment in another currency than that of the account is not booked. It is written down in **Reports → Module calls** as
-`booking`, as the money has moved all the same.
+A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
+currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
+moved all the same.
 
 ### Several invoices at once
 
@@ -328,10 +329,35 @@ Customers can pay an invoice through any provider, unless **Let customers choose
 invoice** is off. Then they pay through the one of the invoice.
 
 A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
-and what is kept with it is charged no more, but another kept payment method is. Providers under **Offered only for
-invoices, not when ordering** pay invoices and are not offered in the order form. Customers see each provider by a name
-such as "Pay with PayPal", which is one of the [texts of the pages](customizing.md#say-it-in-your-words) that you can change.
-Customers see providers in a fixed order, and pay in the currency of their account: no provider converts it to another.
+and what is kept with it is charged no more, but another kept payment method is.
+
+### How customers see the ways to pay
+
+Each provider in **Setup → Payment providers** has, below its own settings, how customers see it:
+
+- **Position**: the ways are offered in this order, on the invoice and in the order form.
+- **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
+  lists the name. In a language without one, customers read the usual text, such as "Pay with PayPal", which is one of the
+  [texts of the pages](customizing.md#say-it-in-your-words).
+- **Offer it when ordering**: if it is off, the order form does not offer it, but invoices can be paid that way.
+- **Take payments in**: a currency that the provider takes instead of the currency of the invoice.
+
+### Payments in another currency
+
+A way with **Take payments in** asks the provider for what is owed in that currency, at the [exchange
+rate](#several-currencies) of the moment. That rate holds for a day for the same amount, so that what the customer saw is
+what is taken, even if the rates change in between. The books stay in the currency of the invoice:
+
+- A payment settles what it was asked for. If the provider takes less or more, it settles as much at the same rate.
+- Its fee, a refund and a dispute in that currency count by the share of the payment: half of what was taken is half of
+  what it settled. A refund from wsctl asks the provider to pay back in that currency, in the same share.
+- What the provider took, and the rate, stand beside the payment on the page of the transaction, on the statement of the
+  customer and in the description of the journal.
+- For a bank transfer, the instructions name the amount in that currency. Staff enter what it settled, as for any payment
+  that they enter.
+
+The provider pays out in the currency that it took, on another day and maybe at another rate. wsctl does not book that
+difference: what arrives in your bank account, and its gain or loss of exchange, is for your own bookkeeping.
 
 ### Payments that take some days
 

@@ -53,6 +53,8 @@ const note = Effect.fnUntraced(function* (
   const { customer } = yield* Account;
   const { disputes } = tables;
   const before = yield* writer.query.disputes.findFirst({ where: { gateway, reference: event.reference } });
+  const payment = yield* Ledger.movementOf(transactionId);
+  const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
   const state = { reason: event.reason, state: event.state, dueBy: event.dueBy };
   const dispute = yield* known(
     first(
@@ -65,7 +67,7 @@ const note = Effect.fnUntraced(function* (
               transactionId,
               gateway,
               reference: event.reference,
-              amount: yield* Ledger.inAccountCurrency(event.amount),
+              amount: yield* inBooks(event.amount),
             })
             .returning()
         : writer.update(disputes).set(state).where(eq(disputes.id, before.id)).returning(),
@@ -80,7 +82,7 @@ const note = Effect.fnUntraced(function* (
     yield* auditAccount({ _tag: "DisputeChanged", reference, state: event.state });
   }
   if (event.state === "lost" && event.takesBack && dispute.strikeId === null) {
-    yield* takeBack(dispute, yield* Ledger.feeIn(event.fee, reference));
+    yield* takeBack(dispute, yield* Ledger.feeIn(event.fee, reference, inBooks));
   }
 });
 

@@ -203,6 +203,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "O que sobrar vira crédito do cliente",
     fromCredit: "Descontar do crédito do cliente",
     notedHint: "Caso contrário, apenas fica registrado.",
+    taken: "Recebido pelo provedor de pagamento",
+    takenAt: (amount: string, rate: string) => `${amount} à taxa de ${rate}`,
     asCreditNow: "Como crédito",
     notedBy: "Registrado por",
     notedOn: "Registrado em",

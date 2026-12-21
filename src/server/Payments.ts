@@ -21,6 +21,7 @@ import {
   type TransactionId,
 } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
+import { convert, type Money } from "#domain/Money";
 import type {
   Checkout,
   Keepers,
@@ -31,9 +32,11 @@ import type {
   Refund,
   Side,
   Unpaid,
+  WayToPay,
 } from "#domain/Payments";
 
 import { Actor } from "./Actor.ts";
+import * as Currencies from "./Currencies.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -64,6 +67,7 @@ import {
 import * as Payables from "./Payables.ts";
 import { Vault } from "./security/Vault.ts";
 import { keptPage, payMethodsPage, returnPage } from "./Site.ts";
+import * as Ways from "./Ways.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
 export interface Subject {
@@ -139,14 +143,38 @@ const aboutOf = Effect.fnUntraced(function* (id: PayableId) {
   return Array.map(yield* Payables.invoicesOf(id, customer.id), Struct.get("id"));
 });
 
+/**
+ * What a payment in another currency settles: what the customer was asked
+ * for, if that was taken, or else as much as was taken at the rate at which it
+ * was asked for.
+ */
+const settled = Effect.fnUntraced(function* (gateway: GatewayName, payableId: PayableId, money: Money) {
+  const writer = yield* Writer;
+  const taken = yield* Ledger.inDecimalsOf(money);
+  const currency = money.currency.code;
+  const quotes = yield* writer.query.conversions.findMany({
+    where: { payableId, gateway, currency },
+    orderBy: { createdAt: "desc" },
+  });
+  const quote = Array.findFirst(quotes, (one) => one.taken === taken).pipe(Option.orElse(() => Array.head(quotes)));
+  if (Option.isNone(quote)) return yield* Ledger.refuse("payment_currency_wrong");
+  const { amount, rate } = quote.value;
+  return {
+    amount: quote.value.taken === taken ? amount : Amount.Amount.make(Math.round((amount * taken) / quote.value.taken)),
+    taken: { takenAmount: taken, takenCurrency: currency, rate },
+  };
+});
+
 const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Extract<Event, { _tag: "Paid" }>) {
   const { payableId, reference } = event;
-  const payment = {
-    gateway,
-    reference,
-    amount: yield* Ledger.inAccountCurrency(event.amount),
-    fee: yield* Ledger.feeIn(event.fee, event.reference),
-  };
+  const { currency } = yield* Account;
+  const { amount, taken } =
+    event.amount.currency.code === currency.code
+      ? { amount: yield* Ledger.inAccountCurrency(event.amount), taken: undefined }
+      : yield* settled(gateway, payableId, event.amount);
+  const inBooks = (money: Money) =>
+    taken === undefined ? Ledger.inAccountCurrency(money) : Ledger.inCurrencyOf({ amount, ...taken }, money);
+  const payment = { gateway, reference, amount, taken, fee: yield* Ledger.feeIn(event.fee, reference, inBooks) };
   const ids = yield* aboutOf(payableId);
   const only = Array.findFirst(ids, (id) => id === payableId);
   yield* Option.isSome(only)
@@ -210,13 +238,13 @@ const bookRefund = Effect.fnUntraced(function* (
   terms: Terms,
 ) {
   const { read } = yield* Database;
-  const { customerId, id } = yield* inquiry(
+  const payment = yield* inquiry(
     asked(read.query.transactions.findFirst({ where: Ledger.called(gateway, event.payment) })),
   );
   yield* operation(
-    withAccount(customerId)(
+    withAccount(payment.customerId)(
       Effect.gen(function* () {
-        yield* payBack(id, yield* Ledger.inAccountCurrency(event.amount), event.reference, terms);
+        yield* payBack(payment.id, yield* Ledger.inCurrencyOf(payment, event.amount), event.reference, terms);
       }),
     ),
   );
@@ -324,8 +352,60 @@ const holdTo = Effect.fnUntraced(function* ({ customerId, id }: Subject, gateway
   return fixed === null || fixed === gateway ? undefined : yield* Ledger.refuse("gateway_not_chosen");
 });
 
-const beginning = ({ customerId, id }: Subject, gateway: GatewayName) =>
-  payableOf(id, gateway).pipe(ofAccount(customerId), inquiry);
+/** How long a rate holds for the same amount, so that what the customer was shown in the morning is what is taken. */
+const rateHolds = Duration.days(1);
+
+/**
+ * What a way takes of a payable: what is owed, or else as much of the currency
+ * that the way takes instead, at the rate of the moment. That is kept, and
+ * tells what the payment settles once it is taken.
+ */
+const quoted = Effect.fnUntraced(function* ({ customerId, id }: Subject, gateway: GatewayName, payable: Payable) {
+  const { convertsTo } = yield* Ways.of(gateway);
+  const owed = payable.amount;
+  if (convertsTo === null || convertsTo === owed.currency.code || owed.amount <= 0) return payable;
+  const all = yield* Currencies.list;
+  const from = Array.findFirst(all, ({ code }) => code === owed.currency.code);
+  const to = Array.findFirst(all, ({ code }) => code === convertsTo);
+  if (Option.isNone(from) || Option.isNone(to)) return payable;
+  const fresh = convert(owed.amount, from.value, to.value);
+  if (fresh <= 0) return payable;
+  const taken = yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { conversions } = tables;
+      const now = yield* DateTime.now;
+      const kept = yield* writer.query.conversions.findFirst({
+        where: {
+          payableId: id,
+          gateway,
+          currency: convertsTo,
+          amount: owed.amount,
+          createdAt: { gt: DateTime.subtractDuration(now, rateHolds) },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      if (kept !== undefined) return kept.taken;
+      const rate = to.value.rate / from.value.rate;
+      yield* writer
+        .insert(conversions)
+        .values({ customerId, payableId: id, gateway, amount: owed.amount, currency: convertsTo, taken: fresh, rate })
+        .onConflictDoUpdate({
+          target: [conversions.payableId, conversions.gateway, conversions.currency, conversions.taken],
+          set: { amount: owed.amount, rate, createdAt: now },
+        });
+      return fresh;
+    }),
+  );
+  return { ...payable, amount: { amount: taken, currency: Struct.pick(to.value, ["code", "decimals"]) } };
+});
+
+const beginning = (subject: Subject, gateway: GatewayName) =>
+  payableOf(subject.id, gateway).pipe(
+    ofAccount(subject.customerId),
+    inquiry,
+    Effect.flatMap((payable) => quoted(subject, gateway, payable)),
+  );
 
 /** Begins a payment: where the customer goes to pay, or how they pay by themselves. */
 export const checkout = Effect.fn("Payments.checkout")(function* (subject: Subject, gateway: GatewayName) {
@@ -544,7 +624,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
         const found = yield* asked(
           read.query.transactions.findFirst({
             where: { id, refundOf: { isNull: true }, strikeOf: { isNull: true } },
-            with: { ...Ledger.withShares, credit: { columns: { id: true } } },
+            with: { ...Ledger.withShares, credit: { columns: { id: true } }, takenIn: true },
           }),
         );
         const sources = yield* Ledger.sourcesOf(found, amount, terms.invoiceId);
@@ -554,7 +634,13 @@ const refundThroughGateway = Effect.fnUntraced(function* (
         // What nobody holds any more has become credit, which the customer may have spent.
         const there = Amount.sumAll([noted, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
         if (amount > there) return yield* Ledger.refuse("amount_exceeds_credit");
-        return { payment: found, left: Ledger.leftOf(found).total, money: yield* accountMoney(amount) };
+        // A payment that the processor took in another currency goes back in that one, in the same share.
+        const taking = Ledger.takingOf(found, amount);
+        const back: Money =
+          taking === undefined || found.takenIn === null
+            ? yield* accountMoney(amount)
+            : { amount: taking.takenAmount, currency: Struct.pick(found.takenIn, ["code", "decimals"]) };
+        return { payment: found, left: Ledger.leftOf(found).total, money: back };
       }),
     ),
   );
@@ -619,15 +705,26 @@ export const strike = Effect.fn("Payments.strike")(
 /** The processors that customers can pay with. */
 export const available = remembering<ReadonlyArray<GatewayName>>()(
   "available",
-  Effect.filter(GatewayName.literals, (name) =>
-    Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
+  Effect.flatMap(Ways.list, (all) =>
+    Effect.filter(Array.map(all, Struct.get("gateway")), (name) =>
+      Effect.map(Modules.settingsOf(`gateway:${name}`), Option.exists(Struct.get("enabled"))),
+    ),
   ).pipe(Effect.withSpan("Payments.available")),
 );
 
-/** The processors that are offered when ordering. */
+/** Ways to pay as customers see them, in their order. */
+export const seen = (names: ReadonlyArray<GatewayName>) =>
+  Effect.map(Ways.list, (all) =>
+    Array.filterMap(all, ({ gateway, name }) =>
+      Array.contains(names, gateway) ? Result.succeed({ gateway, name } satisfies WayToPay) : Result.failVoid,
+    ),
+  );
+
+/** The ways that are offered when ordering. */
 export const orderable = Effect.gen(function* () {
-  const { settings } = yield* office;
-  return Array.difference(yield* available, settings.notAtOrder);
+  const usable = yield* available;
+  const all = yield* Ways.list;
+  return Array.filter(usable, (name) => Array.some(all, ({ atOrder, gateway }) => atOrder && gateway === name));
 }).pipe(Effect.withSpan("Payments.orderable"));
 
 /** The processors with which customers can have a payment method kept without paying. */

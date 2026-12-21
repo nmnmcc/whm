@@ -228,10 +228,6 @@ export const settings: Messages["settings"] = {
       label: "Let customers choose another payment provider for an invoice",
       help: "An invoice of a service or an order is paid through the provider chosen for it. If this is off, customers pay through that one, and only staff can change it.",
     },
-    notAtOrder: {
-      label: "Offered only for invoices, not when ordering",
-      help: "Customers pay invoices through these payment providers, but do not choose them for an order.",
-    },
     payMethodsRemovable: {
       label: "Let customers remove kept payment methods",
       help: "Otherwise only staff can remove them, so that renewals are charged as agreed. Customers can always add others and choose which one is charged.",

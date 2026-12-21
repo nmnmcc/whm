@@ -170,7 +170,7 @@ export const InvoiceForms = Html.component({
             subject: id,
             initial: {
               paidOn: today,
-              gateway: invoice.ways?.gateways[0] ?? "",
+              gateway: invoice.ways?.gateways[0]?.gateway ?? "",
               reference: "",
               amount: invoice.balance.amount,
               fee: 0,

@@ -488,6 +488,19 @@ export const setup = {
     },
     unset: "Not set up yet",
     inUse: "In use",
+    way: {
+      title: "How customers see it",
+      name: "Name for customers",
+      nameHint:
+        "It stands in the list of ways to pay and on the button. In a language without one, customers read the usual name.",
+      positionHint: "Ways to pay are offered in the order of their positions.",
+      atOrder: "Offer it when ordering",
+      atOrderHint: "Invoices can be paid this way all the same.",
+      convertsTo: "Take payments in",
+      convertsToHint:
+        "What is owed in another currency is converted at the latest rate. The books keep the payment in the currency of the invoice, with what was taken beside it.",
+      ownCurrency: "The currency of the invoice",
+    },
     noWay: "Customers cannot pay yet. Set up one way to pay at least.",
     tried: "wsctl tries this account when you save, and saves it only if it works.",
     calls: "What wsctl has asked there, and what came back",

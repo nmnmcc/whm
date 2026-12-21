@@ -2,7 +2,7 @@
  * How something is paid, an invoice or several at once: from the credit, with a payment method that is kept, or at a
  * processor.
  */
-import { Array, Schema, Struct } from "effect";
+import { Array, pipe, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,6 +17,7 @@ import { PayableId, PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Checkout, WaysToPay } from "#domain/Payments";
+import { ownWayName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -132,12 +133,14 @@ export const Payment = Html.component({
               onEmit: { Done: ({ result }) => Message.Charged(result) },
             }),
           ),
-          ...Array.map(gateways, (gateway, index) =>
+          ...Array.map(gateways, (way, index) =>
             CheckOutButton(h, {
-              key: gateway,
+              key: way.gateway,
               props: {
-                subject: { id, gateway },
-                label: own.gateway[gateway],
+                subject: { id, gateway: way.gateway },
+                label: pipe(ownWayName(way, words), (name) =>
+                  name === undefined ? own.gateway[way.gateway] : own.stored(name),
+                ),
                 look: index === 0 && credit === 0 && Array.isReadonlyArrayEmpty(payMethods) ? "primary" : "usual",
               },
               onEmit: { Done: ({ result }) => Message.CheckedOut({ checkout: result }) },

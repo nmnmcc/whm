@@ -496,6 +496,19 @@ export const setup: StaffTexts["setup"] = {
     },
     unset: "Noch nicht eingerichtet",
     inUse: "In Gebrauch",
+    way: {
+      title: "So sieht die Kundschaft es",
+      name: "Name für die Kundschaft",
+      nameHint:
+        "Er steht in der Liste der Zahlungswege und auf der Schaltfläche. In einer Sprache ohne eigenen Namen erscheint der übliche.",
+      positionHint: "Die Zahlungswege werden in der Reihenfolge ihrer Positionen angeboten.",
+      atOrder: "Bei Bestellungen anbieten",
+      atOrderHint: "Rechnungen können trotzdem auf diesem Weg bezahlt werden.",
+      convertsTo: "Zahlungen annehmen in",
+      convertsToHint:
+        "Beträge in einer anderen Währung werden zum neuesten Kurs umgerechnet. Die Buchhaltung führt die Zahlung in der Währung der Rechnung, mit dem tatsächlich eingezogenen Betrag daneben.",
+      ownCurrency: "Währung der Rechnung",
+    },
     noWay: "Bezahlen ist noch nicht möglich. Richten Sie mindestens einen Zahlungsanbieter ein.",
     tried: "wsctl probiert dieses Konto beim Speichern aus und speichert es nur, wenn es funktioniert.",
     calls: "Was wsctl dort gefragt hat und was zurückkam",

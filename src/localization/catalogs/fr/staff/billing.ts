@@ -208,6 +208,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "Le reste devient du crédit du client",
     fromCredit: "Le déduire du crédit du client",
     notedHint: "Sinon, il est seulement noté.",
+    taken: "Encaissé par le prestataire de paiement",
+    takenAt: (amount: string, rate: string) => `${amount} au taux de ${rate}`,
     asCreditNow: "En crédit",
     notedBy: "Saisi par",
     notedOn: "Saisi le",

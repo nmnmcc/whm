@@ -9,7 +9,7 @@ import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
@@ -66,10 +66,33 @@ export const Element = Schema.TaggedUnion({
 });
 export type Element = typeof Element.Type;
 
+/** A way to pay as customers see it. Without a name of its own in their language, it has the usual one. */
+export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes });
+export type WayToPay = typeof WayToPay.Type;
+
+/** What the operator decides about a way to pay, apart from the processor. */
+export const WaySettings = Schema.Struct({
+  name: TranslatedNotes,
+  /** Ways are offered in the order of their positions. */
+  position: Schema.Int,
+  /** Whether someone who orders can choose it. Invoices can be paid with it all the same. */
+  atOrder: Schema.Boolean,
+  /** The currency in which it takes what is owed in any other, at the rate of the moment. */
+  convertsTo: Schema.NullOr(CurrencyCode),
+});
+export type WaySettings = typeof WaySettings.Type;
+
+export const WayView = Schema.Struct({ gateway: GatewayName, ...WaySettings.fields });
+export type WayView = typeof WayView.Type;
+
+/** What a processor took or gave back in another currency, and what one unit of the customer's was worth in it. */
+export const Taken = Schema.Struct({ amount: Money, rate: Schema.Finite });
+export type Taken = typeof Taken.Type;
+
 /** How an unpaid invoice can be paid. */
 export const WaysToPay = Schema.Struct({
-  /** The processors in use, beginning with the one that the customer has chosen. */
-  gateways: Schema.Array(GatewayName),
+  /** The ways in use, in their order, beginning with the one that the customer has chosen. */
+  gateways: Schema.Array(WayToPay),
   /** The payment methods that can be charged, beginning with the usual one. */
   payMethods: Schema.Array(PayMethodView),
   /** How much the credit of the customer can pay. */
@@ -206,6 +229,8 @@ export const TransactionView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
   /** What was paid back of it, what took it out of the books, or what it pays back itself. */
   related: Schema.Array(PaymentView),
+  /** What the processor took, if it was another currency. */
+  taken: Schema.NullOr(Taken),
 });
 export type TransactionView = typeof TransactionView.Type;
 

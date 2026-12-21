@@ -19,6 +19,7 @@ import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
+import type { CurrencyCode } from "#domain/Text";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
@@ -261,6 +262,13 @@ export const isKnown = Effect.fn("Ledger.isKnown")(function* (gateway: string, n
   return found !== undefined;
 });
 
+/** What a processor took or gave back in another currency than the customer's, and the rate at which it did. */
+export interface Taking {
+  readonly takenAmount: Amount.Amount;
+  readonly takenCurrency: CurrencyCode;
+  readonly rate: number;
+}
+
 export interface Payment {
   readonly gateway: string;
   /** The gateway's name for the payment. One that is known already is not booked again. */
@@ -270,6 +278,7 @@ export interface Payment {
   readonly note?: string | undefined;
   /** The day on which the money moved, if that is not today. */
   readonly paidOn?: CalendarDate | undefined;
+  readonly taken?: Taking | undefined;
 }
 
 /** Amounts in the books have the decimals that the operator chose for the currency. */
@@ -279,15 +288,57 @@ export const inAccountCurrency = Effect.fnUntraced(function* (money: Money) {
   return Option.isSome(amount) ? amount.value : yield* refuse("payment_currency_wrong");
 });
 
+/** An amount of another currency in the decimals that the operator chose for it. */
+export const inDecimalsOf = Effect.fnUntraced(function* (money: Money) {
+  const writer = yield* Writer;
+  const currency = yield* writer.query.currencies.findFirst({ where: { code: money.currency.code } });
+  const amount = currency === undefined ? Option.none() : inDecimals(money, currency.decimals);
+  return Option.isSome(amount) ? amount.value : yield* refuse("payment_currency_wrong");
+});
+
+/**
+ * What a part of a payment is worth in the currency that the processor took it
+ * in: as much of what it took as the part is of the payment. Nothing if it took
+ * the customer's currency, or if the part is too small to be any of it.
+ */
+export const takingOf = (
+  payment: Pick<Transaction, "amount" | "takenAmount" | "takenCurrency" | "rate">,
+  part: Amount.Amount,
+): Taking | undefined => {
+  const { rate, takenAmount, takenCurrency } = payment;
+  if (takenAmount === null || takenCurrency === null || rate === null) return undefined;
+  const share = Math.round((takenAmount * part) / payment.amount);
+  return share === 0 ? undefined : { takenAmount: Amount.Amount.make(share), takenCurrency, rate };
+};
+
+/**
+ * What money that a processor tells of a payment is worth in the books. In the
+ * currency that it took the payment in, it is as much of the payment as it is
+ * of what was taken, so that all of it is all of the payment.
+ */
+export const inCurrencyOf = Effect.fnUntraced(function* (
+  payment: Pick<Transaction, "amount" | "takenAmount" | "takenCurrency">,
+  money: Money,
+) {
+  const { takenAmount, takenCurrency } = payment;
+  if (takenAmount === null || money.currency.code !== takenCurrency) return yield* inAccountCurrency(money);
+  const taken = yield* inDecimalsOf(money);
+  return Amount.Amount.make(Math.round((payment.amount * taken) / takenAmount));
+});
+
 /**
  * What a processor kept for itself. That is only told to the staff, so
  * nothing is refused for a fee in another currency or in fractions that the
  * books do not have.
  */
-export const feeIn = (fee: Money | null, about: string) =>
+export const feeIn = <E, R>(
+  fee: Money | null,
+  about: string,
+  inBooks: (money: Money) => Effect.Effect<Amount.Amount, E | Refused, R>,
+) =>
   fee === null
     ? Effect.undefined
-    : inAccountCurrency(fee).pipe(
+    : inBooks(fee).pipe(
         Effect.catchTag("Refused", () =>
           Effect.as(Effect.logWarning("The fee of a processor cannot be booked", { reference: about, fee }), undefined),
         ),
@@ -296,6 +347,7 @@ export const feeIn = (fee: Money | null, about: string) =>
 /** Enters money that moved into the books. What became of it is entered next. */
 const enter = Effect.fn("Ledger.enter")(function* ({
   paidOn,
+  taken,
   ...entry
 }: Payment & { readonly refundOf?: TransactionId; readonly strikeOf?: TransactionId }) {
   const writer = yield* Writer;
@@ -308,6 +360,7 @@ const enter = Effect.fn("Ledger.enter")(function* ({
         .insert(tables.transactions)
         .values({
           ...entry,
+          ...taken,
           customerId: customer.id,
           adminId: Option.getOrNull(adminId(yield* Actor)),
           paidOn: paidOn ?? today,
@@ -513,11 +566,13 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
   reason: string,
 ) {
   if (yield* isKnown(payment.gateway, name)) return Option.none();
+  const returned = Amount.negate(Amount.sumAll(Array.map(sources, Struct.get("amount"))));
   const refund = yield* enter({
     gateway: payment.gateway,
     reference: name,
-    amount: Amount.negate(Amount.sumAll(Array.map(sources, Struct.get("amount")))),
+    amount: returned,
     refundOf: payment.id,
+    taken: takingOf(payment, returned),
   });
   const made = yield* Effect.forEach(sources, ({ amount, invoiceId }) =>
     Effect.gen(function* () {
@@ -595,6 +650,7 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee
     gateway: payment.gateway,
     reference: payment.reference,
     amount: Amount.negate(total),
+    taken: takingOf(payment, Amount.negate(total)),
     fee,
     // What staff noted by mistake never moved. What a processor told of did, and has gone today.
     paidOn: payment.adminId === null ? undefined : payment.paidOn,

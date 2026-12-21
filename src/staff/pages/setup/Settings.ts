@@ -271,13 +271,6 @@ export const Settings = Html.component({
               possibly("remindDaysBefore", 7, "beforeDue"),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
-              fields.checks(cell("notAtOrder"), {
-                ...said("notAtOrder"),
-                options: Array.map(GatewayName.literals, (value) => ({
-                  value,
-                  label: moduleName(value, words.messages),
-                })),
-              }),
             ),
             group(
               "kept",

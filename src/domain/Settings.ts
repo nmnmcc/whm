@@ -245,8 +245,6 @@ const rules = {
   ),
   /** Otherwise an invoice is paid in the way of its service or order, if it has one. */
   gatewayChoice: setting(Schema.Boolean, true),
-  /** Payment providers that pay invoices, but are not offered when ordering. */
-  notAtOrder: setting(Schema.UniqueArray(GatewayName), []),
   /** Otherwise only staff remove what is kept, so that renewals are charged as agreed. */
   payMethodsRemovable: setting(Schema.Boolean, true),
   /** The day of the month on which those whose card ends in it are told. */
@@ -526,7 +524,6 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   chargeDaysBefore: "invoices",
   chargeAgain: "invoices",
   gatewayChoice: "invoices",
-  notAtOrder: "invoices",
   payMethodsRemovable: "invoices",
   endingNoticeDay: "invoices",
   keepExpiredMethods: "invoices",

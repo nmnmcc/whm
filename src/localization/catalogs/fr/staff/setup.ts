@@ -542,6 +542,19 @@ export const setup: StaffTexts["setup"] = {
     },
     unset: "Pas encore configuré",
     inUse: "Utilisé",
+    way: {
+      title: "Ce que voient les clients",
+      name: "Nom pour les clients",
+      nameHint:
+        "Il figure dans la liste des moyens de payer et sur le bouton. Dans une langue où il manque, les clients lisent le nom habituel.",
+      positionHint: "Les moyens de payer sont proposés dans l’ordre de leurs positions.",
+      atOrder: "Proposer lors des commandes",
+      atOrderHint: "Les factures peuvent tout de même être payées de cette façon.",
+      convertsTo: "Encaisser les paiements en",
+      convertsToHint:
+        "Ce qui est dû dans une autre devise est converti au dernier taux. La comptabilité garde le paiement dans la devise de la facture, avec le montant encaissé à côté.",
+      ownCurrency: "La devise de la facture",
+    },
     noWay: "Les clients ne peuvent pas encore payer. Configurez au moins un moyen de payer.",
     tried: "wsctl essaie ce compte lors de l’enregistrement et ne l’enregistre que s’il fonctionne.",
     calls: "Ce que wsctl y a demandé, et les réponses",

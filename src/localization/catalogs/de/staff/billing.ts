@@ -206,6 +206,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "Was übrig bleibt, wird Guthaben des Kundenkontos",
     fromCredit: "Vom Guthaben des Kundenkontos abziehen",
     notedHint: "Andernfalls wird es nur vermerkt.",
+    taken: "Vom Zahlungsanbieter eingezogen",
+    takenAt: (amount: string, rate: string) => `${amount} zum Kurs von ${rate}`,
     asCreditNow: "Als Guthaben",
     notedBy: "Eingetragen von",
     notedOn: "Eingetragen am",

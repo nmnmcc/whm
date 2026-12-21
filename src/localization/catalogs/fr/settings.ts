@@ -241,10 +241,6 @@ export const settings: Messages["settings"] = {
       label: "Permettre aux clients de choisir un autre prestataire de paiement pour une facture",
       help: "La facture d’un service ou d’une commande est payée via le prestataire choisi pour celui-ci. Si cette option est désactivée, les clients paient via ce prestataire, et seule l’équipe peut le changer.",
     },
-    notAtOrder: {
-      label: "Proposés seulement pour les factures, pas à la commande",
-      help: "Les clients règlent des factures par ces prestataires de paiement, mais ne les choisissent pas pour une commande.",
-    },
     payMethodsRemovable: {
       label: "Permettre aux clients de supprimer leurs moyens de paiement enregistrés",
       help: "Sinon, seule l’équipe peut les supprimer, afin que les renouvellements soient débités comme convenu. Les clients peuvent toujours en ajouter d’autres et choisir celui qui est débité.",

@@ -12,6 +12,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
+import * as Ways from "#server/Ways";
 
 import * as World from "../support/world.ts";
 
@@ -192,10 +193,11 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
         );
       assert.deepStrictEqual(yield* inquiry(Payments.orderable), ["stripe"]);
       World.isWith(yield* Effect.flip(orderThrough("gocardless")), { _tag: "Refused", rule: "gateway_disabled" });
-      yield* World.setRules({ notAtOrder: ["stripe"] });
+      const usual = { name: {}, position: 0, convertsTo: null };
+      yield* operation(Ways.save("stripe", { ...usual, atOrder: false }));
       assert.deepStrictEqual(yield* inquiry(Payments.orderable), []);
       World.isWith(yield* Effect.flip(orderThrough("stripe")), { _tag: "Refused", rule: "gateway_disabled" });
-      yield* World.setRules({ notAtOrder: [] });
+      yield* operation(Ways.save("stripe", { ...usual, atOrder: true }));
       World.isWith((yield* orderThrough("stripe")).invoice, { gateway: "stripe" });
     }),
   );

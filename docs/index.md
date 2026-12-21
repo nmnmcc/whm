@@ -46,7 +46,8 @@ If you come from another billing system, look here first.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It knows four ways to pay:** Stripe, PayPal, GoCardless and bank transfer. PayPal keeps accounts to charge later, but
-  not cards, and every way is paid in the currency of the invoice. Evidence for a dispute is text: files, such as a signed contract, are
+  not cards. A way that takes another currency is booked in the currency of the invoice, and the gain or loss of exchange
+  until the payout is not booked. Evidence for a dispute is text: files, such as a signed contract, are
   attached at Stripe.
 - **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates, and customers read their [projects](projects.md) but do not write in them.

@@ -14,6 +14,7 @@ import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
 import * as Settings from "../Settings.ts";
 import * as TaxRules from "../TaxRules.ts";
+import * as Ways from "../Ways.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
@@ -41,6 +42,8 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     gateways: () => inquiry(Modules.gatewayList),
     saveGateway: ({ payload }) => explained(Modules.saveGateway(payload)),
+    ways: () => inquiry(Ways.list),
+    saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
     registrars: () => inquiry(Modules.registrarList),
     saveRegistrar: ({ payload }) => explained(Modules.saveRegistrar(payload)),
 

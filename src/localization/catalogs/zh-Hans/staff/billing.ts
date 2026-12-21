@@ -184,6 +184,8 @@ export const billing: StaffTexts["billing"] = {
     asCredit: "剩余部分转为客户余额",
     fromCredit: "从客户余额中扣除",
     notedHint: "否则只做记录。",
+    taken: "支付平台收取的金额",
+    takenAt: (amount: string, rate: string) => `${amount}（汇率 ${rate}）`,
     asCreditNow: "计入余额",
     notedBy: "登记人",
     notedOn: "登记时间",

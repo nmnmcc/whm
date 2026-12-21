@@ -204,6 +204,8 @@ export const billing = {
     asCredit: "What is left over becomes credit of the customer",
     fromCredit: "Take it from the credit of the customer",
     notedHint: "Otherwise it is only noted.",
+    taken: "Taken by the payment provider",
+    takenAt: (amount: string, rate: string) => `${amount} at a rate of ${rate}`,
     asCreditNow: "As credit",
     notedBy: "Noted by",
     notedOn: "Noted on",

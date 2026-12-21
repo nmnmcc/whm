@@ -1,7 +1,7 @@
 /** How invoices are charged by themselves, through which provider, and what becomes of cards that end. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Redacted, Ref, String } from "effect";
+import { Array, Effect, Redacted, Ref, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -148,7 +148,9 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       yield* transfer(true);
       const subject = yield* byTransfer;
       const { customerId, id } = subject;
-      const waysOf = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) => ways?.gateways);
+      const waysOf = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) =>
+        Array.map(ways?.gateways ?? [], Struct.get("gateway")),
+      );
       assert.deepStrictEqual(yield* waysOf, ["banktransfer", "stripe"]);
       yield* Payments.checkout(subject, "stripe");
 
