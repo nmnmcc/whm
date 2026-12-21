@@ -290,7 +290,7 @@ customer an invoice for the amount, which becomes credit once it is paid.
 ### Kept payment methods
 
 Cards and bank accounts are kept at Stripe and never at wsctl, and only if **Keep payment methods for renewals** is on
-there. A customer gives one when paying, or without paying under **Billing → Payment methods** with **Add with Stripe**.
+there. A customer gives one when paying, or without paying with **Add with Stripe** on their page of payment methods.
 Staff do the same for a customer on the tab **Payment methods** of the customer, on a page of Stripe.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
@@ -574,8 +574,8 @@ which wsctl books as any other.
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
 arrives as a dispute that is lost at once. Banks give no way to answer those.
 
-Who sees disputes, who answers them and who gives them up are three permissions of their own: **Disputes**, **Answer
-disputes** and **Give up disputes**.
+Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
+**Answer disputes with evidence** and **Give up disputes**.
 
 ## Statement of account
 
@@ -736,8 +736,8 @@ In the **Customer details** staff can also say for one customer alone:
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter, or those of the European Central Bank: **Take the latest rates of the European
-Central Bank** in **Setup → Currencies** takes them once, and **Take the exchange rates of the European Central Bank every
+The exchange rates are yours to enter, or those of the European Central Bank: **Take the latest rates** in **Setup →
+Currencies** takes them once, and **Take the exchange rates of the European Central Bank every
 day** in **Setup → Settings → Automation** with the daily work. The bank publishes about 30 currencies on working days, as
 what one euro is worth in each. wsctl tells them in your default currency, which has to be among them. A currency that the
 bank does not publish keeps the rate that you entered.

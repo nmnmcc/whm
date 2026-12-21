@@ -7,11 +7,26 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { Cause, Config, Context, Effect, Layer, Schedule, Stream, String } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { SqlClient } from "effect/sql";
 
 import { password } from "#demo/Browser";
 import { furnish, staffEmail } from "#demo/Sample";
 
 import * as TestDatabase from "../support/database.ts";
+
+/**
+ * A dispute about the first payment of the sample. Only a payment provider tells of one, which the sample has none of, so
+ * it is written as wsctl would have written it.
+ */
+const disputed = (name: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, state, due_by)
+      SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'answer', now() + interval '7 days'
+      FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
+    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is known only here, and nothing else writes to it.
+  }).pipe(Effect.provide(TestDatabase.layerOf(name)));
 
 const program = (
   args: ReadonlyArray<string>,
@@ -90,6 +105,7 @@ export class Installation extends Context.Service<
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
       const letters = yield* furnish(url);
+      yield* disputed(name);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
         finished(program(["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
