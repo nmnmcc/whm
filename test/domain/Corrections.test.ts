@@ -27,6 +27,8 @@ const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.
   reverseCharge: false,
 });
 
+const cents = (amount: number, taxable: boolean): Tax.Line => ({ amount: Amount.Amount.make(amount), taxable });
+
 const note = (totals: Tax.Totals) => ({ ...totals, kind: "credit_note" as const });
 
 const isSound = ({ subtotal, tax1, tax2, total }: Tax.Totals) =>
@@ -43,7 +45,10 @@ describe("Credit notes", () => {
         const notes = Array.reduce(lines, [] as ReadonlyArray<ReturnType<typeof note>>, (before, line, index) => {
           const left = corrected(whole, before);
           // The last one takes back all that is left.
-          return [...before, note(index === lines.length - 1 ? left : creditOf(policy, left, [line]))];
+          return [
+            ...before,
+            note(index === lines.length - 1 ? left : creditOf(policy, left, [line], Array.drop(lines, index + 1))),
+          ];
         });
         assert.isTrue(Array.every(notes, isSound));
         assert.deepStrictEqual(corrected(whole, notes), {
@@ -54,6 +59,27 @@ describe("Credit notes", () => {
         });
       }),
   );
+
+  it("over small lines whose taxes round to nothing take back all taxes before an untaxed line", () => {
+    // 19 % of 15 cents is 2 cents, but of 3 cents nothing.
+    const policy = policyOf({ tax1: Rate.Rate.make(19_000), tax2: Rate.zero, compound: false, inclusive: true });
+    const lines = [...Array.replicate(cents(3, true), 5), cents(1, false)];
+    const whole = Tax.compute(policy, lines);
+    assert.deepStrictEqual(whole, { subtotal: 14, tax1: 2, tax2: 0, total: 16 });
+    const notes = Array.reduce(Array.range(0, 4), [] as ReadonlyArray<ReturnType<typeof note>>, (before, index) => [
+      ...before,
+      note(
+        creditOf(
+          policy,
+          corrected(whole, before),
+          Array.take(Array.drop(lines, index), 1),
+          Array.drop(lines, index + 1),
+        ),
+      ),
+    ]);
+    assert.isTrue(Array.every(notes, isSound));
+    assert.deepStrictEqual(corrected(whole, notes), { subtotal: 1, tax1: 0, tax2: 0, total: 1 });
+  });
 
   it.effect.prop(
     "for what is paid back take the same part of each line and tax",
