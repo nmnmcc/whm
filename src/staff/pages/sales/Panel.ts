@@ -158,7 +158,9 @@ export const Panel = Html.component({
                 }),
             ),
             mayWork && may.has("change") && h.p.class("faint small").children(own.changeHint),
-            Array.isReadonlyArrayNonEmpty(machine) && Machine(h, { props: { id, title: name, actions: machine } }),
+            mayWork &&
+              Array.isReadonlyArrayNonEmpty(machine) &&
+              Machine(h, { props: { id, title: name, actions: machine } }),
             // It can only be asked of an account that runs, and those are the ones one can sign in to.
             may.has("login") && usage && Usage(h, { props: { id } }),
           ),
