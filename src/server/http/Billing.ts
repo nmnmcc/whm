@@ -20,6 +20,7 @@ import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
+import { holdNote } from "./Gateways.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
@@ -52,7 +53,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     keepPayMethod: ({ payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
         summarized(Payments.beginKeeping(session.id, payload.gateway, "customer")),
-      ),
+      ).pipe(Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun))),
   }),
 );
 
@@ -122,7 +123,10 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       change(Effect.map(Invoices.sellCredit(request.payload.amount, true), ({ id }) => id))(request),
     payMethods: read(Payments.methods),
     payMethodKeepers: () => Payments.keepersFor("staff"),
-    keepPayMethod: ({ params, payload }) => explained(Payments.beginKeeping(params.id, payload.gateway, "staff")),
+    keepPayMethod: ({ params, payload }) =>
+      explained(Payments.beginKeeping(params.id, payload.gateway, "staff")).pipe(
+        Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun)),
+      ),
     preferPayMethod: ({ params }) => operation(withAccount(params.id)(Payments.prefer(params.method))),
     editPayMethod: ({ params, payload }) => explained(Payments.edit(params.id, params.method, payload)),
     removePayMethod: ({ params }) => Payments.forget(params.id, params.method),

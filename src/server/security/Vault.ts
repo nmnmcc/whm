@@ -17,6 +17,7 @@ export type Purpose =
   | "captcha"
   | "consent"
   | "elsewhere"
+  | "keeping"
   | "mail"
   | "passkey"
   | "phonePin"

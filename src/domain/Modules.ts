@@ -119,7 +119,11 @@ export const registrars = {
 export const gateways = {
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
   gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
-  paypal: connection("PayPal", { clientId: Line, webhookId: Line, sandbox: Schema.Boolean }, { secret: Secret }),
+  paypal: connection(
+    "PayPal",
+    { clientId: Line, webhookId: Line, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { secret: Secret },
+  ),
   stripe: connection(
     "Stripe",
     {
@@ -300,6 +304,7 @@ export type ExplainedSetting =
   | "namesilo.apiKey"
   | "namesilo.sandbox"
   | "paypal.clientId"
+  | "paypal.keepMethods"
   | "paypal.webhookId"
   | "plesk.ip"
   | "proxmox.clone"

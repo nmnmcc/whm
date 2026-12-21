@@ -1,7 +1,9 @@
 /** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
-import { ByteSize, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
+import { ByteSize, Duration, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
 
+import { keepingCookie } from "#domain/api/Access";
 import { CustomerId, PayableId } from "#domain/Ids";
 import { GatewayName, notificationsPath } from "#domain/Modules";
 import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
@@ -34,13 +36,28 @@ const returned = Effect.gen(function* () {
   return HttpServerResponse.redirect(page, { status: 303 });
 }).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
 
+/**
+ * Has the browser keep what the provider holds until it comes back from
+ * there, or forget it. As it comes back from another site, the note goes along
+ * with that visit, but not with what other sites send.
+ */
+export const holdNote = (note: string | null) =>
+  HttpApiBuilder.securitySetCookie(keepingCookie, note ?? "", {
+    path: "/",
+    sameSite: "lax",
+    maxAge: note === null ? 0 : Duration.hours(1),
+  });
+
 /** The same for whoever has given a payment method to be kept, for themselves or as staff for a customer. */
 const kept = Effect.gen(function* () {
   const { gateway, id, side } = yield* HttpRouter.schemaPathParams(
     Schema.Struct({ side: Side, id: CustomerId, gateway: GatewayName }),
   );
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const outcome = yield* Payments.finishKeeping(id, gateway, parameters).pipe(
+  const { cookies } = yield* HttpServerRequest.HttpServerRequest;
+  const note = cookies[keepingCookie.key] ?? null;
+  yield* holdNote(null);
+  const outcome = yield* Payments.finishKeeping(id, gateway, parameters, note).pipe(
     Effect.catchTags({
       ModuleError: (error) => Effect.succeed<KeptOutcome>(isRefusal(error) ? "failed" : "pending"),
       Refused: () => Effect.succeed<KeptOutcome>("failed"),

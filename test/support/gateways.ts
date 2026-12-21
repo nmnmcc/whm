@@ -53,6 +53,7 @@ const missing = () => Effect.die("The gateway has no such function.");
 /** A gateway with every function. A test that calls one that the gateway lacks is wrong. */
 const complete = (gateway: Gateway): Required<Gateway> => ({
   hosts: [],
+  keepsFromHolder: false,
   trial: missing(),
   notified: missing,
   returned: missing,
@@ -89,8 +90,11 @@ export const play = Effect.fnUntraced(function* <R>(
   });
   const context = yield* Layer.build(Layer.merge(http, NodeCrypto.layer));
   const { open } = yield* Effect.provide(driver, context);
+  const opened = yield* open(settings);
   return {
-    gateway: complete(yield* open(settings)),
+    gateway: complete(opened),
+    /** What the gateway offers, which may be less than every function. */
+    offered: opened,
     /** Opens the same driver once more, as wsctl does each time that it needs it. */
     open: (others: Schema.Json) => Effect.map(open(others), complete),
     received,

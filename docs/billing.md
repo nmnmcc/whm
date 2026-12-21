@@ -289,9 +289,11 @@ customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Kept payment methods
 
-Cards and bank accounts are kept at Stripe and never at wsctl, and only if **Keep payment methods for renewals** is on
-there. A customer gives one when paying, or without paying with **Add with Stripe** on their page of payment methods.
-Staff do the same for a customer on the tab **Payment methods** of the customer, on a page of Stripe.
+Cards and bank accounts are kept at Stripe, mandates at GoCardless and PayPal accounts at PayPal, and never at wsctl. Stripe
+and PayPal keep them only if **Keep payment methods for renewals** is on there. A customer gives one when paying at Stripe,
+or without paying with **Add with Stripe** and the like on their page of payment methods. Staff do the same for a customer
+on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
+in to their PayPal account to approve it.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end

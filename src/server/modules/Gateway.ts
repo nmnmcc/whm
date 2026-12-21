@@ -155,6 +155,15 @@ export type Redirect = { readonly _tag: "Redirect"; readonly url: URL };
 /** A form of the processor that the page of wsctl shows. */
 export type Embedded = { readonly _tag: "Embedded"; readonly element: Element };
 
+/** Where keeping a payment method begins. */
+export type Begun = (Redirect | Embedded) & {
+  /**
+   * What the processor is asked about when the holder comes back, where it
+   * does not say so on the way back. wsctl keeps it sealed with the visit.
+   */
+  readonly held?: string;
+};
+
 /** What the customer does to pay: goes to a page of the processor, fills in its form on the page, or reads how to. */
 export type Checkout = Redirect | Embedded | { readonly _tag: "Instructions"; readonly text: Translated };
 
@@ -194,11 +203,20 @@ export interface Gateway {
   /** Makes the processor forget a kept payment method. */
   readonly forget?: (token: Redacted.Redacted) => Effect.Effect<void, ModuleError>;
   /** Begins to keep a payment method without a payment. */
-  readonly keep?: (keeping: Keeping) => Effect.Effect<Redirect | Embedded, ModuleError>;
-  /** Finishes keeping one when the customer comes back, with the parameters of the address they came back to. */
+  readonly keep?: (keeping: Keeping) => Effect.Effect<Begun, ModuleError>;
+  /**
+   * Only the holder can give a payment method, such as an account into which
+   * they sign in. Staff then cannot add one for them.
+   */
+  readonly keepsFromHolder?: boolean;
+  /**
+   * Finishes keeping one when the customer comes back, with the parameters of
+   * the address they came back to, and what `keep` held, if this visit began it.
+   */
   readonly kept?: (
     customer: Holder,
     parameters: Readonly<Record<string, string>>,
+    held: string | null,
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Tells the processor what the holder changed of a kept payment method. */
   readonly change?: (token: Redacted.Redacted, change: Change) => Effect.Effect<void, ModuleError>;

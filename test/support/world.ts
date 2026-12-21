@@ -319,11 +319,12 @@ const gateway = (outside: Outer) =>
       Effect.as(called(outside, `keep ${customer.name}`), {
         _tag: "Redirect",
         url: new URL(`https://pay.example/keep/${customer.id}`),
+        held: `setup of ${customer.name}`,
       }),
     // Someone who comes back without a session has given nothing yet.
-    kept: (customer, { session }) =>
+    kept: (customer, { session }, held) =>
       Effect.as(
-        called(outside, `kept ${customer.name}`),
+        called(outside, held === null ? `kept ${customer.name}` : `kept ${customer.name} after the ${held}`),
         session === undefined
           ? []
           : [

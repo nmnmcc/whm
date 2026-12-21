@@ -377,8 +377,8 @@ describe("GoCardless", () => {
           metadata: { wsctl: customerId },
         },
       });
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { billing_request_id: "BRQ123" }), [kept]);
-      const gaveUp = yield* failureOf(gateway.kept(payable.customer, { billing_request_id: "BRQ123" }));
+      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { billing_request_id: "BRQ123" }, null), [kept]);
+      const gaveUp = yield* failureOf(gateway.kept(payable.customer, { billing_request_id: "BRQ123" }, null));
       assert.deepStrictEqual(gaveUp, { reason: "Refused", detail: "The customer has given no mandate." });
     }),
   );

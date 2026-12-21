@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, DateTime, Effect, String, Struct } from "effect";
+import { Array, DateTime, Effect, Redacted, String, Struct } from "effect";
 import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -11,7 +11,7 @@ import { paypal } from "#server/modules/gateways/PayPal";
 import { failureOf, invoiceId, money, ok, otherInvoiceId, payable, play } from "../../support/gateways.ts";
 import type { Reply } from "../../support/http.ts";
 
-const settings = { clientId: "cid", secret: "s3cret", webhookId: "WH-1", sandbox: false };
+const settings = { clientId: "cid", secret: "s3cret", webhookId: "WH-1", sandbox: false, keepMethods: false };
 
 const signIn = "POST /v1/oauth2/token";
 const create = "POST /v2/checkout/orders";
@@ -738,6 +738,213 @@ describe("The balance at PayPal", () => {
       });
       const failure = yield* Effect.flip(gateway.balance);
       assert.include(failure.detail, "insufficient permissions");
+    }),
+  );
+});
+
+describe("Keeping PayPal accounts", () => {
+  const keeping = { ...settings, keepMethods: true };
+  const vault = "https://uri.paypal.com/services/vault/payment-tokens/readwrite";
+  const setUp = "POST /v3/vault/setup-tokens";
+  const lookUp = "GET /v3/vault/setup-tokens/5C991763VB2771612";
+  const make = "POST /v3/vault/payment-tokens";
+  const { customer } = payable;
+
+  /** A setup token as PayPal describes it, for a customer of wsctl. */
+  const setupToken = (status: string, owner: string = customer.id): Reply =>
+    ok(
+      `{"id":"5C991763VB2771612","customer":{"id":"customer_4029352050","merchant_customer_id":"${owner}"},` +
+        `"status":"${status}","payment_source":{"paypal":{"description":"Description for PayPal to be shown to PayPal payer",` +
+        '"usage_pattern":"RECURRING_PREPAID","usage_type":"MERCHANT","customer_type":"CONSUMER"}},"links":[' +
+        '{"href":"https://www.sandbox.paypal.com/agreements/approve?approval_session_id=5C991763VB2771612","rel":"approve","method":"GET"},' +
+        '{"href":"https://api-m.sandbox.paypal.com/v3/vault/setup-tokens/5C991763VB2771612","rel":"self","method":"GET"}]}',
+    );
+
+  const paymentToken = ok(
+    '{"id":"jwgvx8k","customer":{"id":"customer_4029352050"},"payment_source":{"paypal":{' +
+      '"usage_type":"MERCHANT","customer_type":"CONSUMER","email_address":"ada@example.com","payer_id":"ZNLRVBF8QD9LE"}},' +
+      '"links":[{"rel":"self","href":"https://api-m.sandbox.paypal.com/v3/vault/payment-tokens/jwgvx8k","method":"GET"}]}',
+  );
+
+  /** PayPal with these answers, after it has given a token that may use the vault. */
+  const openKeeping = Effect.fnUntraced(function* (answers: Parameters<typeof play>[2], scope = vault) {
+    const played = yield* play(paypal, keeping, {
+      [signIn]: ok(`{"scope":"${scope}","access_token":"tok-1","token_type":"Bearer","expires_in":32400}`),
+      ...answers,
+    });
+    return {
+      ...played,
+      calls: Effect.map(
+        played.calls,
+        Array.filter(([command]) => command !== signIn),
+      ),
+    };
+  });
+
+  it.effect("sends the customer to PayPal to approve the account, and holds what they approve", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* openKeeping({ [setUp]: setupToken("PAYER_ACTION_REQUIRED") });
+      assert.isTrue(gateway.keepsFromHolder);
+      const begun = yield* gateway.keep({
+        customer: { ...customer, language: "ja", country: CountryCode.make("JP") },
+        onPage: false,
+        currency: payable.amount.currency.code,
+        returnUrl: new URL("https://my.example.com/payment-methods/back"),
+        cancelUrl: new URL("https://my.example.com/payment-methods"),
+      });
+      assert.deepStrictEqual(begun, {
+        _tag: "Redirect",
+        url: new URL("https://www.sandbox.paypal.com/agreements/approve?approval_session_id=5C991763VB2771612"),
+        held: "5C991763VB2771612",
+      });
+      assert.deepStrictEqual(yield* calls, [
+        [
+          setUp,
+          {
+            customer: { merchant_customer_id: customer.id },
+            payment_source: {
+              paypal: {
+                usage_pattern: "RECURRING_PREPAID",
+                usage_type: "MERCHANT",
+                permit_multiple_payment_tokens: false,
+                experience_context: {
+                  locale: "ja-JP",
+                  return_url: "https://my.example.com/payment-methods/back",
+                  cancel_url: "https://my.example.com/payment-methods",
+                  shipping_preference: "NO_SHIPPING",
+                },
+              },
+            },
+          },
+        ],
+      ]);
+    }),
+  );
+
+  it.effect("keeps the account that the customer approved when they come back, once", () =>
+    Effect.gen(function* () {
+      const { calls, gateway, received } = yield* openKeeping({
+        [lookUp]: setupToken("APPROVED"),
+        [make]: paymentToken,
+      });
+      const kept: Event = {
+        _tag: "Kept",
+        customerId: customer.id,
+        kept: { token: Redacted.make("jwgvx8k"), label: "ada@example.com", expires: null },
+      };
+      const events = yield* gateway.kept(customer, {}, "5C991763VB2771612");
+      assert.deepStrictEqual(events, [kept]);
+      yield* gateway.kept(customer, { approval_token_id: "ignored" }, "5C991763VB2771612");
+      assert.deepStrictEqual(yield* calls, [
+        [lookUp, {}],
+        [make, { payment_source: { token: { id: "5C991763VB2771612", type: "SETUP_TOKEN" } } }],
+        [lookUp, {}],
+        [make, { payment_source: { token: { id: "5C991763VB2771612", type: "SETUP_TOKEN" } } }],
+      ]);
+      // PayPal makes one payment token of one setup token.
+      const names = Array.filter(yield* received, ({ url }) => url.pathname === "/v3/vault/payment-tokens");
+      const [first, again] = Array.map(names, ({ headers }) => headers["paypal-request-id"]);
+      assert.strictEqual(again, first);
+    }),
+  );
+
+  it.effect("keeps nothing that this visit did not begin, that is someone else's, or that is not approved", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* openKeeping({
+        [lookUp]: [setupToken("APPROVED", "019b3a5e-0000-7000-8000-000000000008"), setupToken("PAYER_ACTION_REQUIRED")],
+      });
+      assert.strictEqual((yield* failureOf(gateway.kept(customer, {}, null))).reason, "Refused");
+      assert.strictEqual((yield* failureOf(gateway.kept(customer, {}, "../../v1/x"))).reason, "Refused");
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(customer, {}, "5C991763VB2771612")), {
+        reason: "Refused",
+        detail: "The account is for someone else.",
+      });
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(customer, {}, "5C991763VB2771612")), {
+        reason: "Refused",
+        detail: "The customer has not approved it.",
+      });
+      assert.deepStrictEqual(yield* commandsOf(calls), [lookUp, lookUp]);
+    }),
+  );
+
+  it.effect("charges a kept account as the operator, for an amount that changes from time to time", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* openKeeping({ [create]: order("COMPLETED", capture("COMPLETED")) });
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k")), [paid]);
+      assert.deepStrictEqual(yield* calls, [
+        [
+          create,
+          {
+            intent: "CAPTURE",
+            purchase_units: [
+              {
+                custom_id: invoiceId,
+                invoice_id: "2026-0042",
+                description: "Invoice 2026-0042",
+                amount: { currency_code: "USD", value: "123.45" },
+              },
+            ],
+            payment_source: {
+              paypal: {
+                vault_id: "jwgvx8k",
+                stored_credential: {
+                  payment_initiator: "MERCHANT",
+                  usage: "SUBSEQUENT",
+                  usage_pattern: "RECURRING_PREPAID",
+                },
+              },
+            },
+          },
+        ],
+      ]);
+    }),
+  );
+
+  it.effect("reports a charge that PayPal declines, and takes nothing that needs the customer", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* openKeeping({
+        [create]: [order("COMPLETED", capture("DECLINED")), order("PAYER_ACTION_REQUIRED")],
+      });
+      assert.deepStrictEqual(yield* gateway.charge(payable, Redacted.make("jwgvx8k")), [declined]);
+      assert.deepStrictEqual(yield* failureOf(gateway.charge(payable, Redacted.make("jwgvx8k"))), {
+        reason: "Refused",
+        detail: "PayPal wants the customer to do something first: PAYER_ACTION_REQUIRED.",
+      });
+    }),
+  );
+
+  it.effect("forgets an account at PayPal, also one that PayPal has forgotten", () =>
+    Effect.gen(function* () {
+      const remove = "DELETE /v3/vault/payment-tokens/jwgvx8k";
+      const { calls, gateway } = yield* openKeeping({
+        [remove]: [
+          { status: 204, body: null },
+          { status: 404, body: '{"name":"RESOURCE_NOT_FOUND","message":"The specified resource does not exist."}' },
+        ],
+      });
+      yield* gateway.forget(Redacted.make("jwgvx8k"));
+      yield* gateway.forget(Redacted.make("jwgvx8k"));
+      assert.deepStrictEqual(yield* commandsOf(calls), [remove, remove]);
+    }),
+  );
+
+  it.effect("is tried with the vault, which the app has to be allowed", () =>
+    Effect.gen(function* () {
+      const webhook = "GET /v1/notifications/webhooks/WH-1";
+      const answers = { [webhook]: ok('{"id":"WH-1","url":"https://example.com"}') };
+      yield* (yield* openKeeping(answers)).gateway.trial;
+      const { gateway } = yield* openKeeping(answers, "https://uri.paypal.com/services/payments/payment");
+      const { detail, reason } = yield* failureOf(gateway.trial);
+      assert.strictEqual(reason, "Refused");
+      assert.include(detail, "Save payment methods");
+    }),
+  );
+
+  it.effect("is not offered unless the operator switches it on", () =>
+    Effect.gen(function* () {
+      const { offered } = yield* play(paypal, settings, {});
+      assert.isUndefined(offered.keep);
+      assert.isUndefined(offered.charge);
     }),
   );
 });

@@ -626,6 +626,8 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
     "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
+    "paypal.keepMethods":
+      "顧客が承認した PayPal アカウントは PayPal に保管され、更新の請求は自動で引き落とされます。PayPal がアプリにお支払い方法の保存を許可している必要があります。",
     "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
     "paypal.webhookId":
       "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",

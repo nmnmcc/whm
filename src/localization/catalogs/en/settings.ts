@@ -631,6 +631,8 @@ export const modules: Messages["modules"] = {
     "namecheap.sandbox": "Uses sandbox.namecheap.com, which requires a separate account.",
     "namesilo.apiKey": "In your NameSilo account under API Manager. Restrict the key to the IP address of this server.",
     "namesilo.sandbox": "Uses ote.namesilo.com, which requires a separate API key.",
+    "paypal.keepMethods":
+      "PayPal accounts that customers approve are kept at PayPal, and their renewals are then charged automatically. PayPal has to allow the app to save payment methods.",
     "paypal.clientId": "In the PayPal Developer Dashboard under Apps & Credentials, together with the secret.",
     "paypal.webhookId":
       "Create a webhook in the same app with the address and the events from above. Then copy its ID.",

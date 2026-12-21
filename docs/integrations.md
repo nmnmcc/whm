@@ -276,7 +276,7 @@ can be paid back.
 | What it can do        | Stripe                                       | PayPal               | GoCardless                                | Bank transfer        |
 | --------------------- | -------------------------------------------- | -------------------- | ----------------------------------------- | -------------------- |
 | Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by debit, after a mandate on a page of it | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | no                   | the mandate, also without paying          | no                   |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | the mandate, also without paying          | no                   |
 | Pay back from wsctl   | yes                                          | yes                  | yes, once you allow refunds there         | no, only note it     |
 | Tell its balance      | yes                                          | if the app may       | no                                        | no                   |
 | Test environment      | keys of the test mode                        | **Test environment** | **Test environment**                      |                      |
@@ -344,8 +344,19 @@ payment methods, here and at Stripe.
    events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
    `PAYMENT.CAPTURE.REFUNDED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and `CUSTOMER.DISPUTE.RESOLVED`.
    Enter its **Webhook ID**.
+3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
+
+To keep PayPal accounts, PayPal has to let you first. In your business account, under Account Settings and Payment
+Preferences, apply to save PayPal and Venmo payment methods. In the developer dashboard, Vault has to be among the
+options of the app, and for live payments PayPal has to set up your account for billing agreements. wsctl tries it when you
+save, and says so if PayPal does not let the app keep payment methods yet.
+
+A customer then approves their account on a page of PayPal, from their page of payment methods, and PayPal keeps it for you.
+wsctl charges it as you, the operator, for renewals and also when the customer pays an invoice with it, as it does at
+Stripe. wsctl does not keep cards at PayPal: its form for cards needs scripts in the page that the pages of wsctl do not let
+in.
 
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
 up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole

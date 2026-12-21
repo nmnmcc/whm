@@ -547,6 +547,8 @@ export const modules: Messages["modules"] = {
     "namecheap.sandbox": "使用 sandbox.namecheap.com，需要另一個帳戶。",
     "namesilo.apiKey": "在 NameSilo 帳戶的 API Manager 中產生。請將金鑰限制為只供此伺服器的 IP 位址使用。",
     "namesilo.sandbox": "使用 ote.namesilo.com，需要另一組 API 金鑰。",
+    "paypal.keepMethods":
+      "客戶授權的 PayPal 帳戶保存在 PayPal，續約隨後會自動扣款。PayPal 須允許該應用程式儲存付款方式。",
     "paypal.clientId": "位於 PayPal Developer Dashboard 的 Apps & Credentials，與密鑰在一起。",
     "paypal.webhookId": "請在同一應用程式中用上方的位址和事件建立 Webhook，然後複製其 ID。",
     "plesk.ip": "留空則使用伺服器的 IP 位址。",

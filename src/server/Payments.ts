@@ -6,12 +6,20 @@
  * notification or both.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Redacted, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import { Base64Url } from "effect/encoding";
 
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { type NotFound, Refused } from "#domain/Errors";
-import type { CorrectionId, CustomerId, InvoiceId, PayableId, PayMethodId, TransactionId } from "#domain/Ids";
+import {
+  type CorrectionId,
+  CustomerId,
+  type InvoiceId,
+  type PayableId,
+  type PayMethodId,
+  type TransactionId,
+} from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import type {
   Checkout,
@@ -54,6 +62,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
+import { Vault } from "./security/Vault.ts";
 import { keptPage, payMethodsPage, returnPage } from "./Site.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
@@ -622,22 +631,36 @@ export const orderable = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Payments.orderable"));
 
 /** The processors with which customers can have a payment method kept without paying. */
-export const keepers = remembering<ReadonlyArray<GatewayName>>()(
-  "keepers",
+const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; readonly fromHolder: boolean }>>()(
+  "keepingWays",
   Effect.flatMap(available, (names) =>
-    Effect.filter(names, (name) =>
+    Effect.filterMapEffect(names, (name) =>
       Modules.gateway(name).pipe(
-        Effect.map((opened) => opened.keep !== undefined),
-        Effect.orElseSucceed(() => false),
+        Effect.map((opened) =>
+          opened.keep === undefined
+            ? Result.failVoid
+            : Result.succeed({ name, fromHolder: opened.keepsFromHolder === true }),
+        ),
+        Effect.orElseSucceed(() => Result.failVoid),
       ),
     ),
-  ).pipe(Effect.withSpan("Payments.keepers")),
+  ).pipe(Effect.withSpan("Payments.keepingWays")),
 );
 
-/** What someone on a side can do to the kept payment methods of a customer. Staff can remove them in any case. */
+export const keepers = Effect.map(keepingWays, Array.map(Struct.get("name")));
+
+/**
+ * What someone on a side can do to the kept payment methods of a customer.
+ * Staff can remove them in any case, and add only those that the customer
+ * need not give themselves.
+ */
 export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side) {
   const { settings } = yield* office;
-  return { gateways: yield* keepers, canRemove: side === "staff" || settings.payMethodsRemovable } satisfies Keepers;
+  const offered = Array.filter(yield* keepingWays, ({ fromHolder }) => side === "customer" || !fromHolder);
+  return {
+    gateways: Array.map(offered, Struct.get("name")),
+    canRemove: side === "staff" || settings.payMethodsRemovable,
+  } satisfies Keepers;
 });
 
 /** The hosts that the forms of processors on the pages for customers load from and talk to. */
@@ -665,7 +688,45 @@ const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side)
   } satisfies Keeping;
 });
 
-/** Begins to keep a payment method without a payment: where the customer gives it, on the page or at the processor. */
+/** What a processor holds while someone has a payment method kept there. It is good for an hour, for one customer. */
+const Held = Schema.fromJsonString(
+  Schema.Struct({
+    gateway: GatewayName,
+    customerId: CustomerId,
+    held: Schema.String,
+    until: Schema.DateTimeUtcFromString,
+  }),
+);
+
+/** Seals what a processor holds, for the browser to bring back. */
+const noteOf = Effect.fnUntraced(function* (gateway: GatewayName, customerId: CustomerId, held: string) {
+  const until = DateTime.addDuration(yield* DateTime.now, Duration.hours(1));
+  const text = yield* Effect.orDie(Schema.encodeEffect(Held)({ gateway, customerId, held, until }));
+  return Base64Url.encode(yield* Vault.use((vault) => vault.seal("keeping", Redacted.make(text))));
+});
+
+/** What a note holds for a processor, if wsctl wrote it for this customer there, and not too long ago. */
+const heldIn = Effect.fnUntraced(function* (note: string | null, gateway: GatewayName, customerId: CustomerId) {
+  const sealed = Option.flatMap(Option.fromNullOr(note), (text) => Result.getSuccess(Base64Url.decode(text)));
+  if (Option.isNone(sealed)) return null;
+  const opened = yield* Vault.use((vault) => vault.tryOpen("keeping", sealed.value));
+  const now = yield* DateTime.now;
+  return pipe(
+    Option.flatMap(opened, (text) => Schema.decodeOption(Held)(Redacted.value(text))),
+    Option.filter(
+      (found) =>
+        found.gateway === gateway && found.customerId === customerId && DateTime.isGreaterThan(found.until, now),
+    ),
+    Option.map(Struct.get("held")),
+    Option.getOrNull,
+  );
+});
+
+/**
+ * Begins to keep a payment method without a payment: where the customer
+ * gives it, on the page or at the processor. Answers also the note that the
+ * browser keeps until it comes back, if the processor holds something.
+ */
 export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   customerId: CustomerId,
   gateway: GatewayName,
@@ -673,26 +734,31 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
 ) {
   yield* allow(customerId);
   const opened = yield* Modules.gateway(gateway);
-  if (opened.keep === undefined) return yield* Ledger.refuse("gateway_disabled");
+  if (opened.keep === undefined || (side === "staff" && opened.keepsFromHolder === true))
+    return yield* Ledger.refuse("gateway_disabled");
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
-  const begun: KeepingView = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId));
-  return begun;
+  const { held, ...way } = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId));
+  const begun: KeepingView = way;
+  return { begun, note: held === undefined ? null : yield* noteOf(gateway, customerId, held) };
 });
 
 /**
  * Finishes keeping a payment method when someone comes back from the
- * processor, whoever it is: it counts only what the processor says.
+ * processor, whoever it is: it counts only what the processor says, about what
+ * the note of the visit holds, if any.
  */
 export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   customerId: CustomerId,
   gateway: GatewayName,
   parameters: Readonly<Record<string, string>>,
+  note: string | null,
 ) {
   yield* allow(customerId);
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
   const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
-  const events = yield* opened.kept(customer, parameters).pipe(Modules.logged(gateway, "kept", customerId));
+  const held = yield* heldIn(note, gateway, customerId);
+  const events = yield* opened.kept(customer, parameters, held).pipe(Modules.logged(gateway, "kept", customerId));
   yield* book(gateway, events);
   const outcome: KeptOutcome = Array.some(events, ({ _tag }) => _tag === "Kept") ? "kept" : "pending";
   return outcome;

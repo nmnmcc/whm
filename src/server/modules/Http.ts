@@ -28,6 +28,8 @@ export interface Answer {
 /** In characters. No answer that is understood here comes near it. */
 const largest = 8 * 1024 * 1024;
 
+const noContent = 204;
+
 /** What Node.js calls a failure, such as `ECONNREFUSED` or `DEPTH_ZERO_SELF_SIGNED_CERT`. Its message may hold more. */
 const codeOf = (cause: unknown): string =>
   Option.match(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause), {
@@ -55,7 +57,8 @@ const observed = <R>(
 export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
   function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
     const response = yield* client.execute(request);
-    const text = yield* response.stream.pipe(
+    // An answer that has no content has nothing to read, and the web's own clients give nothing to read from.
+    const text = yield* (response.status === noContent ? Stream.empty : response.stream).pipe(
       Stream.decodeText,
       Stream.runFoldEffect(
         () => "",

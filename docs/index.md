@@ -45,8 +45,8 @@ If you come from another billing system, look here first.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
-- **It knows four ways to pay:** Stripe, PayPal, GoCardless and bank transfer. PayPal keeps nothing to charge later, and
-  every way is paid in the currency of the invoice. Evidence for a dispute is text: files, such as a signed contract, are
+- **It knows four ways to pay:** Stripe, PayPal, GoCardless and bank transfer. PayPal keeps accounts to charge later, but
+  not cards, and every way is paid in the currency of the invoice. Evidence for a dispute is text: files, such as a signed contract, are
   attached at Stripe.
 - **There is no release, no package and no container image.** You run it from the source.
 - **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub

@@ -949,8 +949,8 @@ describe("Keeping a payment method with Stripe", () => {
           '{"client_reference_id":null,"payment_intent":null,"setup_intent":"seti_1"}',
         ),
       });
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }), [kept]);
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { session_id: "cs_test_2" }), [kept]);
+      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }, null), [kept]);
+      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { session_id: "cs_test_2" }, null), [kept]);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command, parameters]) => [command, parameters]),
         [
@@ -972,17 +972,17 @@ describe("Keeping a payment method with Stripe", () => {
         ],
       });
       const other = { ...payable.customer, id: CustomerId.make("019b3a5e-0000-7000-8000-000000000008") };
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(other, { setup_intent: "seti_1" })), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(other, { setup_intent: "seti_1" }, null)), {
         reason: "Refused",
         detail: "The method is for someone else.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, { setup_intent: "seti_1" })), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, { setup_intent: "seti_1" }, null)), {
         reason: "Refused",
         detail: "Your card was declined.",
       });
       // The bank confirms it later, and Stripe tells.
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }), []);
-      assert.strictEqual((yield* failureOf(gateway.kept(payable.customer, {}))).reason, "Refused");
+      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }, null), []);
+      assert.strictEqual((yield* failureOf(gateway.kept(payable.customer, {}, null))).reason, "Refused");
     }),
   );
 

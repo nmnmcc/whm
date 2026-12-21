@@ -3,6 +3,7 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Redacted, Ref, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import { Address } from "#domain/Address";
 import type { CustomerId } from "#domain/Ids";
@@ -18,20 +19,22 @@ import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
 
-/** Where someone comes back to from the processor, and where that leads them. */
+/** Where someone comes back to from the processor, with the note of their visit, and where that leads them. */
 const back = Effect.fnUntraced(function* (
   customerId: CustomerId,
   search = "",
   side: "customer" | "staff" = "customer",
+  note: string | null = null,
 ) {
   const { answer } = yield* Backend;
   const handle = HttpEffect.toWebHandler(answer);
   const context = yield* Effect.context();
   const { pathname } = yield* keptPage(side, customerId, "stripe");
+  const cookie: Record<string, string> = note === null ? {} : { cookie: `__Host-wsctl-keeping=${note}` };
   const { headers, status } = yield* Effect.promise(() =>
-    handle(new Request(new URL(pathname + search, "https://my.example")), context),
+    handle(new Request(new URL(pathname + search, "https://my.example"), { headers: cookie }), context),
   );
-  return { status, location: headers.get("location") ?? "" };
+  return { status, location: headers.get("location") ?? "", cookie: headers.get("set-cookie") ?? "" };
 });
 
 const methodsOf = (customerId: CustomerId) =>
@@ -63,10 +66,8 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { id } = yield* World.addCustomer();
-      assert.deepStrictEqual(yield* Payments.beginKeeping(id, "stripe", "customer"), {
-        _tag: "Redirect",
-        url: new URL(`https://pay.example/keep/${id}`),
-      });
+      const { begun } = yield* Payments.beginKeeping(id, "stripe", "customer");
+      assert.deepStrictEqual(begun, { _tag: "Redirect", url: new URL(`https://pay.example/keep/${id}`) });
       const before = yield* back(id);
       assert.strictEqual(before.status, 303);
       assert.isTrue(String.endsWith("/payment-methods?kept=pending")(before.location));
@@ -79,6 +80,31 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.deepStrictEqual(yield* Ref.get(calls), [
         "keep Ada Lovelace",
         "kept Ada Lovelace",
+        "kept Ada Lovelace",
+        "kept Ada Lovelace",
+      ]);
+    }),
+  );
+
+  test.effect("asks the processor about what it holds for the visit, of the same customer, for an hour", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const ada = yield* World.addCustomer();
+      const bob = yield* World.addCustomer("Bob");
+      const { note } = yield* Payments.beginKeeping(ada.id, "stripe", "customer");
+      assert.isString(note);
+      const given = note ?? "";
+      const returned = yield* back(ada.id, "", "customer", given);
+      // The note is good for one way back.
+      assert.isTrue(String.startsWith("__Host-wsctl-keeping=;")(returned.cookie));
+      assert.include(returned.cookie, "Max-Age=0");
+      yield* back(bob.id, "", "customer", given);
+      yield* back(ada.id, "", "customer", `${String.slice(0, -2)(given)}AA`);
+      yield* TestClock.adjust("61 minutes");
+      yield* back(ada.id, "", "customer", given);
+      assert.deepStrictEqual(Array.drop(yield* Ref.get(calls), 1), [
+        "kept Ada Lovelace after the setup of Ada Lovelace",
+        "kept Bob",
         "kept Ada Lovelace",
         "kept Ada Lovelace",
       ]);

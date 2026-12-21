@@ -658,6 +658,8 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "In Ihrem NameSilo-Konto unter API Manager. Beschränken Sie den Schlüssel auf die IP-Adresse dieses Servers.",
     "namesilo.sandbox": "Verwendet ote.namesilo.com, wofür ein eigener API-Schlüssel nötig ist.",
+    "paypal.keepMethods":
+      "PayPal-Konten, die Kunden freigeben, werden bei PayPal aufbewahrt, und ihre Verlängerungen werden dann automatisch belastet. PayPal muss der App erlauben, Zahlungsmittel zu speichern.",
     "paypal.clientId": "Im PayPal Developer Dashboard unter Apps & Credentials, zusammen mit dem Secret.",
     "paypal.webhookId":
       "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
