@@ -10,6 +10,7 @@ import { charged } from "#domain/Discount";
 import type {
   BillableId,
   CorrectionId,
+  DomainExtraId,
   DomainId,
   InvoiceId,
   InvoiceItemId,
@@ -39,7 +40,11 @@ import type { Wording } from "./Wording.ts";
 type Subject =
   | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
   | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
-  | { readonly kind: "domain_register" | "domain_transfer" | "domain_renew"; readonly domainId: DomainId }
+  | {
+      readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late";
+      readonly domainId: DomainId;
+    }
+  | { readonly kind: "domain_extra"; readonly domainExtraId: DomainExtraId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
   | { readonly kind: "late_fee" | "funds" }
   | { readonly kind: "manual"; readonly billableId?: BillableId }
@@ -321,6 +326,26 @@ const discard = Effect.fnUntraced(function* (invoice: Ledger.Invoice, fate: Fate
   );
 });
 
+/** An order of nothing but renewals is over together with the invoice for them. */
+const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { orders } = tables;
+  const dropped = yield* read.query.orders.findMany({
+    where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { addons: true }, { domains: true }] } },
+    columns: { id: true, number: true },
+  });
+  yield* Effect.forEach(
+    dropped,
+    ({ id, number }) =>
+      Effect.andThen(
+        writer.update(orders).set({ status: "cancelled" }).where(eq(orders.id, id)),
+        auditAccount({ _tag: "OrderCancelled", orderId: id, order: number }),
+      ),
+    { discard: true },
+  );
+});
+
 /**
  * Withdraws an unpaid invoice: one with a number of the books with a credit
  * note. What was paid for it becomes credit.
@@ -329,6 +354,7 @@ export const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledge
   if (!isOpen(invoice)) return yield* Ledger.refuse("invoice_not_unpaid");
   if (invoice.isFinal) yield* announce("CreditNoteIssued", yield* Corrections.creditAll(invoice, reason, fate));
   else yield* discard(invoice, fate);
+  yield* dropOrders(invoice.id);
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });
 

@@ -77,6 +77,8 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       yield* germanShop({
         lateFee: { after: 2, fee: { _tag: "Fixed", amount: 595 }, minimum: null },
         taxLateFees: true,
+        // The domain is lost the day after it expires.
+        lateRenewals: false,
       });
       const { id, service, big } = yield* bought("Ada", "AT");
       const [first] = yield* inquiry(ofAccount(id)(Billing.list({}))).pipe(Effect.map(Struct.get("entries")));

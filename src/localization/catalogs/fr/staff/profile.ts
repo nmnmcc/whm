@@ -19,6 +19,7 @@ export const profile: StaffTexts["profile"] = {
       tickets: "Nouveaux messages dans les demandes",
       orders: "Nouvelles commandes",
       failures: "Tâches en échec",
+      domains: "Écarts avec les bureaux d’enregistrement",
     },
   },
   keys: {

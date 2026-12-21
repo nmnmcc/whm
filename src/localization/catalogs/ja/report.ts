@@ -65,6 +65,16 @@ export const report: Messages["report"] = {
     affiliates: { title: "アフィリエイト", about: "アフィリエイトによる紹介と、その報酬です。" },
     cancellations: { title: "解約", about: "解約が申請されたサービスとその理由です。" },
     domains: { title: "期限の近いドメイン", about: "60 日以内に有効期限を迎えるドメインです。" },
+    domain_notices: {
+      title: "有効期限のお知らせ",
+      about:
+        "ドメインの期限が近いこと、または切れたことを、いつ誰に知らせたかの記録です。レジストリへの証明に使えます。期限前の日数は負の数で示します。",
+    },
+    hosted_domains: {
+      title: "ホスティング中のドメイン",
+      about:
+        "前回の確認時に、ホスティング中のドメイン名がどこを指していたか、またウェブサイトがどの証明書を提示していたかを示します。対応が必要なものが先頭に表示されます。",
+    },
     servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
     tags: { title: "タグ別のお問い合わせ", about: "期間内に受け付けたお問い合わせの件数です（現在のタグで集計）。" },
@@ -140,6 +150,9 @@ export const report: Messages["report"] = {
     reason: "理由",
     registrar: "レジストラ",
     expiresOn: "有効期限",
+    daysFromExpiry: "期限からの日数",
+    recipient: "受信者",
+    sentOn: "送信日",
     autoRenew: "自動更新",
     server: "サーバー",
     module: "モジュール",
@@ -179,6 +192,12 @@ export const report: Messages["report"] = {
     document: "証憑",
     debitAccount: "借方勘定",
     creditAccount: "貸方勘定",
+    leading: "向き先",
+    addresses: "アドレス",
+    certificate: "証明書",
+    issuer: "発行者",
+    validUntil: "有効期限",
+    checkedOn: "確認日",
   },
   age: {
     not_due: "期限前",

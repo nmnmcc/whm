@@ -7,6 +7,8 @@ import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "eff
 import { secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedBody } from "./Translated.ts";
+import type { DomainExtra } from "./Vocabulary.ts";
+import type { RecordKind } from "./Zone.ts";
 
 /** A secret of the operator at another system. It is stored sealed and never shown again. */
 export const Secret = Schema.Redacted(Schema.String).check(
@@ -159,6 +161,87 @@ export const GatewayName = Schema.Literals(["banktransfer", "paypal", "stripe"])
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
+
+/** What some registrars can do and others cannot. */
+export const Ability = Schema.Literals([
+  /** Tells the code for a transfer to another registrar, or mails it to the registrant. */
+  "authCode",
+  /** Tells and changes the contacts that the registry has. */
+  "contacts",
+  /** Asks registrants to confirm their e-mail address, and tells whether they did. */
+  "verification",
+  /** Answers for the names below a domain. */
+  "records",
+  /** Forwards mail. */
+  "forwards",
+  /** Hides who the registrant is, or ends that, while the domain runs. */
+  "idProtection",
+  /** Registers name servers below a domain. */
+  "hosts",
+  /** Gives a domain of the United Kingdom to another registrar. */
+  "release",
+  /** Deletes a domain before it expires. */
+  "removal",
+  /** Gets a domain back that the registry is about to delete. */
+  "restore",
+  /** Tells what the operator pays. */
+  "prices",
+  /** Sells names for which the registry wants more, and tells how much. */
+  "premium",
+  /** Proposes names. */
+  "suggestions",
+  /** Registers names with letters other than those of ASCII. */
+  "idn",
+]);
+export type Ability = typeof Ability.Type;
+
+/**
+ * What each registrar can do, as far as wsctl makes use of it. Its driver has to do just that, and pages show no more.
+ */
+export const abilities = {
+  namecheap: ["contacts", "records", "forwards", "idProtection", "hosts", "restore", "prices", "premium", "idn"],
+  namesilo: [
+    "authCode",
+    "contacts",
+    "verification",
+    "records",
+    "forwards",
+    "idProtection",
+    "hosts",
+    "restore",
+    "prices",
+  ],
+  resellerclub: [
+    "authCode",
+    "contacts",
+    "verification",
+    "records",
+    "idProtection",
+    "hosts",
+    "release",
+    "removal",
+    "restore",
+    "prices",
+    "premium",
+    "suggestions",
+    "idn",
+  ],
+} as const satisfies Record<RegistrarName, ReadonlyArray<Ability>>;
+
+/** The kinds of records that each registrar keeps. It cannot hold others, and whoever edits a zone is not offered them. */
+export const recordKinds = {
+  namecheap: ["A", "AAAA", "CNAME", "MX", "TXT", "Redirect", "Frame"],
+  namesilo: ["A", "AAAA", "CNAME", "MX", "TXT"],
+  resellerclub: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV"],
+} as const satisfies Record<RegistrarName, ReadonlyArray<RecordKind>>;
+
+/** Whether a domain can have an extra. Hiding the registrant is the one that staff can order by hand where there is no registrar. */
+export const canHave = (registrar: RegistrarName | null, extra: DomainExtra): boolean =>
+  registrar === null ? extra === "idProtection" : isAble(registrar, extra);
+
+/** Whether a registrar can do something. Without a registrar staff do by hand what there is to do. */
+export const isAble = (registrar: RegistrarName | null, ability: Ability): boolean =>
+  registrar !== null && Array.contains<Ability>(abilities[registrar], ability);
 
 export type PanelSettings<Name extends PanelName> = (typeof panels)[Name]["settings"]["Type"];
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];

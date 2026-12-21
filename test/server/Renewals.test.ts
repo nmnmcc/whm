@@ -589,7 +589,7 @@ layer(World.layer, { buildPerTest: true })("Domains", (test) => {
       assert.strictEqual(yield* billed(false), 0);
       assert.strictEqual(yield* billed(true), 1);
       yield* World.liveThrough("2026-01-20");
-      World.isWith(yield* World.domainNow(domain.id), { status: "expired" });
+      World.isWith(yield* World.domainNow(domain.id), { status: "grace" });
     }),
   );
 

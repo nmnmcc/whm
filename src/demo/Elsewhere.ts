@@ -23,12 +23,11 @@ import { HttpClient, HttpClientError } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
 import { Amount } from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { PayableId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { addressIn } from "#domain/Site";
-import { CountryCode, HostName } from "#domain/Text";
+import { CountryCode, type HostName } from "#domain/Text";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import * as Authority from "#server/modules/Authority";
 import * as Gateway from "#server/modules/Gateway";
@@ -38,19 +37,14 @@ import { type ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
 import * as Registrar from "#server/modules/Registrar";
+import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { Site } from "#server/Site";
 
+import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
+
 /** A hosting account at the panel. */
 const PanelAccount = Schema.Struct({ plan: Schema.String, isSuspended: Schema.Boolean });
-
-/** A domain at the registrar. One that comes from another registrar arrives some days later. */
-const RegisteredDomain = Schema.Struct({
-  arrivesOn: CalendarDate.CalendarDate,
-  expiresOn: CalendarDate.CalendarDate,
-  nameservers: Schema.Array(HostName),
-  isLocked: Schema.Boolean,
-});
 
 /** What a customer is to pay on the page of the processor, or has paid there. */
 const Bill = Schema.Struct({
@@ -97,11 +91,6 @@ const known = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>): Effect.Ef
     Option.match({ onNone: () => refused("There is no such thing here."), onSome: Effect.succeed }),
   );
 
-const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-
-const inYears = (day: CalendarDate.CalendarDate, years: number) =>
-  CalendarDate.addMonths(day, 12 * years, CalendarDate.dayOfMonth(day));
-
 const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }]) => {
   const change = (username: string, values: Partial<typeof PanelAccount.Type>) =>
     Effect.flatMap(known(accounts.get(username)), (account) =>
@@ -145,49 +134,13 @@ const journey = 5;
 /** Names as short as this were all taken long ago. */
 const longestTaken = 4;
 
-const registrars = Effect.map(Elsewhere, ({ domains }) => {
-  const begin = ({ name, nameservers, years }: Registrar.Registration, days: number) =>
-    Effect.flatMap(today, (day) =>
-      domains.set(name, {
-        arrivesOn: CalendarDate.addDays(day, days),
-        expiresOn: inYears(day, years),
-        nameservers,
-        isLocked: true,
-      }),
-    ).pipe(Effect.orDie);
-  const change = (name: HostName, values: Partial<typeof RegisteredDomain.Type>) =>
-    Effect.flatMap(known(domains.get(name)), (domain) => Effect.orDie(domains.set(name, { ...domain, ...values })));
-  const registrar: Registrar.Registrar = {
-    check: Effect.forEach((name) =>
-      Effect.map(Effect.orDie(domains.get(name)), (found) => ({
-        name,
-        isAvailable: Option.isNone(found) && String.split(".")(name)[0].length > longestTaken,
-        isPremium: false,
-      })),
-    ),
-    register: (registration) => begin(registration, 0),
-    transfer: (transfer) => begin(transfer, journey),
-    renew: (name, years, expiresOn) => change(name, { expiresOn: inYears(expiresOn, years) }),
-    find: (name) =>
-      Effect.map(
-        Effect.all([known(domains.get(name)), today]),
-        ([{ arrivesOn, expiresOn, isLocked, nameservers }, day]) => ({
-          status: day < arrivesOn ? "pending_transfer" : expiresOn < day ? "expired" : "active",
-          expiresOn,
-          nameservers,
-          isLocked,
-        }),
-      ),
-    setNameservers: (name, nameservers) => change(name, { nameservers }),
-    setLock: (name, isLocked) => change(name, { isLocked }),
-    authCode: (name) => Effect.as(known(domains.get(name)), Redacted.make(`DEMO-${String.toUpperCase(name)}`)),
-  };
-  return Registrar.Registrars.of({
-    namecheap: Registrar.define("namecheap", () => registrar),
-    namesilo: Registrar.define("namesilo", () => registrar),
-    resellerclub: Registrar.define("resellerclub", () => registrar),
-  });
-});
+const registry = Effect.map(Elsewhere, ({ domains }) => ({
+  get: (name: HostName) => Effect.orDie(domains.get(name)),
+  put: (name: HostName, domain: RegisteredDomain) => Effect.orDie(domains.set(name, domain)),
+  heard: () => Effect.void,
+  journey,
+  isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
+}));
 
 /** What the processor keeps of a payment: one and a half percent. */
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
@@ -327,7 +280,11 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Mailboxes, mailboxes),
   Layer.succeed(Http, Http.of({ verifying: nowhere, trusting: nowhere })),
   Layer.effect(Panel.Panels, panels),
-  Layer.effect(Registrar.Registrars, registrars),
+  Layer.effect(
+    Registrar.Registrars,
+    Effect.map(registry, (played) => registrarsOf(play(played))),
+  ),
+  Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.effect(Gateway.Gateways, gateways),
   Layer.succeed(Probe, probe),
   Layer.succeed(Authority.Authorities, authorities),

@@ -39,6 +39,8 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   cancellations: { area: "customers", icon: "event_busy" },
   daily: { area: "operations", icon: "today" },
   domains: { area: "operations", icon: "language" },
+  domain_notices: { area: "operations", icon: "mark_email_read" },
+  hosted_domains: { area: "operations", icon: "travel_explore" },
   servers: { area: "operations", icon: "dns" },
   support: { area: "operations", icon: "support_agent" },
   tags: { area: "operations", icon: "label" },

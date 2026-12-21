@@ -109,13 +109,14 @@ export const file = Effect.fn("Reports.file")(function* (
 export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { cancelRequests, customers, domains, failures, invoices, orders, services } = tables;
+  const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services } = tables;
   return yield* Effect.all(
     {
       pendingOrders: read.$count(orders, eq(orders.status, "pending")),
       overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),
       cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
       pendingServices: read.$count(services, eq(services.status, "pending")),
+      domainFindings: read.$count(domainFindings, eq(domainFindings.isTaken, false)),
       failures: read.$count(failures),
       activeServices: read.$count(services, eq(services.status, "active")),
       activeDomains: read.$count(domains, eq(domains.status, "active")),

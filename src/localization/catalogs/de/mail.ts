@@ -166,6 +166,13 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Domain verwalten:\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "Transfer der Domain {{domain}} hat begonnen",
+      body: letter(
+        "wir haben den Transfer der Domain {{domain}} zu uns beantragt. Das kann einige Tage dauern. Möglicherweise bittet Sie der bisherige Registrar per E-Mail um Ihre Zustimmung.",
+        "Wir schreiben Ihnen, sobald der Transfer abgeschlossen ist. Den Stand finden Sie hier:\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "Transfer der Domain {{domain}} abgeschlossen",
       body: letter(
@@ -173,11 +180,43 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Domain verwalten:\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "Transfer der Domain {{domain}} fehlgeschlagen",
+      body: letter(
+        "die Domain {{domain}} konnte nicht zu uns transferiert werden.{{#reason}} Der Registrar nennt diesen Grund:\n{{reason}}{{/reason}}",
+        "Oft ist die Domain noch beim bisherigen Registrar gesperrt, oder der Transfercode ist nicht mehr gültig. Bitte geben Sie uns Bescheid, wenn das geklärt ist. Dann starten wir den Transfer erneut.",
+        "Die Domain finden Sie hier:\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "Domain {{domain}} verlängert",
       body: letter(
         "die Domain {{domain}} wurde{{#expiresOn}} bis zum {{expiresOn}}{{/expiresOn}} verlängert.",
         "Hier können Sie die Domain verwalten:\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "Domain {{domain}} läuft am {{expiresOn}} ab",
+      body: letter(
+        "die Registrierung der Domain {{domain}} endet am {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "Hier können Sie die Domain verwalten:\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "Domain {{domain}} ist abgelaufen",
+      body: letter(
+        "die Registrierung der Domain {{domain}} endete am {{expiresOn}}. Websites und E-Mail-Adressen unter dieser Domain funktionieren möglicherweise nicht mehr.",
+        "Sie können die Domain noch bis zum {{renewableUntil}} verlängern. Danach kann sie verloren gehen und von anderen registriert werden.",
+        "{{renewal}}",
+        given("link", "Hier können Sie die Domain verwalten:\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "Domain {{domain}} kann nicht mehr verlängert werden",
+      body: letter(
+        "die Registrierung der Domain {{domain}} endete am {{expiresOn}} und wurde nicht rechtzeitig verlängert. Wir können die Domain nicht mehr für Sie verlängern.",
+        "Sobald die Registry die Domain freigibt, kann sie von jedem registriert werden.",
       ),
     },
     TicketOpened: {
@@ -272,6 +311,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "Abweichungen bei Registraren",
+      body: paragraphs("Registrare wissen über diese Domains etwas anderes, als hier stand:", "{{items}}", "{{link}}"),
+    },
     StaffTicketRule: {
       subject: "Anfrage wartet: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -322,6 +365,12 @@ export const mail: Messages["mail"] = {
     body: letter("diese E-Mail wurde über das E-Mail-Konto {{account}} gesendet. Es funktioniert."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
+  renewal: {
+    automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
+    paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",
+    off: "Die automatische Verlängerung ist ausgeschaltet. Wenn Sie die Domain behalten möchten, verlängern Sie sie bitte rechtzeitig.",
+  },
   unsubscribe:
     "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",
   sample: {

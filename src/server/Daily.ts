@@ -8,28 +8,31 @@
  * cause trouble does not stop the others.
  */
 import { and, eq, exists, lt, lte, ne, or, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
 import { AuthorityName } from "#domain/Modules";
-import { extensionOf } from "#domain/Text";
 import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Attachments from "./Attachments.ts";
 import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Findings from "./Findings.ts";
 import * as Holds from "./Holds.ts";
+import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 import * as TaxRules from "./TaxRules.ts";
 
@@ -134,6 +137,18 @@ const renewals = part(
       );
   }),
   ({ id }) => onAccount(id, Renewals.invoice),
+);
+
+/** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
+const premiumPrices = part(
+  "premium prices",
+  Database.use(({ read }) =>
+    read.query.domains.findMany({
+      columns: { id: true, customerId: true, premium: true },
+      where: { premium: { isNotNull: true }, status: { in: [...LiveDomainStatus.literals] } },
+    }),
+  ),
+  ({ customerId, ...domain }) => onAccount(customerId, Premiums.reprice(domain)),
 );
 
 /** How many of the days on which something is done about an invoice have come. Each is counted from when it is due. */
@@ -370,32 +385,74 @@ const expiries = part(
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
-    const tlds = yield* read.query.tlds.findMany({ columns: { tld: true, graceDays: true } });
-    const grace = HashMap.fromIterable(Array.map(tlds, ({ tld, graceDays }) => [tld, graceDays] as const));
     const domains = yield* read.query.domains.findMany({
       where: { status: { in: [...LiveDomainStatus.literals] }, expiresOn: { lt: today } },
     });
+    return Array.filter(domains, (domain) => !Domains.awaitsRenewal(domain));
+  }),
+  ({ customerId, id }) => onAccount(customerId, Renewals.expire(id)),
+);
+
+const extraEnds = part(
+  "extras of domains",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.domainExtras.findMany({
+      where: { status: "active", endsOn: { lte: today } },
+      with: { domain: { columns: { customerId: true } } },
+    });
+  }),
+  ({ domain, domainId, id }) => onAccount(domain.customerId, DomainExtras.over(domainId, id)),
+);
+
+/**
+ * Notices before and after a domain expires, each on its day. If the work was
+ * not done for some days, only the latest notice that is due then is sent.
+ */
+const expiryNotices = part(
+  "expiry notices",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const offsets = [...Array.map(settings.domainNoticesBefore, (days) => 0 - days), ...settings.domainNoticesAfter];
+    const first = Array.reduce(offsets, 0, Math.min);
+    const domains = yield* read.query.domains.findMany({
+      columns: { id: true, customerId: true, expiresOn: true },
+      where: {
+        status: { in: [...LiveDomainStatus.literals] },
+        expiresOn: { lte: CalendarDate.addDays(today, -first) },
+      },
+      with: { notices: { columns: { expiresOn: true, days: true } } },
+    });
     return pipe(
       domains,
-      Array.filter((domain) => !Domains.awaitsRenewal(domain)),
-      Array.map((domain) => {
-        const days = pipe(
-          extensionOf(domain.name),
-          Option.flatMap((extension) => HashMap.get(grace, extension)),
-          Option.getOrElse(() => 0),
+      Array.filterMap(({ expiresOn, notices, ...domain }) => {
+        if (Predicate.isNull(expiresOn)) return Result.failVoid;
+        const told = Array.filter(notices, (notice) => notice.expiresOn === expiresOn);
+        return pipe(
+          offsets,
+          Array.filter((days) => CalendarDate.addDays(expiresOn, days) <= today),
+          Array.match({
+            onEmpty: () => Result.failVoid,
+            onNonEmpty: (reached) => {
+              const days = Array.max(reached, Order.Number);
+              return Array.every(told, (notice) => notice.days < days)
+                ? Result.succeed({ ...domain, expiresOn, days })
+                : Result.failVoid;
+            },
+          }),
         );
-        const isOver = Predicate.isNull(domain.expiresOn) || CalendarDate.addDays(domain.expiresOn, days) < today;
-        return { id: domain.id, customerId: domain.customerId, was: domain.status, isOver };
       }),
-      Array.filter(({ isOver, was }) => isOver || was === "active"),
     );
   }),
-  ({ customerId, id, isOver }) =>
+  ({ days, expiresOn, ...domain }) =>
     onAccount(
-      customerId,
+      domain.customerId,
       Effect.gen(function* () {
-        const domain = yield* Domains.domainFrom(id);
-        return isOver ? yield* Domains.ended(domain, "expired") : yield* Domains.update(id, { status: "grace" });
+        const { today } = yield* Office;
+        const message = CalendarDate.isBefore(expiresOn, today) ? "DomainExpired" : "DomainExpiring";
+        yield* Domains.notify(domain, message, expiresOn, days);
       }),
     ),
 );
@@ -407,7 +464,7 @@ const missedRenewals = part(
     const { read } = yield* Database;
     const domains = yield* read.query.domains.findMany({
       where: {
-        status: { in: ["active", "grace", "expired"] },
+        status: { in: [...LiveDomainStatus.literals, "expired"] },
         RAW: ({ expiresOn, nextDue }) => sql`${expiresOn} < ${nextDue}`,
       },
     });
@@ -416,33 +473,20 @@ const missedRenewals = part(
   ({ id }) => operation(registrar(id, "renew")),
 );
 
-const domainSyncs = part(
-  "domain syncs",
-  Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { now, settings } = yield* Office;
-    return yield* read.query.domains.findMany({
-      columns: { id: true },
-      where: {
-        status: { in: ["pending_transfer", ...LiveDomainStatus.literals] },
-        registrar: { isNotNull: true },
-        OR: [
-          { syncedAt: { isNull: true } },
-          { syncedAt: { lt: DateTime.subtractDuration(now, Duration.hours(settings.syncDomainsEvery)) } },
-        ],
-      },
-    });
-  }),
-  ({ id }) => operation(registrar(id, "sync")),
-);
-
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
 const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules.isAsked), (authority) =>
   operation(askAuthorityAll(authority)),
 );
 
-const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
+const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
+
+const domainFindings = changeAll("findings about domains", Findings.sumUp);
+
+const hostedLooks = changeAll(
+  "looks at hosted domains",
+  Effect.flatMap(Office, ({ today }) => Hosted.orderLooks(today)),
+);
 
 /** Deletes what has no use any more. */
 const leftovers = changeAll(
@@ -450,19 +494,31 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, incomingMails, leases, moduleLogs, sessions, tokens } = tables;
+    const {
+      changes,
+      domainFindings: findings,
+      failures,
+      incomingMails,
+      leases,
+      moduleLogs,
+      premiumNames,
+      sessions,
+      tokens,
+    } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     const read = DateTime.subtractDuration(now, Duration.days(settings.keepIncomingMails));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
+    yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
     // What waits in a ticket stays until someone has decided about it.
     yield* writer
       .delete(incomingMails)
       .where(and(lt(incomingMails.createdAt, read), ne(incomingMails.outcome, "held")));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
+    yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
   }),
 );
 
@@ -471,6 +527,7 @@ export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
     taxRates,
+    premiumPrices,
     renewals,
     // What is not waited for any more is reminded of on the same day.
     missingPayments,
@@ -483,8 +540,11 @@ export const run = Effect.gen(function* () {
     terminations,
     unpaidOrders,
     expiries,
+    extraEnds,
+    expiryNotices,
     missedRenewals,
-    domainSyncs,
+    domainFindings,
+    hostedLooks,
     taxIds,
     leftovers,
     reported(Attachments.sweep, "attachments"),

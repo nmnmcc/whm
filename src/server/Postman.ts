@@ -171,7 +171,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     sentAt: isHeldBack || Result.isFailure(result) ? null : yield* DateTime.now,
     error: Result.isFailure(result) ? result.failure.detail : null,
   };
-  const customerId = recipient._tag === "Addresses" ? recipient.customerId : reader.customerId;
+  const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   yield* transaction(
     Writer.use((writer) =>

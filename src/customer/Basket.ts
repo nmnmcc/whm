@@ -3,12 +3,13 @@
  * while they sign in, and when they come back another day. The server knows
  * nothing of it, so that a page shows it only after it was read here.
  */
-import { Array, DateTime, Effect, Equal, Option, pipe, Schema, SchemaTransformation } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { CartDomain, CartProduct } from "#domain/Cart";
+import { CartDomain, CartProduct, CartRenewal } from "#domain/Cart";
+import { DomainId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
@@ -17,6 +18,10 @@ import { FoundText } from "#domain/Translated";
 export const Item = Schema.Struct({ product: CartProduct, group: Slug, slug: Slug, name: FoundText });
 export type Item = typeof Item.Type;
 
+/** A domain of the customer that is renewed. The cart can name it also when nobody is signed in. */
+export const Renewal = Schema.Struct({ ...CartRenewal.fields, name: HostName });
+export type Renewal = typeof Renewal.Type;
+
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
 
@@ -24,7 +29,7 @@ const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
 const fittingOrNone = <A, I>(value: Schema.Codec<A, I>) =>
   Schema.NullOr(value).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
 
-/** The entries that do fit. */
+/** The entries that do fit. There are none of a kind that an earlier version did not know. */
 const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
   Schema.Array(Schema.OptionFromNullOr(entry).pipe(Schema.catchDecoding(() => Effect.succeedSome(Option.none())))).pipe(
     Schema.decodeTo(
@@ -34,30 +39,34 @@ const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
         encode: Array.map(Option.some),
       }),
     ),
+    Schema.withDecodingDefaultTypeKey(Effect.succeed([])),
   );
 
 export const Contents = Schema.Struct({
   items: fitting(Item),
   domains: fitting(CartDomain),
+  renewals: fitting(Renewal),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
 });
 export type Contents = typeof Contents.Type;
 
-export const empty: Contents = { items: [], domains: [], promotion: null, referral: null };
+export const empty: Contents = { items: [], domains: [], renewals: [], promotion: null, referral: null };
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was put in, or a domain that is in already was changed. */
-  Added: { items: Schema.Array(Item), domains: Schema.Array(CartDomain) },
+  Added: { items: Schema.Array(Item), domains: Schema.Array(CartDomain), renewals: Schema.Array(Renewal) },
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
+  RenewalRemoved: { domainId: DomainId },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   Referred: { referral: Referral },
   Ordered: {},
 });
 export type Change = typeof Change.Type;
 
-const withDomain = (domains: ReadonlyArray<CartDomain>, domain: CartDomain): ReadonlyArray<CartDomain> =>
+/** Puts a domain in the place that it has already, or behind the others. */
+const withDomain = <A extends { readonly name: HostName }>(domains: ReadonlyArray<A>, domain: A): ReadonlyArray<A> =>
   pipe(
     Array.findFirstIndex(domains, ({ name }) => name === domain.name),
     Option.match({
@@ -68,10 +77,11 @@ const withDomain = (domains: ReadonlyArray<CartDomain>, domain: CartDomain): Rea
 
 export const changed = (contents: Contents, change: Change): Contents =>
   Change.match(change, {
-    Added: ({ domains, items }) => ({
+    Added: ({ domains, items, renewals }) => ({
       ...contents,
       items: [...contents.items, ...items],
       domains: Array.reduce(domains, contents.domains, withDomain),
+      renewals: Array.reduce(renewals, contents.renewals, withDomain),
     }),
     // Of several that are the same, only one goes.
     ItemRemoved: ({ item }) => ({
@@ -84,6 +94,10 @@ export const changed = (contents: Contents, change: Change): Contents =>
     DomainRemoved: ({ name }) => ({
       ...contents,
       domains: Array.filter(contents.domains, (domain) => domain.name !== name),
+    }),
+    RenewalRemoved: ({ domainId }) => ({
+      ...contents,
+      renewals: Array.filter(contents.renewals, (renewal) => renewal.domainId !== domainId),
     }),
     PromotionChosen: ({ promotion }) => ({ ...contents, promotion }),
     Referred: ({ referral }) => ({ ...contents, referral }),
@@ -154,4 +168,9 @@ export const layer = Keep.layer;
 /** The message with which a page changes the basket: `$.send(Basket, changing(…))`. */
 export const changing = (change: Change) => Message.Changed({ change });
 
-export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;
+/** The renewals as they are ordered. */
+export const renewedOf = (renewals: ReadonlyArray<Renewal>): ReadonlyArray<CartRenewal> =>
+  Array.map(renewals, Struct.omit(["name"]));
+
+export const countOf = ({ domains, items, renewals }: Contents): number =>
+  items.length + domains.length + renewals.length;

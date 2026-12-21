@@ -17,15 +17,18 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 7. suspends services,
 8. deletes services, if you have set that,
 9. cancels unpaid orders, if you have set that,
-10. marks domains as in grace or expired,
-11. orders renewals of domains again that were paid and did not happen,
-12. compares domains with their registrars,
-13. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+10. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+11. sends the notices about domains that expire or have expired,
+12. orders renewals of domains again that were paid and did not happen,
+13. tells staff where registrars knew something else of domains,
+14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
+16. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
-only once. If wsctl was not running at that hour, it begins as soon as it runs again on that day. After several days
-without it, the first daily work does what is left.
+only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
+was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the first
+daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Failed work** has the button **Do
 it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The

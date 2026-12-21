@@ -5,7 +5,7 @@ import { Route } from "effect/ui";
 import { AnnouncementFilter } from "#domain/Content";
 import { CorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
-import { DomainFilter } from "#domain/Domains";
+import { DomainFilter, DomainPart, RenewableFilter } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -14,6 +14,7 @@ import {
   ContactId,
   DomainId,
   EmailLogId,
+  ExtensionCategoryId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
@@ -42,7 +43,15 @@ export const CustomerRoute = Route.union({
   ProductGroup: Route.make("/store/:group", { params: { group: Slug } }),
   Product: Route.make("/store/:group/:product", { params: { group: Slug, product: Slug } }),
   /** Whoever has a domain elsewhere can bring it here. */
-  DomainSearch: Route.make("/domain-search", { search: { name: text, transfer: Schema.optional(HostName) } }),
+  DomainSearch: Route.make("/domain-search", {
+    search: {
+      name: text,
+      transfer: Schema.optional(HostName),
+      category: Schema.optionalKey(ExtensionCategoryId),
+    },
+  }),
+  /** What the registry says of a name, such as who has it. */
+  Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),
@@ -69,7 +78,9 @@ export const CustomerRoute = Route.union({
   Service: Route.make("/services/:id", { params: { id: ServiceId } }),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
+  Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),
   Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", { params: { id: OrderId } }),
 
@@ -113,6 +124,7 @@ const open: ReadonlyArray<Name> = [
   "ProductGroup",
   "Product",
   "DomainSearch",
+  "Whois",
   "Cart",
   "Referral",
   "Checkout",

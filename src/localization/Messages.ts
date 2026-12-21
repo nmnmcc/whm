@@ -10,9 +10,12 @@ import type { JournalColumn } from "#domain/Books";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
+import type { LateStage } from "#domain/Extensions";
 import type { HoldKind } from "#domain/Hold";
+import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
@@ -28,9 +31,12 @@ import type {
   Closers,
   ContactPermission,
   CustomerStatus,
+  DomainExtra,
   DomainKind,
   DomainStatus,
   DocumentKind,
+  ExtensionLabel,
+  ExtraStatus,
   InvoiceStatus,
   Restart,
   Standing,
@@ -59,6 +65,7 @@ import type {
 
 import type { Common } from "./catalogs/en/common.ts";
 import type { Entrance } from "./catalogs/en/entrance.ts";
+import type { RegistryWords } from "./catalogs/en/registry.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
 
@@ -92,6 +99,8 @@ export interface InvoiceWords {
   readonly deposit: (share: string, what: string) => string;
   readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
+  /** The fee for a domain that is renewed after its expiry. */
+  readonly late: Readonly<Record<LateStage, (domain: string) => string>>;
   readonly funds: string;
   /** Why a credit note or debit note was issued that nobody has written by hand. */
   readonly refunded: string;
@@ -101,6 +110,7 @@ export interface InvoiceWords {
   readonly neverPaid: string;
   readonly serviceEnds: string;
   readonly notRenewed: string;
+  readonly extraEnds: string;
   readonly changeWithdrawn: string;
   readonly orderWithdrawn: string;
 }
@@ -219,6 +229,9 @@ export interface Vocabulary {
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
+  readonly domainExtra: Names<DomainExtra>;
+  readonly extensionLabel: Names<ExtensionLabel>;
+  readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<UsualTicketStatus>;
   readonly ticketMeaning: Names<TicketMeaning>;
   readonly planLimit: Names<PlanLimit>;
@@ -236,6 +249,9 @@ export interface Vocabulary {
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly task: Names<Task>;
+  readonly leading: Names<Leading>;
+  readonly certificateState: Names<CertificateState>;
+  readonly unread: Names<Unread>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
@@ -257,6 +273,14 @@ export interface MailWords {
   readonly trial: Draft;
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
+  /** What becomes of a domain that expires if nobody does anything. */
+  readonly renewal: {
+    readonly automatic: (price: string) => string;
+    readonly paid: string;
+    readonly off: string;
+  };
+  /** What registrars know differently, in two lists. */
+  readonly findings: Names<"more" | "open" | "taken">;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
@@ -303,6 +327,8 @@ export interface ReportWords {
 
 export interface Messages {
   readonly vocabulary: Vocabulary;
+  /** Words from which names are made for whoever finds the one that they wanted taken. */
+  readonly ideas: Ideas;
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
@@ -342,4 +368,5 @@ export interface SharedMessages
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  readonly registry: RegistryWords;
 }

@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "Manutenção",
     invoices: "Faturas",
     services: "Pedidos e serviços",
+    domains: "Domínios",
     taxes: "Impostos",
     accounts: "Contas",
     affiliates: "Afiliados",
@@ -383,13 +384,69 @@ export const settings: Messages["settings"] = {
       label: "Hora das tarefas diárias",
       help: "Renovações, lembretes, suspensões e outras tarefas são executados uma vez por dia a partir desta hora, no seu fuso horário.",
     },
+    domainNoticesBefore: {
+      label: "Avisos antes da expiração",
+      help: "Quantos dias antes da expiração de um domínio o cliente e o titular são avisados, por exemplo 30 e 7. Para domínios genéricos, a ICANN exige um aviso cerca de um mês antes e outro cerca de uma semana antes.",
+    },
+    domainNoticesAfter: {
+      label: "Avisos após a expiração",
+      help: "Quantos dias após a expiração de um domínio eles são avisados, por exemplo 3. Para domínios genéricos, a ICANN exige um aviso em até 5 dias.",
+    },
+    domainsDueBefore: {
+      label: "Vencimento da renovação de domínios",
+      help: "Com 0, a renovação vence no dia em que o domínio expira. Alguns dias antes dão folga, pois um domínio renovado com atraso pode custar mais ou ser perdido.",
+    },
     syncDomainsEvery: {
       label: "Verificar domínios a cada",
       help: "Cada domínio é comparado com o que o registrador sabe dele.",
     },
+    syncComingEvery: {
+      label: "Verificar domínios a caminho a cada",
+      help: "O mesmo para registros e transferências que demoram. Os clientes são avisados assim que o domínio chega.",
+    },
+    followRegistrars: {
+      label: "Adotar os dados dos registradores",
+      help: "Se o registrador tiver outra data de expiração, outra situação ou outros servidores de nomes, o cadastro é atualizado. Caso contrário, as diferenças ficam em uma lista e a equipe decide sobre cada uma.",
+    },
+    internationalNames: {
+      label: "Vender nomes em outras escritas",
+      help: "Por exemplo bücher.example ou 例え.example. Só onde o registrador da extensão de domínio os registra; os clientes informam o idioma do nome, que alguns registros pedem.",
+    },
     nameservers: {
       label: "Servidores de nomes padrão",
       help: "Para novos domínios, se o cliente não informar nenhum. Se estiver em branco, o registrador usa os próprios.",
+    },
+    domainContact: {
+      label: "Contato de todos os domínios",
+      help: "Quem cuida da administração, da parte técnica e da cobrança de todos os domínios perante os registros. Se ninguém for informado, é o titular de cada domínio.",
+    },
+    lateRenewals: {
+      label: "Domínios expirados ainda podem ser renovados",
+      help: "Pelo tempo que a extensão prevê e com as taxas indicadas nela. Caso contrário, o domínio é perdido aqui no dia seguinte ao vencimento.",
+    },
+    customersRelease: {
+      label: "Clientes entregam domínios por conta própria",
+      help: "Os domínios do Reino Unido vão para a tag de outro registrador. Caso contrário, só a equipe faz isso.",
+    },
+    customersRemove: {
+      label: "Clientes excluem domínios por conta própria",
+      help: "O registro exclui o domínio antes de expirar, se o registrador permitir. Caso contrário, só a equipe pode pedir isso.",
+    },
+    premiumDomains: {
+      label: "Vender nomes premium",
+      help: "Os registros cobram mais por alguns nomes. Os clientes veem então o que o seu registrador cobra, com a sua margem, e podem pedir e renovar esses nomes ano a ano. Caso contrário, são convidados a escrever para vocês.",
+    },
+    spotlight: {
+      label: "Extensões em destaque",
+      help: "Uma por linha, no máximo oito. Elas aparecem no topo dos resultados de qualquer nome, com os preços.",
+    },
+    suggestions: {
+      label: "Número de sugestões",
+      help: "Quantos outros nomes livres são mostrados a quem procura um. 0 para nenhum.",
+    },
+    suggestedExtensions: {
+      label: "Extensões das sugestões",
+      help: "Uma por linha. Se ficar vazio, as quatro primeiras à venda.",
     },
     keepModuleLogs: {
       label: "Manter o registro dos módulos por",

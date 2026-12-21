@@ -14,7 +14,7 @@ export const profile: StaffTexts["profile"] = {
     afterAnswers: { stay: "停留在该工单", list: "返回列表", next: "前往下一个待处理的工单" },
     notices: "邮件通知",
     noticesHint: "只通知角色有权查看的内容。工单会通知整个部门；有了负责人后，则只通知负责人。",
-    notice: { tickets: "工单的新消息", orders: "新订单", failures: "失败的任务" },
+    notice: { tickets: "工单的新消息", orders: "新订单", failures: "失败的任务", domains: "与注册商的差异" },
   },
   keys: {
     intro: "使用密钥，您的程序可以通过 API 执行您在这里能做的一切操作。",

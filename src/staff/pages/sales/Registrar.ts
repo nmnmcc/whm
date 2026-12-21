@@ -1,15 +1,17 @@
 /** What is done with a domain at its registrar, and what that knows of it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Leaving } from "#components/domain/Leaving";
 import { Loaded } from "#components/Loaded";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { StaffDomainView } from "#domain/Domains";
+import { DomainPart, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { DomainJob } from "#domain/Job";
 
@@ -17,7 +19,7 @@ import { commands, outside } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
-class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()("staff/WorkAtRegistrar", {
+export class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()("staff/WorkAtRegistrar", {
   ...commands,
   group: "staffDomains",
   endpoint: "work",
@@ -39,7 +41,7 @@ class ShowAuthCode extends UiHttpApi.CommandService<ShowAuthCode>()("staff/ShowA
   invalidates: () => [],
 }) {}
 
-const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId, work: DomainJob }), {
+export const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId, work: DomainJob }), {
   command: WorkAtRegistrar,
   args: ({ id, work }) => ({ params: { id }, payload: { work } }),
 });
@@ -119,10 +121,21 @@ export const Registrar = Html.component({
               props: { subject: { id, work: "sync" }, label: own.sync, success: own.synced },
             }),
           may.has("nameservers") &&
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }))
-              .children(own.nameservers),
+            LinkButton(h, {
+              label: own.nameservers,
+              color: "outlined",
+              href: StaffRoute.Domain.href({ params: { id }, search: { form: "nameservers" } }),
+            }),
+          ...Array.map(
+            DomainPart.literals,
+            (part) =>
+              may.has(part) &&
+              LinkButton(h, {
+                label: words.messages.registry.part[part],
+                color: "outlined",
+                href: StaffRoute.DomainPart.href({ params: { id, part } }),
+              }).key(part),
+          ),
         ),
         may.has("sync") && h.p.class("faint small").children(own.syncHint),
         may.has("sync") &&
@@ -149,6 +162,7 @@ export const Registrar = Html.component({
               TransferCode(h, { props: { id, label: own.showAuthCode, hint: shownHint, nothing: own.mailed } }),
             ],
           ]),
+        (may.has("release") || may.has("removal")) && Leaving(h, { props: { id, name: h.props.name, actions } }),
       );
     },
   })

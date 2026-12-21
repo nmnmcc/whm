@@ -6,6 +6,7 @@ import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
+import type { RegistrarName } from "#domain/Modules";
 import { PromotionCode } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Offer, Storefront, StoreProduct, WantedDomain } from "#domain/Store";
@@ -49,7 +50,7 @@ const addReseller = Effect.gen(function* () {
 const search = (text: string, visitor = guest) =>
   Effect.gen(function* () {
     const wanted = yield* Schema.decodeEffect(WantedDomain)(text);
-    const found = yield* Store.findDomains(wanted, visitor);
+    const found = yield* Store.findDomains({ wanted }, visitor);
     yield* Schema.decodeEffect(Schema.toType(FoundDomains), exact)(found);
     return Array.map(found.domains, ({ name, state }) => [name, state]);
   });
@@ -95,10 +96,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       yield* operation(
         Extensions.add({
           extension: Extension.make(".net"),
-          registrar: null,
-          authCodeRequired: false,
-          idProtection: false,
-          graceDays: 0,
+          ...World.anExtension(),
           prices: [
             { ...price, groupId, years: 2, renew: Amount.make(1500) },
             { ...price, groupId: null, transfer: Amount.make(900), renew: Amount.make(1100) },
@@ -175,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
 });
 
 const quote = (cart: Partial<Cart>) =>
-  inquiry(Store.quote({ products: [], domains: [], promotion: null, ...cart }, guest));
+  inquiry(Store.quote({ products: [], domains: [], renewals: [], promotion: null, ...cart }, guest));
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   test.effect("is what the order bills, line for line", () =>
@@ -214,6 +212,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const cart: Cart = {
         products: [{ ...World.cartProduct(product), addons: [addon], domain: HostName.make("ada.com") }],
         domains: [World.cartDomain("ada.com")],
+        renewals: [],
         promotion: code,
       };
       const quoted = yield* inquiry(Store.quote(cart, as(id)));
@@ -266,33 +265,47 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   );
 });
 
-const sell = (extension: string, registrar: "namecheap" | "namesilo" | null) =>
+const sell = (extension: string, registrar: RegistrarName | null) =>
   operation(
     Extensions.add({
       extension: Extension.make(extension),
-      registrar,
-      authCodeRequired: true,
-      idProtection: false,
-      graceDays: 0,
+      ...World.anExtension({ registrar }),
       prices: [
         { currency: World.usd, groupId: null, years: 1, register: Amount.make(900), transfer: null, renew: null },
       ],
     }),
   );
 
+layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
+  test.effect("tells the categories that have something in them, and is searched by them", () =>
+    Effect.gen(function* () {
+      yield* sell(".co.uk", "namesilo");
+      const country = yield* operation(
+        Extensions.addCategory({ name: { en: "Countries", de: "Länder" }, position: 1 }),
+      );
+      yield* operation(Extensions.addCategory({ name: { en: "Nothing" }, position: 0 }));
+      yield* operation(Extensions.change({ extensions: [Extension.make(".co.uk")], join: [country], label: "hot" }));
+      const german: Store.Visitor = { ...guest, language: "de" };
+      const { categories, extensions } = yield* inquiry(Store.extensions(german));
+      assert.deepStrictEqual<unknown>(categories, [{ id: country, name: { text: "Länder", language: "de" } }]);
+      assert.deepStrictEqual<unknown>(Array.map(extensions, Struct.pick(["extension", "label", "categories"])), [
+        { extension: ".com", label: null, categories: [] },
+        { extension: ".co.uk", label: "hot", categories: [country] },
+      ]);
+      const found = yield* Store.findDomains({ wanted: "ada", category: country }, guest);
+      assert.deepStrictEqual<unknown>(Array.map(found.domains, Struct.get("name")), ["ada.co.uk"]);
+    }),
+  );
+});
+
 layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => {
   test.effect("begins with the name that was typed and goes on with the other extensions", () =>
     Effect.gen(function* () {
-      yield* sell(".co.uk", "namesilo");
+      // Both registrars register names in other letters than a to z.
+      yield* sell(".co.uk", "resellerclub");
+      yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ registrar: "resellerclub" })));
       const { domains } = yield* World.Outside;
-      yield* Ref.update(domains, (all) =>
-        HashMap.set(all, HostName.make("ada.com"), {
-          expiresOn: World.begin,
-          nameservers: [],
-          isLocked: true,
-          status: "active",
-        }),
-      );
+      yield* Ref.update(domains, (all) => HashMap.set(all, HostName.make("ada.com"), World.registered()));
 
       const both = [
         ["ada.com", "taken"],
@@ -311,28 +324,30 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
     }),
   );
 
-  test.effect("knows domains that customers have here, and does without a registrar that fails", () =>
-    Effect.gen(function* () {
-      yield* sell(".de", null);
-      yield* sell(".net", "namecheap");
-      const { id } = yield* World.addCustomer();
-      yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
-      assert.deepStrictEqual(yield* search("ada"), [
-        ["ada.com", "taken"],
-        ["ada.de", "unknown"],
-        ["ada.net", "unknown"],
-      ]);
-      const { trouble } = yield* World.Outside;
-      yield* Ref.set(trouble, World.unreachable);
-      assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
-    }),
+  test.effect(
+    "knows domains that customers have here, asks the registry where there is no registrar, and does without a registrar that fails",
+    () =>
+      Effect.gen(function* () {
+        yield* sell(".de", null);
+        yield* sell(".net", "namecheap");
+        const { id } = yield* World.addCustomer();
+        yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
+        assert.deepStrictEqual(yield* search("ada"), [
+          ["ada.com", "taken"],
+          ["ada.de", "available"],
+          ["ada.net", "unknown"],
+        ]);
+        const { trouble } = yield* World.Outside;
+        yield* Ref.set(trouble, World.unreachable);
+        assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
+      }),
   );
 
   test.effect("is refused if it is no name, or comes too often", () =>
     Effect.gen(function* () {
       const decode = Schema.decodeEffect(WantedDomain);
       yield* Effect.forEach(["", "my shop", "-ada", "ada..com", "<b>"], (text) => Effect.flip(decode(text)));
-      const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 40), () => search("ada")));
+      const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 70), () => search("ada")));
       World.isWith(refused, { rule: "too_many_attempts" });
     }),
   );

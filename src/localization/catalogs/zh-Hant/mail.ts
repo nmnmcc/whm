@@ -154,6 +154,13 @@ export const mail: Messages["mail"] = {
         "您可以在此管理網域：\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "網域 {{domain}} 已開始轉入",
+      body: letter(
+        "我們已申請將網域 {{domain}} 轉入，可能需要數天時間。原註冊商可能會寄送電子郵件請您確認。",
+        "轉入完成後我們會通知您。您可以在此查看進度：\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "網域 {{domain}} 已轉入",
       body: letter(
@@ -161,11 +168,43 @@ export const mail: Messages["mail"] = {
         "您可以在此管理網域：\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "網域 {{domain}} 轉入失敗",
+      body: letter(
+        "網域 {{domain}} 未能轉入。{{#reason}}註冊商提供的原因：\n{{reason}}{{/reason}}",
+        "常見的原因是網域在原註冊商處仍處於鎖定狀態，或移轉碼已失效。問題解決後請告訴我們，我們會重新開始轉入。",
+        "您可以在此查看網域：\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "網域 {{domain}} 已續約",
       body: letter(
         "網域 {{domain}} 已續約{{#expiresOn}}，有效期限延至 {{expiresOn}}{{/expiresOn}}。",
         "您可以在此管理網域：\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "網域 {{domain}} 將於 {{expiresOn}} 到期",
+      body: letter(
+        "網域 {{domain}} 的註冊有效期限至 {{expiresOn}}。",
+        "{{renewal}}",
+        given("link", "您可以在此管理網域：\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "網域 {{domain}} 已到期",
+      body: letter(
+        "網域 {{domain}} 已於 {{expiresOn}} 到期。使用該網域的網站和電子郵件地址可能已無法使用。",
+        "在 {{renewableUntil}} 之前您仍可續約。逾期後網域可能遺失，並可由他人註冊。",
+        "{{renewal}}",
+        given("link", "您可以在此管理網域：\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "網域 {{domain}} 已無法續約",
+      body: letter(
+        "網域 {{domain}} 已於 {{expiresOn}} 到期，且未及時續約。我們已無法再為您續約。",
+        "註冊局釋出該網域後，任何人都可以註冊。",
       ),
     },
     TicketOpened: {
@@ -244,6 +283,10 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工單 {{ticket}} 已分配給您。{{customer}} 的最新訊息：", "{{message}}", "{{link}}"),
     },
+    StaffDomains: {
+      subject: "與註冊商的差異",
+      body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
+    },
     StaffTicketRule: {
       subject: "工單等待處理：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -284,6 +327,12 @@ export const mail: Messages["mail"] = {
   },
   trial: { subject: "來自 wsctl 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
+  findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
+  renewal: {
+    automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
+    paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",
+    off: "自動續約已關閉。如果您想保留該網域，請及時續約。",
+  },
   unsubscribe: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
   sample: {
     customer: "陳曉",

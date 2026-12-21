@@ -82,6 +82,16 @@ export const report: Messages["report"] = {
     },
     cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum." },
     domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen." },
+    domain_notices: {
+      title: "Ablaufhinweise",
+      about:
+        "Wer wann darüber benachrichtigt wurde, dass eine Domain abläuft oder abgelaufen ist, als Nachweis für Registries. Tage vor dem Ablauf sind negativ.",
+    },
+    hosted_domains: {
+      title: "Gehostete Domains",
+      about:
+        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
+    },
     servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
     support: {
       title: "Support nach Abteilung",
@@ -163,6 +173,9 @@ export const report: Messages["report"] = {
     reason: "Grund",
     registrar: "Registrar",
     expiresOn: "Läuft ab am",
+    daysFromExpiry: "Tage ab Ablauf",
+    recipient: "Empfänger",
+    sentOn: "Gesendet am",
     autoRenew: "Verlängert sich automatisch",
     server: "Server",
     module: "Modul",
@@ -202,6 +215,12 @@ export const report: Messages["report"] = {
     document: "Beleg",
     debitAccount: "Sollkonto",
     creditAccount: "Habenkonto",
+    leading: "Führt zu",
+    addresses: "Adressen",
+    certificate: "Zertifikat",
+    issuer: "Ausgestellt von",
+    validUntil: "Gültig bis",
+    checkedOn: "Geprüft am",
   },
   age: {
     not_due: "Nicht fällig",

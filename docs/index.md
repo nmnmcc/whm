@@ -43,6 +43,8 @@ If you come from another billing system, look here first.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
+- **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
+  at the first address of a name only. It neither changes records nor renews certificates.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
   DATEV, for the program of your accountant. It does not keep a general ledger, know electronic invoices such as those

@@ -21,6 +21,7 @@ import { CancelForm } from "./CancelForm.ts";
 import { Panel } from "./Panel.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
+import { ServiceLook } from "./ServiceLook.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
   ...queries,
@@ -155,6 +156,8 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
+              // Only the domains of services that run are looked at.
+              isActive && domain !== null && ServiceLook(h, { props: { id } }),
               isActive && ServiceFiles(h, { props: { id } }),
               Addons(h, { props: { id, addons, canAdd: canChange } }),
               isLiveService(status) &&

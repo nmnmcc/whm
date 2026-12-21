@@ -14,7 +14,7 @@ import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomerDataLive } from "./CustomerData.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
-import { DomainsLive, StaffDomainsLive } from "./Domains.ts";
+import { DomainsLive, HostedLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import * as Files from "./Files.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
@@ -72,6 +72,8 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffServicesLive,
     DomainsLive,
     StaffDomainsLive,
+    HostedLive,
+    StaffHostedLive,
     CatalogLive,
     SetupLive,
     StatementsLive,

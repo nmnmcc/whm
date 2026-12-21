@@ -45,14 +45,15 @@ export const NewExtension = Html.component({
                 onEmit: { Sent: () => Message.Added() },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  return form
-                    .root(h.form.class("stack stack-l"))
-                    .children(
-                      h.div
-                        .class("form")
-                        .children(fields.text(fields.cell("extension"), { label: texts.catalog.extensions.extension })),
-                      ...ExtensionInputs(h, words, texts, form, fields, data),
-                    );
+                  return form.root(h.form.class("stack stack-l")).children(
+                    h.div
+                      .class("form")
+                      .children(fields.text(fields.cell("extension"), { label: texts.catalog.extensions.extension })),
+                    ...ExtensionInputs(h, words, texts, form, fields, {
+                      ...data,
+                      extension: form.whole.value.extension,
+                    }),
+                  );
                 },
               }),
             ),

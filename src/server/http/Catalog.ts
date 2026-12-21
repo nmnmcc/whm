@@ -4,12 +4,14 @@ import { Api } from "#domain/api/Api";
 
 import * as Addons from "../Addons.ts";
 import * as Catalog from "../Catalog.ts";
+import * as Costs from "../Costs.ts";
 import * as Extensions from "../Extensions.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
 import * as ProductGroups from "../ProductGroups.ts";
 import * as Products from "../Products.ts";
 import * as Promotions from "../Promotions.ts";
+import { explained } from "./Elsewhere.ts";
 
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
@@ -53,5 +55,14 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     extension: ({ params }) => inquiry(Extensions.view(params.extension)),
     editExtension: ({ params, payload }) => operation(Extensions.edit(params.extension, payload)),
     removeExtension: ({ params }) => operation(Extensions.remove(params.extension)),
+    changeExtensions: ({ payload }) => operation(Extensions.change(payload)),
+
+    extensionCategories: () => inquiry(Extensions.categories),
+    addExtensionCategory: ({ payload }) => operation(Extensions.addCategory(payload)),
+    editExtensionCategory: ({ params, payload }) => operation(Extensions.editCategory(params.id, payload)),
+    removeExtensionCategory: ({ params }) => operation(Extensions.removeCategory(params.id)),
+
+    registrarCosts: ({ params }) => explained(Costs.ofRegistrar(params.registrar)),
+    adoptPrices: ({ params, payload }) => explained(Costs.adopt(params.registrar, payload)),
   }),
 );
