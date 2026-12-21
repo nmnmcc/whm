@@ -4,7 +4,7 @@ import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
-import type { SiteView } from "#domain/Site";
+import type { Reading, SiteView } from "#domain/Site";
 
 import { tell } from "./Cookie.ts";
 import { proving } from "./Proving.ts";
@@ -62,8 +62,30 @@ export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effe
     Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload())),
   );
 
-/** Tells the server what time it is here, for whoever has not chosen a time zone. */
-export const tellTimeZone = Effect.suspend(() => {
-  const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-  return tell("wsctl_time_zone", timeZone);
-});
+/**
+ * Tells the server what time it is here, for whoever has not chosen a time zone. A page that the server made in the
+ * time of the operator, before it knew this one, is asked for again, so that no page shows times of two places. That
+ * happens once in a session: where the server never sees the cookie, as in the demo, a page stays as it came.
+ */
+export const isInOwnTime = ({ isOwnTime, timeZone: shown }: Reading) =>
+  Effect.gen(function* () {
+    const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+    yield* tell("wsctl_time_zone", timeZone);
+    if (isOwnTime || timeZone === shown) return true;
+    return yield* Effect.gen(function* () {
+      const kept = yield* KeyValueStore.KeyValueStore;
+      const wasAsked = yield* kept.has(askedAgain);
+      yield* kept.set(askedAgain, timeZone);
+      return wasAsked;
+    }).pipe(
+      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This is asked before the page starts, and the store is needed for nothing else.
+      Effect.provide(KeyValueStore.layerStorage(() => window.sessionStorage)),
+      // A browser that keeps nothing for a session would ask again and again.
+      Effect.catchCause(() => Effect.succeed(true)),
+    );
+  });
+
+const askedAgain = "wsctl_asked_again_in_own_time";
+
+/** Asks for the page again, as it is. */
+export const askAgain = Effect.sync(() => window.location.reload());

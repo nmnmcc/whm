@@ -6,7 +6,16 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, logging, replaceWhenOutdated, tellTimeZone } from "#components/Start";
+import {
+  askAgain,
+  baseOf,
+  container,
+  embedded,
+  http,
+  isInOwnTime,
+  logging,
+  replaceWhenOutdated,
+} from "#components/Start";
 import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
 
@@ -19,6 +28,7 @@ import "../style/index.css";
 
 const page = Effect.gen(function* () {
   const visit = yield* embedded("visit", StaffVisit);
+  if (!(yield* isInOwnTime(visit.reading))) return yield* Effect.as(askAgain, Layer.empty);
   const base = baseOf(visit.site);
   // Some links lead to the other side.
   yield* Effect.sync(() => {
@@ -38,9 +48,4 @@ const page = Effect.gen(function* () {
   return Layer.effectDiscard(taken).pipe(Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients]));
 });
 
-Layer.unwrap(page).pipe(
-  Layer.merge(Layer.effectDiscard(tellTimeZone)),
-  Layer.provide(logging),
-  Layer.launch,
-  Effect.runFork,
-);
+Layer.unwrap(page).pipe(Layer.provide(logging), Layer.launch, Effect.runFork);
