@@ -182,7 +182,7 @@ export const rule: Messages["rule"] = {
   order_is_pending: "Diese Bestellung steht bereits aus.",
   order_not_paid: "Für diese Bestellung wurde nichts gezahlt, was sich zurückgeben ließe.",
   order_not_refunded:
-    "Die Bestellung ist zurückgezogen, aber der Zahlungsanbieter hat das Geld nicht erstattet. Bitte erstatten Sie es auf der Seite der Rechnung.",
+    "Die Bestellung ist zurückgezogen und ihr Geld ist jetzt Guthaben des Kontos, aber der Zahlungsanbieter hat es nicht erstattet. Bitte erstatten Sie es auf der Seite der Zahlung.",
   order_not_withdrawn: "Nur stornierte oder als Betrug markierte Bestellungen lassen sich löschen.",
   order_labels_name_taken: "Es gibt bereits einen Bestellstatus mit diesem Namen.",
   record_needed:

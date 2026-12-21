@@ -16,7 +16,7 @@ import { moduleName } from "#localization/Cells";
 
 import { DomainLink, ServiceLink, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Choice, ChooseAll, Refusals } from "../../Several.ts";
+import { choices, ChooseAll, Refusals } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Recurring } from "../sales/Recurring.ts";
@@ -110,14 +110,9 @@ export const CustomerHoldings = Html.component({
                       rows: services.entries,
                       key: ({ id }) => id,
                       columns: [
-                        {
-                          name: null,
-                          cell: (service) =>
-                            Choice(h, form, chosen.services, {
-                              id: service.id,
-                              label: own.choose(serviceTitle(words, texts, service)),
-                            }),
-                        },
+                        ...choices(h, form, chosen.services, (service: (typeof services.entries)[number]) =>
+                          own.choose(serviceTitle(words, texts, service)),
+                        ),
                         { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
                         { name: sales.state, cell: ({ status }) => ServiceBadge(h, words, status) },
                         {
@@ -153,11 +148,9 @@ export const CustomerHoldings = Html.component({
                       rows: domains.entries,
                       key: ({ id }) => id,
                       columns: [
-                        {
-                          name: null,
-                          cell: ({ id, name }) =>
-                            Choice(h, form, chosen.domains, { id, label: own.choose(format.host(name)) }),
-                        },
+                        ...choices(h, form, chosen.domains, ({ name }: (typeof domains.entries)[number]) =>
+                          own.choose(format.host(name)),
+                        ),
                         { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
                         { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },
                         {

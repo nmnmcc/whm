@@ -104,6 +104,7 @@ export const Handling = <M>(
   const { sales } = texts;
   const own = texts.customers.holdings;
   const fields = Fields.of(h, words, form);
+  if (!fields.maySend) return null;
   const cell = fields.cell("work");
   const { value } = cell;
   /** Whoever is certain of one thing is not yet certain of another. */

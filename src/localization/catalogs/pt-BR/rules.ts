@@ -168,7 +168,7 @@ export const rule: Messages["rule"] = {
   order_is_pending: "Este pedido já está pendente.",
   order_not_paid: "Não há pagamento deste pedido que possa ser devolvido.",
   order_not_refunded:
-    "O pedido foi cancelado, mas o provedor de pagamento não devolveu o valor. Faça o reembolso na página da fatura.",
+    "O pedido foi cancelado e o valor agora é crédito da conta, mas o provedor de pagamento não o devolveu. Faça o reembolso na página do pagamento.",
   order_not_withdrawn: "Só é possível excluir um pedido cancelado ou marcado como fraude.",
   order_labels_name_taken: "Já existe um status de pedido com este nome.",
   record_needed: "Este registro não pode ser excluído: ainda não foi encerrado ou consta em uma fatura válida.",

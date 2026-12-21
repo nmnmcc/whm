@@ -669,7 +669,11 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     Array.findFirst(offered, ({ tld }) => Option.contains(extensionOf(item.name), tld)),
     Option.flatMap((tld) =>
       Option.map(
-        Array.findFirst(tld.prices, ({ years }) => years === item.years),
+        pipe(
+          Array.findFirst(tld.prices, ({ years }) => years === item.years),
+          // Staff sell it for as many years as they agree on, at prices of their own.
+          Option.orElse(() => (item.fees === undefined ? Option.none() : Array.head(tld.prices))),
+        ),
         (price) => ({ tld, price }),
       ),
     ),

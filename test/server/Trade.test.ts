@@ -226,9 +226,12 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const path = `/services/${service.id}`;
       assert.isTrue((yield* read(ServiceView)(path, cookie)).isDomainRenewed);
       const both = { kind: "end_of_period", reason: "", stopDomain: true };
-      assert.strictEqual(yield* statusOf(`${path}/cancellation`, yield* contactWith(["services"]), "POST", both), 404);
+      assert.strictEqual(
+        yield* statusOf(`${path}/cancellation`, yield* contactWith(["services.change"]), "POST", both),
+        404,
+      );
       World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: null, isDomainRenewed: true });
-      const other = yield* contactWith(["services", "domains"]);
+      const other = yield* contactWith(["services.change", "domains.change"]);
       assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
       World.isWith(yield* read(ServiceView)(path, cookie), { cancellation: "end_of_period", isDomainRenewed: false });
       World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });

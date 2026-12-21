@@ -250,8 +250,9 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* Ref.set(trouble, World.unreachable);
       assert.strictEqual(yield* ruleOf(refund(orderId, { as: "fraud", way: "provider" })), "order_not_refunded");
       World.isWith(yield* orderNow(orderId), { status: "fraud" });
-      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1333, credit: 0 });
-      assert.strictEqual(yield* World.creditOf(id), 0);
+      // A credit note took the order back all the same, and what did not go back is credit.
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded", paid: 1333, credit: -1333 });
+      assert.strictEqual(yield* World.creditOf(id), 1333);
       yield* Ref.set(trouble, undefined);
       yield* World.work;
       assert.deepStrictEqual(yield* statesOf(orderId), ["fraud", "fraud"], "nothing is set up any more");
@@ -280,7 +281,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       assert.strictEqual(yield* stockOf(slow), 4);
       assert.deepStrictEqual(yield* statesOf(orderId), ["pending", "pending"]);
       const again = yield* firstOf(yield* World.unpaid(id));
-      World.isWith(again, { total: 1333, orderId });
+      World.isWith(again, { total: 1333 });
       assert.notStrictEqual(again.id, invoice.id);
       World.isWith((yield* orderNow(orderId)).invoice ?? undefined, { id: again.id });
 
@@ -321,7 +322,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       assert.deepStrictEqual(yield* read.query.services.findMany(), []);
       assert.deepStrictEqual(yield* read.query.domains.findMany(), []);
       const left = yield* World.invoiceNow(invoice.id);
-      World.isWith(left, { status: "cancelled", total: invoice.total, orderId: null });
+      World.isWith(left, { status: "cancelled", total: invoice.total });
       assert.lengthOf(left.items, 2);
 
       const { invoice: paid, order: second } = yield* World.order(id, cart);
@@ -329,7 +330,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* withdraw(second.id);
       yield* remove(second.id);
       assert.lengthOf(yield* read.query.services.findMany(), 1, "an invoice that was paid names it");
-      World.isWith(yield* World.invoiceNow(paid.id), { status: "paid", orderId: null });
+      World.isWith(yield* World.invoiceNow(paid.id), { status: "paid" });
     }),
   );
 

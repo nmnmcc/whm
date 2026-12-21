@@ -153,7 +153,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "该订单已处理。",
   order_is_pending: "该订单已处于待处理状态。",
   order_not_paid: "该订单没有可退回的付款。",
-  order_not_refunded: "订单已撤销，但支付平台未能退款。请在账单页面退款。",
+  order_not_refunded: "订单已撤销，款项已转为账户余额，但支付平台未能退款。请在付款页面退款。",
   order_not_withdrawn: "只能删除已取消或标记为欺诈的订单。",
   order_labels_name_taken: "已有同名的订单状态。",
   record_needed: "该记录无法删除：尚未终止，或有有效账单引用了它。",

@@ -107,7 +107,8 @@ for it:
 - If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
   back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
   credit then. Whoever pays back needs the permission for refunds.
-- If the provider refuses, the order is cancelled all the same, and you are told to pay back at the invoice.
+- If the provider refuses, the order is cancelled all the same and the money becomes credit. You are told, and can pay it back
+  from the payment.
 
 **Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
 not paid is invoiced once more. Accounts that were deleted do not come back. An accepted order can be set back too, which

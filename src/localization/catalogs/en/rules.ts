@@ -164,7 +164,7 @@ export const rule: Messages["rule"] = {
   order_is_pending: "This order already waits for staff.",
   order_not_paid: "Nothing was paid for this order that could be given back.",
   order_not_refunded:
-    "The order is withdrawn, but the payment provider has not paid the money back. Pay it back on the page of the invoice.",
+    "The order is withdrawn and its money is credit of the account now, but the payment provider has not paid it back. Pay it back on the page of the payment.",
   order_not_withdrawn: "Only an order that was cancelled or marked as fraud can be deleted.",
   order_labels_name_taken: "There is already an order status with this name.",
   record_needed: "This record cannot be deleted. It has not ended yet, or an invoice that counts names it.",

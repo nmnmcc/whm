@@ -1,4 +1,8 @@
-/** Work on several things of a list at once: the boxes by which they are chosen, and what was not done. */
+/**
+ * Work on several things of a list at once: the boxes by which they are
+ * chosen, and what was not done. Whoever may not do the work sees the list
+ * without them.
+ */
 import { Button } from "@nmnmcc/material/Button";
 import { Checkbox } from "@nmnmcc/material/Checkbox";
 import { Array } from "effect";
@@ -13,7 +17,7 @@ import { Refused, type Rule } from "#domain/Errors";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** The box by which one of a list is chosen. */
-export const Choice = <M, Whole extends object>(
+const Choice = <M, Whole extends object>(
   h: Html.H<M>,
   form: Fields.Parts<Whole>,
   { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
@@ -28,6 +32,14 @@ export const Choice = <M, Whole extends object>(
     }),
   );
 
+/** The column of a table with the boxes by which its rows are chosen, as far as whoever looks may work with them. */
+export const choices = <M, Whole extends object, A extends { readonly id: string }>(
+  h: Html.H<M>,
+  form: Fields.Parts<Whole>,
+  cell: Form.Cell<ReadonlyArray<string>, Whole>,
+  label: (row: A) => string,
+) => (form.maySend ? [{ name: null, cell: (row: A) => Choice(h, form, cell, { id: row.id, label: label(row) }) }] : []);
+
 /** The button that chooses all that are shown, or none of them once all are chosen. */
 export const ChooseAll = <M, Whole extends object>(
   h: Html.H<M>,
@@ -37,8 +49,11 @@ export const ChooseAll = <M, Whole extends object>(
   shown: ReadonlyArray<string>,
 ) => {
   const isEach = Array.every(shown, (id) => Array.contains(value, id));
-  return h.div(
-    form.changes(Button(h, { label: isEach ? several.none : several.all, color: "text" }), set(isEach ? [] : shown)),
+  return (
+    form.maySend &&
+    h.div(
+      form.changes(Button(h, { label: isEach ? several.none : several.all, color: "text" }), set(isEach ? [] : shown)),
+    )
   );
 };
 

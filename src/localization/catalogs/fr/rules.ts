@@ -179,7 +179,7 @@ export const rule: Messages["rule"] = {
   order_is_pending: "Cette commande est déjà en attente.",
   order_not_paid: "Aucun paiement de cette commande ne peut être rendu.",
   order_not_refunded:
-    "La commande est annulée, mais le prestataire de paiement n’a pas remboursé la somme. Veuillez la rembourser depuis la page de la facture.",
+    "La commande est annulée et son montant est désormais un crédit du compte, mais le prestataire de paiement ne l’a pas remboursé. Veuillez le rembourser depuis la page du paiement.",
   order_not_withdrawn: "Seule une commande annulée ou signalée comme frauduleuse peut être supprimée.",
   order_labels_name_taken: "Un statut de commande porte déjà ce nom.",
   record_needed:

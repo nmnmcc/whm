@@ -20,7 +20,7 @@ import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { Choice, ChooseAll, Refusals } from "../../Several.ts";
+import { ChooseAll, choices, Refusals } from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
@@ -116,11 +116,12 @@ export const Orders = Html.component({
                         rows: orders.entries,
                         key: ({ id }) => id,
                         columns: [
-                          {
-                            name: null,
-                            cell: ({ id, number }) =>
-                              Choice(h, form, Form.at(form.whole, "orders"), { id, label: own.orders.choose(number) }),
-                          },
+                          ...choices(
+                            h,
+                            form,
+                            Form.at(form.whole, "orders"),
+                            ({ number }: (typeof orders.entries)[number]) => own.orders.choose(number),
+                          ),
                           {
                             name: titles.Order,
                             cell: ({ id, number }) =>

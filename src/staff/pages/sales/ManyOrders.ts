@@ -62,6 +62,7 @@ export const Handling = <M>(
   form: Fields.Parts<typeof Chosen.Encoded>,
 ) => {
   const fields = Fields.of(h, words, form);
+  if (!fields.maySend) return null;
   const { orders: own } = texts.sales;
   const deed = fields.cell("deed");
   const hints = { accept: undefined, cancelled: own.withdrawHint, fraud: own.withdrawHint, remove: own.removeHint };
