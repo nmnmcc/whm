@@ -6,7 +6,7 @@ import { Phone } from "#domain/Phone";
 import { nameOf, namesOf } from "#domain/Registrant";
 import { Extension, HostName, Line, Slug, slugOf } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
-import { addressLines, countries } from "#server/Places";
+import { countries, linesOf } from "#server/Places";
 
 const decoded = <S extends Schema.Codec<unknown, string>>(schema: S, texts: ReadonlyArray<string>) =>
   Array.map(texts, (text) => Option.getOrNull(Schema.decodeOption(schema)(text)));
@@ -117,43 +117,39 @@ describe("Places", () => {
   it("writes an address as its country does", () => {
     const recipient = { name: "Ada", company: "" };
     assert.deepStrictEqual(
-      addressLines(
+      linesOf(
         address({ country: "DE", locality: "Berlin", postcode: "10115", lines: ["Invalidenstraße 1"] }),
         recipient,
       ),
       ["Ada", "Invalidenstraße 1", "10115 Berlin"],
     );
     assert.deepStrictEqual(
-      addressLines(
+      linesOf(
         address({ country: "JP", area: "13", locality: "千代田区", postcode: "100-8111", lines: ["千代田1-1"] }),
         { name: "山田太郎", company: "" },
       ),
       ["〒100-8111", "東京都", "千代田区千代田1-1", "山田太郎"],
     );
     assert.deepStrictEqual(
-      addressLines(
-        address({ country: "US", area: "CA", locality: "Oakland", postcode: "94607", lines: ["1 Broadway"] }),
-      ),
+      linesOf(address({ country: "US", area: "CA", locality: "Oakland", postcode: "94607", lines: ["1 Broadway"] })),
       ["1 Broadway", "Oakland, CA 94607"],
     );
     assert.deepStrictEqual(
-      addressLines(
-        address({ country: "CN", area: "31", locality: "上海市", district: "黄浦区", lines: ["人民大道200号"] }),
-      ),
+      linesOf(address({ country: "CN", area: "31", locality: "上海市", district: "黄浦区", lines: ["人民大道200号"] })),
       ["上海市黄浦区", "人民大道200号"],
     );
   });
 
   it("leaves out the signs around what is missing", () => {
-    assert.deepStrictEqual(addressLines(address({ country: "CH", locality: "Bern" })), ["1 Street", "Bern"]);
-    assert.deepStrictEqual(addressLines(address({ country: "US", locality: "Oakland" })), ["1 Street", "Oakland"]);
+    assert.deepStrictEqual(linesOf(address({ country: "CH", locality: "Bern" })), ["1 Street", "Bern"]);
+    assert.deepStrictEqual(linesOf(address({ country: "US", locality: "Oakland" })), ["1 Street", "Oakland"]);
   });
 
   it("loses nothing in any country", () => {
     assert.isAbove(countries.length, 240);
     for (const country of countries) {
       const given = { area: "Area", locality: "Town", district: "Part", postcode: "12345", lines: ["1 Street"] };
-      const written = Array.join(addressLines(address({ country, ...given })), "\n");
+      const written = Array.join(linesOf(address({ country, ...given })), "\n");
       for (const part of Array.flatMap(Record.values(given), Array.ensure)) assert.include(written, part, country);
     }
   });

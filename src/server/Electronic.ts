@@ -20,6 +20,7 @@ import {
 } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
 import type { CorrectionId, InvoiceId } from "#domain/Ids";
+import { areaOf } from "#domain/Places";
 import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 import { shown } from "#localization/Sums";
@@ -32,7 +33,7 @@ import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
 import { Account, first, known, Office } from "./Operation.ts";
-import { areaOf } from "./Places.ts";
+import { placeOf } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What an account receives of its documents: what it chose, or else what the operator sends everyone. */
@@ -40,7 +41,7 @@ export const formatOf = (receiving: Receiving, { invoiceFormat }: Pick<Settings,
   receiving.format ?? invoiceFormat;
 
 /** An address as a document has it, with its area by its name as in its lines. */
-const placed = (address: Address) => postalOf({ ...address, area: areaOf(address) });
+const placed = (address: Address) => postalOf({ ...address, area: areaOf(address, placeOf(address.country)) });
 
 const sellerOf = (settings: Settings): SellerSource => ({
   name: settings.companyName,

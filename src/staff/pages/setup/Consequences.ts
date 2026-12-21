@@ -1,9 +1,10 @@
 /** What the rules of a form lead to, as they stand there at the moment. */
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, Order, pipe, Schema, Struct } from "effect";
+import { Array, Option, Order, pipe, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { WrittenAddress } from "#components/Address";
 import { Loaded } from "#components/Loaded";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
@@ -32,22 +33,12 @@ export const Letterhead = <M>(
     h.h2(setup.settings.letterhead),
     h.div.class("stack").children(
       h.p(h.strong(companyName)),
+      // What is not an address yet is not written.
       companyAddress !== null &&
-        h.p.class("written").children(
-          Array.join(
-            Array.filter(
-              [
-                ...companyAddress.lines,
-                Array.join(
-                  Array.filter([companyAddress.postcode, companyAddress.locality], (part) => part !== ""),
-                  " ",
-                ),
-              ],
-              (line) => line !== "",
-            ),
-            "\n",
-          ),
-        ),
+        Option.match(Schema.decodeOption(Address)(companyAddress), {
+          onNone: () => null,
+          onSome: (address) => WrittenAddress(h, { props: { address } }),
+        }),
       companyTaxId !== "" && h.p(companyTaxId),
     ),
   );

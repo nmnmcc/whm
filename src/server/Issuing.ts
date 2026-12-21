@@ -15,7 +15,7 @@ import * as Electronic from "./Electronic.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { addressLines, companyLines } from "./Places.ts";
+import { companyLines, linesOf } from "./Places.ts";
 
 /** The operator as a document names them now. */
 export const sellerOf = (settings: Settings): Party => ({
@@ -34,7 +34,7 @@ export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
   company,
   taxId,
   country: address?.country ?? null,
-  address: Predicate.isNull(address) ? [] : addressLines(address),
+  address: Predicate.isNull(address) ? [] : linesOf(address),
 });
 
 /**

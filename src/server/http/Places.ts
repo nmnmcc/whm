@@ -11,6 +11,6 @@ const timeZones = Array.dedupe(["UTC", ...Intl.supportedValuesOf("timeZone")]);
 export const PlacesLive = HttpApiBuilder.group(Api, "places", (handlers) =>
   handlers.handleAll({
     list: () => Effect.succeed({ countries, timeZones }),
-    get: ({ params: { country }, query: { language } }) => Effect.succeed(placeOf(country, language)),
+    get: ({ params: { country } }) => Effect.succeed(placeOf(country)),
   }),
 );

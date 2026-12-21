@@ -3,6 +3,7 @@ import { Array, Effect, Struct } from "effect";
 
 import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
+import { areaOf } from "#domain/Places";
 import { onlyRegistrant } from "#domain/Registrant";
 import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
@@ -10,7 +11,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { areaOf, verifyArea } from "#server/Places";
+import { placeOf, verifyArea } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -55,7 +56,10 @@ describe("The area of an address", () => {
   it("is written by its name in the script of its address, unless the post of its country wants its code", () => {
     const latin = { ...tokyo("13"), locality: "Chiyoda-ku", lines: ["1-1-1 Marunouchi"] };
     const oakland = { ...latin, country: CountryCode.make("US"), area: "CA" };
-    assert.deepStrictEqual(Array.map([tokyo("13"), latin, oakland, tokyo("")], areaOf), ["東京都", "Tokyo", "CA", ""]);
+    const areas = Array.map([tokyo("13"), latin, oakland, tokyo("")], (address) =>
+      areaOf(address, placeOf(address.country)),
+    );
+    assert.deepStrictEqual(areas, ["東京都", "Tokyo", "CA", ""]);
   });
 });
 

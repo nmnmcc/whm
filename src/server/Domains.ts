@@ -31,7 +31,7 @@ import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
-import { addressLines, verifyRegistrant } from "./Places.ts";
+import { linesOf, verifyRegistrant } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
@@ -518,7 +518,7 @@ const details = Effect.fnUntraced(function* (
       endsOn,
     })),
     isPremium: Predicate.isNotNull(domain.premium),
-    postal: addressLines(domain.registrant.address),
+    postal: linesOf(domain.registrant.address),
     recurring: due(domain.recurringAmount, what),
     actions: Array.filter(
       actions,

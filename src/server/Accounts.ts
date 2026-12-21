@@ -46,7 +46,7 @@ import { isTwoStep } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
-import { addressLines, verifyArea } from "./Places.ts";
+import { linesOf, verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Store from "./Store.ts";
@@ -180,7 +180,7 @@ const lockedOf = (customer: typeof customers.$inferSelect, { lockedFields }: Set
 const written = ({ address, phone, ...texts }: Pick<Profile, LockableField>): Record<LockableField, string> => ({
   ...Struct.pick(texts, ["name", "company", "taxId"]),
   phone: phone ?? "",
-  address: address === null ? "" : Array.join([...addressLines(address), address.country], ", "),
+  address: address === null ? "" : Array.join([...linesOf(address), address.country], ", "),
 });
 
 /** Changes what customers say about themselves, and tells staff who want to know. */
@@ -421,7 +421,7 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
   return customer.email === before.email ? yield* moveTo(after.email) : undefined;
 });
 
-const postalOf = ({ address }: Pick<Profile, "address">) => (Predicate.isNull(address) ? [] : addressLines(address));
+const postalOf = ({ address }: Pick<Profile, "address">) => (Predicate.isNull(address) ? [] : linesOf(address));
 
 /** The account as its customer sees it. */
 export const view = Effect.gen(function* () {
