@@ -534,6 +534,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
     "plesk.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
+    "plesk.reseller":
+      "Das Konto kann eigene Kunden anlegen und verwalten. Der Serviceplan ist dann ein Reseller-Plan, und die IP-Adresse bleibt leer.",
     "proxmox.clone": "Die ID der Vorlage, aus der neue Maschinen geklont werden.",
     "proxmox.cloudInit":
       "Nur, wenn die Vorlage ein cloud-init-Laufwerk hat. Damit werden Benutzername und Passwort gesetzt.",

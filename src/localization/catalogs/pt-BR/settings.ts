@@ -531,6 +531,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Crie um webhook no mesmo aplicativo com o endereço e os eventos acima. Depois, copie o ID dele.",
     "plesk.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "plesk.reseller":
+      "Os clientes podem criar e administrar os próprios clientes. O plano de serviço passa a ser um plano de revenda, e o endereço IP fica em branco.",
     "proxmox.clone": "O ID do modelo do qual as novas máquinas são clonadas.",
     "proxmox.cloudInit": "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
     "proxmox.template": "O volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",

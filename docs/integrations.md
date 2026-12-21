@@ -64,9 +64,10 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
 
-cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain. Proxmox VE changes cores and memory, and a larger disk for
-containers, and the password of virtual machines only if they have cloud-init, from their next start. Virtualizor
-changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its password.
+cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain, except for a reseller at Plesk. Proxmox VE changes cores
+and memory, and a larger disk for containers, and the password of virtual machines only if they have cloud-init, from
+their next start. Virtualizor changes neither the plan nor the password of a machine, SolusVM 2 and Hetzner Cloud not its
+password.
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
 service shows what it uses now and the most of the last 30 days. **Reports → Fullest accounts** has every service that
@@ -160,6 +161,16 @@ the key from anywhere else.
 
 Each service becomes a customer of its own in Plesk, with one subscription to the **Service plan**. When the service is
 deleted, so is this customer, if wsctl made it. An IP address is needed as with DirectAdmin.
+
+With **Reseller account**, each service is a reseller instead, with the reseller plan that **Service plan** names. It gets
+no website, so it needs no domain, and the product has no IP address. Only the administrator of Plesk manages resellers,
+so wsctl has to sign in as the administrator, or with a key of theirs.
+
+- Options can choose another reseller plan. Plesk gives add-on plans only to subscriptions, so wsctl makes or changes no
+  reseller whose options name one.
+- To suspend a reseller disables it, and to delete one removes it with all its settings. Plesk's documentation does not
+  say what becomes of the reseller's customers and their subscriptions when it is suspended or deleted. Try both with a
+  reseller that has a customer of no value before you sell resellers.
 
 ### Proxmox VE
 
@@ -299,7 +310,7 @@ choice is the value. For a quantity, the panel is told the number.
 - **HestiaCP**: the package.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
-- **Plesk**: the service plan and add-on plans.
+- **Plesk**: the service plan and add-on plans. Of a reseller, only the reseller plan.
 - **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
@@ -321,15 +332,18 @@ and, for containers, the disk can change with it. Proxmox refuses to make a disk
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the user name, and then by the domain. A service entered by hand is found by its
-user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx and Plesk.
+user name at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx and Plesk, but by its user name if it is a
+reseller at Plesk.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
   at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as.
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
-  accounts need a product that is there already. So do the resellers of DirectAdmin, which are listed without their
-  package: a new product made from it would make accounts of users.
+  accounts need a product that is there already.
+- Resellers of DirectAdmin and Plesk are listed without their package or plan, as a new product made from it would make
+  accounts of users. They need a product that is there already. Plesk lists its resellers if wsctl signs in as its
+  administrator.
 - InterWorx tells the package of an account only if NodeWorx lists that package.
 - Plesk names the plan of a subscription only if it is one of the administrator's. The user name is the one of its files.
 - Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can

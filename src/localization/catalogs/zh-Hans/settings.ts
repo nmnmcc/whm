@@ -414,6 +414,7 @@ export const modules: Messages["modules"] = {
     "paypal.clientId": "位于 PayPal Developer Dashboard 的 Apps & Credentials，与密钥在一起。",
     "paypal.webhookId": "请在同一应用中用上方的地址和事件创建 Webhook，然后复制其 ID。",
     "plesk.ip": "留空则使用服务器的 IP 地址。",
+    "plesk.reseller": "客户可以创建并管理自己的客户。此时服务方案须为代理商方案，IP 地址留空。",
     "proxmox.clone": "用于克隆新虚拟机的模板的 ID。",
     "proxmox.cloudInit": "仅当模板带有 cloud-init 驱动器时可用，用于设置用户名和密码。",
     "proxmox.template": "模板所在的卷，例如 local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst。",

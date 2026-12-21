@@ -505,6 +505,8 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "plesk.reseller":
+      "顧客が自分の顧客を作成し、管理できるようになります。この場合、サービスプランにはリセラープランを指定し、IP アドレスは空欄のままにします。",
     "proxmox.clone": "複製元のテンプレートの ID です。",
     "proxmox.cloudInit":
       "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",

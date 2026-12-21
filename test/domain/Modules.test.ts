@@ -65,14 +65,17 @@ describe("Modules", () => {
     );
   });
 
-  it("give no address of the product to a reseller at DirectAdmin", () => {
-    const decode = Schema.decodeResult(panels.directadmin.settings, { errors: "all" });
+  it("give no address of the product to a reseller at DirectAdmin and Plesk", () => {
+    const addressed = Option.some(new Map<string, Problem.Problem>([["ip", { _tag: "Unknown" }]]));
+    const directadmin = Schema.decodeResult(panels.directadmin.settings, { errors: "all" });
     const product = { package: "agency", ip: "192.0.2.20" };
-    assert.deepStrictEqual(problemsOf(decode({ ...product, reseller: false })), Option.none());
-    assert.deepStrictEqual(problemsOf(decode({ ...product, ip: "", reseller: true })), Option.none());
-    assert.deepStrictEqual(
-      problemsOf(decode({ ...product, reseller: true })),
-      Option.some(new Map<string, Problem.Problem>([["ip", { _tag: "Unknown" }]])),
-    );
+    assert.deepStrictEqual(problemsOf(directadmin({ ...product, reseller: false })), Option.none());
+    assert.deepStrictEqual(problemsOf(directadmin({ ...product, ip: "", reseller: true })), Option.none());
+    assert.deepStrictEqual(problemsOf(directadmin({ ...product, reseller: true })), addressed);
+    const plesk = Schema.decodeResult(panels.plesk.settings, { errors: "all" });
+    const plan = { plan: "Agency", ip: "192.0.2.20" };
+    assert.deepStrictEqual(problemsOf(plesk({ ...plan, reseller: false })), Option.none());
+    assert.deepStrictEqual(problemsOf(plesk({ ...plan, ip: "", reseller: true })), Option.none());
+    assert.deepStrictEqual(problemsOf(plesk({ ...plan, reseller: true })), addressed);
   });
 });
