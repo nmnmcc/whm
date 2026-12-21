@@ -482,6 +482,83 @@ arrived, and one that the customer takes back at their bank, take the payment ba
 later, the dispute shows **Won**, and staff enter the payment again. A mandate that the customer cancels at their bank is
 removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
+### Providers in China
+
+The plugins for China take payments where customers pay by scanning a code with their telephone, or in the app of their
+bank or wallet. While a code is shown, the page of the invoice asks every few seconds whether it was paid, and shows the
+invoice as paid once it is.
+
+| What it can do        | Alipay               | Alipay through Antom                            | WeChat Pay                                            | UnionPay                                   |
+| --------------------- | -------------------- | ----------------------------------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| For merchants         | in mainland China    | outside mainland China                          | in mainland China, and outside it                     | in mainland China                          |
+| Pay an invoice        | on Alipay's page     | a code on computers, Antom's page on telephones | a code on computers, WeChat on telephones if allowed  | on UnionPay's page, or a code on computers |
+| Currencies            | yuan                 | the settlement currency                         | yuan, and outside mainland China the pricing currency | yuan                                       |
+| Keep a payment method | no                   | the Alipay account                              | no                                                    | no                                         |
+| Pay back from wsctl   | yes                  | yes                                             | yes                                                   | yes                                        |
+| Test environment      | **Test environment** | a client ID that begins with `SANDBOX_`         | none                                                  | **Test environment**                       |
+
+Each checkout is a trade of its own. A new one for the same invoice closes the trades before it where the provider
+allows, and a payment of any of them is still booked, once. None of them tells fees with a payment.
+
+#### Alipay
+
+For merchants in mainland China, with version 2 of the API of the Alipay Open Platform (支付宝开放平台).
+
+1. Sign the products 电脑网站支付 and 手机网站支付, create a web app with both, and choose keys (密钥), not certificates,
+   under 开发设置 › 接口加签方式.
+2. Enter the **App ID**, the **App private key** that Alipay's key tool made, the **Alipay public key** that Alipay shows
+   once the app public key is uploaded, and the **Partner ID**, which begins with 2088.
+
+Each payment names its address for notifications, `https://my.example.com/api/gateways/alipay/notifications`, so there is
+nothing to set up for them. Notifications for another account are refused.
+
+#### Alipay through Antom
+
+For merchants outside mainland China, through Antom of Ant Group. Customers in Hong Kong pay with AlipayHK.
+
+1. In Antom Dashboard, generate the keys under Developer › Key configuration, and enter the **Client ID**, your **Private
+   key** and the **Antom public key**, and the **Region** of the domain of the API that Antom gave you.
+2. Choose the **Settlement currency** of your contract. It is the only one that the provider takes.
+3. Under Developer › Notification URL, set `https://my.example.com/api/gateways/alipay-global/notifications` for
+   **notifyRefund**, and for **notifyAuthorization** if you keep accounts.
+
+With **Keep Alipay accounts**, which Antom must have activated, a customer authorises auto debit once in Alipay, and
+renewals are charged to it. A code that is not paid ends after about 14 minutes, and the invoice offers a new one.
+
+#### WeChat Pay
+
+The plugin brings two providers: **WeChat Pay** for merchants in mainland China, and **WeChat Pay outside mainland China**
+for merchants elsewhere, directly or as sub-merchants of an institution.
+
+1. On the merchant platform at pay.weixin.qq.com, bind the AppID to the merchant ID, apply for the API certificate, and
+   set the APIv3 key.
+2. Enter the **AppID**, the **Merchant ID**, the serial number and the private key (`apiclient_key.pem`) of the API
+   certificate, and the **APIv3 key**. In mainland China, also the WeChat Pay public key and its ID; outside it, the
+   pricing currency of the merchant ID, which is the only one that the provider takes, and the merchant category code.
+3. For telephones, apply for H5 payment and add the domain of your site there, and switch on **H5 payment approved**.
+   Without it, a customer at a telephone sees the code, to be scanned with another device.
+
+Each order names its address for notifications, so there is nothing to set up for them, but your site has to be reached
+over HTTPS. Outside mainland China, a refund is booked when WeChat Pay tells how it ended.
+
+#### UnionPay
+
+For merchants in mainland China, with UnionPay's online payment (全渠道).
+
+1. Take the key and the certificate out of the signing certificate (签名证书) that UnionPay's mail tells you to download,
+   and paste each into **Signing key** and **Signing certificate**:
+
+   ```sh
+   openssl pkcs12 -in sign.pfx -nocerts -nodes | openssl pkey
+   openssl pkcs12 -in sign.pfx -clcerts -nokeys | openssl x509
+   ```
+
+2. Enter the **Merchant number**, and switch on **Codes on computers** once UnionPay has opened 二维码支付 for you.
+
+Every message of UnionPay is believed only if its certificate is UnionPay's, issued for the environment, and valid. The
+certificates of UnionPay's authority come with the plugin and end in May 2031. A refund is booked when UnionPay tells
+that the money went back.
+
 ### Bank transfer
 
 Write the instructions in every language that your customers read: bank, account holder, account number. The customer sees

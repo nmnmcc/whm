@@ -337,6 +337,12 @@ importers:
       '@nmnmcc/material':
         specifier: 'catalog:'
         version: 0.4.0(effect@4.2.1)
+      '@nmnmcc/wsctl-alipay':
+        specifier: workspace:*
+        version: link:plugins/alipay
+      '@nmnmcc/wsctl-alipay-global':
+        specifier: workspace:*
+        version: link:plugins/alipay-global
       '@nmnmcc/wsctl-authorize-net':
         specifier: workspace:*
         version: link:plugins/authorize-net
@@ -358,9 +364,15 @@ importers:
       '@nmnmcc/wsctl-stripe':
         specifier: workspace:*
         version: link:plugins/stripe
+      '@nmnmcc/wsctl-unionpay':
+        specifier: workspace:*
+        version: link:plugins/unionpay
       '@nmnmcc/wsctl-vies':
         specifier: workspace:*
         version: link:plugins/vies
+      '@nmnmcc/wsctl-wechat-pay':
+        specifier: workspace:*
+        version: link:plugins/wechat-pay
       '@peculiar/asn1-schema':
         specifier: 'catalog:'
         version: 3.1.1(asn1js@4.1.0)
@@ -504,6 +516,30 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
 
+  plugins/alipay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/alipay-global:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   plugins/authorize-net:
     devDependencies:
       '@effect/vitest':
@@ -588,7 +624,31 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  plugins/unionpay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   plugins/vies:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/wechat-pay:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

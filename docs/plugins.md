@@ -13,16 +13,20 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 
 ## The plugins that come with wsctl
 
-| Package                       | Brings                                      |
-| ----------------------------- | ------------------------------------------- |
-| `@nmnmcc/wsctl-bank-transfer` | Bank transfer                               |
-| `@nmnmcc/wsctl-stripe`        | Stripe                                      |
-| `@nmnmcc/wsctl-paypal`        | PayPal                                      |
-| `@nmnmcc/wsctl-gocardless`    | GoCardless                                  |
-| `@nmnmcc/wsctl-mollie`        | Mollie                                      |
-| `@nmnmcc/wsctl-authorize-net` | Authorize.net                               |
-| `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union |
-| `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom |
+| Package                       | Brings                                        |
+| ----------------------------- | --------------------------------------------- |
+| `@nmnmcc/wsctl-bank-transfer` | Bank transfer                                 |
+| `@nmnmcc/wsctl-stripe`        | Stripe                                        |
+| `@nmnmcc/wsctl-paypal`        | PayPal                                        |
+| `@nmnmcc/wsctl-gocardless`    | GoCardless                                    |
+| `@nmnmcc/wsctl-mollie`        | Mollie                                        |
+| `@nmnmcc/wsctl-authorize-net` | Authorize.net                                 |
+| `@nmnmcc/wsctl-alipay`        | Alipay, for merchants in mainland China       |
+| `@nmnmcc/wsctl-alipay-global` | Alipay through Antom, for merchants elsewhere |
+| `@nmnmcc/wsctl-wechat-pay`    | WeChat Pay, in mainland China and outside it  |
+| `@nmnmcc/wsctl-unionpay`      | UnionPay, for merchants in mainland China     |
+| `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union   |
+| `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom   |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
 the side of its provider is in [Panels, registrars and payments](integrations.md#payment-providers).
@@ -195,7 +199,8 @@ that the provider sends it again. What no border can stop, a loop that never end
 ## Testing
 
 `@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
-answer, without any network. The plugins of wsctl are tested this way.
+answer, without any network. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of
+its channel, which its tests use.
 
 ```ts
 import { assert, describe, it } from "@effect/vitest";
