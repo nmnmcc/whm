@@ -237,11 +237,12 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectEdited: ({ changes, project }) =>
     `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
   ProjectDeleted: ({ project }) => `Projeto “${project}” excluído`,
-  TaskAdded: ({ project, task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
-  TaskEdited: ({ project, task }) => `Tarefa “${task}” do projeto “${project}” editada`,
-  TaskDone: ({ project, task }) => `Tarefa “${task}” do projeto “${project}” marcada como concluída`,
-  TaskReopened: ({ project, task }) => `Tarefa “${task}” do projeto “${project}” marcada como não concluída`,
-  TaskRemoved: ({ project, task }) => `Tarefa “${task}” removida do projeto “${project}”`,
+  TaskAdded: ({ project, projectTask: task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
+  TaskEdited: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” editada`,
+  TaskDone: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” marcada como concluída`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Tarefa “${task}” do projeto “${project}” marcada como não concluída`,
+  TaskRemoved: ({ project, projectTask: task }) => `Tarefa “${task}” removida do projeto “${project}”`,
   TasksArranged: ({ project }) => `Tarefas do projeto “${project}” reordenadas`,
   TaskListTaken: ({ list, project }) => `Tarefas da lista “${list}” adicionadas ao projeto “${project}”`,
   TimerStarted: ({ project }) => `Cronômetro iniciado no projeto “${project}”`,

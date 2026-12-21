@@ -238,11 +238,12 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectEdited: ({ changes, project }) =>
     `Modification du projet « ${project} » : ${Array.join(Array.map(changes, projectChanged), " ; ")}`,
   ProjectDeleted: ({ project }) => `Suppression du projet « ${project} »`,
-  TaskAdded: ({ project, task }) => `Ajout de la tâche « ${task} » au projet « ${project} »`,
-  TaskEdited: ({ project, task }) => `Modification de la tâche « ${task} » du projet « ${project} »`,
-  TaskDone: ({ project, task }) => `Tâche « ${task} » du projet « ${project} » marquée comme terminée`,
-  TaskReopened: ({ project, task }) => `Tâche « ${task} » du projet « ${project} » marquée comme non terminée`,
-  TaskRemoved: ({ project, task }) => `Retrait de la tâche « ${task} » du projet « ${project} »`,
+  TaskAdded: ({ project, projectTask: task }) => `Ajout de la tâche « ${task} » au projet « ${project} »`,
+  TaskEdited: ({ project, projectTask: task }) => `Modification de la tâche « ${task} » du projet « ${project} »`,
+  TaskDone: ({ project, projectTask: task }) => `Tâche « ${task} » du projet « ${project} » marquée comme terminée`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Tâche « ${task} » du projet « ${project} » marquée comme non terminée`,
+  TaskRemoved: ({ project, projectTask: task }) => `Retrait de la tâche « ${task} » du projet « ${project} »`,
   TasksArranged: ({ project }) => `Nouvel ordre des tâches du projet « ${project} »`,
   TaskListTaken: ({ list, project }) => `Ajout des tâches de la liste « ${list} » au projet « ${project} »`,
   TimerStarted: ({ project }) => `Démarrage d’un chronomètre dans le projet « ${project} »`,

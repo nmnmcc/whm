@@ -40,7 +40,7 @@ list is due some days after the list was taken, or has no due day.
 
 **Start timer** on a project or a task begins to count, and **Stop timer** ends it. Everyone has one timer at most: a second
 one is refused until the first one stops, also if both are started at the same moment. Time can also be entered afterwards,
-up to a day at a time and never in the future, for yourself, or for others by whoever may change projects.
+up to a day at a time and never in the future, for yourself, or for others by whoever may edit projects.
 
 **Bill time** makes billable items of time that has ended, one for each task, at a rate per hour in the currency of the
 customer. The rate under **Setup → Projects** is the one that the form offers, converted for customers who pay in another

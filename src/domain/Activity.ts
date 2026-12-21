@@ -114,7 +114,8 @@ const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Ticket = { ticketId: TicketId, ticket: Text };
 const Project = { projectId: ProjectId, project: Text };
-const OfTask = { ...Project, task: Text };
+/** A task of a project, by its title. `task` names the work of a job. */
+const OfTask = { ...Project, projectTask: Text };
 
 /** What a part of a ticket said before and says now, in the language of the operator. Nothing means that there was none. */
 export const TicketChange = Schema.Struct({

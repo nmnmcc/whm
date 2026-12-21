@@ -240,11 +240,12 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectEdited: ({ changes, project }) =>
     `Projekt „${project}“ bearbeitet: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
   ProjectDeleted: ({ project }) => `Projekt „${project}“ gelöscht`,
-  TaskAdded: ({ project, task }) => `Aufgabe „${task}“ zum Projekt „${project}“ hinzugefügt`,
-  TaskEdited: ({ project, task }) => `Aufgabe „${task}“ im Projekt „${project}“ bearbeitet`,
-  TaskDone: ({ project, task }) => `Aufgabe „${task}“ im Projekt „${project}“ als erledigt markiert`,
-  TaskReopened: ({ project, task }) => `Aufgabe „${task}“ im Projekt „${project}“ als nicht erledigt markiert`,
-  TaskRemoved: ({ project, task }) => `Aufgabe „${task}“ aus dem Projekt „${project}“ entfernt`,
+  TaskAdded: ({ project, projectTask: task }) => `Aufgabe „${task}“ zum Projekt „${project}“ hinzugefügt`,
+  TaskEdited: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ bearbeitet`,
+  TaskDone: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ als erledigt markiert`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Aufgabe „${task}“ im Projekt „${project}“ als nicht erledigt markiert`,
+  TaskRemoved: ({ project, projectTask: task }) => `Aufgabe „${task}“ aus dem Projekt „${project}“ entfernt`,
   TasksArranged: ({ project }) => `Aufgaben des Projekts „${project}“ neu geordnet`,
   TaskListTaken: ({ list, project }) => `Aufgaben der Liste „${list}“ zum Projekt „${project}“ hinzugefügt`,
   TimerStarted: ({ project }) => `Zeitmessung im Projekt „${project}“ gestartet`,

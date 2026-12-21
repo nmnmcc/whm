@@ -353,7 +353,7 @@ export const addTask = Effect.fn("Projects.addTask")(function* (id: ProjectId, i
     ),
   );
   yield* addWatchers(id, [input.assigneeId]);
-  yield* record(project, { _tag: "TaskAdded", ...named(project), task: task.title });
+  yield* record(project, { _tag: "TaskAdded", ...named(project), projectTask: task.title });
   return task.id;
 });
 
@@ -369,7 +369,7 @@ export const editTask = Effect.fn("Projects.editTask")(function* (
   yield* worker(input.assigneeId);
   yield* writer.update(projectTasks).set(input).where(eq(projectTasks.id, taskId));
   if (input.assigneeId !== task.assigneeId) yield* addWatchers(id, [input.assigneeId]);
-  yield* record(project, { _tag: "TaskEdited", ...named(project), task: input.title });
+  yield* record(project, { _tag: "TaskEdited", ...named(project), projectTask: input.title });
 });
 
 /** Marks a task as done, or as not done after all. */
@@ -388,7 +388,7 @@ export const tick = Effect.fn("Projects.tick")(function* (
     .update(projectTasks)
     .set({ doneAt: isDone ? now : null })
     .where(eq(projectTasks.id, taskId));
-  yield* record(project, { _tag: isDone ? "TaskDone" : "TaskReopened", ...named(project), task: task.title });
+  yield* record(project, { _tag: isDone ? "TaskDone" : "TaskReopened", ...named(project), projectTask: task.title });
 });
 
 /** Removes a task. The time that was worked on it stays with the project. */
@@ -401,7 +401,7 @@ export const removeTask = Effect.fn("Projects.removeTask")(function* (
   const project = yield* locked(id, member);
   const task = yield* taskOf(project, taskId);
   yield* writer.delete(projectTasks).where(eq(projectTasks.id, taskId));
-  yield* record(project, { _tag: "TaskRemoved", ...named(project), task: task.title });
+  yield* record(project, { _tag: "TaskRemoved", ...named(project), projectTask: task.title });
 });
 
 /** Puts the tasks in another order. Those that are not named, such as one that was just added, come after them. */
