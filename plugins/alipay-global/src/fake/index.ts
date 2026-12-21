@@ -11,7 +11,7 @@
 import { Domain, type Gateway, Money } from "@nmnmcc/wsctl/plugin";
 import type { Received, Reply } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, DateTime, Effect, Option, type Record, Ref, Schema, String } from "effect";
-import type { Signature } from "effect/crypto";
+import { SecureRandom } from "effect/crypto";
 import { Headers } from "effect/http";
 
 import * as Signing from "../Signing.ts";
@@ -85,7 +85,6 @@ interface Authorization {
 interface State {
   readonly payments: ReadonlyArray<Payment>;
   readonly authorizations: ReadonlyArray<Authorization>;
-  readonly made: number;
 }
 
 const Pay = Schema.Struct({
@@ -161,11 +160,12 @@ const taking =
       onSome: handle,
     });
 
-export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(function* () {
+export const make = Effect.gen(function* () {
   const { sign, verify } = yield* Signing.signing;
   const own = yield* Effect.orDie(Signing.privateKey(antomPrivateKey, "Antom's private key"));
   const merchants = yield* Effect.orDie(Signing.publicKey(merchantPublicKey, "The merchant's public key"));
-  const state = yield* Ref.make<State>({ payments: [], authorizations: [], made: 0 });
+  const random = yield* SecureRandom.SecureRandom;
+  const state = yield* Ref.make<State>({ payments: [], authorizations: [] });
 
   /** The headers of what Antom sends, signed over the path, the client, the time and the text. */
   const signed = Effect.fnUntraced(function* (path: string, body: string, timed: "request-time" | "response-time") {
@@ -184,12 +184,18 @@ export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(
     return { headers: yield* signed(path, body, "response-time"), body } satisfies Reply;
   });
 
-  /** A new name of Antom, such as that of a payment. */
-  const made = (prefix: string) =>
-    Ref.modify(state, (now) => [
-      `${prefix}${String.padStart(24, "0")(`${now.made + 1}`)}`,
-      { ...now, made: now.made + 1 },
-    ]);
+  /**
+   * A new name of Antom, such as that of a payment. It is never given twice,
+   * not even by another fake, as the demo plays Antom anew where its sample
+   * was made, and wsctl takes a payment of the same name for the same one.
+   */
+  const made = Effect.fnUntraced(function* (prefix: string) {
+    const bytes = yield* random.randomBytes(24);
+    return `${prefix}${Array.join(
+      Array.map(Array.fromIterable(bytes), (byte) => `${byte % 10}`),
+      "",
+    )}`;
+  });
 
   const findPayment = (found: (payment: Payment) => boolean) =>
     Effect.map(Ref.get(state), ({ payments }) => Array.findFirst(payments, found));
@@ -454,5 +460,5 @@ export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(
     }),
 
     notify,
-  };
+  } satisfies Fake;
 });

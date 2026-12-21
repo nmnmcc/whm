@@ -77,6 +77,26 @@ layer(host, { timeout: "10 minutes", excludeTestServices: true })("The demo", (i
     }).pipe(Effect.scoped),
   );
 
+  it.effect("has a telephone that pays a code on the screen, which the page of the invoice then sees", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
+      yield* asked(() => shop.getByRole("button", { name: "Pay with Alipay" }).click());
+      yield* asked(() => shop.getByText("Scan the code with Alipay.").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Phone" }).click());
+      // The sample paid with Alipay before, and Antom names each payment once.
+      yield* asked(() => page.getByRole("dialog", { name: "Phone" }).getByRole("button", { name: /^Pay /u }).click());
+      yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("has a registrar that keeps the records of a domain", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
