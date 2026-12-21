@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -43,11 +43,12 @@ export const NewExport = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1), about: texts.reports.exports.about }),
-            AddForm(h, {
-              props: { subject: null, initial: blankOf(kinds) },
-              onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-              view: (form) => ExportInputs(h, words, texts, form, { back: StaffRoute.Exports.href(), codes, kinds }),
-            }),
+            Array.isReadonlyArrayNonEmpty(kinds) &&
+              AddForm(h, {
+                props: { subject: null, initial: blankOf(kinds) },
+                onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+                view: (form) => ExportInputs(h, words, texts, form, { back: StaffRoute.Exports.href(), codes, kinds }),
+              }),
           ),
       });
     },

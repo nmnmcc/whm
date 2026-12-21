@@ -21,9 +21,11 @@ export const looks = {
   bad: { color: "outlined" },
   /** Within a line of a list. */
   plain: { color: "text", size: "extraSmall" },
+  /** Where there is nothing yet, to the first one. */
+  first: { color: "tonal" },
 } as const;
 
-export const Look = Schema.Literals(["primary", "usual", "bad", "plain"]);
+export const Look = Schema.Literals(["primary", "usual", "bad", "plain", "first"]);
 
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,

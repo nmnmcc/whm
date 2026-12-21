@@ -214,8 +214,8 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
   something**.
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
-  about income. An export is for whoever may see the records that it holds, such as invoices with **See** of billing, and the
-  books belong to billing too.
+  about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
+  and made, changed and removed by whoever may change them. The books belong to billing too.
 
 **Everything** is also what comes with later versions. What a role does not allow is not offered on the pages, and the API refuses
 it. [The reference](api.md) says for each call which permission it needs.

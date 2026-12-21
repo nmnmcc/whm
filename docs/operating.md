@@ -105,7 +105,8 @@ as a date, and amounts without their currency, which has a column of its own. Th
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
 Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
-kind, such as invoices without **See** of billing, finds no exports of it and cannot make one; the books are for billing too.
+kind, such as invoices without **See** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
+that part, and the books belong to billing too.
 
 ## Books for your accountant
 

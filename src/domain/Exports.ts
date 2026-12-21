@@ -11,7 +11,7 @@ import { Cycle } from "./Cycle.ts";
 import { ExportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
-import type { Permission } from "./Permission.ts";
+import { neededTo, Permission } from "./Permission.ts";
 import type { Problem } from "./Problem.ts";
 import type { CellKind } from "./Reports.ts";
 import { CountryCode, Line } from "./Text.ts";
@@ -144,7 +144,11 @@ export const kinds = {
 export const ExportKind = Schema.Literals(Struct.keys(kinds));
 export type ExportKind = typeof ExportKind.Type;
 
-/** Whoever may see the records of a kind may export them, and nobody else, as an export holds them all. */
+/**
+ * Whoever may see the records of a kind may download their exports, and nobody
+ * else, as an export holds them all. Exports are kept for everyone, so that to
+ * make, change or remove one is to change what belongs to that part.
+ */
 export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   customers: "customers",
   domains: "services",
@@ -153,9 +157,11 @@ export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   transactions: "billing",
 };
 
-/** The kinds that someone may export, by what they may do. */
+export const changingOf = (kind: ExportKind): Permission => neededTo(Permission.literals, "POST", neededFor[kind]);
+
+/** The kinds of which someone may make exports, by what they may do. */
 export const kindsFor = (may: (needed: Permission) => boolean): ReadonlyArray<ExportKind> =>
-  Array.filter(ExportKind.literals, (kind) => may(neededFor[kind]));
+  Array.filter(ExportKind.literals, (kind) => may(changingOf(kind)));
 
 /** The columns of a kind, and of all of them if none is named. */
 export type ExportColumn<Kind extends ExportKind = ExportKind> = {

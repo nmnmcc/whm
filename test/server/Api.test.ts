@@ -186,6 +186,10 @@ const call = ({ method, path: pattern }: Called, headers: Readonly<Record<string
 const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
 
+/** The exports that someone is shown. */
+const listed = (headers: Readonly<Record<string, string>>) =>
+  Effect.flatMap(send("/api/staff/exports", { headers }), (answer) => Effect.promise(() => answer.json()));
+
 const password = Redacted.make("correct horse battery");
 
 const register = (headers: Readonly<Record<string, string>>) =>
@@ -379,19 +383,21 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
-  test.effect("gives exports and the books only to whom may see what they hold", () =>
+  test.effect("gives exports and the books to whom may see what they hold, and lets make them who may change it", () =>
     Effect.gen(function* () {
       const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };
       const add = (headers: Readonly<Record<string, string>>) =>
         Effect.map(send("/api/staff/exports", { method: "POST", body: invoices, headers }), ({ status }) => status);
       const reader = yield* staffSession(yield* makeAdmin("reader", ["reports.income"]));
+      const viewer = yield* staffSession(yield* makeAdmin("viewer", ["reports.income", "billing"]));
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing.change"]));
       assert.strictEqual(yield* add(reader), 403);
-      assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
-      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing"]));
+      assert.strictEqual(yield* add(viewer), 403);
       assert.strictEqual(yield* add(clerk), 200);
-      assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", clerk.cookie)));
-      const listed = yield* send("/api/staff/exports", { headers: reader });
-      assert.deepStrictEqual(yield* Effect.promise(() => listed.json()), []);
+      assert.lengthOf(yield* Schema.decodeUnknownEffect(Schema.Array(Schema.Unknown))(yield* listed(viewer)), 1);
+      assert.deepStrictEqual(yield* listed(reader), []);
+      assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
+      assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", viewer.cookie)));
     }),
   );
 
