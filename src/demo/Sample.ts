@@ -15,6 +15,7 @@ import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
+import { FieldInput } from "#domain/CustomFields";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
@@ -72,6 +73,17 @@ const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
     Effect.map(message),
   );
 
+/** What the custom fields of the sample have in common. */
+const field = {
+  description: {},
+  staffOnly: false,
+  required: false,
+  asked: true,
+  onInvoice: false,
+  origin: false,
+  position: 0,
+};
+
 /** Where people write to by mail. */
 const helpAddress = "support@example.com";
 
@@ -119,6 +131,7 @@ export const people = [
     email: lena,
     language: "de",
     currency: "EUR",
+    answers: { origin: Redacted.make("recommendation"), cost_center: Redacted.make("MKT-7") },
     address: {
       country: "DE",
       area: "",
@@ -135,6 +148,7 @@ export const people = [
     email: hanako,
     language: "ja",
     currency: "JPY",
+    answers: { origin: Redacted.make("search") },
     address: {
       country: "JP",
       area: "13",
@@ -151,6 +165,7 @@ export const people = [
     email: joao,
     language: "pt-BR",
     currency: "USD",
+    answers: { origin: Redacted.make("event") },
     address: {
       country: "BR",
       area: "SP",
@@ -458,6 +473,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         serverGroup: "shared",
       },
       quantities: "several",
+      requireDomain: true,
       payment: { ...recurring, prices: inEuros(900) },
     }),
   });
@@ -613,6 +629,85 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   return { starter, storage, machine };
+});
+
+/** What customers are asked besides their name and address. */
+const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }: Browser) {
+  yield* fields.addCustomerField({
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "origin",
+      name: {
+        en: "How did you find us?",
+        "zh-Hans": "您是如何了解到我们的？",
+        "zh-Hant": "您是如何得知我們的？",
+        ja: "当社をどこでお知りになりましたか",
+        de: "Wie sind Sie auf uns aufmerksam geworden?",
+        fr: "Comment nous avez-vous connus ?",
+        "pt-BR": "Como você nos conheceu?",
+      },
+      shape: {
+        _tag: "Choice",
+        choices: [
+          {
+            value: "recommendation",
+            text: {
+              en: "Somebody recommended you",
+              "zh-Hans": "他人推荐",
+              "zh-Hant": "他人推薦",
+              ja: "知人の紹介",
+              de: "Durch eine Empfehlung",
+              fr: "Sur recommandation",
+              "pt-BR": "Por indicação",
+            },
+          },
+          {
+            value: "search",
+            text: {
+              en: "In a search engine",
+              "zh-Hans": "搜索引擎",
+              "zh-Hant": "搜尋引擎",
+              ja: "検索エンジン",
+              de: "Über eine Suchmaschine",
+              fr: "Par un moteur de recherche",
+              "pt-BR": "Em um buscador",
+            },
+          },
+          {
+            value: "event",
+            text: {
+              en: "At an event",
+              "zh-Hans": "活动现场",
+              "zh-Hant": "活動現場",
+              ja: "イベント",
+              de: "Auf einer Veranstaltung",
+              fr: "Lors d’un événement",
+              "pt-BR": "Em um evento",
+            },
+          },
+        ],
+      },
+      origin: true,
+    }),
+  });
+  yield* fields.addCustomerField({
+    payload: yield* given(FieldInput, {
+      ...field,
+      key: "cost_center",
+      name: {
+        en: "Cost center",
+        "zh-Hans": "成本中心",
+        "zh-Hant": "成本中心",
+        ja: "コストセンター",
+        de: "Kostenstelle",
+        fr: "Centre de coûts",
+        "pt-BR": "Centro de custo",
+      },
+      shape: { _tag: "Line", most: 20, pattern: "[A-Z]{3}-[0-9]+" },
+      onInvoice: true,
+      position: 1,
+    }),
+  });
 });
 
 const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
@@ -776,6 +871,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const { machine, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(office);
   yield* mailings(office, starter);
+  yield* questions(office);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {
@@ -923,7 +1019,16 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       ...placement,
       cart: {
         products: [
-          { productId: machine, parentId: null, quantity: 1, cycle: "annually", domain: null, choices: [], addons: [] },
+          {
+            productId: machine,
+            parentId: null,
+            quantity: 1,
+            cycle: "annually",
+            domain: "vps1.toechter.example",
+            choices: [],
+            addons: [],
+            answers: { ns1_prefix: Redacted.make("ns1"), ns2_prefix: Redacted.make("ns2") },
+          },
         ],
         domains: [],
         renewals: [],

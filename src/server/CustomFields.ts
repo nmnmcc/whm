@@ -146,10 +146,13 @@ export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, i
 });
 
 /** The first part of the name of a name server, such as ns1. */
-const prefixField = (key: FieldKey, name: FieldInput["name"], position: number): FieldInput => ({
+const prefixField = (
+  key: FieldKey,
+  { description, name, position }: Pick<FieldInput, "description" | "name" | "position">,
+): FieldInput => ({
   key,
   name,
-  description: inEachLanguage(({ serverFields }) => serverFields.prefixHint),
+  description,
   shape: { _tag: "Line", most: 63, pattern: "(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?" },
   staffOnly: false,
   required: false,
@@ -160,16 +163,16 @@ const prefixField = (key: FieldKey, name: FieldInput["name"], position: number):
 });
 
 const serverFields = [
-  prefixField(
-    FieldKey.make("ns1_prefix"),
-    inEachLanguage(({ serverFields: { firstPrefix } }) => firstPrefix),
-    0,
-  ),
-  prefixField(
-    FieldKey.make("ns2_prefix"),
-    inEachLanguage(({ serverFields: { secondPrefix } }) => secondPrefix),
-    1,
-  ),
+  prefixField(FieldKey.make("ns1_prefix"), {
+    name: inEachLanguage(({ serverFields: { firstPrefix } }) => firstPrefix),
+    description: inEachLanguage(({ serverFields: { prefixHint } }) => prefixHint),
+    position: 0,
+  }),
+  prefixField(FieldKey.make("ns2_prefix"), {
+    name: inEachLanguage(({ serverFields: { secondPrefix } }) => secondPrefix),
+    description: {},
+    position: 1,
+  }),
 ];
 
 /**

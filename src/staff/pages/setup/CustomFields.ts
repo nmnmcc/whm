@@ -119,6 +119,21 @@ const shapeInputs = <M>(
   });
 };
 
+/** Leaves out what does not go with the rest, as the form does not show it then: staff are not made to fill in, and a password is told nowhere. */
+const agreeing = <A>(cell: Form.Cell<A, Values>): Form.Cell<A, Values> => ({
+  ...cell,
+  set: (value) => {
+    const values = cell.set(value);
+    const isSecret = values.shape._tag === "Password";
+    return {
+      ...values,
+      required: values.required && !values.staffOnly,
+      onInvoice: values.onInvoice && !isSecret,
+      origin: values.origin && !isSecret,
+    };
+  },
+});
+
 /** The form of a field, the same for every owner, with what fits the owner. */
 const fieldInputs =
   <M>(h: Html.H<M>, words: Wording, own: Own, whose: Whose, back: string) =>
@@ -126,17 +141,22 @@ const fieldInputs =
     const form = Fields.of(h, words, parts);
     const shape = form.cell("shape");
     const isAddon = whose === "addon";
+    const isSecret = shape.value._tag === "Password";
     const isSeen = !form.cell("staffOnly").value && !isAddon;
     return form.form(
       form.translated(form.cell("name"), { label: own.name }),
       form.text(form.cell("key"), { label: own.key, hint: own.keyHint }),
       form.select(
-        { path: "shape._tag", value: shape.value._tag, set: (kind) => shape.set(reshaped(kind, shape.value)) },
+        agreeing({
+          path: "shape._tag",
+          value: shape.value._tag,
+          set: (kind) => shape.set(reshaped(kind, shape.value)),
+        }),
         { label: own.kind, options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })) },
       ),
       ...shapeInputs(h, words, own, form, shape),
       form.translated(form.cell("description"), { label: own.description, hint: own.descriptionHint, rows: 2 }),
-      !isAddon && form.checkbox(form.cell("staffOnly"), { label: own.staffOnly, hint: own.staffOnlyHint }),
+      !isAddon && form.checkbox(agreeing(form.cell("staffOnly")), { label: own.staffOnly, hint: own.staffOnlyHint }),
       isSeen && form.checkbox(form.cell("required"), { label: own.required, hint: own.requiredHint }),
       isSeen &&
         whose === "customers" &&
@@ -144,14 +164,15 @@ const fieldInputs =
       isSeen &&
         whose === "product" &&
         form.checkbox(form.cell("asked"), { label: own.askedAtOrder, hint: own.askedAtOrderHint }),
-      // A password is printed nowhere.
       whose !== "department" &&
-        shape.value._tag !== "Password" &&
+        !isSecret &&
         form.checkbox(form.cell("onInvoice"), {
           label: own.onInvoice,
           hint: whose === "customers" ? own.onInvoiceOfCustomers : own.onInvoiceOfServices,
         }),
-      whose === "customers" && form.checkbox(form.cell("origin"), { label: own.origin, hint: own.originHint }),
+      whose === "customers" &&
+        !isSecret &&
+        form.checkbox(form.cell("origin"), { label: own.origin, hint: own.originHint }),
       form.integer(form.cell("position"), { label: own.position, hint: own.positionHint }),
       form.finish(words.messages.common.save, back),
     );
