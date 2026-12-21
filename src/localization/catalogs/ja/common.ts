@@ -45,6 +45,9 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "＋と国番号から始まる電話番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
   readable: "読み取れない文字が含まれています。",
+  return_address:
+    "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",
+  second_code: "認証アプリの 6 桁の数字、または 16 文字のリカバリーコードを入力してください。",
   same_length: "すべての勘定科目を同じ桁数にしてください。",
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
@@ -86,6 +89,8 @@ export const common: Common = {
   saved: "保存しました。",
   cancel: "キャンセル",
   close: "閉じる",
+  /** Above the puzzle of a service that is not sure that a person sends a form. */
+  confirmPerson: "人であることを確認してください",
   add: "追加",
   edit: "編集",
   remove: "削除",
@@ -212,6 +217,7 @@ export const common: Common = {
     tooMany: "操作が多すぎます。しばらくお待ちください。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
+    unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

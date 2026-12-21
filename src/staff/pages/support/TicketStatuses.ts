@@ -53,6 +53,7 @@ const filled = Form.filled(TicketStatusEdit);
 const RemoveForm = Form.about("RemoveForm", OwnTicketStatusId, {
   input: Schema.Struct({ successor: Schema.NullOr(TicketStatusId) }),
   command: RemoveStatus,
+  needs: "settings.delete",
   args: ({ successor }, id) => ({ params: { id }, query: successor === null ? {} : { successor } }),
 });
 

@@ -149,12 +149,10 @@ export const MailTemplate = Html.component({
                     props: { subject, initial: drafts[language] },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
-                      return form
-                        .root(h.form.class("stack"))
-                        .children(
-                          DraftFields(h, texts, fields, form.whole, { language, purpose: message }),
-                          fields.submit(words.messages.common.save),
-                        );
+                      return fields.sections(
+                        DraftFields(h, texts, fields, form.whole, { language, purpose: message }),
+                        fields.submit(words.messages.common.save),
+                      );
                     },
                   }),
                 ),

@@ -27,6 +27,14 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id.pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const BlockId = id.pipe(Schema.brand("BlockId"));
+export type BlockId = typeof BlockId.Type;
+
+export const IdentityProviderId = id.pipe(Schema.brand("IdentityProviderId"));
+export type IdentityProviderId = typeof IdentityProviderId.Type;
+export const ApplicationId = id.pipe(Schema.brand("ApplicationId"));
+export type ApplicationId = typeof ApplicationId.Type;
+
 export const CancelRequestId = id.pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
 
@@ -196,6 +204,11 @@ export type TaxIdCheckId = typeof TaxIdCheckId.Type;
 export const TaxRuleId = id.pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
+export const FormerPasswordId = id.pipe(Schema.brand("FormerPasswordId"));
+export type FormerPasswordId = typeof FormerPasswordId.Type;
+export const PasskeyId = id.pipe(Schema.brand("PasskeyId"));
+export type PasskeyId = typeof PasskeyId.Type;
+
 export const TicketId = id.pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
 
@@ -222,6 +235,9 @@ export type TransactionId = typeof TransactionId.Type;
 
 export const UpgradeId = id.pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
+
+export const UserId = id.pipe(Schema.brand("UserId"));
+export type UserId = typeof UserId.Type;
 
 export const TemplateFileId = id.pipe(Schema.brand("TemplateFileId"));
 export type TemplateFileId = typeof TemplateFileId.Type;

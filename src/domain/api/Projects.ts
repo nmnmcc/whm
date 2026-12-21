@@ -91,7 +91,11 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       payload: Schema.Struct({ isDone: Schema.Boolean }),
       error,
     }),
-    HttpApiEndpoint.delete("removeTask", "/projects/:id/tasks/:taskId", { params: ofTask, error }),
+    // What is removed within a project is part of the work on it, which only the project itself is not.
+    HttpApiEndpoint.delete("removeTask", "/projects/:id/tasks/:taskId", { params: ofTask, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     HttpApiEndpoint.put("arrange", "/projects/:id/task-order", { params, payload: TaskOrder, error }),
     /** Adds the tasks of a list that the operator keeps. */
     HttpApiEndpoint.post("takeList", "/projects/:id/task-lists", { params, payload: TaskListChoice, error }),
@@ -104,7 +108,7 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     }).annotate(NeedsOfStaff, "projects.edit"),
     /** Begins to count the time that whoever calls works on the project. */
     HttpApiEndpoint.post("start", "/projects/:id/timer", { params, payload: TimerInput, error }),
-    HttpApiEndpoint.delete("stop", "/projects/:id/timer", { params, error }),
+    HttpApiEndpoint.delete("stop", "/projects/:id/timer", { params, error }).annotate(NeedsOfStaff, "projects.change"),
     HttpApiEndpoint.post("enterTime", "/projects/:id/time", {
       params,
       payload: TimeInput,
@@ -112,7 +116,10 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       error,
     }),
     HttpApiEndpoint.put("editTime", "/projects/:id/time/:entryId", { params: ofEntry, payload: TimeInput, error }),
-    HttpApiEndpoint.delete("removeTime", "/projects/:id/time/:entryId", { params: ofEntry, error }),
+    HttpApiEndpoint.delete("removeTime", "/projects/:id/time/:entryId", { params: ofEntry, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     /** Makes billable items of time, and perhaps an invoice at once. */
     HttpApiEndpoint.post("bill", "/projects/:id/billings", { params, payload: TimeBilling, error }).annotate(
       NeedsOfStaff,
@@ -128,7 +135,10 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       UploadLimit,
     ),
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
-    HttpApiEndpoint.delete("removeFile", "/projects/:id/files/:fileId", { params: ofFile, error }),
+    HttpApiEndpoint.delete("removeFile", "/projects/:id/files/:fileId", { params: ofFile, error }).annotate(
+      NeedsOfStaff,
+      "projects.change",
+    ),
     HttpApiEndpoint.post("linkTicket", "/projects/:id/tickets", { params, payload: TicketLink, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
@@ -202,5 +212,5 @@ export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )
-  .annotate(NeedsOfCustomer, "services")
+  .annotate(NeedsOfCustomer, "projects")
   .middleware(CustomerAccess) {}

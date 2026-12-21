@@ -4,39 +4,31 @@ import { Schema } from "effect";
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
 export type CustomerStatus = typeof CustomerStatus.Type;
 
-/** What a contact may do. The owner of the account may do all of it. */
-export const ContactPermission = Schema.Literals(["profile", "orders", "billing", "services", "domains", "support"]);
-export type ContactPermission = typeof ContactPermission.Type;
-
-/** What the role of an administrator grants. `all` grants everything. */
-export const Permission = Schema.Literals([
-  "all",
-  "customers",
-  "customers.close",
+/**
+ * What a contact may do. The owner of the account may do all of it. A name
+ * with a dot goes further than the one before its dot, and includes that.
+ */
+export const ContactPermission = Schema.Literals([
+  "profile",
+  "contacts",
+  "mails",
   "orders",
   "billing",
-  "billing.refunds",
+  "quotes",
   "services",
+  "services.change",
+  "services.access",
+  "domains",
+  "domains.change",
   "support",
-  "support.delete",
-  "catalog",
-  "content",
-  "reports",
-  "settings",
-  "admins",
-  "logs",
-  /** Work on the projects that one is given, has a task of, or watches. */
   "projects",
-  /** The same with every project. */
-  "projects.all",
-  "projects.create",
-  /** Change what a project is and whose, what it is linked to, and the time of others. */
-  "projects.edit",
-  "projects.delete",
-  /** Have time that was worked invoiced. */
-  "projects.bill",
+  "affiliate",
 ]);
-export type Permission = typeof Permission.Type;
+export type ContactPermission = typeof ContactPermission.Type;
+
+/** Whether a contact signs in, could follow an invitation or has missed it, or only gets copies of mails. */
+export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
+export type ContactState = typeof ContactState.Type;
 
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
@@ -261,9 +253,35 @@ export type Hue = typeof Hue.Type;
 export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
 export type MailKind = typeof MailKind.Type;
 
+/** The kinds of mail about an account. Those about how someone signs in always go to that person. */
+export const AccountMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "affiliate"]);
+export type AccountMailKind = typeof AccountMailKind.Type;
+
 export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 
+/** Who can make an account. */
+export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
+export type RegistrationMode = typeof RegistrationMode.Type;
+
+/** The services with which people can sign in: three that wsctl knows, and any other that speaks OpenID Connect. */
+export const ProviderKind = Schema.Literals(["google", "microsoft", "github", "oidc"]);
+export type ProviderKind = typeof ProviderKind.Type;
+
+/** What customers may have to fill in, besides their name and address for mails. */
+export const ProfileField = Schema.Literals(["company", "address", "phone", "taxId"]);
+export type ProfileField = typeof ProfileField.Type;
+
+/** What customers may not be able to change by themselves, once they have said it. */
+export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
+export type LockableField = typeof LockableField.Type;
+
+/**
+ * How people are asked whether they want news and offers when they make an
+ * account: with a box to tick, or not at all.
+ */
+export const ConsentBox = Schema.Literals(["unticked", "ticked", "absent"]);
+export type ConsentBox = typeof ConsentBox.Type;
 /**
  * What became of a mail that came in. One that is `held` waits in a ticket for
  * the staff, as its sender has no part there. One that is `ignored` is of no
@@ -294,12 +312,28 @@ export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subje
 export type MailFilterKind = typeof MailFilterKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "domains"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "customers", "failures", "security", "domains"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */
+/** What someone is told about how they sign in, in case that somebody else did it. */
+export const SignInChange = Schema.Literals([
+  "password",
+  "authenticator_added",
+  "authenticator_removed",
+  "passkey_added",
+  "passkey_removed",
+  "identity_added",
+  "identity_removed",
+  "application_allowed",
+  "recovery_codes",
+  "recovery_code_used",
+  "second_steps_removed",
+]);
+export type SignInChange = typeof SignInChange.Type;
+
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "totp"]);
+export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

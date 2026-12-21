@@ -1,10 +1,10 @@
 /** How the pages belong together, and who sees the links to them. */
 import { Array, Option } from "effect";
 
-import { type CustomerSession, mayAccess } from "#domain/Access";
+import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import type { MenuPage } from "#domain/Front";
 import type { SiteView } from "#domain/Site";
-import { type ContactPermission, mayRead } from "#domain/Vocabulary";
+import { mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "./routes.ts";
@@ -17,14 +17,14 @@ interface Entry {
   readonly tag: keyof CustomerTexts["titles"];
   readonly icon: string;
   readonly href: () => string;
-  readonly needs: ContactPermission | "any" | "owner";
+  readonly needs: CustomerNeed;
 }
 
 const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   services: [
     { tag: "Services", icon: "dns", href: CustomerRoute.Services.href, needs: "services" },
     { tag: "Orders", icon: "receipt", href: CustomerRoute.Orders.href, needs: "orders" },
-    { tag: "Projects", icon: "assignment", href: CustomerRoute.Projects.href, needs: "services" },
+    { tag: "Projects", icon: "assignment", href: CustomerRoute.Projects.href, needs: "projects" },
   ],
   domains: [{ tag: "Domains", icon: "language", href: CustomerRoute.Domains.href, needs: "domains" }],
   billing: [
@@ -33,15 +33,16 @@ const tabs: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Credit", icon: "savings", href: CustomerRoute.Credit.href, needs: "billing" },
     { tag: "Statement", icon: "account_balance", href: CustomerRoute.Statement.href, needs: "billing" },
     { tag: "PayMethods", icon: "credit_card", href: CustomerRoute.PayMethods.href, needs: "billing" },
-    { tag: "Quotes", icon: "request_quote", href: CustomerRoute.Quotes.href, needs: "billing" },
-    { tag: "Affiliate", icon: "handshake", href: CustomerRoute.Affiliate.href, needs: "billing" },
+    { tag: "Quotes", icon: "request_quote", href: CustomerRoute.Quotes.href, needs: "quotes" },
+    { tag: "Affiliate", icon: "handshake", href: CustomerRoute.Affiliate.href, needs: "affiliate" },
   ],
   support: [{ tag: "Tickets", icon: "support_agent", href: CustomerRoute.Tickets.href, needs: "support" }],
   account: [
     { tag: "Account", icon: "person", href: CustomerRoute.Account.href, needs: "profile" },
-    { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "any" },
-    { tag: "Contacts", icon: "group", href: CustomerRoute.Contacts.href, needs: "owner" },
-    { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "owner" },
+    { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "self" },
+    { tag: "Contacts", icon: "group", href: CustomerRoute.Contacts.href, needs: "contacts" },
+    { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "mails" },
+    { tag: "Accounts", icon: "switch_account", href: CustomerRoute.Accounts.href, needs: "self" },
   ],
 };
 
@@ -88,6 +89,8 @@ const areaOf: Partial<Record<Tag, Area>> = {
   Account: "account",
   Security: "account",
   Contacts: "account",
+  Accounts: "account",
+  NewAccount: "account",
   Mails: "account",
   Mail: "account",
 };

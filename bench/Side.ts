@@ -1,5 +1,6 @@
 /** What the benchmark has to know of a system to measure it. The runner knows nothing else about any of them. */
 import type { Array, Effect, FileSystem, Scope } from "effect";
+import type { Digest } from "effect/crypto";
 import type { HttpClient } from "effect/http";
 import type { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -85,6 +86,10 @@ export interface Side {
   ) => Effect.Effect<
     Running,
     Spoiled,
-    ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | HttpClient.HttpClient | Scope.Scope
+    | ChildProcessSpawner.ChildProcessSpawner
+    | Digest.Digest
+    | FileSystem.FileSystem
+    | HttpClient.HttpClient
+    | Scope.Scope
   >;
 }

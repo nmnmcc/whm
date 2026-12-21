@@ -1,0 +1,11 @@
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON applications
+    FOR EACH STATEMENT EXECUTE FUNCTION note_change();
+--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON consents
+    FOR EACH STATEMENT EXECUTE FUNCTION note_change();
+--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON authorization_codes
+    FOR EACH STATEMENT EXECUTE FUNCTION note_change();
+--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON access_tokens
+    FOR EACH STATEMENT EXECUTE FUNCTION note_change();

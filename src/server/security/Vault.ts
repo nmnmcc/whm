@@ -12,12 +12,20 @@ import { Aead, Digest, Mac, SecureRandom } from "effect/crypto";
 /** What a secret is for. It is part of what is sealed. */
 export type Purpose =
   | "answer"
+  | "application"
   | "authCode"
+  | "captcha"
   | "consent"
+  | "elsewhere"
   | "mail"
+  | "passkey"
+  | "phonePin"
   | "plugin"
+  | "provider"
+  | "puzzle"
   | "server"
   | "service"
+  | "signing"
   | "totp"
   | "unsubscribe";
 

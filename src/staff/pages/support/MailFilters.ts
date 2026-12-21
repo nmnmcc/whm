@@ -40,7 +40,11 @@ const AddForm = Form.make("AddForm", {
 });
 
 const Menu = More.make("Menu", MailFilterId, {
-  remove: More.doing({ command: RemoveMailFilter, args: (id: MailFilterId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveMailFilter,
+    needs: "support.delete",
+    args: (id: MailFilterId) => ({ params: { id } }),
+  }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });

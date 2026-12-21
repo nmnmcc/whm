@@ -14,10 +14,12 @@ them never sees anything of them: no menu entry, no part on the pages of custome
 
 ## Who sees a project
 
-Whoever may work on projects sees those that they are responsible for, that they have a task of, or that they watch. Who
-may see all projects sees all of them, and can narrow the list down to their own under **Support → Projects**. Creating,
-changing and deleting projects, and billing their time, are permissions of their own, under **Setup → Roles**. Whoever may
-change projects also changes the time and the files of others. Everyone else changes their own.
+The role of someone says under **Setup → Roles** what they may do with projects. Who may see projects sees those that they
+are responsible for, that they have a task of, or that they watch, and who may see all projects sees all of them, and can
+narrow the list down to their own under **Support → Projects**. To work on what they see, with tasks, time, messages and
+files, takes a permission to change projects. Starting projects, editing them, deleting them and billing their time are
+permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
+their own.
 
 A project that comes from a ticket starts from **Start a project from this ticket** on the page of the ticket. It is linked to
 the ticket, and its customer is the one of the ticket. The pages of a customer, of a ticket and of an invoice show their
@@ -66,6 +68,7 @@ whoever is named watch it by themselves. **What happened** on the page of a proj
 Under **Setup → Projects**, **Show customers their projects** lets each customer see their own projects, with their status,
 due day and progress, under **Projects** in their account. You choose what else they see: the tasks, the time worked, the
 files, and the messages to them. Notes of staff are never among them, and the projects of others are not there for them.
+The contacts of an account see the projects if the owner lets them, as with the other parts of the account.
 
 ## Reports
 

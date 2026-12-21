@@ -14,9 +14,12 @@ import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName } from "./Modules.ts";
+import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
+import { PanelLinks } from "./PanelLinks.ts";
+import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
@@ -24,7 +27,15 @@ import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
-import { type DocumentKind, ProjectPart, Readers } from "./Vocabulary.ts";
+import {
+  ConsentBox,
+  type DocumentKind,
+  LockableField,
+  ProfileField,
+  ProjectPart,
+  Readers,
+  RegistrationMode,
+} from "./Vocabulary.ts";
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
@@ -231,6 +242,7 @@ const rules = {
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
+  restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
 
@@ -244,9 +256,38 @@ const rules = {
   /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
   taxWrittenLines: setting(Schema.Boolean, true),
 
-  registration: setting(Schema.Boolean, true),
+  /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
+  registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
+  requiredFields: setting(Schema.Array(ProfileField), ["address"]),
+  lockedFields: setting(Schema.Array(LockableField), []),
+  consentBox: setting(ConsentBox, "unticked"),
+  /** What stands beside the box, if the words of wsctl are not enough. */
+  consentText: setting(inEach(Line), {}),
+  chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** Links in the panels of services to pages here. A panel that cannot show them leaves them out. */
+  panelLinks: setting(PanelLinks, []),
+
+  /** Whether everyone has to show more than a password. Who has not set that up yet can do nothing else before. */
+  staffSecondStep: setting(Schema.Boolean, false),
+  customerSecondStep: setting(Schema.Boolean, false),
+
+  /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
+  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
+  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
+  askForLeaks: setting(Schema.Boolean, false),
+  entryLinks: setting(Schema.Boolean, false),
+  phonePin: setting(Schema.Boolean, false),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: setting(Schema.Boolean, true),
+
+  /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
+  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
+  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  /** Nobody there is ever kept out. */
+  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
@@ -390,6 +431,7 @@ export const Section = Schema.Literals([
   "domains",
   "taxes",
   "accounts",
+  "security",
   "affiliates",
   "support",
   "projects",
@@ -462,9 +504,11 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   unsuspendWhenPaid: "services",
   terminateAfter: "services",
   cancelOrdersAfter: "services",
+  restAfter: "accounts",
   creditDowngrades: "services",
   acceptPaidOrders: "services",
   cancellation: "services",
+  panelLinks: "services",
   taxes: "taxes",
   taxInclusive: "taxes",
   taxCompound: "taxes",
@@ -474,6 +518,22 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   taxWrittenLines: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
+  requiredFields: "accounts",
+  lockedFields: "accounts",
+  consentBox: "accounts",
+  consentText: "accounts",
+  chooseMails: "accounts",
+  staffSecondStep: "security",
+  customerSecondStep: "security",
+  passwordLength: "security",
+  passwordHistory: "security",
+  askForLeaks: "security",
+  entryLinks: "security",
+  phonePin: "security",
+  staffReset: "security",
+  blockStaffAfter: "security",
+  blockStaffFor: "security",
+  trustedNetworks: "security",
   affiliates: "affiliates",
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",

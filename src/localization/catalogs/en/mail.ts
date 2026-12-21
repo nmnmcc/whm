@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "Please choose a password here within 7 days:\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Invitation to the account of {{customer}}",
+      body: letter(
+        "{{customer}} invites you to their account at {{company}}.",
+        "Please open this link within 7 days to accept. If you already sign in at {{company}}, you can go on doing that as before:\n{{link}}",
+        "If you did not expect this invitation, you can ignore this message.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "A new owner for the account of {{customer}}",
+      body: letter(
+        "The account of {{customer}} at {{company}} now belongs to {{owner}}.",
+        "If you did not expect this, please contact us at once.",
+      ),
+    },
     EmailChanged: {
+      subject: "Your address for signing in was changed",
+      body: letter(
+        "You now sign in at {{company}} with {{email}}, and no longer with this address.",
+        "If you did not make this change, please contact us at once, because someone else may be able to sign in in your name.",
+      ),
+    },
+    SignInChanged: {
+      subject: "Your sign-in at {{company}} was changed",
+      body: letter(
+        "{{change}}",
+        "If this was not you, please choose a new password at once and contact us, because someone else may be able to sign in in your name.",
+      ),
+    },
+    AddressChanged: {
       subject: "Your e-mail address was changed",
       body: letter(
         "The account at {{company}} that used this address now uses {{email}}. We will not write to the old address any more.",
@@ -306,6 +335,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} has changed their details",
+      body: paragraphs(
+        "{{customer}} has changed the details of the account:",
+        "{{changes}}",
+        "The customer is here:\n{{link}}",
+      ),
+    },
     StaffDomains: {
       subject: "Differences at registrars",
       body: paragraphs(
@@ -355,6 +392,14 @@ export const mail: Messages["mail"] = {
         "You can repeat or dismiss it here:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Too many failed sign-ins as {{email}}",
+      body: paragraphs(
+        "Someone in the network {{network}} has tried to sign in as staff too often without success, the last time as {{email}}.",
+        "Nobody can sign in from there until {{until}}.",
+        "If that was not you or a colleague, look at what else came from there and block the network for longer if needed:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),
   signature: (company) => `Kind regards\n${company}`,
@@ -374,6 +419,7 @@ export const mail: Messages["mail"] = {
     body: letter("This mail was sent through the mail account {{account}}. It works."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,

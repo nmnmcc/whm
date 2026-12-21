@@ -36,6 +36,13 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByText("This invoice is paid.").waitFor());
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
+      // The contacts who want invoices get copies, each in their own language.
+      yield* asked(() =>
+        page
+          .getByRole("button", { name: /^Payment received/u })
+          .first()
+          .click(),
+      );
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
       const [file] = yield* asked(() =>
         Promise.all([

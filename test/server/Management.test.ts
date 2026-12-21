@@ -22,8 +22,12 @@ import * as World from "../support/world.ts";
 
 const name = HostName.make("example.com");
 
-const asCustomer = ({ customerId }: Domains.Domain) =>
-  Effect.provideService(Actor, { _tag: "Customer", id: customerId, contactId: null, ip: "" });
+const asCustomer =
+  ({ customerId }: Domains.Domain) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(World.ownerOf(customerId), (owner) =>
+      Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
+    );
 
 const host = (label: string, address: string) =>
   HostInput.make({ label: HostInput.fields.label.make(label), addresses: [Ipv4.make(address)] });
@@ -253,7 +257,8 @@ describe("Domains at their registrar", () => {
       );
       const { read } = yield* Database;
       const ids = Array.map(yield* read.query.domains.findMany({ orderBy: { name: "asc" } }), ({ id }) => id);
-      const asOwner = Effect.provideService(Actor, { _tag: "Customer", id: customer.id, contactId: null, ip: "" });
+      const owner = yield* World.ownerOf(customer.id);
+      const asOwner = Effect.provideService(Actor, { ...owner, contactId: null, ip: "" });
       return { customer, ids, asOwner };
     });
 

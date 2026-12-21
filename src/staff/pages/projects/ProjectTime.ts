@@ -1,5 +1,4 @@
 /** The time that was worked on a project: by whom, on which task, from when until when, and whether it was billed. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, DateTime, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { Opening } from "#components/Opening";
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
 import { Badge, Moment } from "#components/Show";
@@ -156,20 +156,26 @@ export const ProjectTime = Html.component({
         {
           title: words.messages.vocabulary.projectPart.time,
           more: h.div.class("row").children(
-            visit.may("projects.bill") &&
-              project.billing !== null &&
+            project.billing !== null &&
               Array.isReadonlyArrayNonEmpty(unbilled) &&
-              LinkButton(h, {
-                label: own.bill,
-                icon: "request_quote",
-                color: "text",
-                href: StaffRoute.Project.href({ params, search: { form: "bill" } }),
+              Opening(h, {
+                key: "bill",
+                props: {
+                  label: own.bill,
+                  icon: "request_quote",
+                  look: "plain",
+                  href: StaffRoute.Project.href({ params, search: { form: "bill" } }),
+                  needs: "projects.bill",
+                },
               }),
-            LinkButton(h, {
-              label: own.enter,
-              icon: "more_time",
-              color: "text",
-              href: StaffRoute.Project.href({ params, search: { time: "new" } }),
+            Opening(h, {
+              key: "enter",
+              props: {
+                label: own.enter,
+                icon: "more_time",
+                look: "plain",
+                href: StaffRoute.Project.href({ params, search: { time: "new" } }),
+              },
             }),
           ),
         },

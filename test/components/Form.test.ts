@@ -9,6 +9,7 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
+import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { Refused } from "#domain/Errors";
@@ -38,13 +39,19 @@ const site: SiteView = {
   networkReaders: "everyone",
   shareOn: [],
   sourceUrl: "https://example.com/source",
-  registration: true,
+  registration: "open",
+  requiredFields: [],
+  consent: { box: "unticked", text: {} },
   affiliates: true,
   cancellation: true,
   verification: false,
   jointPayments: true,
   projects: false,
   projectsShown: false,
+  passwordLength: 12,
+  phonePin: false,
+  signInWith: [],
+  staffReset: false,
 };
 
 /** Who looks at the pages reads German. */
@@ -114,7 +121,7 @@ const FeePage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }],
+  [{ provider: Words, props: () => reader }, Rights],
 );
 
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
@@ -142,7 +149,7 @@ const Both = Component.provide(
         ),
       ),
   }),
-  [{ provider: Words, props: () => reader }],
+  [{ provider: Words, props: () => reader }, Rights],
 );
 
 /** What was sent, and what comes of it. */

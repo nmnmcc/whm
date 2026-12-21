@@ -6,6 +6,7 @@ import type { CertificateState, Leading } from "#domain/Hosted";
 import type { ProjectStatus } from "#domain/Projects";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
+  ContactState,
   CustomerStatus,
   DomainStatus,
   InvoiceStatus,
@@ -35,6 +36,13 @@ export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStat
   active: "good",
   inactive: "quiet",
   closed: "quiet",
+});
+
+export const ContactBadge = badge<ContactState>((names) => names.contactState, {
+  member: "good",
+  invited: "warn",
+  missed: "bad",
+  copies: "quiet",
 });
 
 export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {

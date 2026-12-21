@@ -7,15 +7,16 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
 import { Leave } from "#components/Leave";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink, UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
@@ -37,7 +38,11 @@ class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   endpoint: "act",
 }) {}
 
-const ActButton = Action.make("ActButton", CustomerId, { command: Act, args: (id) => ({ params: { id } }) });
+const ActButton = Action.make("ActButton", CustomerId, {
+  command: Act,
+  needs: "customers.act",
+  args: (id) => ({ params: { id } }),
+});
 
 const Message = UiSchema.TaggedEnum({ Acting: {} });
 
@@ -152,7 +157,7 @@ export const Customer = Html.component({
         );
 
       const about = (found: Found) => {
-        const { address, company, email, groupId, isVerified, language, phone, postal, taxId, taxIdState } = found;
+        const { address, company, email, groupId, language, owner, phone, postal, taxId, taxIdState } = found;
         const exempt = Array.filter(
           [
             found.taxExempt && labels.taxExempt,
@@ -160,6 +165,9 @@ export const Customer = Html.component({
             found.overdueExempt && labels.overdueExempt,
             found.separateInvoices && labels.separateInvoices,
             found.separateLines && labels.separateLines,
+            found.noticeExempt && labels.noticeExempt,
+            found.chargeExempt && labels.chargeExempt,
+            found.staysActive && labels.staysActive,
           ],
           Predicate.isString,
         );
@@ -169,12 +177,8 @@ export const Customer = Html.component({
           Option.match({ onNone: () => null, onSome: (one) => GroupTag(h, one) }),
         );
         return Facts(h, [
-          [
-            messages.entrance.signIn.email,
-            h.div
-              .class("row")
-              .children(email, isVerified ? Badge(h, "good", own.verified) : Badge(h, "warn", own.unverified)),
-          ],
+          [texts.customers.people.owner, h.div(UserLink(h, visit, owner), owner.email !== email && faint(owner.email))],
+          [messages.entrance.signIn.email, email],
           [labels.phone, phone === null ? null : h.a.attr("href", `tel:${phone}`).children(format.phone(phone))],
           [labels.company, company],
           [
@@ -200,6 +204,14 @@ export const Customer = Html.component({
           ],
           [labels.language, endonyms[language]],
           [labels.group, group],
+          [labels.payer, found.payer?.name ?? null],
+          [
+            labels.unwanted,
+            Array.isReadonlyArrayEmpty(found.unwanted)
+              ? null
+              : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
+          ],
+          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],
           [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],

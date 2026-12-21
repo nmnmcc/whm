@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,11 +7,13 @@ import { ListPlaces } from "#components/Address";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
+import { kindsFor } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { AddExport, AddForm, blank, ExportInputs } from "./ExportForm.ts";
+import { Visit } from "../../Visit.ts";
+import { AddExport, AddForm, blankOf, ExportInputs } from "./ExportForm.ts";
 
 const { Export: address } = Router.navigable(StaffRoute);
 
@@ -22,7 +24,7 @@ export const NewExport = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["NewExport"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { places: { query: ListPlaces, args: () => ({}) } },
 })
   .make({
@@ -30,7 +32,8 @@ export const NewExport = Html.component({
     // There it is downloaded.
     update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
+      const kinds = kindsFor(visit.may);
       const codes = AsyncResult.getOrElse(
         AsyncResult.map(h.queries.places, ({ countries }) => countries),
         () => [],
@@ -40,11 +43,12 @@ export const NewExport = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1), about: texts.reports.exports.about }),
-            AddForm(h, {
-              props: { subject: null, initial: blank },
-              onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-              view: (form) => ExportInputs(h, words, texts, form, { back: StaffRoute.Exports.href(), codes }),
-            }),
+            Array.isReadonlyArrayNonEmpty(kinds) &&
+              AddForm(h, {
+                props: { subject: null, initial: blankOf(kinds) },
+                onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+                view: (form) => ExportInputs(h, words, texts, form, { back: StaffRoute.Exports.href(), codes, kinds }),
+              }),
           ),
       });
     },

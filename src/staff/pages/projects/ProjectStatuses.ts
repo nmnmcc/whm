@@ -53,6 +53,7 @@ const filled = Form.filled(ProjectStatusEdit);
 const RemoveForm = Form.about("RemoveForm", OwnProjectStatusId, {
   input: Schema.Struct({ successor: Schema.NullOr(ProjectStatusId) }),
   command: RemoveStatus,
+  needs: "settings.delete",
   args: ({ successor }, id) => ({ params: { id }, query: successor === null ? {} : { successor } }),
 });
 

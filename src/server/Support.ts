@@ -6,11 +6,25 @@
  * Administrators find the tickets of their departments, or every ticket if
  * they belong to no department.
  */
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, ne, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, Context, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import { Mac } from "effect/crypto";
 
-import { grants } from "#domain/Access";
 import type { Activity } from "#domain/Activity";
 import type { TicketAction } from "#domain/Automation";
 import { NotFound } from "#domain/Errors";
@@ -30,6 +44,7 @@ import type { Language } from "#domain/Language";
 import { mentionedIn } from "#domain/Mentions";
 import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
+import { grants } from "#domain/Permission";
 import { filled } from "#domain/Placeholders";
 import {
   type Admission,
@@ -63,7 +78,7 @@ import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import type { Closers, Notation } from "#domain/Vocabulary";
 
-import { Actor, type ActorKind, columns } from "./Actor.ts";
+import { Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -494,9 +509,6 @@ export const hold = Effect.fn("Support.hold")(function* (
   return replyId;
 });
 
-/** The contact who acts for the customer, unless it is the owner. */
-const contactOf = (actor: ActorKind) => (actor._tag === "Customer" ? actor.contactId : null);
-
 /** The departments that take the tickets of visitors. Guests cannot write to those that are for customers only. */
 const openTo = (visitor: "customer" | "guest") => ({
   hidden: false,
@@ -611,6 +623,30 @@ export const asGuest = (key: Redacted.Redacted) =>
       });
     }),
   );
+
+/**
+ * Keeps with whom the tickets of an account are when it gets another owner:
+ * what nobody else has asked or said is the owner's, and was the former one's.
+ */
+export const handOver = Effect.fn("Support.handOver")(function* (former: ContactId) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const own = eq(tickets.customerId, customer.id);
+  yield* writer
+    .update(ticketReplies)
+    .set({ contactId: former })
+    .where(
+      and(
+        eq(ticketReplies.author, "customer"),
+        isNull(ticketReplies.contactId),
+        inArray(ticketReplies.ticketId, writer.select({ id: tickets.id }).from(tickets).where(own)),
+      ),
+    );
+  yield* writer
+    .update(tickets)
+    .set({ contactId: former })
+    .where(and(own, isNull(tickets.contactId)));
+});
 
 /** Adds a message to one's own ticket. */
 export const reply = Effect.fn("Support.reply")(function* (number: TicketNumber, input: ReplyInput, files: Files) {
@@ -1289,7 +1325,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
       mail: message.mail?.id ?? null,
     })),
     events: Array.map(events, (event): TicketEvent => ({
-      ...Struct.omit(event, ["admin", "contact", "owner"]),
+      ...Struct.omit(event, ["admin", "user"]),
       name: nameOf(event),
     })),
     plans: Array.map(plans, ({ planner, ...plan }) => ({

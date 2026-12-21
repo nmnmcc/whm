@@ -632,6 +632,14 @@ When the time comes, the account is deleted at the panel with everything in it.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
 
+## Who pays
+
+An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else pays, such as
+the parent company or the client of an agency, add them in **Contacts** with their address and choose **Write invoices to
+them**. Customers do this themselves, or staff do it for them. From then on new invoices have the name and the address of that contact, and
+the taxes of their place. Those that were issued stay as they are. The mails still go to the account, and to the contact if
+they get copies of those about invoices. If the contact is deleted, invoices are written to the account again.
+
 ## Customer groups
 
 A group in **Customers → Customer groups** says what holds for all customers in it:
@@ -651,6 +659,17 @@ An invoice that is issued already stays as it is.
 
 A domain extension can have prices for a group, below those for everyone in **Catalog → Domain extensions**. Where a field is
 empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was ordered.
+
+## Terms for one customer
+
+In the **Customer details** staff can also say for one customer alone:
+
+- **Not told of overdue invoices**: the reminder before the due date still goes, and nothing after it.
+- **Kept payment methods are never charged automatically**. The customer pays each invoice by hand, with a kept one if they like.
+- **Preferred way to pay**. It is proposed first on all open and new invoices, unless the customer chose another in the order.
+- **Never marked as inactive automatically**. wsctl otherwise marks those for whom nothing runs, who have nothing to pay
+  and who have not signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your
+  lists, and an order makes them active again.
 
 ## Several currencies
 

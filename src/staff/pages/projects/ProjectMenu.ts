@@ -29,7 +29,11 @@ const watching = (watches: boolean) =>
 const Entries = More.make("ProjectEntries", ProjectId, {
   watch: watching(true),
   unwatch: watching(false),
-  remove: More.doing({ command: RemoveProject, args: (id: ProjectId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveProject,
+    needs: "projects.delete",
+    args: (id: ProjectId) => ({ params: { id } }),
+  }),
 });
 
 const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
@@ -61,7 +65,7 @@ export const ProjectMenu = Html.component({
               isWatched
                 ? { name: "unwatch", label: own.unwatch, icon: "notifications_off" }
                 : { name: "watch", label: own.watch, icon: "notifications", success: own.watchHint },
-              mayEdit && {
+              visit.may("projects.change") && {
                 label: own.takeList,
                 icon: "playlist_add",
                 href: StaffRoute.Project.href({ params, search: { form: "list" } }),
@@ -84,7 +88,7 @@ export const ProjectMenu = Html.component({
                   icon: "mail",
                   href: StaffRoute.Mailings.href({ search: { project: id } }),
                 },
-              visit.may("projects.delete") && {
+              {
                 name: "remove",
                 label: own.remove,
                 icon: "delete",

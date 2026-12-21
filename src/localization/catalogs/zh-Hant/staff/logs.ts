@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "時間",
   activities: {
+    withKey: (key: string) => `使用金鑰「${key}」`,
     ofOne: "僅顯示一位客戶的活動。",
+    ofPerson: "僅顯示與一位使用者登入有關的活動。",
+    ofKey: "此處僅顯示程式使用某一個 API 金鑰執行的操作。",
     ofAll: "顯示所有客戶的活動",
     by: "操作者",
     about: (customer: string) => `客戶：${customer}`,

@@ -11,6 +11,7 @@ import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
+import { permissions } from "./permissions.ts";
 import { profile } from "./profile.ts";
 import { projects } from "./projects.ts";
 import { reports } from "./reports.ts";
@@ -35,6 +36,7 @@ export const texts = {
   entrance,
   logs,
   overview,
+  permissions,
   profile,
   projects,
   reports,

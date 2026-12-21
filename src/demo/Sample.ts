@@ -4,10 +4,11 @@
  */
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
 import { AddonInput } from "#domain/Addons";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
+import { BlockInput } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
@@ -16,6 +17,7 @@ import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
+import { MailDomainInput } from "#domain/MailDomains";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -48,6 +50,7 @@ import { type Browser, given, open, password, signIn } from "./Browser.ts";
 export const staffEmail = "ada@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
+export const joao = "joao@example.com";
 
 const message = (input: string): FormData => {
   const form = new FormData();
@@ -137,7 +140,7 @@ export const people = [
   {
     ...profile,
     name: "João Souza",
-    email: "joao@example.com",
+    email: joao,
     language: "pt-BR",
     currency: "USD",
     address: {
@@ -179,6 +182,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         setup.addTaxRule({ payload }),
       ),
   );
+  yield* setup.addBlock({
+    payload: yield* given(BlockInput, {
+      network: "198.51.100.0/24",
+      reason: "Orders with stolen cards, all from here",
+      until: null,
+    }),
+  });
+  yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
   yield* setup.saveGateway({
     payload: yield* given(GatewayInput, {
       name: "banktransfer",
@@ -632,6 +643,36 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* accounts.edit({
     params: { id },
     payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
+  });
+
+  // One of the family does the books, and the accountant only wants to have the invoices.
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Jonas Schmidt",
+      email: "jonas@example.com",
+      phone: null,
+      company: "",
+      address: null,
+      taxId: "",
+      language: "de",
+      canSignIn: true,
+      permissions: ["billing", "quotes", "services"],
+      copies: ["invoice"],
+    }),
+  });
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Kanzlei Aydın",
+      email: "kanzlei@example.com",
+      phone: null,
+      company: "",
+      address: null,
+      taxId: "",
+      language: "de",
+      canSignIn: false,
+      permissions: [],
+      copies: ["invoice"],
+    }),
   });
 
   const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);

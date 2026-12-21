@@ -5,7 +5,7 @@ import { Array, Effect, FileSystem, Option, pipe, String } from "effect";
 import { texts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "#staff/Navigation";
 
-const all = { permissions: ["all"] } as const;
+const all = { permissions: ["all"], needsSecondStep: false } as const;
 const everything = { projects: true };
 
 /** Where the menu leads, as the manual says it, such as "Setup → Servers". */

@@ -102,7 +102,7 @@ describe("Problem", () => {
           ["taxId", { _tag: "TooLong", most: 100 }],
           ["timeZone", { _tag: "Misshapen", shape: "zone" }],
           ["email", { _tag: "Misshapen", shape: "email" }],
-          ["password", { _tag: "TooShort", least: 10 }],
+          ["password", { _tag: "TooShort", least: 12 }],
         ]),
       ),
     );

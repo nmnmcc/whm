@@ -14,6 +14,7 @@ export const settings: Messages["settings"] = {
     domains: "Domaines",
     taxes: "Taxes",
     accounts: "Comptes",
+    security: "Connexion et sécurité",
     affiliates: "Affiliation",
     support: "Assistance",
     content: "Aide, actualités et réseau",
@@ -250,6 +251,10 @@ export const settings: Messages["settings"] = {
       label: "Annuler les commandes restées impayées",
       help: "Sinon, elles attendent d’être payées ou annulées.",
     },
+    restAfter: {
+      label: "Marquer les clients comme inactifs (jours)",
+      help: "Nombre de jours après la dernière connexion au bout desquels un client sans service en cours ni facture ouverte est considéré comme inactif. Une commande le rend de nouveau actif. Laissez vide pour que seule l’équipe en décide.",
+    },
     creditDowngrades: {
       label: "Crédit en cas de forfait moins cher",
       help: "Les clients qui passent à un forfait moins cher reçoivent sous forme de crédit la différence pour la période déjà payée.",
@@ -261,6 +266,10 @@ export const settings: Messages["settings"] = {
     cancellation: {
       label: "Résiliation par les clients",
       help: "Les clients peuvent demander la fin d’un service, immédiatement ou à la fin de la période payée.",
+    },
+    panelLinks: {
+      label: "Liens dans les panneaux des services",
+      help: "cPanel les affiche dans chaque compte, dans cet ordre, et ils mènent à ces pages d’ici. Si les liens qui connectent les clients sont autorisés, ils connectent le titulaire du compte.",
     },
 
     taxes: { label: "Appliquer les taxes", help: "Elles sont calculées d’après les règles de taxation." },
@@ -290,12 +299,76 @@ export const settings: Messages["settings"] = {
     },
 
     registration: {
-      label: "Inscription ouverte",
-      help: "Sinon, seule l’équipe peut créer des comptes clients.",
+      label: "Qui peut créer un compte",
+      help: "L’équipe peut toujours créer des comptes pour les clients.",
     },
     verifyEmail: {
       label: "Exiger une adresse e-mail confirmée",
       help: "Les clients ne peuvent commander qu’après avoir ouvert le lien envoyé à leur adresse.",
+    },
+    requiredFields: {
+      label: "Ce que les clients doivent indiquer",
+      help: "Le nom et l’adresse e-mail sont toujours nécessaires. La taxe dépend de l’adresse.",
+    },
+    lockedFields: {
+      label: "Ce que les clients ne peuvent pas modifier eux-mêmes",
+      help: "Ils peuvent encore remplir ce qui est vide. Ensuite, seule l’équipe peut le modifier.",
+    },
+    consentBox: {
+      label: "Question sur les actualités et les offres à l’inscription",
+      help: "Dans l’Union européenne notamment, une case cochée d’avance ne vaut pas consentement.",
+    },
+    consentText: {
+      label: "Texte à côté de la case",
+      help: "Dites ce que vous envoyez et à quelle fréquence. Sans texte, wsctl pose la question à sa façon. L’historique du client conserve les mots affichés.",
+    },
+    chooseMails: {
+      label: "Les clients choisissent leurs e-mails",
+      help: "Le propriétaire d’un compte décide de ce qui est envoyé sur les factures, les services et le reste. Les e-mails sur les domaines ont toujours un destinataire. Ceux sur les mots de passe et la connexion sont toujours envoyés.",
+    },
+    staffSecondStep: {
+      label: "Exiger la connexion en deux étapes de l’équipe",
+      help: "Les personnes qui ne l’ont pas encore configurée, vous y compris, ne peuvent rien faire d’autre avant. Les clés d’API restent valables.",
+    },
+    customerSecondStep: {
+      label: "Exiger la connexion en deux étapes des clients",
+      help: "Toute personne qui se connecte du côté des clients doit la configurer avant d’accéder à un compte.",
+    },
+    passwordLength: {
+      label: "Longueur minimale d’un mot de passe",
+      help: "De 12 à 64 caractères. Cela vaut pour les mots de passe choisis à partir de maintenant.",
+    },
+    passwordHistory: {
+      label: "Anciens mots de passe interdits de réemploi",
+      help: "L’actuel compte toujours, ainsi que ceux qui le précèdent. wsctl n’en garde que les empreintes.",
+    },
+    askForLeaks: {
+      label: "Interroger Have I Been Pwned sur les mots de passe divulgués",
+      help: "Ce service en connaît bien plus que la liste fournie avec wsctl. Il ne reçoit que les cinq premiers caractères d’une empreinte, communs à de nombreux mots de passe, et jamais le mot de passe. S’il ne répond pas, wsctl s’en tient à sa propre liste.",
+    },
+    entryLinks: {
+      label: "Liens qui connectent les clients",
+      help: "Un de vos programmes, un portail par exemple, peut demander à l’API un lien qui connecte un client sans mot de passe. Les clients peuvent le refuser.",
+    },
+    phonePin: {
+      label: "Code téléphonique",
+      help: "Les clients voient dans leur compte un code qu’ils donnent au téléphone. L’équipe le saisit sur la page de la personne et apprend seulement s’il est exact.",
+    },
+    staffReset: {
+      label: "L’équipe peut se faire envoyer un lien pour choisir un nouveau mot de passe",
+      help: "Sans cela, lire une boîte aux lettres ne suffit pas pour entrer. Un collègue ou la ligne de commande peut toujours produire un lien.",
+    },
+    blockStaffAfter: {
+      label: "Échecs de connexion de l’équipe avant une pause",
+      help: "Ce nombre d’échecs depuis un même réseau, pendant la durée d’une pause, est de trop. Laissez vide pour ne pas faire de pause.",
+    },
+    blockStaffFor: {
+      label: "Durée de la pause (minutes)",
+      help: "Pendant ce temps, personne ne peut se connecter à l’espace de l’équipe depuis ce réseau.",
+    },
+    trustedNetworks: {
+      label: "Réseaux jamais bloqués",
+      help: "Un par ligne, par exemple celui de vos bureaux. Ils ont toujours accès, quoi que dise la liste des réseaux bloqués.",
     },
 
     projects: {

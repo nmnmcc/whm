@@ -9,6 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { worked } from "#components/Projects";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
+import type { Need } from "#domain/Permission";
 import {
   InvoiceLink,
   Invoicing,
@@ -52,17 +53,22 @@ const about = <A, Whole extends object, Args, Sent, R>(
   input: Schema.Codec<A, Whole>,
   command: Form.Sender<Args, Sent, R>,
   args: (payload: A, id: ProjectId) => Args,
-) => Form.about(name, ProjectId, { input, command, args });
+  needs?: Need,
+) => Form.about(name, ProjectId, { input, command, args, needs });
 
-const EditForm = about("EditProjectForm", ProjectAbout, EditProject, ({ customerId, ...payload }, id) => ({
-  params: { id },
-  payload: { ...payload, customerId: customerOf(customerId) },
-}));
-const BillForm = about("BillTimeForm", TimeBilling, BillTime, (payload, id) => ({ params: { id }, payload }));
-const KeepForm = about("KeepListForm", TaskListOfProject, KeepList, (payload, id) => ({ params: { id }, payload }));
-const TakeForm = about("TakeListForm", TaskListChoice, TakeList, (payload, id) => ({ params: { id }, payload }));
-const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, (payload, id) => ({ params: { id }, payload }));
-const InvoiceForm = about("LinkInvoiceForm", InvoiceLink, LinkInvoice, (payload, id) => ({ params: { id }, payload }));
+const toProject = <P>(payload: P, id: ProjectId) => ({ params: { id }, payload });
+const EditForm = about(
+  "EditProjectForm",
+  ProjectAbout,
+  EditProject,
+  ({ customerId, ...payload }, id) => toProject({ ...payload, customerId: customerOf(customerId) }, id),
+  "projects.edit",
+);
+const BillForm = about("BillTimeForm", TimeBilling, BillTime, toProject, "projects.bill");
+const KeepForm = about("KeepListForm", TaskListOfProject, KeepList, toProject, "projects.edit");
+const TakeForm = about("TakeListForm", TaskListChoice, TakeList, toProject);
+const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, toProject, "projects.edit");
+const InvoiceForm = about("LinkInvoiceForm", InvoiceLink, LinkInvoice, toProject, "projects.edit");
 
 const filled = Form.filled(ProjectAbout);
 

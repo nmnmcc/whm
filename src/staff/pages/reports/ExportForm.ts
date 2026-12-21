@@ -12,7 +12,7 @@ import {
   columnOf,
   columnsIn,
   ExportInput,
-  ExportKind,
+  type ExportKind,
   type Filterable,
   mostFilters,
   tests,
@@ -61,7 +61,12 @@ const startOf = (kind: ExportKind, name: string): Values => ({
   filters: [],
 });
 
-export const blank = startOf("customers", "");
+/** A new export of the first kind that can be chosen. */
+export const blankOf = (kinds: ReadonlyArray<ExportKind>) =>
+  startOf(
+    Option.getOrElse(Array.head(kinds), (): ExportKind => "customers"),
+    "",
+  );
 
 const blankFilter = (column: string, kind: Filterable): Written =>
   (
@@ -84,11 +89,14 @@ export const ExportInputs = <M>(
   {
     back,
     codes,
+    kinds,
   }: {
     /** Where one goes back to from a new export, which has no page yet to stay on. */
     readonly back?: string;
     /** The countries that a filter can choose. */
     readonly codes: ReadonlyArray<CountryCode>;
+    /** Those whose records whoever writes it may see. */
+    readonly kinds: ReadonlyArray<ExportKind>;
   },
 ) => {
   const fields = Fields.of(h, words, form);
@@ -172,7 +180,7 @@ export const ExportInputs = <M>(
         { path: "kind", value: kind, set: (next) => startOf(next, name) },
         {
           label: own.kind,
-          options: Array.map(ExportKind.literals, (value) => ({ value, label: own.kinds[value] })),
+          options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })),
         },
       ),
     ),

@@ -86,7 +86,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 Every answer can be given on the command line as well. Then nothing is asked:
 
 ```bash
-export WSCTL_ADMIN_PASSWORD='at least ten characters'
+export WSCTL_ADMIN_PASSWORD='at least twelve characters'
 node src/main.ts install \
   --company 'Example Hosting' --country DE --language en --time-zone Europe/Berlin --currency EUR \
   --name 'Ada Example' --email ada@example.com

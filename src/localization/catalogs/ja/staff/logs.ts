@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "日時",
   activities: {
+    withKey: (key: string) => `キー「${key}」を使用`,
     ofOne: "1 件の顧客に関する履歴だけを表示しています。",
+    ofPerson: "1 人のユーザーのログインに関する履歴だけを表示しています。",
+    ofKey: "1 つの API キーを使ったプログラムの操作だけを表示しています。",
     ofAll: "すべての顧客の履歴を表示する",
     by: "実行者",
     about: (customer: string) => `対象：${customer}`,

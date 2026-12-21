@@ -1,18 +1,19 @@
 /** What every page shows of the installation, and to whom. */
 import { Schema } from "effect";
 
-import { CustomerSession, StaffSession } from "./Access.ts";
+import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
+import { OtherSignIn } from "./Identities.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
-import { CountryCode, CurrencyCode } from "./Text.ts";
-import { FoundText } from "./Translated.ts";
-import { Readers } from "./Vocabulary.ts";
+import { CountryCode, CurrencyCode, Line } from "./Text.ts";
+import { FoundText, inEach } from "./Translated.ts";
+import { ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -53,12 +54,24 @@ export const SiteView = Schema.Struct({
   shareOn: Schema.Array(ShareNetwork),
   /** Where everyone can get the source of the program that they use here, as its license promises them. */
   sourceUrl: Schema.String,
-  /** Whether visitors can make an account, take part in the affiliate programme, and cancel services. */
-  registration: Schema.Boolean,
+  /** How visitors can make an account: by themselves, only with an order, or not at all. */
+  registration: RegistrationMode,
+  /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
+  requiredFields: Schema.Array(ProfileField),
+  consent: Schema.Struct({ box: ConsentBox, text: inEach(Line) }),
+  /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
+  /** How long a password has to be that someone chooses. */
+  passwordLength: Schema.Int,
+  /** Whether people show on the phone with a PIN who they are. */
+  phonePin: Schema.Boolean,
+  /** The other services with which customers sign in. */
+  signInWith: Schema.Array(OtherSignIn),
+  /** Whether staff who have forgotten their password can have a link sent by themselves. */
+  staffReset: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
   /** Whether staff keep projects, and whether customers see theirs. */
@@ -82,6 +95,9 @@ export const CustomerVisit = Schema.Struct({
   ...visit,
   frame: FrameView,
   words: OwnWords,
+  /** Who it is, unless it is a stranger or an administrator who acts for a customer. */
+  person: Schema.NullOr(UserSession),
+  /** The account that they have chosen, if they have. */
   session: Schema.NullOr(CustomerSession),
   others: OthersView,
   /** What someone reads who finds the pages closed. */

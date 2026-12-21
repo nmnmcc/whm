@@ -3,7 +3,6 @@
  * the timer that runs, what was written and kept, what it is linked to, and
  * what happened.
  */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -12,6 +11,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { ProgressOf, worked } from "#components/Projects";
 import { Beside, Head, Part } from "#components/Record";
@@ -70,10 +70,12 @@ const StopButton = Action.make("StopTimerButton", ProjectId, {
 });
 const UnlinkTicketButton = Action.make("UnlinkTicketButton", Schema.Struct({ id: ProjectId, ticketId: TicketId }), {
   command: UnlinkTicket,
+  needs: "projects.edit",
   args: (params) => ({ params }),
 });
 const UnlinkInvoiceButton = Action.make("UnlinkInvoiceButton", Schema.Struct({ id: ProjectId, invoiceId: InvoiceId }), {
   command: UnlinkInvoice,
+  needs: "projects.edit",
   args: (params) => ({ params }),
 });
 
@@ -117,7 +119,6 @@ export const Project = Html.component({
       const workers = Option.getOrElse(AsyncResult.value(h.queries.workers), Array.empty);
       const lists = Option.getOrElse(AsyncResult.value(h.queries.lists), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
-      const mayEdit = visit.may("projects.edit");
 
       const facts = (project: ProjectView) => {
         const { assignee, billing, createdAt, customer, dueOn, progress, time, watchers } = project;
@@ -171,7 +172,6 @@ export const Project = Html.component({
                   {
                     name: null,
                     cell: (ticket) =>
-                      mayEdit &&
                       UnlinkTicketButton(h, {
                         key: ticket.id,
                         props: { subject: { id, ticketId: ticket.id }, label: own.unlink, look: "plain" },
@@ -196,7 +196,6 @@ export const Project = Html.component({
                     name: null,
                     cell: (invoice) =>
                       invoice.isLinked &&
-                      mayEdit &&
                       UnlinkInvoiceButton(h, {
                         key: invoice.id,
                         props: { subject: { id, invoiceId: invoice.id }, label: own.unlink, look: "plain" },
@@ -253,13 +252,15 @@ export const Project = Html.component({
                   running
                     ? StopButton(h, { key: "stop", props: { subject: id, label: own.stop, look: "primary" } })
                     : StartButton(h, { key: "start", props: { subject: id, label: own.start, look: "primary" } }),
-                  mayEdit &&
-                    LinkButton(h, {
+                  Opening(h, {
+                    key: "edit",
+                    props: {
                       label: common.edit,
                       icon: "edit",
-                      color: "outlined",
                       href: StaffRoute.Project.href({ params, search: { form: "edit" } }),
-                    }),
+                      needs: "projects.edit",
+                    },
+                  }),
                   ProjectMenu(h, { props: { project }, onEmit: { Removed: () => Message.Removed() } }),
                 ],
               }),

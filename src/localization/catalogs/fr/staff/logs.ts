@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "Quand",
   activities: {
+    withKey: (key: string) => `Avec la clé « ${key} »`,
     ofOne: "Seules les activités d’un client sont affichées.",
+    ofPerson: "Seules les activités au sujet de la connexion d’une personne sont affichées.",
+    ofKey: "Voici seulement ce que des programmes ont fait avec une clé d’API.",
     ofAll: "Afficher celles de tous les clients",
     by: "Fait par",
     about: (customer: string) => `pour ${customer}`,

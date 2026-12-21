@@ -3,15 +3,15 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Predicate, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { InvoiceId } from "#domain/Ids";
+import type { ContactId, InvoiceId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
 import type { Settings } from "#domain/Settings";
 
-import { Writer } from "./database/Database.ts";
+import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Numbers from "./Numbers.ts";
-import { Account, Office } from "./Operation.ts";
+import { Account, known, Office } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
 
 /** The operator as a document names them now. */
@@ -23,13 +23,10 @@ export const sellerOf = (settings: Settings): Party => ({
   address: Array.fromIterable(String.linesIterator(settings.companyAddress)),
 });
 
+export type Payer = Pick<Prospect, "address" | "company" | "name" | "taxId">;
+
 /** Whoever buys, as a document names them now. */
-export const buyerOf = ({
-  address,
-  company,
-  name,
-  taxId,
-}: Pick<Prospect, "address" | "company" | "name" | "taxId">): Party => ({
+export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
   name,
   company,
   taxId,
@@ -37,11 +34,32 @@ export const buyerOf = ({
   address: Predicate.isNull(address) ? [] : addressLines(address),
 });
 
+/**
+ * Who pays for an account, and owes the taxes of their place: its customer, or the
+ * contact to whom invoices are written.
+ */
+export const payerOf = Effect.fn("Issuing.payerOf")(function* ({
+  address,
+  company,
+  name,
+  payerId,
+  taxId,
+}: Payer & { readonly payerId: ContactId | null }): Effect.fn.Return<Payer, Failure, Database> {
+  if (Predicate.isNull(payerId)) return { address, company, name, taxId };
+  const { read } = yield* Database;
+  return yield* known(
+    read.query.contacts.findFirst({
+      where: { id: payerId },
+      columns: { address: true, company: true, name: true, taxId: true },
+    }),
+  );
+});
+
 /** Who sells and who buys, as they are now. */
 export const parties = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return { seller: sellerOf(settings), buyer: buyerOf(customer) };
+  return { seller: sellerOf(settings), buyer: buyerOf(yield* payerOf(customer)) };
 });
 
 interface Open {

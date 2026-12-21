@@ -3,30 +3,39 @@ import { Array, Context, Effect, Layer, Option, Predicate, Redacted } from "effe
 import type { Digest } from "effect/crypto";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
+import type { RateLimiter } from "effect/persistence";
 
-import { type CustomerSession, grants, mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Actor, type ActorKind } from "#domain/Actor";
 import {
   CurrentCustomer,
   CurrentPerson,
   CurrentStaff,
+  CurrentUser,
   CurrentVisitor,
   customerCookie,
   CustomerAccess,
   CustomerInPerson,
-  NeedsOfCustomer,
-  NeedsOfStaff,
+  HumanCheck,
+  needOfCustomer,
+  needOfStaff,
+  ProvenHuman,
   SameOrigin,
   StaffAccess,
   StaffCaller,
   StaffIdentity,
   StaffInPerson,
+  UserAccess,
   VisitorAccess,
 } from "#domain/api/Access";
+import { proofHeader } from "#domain/Captcha";
 import { Forbidden, Unauthorized } from "#domain/Errors";
-import type { Person } from "#domain/Person";
+import { grants } from "#domain/Permission";
 
+import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
+import type { Http } from "../modules/Http.ts";
+import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
@@ -36,8 +45,8 @@ interface Called {
   readonly group: HttpApiGroup.Top;
 }
 
-const needOf = <I, S>(need: Context.Key<I, S>, { endpoint, group }: Called): Option.Option<S> =>
-  Option.orElse(Context.getOption(endpoint.annotations, need), () => Context.getOption(group.annotations, need));
+/** What an endpoint says of itself comes before what its group says of all. */
+const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
 
 const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
   Option.getOrElse(remoteAddress, () => ""),
@@ -63,7 +72,7 @@ const staffIdentity = Layer.effect(
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.staffOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
-          const call = { session: found.value, token, ip: yield* address };
+          const call = { session: found.value, token, program: null, ip: yield* address };
           return yield* Effect.provideService(httpEffect, StaffCaller, call);
         }),
       key: (httpEffect, { credential: key }) =>
@@ -71,7 +80,7 @@ const staffIdentity = Layer.effect(
           const ip = yield* address;
           const found = yield* supplied(given(key, Staff.ofKey(key, ip)));
           if (Option.isNone(found)) return yield* new Unauthorized();
-          return yield* Effect.provideService(httpEffect, StaffCaller, { session: found.value, token: null, ip });
+          return yield* Effect.provideService(httpEffect, StaffCaller, { ...found.value, token: null, ip });
         }),
     }),
   ),
@@ -80,28 +89,29 @@ const staffIdentity = Layer.effect(
 const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
   Effect.gen(function* () {
     const call = yield* StaffCaller;
-    const { id, permissions } = call.session;
+    const { id, needsSecondStep, permissions } = call.session;
     const isAllowed = Option.exists(
-      needOf(NeedsOfStaff, called),
-      (need) =>
-        need === "any" ||
-        (Predicate.isString(need)
-          ? grants(permissions, need)
-          : Array.some(need.oneOf, (each) => grants(permissions, each))),
+      needOfStaff(called.endpoint.method, annotationsOf(called)),
+      (needs) =>
+        needs === "self" ||
+        // Who has to set up a second step does nothing else before.
+        (!needsSecondStep && (needs === "any" || Array.some(needs, (each) => grants(permissions, each)))),
     );
     if (!isAllowed) return yield* new Forbidden();
     return yield* httpEffect.pipe(
       Effect.provideService(CurrentStaff, call),
-      Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip }),
+      Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
     );
   }),
 );
 
 /** Who the log says did it: an administrator who acts for a customer stays one. */
-const actorOf = ({ as, id }: CustomerSession, ip: string): ActorKind =>
+const actorOf = ({ as }: CustomerSession, ip: string): ActorKind =>
   as._tag === "Staff"
-    ? { _tag: "Admin", id: as.id, ip }
-    : { _tag: "Customer", id, contactId: as._tag === "Contact" ? as.id : null, ip };
+    ? { _tag: "Admin", id: as.id, ip, program: null }
+    : as._tag === "Contact"
+      ? { _tag: "User", id: as.userId, contactId: as.id, ip }
+      : { _tag: "User", id: as.id, contactId: null, ip };
 
 const customerAccess = Layer.effect(
   CustomerAccess,
@@ -112,7 +122,8 @@ const customerAccess = Layer.effect(
           const found = yield* supplied(given(token, Sessions.customerOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
           const session = found.value;
-          const isAllowed = Option.exists(needOf(NeedsOfCustomer, called), (need) => mayAccess(session, need));
+          const need = needOfCustomer(called.endpoint.method, annotationsOf(called));
+          const isAllowed = Option.exists(need, (needed) => mayAccess(session, needed));
           if (!isAllowed) return yield* new Forbidden();
           const ip = yield* address;
           return yield* httpEffect.pipe(
@@ -155,14 +166,34 @@ const staffInPerson = Layer.succeed(StaffInPerson, (httpEffect) =>
 const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
   Effect.gen(function* () {
     const {
-      session: { as, id },
+      session: { as },
       token,
     } = yield* CurrentCustomer;
     if (as._tag === "Staff") return yield* new Forbidden();
-    const person: Person =
-      as._tag === "Contact" ? { _tag: "Contact", id: as.id, customerId: id } : { _tag: "Customer", id };
-    return yield* Effect.provideService(httpEffect, CurrentPerson, { person, token });
+    const id = as._tag === "Contact" ? as.userId : as.id;
+    return yield* Effect.provideService(httpEffect, CurrentPerson, { person: { _tag: "User", id }, token });
   }),
+);
+
+const userAccess = Layer.effect(
+  UserAccess,
+  Effect.map(withServices, (supplied) =>
+    UserAccess.of({
+      customerSession: (httpEffect, { credential: token }) =>
+        Effect.gen(function* () {
+          const found = yield* supplied(given(token, Sessions.userOf(token)));
+          if (Option.isNone(found)) return yield* new Unauthorized();
+          const session = found.value;
+          const { id } = session;
+          const ip = yield* address;
+          return yield* httpEffect.pipe(
+            Effect.provideService(CurrentUser, { session, token, ip }),
+            Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
+            Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip }),
+          );
+        }),
+    }),
+  ),
 );
 
 const changesNothing = ["GET", "HEAD", "OPTIONS"];
@@ -192,12 +223,32 @@ const sameOrigin = Layer.effect(
   ),
 );
 
+/** Lets through where a person has to show that they are one, if they have. */
+const humanCheck = Layer.effect(
+  HumanCheck,
+  Effect.map(
+    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter>(),
+    (services) => (httpEffect, called) =>
+      Effect.gen(function* () {
+        const place = Context.getOption(annotationsOf(called), ProvenHuman);
+        if (Option.isSome(place)) {
+          const { headers } = yield* HttpServerRequest.HttpServerRequest;
+          const actor = yield* Actor;
+          yield* Effect.provideContext(Captcha.check(place.value, actor, headers[proofHeader]), services);
+        }
+        return yield* httpEffect;
+      }),
+  ),
+);
+
 export const layer = Layer.mergeAll(
   staffIdentity,
   staffAccess,
   staffInPerson,
   customerAccess,
   customerInPerson,
+  userAccess,
   visitorAccess,
   sameOrigin,
+  humanCheck,
 );

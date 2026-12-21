@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "Escolha uma senha aqui em até 7 dias:\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "Convite para a conta de {{customer}}",
+      body: letter(
+        "{{customer}} convida você para a própria conta na {{company}}.",
+        "Abra este link em até 7 dias para aceitar. Se você já entra na {{company}}, continue entrando como antes:\n{{link}}",
+        "Se você não esperava este convite, pode ignorar esta mensagem.",
+      ),
+    },
+    OwnerChanged: {
+      subject: "A conta de {{customer}} mudou de titular",
+      body: letter(
+        "A conta de {{customer}} na {{company}} agora pertence a {{owner}}.",
+        "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
     EmailChanged: {
+      subject: "Seu endereço de acesso foi alterado",
+      body: letter(
+        "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
+        "Se você não fez esta alteração, entre em contato conosco imediatamente, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    SignInChanged: {
+      subject: "Seu acesso à {{company}} foi alterado",
+      body: letter(
+        "{{change}}",
+        "Se não foi você, escolha imediatamente uma nova senha e entre em contato conosco, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    AddressChanged: {
       subject: "Seu endereço de e-mail foi alterado",
       body: letter(
         "A conta na {{company}} que usava este endereço agora usa {{email}}. Não escreveremos mais para o endereço antigo.",
@@ -303,6 +332,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} alterou seus dados",
+      body: paragraphs("{{customer}} alterou os dados da conta:", "{{changes}}", "O cliente está aqui:\n{{link}}"),
+    },
     StaffDomains: {
       subject: "Diferenças nos registradores",
       body: paragraphs(
@@ -348,6 +381,14 @@ export const mail: Messages["mail"] = {
         "Você pode repeti-la ou descartá-la aqui:\n{{link}}",
       ),
     },
+    StaffVisitorBlocked: {
+      subject: "Tentativas demais de acesso como {{email}}",
+      body: paragraphs(
+        "Alguém na rede {{network}} tentou entrar como equipe vezes demais sem sucesso, a última delas como {{email}}.",
+        "Ninguém pode entrar a partir dela até {{until}}.",
+        "Se não foi você nem alguém da equipe, veja o que mais veio dessa rede e bloqueie-a por mais tempo se for preciso:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,
@@ -367,6 +408,7 @@ export const mail: Messages["mail"] = {
     body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,

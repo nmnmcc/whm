@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "账户",
   },
   terms: "服务条款",
+  switchAccount: "切换账户",
   privacy: "隐私政策",
   others: {
     title: "其他厂商的服务",

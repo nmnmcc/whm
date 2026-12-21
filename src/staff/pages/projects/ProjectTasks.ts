@@ -1,5 +1,4 @@
 /** The tasks of a project in their order: who does them until when, how long was worked on them, and which are done. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,6 +8,7 @@ import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import * as More from "#components/More";
+import { Opening } from "#components/Opening";
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
 import { Badge, Day } from "#components/Show";
@@ -144,11 +144,13 @@ export const ProjectTasks = Html.component({
         h,
         {
           title: words.messages.vocabulary.projectPart.tasks,
-          more: LinkButton(h, {
-            label: own.add,
-            icon: "add",
-            color: "text",
-            href: StaffRoute.Project.href({ params, search: { edit: "new" } }),
+          more: Opening(h, {
+            props: {
+              label: own.add,
+              icon: "add",
+              look: "plain",
+              href: StaffRoute.Project.href({ params, search: { edit: "new" } }),
+            },
           }),
         },
         Table(h, words, {

@@ -1,9 +1,10 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Html } from "effect/ui/html";
 
 import { within } from "#components/Leave";
 import * as Entrance from "#entrance/SignIn";
 
+import { Elsewhere } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -18,15 +19,21 @@ export const SignIn = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { next } = h.props.route.search;
-    return Entrance.SignIn(h, {
-      props: {
-        realm: "customer",
-        next: within(next, CustomerRoute.Home.href()),
-        forgotten: CustomerRoute.ForgotPassword.href(),
-        register: h.reads.visit.site.registration
-          ? CustomerRoute.Register.href({ search: next === undefined ? {} : { next } })
-          : null,
-      },
-    });
+    const onward = within(next, CustomerRoute.Home.href());
+    return h.div.class("stack").children(
+      Entrance.SignIn(h, {
+        props: {
+          realm: "customer",
+          next: onward,
+          forgotten: CustomerRoute.ForgotPassword.href(),
+          register:
+            h.reads.visit.site.registration === "closed"
+              ? null
+              : CustomerRoute.Register.href({ search: next === undefined ? {} : { next } }),
+        },
+      }),
+      Array.isReadonlyArrayNonEmpty(h.reads.visit.site.signInWith) &&
+        h.div.class("entrance").children(Elsewhere(h, { props: { next: onward } })),
+    );
   },
 });

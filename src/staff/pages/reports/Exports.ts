@@ -7,10 +7,11 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { columnsOf } from "#domain/Exports";
+import { columnsOf, kindsFor } from "#domain/Exports";
 import { addressIn } from "#domain/Site";
 
 import { addresses, queries } from "../../Client.ts";
@@ -41,14 +42,18 @@ export const Exports = Html.component({
       const own = texts.reports.exports;
       const { column: columnTitles } = texts.report;
       const add = { label: titles.NewExport, href: StaffRoute.NewExport.href() };
+      // Who may change none of the kinds of records makes no export.
+      const mayAdd = Array.isReadonlyArrayNonEmpty(kindsFor(visit.may));
       return Page(h, {
         props: { title: titles.Exports },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(h, page.title(h.h1), add, own.about),
+            mayAdd
+              ? Heading(h, page.title(h.h1), add, own.about)
+              : Head(h, { title: page.title(h.h1), about: own.about }),
             Loaded(h, words, h.queries.exports, (exports) =>
               Array.isReadonlyArrayEmpty(exports)
-                ? Empty(h, { icon: "table_view", text: own.empty, add })
+                ? Empty(h, { icon: "table_view", text: own.empty, ...(mayAdd ? { add } : {}) })
                 : Table(h, words, {
                     rows: exports,
                     key: ({ id }) => id,

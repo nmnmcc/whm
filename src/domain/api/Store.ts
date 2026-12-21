@@ -17,7 +17,7 @@ import {
 } from "../Store.ts";
 import { HostName, Slug } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { VisitorAccess } from "./Access.ts";
+import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { slug: Slug };
@@ -44,9 +44,13 @@ export class StoreApi extends HttpApiGroup.make("store")
       query: { ...Look.fields, wanted: WantedDomain },
       success: FoundDomains,
       error,
-    }),
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "domainSearch"),
     /** What the registry says of a name with an extension that is on sale, such as who has it. */
-    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, "domainSearch"),
     /** What a cart costs. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
   )

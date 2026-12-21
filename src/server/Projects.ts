@@ -7,7 +7,6 @@
 import { and, count, eq, inArray, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
 
-import { grants } from "#domain/Access";
 import type { Activity, ProjectChange } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
@@ -22,10 +21,10 @@ import type {
   TicketId,
   InvoiceId,
 } from "#domain/Ids";
-import type { ActivityEntry } from "#domain/Logs";
 import { mentionedIn } from "#domain/Mentions";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
+import { grants, type Permission } from "#domain/Permission";
 import {
   minutesBetween,
   type OwnProjectEntry,
@@ -40,7 +39,7 @@ import {
   type TaskListOfProject,
   type TaskOrder,
 } from "#domain/Projects";
-import type { Permission, ProjectField } from "#domain/Vocabulary";
+import type { ProjectField } from "#domain/Vocabulary";
 import { projectStatusName } from "#localization/Statuses";
 
 import { Actor } from "./Actor.ts";
@@ -803,18 +802,11 @@ export const log = Effect.fn("Projects.log")(function* (id: ProjectId, member: M
   const { read } = yield* Database;
   yield* asked(read.query.projects.findFirst({ where: { id, ...seenBy(member) }, columns: { id: true } }));
   const found = yield* read.query.activities.findMany({
+    ...Logs.entry,
     where: { id: after(before), RAW: ({ activity }) => about(activity, id) },
-    columns: { id: true, actor: true, activity: true, ip: true, createdAt: true },
-    with: { ...Logs.whoActed, customer: ofName },
-    orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(
-    Array.map(found, ({ admin, contact, owner, ...entry }): ActivityEntry => ({
-      ...entry,
-      name: Logs.nameOf({ admin, contact, owner }),
-    })),
-  );
+  return pageOf(Array.map(found, Logs.entryOf));
 });
 
 /** Whether customers see their projects at all: only if the operator keeps projects and shows them. */

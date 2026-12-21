@@ -45,7 +45,7 @@ export const NewExtension = Html.component({
                 onEmit: { Sent: () => Message.Added() },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  return form.root(h.form.class("stack stack-l")).children(
+                  return fields.sections(
                     h.div
                       .class("form")
                       .children(fields.text(fields.cell("extension"), { label: texts.catalog.extensions.extension })),

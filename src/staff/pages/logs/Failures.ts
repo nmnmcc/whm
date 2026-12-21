@@ -51,14 +51,20 @@ class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDail
 
 const RetryButton = Action.make("RetryButton", FailureId, {
   command: RetryFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
 const RetryAllButton = Action.make("RetryAllButton", Schema.Null, { command: RetryAllFailures, args: () => ({}) });
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
-const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
+const DailyButton = Action.make("DailyButton", Schema.Null, {
+  command: OrderDaily,
+  needs: "settings.change",
+  args: () => ({}),
+});
 
 type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "wsctl";
 
@@ -71,6 +77,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   terminateOverdue: "panel",
   terminateRequested: "panel",
   terminateWithdrawn: "panel",
+  links: "panel",
   register: "registrar",
   transfer: "registrar",
   renew: "registrar",
@@ -130,7 +137,7 @@ export const Failures = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, rule: rules, vocabulary } = words.messages;
       const { daily, failures: own } = texts.logs;
-      const mayChange = visit.may("settings");
+      const mayChange = visit.may("settings.change");
 
       /** What was said, and what to do about it. */
       const troubleOf = (trouble: Trouble, task: Task) =>

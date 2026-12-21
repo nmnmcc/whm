@@ -1,18 +1,22 @@
-/** What the customer says about themselves. */
-import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+/** What the account says of its customer, where its mails go, and to whom it belongs. */
+import { Array, Redacted, Schema } from "effect";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress, languages, ZoneField } from "#components/Profile";
+import { languages, ZoneField } from "#components/Profile";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { Profile } from "#domain/Accounts";
+import { type AccountView, Handover, MailChoice, Profile } from "#domain/Accounts";
+import { EmailChange } from "#domain/Credentials";
+import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
+import { demands, OwnAddress } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -28,6 +32,59 @@ class EditAccount extends UiHttpApi.CommandService<EditAccount>()("customer/Edit
   endpoint: "edit",
 }) {}
 
+class ListHeirs extends UiHttpApi.QueryService<ListHeirs>()("customer/ListHeirs", {
+  ...queries,
+  group: "account",
+  endpoint: "contacts",
+}) {}
+class ChangeAddress extends UiHttpApi.CommandService<ChangeAddress>()("customer/ChangeAddress", {
+  ...commands,
+  group: "ownership",
+  endpoint: "changeEmail",
+}) {}
+class HandOver extends UiHttpApi.CommandService<HandOver>()("customer/HandOver", {
+  ...commands,
+  group: "ownership",
+  endpoint: "handOver",
+}) {}
+
+class ChooseMails extends UiHttpApi.CommandService<ChooseMails>()("customer/ChooseMails", {
+  ...commands,
+  group: "ownership",
+  endpoint: "chooseMails",
+}) {}
+const MailsForm = Form.make("MailsForm", {
+  input: MailChoice,
+  command: ChooseMails,
+  args: (payload) => ({ payload }),
+});
+
+class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
+  ...commands,
+  group: "ownership",
+  endpoint: "allowEntryLinks",
+}) {}
+
+const EntryLinksForm = Form.make("EntryLinksForm", {
+  input: Schema.Struct({ allowed: Schema.Boolean }),
+  command: AllowEntryLinks,
+  args: (payload) => ({ payload }),
+});
+const AddressForm = Form.make("AddressForm", {
+  input: EmailChange,
+  command: ChangeAddress,
+  args: (payload) => ({ payload }),
+  isOnceOnly: true,
+});
+const HandoverForm = Form.make("HandoverForm", {
+  input: Handover,
+  command: HandOver,
+  args: (payload) => ({ payload }),
+  isOnceOnly: true,
+});
+
+const Message = UiSchema.TaggedEnum({ HandedOver: {} });
+
 const ProfileForm = Form.make("ProfileForm", {
   input: Profile,
   command: EditAccount,
@@ -40,66 +97,228 @@ export const Account = Html.component({
   name: "Account",
   props: Schema.Struct({ route: CustomerRoute.subset(["Account"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { account: { query: GetAccount, args: () => ({}) } },
+  queries: {
+    account: { query: GetAccount, args: () => ({}) },
+    heirs: {
+      query: ListHeirs,
+      args: ({ reads: { visit } }) => (visit.session?.as._tag === "Owner" ? {} : undefined),
+    },
+  },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    // Whoever handed the account over is a contact from then on, which the whole page has to know.
+    update: { HandedOver: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { profile } = texts.account;
+      const { address: addressTexts, email: emailTexts, owner: own, profile } = texts.account;
+      const isOwner = visit.session?.as._tag === "Owner";
+
+      const names = words.messages.vocabulary.profileField;
+
+      const profileSection = (account: typeof AccountView.Type) => {
+        const { locked } = account;
+        const shown = (field: LockableField, value: string | null) =>
+          [names[field], Array.contains(locked, field) ? value : null] as const;
+        const open = <C>(field: LockableField, input: C) => !Array.contains(locked, field) && input;
+        return h.div.class("stack").children(
+          Array.isReadonlyArrayNonEmpty(locked) &&
+            h.div
+              .class("stack")
+              .children(
+                h.p(profile.locked),
+                Facts(h, [
+                  shown("name", account.name),
+                  shown("company", account.company),
+                  shown("address", Array.join(account.postal, ", ")),
+                  shown("phone", account.phone === null ? null : words.format.phone(account.phone)),
+                  shown("taxId", account.taxId),
+                ]),
+              ),
+          ProfileForm(h, {
+            props: { subject: null, initial: filled(account) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                open(
+                  "name",
+                  fields.text(fields.cell("name"), {
+                    label: profile.name,
+                    hint: profile.nameHint,
+                    autocomplete: "name",
+                  }),
+                ),
+                open(
+                  "company",
+                  fields.text(fields.cell("company"), {
+                    label: profile.company,
+                    autocomplete: "organization",
+                    isExpected: demands(visit.site, "company"),
+                  }),
+                ),
+                open("address", OwnAddress(h, words, texts, visit, fields, fields.cell("address"))),
+                open(
+                  "phone",
+                  fields.optionalText(fields.cell("phone"), {
+                    label: profile.phone,
+                    hint: profile.phoneHint,
+                    type: "tel",
+                    autocomplete: "tel",
+                    isExpected: demands(visit.site, "phone"),
+                  }),
+                ),
+                open(
+                  "taxId",
+                  fields.text(fields.cell("taxId"), {
+                    label: profile.taxId,
+                    hint: profile.taxIdHint,
+                    isExpected: demands(visit.site, "taxId"),
+                  }),
+                ),
+                account.taxIdState !== null &&
+                  h.p
+                    .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
+                    .children(profile.taxIdState[account.taxIdState]),
+                fields.select(fields.cell("language"), {
+                  label: profile.language,
+                  hint: profile.languageHint,
+                  options: languages,
+                }),
+                ZoneField(h, words, fields, fields.cell("timeZone"), {
+                  label: profile.timeZone,
+                  none: profile.timeZoneNone,
+                }),
+                fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+      };
+
+      const addressSection = (email: string) =>
+        h.section.class("stack").children(
+          h.h2(addressTexts.title),
+          h.p(email),
+          AddressForm(h, {
+            props: { success: addressTexts.done, subject: null, initial: { email: "", password: Redacted.make("") } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.text(fields.cell("email"), {
+                  label: emailTexts.next,
+                  hint: addressTexts.hint,
+                  type: "email",
+                  autocomplete: "email",
+                }),
+                fields.password(fields.cell("password"), {
+                  label: emailTexts.password,
+                  autocomplete: "current-password",
+                }),
+                fields.submit(addressTexts.save),
+              );
+            },
+          }),
+        );
+
+      const mails = (kinds: ReadonlyArray<AccountMailKind>) =>
+        h.section.class("stack").children(
+          h.h2(texts.account.mailKinds.title),
+          h.p(texts.account.mailKinds.intro),
+          MailsForm(h, {
+            props: { subject: null, initial: { kinds } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              const { mailKind } = words.messages.vocabulary;
+              return fields.form(
+                fields.checks(fields.cell("kinds"), {
+                  label: texts.account.mailKinds.kinds,
+                  options: Array.map(AccountMailKind.literals, (value) => ({ value, label: mailKind[value] })),
+                }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+
+      const entryLinks = (allowed: boolean) =>
+        h.section.class("stack").children(
+          h.h2(texts.account.entryLinks.title),
+          h.p(texts.account.entryLinks.intro(visit.site.companyName)),
+          EntryLinksForm(h, {
+            props: { subject: null, initial: { allowed } },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.checkbox(fields.cell("allowed"), { label: texts.account.entryLinks.allow }),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+
+      const handover = h.section.class("stack").children(
+        h.h2(own.title),
+        Loaded(h, words, h.queries.heirs, (contacts) => {
+          const members = Array.filter(contacts, ({ state }) => state === "member");
+          return Array.isReadonlyArrayEmpty(members)
+            ? h.p(own.nobody)
+            : h.div.class("stack").children(
+                h.p(own.intro),
+                HandoverForm(h, {
+                  props: { subject: null, initial: { contactId: "", password: Redacted.make("") } },
+                  onEmit: { Sent: () => Message.HandedOver() },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.select(fields.cell("contactId"), {
+                        label: own.next,
+                        options: Array.map(members, ({ email, id, name }) => ({
+                          value: id,
+                          label: `${name} · ${email}`,
+                        })),
+                      }),
+                      fields.password(fields.cell("password"), {
+                        label: emailTexts.password,
+                        autocomplete: "current-password",
+                      }),
+                      fields.submit(own.save),
+                    );
+                  },
+                }),
+              );
+        }),
+      );
       return Page(h, {
         props: { title: texts.titles.Account },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("narrow stack-l stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.account, (account) =>
-              ProfileForm(h, {
-                props: { subject: null, initial: filled(account) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  const address = fields.cell("address");
-                  return fields.form(
-                    fields.text(fields.cell("name"), {
-                      label: profile.name,
-                      hint: profile.nameHint,
-                      autocomplete: "name",
-                    }),
-                    fields.text(fields.cell("company"), { label: profile.company, autocomplete: "organization" }),
-                    AddressFields(h, words, fields, {
-                      ...address,
-                      value: address.value ?? blankAddress(visit.reading.region),
-                    }),
-                    fields.optionalText(fields.cell("phone"), {
-                      label: profile.phone,
-                      hint: profile.phoneHint,
-                      type: "tel",
-                      autocomplete: "tel",
-                    }),
-                    fields.text(fields.cell("taxId"), { label: profile.taxId, hint: profile.taxIdHint }),
-                    account.taxIdState !== null &&
-                      h.p
-                        .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
-                        .children(profile.taxIdState[account.taxIdState]),
-                    fields.select(fields.cell("language"), {
-                      label: profile.language,
-                      hint: profile.languageHint,
-                      options: languages,
-                    }),
-                    ZoneField(h, words, fields, fields.cell("timeZone"), {
-                      label: profile.timeZone,
-                      none: profile.timeZoneNone,
-                    }),
-                    fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
-                    fields.submit(words.messages.common.save),
-                  );
-                },
-              }),
+              h.div
+                .class("stack-l stack")
+                .children(
+                  profileSection(account),
+                  isOwner && addressSection(account.email),
+                  isOwner && account.mailKinds !== null && mails(account.mailKinds),
+                  isOwner && account.entryLinks !== null && entryLinks(account.entryLinks),
+                ),
             ),
+            isOwner && handover,
           ),
       });
     },
   })
-  .pipe(Component.provide([GetAccount.layer, EditAccount.layer]));
+  .pipe(
+    Component.provide([
+      GetAccount.layer,
+      EditAccount.layer,
+      ListHeirs.layer,
+      ChangeAddress.layer,
+      ChooseMails.layer,
+      AllowEntryLinks.layer,
+      HandOver.layer,
+    ]),
+  );

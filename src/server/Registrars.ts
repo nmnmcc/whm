@@ -46,7 +46,7 @@ export const allow = (action: DomainAction) =>
   Effect.fn("Registrars.allow")(function* (domain: Domains.Domain) {
     const { settings } = yield* Office;
     const actor = yield* Actor;
-    if (actor._tag === "Customer" && !Array.contains(Domains.forCustomers(settings), action)) {
+    if (actor._tag === "User" && !Array.contains(Domains.forCustomers(settings), action)) {
       return yield* refuse("only_staff");
     }
     yield* inState(action)(domain);

@@ -3,7 +3,17 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rule } from "./Errors.ts";
-import { AdminId, CustomerId, DomainId, InvoiceId, MailAccountId, MailId, QuoteId, ServiceId } from "./Ids.ts";
+import {
+  AdminId,
+  ContactId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  MailAccountId,
+  MailId,
+  QuoteId,
+  ServiceId,
+} from "./Ids.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName } from "./Modules.ts";
 import { Person } from "./Person.ts";
@@ -23,6 +33,7 @@ export const ServiceJob = Schema.Literals([
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 
@@ -46,6 +57,10 @@ export const Recipient = Schema.TaggedUnion({
   Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
+  /** The address that someone had before. */
+  Former: { person: Person, address: Email },
+  /** Someone who is invited into an account. */
+  Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },

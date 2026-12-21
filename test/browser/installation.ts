@@ -39,7 +39,14 @@ const freePort = Effect.scoped(
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
-export class Installation extends Context.Service<Installation, { readonly url: string }>()("wsctl/test/Installation") {
+export class Installation extends Context.Service<
+  Installation,
+  {
+    readonly url: string;
+    /** Has the program make a link for an administrator to choose a password, as an operator does on the machine. */
+    readonly recover: (email: string) => Effect.Effect<string>;
+  }
+>()("wsctl/test/Installation") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -87,7 +94,12 @@ export class Installation extends Context.Service<Installation, { readonly url: 
       yield* Effect.forEach(letters, (letter) =>
         finished(program(["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
       );
-      return Installation.of({ url });
+      // What the program says is the answer, so it is not ignored as with the others.
+      const recover = (email: string) =>
+        Effect.orDie(
+          spawner.string(ChildProcess.make("node", ["src/main.ts", "recover", email], { env, extendEnv: true })),
+        );
+      return Installation.of({ url, recover });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying]));
 }
