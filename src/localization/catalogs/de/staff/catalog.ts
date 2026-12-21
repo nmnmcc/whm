@@ -87,6 +87,8 @@ export const catalog: StaffTexts["catalog"] = {
     when: "Zeitpunkt der Einrichtung",
     requireDomain: "Braucht eine Domain",
     requireDomainHint: "Wer bestellt, gibt sie an oder registriert eine.",
+    requireHostname: "Braucht einen Hostnamen",
+    requireHostnameHint: "Wer bestellt, gibt ihn an und kann das Root-Passwort wählen.",
     termDays: "Endet nach (Tagen)",
     termDaysHint:
       "Gezählt ab dem Tag der Einrichtung. Dann wird es gelöscht, unabhängig von Zahlungen, zum Beispiel nach einer Testphase.",

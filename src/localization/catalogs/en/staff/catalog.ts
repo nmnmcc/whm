@@ -85,6 +85,8 @@ export const catalog = {
     when: "When it is set up",
     requireDomain: "Needs a domain",
     requireDomainHint: "Customers enter it or register one when they order.",
+    requireHostname: "Needs a host name",
+    requireHostnameHint: "Customers enter it when they order, and can choose the root password.",
     termDays: "Ends after (days)",
     termDaysHint:
       "Counted from the day on which it is set up. Then it is deleted, whatever was paid, for example after a trial.",

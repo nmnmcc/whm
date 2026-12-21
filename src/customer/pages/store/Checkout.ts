@@ -3,16 +3,19 @@ import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { foreign } from "#components/Prose";
 import { RegistrantFields, registrantOf } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
-import { Cart } from "#domain/Cart";
+import { Cart, CartProduct } from "#domain/Cart";
+import { answersOf, questionOf, Questions } from "#domain/CustomFields";
 import { Placed, Placement } from "#domain/Orders";
 import type { WayToPay } from "#domain/Payments";
 import { expects } from "#domain/Problem";
@@ -58,10 +61,27 @@ const OrderForm = Form.about(
   {
     input: Schema.Struct({
       ...Struct.pick(Placement.fields, ["registrant", "gateway", "notes"]),
+      /** What is asked of each product of the cart, in its order. */
+      products: Schema.Array(
+        Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) }),
+      ),
       isAgreed: Schema.Boolean.check(Schema.makeFilter(isTrue, expects("terms_accepted"))),
     }),
     command: PlaceOrder,
-    args: (order, subject) => ({ payload: { ...Struct.omit(order, ["isAgreed"]), ...subject } }),
+    args: ({ products, ...order }, { cart, ...subject }) => ({
+      payload: {
+        ...Struct.omit(order, ["isAgreed"]),
+        ...subject,
+        cart: {
+          ...cart,
+          products: Array.map(Array.zip(cart.products, products), ([product, { questions, ...said }]) => ({
+            ...product,
+            ...said,
+            answers: answersOf(questions),
+          })),
+        },
+      },
+    }),
   },
 );
 
@@ -185,6 +205,9 @@ export const Checkout = Html.component({
                   )
                 : null,
               notes: "",
+              products: Array.map(quote.products, ({ fields }) => ({
+                questions: Array.map(fields, (field) => questionOf(field)),
+              })),
               isAgreed: site.termsUrl === null,
             },
           },
@@ -192,7 +215,27 @@ export const Checkout = Html.component({
           view: (parts) => {
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
+            const asked = Array.zip(Form.entriesOf(fields.cell("products")), Array.zip(quote.products, contents.items));
             return fields.form(
+              ...Array.flatMap(asked, ([product, [{ fields: those, hasRoot }, { name }]]) =>
+                Array.isReadonlyArrayEmpty(those) && !hasRoot
+                  ? []
+                  : [
+                      h.fieldset
+                        .key(product.path)
+                        .class("stack")
+                        .children(
+                          h.legend(h.h2.attrs({ lang: foreign(words, name) }).children(name.text)),
+                          hasRoot &&
+                            fields.secret(Form.at(product, "rootPassword"), {
+                              label: own.rootPassword,
+                              hint: own.rootPasswordHint,
+                              isStored: false,
+                            }),
+                          ...QuestionFields(h, words, fields, Form.at(product, "questions"), those),
+                        ),
+                    ],
+              ),
               // Nobody knows better than the customer, who may well order for someone else.
               cell.value !== null &&
                 h.fieldset

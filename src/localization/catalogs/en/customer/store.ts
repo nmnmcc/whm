@@ -52,6 +52,8 @@ export const store = {
     },
     name: "Domain name",
     nameHint: "Such as example.com. Letters of any script are possible.",
+    hostname: "Host name",
+    hostnameHint: "The name of your server, such as server1.example.com.",
     wanted: "Which name would you like?",
     found: "Results",
     states: {
@@ -129,6 +131,8 @@ export const store = {
   },
   checkout: {
     toCart: "Change the cart",
+    rootPassword: "Root password",
+    rootPasswordHint: "Leave it empty, and we choose one. You find it with your service.",
     strangers: "Sign in or create an account to order. Your cart is kept.",
     strangersOnly: "Sign in to order. Your cart is kept.",
     notAllowed: "You do not have permission to place orders for this account. Its owner can give it to you.",

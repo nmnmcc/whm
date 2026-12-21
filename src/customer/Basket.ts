@@ -8,7 +8,7 @@ import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { CartDomain, CartProduct, CartRenewal } from "#domain/Cart";
+import { CartDomain, CartProduct, CartRenewal, saidLast } from "#domain/Cart";
 import { DomainId, ServiceId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
@@ -17,8 +17,16 @@ import { FoundText } from "#domain/Translated";
 /** Where a product is in the store, which leads back to it. */
 export const Shelf = Schema.Struct({ group: Slug, product: Slug });
 
-/** A configured product, or an add-on for a service, which has no shelf. Its name says what it was if it is sold no more. */
-export const Item = Schema.Struct({ product: CartProduct, shelf: Schema.NullOr(Shelf), name: FoundText });
+/**
+ * A configured product, or an add-on for a service, which has no shelf. Its
+ * name says what it was if it is sold no more. What may hold a password is
+ * asked when it is ordered, so that the browser never keeps one.
+ */
+export const Item = Schema.Struct({
+  product: Schema.Struct(Struct.omit(CartProduct.fields, saidLast)),
+  shelf: Schema.NullOr(Shelf),
+  name: FoundText,
+});
 export type Item = typeof Item.Type;
 
 /** A domain of the customer that is renewed. The cart can name it also when nobody is signed in. */

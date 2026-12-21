@@ -18,6 +18,7 @@ import {
   HashSet,
   Layer,
   Option,
+  Record,
   Redacted,
   Ref,
   Result,
@@ -117,6 +118,8 @@ export interface PanelAccount {
   /** What was chosen, and what add-ons set. */
   readonly options: Panel.Account["options"];
   readonly password: string;
+  /** What was filled into the custom fields of the service. */
+  readonly fields?: Readonly<Record<string, string>>;
   readonly isSuspended: boolean;
   /** What only accounts have that wsctl did not make. */
   readonly email?: Email;
@@ -248,6 +251,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         domain: account.domain,
         ...limitsOf(account, plan),
         password: Redacted.value(account.password),
+        fields: Record.map(account.fields, Redacted.value),
         isSuspended: false,
         links: [],
       });

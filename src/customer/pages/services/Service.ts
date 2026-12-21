@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { keptFacts } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Day, Facts } from "#components/Show";
@@ -135,6 +136,7 @@ export const Service = Html.component({
                     words.translate(option.name),
                     option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
                   ]),
+                  ...keptFacts(words, service.fields),
                   [own.since, Day(h, words, registeredOn)],
                   [
                     own.order,
