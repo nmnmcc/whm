@@ -158,4 +158,10 @@ export const account: CustomerTexts["account"] = {
     to: "宛先",
     date: "日時",
   },
+  files: {
+    intro: "契約書など、お客様のためにお預かりしているファイルです。",
+    file: "ファイル",
+    added: "追加日時",
+    empty: "お客様向けのファイルはまだありません。",
+  },
 };

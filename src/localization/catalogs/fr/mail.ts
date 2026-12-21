@@ -121,6 +121,21 @@ export const mail: Messages["mail"] = {
         "Veuillez vérifier le moyen de paiement ou payer ici :\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "Aucun moyen de paiement pour {{invoice}}",
+      body: letter(
+        "Nous voulions prélever {{invoice}} automatiquement, mais aucun moyen de paiement n’est enregistré pour cela.",
+        "Reste à payer : {{balance}}\nÉchéance : {{dueOn}}",
+        "Veuillez payer ici. Vous pourrez aussi y enregistrer un moyen de paiement pour la prochaine fois :\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "Votre carte {{description}} expire ce mois-ci",
+      body: letter(
+        "Votre carte {{description}} est valable jusqu’en {{validUntil}}. Ensuite, nous ne pourrons plus y prélever vos renouvellements.",
+        "Si votre banque vous a envoyé une nouvelle carte, veuillez l’ajouter ou saisir sa nouvelle date d’expiration ici :\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "Payer ensemble : {{invoice}}",
       body: letter(
@@ -408,12 +423,24 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} vous cite : {{project}}",
       body: paragraphs("{{actor}} vous cite dans un message du projet « {{project}} » :", "{{message}}", "{{link}}"),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} vous cite : {{customer}}",
+      body: paragraphs("{{actor}} vous cite dans une note sur le client {{customer}} :", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
         "Cette tâche a échoué : {{task}}{{#subject}} – {{subject}}{{/subject}}",
         "Motif : {{reason}}",
         "Vous pouvez la relancer ou l’abandonner ici :\n{{link}}",
+      ),
+    },
+    StaffDispute: {
+      subject: "Contestation : {{amount}} de {{customer}}",
+      body: paragraphs(
+        "{{customer}} conteste {{amount}} du paiement {{payment}} via {{provider}}. Motif : {{reason}}",
+        "{{#dueBy}}Vous pouvez répondre jusqu’au {{dueBy}}.{{/dueBy}}{{^dueBy}}Aucune réponse n’est nécessaire pour le moment.{{/dueBy}}",
+        "Le litige se trouve ici :\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {

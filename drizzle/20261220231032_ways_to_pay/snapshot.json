@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6c09a090-7d2b-4f6c-ba17-279394b47227",
+  "prevIds": [
+    "50d21a66-b04f-4bbd-a18e-a97579431904"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "ending_told"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.ending_told",
+        "n|col|public.pay_methods.ending_told",
+        "e|col|public.pay_methods.ending_told"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.services.gateway",
+        "n|col|public.services.gateway",
+        "e|col|public.services.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "ending_told",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -449,9 +449,9 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.addPayMethod(id);
       yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-14");
-      assert.notInclude(yield* Ref.get(calls), "charge INV-2");
+      assert.notInclude(yield* Ref.get(calls), "charge INV-2 as renewal");
       yield* World.liveThrough("2025-02-15");
-      assert.include(yield* Ref.get(calls), "charge INV-2");
+      assert.include(yield* Ref.get(calls), "charge INV-2 as renewal");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15" });
     }),
   );

@@ -1,23 +1,26 @@
 /** What staff write to customers, and the log of everything that was sent. */
 import { and, eq, inArray, ne, type SQL } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Result, Schema } from "effect";
+import { Array, Effect, Option, Record, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 
-import { type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
+import { NotFound } from "#domain/Errors";
+import { type CustomerFileId, type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
+import type { Addressee } from "#domain/Job";
 import type { StaffMailFilter } from "#domain/Mail";
-import { Audience, type Mailing, type Meant, topicOf } from "#domain/Mailings";
-import { Matter } from "#domain/Message";
+import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
+import { type Draft, kinds, Matter, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import { find } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
-import { mailCustomer } from "./Jobs.ts";
+import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, withAccount } from "./Operation.ts";
@@ -78,6 +81,26 @@ export const count = Effect.fn("Mails.count")(function* (meant: Meant) {
 
 const isMatter = Schema.is(Matter);
 
+/** Makes sure that the people and the files chosen for a mail belong to its account. */
+const belong = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  to: ReadonlyArray<Addressee>,
+  files: ReadonlyArray<CustomerFileId>,
+) {
+  const { read } = yield* Database;
+  const contactIds = Array.flatMap(to, (one) => (one._tag === "Contact" ? [one.id] : []));
+  const contacts = Array.isReadonlyArrayEmpty(contactIds)
+    ? []
+    : yield* read.query.contacts.findMany({ columns: { id: true }, where: { id: { in: contactIds }, customerId } });
+  const found = Array.isReadonlyArrayEmpty(files)
+    ? []
+    : yield* read.query.customerFiles.findMany({
+        columns: { id: true },
+        where: { id: { in: [...files] }, customerId },
+      });
+  yield* contacts.length < contactIds.length || found.length < files.length ? new NotFound() : Effect.void;
+});
+
 /** Sends what staff have written to everyone whom it is for. Answers how many that are. */
 export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   const { audience, ...written } = mailing;
@@ -86,11 +109,16 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
   const readers = yield* readersOf(mailing);
+  const one = isMatter(audience) ? audience : undefined;
+  const { files = [], to } = one ?? {};
+  if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], files), { discard: true });
   yield* Effect.forEach(
     readers,
     ({ id }) => {
-      const about: Matter = isMatter(audience) ? audience : { _tag: "Customer", id };
-      return mailCustomer(id, { _tag: "Custom", about, ...written });
+      const message: OpenMessage = { _tag: "Custom", about: one ?? { _tag: "Customer", id }, ...written, files };
+      return to === undefined
+        ? Jobs.mailCustomer(id, message)
+        : Jobs.mail({ _tag: "Chosen", customerId: id, to }, message);
     },
     { discard: true },
   );
@@ -168,6 +196,51 @@ export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerI
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...content },
       where: { id, customerId: given(customerId) },
+    }),
+  );
+});
+
+/** Whom of an account a mail about something can go to, and what of it can go along. */
+export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter) {
+  const { read } = yield* Database;
+  const [reader] = yield* readersOf({ audience: about, isMarketing: false });
+  if (reader === undefined) return yield* new NotFound();
+  const { contacts, ...customer } = yield* asked(
+    read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
+  );
+  const kind = kinds[about._tag];
+  return {
+    people: [
+      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
+      ...Array.map(contacts, ({ copies, email, id, name }): Addressed => ({
+        addressee: { _tag: "Contact", id },
+        name,
+        email,
+        isUsual: Array.contains(copies, kind),
+      })),
+    ],
+    files: yield* CustomerFiles.list(customer.id),
+  } satisfies Belongings;
+});
+
+/** Sends a mail of the log once more to the address that it went to, in the language that it was written in. */
+export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId, id: EmailLogId, draft: Draft) {
+  const { language, recipient } = yield* mail(id, customerId);
+  const drafts = Record.singleton(language, draft);
+  yield* checkAll(drafts, variablesOf("Customer"));
+  yield* withAccount(customerId)(
+    Effect.gen(function* () {
+      yield* Jobs.mail(
+        { _tag: "Addresses", customerId, to: [recipient] },
+        {
+          _tag: "Custom",
+          about: { _tag: "Customer", id: customerId },
+          draft: drafts,
+          templateId: null,
+          isMarketing: false,
+        },
+      );
+      yield* audit({ _tag: "MessageSent", subject: draft.subject, customers: 1 }, customerId);
     }),
   );
 });

@@ -8,6 +8,8 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 請求書 ${number}`,
+  keeping: (company) => `${company} – お支払い方法`,
+  onward: "決済サービスへ進む",
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
@@ -137,6 +139,10 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicePaid: ({ invoice: number }) => `請求書 ${number} の支払いが完了`,
   LateFeeAdded: ({ invoice: number, fee }) => `請求書 ${number} に遅延手数料 ${format.money(fee)} を追加`,
   InvoiceDeferred: ({ invoice: number, due }) => `請求書 ${number} の支払期限を ${format.day(due)} まで延長`,
+  InvoiceWayChosen: ({ invoice: number, gateway }) =>
+    gateway === ""
+      ? `請求書 ${number} をどの方法でも支払えるように変更`
+      : `請求書 ${number} の支払いを ${gateway} に指定`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
@@ -172,6 +178,14 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
+  PayMethodChanged: ({ label }) => `お支払い方法 ${label} を変更`,
+  PayMethodLapsed: ({ label }) => `お支払い方法 ${label} は決済できなくなったため削除`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
+  DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
+  DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,
@@ -343,6 +357,10 @@ export const activity: Messages["activity"] = (format) => ({
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
+  ExchangeRatesTaken: ({ day, pricesFollowed }) =>
+    pricesFollowed
+      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を追従させました`
+      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込みました`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
@@ -361,6 +379,15 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),
+  NoteEdited: ({ sticky }) => (sticky ? "ピン留めしたメモを変更" : "メモを変更"),
+  NoteRemoved: () => "メモを削除",
+  AccountFileAdded: ({ shared, title }) => (shared ? `ファイル「${title}」を顧客と共有` : `ファイル「${title}」を保管`),
+  AccountFileChanged: ({ shared, title }) =>
+    shared ? `顧客に表示されるファイル「${title}」を変更` : `スタッフだけに表示されるファイル「${title}」を変更`,
+  AccountFileRemoved: ({ title }) => `ファイル「${title}」を削除`,
+  TicketBilled: ({ amount, description, ticket }) =>
+    `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });
 
 export const installation: Messages["installation"] = {

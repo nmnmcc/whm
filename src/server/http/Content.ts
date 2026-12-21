@@ -56,7 +56,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
             : HttpServerResponse.redirect(found.url, { status: 303, headers: { "cache-control": "no-store" } });
         }),
       ),
-    picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), picture),
+    picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), (shown) => picture(shown, true)),
     networkIssues: ({ query }) =>
       forReader(query.language, (reader) => inquiry(Network.issueList(reader, query.before))),
     networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),

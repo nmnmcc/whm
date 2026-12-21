@@ -71,7 +71,7 @@ export const ServiceEdit = Schema.Struct({
   spareUntil: Schema.NullOr(CalendarDate),
   /** The number of a subscription at a payment provider, by which staff find it there. */
   subscription: OptionalLine,
-  /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+  /** How its renewals are paid, which decides who is charged. Without a way, as the customer likes. */
   gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });

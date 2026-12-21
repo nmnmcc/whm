@@ -2,6 +2,7 @@ import { Array, Number, Option, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -38,6 +39,11 @@ class MakeStandard extends UiHttpApi.CommandService<MakeStandard>()("staff/MakeS
   group,
   endpoint: "makeStandard",
 }) {}
+class TakeRates extends UiHttpApi.CommandService<TakeRates>()("staff/TakeRates", {
+  ...commands,
+  group,
+  endpoint: "takeRates",
+}) {}
 class RemoveCurrency extends UiHttpApi.CommandService<RemoveCurrency>()("staff/RemoveCurrency", {
   ...commands,
   group,
@@ -61,6 +67,8 @@ const Menu = More.make("Menu", CurrencyCode, {
   standard: More.doing({ command: MakeStandard, args }),
   remove: More.doing({ command: RemoveCurrency, needs: "settings.delete", args }),
 });
+
+const TakeButton = Action.make("TakeRatesButton", Schema.Null, { command: TakeRates, args: () => ({}) });
 
 const { Currencies: address } = Router.navigable(StaffRoute);
 
@@ -206,6 +214,8 @@ export const Currencies = Html.component({
                     },
                   ],
                 }),
+                currencies.length > 1 &&
+                  h.div(TakeButton(h, { props: { subject: null, label: own.take, success: own.taken } })),
               );
             }),
           ),
@@ -219,5 +229,6 @@ export const Currencies = Html.component({
       EditCurrency.layer,
       MakeStandard.layer,
       RemoveCurrency.layer,
+      TakeRates.layer,
     ]),
   );

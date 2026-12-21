@@ -129,6 +129,12 @@ export const Transaction = Html.component({
             [document.method, moduleName(gateway, messages)],
             [document.reference, reference],
             [billing.fee, fee.amount === 0 ? null : format.money(fee)],
+            [
+              own.taken,
+              transaction.taken === null
+                ? null
+                : own.takenAt(format.money(transaction.taken.amount), format.exchangeRate(transaction.taken.rate)),
+            ],
             [billing.internalNote, note === "" ? null : note],
             [own.asCreditNow, credit === 0 ? null : money(credit)],
             [own.notedBy, admin ?? own.processor],

@@ -9,8 +9,10 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
+import * as Ways from "#server/Ways";
 
 import * as World from "../support/world.ts";
 
@@ -177,6 +179,38 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       World.isWith(yield* Effect.flip(orderFor(900)), { _tag: "Refused", rule: "price_changed" });
       assert.deepStrictEqual(yield* World.unpaid(id), []);
       World.isWith((yield* orderFor(1000)).invoice, { total: 1000 });
+    }),
+  );
+
+  test.effect("are paid only through payment providers that are offered for orders", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.addCustomer();
+      const orderThrough = (gateway: "gocardless" | "stripe") =>
+        World.onAccount(
+          id,
+          Orders.place({
+            cart: {
+              products: [World.cartProduct(plan)],
+              domains: [],
+              renewals: [],
+              renewedServices: [],
+              promotion: null,
+            },
+            registrant: null,
+            gateway,
+            notes: "",
+            referrer: null,
+          }),
+        );
+      assert.deepStrictEqual(yield* inquiry(Payments.orderable), ["stripe"]);
+      World.isWith(yield* Effect.flip(orderThrough("gocardless")), { _tag: "Refused", rule: "gateway_disabled" });
+      const usual = { name: {}, position: 0, convertsTo: null };
+      yield* operation(Ways.save("stripe", { ...usual, atOrder: false }));
+      assert.deepStrictEqual(yield* inquiry(Payments.orderable), []);
+      World.isWith(yield* Effect.flip(orderThrough("stripe")), { _tag: "Refused", rule: "gateway_disabled" });
+      yield* operation(Ways.save("stripe", { ...usual, atOrder: true }));
+      World.isWith((yield* orderThrough("stripe")).invoice, { gateway: "stripe" });
     }),
   );
 

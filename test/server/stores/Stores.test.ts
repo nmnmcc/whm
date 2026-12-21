@@ -31,7 +31,15 @@ const bucket = (values: Partial<StoreInput> = {}): StoreInput => ({
   ...values,
 });
 
-const nowhere: Homes = { attachments: null, mails: null, downloads: null, pictures: null, look: null };
+const nowhere: Homes = {
+  attachments: null,
+  mails: null,
+  downloads: null,
+  pictures: null,
+  look: null,
+  accounts: null,
+  portraits: null,
+};
 const goTo = (homes: Partial<Homes>) => operation(Stores.saveHomes({ ...nowhere, ...homes }));
 
 const kindOf = (kind: FileKind) =>

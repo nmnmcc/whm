@@ -9,6 +9,7 @@ import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Support from "../Support.ts";
+import * as TicketBills from "../TicketBills.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
@@ -85,6 +86,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files)), "attachments"),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
+    bill: ({ params, payload }) => operation(TicketBills.bill(params.id, payload)),
     plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),
     dropPlan: ({ params }) => operation(Automation.drop(params.id, params.planId)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),

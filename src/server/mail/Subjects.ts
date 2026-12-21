@@ -7,7 +7,7 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays, type CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
@@ -40,7 +40,7 @@ import {
   RunningServiceStatus,
   ServiceStatus,
 } from "#domain/Vocabulary";
-import { differencesOf } from "#localization/Cells";
+import { differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { projectStatusName } from "#localization/Statuses";
 
@@ -526,6 +526,21 @@ const abouts = {
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutPayable,
+  ChargeImpossible: aboutPayable,
+  PayMethodEnding: Effect.fnUntraced(function* ({ payMethodId: id }) {
+    const { read } = yield* Database;
+    const { customerId, endingTold, expires, label } = yield* asked(read.query.payMethods.findFirst({ where: { id } }));
+    // One whose end the bank has moved meanwhile does not end any more.
+    if (!endingTold || expires === null) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", customerId);
+    return {
+      facts: ({ format }) => ({
+        description: label,
+        validUntil: format.month(CalendarDate.make(`${expires}-01`)),
+        link,
+      }),
+    };
+  }),
   PaymentRequested: aboutPayable,
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
@@ -669,6 +684,31 @@ const abouts = {
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
   }),
+  StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
+    const { read } = yield* Database;
+    const dispute = yield* asked(
+      read.query.disputes.findFirst({
+        where: { id },
+        with: {
+          customer: { columns: { name: true }, with: { money: true } },
+          payment: { columns: { reference: true } },
+        },
+      }),
+    );
+    const { href: link } = yield* Site.staffDisputePage(id);
+    const { code, decimals } = dispute.customer.money;
+    return {
+      facts: ({ format, messages }) => ({
+        customer: dispute.customer.name,
+        amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
+        payment: dispute.payment.reference,
+        provider: moduleName(dispute.gateway, messages.modules),
+        reason: dispute.reason,
+        dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
+        link,
+      }),
+    };
+  }),
   StaffProjectNews: Effect.fnUntraced(function* ({ activityId: id, projectId }) {
     const { read } = yield* Database;
     const { title } = yield* asked(
@@ -717,6 +757,19 @@ const abouts = {
     return {
       facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
     };
+  }),
+  StaffNoteMention: Effect.fnUntraced(function* ({ noteId }) {
+    const { read } = yield* Database;
+    const { admin, customer, text } = yield* asked(
+      read.query.customerNotes.findFirst({
+        where: { id: noteId },
+        with: { customer: { columns: { id: true, name: true } }, admin: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffNotesPage(customer.id);
+    const { settings } = yield* Office;
+    const message = yield* drawn(text, { isOwn: true });
+    return { facts: () => ({ actor: admin?.name ?? settings.companyName, customer: customer.name, message, link }) };
   }),
   StaffDomains: Effect.fnUntraced(function* ({ day }) {
     const { read } = yield* Database;
@@ -812,6 +865,7 @@ const aboutMatter = {
 const written = Effect.fnUntraced(function* ({
   about,
   draft,
+  files = [],
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
@@ -819,8 +873,15 @@ const written = Effect.fnUntraced(function* ({
     templateId === null
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  // A file that was removed meanwhile stays behind.
+  const along = Array.isReadonlyArrayEmpty(files)
+    ? []
+    : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
   const { facts } = yield* Matter.match(about, aboutMatter);
-  return { facts, template: { delivery: usualDelivery, files: [], ...begun, drafts: draft } };
+  return {
+    facts,
+    template: { delivery: usualDelivery, ...begun, files: [...(begun?.files ?? []), ...along], drafts: draft },
+  };
 });
 
 export const subjectOf = (message: Message) => Message.match(message, { ...abouts, Custom: written });

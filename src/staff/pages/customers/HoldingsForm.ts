@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { WayField } from "#components/PayMethods";
 import type { Wording } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
 import { HoldingsOrder, type HoldingsWork } from "#domain/Holdings";
@@ -17,7 +18,6 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { NothingChosen } from "../../Several.ts";
-import { WayField } from "../sales/WayField.ts";
 
 export class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
   ...commands,
@@ -132,7 +132,7 @@ export const Handling = <M>(
         hint: own.listed,
       }),
     ],
-    Gateway: (work) => [WayField(words, texts, fields, Form.at({ ...cell, value: work }, "gateway"))],
+    Gateway: (work) => [WayField(fields, words, Form.at({ ...cell, value: work }, "gateway"))],
     Spare: (work) => [
       fields.optionalDay(Form.at({ ...cell, value: work }, "until"), {
         label: sales.service.spareUntil,

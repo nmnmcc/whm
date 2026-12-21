@@ -42,6 +42,10 @@ export const logs = {
       withheld: "Mails were stopped when it was due. It is not sent later.",
     },
     rules: "Rules for mails",
+    again: "Send again",
+    againIntro: (address: string) =>
+      `It goes to ${address} once more. Change what you like: the mail in the log stays as it was.`,
+    sentAgain: "The mail is on its way again.",
   },
   incoming: {
     intro: "Every mail that people wrote to the departments, and what became of it.",

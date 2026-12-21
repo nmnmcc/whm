@@ -3,6 +3,8 @@ import { HttpApiClient } from "effect/http-api";
 
 import { Everything } from "#components/Everything";
 import { StaffSide } from "#domain/api/StaffSide";
+import type { PortraitId } from "#domain/Ids";
+import { addressIn, type SiteView } from "#domain/Site";
 
 export class StaffClient extends Context.Service<StaffClient, HttpApiClient.ForApi<typeof StaffSide>>()(
   "wsctl/staff/Client",
@@ -25,3 +27,7 @@ export const commands = { api: StaffSide, client: StaffClient, invalidates: () =
 
 /** The addresses of what the API has for people to open and to keep, such as documents. Such a link is `rel="external"`. */
 export const addresses = HttpApiClient.urlBuilder(StaffSide);
+
+/** Where the picture of an administrator is. */
+export const portraitAt = (site: Pick<SiteView, "url">, id: PortraitId) =>
+  addressIn(site, addresses.staffSelf.picture({ params: { id } }));

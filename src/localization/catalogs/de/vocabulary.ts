@@ -144,6 +144,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Zahlung", payout: "Auszahlung", refund: "Erstattung", strike: "Storno" },
   standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
   hold: { Payment: "Zahlung unterwegs", Collections: "Im Inkasso" },
+  disputeState: { answer: "Zu beantworten", waits: "Wartet", won: "Gewonnen", lost: "Verloren" },
   restart: { never: "Immer weiterzählen", yearly: "Jedes Jahr bei 1 beginnen", monthly: "Jeden Monat bei 1 beginnen" },
   quoteStage: {
     draft: "Entwurf",
@@ -344,6 +345,8 @@ export const vocabulary: Messages["vocabulary"] = {
     downloads: "Dateien zum Herunterladen",
     pictures: "Bilder",
     look: "Logos, Symbol und Schriften",
+    accounts: "Dateien von Kundenkonten",
+    portraits: "Bilder des Teams",
   },
   leading: {
     here: "Zu ihrem Server",

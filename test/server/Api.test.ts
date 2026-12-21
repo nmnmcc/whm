@@ -468,6 +468,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("has the browser keep the note of a visit at a payment provider for its way back", () =>
+    Effect.gen(function* () {
+      const { ownerId } = yield* World.addCustomer();
+      const { headers, status } = yield* send("/api/payment-methods", {
+        method: "POST",
+        headers: yield* ofUser(ownerId),
+        body: { gateway: "stripe" },
+      });
+      assert.strictEqual(status, 200);
+      const [cookie, ...attributes] = String.split("; ")(headers.get("set-cookie") ?? "");
+      assert.isTrue(String.startsWith("__Host-wsctl-keeping=")(cookie));
+      // It comes back from another site, so a strict cookie would not.
+      assert.sameMembers(attributes, ["Max-Age=3600", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
+    }),
+  );
+
   test.effect("signs in and out", () =>
     Effect.gen(function* () {
       yield* makeAdmin("grace", ["support"]);

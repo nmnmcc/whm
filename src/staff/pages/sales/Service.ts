@@ -121,7 +121,6 @@ export const Service = Html.component({
               [own.completesOn, dayOf(service.completesOn)],
               [own.lastDay, dayOf(service.endsOn)],
               [sales.first, format.money(service.first)],
-              [sales.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
               [own.subscription, service.subscription],
               [titles.Promotion, service.promotion],
               [own.since, Day(h, words, service.registeredOn)],
@@ -138,6 +137,7 @@ export const Service = Html.component({
               ],
               [own.overdueExempt, service.overdueExempt ? common.yes : null],
               [own.spareUntil, dayOf(service.spareUntil)],
+              [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.messages)],
               [sales.notes, service.notes === "" ? null : h.span.class("written").children(service.notes)],
             ]),
             h.div.class("row").children(

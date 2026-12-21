@@ -2,9 +2,10 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "2e7579a6-5647-458d-9c4c-955ed0f6b9bb",
+  "id": "61acf688-3f48-429c-a68d-c974b7bab92e",
   "prevIds": [
-    "7d960793-15e3-4ee8-be44-5863d8a9b85d"
+    "ae91ee19-ee93-4968-8f72-b6507b246ff4",
+    "e9ad648c-8a8a-45b3-a538-351bee0330b7"
   ],
   "footprints": [
     {
@@ -596,24 +597,6 @@
         "s|col|public.services.subscription",
         "n|col|public.services.subscription",
         "e|col|public.services.subscription"
-      ],
-      "reads": [
-        "n|tbl|public.services",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "services",
-        "gateway"
-      ],
-      "writes": [
-        "s|col|public.services.gateway",
-        "n|col|public.services.gateway",
-        "e|col|public.services.gateway"
       ],
       "reads": [
         "n|tbl|public.services",
@@ -1842,22 +1825,6 @@
         "notNull": true,
         "dimensions": 0,
         "default": "''",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "services",
-        "name": "gateway",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
         "generated": null,
         "identity": null,
         "entityType": "columns"

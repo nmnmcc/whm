@@ -97,6 +97,7 @@ export const support: StaffTexts["support"] = {
     meanwhile: "Depuis que vous avez ouvert cette page, la demande a évolué :",
     noticed: "J’en ai pris connaissance",
     move: "Attribuer à un autre client ou contact",
+    bill: "Facturer le client",
     moveHint: "La personne qui avait la demande jusqu’ici n’y aura plus accès. Ses messages restent, avec son adresse.",
     noContact: "Le compte lui-même",
     rewrite: "Message",
@@ -225,6 +226,12 @@ export const support: StaffTexts["support"] = {
     drop: "Abandonner",
     by: (name) => `par ${name}`,
     again: "L’action n’aboutit pas encore, un nouvel essai suivra.",
+  },
+  billing: {
+    title: "Facturer le client",
+    hint: "Le montant devient un élément à facturer du client et figure dans l’historique de la demande.",
+    bill: "Facturer",
+    billed: "Le montant est facturé.",
   },
   mailFilters: {
     intro:

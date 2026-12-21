@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AdminId, ApiKeyId, RoleId } from "../Ids.ts";
+import { AdminId, ApiKeyId, PortraitId, RoleId } from "../Ids.ts";
 import { Surroundings } from "../Site.ts";
 import {
   AdminInput,
@@ -17,6 +17,7 @@ import {
   RoleView,
 } from "../Staff.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
+import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
@@ -26,6 +27,13 @@ export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
     HttpApiEndpoint.get("get", "/", { success: StaffSession, error }),
     HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }),
     HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
+    /** A form with the field `files` and one picture in it, which takes the place of the one before. */
+    HttpApiEndpoint.put("savePicture", "/picture", { payload: OnlyFiles, error })
+      .annotate(FilesFor, "pictures")
+      .middleware(UploadLimit),
+    HttpApiEndpoint.delete("removePicture", "/picture", { error }),
+    /** The picture of a colleague. */
+    HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PortraitId }, success: Download, error }),
   )
   .annotate(NeedsOfStaff, "any")
   .middleware(StaffAccess)

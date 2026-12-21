@@ -5,6 +5,7 @@ import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { ServiceEdit } from "#domain/Services";
 import { Database } from "#server/database/Database";
 import type * as tables from "#server/database/schema/index";
+import * as Modules from "#server/Modules";
 import { inquiry } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
@@ -199,9 +200,14 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
 
   test.effect("keeps how its customer likes to pay, as long as everything on an invoice agrees", () =>
     Effect.gen(function* () {
+      yield* Modules.saveGateway({
+        name: "banktransfer",
+        enabled: true,
+        settings: { instructions: { en: "Send it." } },
+      });
       const { id } = yield* World.addCustomer();
       const plan = yield* monthly({});
-      const orderBy = (gateway: "banktransfer" | "paypal") =>
+      const orderBy = (gateway: "banktransfer" | "stripe") =>
         World.onAccount(
           id,
           Orders.place({
@@ -218,12 +224,12 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
             referrer: null,
           }),
         );
-      const { invoice } = yield* orderBy("paypal");
+      const { invoice } = yield* orderBy("stripe");
       yield* World.pay(invoice, "one");
       yield* World.work;
       yield* World.liveThrough("2025-02-10");
       const [renewal] = yield* World.unpaid(id);
-      World.isWith(renewal, { gateway: "paypal" });
+      World.isWith(renewal, { gateway: "stripe" });
       yield* payAll(id);
       yield* World.pay((yield* orderBy("banktransfer")).invoice, "two");
       yield* World.work;

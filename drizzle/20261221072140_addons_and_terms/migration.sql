@@ -44,7 +44,6 @@ ALTER TABLE "services" ADD COLUMN "completes_on" date;--> statement-breakpoint
 ALTER TABLE "services" ADD COLUMN "ends_on" date;--> statement-breakpoint
 ALTER TABLE "services" ADD COLUMN "spare_until" date;--> statement-breakpoint
 ALTER TABLE "services" ADD COLUMN "subscription" text DEFAULT '' NOT NULL;--> statement-breakpoint
-ALTER TABLE "services" ADD COLUMN "gateway" text;--> statement-breakpoint
 ALTER TABLE "upgrades" ADD COLUMN "quantity" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
 -- The checks that name kinds of lines are made again for the kinds that there are now.
 ALTER TABLE "invoice_items" DROP CONSTRAINT "invoice_items_service";--> statement-breakpoint

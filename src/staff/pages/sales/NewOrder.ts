@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { WayField } from "#components/PayMethods";
 import { registrantOf } from "#components/Registrant";
 import { RegistrantFields } from "#components/Registrant";
 import { Facts } from "#components/Show";
@@ -29,7 +30,6 @@ import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { hasDomains, OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
 import { blankDomain, GetChoosable, ProductFields, ReductionFields, SoldDomainFields } from "./SoldFields.ts";
-import { WayField } from "./WayField.ts";
 
 class QuoteOrder extends UiHttpApi.QueryService<QuoteOrder>()("staff/QuoteOrder", {
   ...queries,
@@ -182,7 +182,7 @@ export const NewOrder = Html.component({
               registrant.value !== null &&
                 RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
               ...ReductionFields(scene, fields, fields.cell("reduction")),
-              WayField(words, texts, fields, fields.cell("gateway")),
+              WayField(fields, words, fields.cell("gateway")),
               fields.area(fields.cell("notes"), { label: sales.order.notes, hint: own.notesHint }),
               fields.checkbox(fields.cell("isAccepted"), { label: own.accepted, hint: own.acceptedHint }),
               fields.checkbox(fields.cell("isConfirmed"), { label: own.confirmed }),

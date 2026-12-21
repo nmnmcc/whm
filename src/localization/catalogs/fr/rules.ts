@@ -76,6 +76,7 @@ export const rule: Messages["rule"] = {
   project_other_customer: "Cet élément appartient à un autre client que le projet.",
   project_without_tasks: "Le projet n’a encore aucune tâche.",
   project_without_customer: "Le projet n’appartient encore à aucun client. Choisissez-en un d’abord.",
+  ticket_without_customer: "La demande n’appartient à aucun client. Seul un client peut être facturé.",
   projects_disabled: "Les projets sont désactivés.",
   work_of_others: "Seules les personnes autorisées à modifier les projets peuvent changer ce que d’autres ont saisi.",
   time_in_future: "Le temps ne peut être saisi qu’une fois écoulé.",
@@ -131,6 +132,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",
   download_empty: "Choisissez un fichier ou indiquez l’adresse où il se trouve.",
+  file_missing: "Choisissez un fichier.",
   draft_keeps_no_line: "Au moins une ligne doit rester dans ce brouillon.",
   email_not_verified: "Veuillez d’abord confirmer votre adresse e-mail.",
   gateway_disabled: "Ce moyen de paiement n’est pas disponible.",
@@ -146,6 +148,8 @@ export const rule: Messages["rule"] = {
   handover_other_currency: "Les deux clients doivent payer dans la même devise.",
   handover_to_owner: "Ce client le possède déjà.",
   handover_unpaid: "La commande n’est pas encore payée. Veuillez faire régler la première facture ou l’annuler.",
+  dispute_not_answerable: "Ce litige ne peut pas être traité ou abandonné ici.",
+  currency_not_published: "La Banque centrale européenne ne publie aucun taux pour votre devise par défaut.",
   invoice_on_hold:
     "La facture est en attente, car un paiement est en cours ou elle est en recouvrement. Mettez-y d’abord fin.",
   invoice_renewal_exists: "Une facture impayée existe déjà pour cela. Elle doit d’abord être payée.",
@@ -191,6 +195,8 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Cette clé d’accès n’a pas été acceptée. Elle a peut-être été retirée, ou l’opération a pris trop de temps.",
   password_wrong: "Le mot de passe est incorrect.",
+  pay_method_removal_closed: "Seule notre équipe peut supprimer un moyen de paiement enregistré. Veuillez nous écrire.",
+  gateway_not_chosen: "Cette facture se paie de la manière choisie pour elle. Veuillez nous écrire pour la changer.",
   profile_incomplete:
     "Il manque une information dont nous avons besoin. Veuillez remplir tout ce qui n’est pas indiqué comme facultatif.",
   profile_locked: "Seule notre équipe peut modifier certaines de ces informations. Veuillez nous contacter.",

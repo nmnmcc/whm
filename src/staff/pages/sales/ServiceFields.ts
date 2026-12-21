@@ -3,6 +3,7 @@ import { Array, Option, pipe } from "effect";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { WayField } from "#components/PayMethods";
 import type { Wording } from "#components/Words";
 import { Cycle, isRecurring } from "#domain/Cycle";
 import type { ServerId } from "#domain/Ids";
@@ -12,7 +13,6 @@ import type { ServiceEdit, ServicePlaces } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ItemFields } from "./ItemFields.ts";
-import { WayField } from "./WayField.ts";
 
 type Written = Omit<typeof ServiceEdit.Encoded, "status">;
 
@@ -108,7 +108,7 @@ export const ServiceFields = <M, Whole extends object>(
     fields.text(Form.at(record, "ip"), { label: sales.ip }),
     fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first, hint: firstHint }),
     ...BillingFields(words, texts, fields, Form.at(record, "billing"), currency),
-    WayField(words, texts, fields, Form.at(record, "gateway")),
+    WayField(fields, words, Form.at(record, "gateway")),
     fields.text(Form.at(record, "subscription"), { label: own.subscription, hint: own.subscriptionHint }),
     fields.optionalDay(Form.at(record, "endsOn"), { label: own.lastDay, hint: own.lastDayHint }),
     fields.checkbox(Form.at(record, "overdueExempt"), { label: own.overdueExempt }),

@@ -224,10 +224,6 @@ export const Customer = Html.component({
       return CustomerPage(h, h.reads, customer, "Customer", (found) =>
         h.div.class("stack-l stack").children(
           found.status !== "closed" && actions,
-          found.notes !== "" &&
-            h.section
-              .class("notice")
-              .children(h.h2.class("hidden").children(labels.notes), h.p.class("written").children(found.notes)),
           money(found),
           h.div
             .class("columns columns-l")

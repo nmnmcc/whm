@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { nameLanguages } from "#components/domain/NameLanguages";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { WayField } from "#components/PayMethods";
 import { RegistrantFields } from "#components/Registrant";
 import type { Wording } from "#components/Words";
 import type { DomainEdit } from "#domain/Domains";
@@ -15,8 +16,6 @@ import { type HostName, isInternational } from "#domain/Text";
 import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
-
-import { WayField } from "./WayField.ts";
 
 type Written = Omit<typeof DomainEdit.Encoded, "nextDue"> & { readonly nextDue: string };
 
@@ -93,7 +92,7 @@ export const DomainFields = <M, Whole extends object>(
       ),
       extraField,
     ),
-    WayField(words, texts, fields, Form.at(record, "gateway")),
+    WayField(fields, words, Form.at(record, "gateway")),
     fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
     h.fieldset
       .class("stack")

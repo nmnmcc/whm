@@ -28,8 +28,10 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { StickyNotes } from "../customers/StickyNotes.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
+import { Billing } from "./Billing.ts";
 import { Composer } from "./Composer.ts";
 import { type Choices, choices, choicesLayer } from "./Desk.ts";
 import { ChangeButton, EditTicket, Filing, filingOf } from "./Filing.ts";
@@ -86,7 +88,7 @@ export const Talk = Html.component({
     /** Whether it could not be loaded again. */
     isStale: Schema.Boolean,
     search: Schema.Struct({
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
       reply: Schema.optionalKey(TicketReplyId),
     }),
   }),
@@ -232,7 +234,14 @@ export const Talk = Html.component({
         Front(h, {
           props: {
             name: "form",
-            title: search.form === "requester" ? own.move : search.form === "plan" ? plans.add : null,
+            title:
+              search.form === "requester"
+                ? own.move
+                : search.form === "plan"
+                  ? plans.add
+                  : search.form === "bill" && requester._tag === "Customer"
+                    ? texts.support.billing.title
+                    : null,
           },
           slots: {
             form:
@@ -246,7 +255,12 @@ export const Talk = Html.component({
                       props: { ticketId: id, choices: offered },
                       onEmit: { Planned: ({ latest }) => Message.Finished({ latest }) },
                     })
-                  : null,
+                  : search.form === "bill" && requester._tag === "Customer"
+                    ? Billing(h, {
+                        props: { ticketId: id, customerId: requester.id },
+                        onEmit: { Billed: ({ latest }) => Message.Finished({ latest }) },
+                      })
+                    : null,
           },
         });
 
@@ -308,6 +322,7 @@ export const Talk = Html.component({
         view: (page) =>
           h.article.class("stack stack-l").children(
             head(page.title(h.h1)),
+            requester._tag === "Customer" && StickyNotes(h, { props: { customerId: requester.id } }),
             h.div.class("beside").children(
               h.div.class("stack").children(
                 Conversation(h, words, ticket.replies, {

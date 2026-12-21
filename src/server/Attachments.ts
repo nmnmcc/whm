@@ -59,6 +59,9 @@ const limitsFor = {
   mails: "messages",
   downloads: "downloads",
   pictures: "pictures",
+  // Staff keep any file with an account, as they put any file up for download.
+  accounts: "downloads",
+  portraits: "pictures",
 } satisfies Record<Exclude<FileKind, "look">, FilePurpose>;
 
 /**

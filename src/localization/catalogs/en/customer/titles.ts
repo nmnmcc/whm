@@ -25,6 +25,7 @@ export const titles = {
   Consent: "Sign in to an application",
   Contacts: "Contacts",
   Mails: "Mails",
+  Files: "Files",
   Mail: "Mail",
   Services: "Services",
   Service: "Service",

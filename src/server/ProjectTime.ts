@@ -13,7 +13,6 @@ import { NotFound } from "#domain/Errors";
 import type { ProjectId, TimeEntryId } from "#domain/Ids";
 import { hoursOf, minutesBetween, type TimeBilling, type TimeInput, type TimerInput } from "#domain/Projects";
 
-import * as Billables from "./Billables.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -155,37 +154,28 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
       if (Array.some(found, (entry) => entry.endedAt === null)) return yield* refuse("time_running");
       if (Array.some(found, (entry) => entry.billableId !== null)) return yield* refuse("time_entries_billed");
       const { messages } = yield* accountWording;
-      const byTask = Array.groupBy(found, (entry): string => entry.taskId ?? "");
-      const billed = yield* Effect.forEach(Record.values(byTask), (group) =>
-        Effect.gen(function* () {
-          const minutes = minutesOf(group);
-          const task = group[0].task;
-          const worth: Worth = { _tag: "Hours", hours: hoursOf(minutes), rate };
-          const billableId = yield* Billables.add({
-            description: task === null ? project.title : messages.invoice.projectTask(project.title, task.title),
-            worth,
-            taxable,
-            plan: invoicing === "next" ? { _tag: "NextInvoice" } : { _tag: "Held" },
-          });
-          yield* writer
-            .update(timeEntries)
-            .set({ billableId })
-            .where(inArray(timeEntries.id, Array.map(group, Struct.get("id"))));
-          return { billableId, minutes, cost: costOf(worth) };
-        }),
+      const groups = Record.values(Array.groupBy(found, (entry): string => entry.taskId ?? ""));
+      const items = Array.map(groups, (group) => {
+        const task = group[0].task;
+        const worth: Worth = { _tag: "Hours", hours: hoursOf(minutesOf(group)), rate };
+        return {
+          description: task === null ? project.title : messages.invoice.projectTask(project.title, task.title),
+          worth,
+          taxable,
+        };
+      });
+      const billables = yield* Renewals.charge(items, invoicing);
+      yield* Effect.forEach(Array.zip(groups, billables), ([group, billableId]) =>
+        writer
+          .update(timeEntries)
+          .set({ billableId })
+          .where(inArray(timeEntries.id, Array.map(group, Struct.get("id")))),
       );
-      if (invoicing === "now") {
-        yield* Renewals.invoiceAhead({
-          services: [],
-          domains: [],
-          billables: Array.map(billed, Struct.get("billableId")),
-        });
-      }
       return yield* record(project, {
         _tag: "TimeBilled",
         ...named(project),
-        minutes: Array.reduce(billed, 0, (sum, { minutes }) => sum + minutes),
-        amount: yield* accountMoney(Amount.sumAll(Array.map(billed, Struct.get("cost")))),
+        minutes: minutesOf(found),
+        amount: yield* accountMoney(Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)))),
       });
     }),
   );

@@ -120,7 +120,7 @@ export const CustomerHoldings = Html.component({
                           needsName: true,
                           cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                         },
-                        { name: sales.way, needsName: true, cell: ({ gateway }) => way(gateway) },
+                        { name: messages.common.payMethods.way, needsName: true, cell: ({ gateway }) => way(gateway) },
                         {
                           name: own.sparedUntil,
                           needsName: true,
@@ -158,7 +158,7 @@ export const CustomerHoldings = Html.component({
                           needsName: true,
                           cell: ({ nextDue }) => Day(h, words, nextDue),
                         },
-                        { name: sales.way, needsName: true, cell: ({ gateway }) => way(gateway) },
+                        { name: messages.common.payMethods.way, needsName: true, cell: ({ gateway }) => way(gateway) },
                         {
                           name: sales.price,
                           isNumber: true,

@@ -10,6 +10,10 @@ export const profile: StaffTexts["profile"] = {
     timeZoneNone: "使用浏览器的时区",
     signature: "工单签名",
     signatureHint: "附在您每条回复的末尾。",
+    picture: "头像",
+    pictureHint: "它会显示在每个页面顶部和管理员列表中，代表您。正方形图片效果最好。",
+    pictureSave: "设为头像",
+    pictureRemove: "移除头像",
     afterAnswer: "回复工单之后",
     afterAnswers: { stay: "停留在该工单", list: "返回列表", next: "前往下一个待处理的工单" },
     notices: "邮件通知",
@@ -21,6 +25,7 @@ export const profile: StaffTexts["profile"] = {
       failures: "失败的任务",
       security: "员工登录失败次数过多",
       domains: "与注册商的差异",
+      disputes: "有争议的付款",
     },
   },
   keys: {

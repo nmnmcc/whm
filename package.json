@@ -43,6 +43,7 @@
     "@effect/sql-pg": "catalog:",
     "@formatjs/intl-localematcher": "catalog:",
     "@nmnmcc/material": "catalog:",
+    "@stripe/stripe-js": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "imapflow": "catalog:",

@@ -26,7 +26,8 @@ import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
 
-const { allocations, corrections, creditedItems, creditEntries, invoiceItems, invoices, transactions } = tables;
+const { allocations, corrections, creditedItems, creditEntries, currencies, invoiceItems, invoices, transactions } =
+  tables;
 
 /** Whose books are read: those of one customer, or of everyone. */
 export type Whose = CustomerId | null;
@@ -85,6 +86,13 @@ export const movements = (whose: Whose) => sql`movements as (
       when ${transactions.amount} > 0 then 'Paid' else 'PaidBack' end as kind,
     ${transactions.gateway} as gateway, ${transactions.reference} as reference, ${transactions.amount} as amount,
     ${transactions.fee} as fee,
+    case when ${transactions.takenAmount} is not null then jsonb_build_object(
+      'amount', jsonb_build_object('amount', ${transactions.takenAmount}, 'currency', jsonb_build_object(
+        'code', ${transactions.takenCurrency},
+        'decimals', (select ${currencies.decimals} from ${currencies} where ${currencies.code} = ${transactions.takenCurrency})
+      )),
+      'rate', ${transactions.rate}
+    ) end as taken,
     coalesce(shares.allocated, 0) as allocated, coalesce(shares.invoices, '[]'::jsonb) as invoices,
     coalesce((
       select sum(${creditEntries.amount}) from ${creditEntries} where ${creditEntries.transactionId} = ${transactions.id}
@@ -126,7 +134,8 @@ const changesUntil = Effect.fnUntraced(function* (whose: CustomerId, until: Cale
         total - funds as amount
       from documents
       union all
-      select day, id, jsonb_build_object('_tag', kind, 'invoices', invoices), -(allocated + credited)
+      select day, id, jsonb_strip_nulls(jsonb_build_object('_tag', kind, 'invoices', invoices, 'taken', taken)),
+        -(allocated + credited)
       from movements
       union all
       select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id},

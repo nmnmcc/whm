@@ -1,8 +1,11 @@
 /** What payment processors call over HTTP. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Ref, Schema, String } from "effect";
+import { Digest } from "effect/crypto";
+import { Base64 } from "effect/encoding";
 import { HttpEffect } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import { Amount } from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
@@ -16,6 +19,7 @@ import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
+import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
 
@@ -197,6 +201,55 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
   );
 });
 
+layer(services, { buildPerTest: true })("The way to a processor that wants a form posted", (test) => {
+  test.effect("posts that form there and nowhere else, for a quarter of an hour", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Payments.forwarded(
+        {
+          _tag: "Posted",
+          url: new URL("https://accept.authorize.net/payment/payment"),
+          fields: { token: `a"><script>alert(1)</script>` },
+        },
+        "de",
+      );
+      const answer = yield* ask(url.href);
+      const html = yield* Effect.promise(() => answer.text());
+      assert.strictEqual(answer.status, 200);
+      assert.include(html, '<html lang="de">');
+      assert.include(
+        html,
+        '<form method="post" action="https://accept.authorize.net/payment/payment">' +
+          '<input type="hidden" name="token" value="a&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">' +
+          '<button type="submit">Weiter zum Zahlungsanbieter</button></form>',
+      );
+      // The page may run its one script and its one style, and post nowhere else.
+      const hashOf = Effect.fnUntraced(function* (element: string) {
+        const pattern = new RegExp(`<${element}>(.*)</${element}>`);
+        const [, text = ""] = Option.getOrElse(String.match(pattern)(html), () => []);
+        return Base64.encode(
+          yield* Digest.Digest.use((one) => one.digest(Digest.sha256, new TextEncoder().encode(text))),
+        );
+      });
+      assert.strictEqual(
+        answer.headers.get("content-security-policy"),
+        `default-src 'none'; script-src 'sha256-${yield* hashOf("script")}'; ` +
+          `style-src 'sha256-${yield* hashOf("style")}'; form-action https://accept.authorize.net; ` +
+          "base-uri 'none'; frame-ancestors 'none'",
+      );
+      assert.strictEqual(answer.headers.get("cache-control"), "no-store");
+      // A note that wsctl did not seal leads nowhere. The last letter of the note may hold nothing but padding, so the
+      // one that changes is further in.
+      const middle = url.href.length - 10;
+      const letter = url.href[middle] === "A" ? "B" : "A";
+      const changed = `${String.slice(0, middle)(url.href)}${letter}${String.slice(middle + 1)(url.href)}`;
+      assert.strictEqual((yield* ask(changed)).status, 410);
+      assert.strictEqual((yield* ask("/api/forward")).status, 404);
+      yield* TestClock.adjust("15 minutes");
+      assert.strictEqual((yield* ask(url.href)).status, 410);
+    }),
+  );
+});
+
 /** What an answer says in JSON. */
 const said = Effect.fnUntraced(function* (path: string, request: RequestInit) {
   const answer = yield* ask(path, request);
@@ -217,14 +270,14 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
       assert.include(yield* said("/api/invoices?status=unpaid", { headers }), `"id":"${id}"`);
       assert.include(yield* said("/api/invoices?status=paid", { headers }), `"entries":[]`);
       assert.strictEqual((yield* ask("/api/invoices?status=draft", { headers })).status, 400);
-      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":["stripe"]`);
+      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":[{"gateway":"stripe","name":{}}]`);
       const begun = yield* said(`/api/payables/${id}/checkouts`, {
         method: "POST",
         headers,
         body: `{"gateway":"stripe"}`,
       });
       assert.strictEqual(begun, `{"_tag":"Redirect","url":"https://pay.example/${number}"}`);
-      assert.strictEqual(yield* said("/api/gateways", {}), `["stripe"]`);
+      assert.strictEqual(yield* said("/api/gateways", {}), `[{"gateway":"stripe","name":{}}]`);
     }),
   );
 });

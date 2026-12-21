@@ -75,6 +75,7 @@ export const rule: Messages["rule"] = {
   project_other_customer: "Dies gehört zu einem anderen Kundenkonto als das Projekt.",
   project_without_tasks: "Das Projekt hat noch keine Aufgaben.",
   project_without_customer: "Das Projekt gehört noch zu keinem Kundenkonto. Wählen Sie zuerst eines.",
+  ticket_without_customer: "Die Anfrage gehört zu keinem Kundenkonto. Abrechnen lässt sich nur mit einem Kunden.",
   projects_disabled: "Projekte sind ausgeschaltet.",
   work_of_others: "Was andere eingetragen haben, kann nur ändern, wer Projekte bearbeiten darf.",
   time_in_future: "Zeit lässt sich erst erfassen, wenn sie vergangen ist.",
@@ -132,6 +133,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "Wir bieten diese Domain für diese Laufzeit nicht an.",
   domain_required: "Dieses Produkt braucht einen Domainnamen.",
   download_empty: "Wählen Sie eine Datei aus, oder geben Sie die Adresse an, unter der sie liegt.",
+  file_missing: "Wählen Sie eine Datei aus.",
   draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
@@ -149,6 +151,8 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "Dieses Kundenkonto hat das schon.",
   handover_unpaid:
     "Die Bestellung ist noch nicht bezahlt. Bitte lassen Sie die erste Rechnung bezahlen, oder stornieren Sie sie.",
+  dispute_not_answerable: "Dieser Streitfall kann hier nicht beantwortet oder aufgegeben werden.",
+  currency_not_published: "Die Europäische Zentralbank veröffentlicht keinen Kurs Ihrer Standardwährung.",
   invoice_on_hold:
     "Die Rechnung ist zurückgestellt, weil eine Zahlung unterwegs ist oder sie im Inkasso ist. Beenden Sie das zuerst.",
   invoice_renewal_exists: "Dafür gibt es eine unbezahlte Rechnung. Sie muss zuerst bezahlt werden.",
@@ -194,6 +198,9 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
+  pay_method_removal_closed: "Nur unser Team kann ein hinterlegtes Zahlungsmittel entfernen. Bitte schreiben Sie uns.",
+  gateway_not_chosen:
+    "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   profile_incomplete:
     "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
   profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",

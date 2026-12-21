@@ -9,6 +9,7 @@ import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
+import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
@@ -20,16 +21,19 @@ import {
   ApplicationId,
   AnnouncementId,
   ArticleId,
+  BillableId,
   BlockId,
   CannedReplyId,
   CategoryId,
   CommissionId,
-  BillableId,
   ContactId,
+  CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  CustomerNoteId,
   ExportId,
   DepartmentId,
+  DisputeId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -56,6 +60,7 @@ import {
   StoreId,
   ServiceId,
   TaxRuleId,
+  TemplateId,
   ProjectId,
   ProjectTaskId,
   TaskListId,
@@ -64,7 +69,6 @@ import {
   TicketReplyId,
   TicketRuleId,
   TransactionId,
-  TemplateId,
   UserId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
@@ -74,7 +78,7 @@ import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
-import { TransactionFilter } from "#domain/Payments";
+import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission } from "#domain/Permission";
 import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
@@ -134,16 +138,32 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: SpanFilter.fields,
   }),
+  CustomerNotes: Route.make("/admin/customers/:id/notes", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerNoteId) },
+  }),
+  CustomerFiles: Route.make("/admin/customers/:id/files", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerFileId) },
+  }),
   CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
   }),
+  CustomerPayMethods: Route.make("/admin/customers/:id/payment-methods", {
+    params: { id: CustomerId },
+    search: PayMethodsSearch,
+  }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
     search: { before: Schema.optionalKey(EmailLogId) },
   }),
-  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", { params: { id: CustomerId, mail: EmailLogId } }),
+  CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
+    params: { id: CustomerId, mail: EmailLogId },
+    /** Whether it is being written again. */
+    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+  }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
@@ -219,7 +239,7 @@ export const StaffRoute = Route.union({
     params: { id: InvoiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "payment", "cancel", "defer", "await", "credit", "debit", "replace", "split"]),
+        Schema.Literals(["edit", "payment", "cancel", "defer", "way", "await", "credit", "debit", "replace", "split"]),
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
@@ -238,6 +258,12 @@ export const StaffRoute = Route.union({
   Transaction: Route.make("/admin/transactions/:id", {
     params: { id: TransactionId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
+  }),
+  Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Balances: Route.make("/admin/balances"),
+  Dispute: Route.make("/admin/disputes/:id", {
+    params: { id: DisputeId },
+    search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
   }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
@@ -260,7 +286,7 @@ export const StaffRoute = Route.union({
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["requester", "plan"])),
+      form: Schema.optionalKey(Schema.Literals(["requester", "plan", "bill"])),
       /** The message that is edited. */
       reply: Schema.optionalKey(TicketReplyId),
     },
@@ -427,7 +453,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
   CustomerHoldings: "services",
+  CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
+  CustomerNotes: "customers",
+  CustomerFiles: "customers",
   CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
@@ -468,6 +497,9 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Transactions: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
+  Disputes: "billing.disputes",
+  Dispute: "billing.disputes",
+  Balances: "billing.balances",
   Quotes: "billing",
   NewQuote: "billing.change",
   Quote: "billing",

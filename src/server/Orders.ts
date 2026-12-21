@@ -37,6 +37,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
@@ -264,6 +265,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
+  if (gateway !== null && !Array.contains(yield* Payments.orderable, gateway)) {
+    return yield* Ledger.refuse("gateway_disabled");
+  }
   if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
