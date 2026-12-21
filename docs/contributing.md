@@ -25,7 +25,7 @@ administrator:
 
 ```bash
 WSCTL_ADMIN_PASSWORD='correct horse battery staple' pnpm wsctl install \
-  --company 'Aoi Hosting' --country JP --language en --time-zone Asia/Tokyo --currency EUR \
+  --company 'Aoi Hosting' --language en --time-zone Asia/Tokyo --currency EUR \
   --name Ada --email ada@example.com
 node src/demo/furnish.ts http://localhost:8080
 ```

@@ -14,6 +14,7 @@ import { stripe } from "#server/modules/gateways/Stripe";
 
 import { failureOf, invoiceId, money, ok, otherInvoiceId, payable, play } from "../../support/gateways.ts";
 import type { Reply } from "../../support/http.ts";
+import { placed } from "../../support/places.ts";
 
 const settings = { secretKey: "sk_test_123", webhookSecret: "whsec_test", keepMethods: false, publishableKey: "" };
 const savingCards = { ...settings, keepMethods: true };
@@ -1024,7 +1025,7 @@ describe("Keeping a payment method with Stripe", () => {
         "GET /v1/payment_methods/pm_1": ok(visa),
         "POST /v1/payment_methods/pm_1": ok(visa),
       });
-      const address = {
+      const address = placed({
         country: CountryCode.make("JP"),
         area: "13",
         locality: "Chiyoda-ku",
@@ -1032,7 +1033,7 @@ describe("Keeping a payment method with Stripe", () => {
         postcode: "100-0005",
         sortingCode: "",
         lines: ["1-1-1"],
-      };
+      });
       yield* gateway.change(token, { expires: "2030-11", address });
       yield* gateway.change(token, { expires: "2030-11", address: null });
       const sent = Array.filter(yield* calls, ([command]) => command === "POST /v1/payment_methods/pm_1");

@@ -1,19 +1,20 @@
 /** What the rules of a form lead to, as they stand there at the moment. */
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, Order, pipe, Schema, Struct } from "effect";
+import { Array, Option, Order, pipe, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { WrittenAddress } from "#components/Address";
 import { Loaded } from "#components/Loaded";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import type { Wording } from "#components/Words";
+import { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { Currency } from "#domain/Money";
 import { Renewed, type SettingsForm } from "#domain/Settings";
 import { charges, compute, isFree } from "#domain/Tax";
 import { taxation } from "#domain/TaxRules";
-import { CountryCode } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
@@ -32,22 +33,12 @@ export const Letterhead = <M>(
     h.h2(setup.settings.letterhead),
     h.div.class("stack").children(
       h.p(h.strong(companyName)),
+      // What is not an address yet is not written.
       companyAddress !== null &&
-        h.p.class("written").children(
-          Array.join(
-            Array.filter(
-              [
-                ...companyAddress.lines,
-                Array.join(
-                  Array.filter([companyAddress.postcode, companyAddress.locality], (part) => part !== ""),
-                  " ",
-                ),
-              ],
-              (line) => line !== "",
-            ),
-            "\n",
-          ),
-        ),
+        Option.match(Schema.decodeOption(Address)(companyAddress), {
+          onNone: () => null,
+          onSome: (address) => WrittenAddress(h, { props: { address } }),
+        }),
       companyTaxId !== "" && h.p(companyTaxId),
     ),
   );
@@ -130,7 +121,8 @@ export const DueDates = <M>(
 export const TaxExample = Html.component({
   name: "TaxExample",
   props: Schema.Struct({
-    country: CountryCode,
+    /** Where the company is. */
+    home: Address.mapFields(Struct.pick(["area", "country"])),
     currency: Currency,
     taxCompound: Schema.Boolean,
     taxInclusive: Schema.Boolean,
@@ -147,15 +139,15 @@ export const TaxExample = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { example } = texts.setup.settings;
-      const { country, currency, ...rules } = h.props;
-      const place = words.format.country(country);
+      const { currency, home, ...rules } = h.props;
+      const place = words.format.country(home.country);
       const money = (amount: Amount) => words.format.money({ amount, currency });
       const price = Amount.make(100 * 10 ** currency.decimals);
       const lines = [{ amount: price, taxable: true }];
       return h.section.class("stack").children(
         h.h2(example.title),
         Loaded(h, words, h.queries.rules, (all) => {
-          const policy = taxation(all, { ...rules, taxes: true, companyCountry: country }, {}).policyFor({
+          const policy = taxation(all, { ...rules, taxes: true, companyAddress: home }, {}).policyFor({
             address: null,
             taxExempt: false,
             taxId: "",

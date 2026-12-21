@@ -32,10 +32,9 @@ export const settings: Messages["settings"] = {
     },
     companyAddress: {
       label: "Endereço da empresa",
-      help: "Aparece linha por linha nas faturas e no fim de cada e-mail.",
+      help: "Aparece linha por linha nas faturas e no fim de cada e-mail. Os endereços no país dela são escritos sem o nome do país.",
     },
     companyTaxId: { label: "Número fiscal", help: "Aparece nas faturas. Deixe em branco se você não tiver um." },
-    companyCountry: { label: "País ou região", help: "Os endereços que ficam nele são escritos sem o seu nome." },
     language: {
       label: "Idioma padrão",
       help: "Para visitantes cujo idioma não está disponível, para textos sem tradução e para o registro de atividades.",

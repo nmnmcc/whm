@@ -1,4 +1,5 @@
 /** The tickets that staff work on, those with the latest messages first. The ones that wait for an answer are one step away. */
+import { ChipSet, ChipSetItem } from "@nmnmcc/material/Chip";
 import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -191,21 +192,31 @@ export const Tickets = Html.component({
                             cell: ({ id, number, pinned, priority, subject, tags }) =>
                               h.div(
                                 h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
-                                h.div.class("row faint small").children(
-                                  number,
-                                  priority === "high" && Badge(h, "bad", own.high),
-                                  pinned && Badge(h, "warn", own.pinned),
-                                  ...Array.map(tags, (each) =>
-                                    h.a
-                                      .key(each)
-                                      .attr(
-                                        "href",
-                                        StaffRoute.Tickets.href({
-                                          search: { ...Struct.omit(filter, ["before"]), tag: each },
-                                        }),
-                                      )
-                                      .children(each),
-                                  ),
+                                h.div.class("stack stack-s").children(
+                                  h.div
+                                    .class("row faint small")
+                                    .children(
+                                      number,
+                                      priority === "high" && Badge(h, "bad", own.high),
+                                      pinned && Badge(h, "warn", own.pinned),
+                                    ),
+                                  // Each leads to the tickets of this list that have it.
+                                  Array.isReadonlyArrayNonEmpty(tags) &&
+                                    ChipSet(h, {
+                                      props: {
+                                        label: texts.support.ticket.tags,
+                                        chips: Array.map(tags, (each) =>
+                                          ChipSetItem.Assist({
+                                            value: each,
+                                            label: each,
+                                            href: StaffRoute.Tickets.href({
+                                              search: { ...Struct.omit(filter, ["before"]), tag: each },
+                                            }),
+                                          }),
+                                        ),
+                                      },
+                                      onEmit: () => undefined,
+                                    }),
                                 ),
                               ),
                           },

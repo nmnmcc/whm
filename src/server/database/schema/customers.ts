@@ -59,6 +59,7 @@ import {
   TokenPurpose,
 } from "#domain/Vocabulary";
 
+import type { Placed } from "../../Places.ts";
 import { bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
@@ -121,7 +122,7 @@ export const customers = snakeCase.table(
     /** The whole name, written as its bearer writes it. */
     name: text().notNull(),
     company: text().notNull().default(""),
-    address: json(Address),
+    address: json(Address).$type<Placed<Address>>(),
     phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
     /** The number that an authority has confirmed last, without spaces. It counts only as long as `taxId` is that number. */
@@ -263,7 +264,7 @@ export const contacts = snakeCase.table(
       .references(() => users.id),
     name: text().notNull(),
     company: text().notNull().default(""),
-    address: json(Address),
+    address: json(Address).$type<Placed<Address>>(),
     phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
     language: text().$type<Language>().notNull(),
@@ -309,7 +310,7 @@ export const payMethods = snakeCase.table(
     /** Whether its holder was told that it ends this month. */
     endingTold: boolean().notNull().default(false),
     /** Where its bills go, if not to the address of the account. */
-    address: json(Address),
+    address: json(Address).$type<Placed<Address>>(),
     isDefault: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

@@ -6,7 +6,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
-import type { Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -15,14 +15,14 @@ import * as Electronic from "./Electronic.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { addressLines, companyLines } from "./Places.ts";
+import { companyLines, linesOf } from "./Places.ts";
 
 /** The operator as a document names them now. */
 export const sellerOf = (settings: Settings): Party => ({
   name: settings.companyName,
   company: "",
   taxId: settings.companyTaxId,
-  country: settings.companyCountry,
+  country: companyCountry(settings),
   address: companyLines(settings),
 });
 
@@ -34,7 +34,7 @@ export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
   company,
   taxId,
   country: address?.country ?? null,
-  address: Predicate.isNull(address) ? [] : addressLines(address),
+  address: Predicate.isNull(address) ? [] : linesOf(address),
 });
 
 /**

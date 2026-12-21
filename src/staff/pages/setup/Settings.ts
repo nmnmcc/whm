@@ -1,6 +1,6 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Array, Match, Option, pipe, Record, Schema, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,6 @@ import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
-import type { Address } from "#domain/Address";
 import type { Charge } from "#domain/Charge";
 import { Format, Untaxed } from "#domain/Electronic";
 import { GatewayName, MachineAction } from "#domain/Modules";
@@ -34,7 +33,6 @@ import {
   usualSeries,
 } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { CountryCode } from "#domain/Text";
 import {
   AfterOrder,
   ConsentBox,
@@ -77,34 +75,6 @@ const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
-type CompanyAddress = NonNullable<Values["companyAddress"]>;
-
-const noCompanyAddress: CompanyAddress = {
-  area: "",
-  locality: "",
-  district: "",
-  postcode: "",
-  sortingCode: "",
-  lines: [],
-};
-
-/** Whether nothing of an address is written. */
-const isBlank = ({ lines, ...parts }: CompanyAddress): boolean =>
-  Array.every([...lines, ...Record.values(parts)], (text) => String.trim(text) === "");
-
-/**
- * The address and the country of the company, edited as one address. The country stays where nothing else is written.
- */
-const companyPlace = (whole: Form.Cell<Values, Values>): Form.Cell<typeof Address.Encoded, Values> => ({
-  path: "companyAddress",
-  value: { ...(whole.value.companyAddress ?? noCompanyAddress), country: whole.value.companyCountry ?? "" },
-  set: ({ country, ...parts }) =>
-    whole.set({
-      ...whole.value,
-      companyCountry: country === "" ? null : country,
-      companyAddress: isBlank(parts) ? null : parts,
-    }),
-});
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
 /** Accounts that nobody has entered yet. */
@@ -166,7 +136,7 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, companyCountry, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
+        const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
           form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
@@ -250,7 +220,11 @@ export const Settings = Html.component({
             group(
               "identity",
               fields.text(cell("companyName"), said("companyName")),
-              AddressFields(h, words, fields, companyPlace(form.whole)),
+              fields.switched(
+                cell("companyAddress"),
+                { ...said("companyAddress"), start: blankAddress(visit.reading.region) },
+                (address) => AddressFields(h, words, fields, address),
+              ),
               fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
               fields.text(cell("companyTaxId"), said("companyTaxId")),
             ),
@@ -477,9 +451,7 @@ export const Settings = Html.component({
                     organization: companyName,
                     email: companyEmail ?? "",
                     phone: "",
-                    address: blankAddress(
-                      Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry)),
-                    ),
+                    address: companyAddress ?? blankAddress(visit.reading.region),
                   },
                 },
                 (contact) => RegistrantFields(h, words, fields, contact),
@@ -833,7 +805,7 @@ export const Settings = Html.component({
       };
 
       /** What the rules lead to, beside them. */
-      const besides = (values: Values, { companyCountry }: Pick<Rules, "companyCountry">, currency: Currency) =>
+      const besides = (values: Values, { companyAddress }: Pick<Rules, "companyAddress">, currency: Currency) =>
         Match.value(section).pipe(
           Match.when("company", () => Letterhead(h, texts, values)),
           Match.when("invoices", () => DueDates(h, words, texts, values, "services")),
@@ -841,10 +813,10 @@ export const Settings = Html.component({
           Match.when("taxes", () =>
             h.aside.class("card stack stays").children(
               values.taxes &&
-                companyCountry !== null &&
+                companyAddress !== null &&
                 TaxExample(h, {
                   props: {
-                    country: companyCountry,
+                    home: companyAddress,
                     currency,
                     ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
                   },

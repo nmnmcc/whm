@@ -22,6 +22,7 @@ import * as TaxIds from "#server/TaxIds";
 import * as TaxRules from "#server/TaxRules";
 import * as Worker from "#server/Worker";
 
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const address: Address = {
@@ -48,7 +49,7 @@ const addRule = (country: string, rate: number) =>
 
 /** A shop in Germany that adds taxes to its prices and asks VIES. */
 const shop = Effect.gen(function* () {
-  yield* World.setRules({ companyCountry: "DE", companyTaxId: "DE 111 111 111", taxes: true });
+  yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE 111 111 111", taxes: true });
   yield* addRule("DE", 19_000);
   yield* addRule("AT", 20_000);
   yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
@@ -225,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
   test.effect("is asked about by the daily work, though not further if the authority lets nobody in", () =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
-      yield* World.setRules({ companyCountry: "DE", taxes: true });
+      yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
       yield* knows("ATU12345678", "ATU12345679");
       const ids = yield* Effect.all([company("ATU12345678"), company("ATU12345679")]);
       assert.deepStrictEqual(yield* World.waiting, []);

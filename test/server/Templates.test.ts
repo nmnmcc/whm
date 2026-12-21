@@ -108,6 +108,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       yield* World.setRules({
         companyName: "Hosting <One>",
         companyAddress: {
+          country: "US",
           area: "",
           locality: "",
           district: "",

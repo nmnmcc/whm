@@ -7,8 +7,6 @@ import * as Rate from "#domain/Rate";
 import { taxation, type Taxed, TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 
-const de = CountryCode.make("DE");
-
 const rule = (
   name: string,
   percent: number,
@@ -33,11 +31,13 @@ const rules = [
   rule("IVA", 21, "ES"),
 ];
 
-const usual = { companyCountry: de, taxCompound: false, taxes: true, taxInclusive: true, taxPerLine: false };
+const region = (country: string, area = "") => ({ country: CountryCode.make(country), area });
+
+const usual = { companyAddress: region("DE"), taxCompound: false, taxes: true, taxInclusive: true, taxPerLine: false };
 const reverseCharge = { en: "Reverse charge" };
 
 const at = (country: string, area = ""): Taxed => ({
-  address: { country: CountryCode.make(country), area },
+  address: region(country, area),
   taxExempt: false,
   taxId: "",
   confirmedTaxId: null,
@@ -57,13 +57,11 @@ describe("The taxes someone pays", () => {
     assert.deepStrictEqual(namesFor({ ...at("DE"), taxExempt: true }), [undefined, undefined]);
   });
 
-  it("are those of the operator's country as long as their place is not known", () => {
+  it("are those at the address of the operator as long as their place is not known", () => {
     const nowhere = { ...at("DE"), address: null };
     assert.deepStrictEqual(namesFor(nowhere), ["USt.", undefined]);
-    assert.deepStrictEqual(namesFor(nowhere, { ...usual, companyCountry: CountryCode.make("FR") }), [
-      "Anywhere",
-      undefined,
-    ]);
+    assert.deepStrictEqual(namesFor(nowhere, { ...usual, companyAddress: region("FR") }), ["Anywhere", undefined]);
+    assert.deepStrictEqual(namesFor(nowhere, { ...usual, companyAddress: region("CA", "QC") }), ["GST", "QST"]);
   });
 });
 
@@ -145,7 +143,7 @@ describe("A price that contains the tax of the operator's country", () => {
   it("loses both taxes, the second of which may be charged on the first", () => {
     const both = [rule("GST", 5, "CA"), rule("QST", 10, "CA", null, 2)];
     const net = (taxCompound: boolean) => {
-      const settings = { ...usual, companyCountry: CountryCode.make("CA"), taxCompound };
+      const settings = { ...usual, companyAddress: region("CA"), taxCompound };
       const { policyFor, reliefFor } = taxation(both, settings, reverseCharge);
       const relief = reliefFor(policyFor({ ...at("CA"), taxExempt: true }));
       return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true });

@@ -124,10 +124,11 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
 
 **Reports → Health** is the page to open first. It says what is not well, with the way to where you see more: the daily
 work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
-payment provider does not answer, a notification does not arrive, something is in test mode, or somebody who may do
-everything signs in with a password alone. It also has the versions of wsctl and PostgreSQL, and how large the database
-and the attachments are. wsctl cannot know whether your [backups](#backups) are made, nor does it ask anybody whether
-there is a newer version.
+payment provider does not answer, a notification does not arrive, something is in test mode, wsctl has not made a
+[backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
+signs in with a password alone. It also has the versions of wsctl and PostgreSQL, how large the database and the
+attachments are, and when wsctl made its last backup, or that it makes none. wsctl cannot know of the backups that you
+make [by hand](#backups-by-hand). Whoever may do everything also sees there when a [newer release](#updates) is out.
 
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
 whether mails leave or panels answer.
@@ -345,12 +346,12 @@ systemctl start wsctl
 `migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself. There is no way
 back from a migration but the backup.
 
-Once releases are published, the **Overview** tells those who may do everything when one is newer than the version that
-runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
-`nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
-installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask
-GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at all. wsctl does
-not update itself: that stays the steps above.
+Once releases are published, the **Overview** and **Reports → Health** tell those who may do everything when one is
+newer than the version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the
+newest release of `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing
+else about the installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing,
+switch off **Ask GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at
+all. wsctl does not update itself: that stays the steps above.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well.

@@ -2,7 +2,7 @@
  * What customers and staff manage of a domain at its registrar while it runs.
  * The registrar has the only record of most of it, and is asked each time.
  */
-import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from "effect";
+import { Array, Effect, Match, Option, Predicate, Schema, Struct } from "effect";
 
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
@@ -11,6 +11,7 @@ import {
   apart,
   type ContactsInput,
   type DomainContacts,
+  type InRoles,
   inRoles,
   onlyRegistrant,
   Registrant,
@@ -34,7 +35,7 @@ import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
@@ -111,7 +112,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
 });
 
 /** Has the registrar give a domain these contacts. */
-export const applyContacts = (subject: Subject, input: ContactsInput) =>
+export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>) =>
   perform(subject, {
     name: "contacts",
     begin: ({ name }) =>
@@ -123,12 +124,20 @@ export const applyContacts = (subject: Subject, input: ContactsInput) =>
     record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
   });
 
+const placedOrNone = (contact: Registrant | null) =>
+  contact === null ? Effect.succeed(null) : verifyRegistrant(contact);
+
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
-  yield* Effect.forEach(Record.values(input), (contact) => verifyArea(contact?.address ?? null));
+  const kept = yield* Effect.all({
+    registrant: verifyRegistrant(input.registrant),
+    admin: placedOrNone(input.admin),
+    tech: placedOrNone(input.tech),
+    billing: placedOrNone(input.billing),
+  });
   const { registrar } = yield* domainAt(subject);
   yield* Predicate.isNull(registrar)
-    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))
-    : applyContacts(subject, input);
+    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
+    : applyContacts(subject, kept);
 });
 
 /** Refuses an extra of a domain that does not have it. */

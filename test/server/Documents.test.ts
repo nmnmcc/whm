@@ -32,6 +32,7 @@ import { Enclosures } from "#server/mail/Enclosures";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const address = (code: string) => ({
@@ -71,6 +72,7 @@ const office = Effect.gen(function* () {
     taxes: true,
     companyName: "Beispiel GmbH",
     companyAddress: {
+      country: "DE",
       area: "",
       locality: "Berlin",
       district: "",
@@ -78,7 +80,6 @@ const office = Effect.gen(function* () {
       sortingCode: "",
       lines: ["Weg 1"],
     },
-    companyCountry: "DE",
     companyTaxId: "DE123456789",
     timeZone: "Europe/Berlin",
   });
@@ -167,7 +168,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
   test.effect("an invoice in whose prices the taxes are contained begins with the total", () =>
     Effect.gen(function* () {
       yield* office;
-      yield* World.setRules({ taxes: true, taxInclusive: true, companyCountry: "DE" });
+      yield* World.setRules({ taxes: true, taxInclusive: true, companyAddress: addressIn("DE") });
       const { id } = yield* World.addCustomer("Ada", { address: address("GB") });
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 1190)], due: World.begin }));
       const { sums } = yield* sheetOf(invoicePdf(invoice.id));

@@ -15,6 +15,7 @@ import {
   type Filter,
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
+import { companyCountry } from "#domain/Settings";
 
 import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -224,7 +225,7 @@ export const remove = Effect.fn("Exports.remove")(function* (id: ExportId) {
 export const file = Effect.fn("Exports.file")(function* (id: ExportId, { language, timeZone }: Omit<Reads, "region">) {
   const { settings, today } = yield* Office;
   const wanted = yield* get(id);
-  const wording = wordingFor({ language, timeZone, region: settings.companyCountry }, settings);
+  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   return {
     name: `${wanted.name} ${today}.csv`,
     type: "text/csv; charset=utf-8",

@@ -11,7 +11,7 @@ import * as Amount from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
-import { CountryCode, Email } from "#domain/Text";
+import { Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -19,6 +19,7 @@ import * as Invoices from "#server/Invoices";
 import { first, known, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
@@ -92,7 +93,7 @@ layer(services, { buildPerTest: true })("Downloads over HTTP", (test) => {
 
   test.effect("save a report for the spreadsheet of whoever asks", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ companyCountry: CountryCode.make("DE") });
+      yield* World.setRules({ companyAddress: addressIn("DE") });
       const { id } = yield* World.addCustomer();
       yield* World.onAccount(id, Invoices.raise(bill));
       const grete = yield* accountant;

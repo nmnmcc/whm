@@ -32,10 +32,9 @@ export const settings: Messages["settings"] = {
     },
     companyAddress: {
       label: "Company address",
-      help: "Printed line by line on invoices and at the end of every e-mail.",
+      help: "Printed line by line on invoices and at the end of every e-mail. Addresses in its country are written without the country’s name.",
     },
     companyTaxId: { label: "Tax number", help: "Printed on invoices. Leave it empty if you have none." },
-    companyCountry: { label: "Country or region", help: "Addresses there are written without its name." },
     language: {
       label: "Default language",
       help: "For visitors whose language is not available, for texts without a translation, and for the log.",

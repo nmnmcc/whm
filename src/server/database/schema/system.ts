@@ -298,6 +298,12 @@ export const backupPlan = snakeCase.table(
     /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
     privateKey: bytes(),
     publicKey: text(),
+    /** When somebody last said how they are made. */
+    savedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    /** When the last copy was made, wherever it went. */
+    madeAt: instant(),
   },
   (t) => [
     check("backup_plan_one", sql`${t.id}`),

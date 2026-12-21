@@ -8,6 +8,7 @@ import { namesilo } from "#server/modules/registrars/NameSilo";
 
 import type { Reply } from "../../support/http.ts";
 import { failureOf } from "../../support/panels.ts";
+import { placedRegistrant } from "../../support/places.ts";
 import {
   ada,
   dollars,
@@ -284,12 +285,14 @@ describe("NameSilo", () => {
       const { lastCall, registrar } = yield* open({ ...nothing, registerDomain: ok() });
       yield* registrar.register({
         ...registration,
-        contacts: everyRole({
-          ...ada,
-          familyName: "",
-          organization: "",
-          address: { ...ada.address, country: CountryCode.make("AE"), area: "", locality: "Dubai", postcode: "" },
-        }),
+        contacts: everyRole(
+          placedRegistrant({
+            ...ada,
+            familyName: "",
+            organization: "",
+            address: { ...ada.address, country: CountryCode.make("AE"), area: "", locality: "Dubai", postcode: "" },
+          }),
+        ),
       });
       const [, parameters] = yield* lastCall;
       assert.strictEqual(parameters["fn"], "Ada");

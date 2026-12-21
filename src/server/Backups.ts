@@ -27,7 +27,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { Dumper } from "./database/Dumper.ts";
 import { backupPlan, stores } from "./database/schema/index.ts";
 import { Jobs } from "./Jobs.ts";
-import { asked, audit, first, operation } from "./Operation.ts";
+import { asked, audit, first, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
 import { type Place, Storage } from "./stores/Storage.ts";
@@ -49,6 +49,23 @@ export const view = Effect.map(
     onSome: (plan): BackupView => ({ target: targetOf(plan), keepDays: plan.keepDays, publicKey: plan.publicKey }),
   }),
 ).pipe(Effect.withSpan("Backups.view"));
+
+/** A copy is asked for once a day, when the daily work is done. Neither takes as long every day. */
+const patience = Duration.hours(26);
+
+/** When the last copy was made, and whether there should have been one since. Nothing while they have nowhere to go. */
+export const state = Effect.gen(function* () {
+  const { now } = yield* Office;
+  return Option.getOrNull(
+    Option.map(
+      Option.filter(yield* stored, (plan) => targetOf(plan) !== null),
+      ({ madeAt, savedAt }) => ({
+        madeAt,
+        isLate: DateTime.isLessThan(DateTime.max(savedAt, madeAt ?? savedAt), DateTime.subtractDuration(now, patience)),
+      }),
+    ),
+  );
+}).pipe(Effect.withSpan("Backups.state"));
 
 /** Where the copies lie. */
 const placeOf = Effect.fnUntraced(function* (target: Target) {
@@ -75,14 +92,16 @@ const whereOf = Effect.fnUntraced(function* (target: Target | null) {
 export const save = Effect.fn("Backups.save")(function* ({ keepDays, target }: BackupPlan) {
   if (target !== null) yield* Stores.trial(yield* placeOf(target));
   const where = yield* whereOf(target);
-  const values = {
-    storeId: target?._tag === "Bucket" ? target.storeId : null,
-    sftp: target?._tag === "Sftp" ? target : null,
-    keepDays,
-  };
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      const { now } = yield* Office;
+      const values = {
+        storeId: target?._tag === "Bucket" ? target.storeId : null,
+        sftp: target?._tag === "Sftp" ? target : null,
+        keepDays,
+        savedAt: now,
+      };
       yield* writer.insert(backupPlan).values(values).onConflictDoUpdate({ target: backupPlan.id, set: values });
       yield* audit({ _tag: "BackupsPlanned", where, keepDays });
     }),
@@ -128,7 +147,8 @@ export const make = Effect.gen(function* () {
   if (Option.isNone(plan) || target === null) return;
   const place = yield* placeOf(target);
   const { disk } = yield* Storage;
-  const name = nameOf(yield* DateTime.now);
+  const madeAt = yield* DateTime.now;
+  const name = nameOf(madeAt);
   const size = yield* Effect.scoped(
     Effect.gen(function* () {
       const dump = yield* (yield* Dumper).dump;
@@ -144,7 +164,13 @@ export const make = Effect.gen(function* () {
     }),
   );
   yield* prune(place, plan.value.keepDays, name);
-  yield* operation(audit({ _tag: "BackupMade", name, size }));
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer.update(backupPlan).set({ madeAt });
+      yield* audit({ _tag: "BackupMade", name, size });
+    }),
+  );
 }).pipe(Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */

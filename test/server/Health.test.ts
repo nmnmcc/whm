@@ -107,6 +107,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       yield* World.setRules({
         companyEmail: Email.make("office@example.com"),
         companyAddress: {
+          country: "US",
           area: "",
           locality: "New York",
           district: "",
