@@ -18,7 +18,7 @@ import { Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
-import { pay } from "./Elsewhere.ts";
+import { pay, putEarlier } from "./Elsewhere.ts";
 import { furnish, people, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
@@ -186,8 +186,13 @@ export const days = 110;
 /** How many days lie between two customers. */
 const pause = 8;
 
-/** Connects what the sample leaves unconnected: a registrar, payments by card, a tax authority, and the panel for all hosting. */
+/**
+ * Connects what the sample leaves unconnected: a registrar, payments by card,
+ * a tax authority, and the panel for all hosting, which has accounts from
+ * before.
+ */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
+  yield* putEarlier;
   yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* setup.saveRegistrar({
     payload: yield* given(RegistrarInput, {
@@ -220,12 +225,22 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     }),
   );
   const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
-  yield* Effect.forEach(hosting, ({ id, slug }) =>
+  yield* Effect.forEach(hosting, ({ id, place }) =>
     Effect.gen(function* () {
       const params = { id };
       const before = yield* catalog.product({ params });
-      const plan = { name: "cpanel", settings: { package: slug, dedicatedIp: false, reseller: false } } as const;
-      yield* catalog.editProduct({ params, payload: { ...before, plan, serverGroup: "shared" } });
+      const settings = {
+        package: place?.slug ?? "",
+        dedicatedIp: false,
+        reseller: false,
+        resellerAccounts: null,
+        resellerDiskGigabytes: null,
+        resellerTrafficGigabytes: null,
+        oversell: false,
+        keepDns: false,
+      };
+      const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
+      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
     }),
   );
 });
@@ -241,6 +256,8 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
         const domain = yield* staffDomains.get({ params });
         const agreedExtras = [{ extra: "records", agreed: Agreed.make(0) } as const];
         yield* staffDomains.edit({ params, payload: { ...domain, agreedExtras, registrar: "namesilo" } });
+        // As the to-do that wsctl wrote asks.
+        yield* staffDomains.work({ params, payload: { work: "register" } });
       }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });
@@ -273,9 +290,12 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const { invoice } = yield* customer.orders.place({
     payload: yield* given(Placement, {
       cart: {
-        products: [{ productId: offer.id, cycle: "monthly", domain, choices: [], addons: [] }],
+        products: [
+          { productId: offer.id, parentId: null, quantity: 1, cycle: "monthly", domain, choices: [], addons: [] },
+        ],
         domains: [],
         renewals: [],
+        renewedServices: [],
         promotion: null,
       },
       registrant: null,

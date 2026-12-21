@@ -92,7 +92,16 @@ export const report: Messages["report"] = {
       about:
         "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
     },
-    servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
+    servers: {
+      title: "Serverauslastung",
+      about:
+        "Wie viele Dienste auf jedem Server laufen und was sie im Monat einbringen und der Server kostet, in Ihrer Währung.",
+    },
+    usage: {
+      title: "Vollste Konten",
+      about:
+        "Was jeder laufende Dienst verbraucht hat, als sein Panel zuletzt gefragt wurde, in der vergangenen Woche. Größen in Megabyte, Anteile an den Limits.",
+    },
     support: {
       title: "Support nach Abteilung",
       about: "Im Zeitraum eröffnete Anfragen und wie schnell und wie gut sie beantwortet wurden.",
@@ -219,6 +228,13 @@ export const report: Messages["report"] = {
     suspended: "Gesperrt",
     pending: "Ausstehend",
     limit: "Obergrenze",
+    income: "Einnahmen pro Monat",
+    cost: "Kosten pro Monat",
+    margin: "Marge pro Monat",
+    disk: "Speicher (MB)",
+    diskShare: "Vom Speicherlimit",
+    traffic: "Datenverkehr (MB)",
+    trafficShare: "Vom Traffic-Limit",
     department: "Abteilung",
     tickets: "Anfragen",
     stillOpen: "Noch offen",
@@ -241,6 +257,8 @@ export const report: Messages["report"] = {
     registeredOn: "Registriert am",
     lastSignIn: "Letzte Anmeldung",
     nextDue: "Nächste Fälligkeit",
+    quantity: "Menge",
+    endsOn: "Endet am",
     recurring: "Wiederkehrender Betrag",
     number: "Nummer",
     issuedOn: "Ausgestellt am",

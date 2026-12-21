@@ -1,0 +1,342 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d5728d77-f2ae-4e0c-b441-886d639d7fc0",
+  "prevIds": [
+    "2aa921ec-8665-4b5e-8790-8a75c0f6f6d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|uq|public.pay_methods.pay_methods_customer_id_gateway_token_unique",
+        "n|uq|public.pay_methods.pay_methods_customer_id_gateway_token_unique",
+        "e|uq|public.pay_methods.pay_methods_customer_id_gateway_token_unique",
+        "n|con|public.pay_methods.pay_methods_customer_id_gateway_token_unique",
+        "n|rel|public.pay_methods_customer_id_gateway_token_unique"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "e|col|public.pay_methods.customer_id",
+        "e|col|public.pay_methods.gateway",
+        "e|col|public.pay_methods.token"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.pay_methods.customer_id.gateway.token"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "digest"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.digest",
+        "n|col|public.pay_methods.digest",
+        "e|col|public.pay_methods.digest"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_aliases",
+        "is_of_same"
+      ],
+      "writes": [
+        "s|col|public.ticket_aliases.is_of_same",
+        "n|col|public.ticket_aliases.is_of_same",
+        "e|col|public.ticket_aliases.is_of_same"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "task"
+      ],
+      "writes": [
+        "s|col|public.failures.task",
+        "n|col|public.failures.task",
+        "e|col|public.failures.task"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "matter"
+      ],
+      "writes": [
+        "s|col|public.failures.matter",
+        "n|col|public.failures.matter",
+        "e|col|public.failures.matter"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_aliases",
+        "access_key"
+      ],
+      "writes": [
+        "s|col|public.ticket_aliases.access_key",
+        "n|col|public.ticket_aliases.access_key",
+        "e|col|public.ticket_aliases.access_key"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "access_key"
+      ],
+      "writes": [
+        "s|col|public.tickets.access_key",
+        "n|col|public.tickets.access_key",
+        "e|col|public.tickets.access_key"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "token"
+      ],
+      "writes": [
+        "s|colprop|public.pay_methods.token.type",
+        "s|colprop|public.pay_methods.token.default"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.pay_methods.token"
+      ],
+      "sqlHash": "0a1cb7cedd2bafd6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "job"
+      ],
+      "writes": [
+        "s|colprop|public.failures.job.type",
+        "s|colprop|public.failures.job.default"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public",
+        "n|col|public.failures.job"
+      ],
+      "sqlHash": "37f030874deebba2"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|uq|public.pay_methods.pay_methods_customer_id_gateway_digest_unique",
+        "n|uq|public.pay_methods.pay_methods_customer_id_gateway_digest_unique",
+        "e|uq|public.pay_methods.pay_methods_customer_id_gateway_digest_unique",
+        "n|con|public.pay_methods.pay_methods_customer_id_gateway_digest_unique",
+        "n|rel|public.pay_methods_customer_id_gateway_digest_unique"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.pay_methods.customer_id",
+        "n|col|public.pay_methods.gateway",
+        "n|col|public.pay_methods.digest"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tickets"
+      ],
+      "writes": [
+        "s|ck|public.tickets.tickets_requester",
+        "n|ck|public.tickets.tickets_requester",
+        "e|ck|public.tickets.tickets_requester",
+        "n|con|public.tickets.tickets_requester"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.customer_id",
+        "n|col|public.tickets.guest_name",
+        "n|col|public.tickets.guest_email",
+        "n|col|public.tickets.contact_id",
+        "n|col|public.tickets.service_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "is_of_same",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "task",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "matter",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "pay_methods_customer_id_gateway_digest_unique",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id",
+          "gateway",
+          "digest"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"tickets\",\"access_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_aliases\",\"access_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"pay_methods\",\"pay_methods_customer_id_gateway_token_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"pay_methods\",\"token\"]",
+      "set": {
+        "type": "bytea"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"failures\",\"job\"]",
+      "set": {
+        "type": "bytea"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tickets\",\"tickets_requester\"]",
+      "set": {
+        "value": "case when \"customer_id\" is null\n        then num_nulls(\"guest_name\", \"guest_email\") = 0 and num_nonnulls(\"contact_id\", \"service_id\") = 0\n        else num_nonnulls(\"guest_name\", \"guest_email\") = 0 end"
+      }
+    }
+  ]
+}

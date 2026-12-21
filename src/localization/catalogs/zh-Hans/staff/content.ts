@@ -55,7 +55,6 @@ export const content: StaffTexts["content"] = {
     owners: "拥有特定产品的客户",
     ownersHint: "只要相应的服务处于激活状态就可以下载，在服务页面上也能找到。",
     products: "产品",
-    addons: "附加项",
     file: "文件",
     elsewhere: "其他网站",
     url: "网址",

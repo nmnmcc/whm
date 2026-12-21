@@ -7,11 +7,14 @@ import {
   AdminId,
   ContactId,
   CustomerId,
+  DeliveryId,
+  HookDeliveryId,
   DomainId,
   InvoiceId,
   MailAccountId,
   MailId,
   QuoteId,
+  ServerId,
   ServiceId,
 } from "./Ids.ts";
 import { Message } from "./Message.ts";
@@ -28,12 +31,17 @@ import { StaffNotice } from "./Vocabulary.ts";
  */
 export const ServiceJob = Schema.Literals([
   "create",
+  "createSilently",
   "change",
   "suspendOverdue",
   "unsuspendPaid",
   "terminateOverdue",
   "terminateRequested",
   "terminateWithdrawn",
+  "terminateOnDay",
+  "suspendWithParent",
+  "unsuspendWithParent",
+  "terminateWithParent",
   "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
@@ -87,14 +95,20 @@ export const Job = Schema.TaggedUnion({
   Charge: { invoiceId: InvoiceId },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
+  /** Sends what happened to where a hook leads. */
+  Tell: { deliveryId: HookDeliveryId },
   /** Asks an authority about a number that a customer has entered. */
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
   TaxIds: { authority: AuthorityName },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
+  /** Hands an e-invoice to the access point to Peppol, or asks it what has become of one. */
+  Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
+  /** Asks the panel of a server what each of its services uses on a day. */
+  Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { day: CalendarDate },
   /** Looks at where the domains of some hosting services lead, and at their certificates. */
   Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
@@ -121,10 +135,13 @@ export const Task = Schema.Literals([
   ...DomainJob.literals,
   "charge",
   "mail",
+  "tell",
   "taxId",
   "taxIds",
   "taxRates",
+  "deliver",
   "mailbox",
+  "usage",
   "daily",
   "look",
   "move",
@@ -137,10 +154,13 @@ export const taskOf = Job.match({
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
   Mail: (): Task => "mail",
+  Tell: (): Task => "tell",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",
+  Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
+  Usage: (): Task => "usage",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
@@ -152,13 +172,17 @@ export const matterOf = Job.match({
   Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
   Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
   Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>
     recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
+  // The hook is named, and its page has the attempts.
+  Tell: () => null,
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  Usage: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

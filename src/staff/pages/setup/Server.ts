@@ -1,4 +1,5 @@
-import { Array, Schema } from "effect";
+import { LinkButton } from "@nmnmcc/material/Button";
+import { Array, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,13 +10,14 @@ import { Head, Part } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
-import { panels } from "#domain/Modules";
+import { panels, signsIn } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Connection } from "./Connection.ts";
+import { PanelEntrance } from "./PanelEntrance.ts";
 import { AnswerBadge, EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
@@ -55,7 +57,7 @@ export const Server = Html.component({
       const { instant, number } = words.format;
       const { vocabulary } = words.messages;
       return LoadedPage(h, words, h.queries.server, (server) => {
-        const { accounts, answers, hostname, id, maxAccounts, module, name, vitals } = server;
+        const { accounts, answers, hostname, id, location, maxAccounts, module, name, vitals } = server;
         const used =
           maxAccounts === null
             ? own.used(words.format.count(accounts))
@@ -68,12 +70,21 @@ export const Server = Html.component({
                 title: page.title(h.h1),
                 state: ServerState(h, texts, server),
                 about: h.span(
-                  `${panels[module].label} · ${hostname} · `,
+                  `${Array.join(Array.filter([panels[module].label, hostname, location], String.isNonEmpty), " · ")} · `,
                   visit.sees("Services")
                     ? h.a.attr("href", StaffRoute.Services.href({ search: { serverId: id } })).children(used)
                     : used,
                 ),
                 actions: [
+                  signsIn(module) && PanelEntrance(h, { props: { id } }),
+                  panels[module].lists &&
+                    visit.sees("ServerAccounts") &&
+                    LinkButton(h, {
+                      label: texts.comparison.open,
+                      icon: "compare_arrows",
+                      color: "tonal",
+                      href: StaffRoute.ServerAccounts.href({ params: { id } }),
+                    }),
                   Menu(h, {
                     props: {
                       subject: id,
@@ -91,7 +102,7 @@ export const Server = Html.component({
                   }),
                 ],
               }),
-              Connection(h, { key: id, props: { id, hostname } }),
+              Connection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
               (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
                 Part(
                   h,
@@ -114,7 +125,8 @@ export const Server = Html.component({
                 ),
               EditForm(h, {
                 props: { subject: id, initial: filled(server) },
-                view: (form) => ServerInputs(h, words, texts, form, false),
+                // The first currency is the default one, in which the operator thinks.
+                view: (form) => ServerInputs(h, words, texts, form, false, Array.head(visit.site.currencies)),
               }),
             ),
         });

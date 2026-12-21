@@ -124,6 +124,11 @@ curl "$WSCTL/api/staff/customers?before=$LAST" --header "Authorization: Bearer $
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers.
 
+`/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
+tickets, payments and cards. It answers with the best of each kind, and only with kinds that the key may see. Every word has
+to be in the record, capitals and accents do not matter, and one word must have at least three letters, or two in Chinese,
+Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is left out.
+
 ## Errors
 
 | Status | Body                               | Meaning                                                                   |
@@ -153,8 +158,8 @@ harmless. What helps:
 There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too, and is refused
 with the rule `too_many_attempts`. Try again after a minute or more. A body can have 2 MiB, apart from attachments.
 
-wsctl sends no webhooks. To learn of changes, ask from time to time. An answer that has not changed costs wsctl very
-little.
+To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
+works as well: an answer that has not changed costs wsctl very little.
 
 ## As a customer
 

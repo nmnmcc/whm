@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automação",
     projects: "Projetos",
     books: "Contabilidade",
+    einvoicing: "Faturas eletrônicas",
   },
   setting: {
     companyName: { label: "Nome da empresa", help: "Aparece nas faturas, nos e-mails e no topo de cada página." },
@@ -178,6 +179,18 @@ export const settings: Messages["settings"] = {
       help: "Uma nota de débito acrescenta algo a uma fatura, como uma multa por atraso.",
     },
     invoiceDaysBefore: { label: "Faturar renovações", help: "Para que haja tempo de pagar." },
+    billOnRegistrationDay: {
+      label: "Cobrar no dia do cadastro",
+      help: "Cada cliente paga os serviços no dia do mês em que se cadastrou. Isso prevalece sobre o dia de cobrança de um produto e não vale para domínios e adicionais.",
+    },
+    renewAhead: {
+      label: "Renovação antecipada",
+      help: "Os clientes podem pagar o próximo período de um serviço antes de receber a fatura. Isso não é possível enquanto houver uma fatura do serviço em aberto ou um pedido de cancelamento.",
+    },
+    renewAheadDays: {
+      label: "Antecedência da renovação",
+      help: "Para cada ciclo de cobrança. 0 significa que os serviços desse ciclo não podem ser renovados antes. Um produto pode ter limites próprios.",
+    },
     invoiceDaysFor: {
       label: "Faturar com antecedência, por ciclo",
       help: "Deixe um campo em branco para usar o número de dias acima. Quem paga por ano costuma querer mais tempo.",
@@ -279,9 +292,45 @@ export const settings: Messages["settings"] = {
       label: "Crédito na troca por um plano menor",
       help: "Clientes que mudam para um plano mais barato recebem como crédito a diferença referente ao período já pago.",
     },
+    customerActions: {
+      label: "O que os clientes podem fazer com as suas máquinas",
+      help: "Somente onde o painel da máquina permite. Reinstalar apaga tudo o que há nela.",
+    },
+    handWork: {
+      label: "Departamento para trabalho manual",
+      help: "Para um produto sem painel, o wsctl abre um ticket nele quando um serviço precisa ser configurado, suspenso, reativado, excluído ou alterado, a menos que a equipe já o tenha feito. Nenhum: ninguém é avisado.",
+    },
+    accountNames: {
+      label: "Como os nomes de conta são criados",
+      help: "Painéis com limites próprios podem encurtá-los.",
+    },
+    panelPasswordLength: {
+      label: "Tamanho das novas senhas",
+      help: "Das contas nos painéis. Elas têm letras minúsculas e maiúsculas e dígitos.",
+    },
+    panelPasswordSigns: {
+      label: "Sinais nas novas senhas",
+      help: "Como ! ou %. Alguns painéis e programas dos clientes lidam mal com eles.",
+    },
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
+    },
+    checkNewCustomers: {
+      label: "Verificar pedidos de novos clientes",
+      help: "Pedidos de clientes sem serviço ativo esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
+    },
+    afterOrder: {
+      label: "Depois do pedido, mostrar",
+      help: "O que o cliente vê primeiro. Ele só é levado ao provedor de pagamento se tiver escolhido um; caso contrário, vê a fatura.",
+    },
+    mailFirstInvoice: {
+      label: "Enviar a primeira fatura por e-mail",
+      help: "Define se a fatura do pedido também é enviada por e-mail. Sem isso, ela fica na sua página e na confirmação do pedido.",
+    },
+    firstInvoiceDays: {
+      label: "Prazo para pagar um pedido",
+      help: "Quantos dias depois do pedido vence a sua fatura.",
     },
     cancellation: {
       label: "Cancelamento pelos clientes",
@@ -564,7 +613,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Manter o registro dos módulos por",
-      help: "Chamadas a painéis, registradores e provedores de pagamento.",
+      help: "Chamadas a painéis, registradores e provedores de pagamento, tarefas com falha, notificações enviadas e os dias das tarefas diárias.",
+    },
+    deleteActivitiesAfter: {
+      label: "Excluir entradas do registro de atividades após",
+      help: "No mínimo 30 dias. O que clientes e equipe fizeram antes disso não pode mais ser consultado.",
+    },
+    deleteMailsAfter: {
+      label: "Excluir e-mails enviados após",
+      help: "No mínimo 30 dias. Eles somem do registro da equipe e da conta do cliente.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Excluir anexos após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem de um chamado fechado. As mensagens ficam.",
+    },
+    deleteTicketsAfter: {
+      label: "Excluir chamados fechados após",
+      help: "No mínimo 30 dias, contados a partir da última mensagem. Mensagens, notas e anexos são excluídos junto.",
     },
     keepIncomingMails: {
       label: "Manter os e-mails recebidos por",
@@ -589,6 +654,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "Os números pelos quais seu consultor tributário identifica você, e o mês em que seu exercício fiscal começa.",
+    },
+    invoiceFormat: {
+      label: "O que os clientes recebem",
+      help: "A menos que uma conta escolha por si. Cada formato vem com o PDF.",
+    },
+    companyRegistration: {
+      label: "Número no registro comercial",
+      help: "Faturas eletrônicas precisam dele se sua empresa não tiver número de IVA.",
+    },
+    invoiceContact: {
+      label: "Contato para faturas",
+      help: "Uma pessoa ou um departamento que os compradores podem procurar. A XRechnung precisa dele.",
+    },
+    invoicePhone: {
+      label: "Telefone para faturas",
+      help: "A XRechnung precisa dele, junto com o endereço de e-mail da sua empresa.",
+    },
+    bankAccount: {
+      label: "Conta bancária",
+      help: "O IBAN ou número da conta para o qual os clientes transferem o dinheiro.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "O código do seu banco, se as transferências precisarem dele.",
+    },
+    untaxedCategory: {
+      label: "Linhas sem imposto",
+      help: "Como as faturas eletrônicas chamam as linhas que suas regras de impostos não tributam.",
+    },
+    untaxedReason: {
+      label: "Por que não são tributadas",
+      help: "Aparece nas faturas eletrônicas ao lado dessas linhas, como a lei que as isenta.",
+    },
+    peppolId: {
+      label: "Identificador Peppol",
+      help: "Onde sua empresa recebe documentos pelo Peppol, e de onde eles são enviados.",
     },
   },
   lookFile: {
@@ -629,6 +730,17 @@ export const modules: Messages["modules"] = {
     clientIp: "Endereço IP deste servidor",
     clone: "Máquina virtual a ser clonada",
     cloudInit: "Usar cloud-init",
+    allocations: "Portas adicionais",
+    backups: "Backups",
+    cpuPercent: "CPU (%)",
+    databases: "Bancos de dados",
+    diskMegabytes: "Disco (MB)",
+    dockerImage: "Imagem Docker",
+    eggId: "ID do egg",
+    environment: "Variáveis",
+    io: "Peso de E/S de bloco",
+    startup: "Comando de inicialização",
+    swapMegabytes: "Swap (MB)",
     cores: "Núcleos de CPU",
     currency: "Moeda",
     customerId: "ID do cliente",
@@ -637,20 +749,38 @@ export const modules: Messages["modules"] = {
     guest: "Tipo de convidado",
     instructions: "Instruções de pagamento",
     ip: "Endereço IP",
+    image: "Imagem",
+    ips: "Endereços IPv4",
+    keepDns: "Manter a zona DNS",
     keepMethods: "Salvar formas de pagamento para renovações",
+    location: "Localização",
+    locationId: "ID da localização",
     memoryMegabytes: "Memória (MB)",
     node: "Nó",
+    nodeGroup: "ID do grupo de nós",
+    osId: "ID do sistema operacional",
+    osTemplate: "Modelo de sistema operacional",
     package: "Pacote",
     plan: "Plano de serviço",
+    planId: "ID do plano",
+    planName: "Nome do plano",
+    projectId: "ID do projeto",
     publishableKey: "Chave publicável",
+    serverType: "Tipo de servidor",
     reseller: "Conta de revenda",
+    resellerAccounts: "Contas da revenda",
+    resellerDiskGigabytes: "Disco da revenda em GB",
+    resellerTrafficGigabytes: "Tráfego da revenda em GB",
+    oversell: "Venda acima da capacidade",
     resellerId: "ID de revenda",
     sandbox: "Ambiente de testes",
     secret: "Segredo",
     secretKey: "Chave secreta",
+    serverId: "ID do servidor",
     start: "Iniciar após a criação",
     storage: "Armazenamento",
     template: "Modelo de contêiner",
+    virtualization: "Virtualização",
     transactionKey: "Chave de transação",
     webhookId: "ID do webhook",
     webhookSecret: "Chave de assinatura do webhook",
@@ -666,16 +796,32 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Banco, titular, agência e número da conta ou IBAN, e o que mais for necessário para a transferência.",
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
+    "cpanel.keepDns":
+      "Quando a conta é excluída, o domínio continua no DNS do servidor, por exemplo para e-mails hospedados em outro lugar.",
+    "cpanel.oversell": "A revenda pode dar aos clientes mais disco e tráfego do que tem. Só com limites para ambos.",
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
+    "einvoicebe.apiKey":
+      "No e-invoice.be, em API settings da empresa. Com a chave de uma empresa sandbox, cada documento vai por e-mail para a empresa em vez de passar pelo Peppol.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "directadmin.reseller":
+      "Os clientes podem criar e administrar as próprias contas. O pacote passa a ser um pacote de revenda, e o endereço IP fica em branco.",
+    "enhance.plan":
+      "Nome de um plano de hospedagem da sua organização no Enhance. Ele define todos os limites da assinatura.",
     "gocardless.accessToken": "Um token de acesso da GoCardless com permissão de leitura e escrita.",
     "gocardless.sandbox": "Usa api-sandbox.gocardless.com, que exige uma conta separada.",
     "gocardless.webhookSecret":
       "Crie na GoCardless um endpoint de webhook com o endereço acima. Depois, copie o segredo dele.",
+    "hestiacp.ip": "Deixe em branco para que o HestiaCP escolha o endereço.",
+    "hestiacp.package": "Nome de um pacote no HestiaCP. Ele define todos os limites da conta.",
+    "hetzner.image": "A imagem com a qual as máquinas são criadas e reinstaladas, como ubuntu-24.04.",
+    "hetzner.location": "Onde as máquinas são criadas, como nbg1.",
+    "hetzner.serverType": "Como cpx22. Uma máquina recebe dele seus núcleos, sua memória e seu disco.",
     "hmrc.clientId":
       "No Developer Hub do HMRC, no seu aplicativo, junto com o segredo. Ele precisa da API “Check a UK VAT number”, versão 2.",
     "hmrc.sandbox": "Usa test-api.service.hmrc.gov.uk, que só conhece números fictícios.",
+    "interworx.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "interworx.package": "Nome de um pacote do SiteWorx no NodeWorx. Os limites dele são copiados para a conta.",
     "mollie.apiKey":
       "No painel do Mollie, em Developers › API keys. Uma chave de teste, que começa com test_, faz pagamentos apenas de teste.",
     "mollie.keepMethods":
@@ -693,14 +839,29 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Crie um webhook no mesmo aplicativo com o endereço e os eventos acima. Depois, copie o ID dele.",
     "plesk.ip": "Deixe em branco para usar o endereço IP do servidor.",
+    "plesk.reseller":
+      "Os clientes podem criar e administrar os próprios clientes. O plano de serviço passa a ser um plano de revenda, e o endereço IP fica em branco.",
     "proxmox.clone": "O ID do modelo do qual as novas máquinas são clonadas.",
     "proxmox.cloudInit": "Somente se o modelo tiver uma unidade cloud-init. Ela define o usuário e a senha.",
     "proxmox.template": "O volume do modelo, por exemplo local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "pterodactyl.cpuPercent": "100 para cada núcleo. 0 remove o limite.",
+    "pterodactyl.diskMegabytes": "0 remove o limite.",
+    "pterodactyl.environment": 'As variáveis do egg como objeto JSON, como {"SERVER_JARFILE": "server.jar"}.',
+    "pterodactyl.io": "Entre 10 e 1000.",
+    "pterodactyl.locationId": "O Pterodactyl escolhe ali um node e portas livres nele.",
+    "pterodactyl.swapMegabytes": "-1 remove o limite, 0 desativa o swap.",
     "resellerclub.apiKey":
       "No painel da ResellerClub, em Settings > API. Libere ali também o endereço IP deste servidor.",
     "resellerclub.customerId": "O cliente na ResellerClub em cujo nome todos os domínios são registrados.",
     "resellerclub.resellerId": "Aparece no seu perfil no painel da ResellerClub.",
     "resellerclub.sandbox": "Usa test.httpapi.com, que exige uma conta de demonstração.",
+    "solusvm1.node": "O nome do nó em que as máquinas são criadas. Deixe em branco para usar um grupo de nós.",
+    "solusvm1.nodeGroup": "Quando nenhum nó é informado, o SolusVM escolhe um deste grupo.",
+    "solusvm1.osTemplate":
+      "O nome do arquivo do modelo sem a extensão, por exemplo centos-7-x86_64. As máquinas são criadas e reinstaladas a partir dele.",
+    "solusvm1.planName": "O nome do plano no SolusVM. A máquina recebe dele seus recursos.",
+    "solusvm2.osId": "A imagem de sistema operacional com a qual as máquinas são criadas e reinstaladas.",
+    "solusvm2.projectId": "Um projeto do usuário cujo token o wsctl usa. Todas as máquinas são criadas nele.",
     "stripe.keepMethods":
       "Os cartões e as contas bancárias com que os clientes pagam ficam salvos na Stripe, e as renovações passam a ser cobradas automaticamente.",
     "stripe.publishableKey":
@@ -708,6 +869,43 @@ export const modules: Messages["modules"] = {
     "stripe.secretKey": "No painel da Stripe, em Developers > API keys. Começa com sk_ ou rk_.",
     "stripe.webhookSecret":
       "Crie um endpoint de webhook no painel da Stripe com o endereço e os eventos acima. Depois, copie a chave de assinatura, que começa com whsec_.",
+    "virtualizor.cores": "Deixe em branco para usar o valor do plano.",
+    "virtualizor.memoryMegabytes": "Deixe em branco para usar o valor do plano.",
+    "virtualizor.osId": "O modelo de sistema operacional com o qual as máquinas são criadas e reinstaladas.",
+    "virtualizor.planId": "O plano no Virtualizor. A máquina recebe dele tudo o que o produto não define.",
+    "virtualizor.serverId": "O servidor em que as máquinas são criadas. O servidor mestre é o 0.",
+    "virtualmin.plan":
+      "Nome de um plano de conta (Account Plan) no Virtualmin. Um servidor novo recebe os recursos e os limites dele; uma alteração, só os limites.",
   },
-  guest: { lxc: "Contêiner (LXC)", qemu: "Máquina virtual (QEMU)" },
+  guest: {
+    lxc: "Contêiner (LXC)",
+    qemu: "Máquina virtual (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
+  limit: {
+    disk: "Espaço em disco (GB)",
+    traffic: "Tráfego por mês (GB)",
+    domains: "Domínios",
+    subdomains: "Subdomínios",
+    parkedDomains: "Domínios estacionados",
+    mailboxes: "Caixas de e-mail",
+    forwarders: "Encaminhamentos de e-mail",
+    mailingLists: "Listas de e-mail",
+    autoresponders: "Respostas automáticas",
+    databases: "Bancos de dados",
+    ftpAccounts: "Contas FTP",
+    anonymousFtp: "FTP anônimo (1 ou 0)",
+    cgi: "Scripts CGI (1 ou 0)",
+    php: "PHP (1 ou 0)",
+    shell: "Acesso shell (1 ou 0)",
+    cron: "Tarefas cron (1 ou 0)",
+    ssl: "SSL (1 ou 0)",
+    spamFilter: "Filtro de spam (1 ou 0)",
+    dnsControl: "Registros DNS (1 ou 0)",
+    systemInfo: "Informações do sistema (1 ou 0)",
+  },
+  addons: "Plano adicional",
 };

@@ -191,6 +191,24 @@ export const mail: Messages["mail"] = {
       subject: `服務已恢復：${service}`,
       body: letter(`您的服務 ${service} 已恢復。`, "您可以在此管理服務：\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `服務已變更：${service}`,
+      body: letter(
+        `您的服務已變更，現在為 ${service}。{{#price}}價格為 {{price}}（{{cycle}}）。{{/price}}`,
+        "您可以在此管理服務：\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `已收到您的取消申請：${service}`,
+      body: letter(
+        `我們已收到您對 ${service} 的取消申請。{{#endsOn}}服務可使用至 {{endsOn}}，之後將連同所有資料一併刪除。{{/endsOn}}{{^endsOn}}服務及其所有資料正在刪除。{{/endsOn}}`,
+        "如果這不是您的本意，請立即聯絡我們：\n{{link}}",
+      ),
+    },
+    ServiceEnded: {
+      subject: `服務已終止：${service}`,
+      body: letter(`您的服務 ${service} 已終止，不會再產生費用。`, "如需再次使用或有任何疑問，請聯絡我們。"),
+    },
     DomainRegistered: {
       subject: "網域 {{domain}} 已註冊",
       body: letter(
@@ -359,6 +377,33 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{project}}",
       body: paragraphs("{{actor}} 在專案「{{project}}」的訊息中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffCancellation: {
+      subject: "取消申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+      body: paragraphs(
+        "{{customer}} 申請終止以下服務：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+        "終止時間：{{end}}",
+        given("reason", "原因：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffTodo: {
+      subject: "待辦：{{todo}}",
+      body: paragraphs(
+        "需要處理：{{todo}}",
+        given("dueOn", "截止日期：{{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
+    StaffSummary: {
+      subject: "{{day}} 每日工作{{#failures}}：{{failures}} 項失敗{{/failures}}",
+      body: paragraphs(
+        "{{day}} 完成了以下工作：",
+        "{{details}}",
+        given("failures", "失敗：{{failures}}"),
+        "檢視全部詳情：\n{{link}}",
+      ),
+    },
     StaffNoteMention: {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在關於客戶「{{customer}}」的備註中提到了您：", "{{message}}", "{{link}}"),
@@ -379,6 +424,15 @@ export const mail: Messages["mail"] = {
         "爭議詳情：\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{customer}} 的電子帳單：{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "客戶：{{customer}}",
+        given("reason", "存取點的答覆：{{reason}}"),
+        "帳單詳情：\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "以 {{email}} 登入失敗次數過多",
       body: paragraphs(
@@ -386,6 +440,10 @@ export const mail: Messages["mail"] = {
         "在 {{until}} 之前，任何人都無法從該網路登入。",
         "如果不是您或同事所為，請查看該網路的其他存取，並在必要時延長封鎖時間：\n{{link}}",
       ),
+    },
+    StaffEvent: {
+      subject: "事件：{{event}}",
+      body: paragraphs("{{event}}", "{{details}}", given("link", "請在此查看：\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),

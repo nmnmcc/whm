@@ -2,11 +2,12 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Fiber, Layer, Record, Redacted, type Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { Account, Server } from "#server/modules/Panel";
+import type { MachineAction } from "#domain/Modules";
+import type { Account, Panel, Server } from "#server/modules/Panel";
 import { proxmox } from "#server/modules/panels/Proxmox";
 
 import { type Received, type Reply, simulate } from "../../support/http.ts";
-import { failureOf, server as other, account as shop } from "../../support/panels.ts";
+import { account as shop, failureOf, givePassword, server as other } from "../../support/panels.ts";
 
 const server: Server = { ...other, username: "root@pam!billing", secret: Redacted.make("0b6c-secret") };
 
@@ -431,7 +432,7 @@ describe("A container", () => {
   it.effect("does not get a password from outside", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([]);
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      assert.strictEqual((yield* failureOf(givePassword(hypervisor, account))).reason, "Unsupported");
       yield* assertHeard;
     }),
   );
@@ -490,7 +491,7 @@ describe("A virtual machine", () => {
       );
       yield* hypervisor.create(fresh);
       yield* assertHeard;
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      assert.strictEqual((yield* failureOf(givePassword(hypervisor, account))).reason, "Unsupported");
     }),
   );
 
@@ -631,7 +632,7 @@ describe("A virtual machine", () => {
         [listing(guestIn("pve1", "qemu")), turn(`PUT ${guest}/config`, yes(), { cipassword: "s3cret&=x" })],
         machine,
       );
-      yield* hypervisor.setPassword(account);
+      yield* givePassword(hypervisor, account);
       yield* assertHeard;
       assert.isUndefined(hypervisor.usage);
     }),
@@ -682,6 +683,94 @@ describe("A task of Proxmox", () => {
       yield* Fiber.interrupt(fiber);
       yield* TestClock.adjust("1 minute");
       assert.strictEqual((yield* received).length, 4);
+    }),
+  );
+});
+
+/** Does what the driver offers for guests, which it must offer. */
+const acting = (hypervisor: Panel, action: MachineAction) =>
+  Effect.flatMap(Effect.orDie(Effect.fromNullishOr(hypervisor.act?.[action])), (run) => run(account));
+
+describe("What can be done to a guest", () => {
+  const lxc = "/nodes/pve1/lxc/101";
+
+  it.effect("shuts it down by asking its system, and only if it runs", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        stateOf(lxc, "running"),
+        turn(`POST ${lxc}/status/shutdown`, yes(`"${task("vzshutdown")}"`)),
+        ending("vzshutdown"),
+        listing(guestIn("pve1", "lxc")),
+        stateOf(lxc, "stopped"),
+      ]);
+      yield* acting(hypervisor, "shutdown");
+      yield* acting(hypervisor, "shutdown");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("restarts it, or starts it if it is off", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        stateOf(lxc, "running"),
+        turn(`POST ${lxc}/status/reboot`, yes(`"${task("vzreboot")}"`)),
+        ending("vzreboot"),
+        listing(guestIn("pve1", "lxc")),
+        stateOf(lxc, "stopped"),
+        ...startOf(lxc, "vzstart"),
+      ]);
+      yield* acting(hypervisor, "reboot");
+      yield* acting(hypervisor, "reboot");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("makes a container anew over itself, with the same ID", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        stateOf(lxc, "running"),
+        turn(`POST ${lxc}/status/stop`, yes(`"${task("vzstop")}"`)),
+        ending("vzstop"),
+        createContainer(yes(`"${task("vzcreate")}"`), { force: "1" }),
+        ending("vzcreate"),
+        ...startOf(lxc, "vzstart"),
+      ]);
+      yield* acting(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("clones a virtual machine anew into its ID", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/qemu/101";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          stateOf(guest, "running"),
+          turn(`POST ${guest}/status/stop`, yes(`"${task("qmstop")}"`)),
+          ending("qmstop"),
+          turn(`DELETE ${guest}`, yes(`"${task("qmdestroy")}"`), { purge: "1" }),
+          ending("qmdestroy"),
+          clone(yes(`"${task("qmclone", 9000)}"`)),
+          ending("qmclone", undefined, 9000),
+          configureMachine(yes()),
+          ...startOf(guest, "qmstart"),
+        ],
+        machine,
+      );
+      yield* acting(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("does nothing to a guest that is not there", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([listing(""), isFree()]);
+      assert.strictEqual((yield* failureOf(acting(hypervisor, "reboot"))).reason, "Refused");
+      yield* assertHeard;
     }),
   );
 });

@@ -1,0 +1,560 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3c79f0c5-fbad-4041-b2d0-35e13025d240",
+  "prevIds": [
+    "e7875aa9-75ef-4a7c-bdf9-3e474997f0e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "delivery_status"
+      ],
+      "writes": [
+        "s|enum|public.delivery_status",
+        "n|enum|public.delivery_status",
+        "e|enum|public.delivery_status",
+        "n|type|public.delivery_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "hook_deliveries"
+      ],
+      "writes": [
+        "s|tbl|public.hook_deliveries",
+        "n|tbl|public.hook_deliveries",
+        "e|tbl|public.hook_deliveries",
+        "n|rel|public.hook_deliveries",
+        "n|type|public.hook_deliveries",
+        "n|rel|public.hook_deliveries_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.delivery_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "hooks"
+      ],
+      "writes": [
+        "s|tbl|public.hooks",
+        "n|tbl|public.hooks",
+        "e|tbl|public.hooks",
+        "n|rel|public.hooks",
+        "n|type|public.hooks",
+        "n|rel|public.hooks_pkey",
+        "n|rel|public.hooks_name_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "hook_deliveries",
+        "hook_deliveries_hook_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.hook_deliveries_hook_id_id_index",
+        "n|idx|public.hook_deliveries_hook_id_id_index",
+        "e|idx|public.hook_deliveries_hook_id_id_index",
+        "n|rel|public.hook_deliveries_hook_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.hook_deliveries",
+        "n|sch|public",
+        "n|col|public.hook_deliveries.hook_id",
+        "n|col|public.hook_deliveries.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "hook_deliveries",
+        "hook_deliveries_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.hook_deliveries_created_at_index",
+        "n|idx|public.hook_deliveries_created_at_index",
+        "e|idx|public.hook_deliveries_created_at_index",
+        "n|rel|public.hook_deliveries_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.hook_deliveries",
+        "n|sch|public",
+        "n|col|public.hook_deliveries.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "hook_deliveries"
+      ],
+      "writes": [
+        "s|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "n|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "e|fk|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey",
+        "n|con|public.hook_deliveries.hook_deliveries_hook_id_hooks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.hook_deliveries",
+        "n|sch|public",
+        "n|tbl|public.hooks",
+        "n|sch|public",
+        "n|col|public.hook_deliveries.hook_id",
+        "n|col|public.hooks.id",
+        "e|uniqueness|public.hooks.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "hook_deliveries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "hooks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_status",
+        "values": [
+          "waiting",
+          "delivered",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "hook_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "event",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "status",
+        "type": "delivery_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "attempts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "events",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "conditions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "with_contact",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "destination",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "secret",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "former_secret",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "failing_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_hook_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "hook_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_hook_id_hooks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "hook_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "hooks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hook_deliveries",
+        "name": "hook_deliveries_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "hooks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "hooks_name_taken",
+        "nameExplicit": true,
+        "columns": [
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hooks",
+        "name": "hooks_events",
+        "value": "jsonb_array_length(\"events\") > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -20,9 +20,13 @@ export const profile = {
     notice: {
       tickets: "New messages in tickets",
       orders: "New orders",
+      cancellations: "Cancellations that customers ask for",
+      todos: "Work on domains that wsctl leaves to you",
+      summary: "A summary of the daily work",
       customers: "Details that customers change",
       failures: "Failed tasks",
       disputes: "Disputed payments",
+      einvoices: "E-invoices delivered or failed through Peppol",
       security: "Too many failed sign-ins of staff",
       domains: "Differences at registrars",
     },

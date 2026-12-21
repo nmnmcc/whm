@@ -39,6 +39,10 @@ in
     pkgs.nixfmt
     # hb-subset cuts the fonts for the demo, which everyone has to load who prints in it.
     pkgs.harfbuzz.dev
+    # The tests check electronic invoices against the published schemas and rules, and their PDF against PDF/A.
+    pkgs.libxml2.bin
+    pkgs.saxon-he
+    pkgs.verapdf
   ];
 
   services.postgres = {

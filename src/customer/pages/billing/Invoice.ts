@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -13,6 +14,7 @@ import { Day, Facts } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { Format } from "#domain/Electronic";
 import type { InvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
 import { wayOf } from "#localization/Cells";
@@ -41,6 +43,9 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
 }) {}
 
 const Message = UiSchema.TaggedEnum({ Begun: {} });
+
+/** The e-invoices of an account that receives the PDF alone are for staff. */
+const isReceived = (einvoice: Format | null): boolean => einvoice !== null && einvoice !== "pdf";
 
 const { Invoice: address } = Router.navigable(CustomerRoute);
 
@@ -117,6 +122,7 @@ export const Invoice = Html.component({
         const {
           buyer,
           corrections,
+          einvoice,
           hold,
           id,
           issuedOn,
@@ -151,6 +157,11 @@ export const Invoice = Html.component({
                     href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
                     color: "outlined",
                   }).attr("rel", "external"),
+                  ...(isReceived(einvoice)
+                    ? ElectronicButtons(h, words, (syntax) =>
+                        addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
+                      )
+                    : []),
                 ],
               }),
               h.div.attr("role", "status").children(state(invoice)),
@@ -199,6 +210,21 @@ export const Invoice = Html.component({
                       },
                       { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
                       { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
+                      ...(Array.some(corrections, (one) => isReceived(one.einvoice))
+                        ? [
+                            {
+                              name: words.messages.common.einvoice.file,
+                              cell: ({ einvoice: received, id: correction }: (typeof corrections)[number]) =>
+                                isReceived(received) &&
+                                ElectronicLinks(h, words, (syntax) =>
+                                  addressIn(
+                                    visit.site,
+                                    addresses.documents.correctionXml({ params: { id: correction, syntax } }),
+                                  ),
+                                ),
+                            },
+                          ]
+                        : []),
                       {
                         name: document.amount,
                         cell: ({ total: amount }) => format.money({ amount, currency }),

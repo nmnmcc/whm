@@ -5,19 +5,23 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
+import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelKind,
+  CorrectionKind,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
@@ -26,7 +30,7 @@ import {
   TicketField,
 } from "./Vocabulary.ts";
 
-/** What is done to the account of a service at its panel. */
+/** What is done to the account of a service at its panel, including what its module offers for machines. */
 export const ServiceAction = Schema.Literals([
   "create",
   "suspend",
@@ -35,8 +39,13 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
+
+/** What staff do by hand for a service whose product has no panel. */
+export const HandAction = ServiceAction.pick(["create", "suspend", "unsuspend", "terminate", "change"]);
+export type HandAction = typeof HandAction.Type;
 
 /** What is done to a domain at its registrar. */
 export const DomainAction = Schema.Literals([
@@ -61,7 +70,7 @@ export type DomainAction = typeof DomainAction.Type;
 
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
-  "addon",
+  "accessPoint",
   "admin",
   "affiliate",
   "announcement",
@@ -74,6 +83,9 @@ export const RecordKind = Schema.Literals([
   "application",
   "authority",
   "billable",
+  "boardNote",
+  "calendarEvent",
+  "campaign",
   "cannedReply",
   "category",
   "contact",
@@ -84,11 +96,16 @@ export const RecordKind = Schema.Literals([
   "extensionCategory",
   "download",
   "export",
+  "followUp",
   "gateway",
+  "hook",
+  "domain",
   "mailAccount",
   "mailFilter",
   "networkIssue",
   "optionGroup",
+  "order",
+  "orderLabel",
   "picture",
   "product",
   "productGroup",
@@ -98,6 +115,8 @@ export const RecordKind = Schema.Literals([
   "registrar",
   "role",
   "server",
+  "serverGroup",
+  "service",
   "settings",
   "store",
   "taskList",
@@ -106,6 +125,7 @@ export const RecordKind = Schema.Literals([
   "ticketRule",
   "ticketStatus",
   "tld",
+  "todo",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -189,6 +209,12 @@ export const Activity = Schema.TaggedUnion({
   PayMethodLapsed: { label: Text },
   DisputeOpened: { reference: Text, payment: Text, amount: Money },
   DisputeChanged: { reference: Text, state: DisputeState },
+  /** The invoice, or one of its credit and debit notes, went on through Peppol. */
+  DeliveryChanged: {
+    ...Invoice,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
+    state: DeliveryState,
+  },
   /** Evidence was written down. Until it is submitted, it can still change. */
   DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
   DisputeAccepted: { reference: Text },
@@ -197,19 +223,38 @@ export const Activity = Schema.TaggedUnion({
   OrderAccepted: Order,
   OrderCancelled: Order,
   OrderMarkedFraud: Order,
+  OrderReopened: Order,
+  OrderLabelled: { ...Order, label: Schema.NullOr(Text) },
+  OrderReferred: { ...Order, affiliate: Text },
+  OrderNotReferred: Order,
+  OrderCredited: { ...Invoice, order: Text, amount: Money },
 
   ServiceEdited: Service,
   /** Staff looked up its password. */
   ServicePasswordShown: Service,
   ServiceActed: { ...Service, action: ServiceAction },
+  /** A mailbox was made at the panel of a service. */
+  MailboxMade: { ...Service, address: Text },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
-  AddonOrdered: { ...Service, addon: Text },
+  /** It was made for an account that its server had already. */
+  ServiceTakenOver: Service,
+  /** It has ended, as its server had no account for it any more. */
+  ServiceLost: Service,
+  /** It says what its server says of its account. */
+  ServiceCorrected: Service,
+  ServiceEntered: Service,
+  /** Another customer has it now. The names are those of the two. */
+  ServiceHandedOver: { ...Service, from: Text, to: Text },
+  /** How many services or domains of one customer got another price at once. */
+  PricesChanged: { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int },
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
+  DomainEntered: Domain,
+  DomainHandedOver: { ...Domain, from: Text, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
@@ -283,6 +328,8 @@ export const Activity = Schema.TaggedUnion({
 
   /** What staff wrote to one customer or to several. */
   MessageSent: { subject: Text, customers: Schema.Int },
+  /** A campaign begins, rests, goes on or ends. */
+  CampaignMoved: { name: Text, status: CampaignStatus },
 
   AccountCreated: {},
   AccountClosed: {},
@@ -307,6 +354,8 @@ export const Activity = Schema.TaggedUnion({
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},
+  /** How invoices, credit notes and debit notes arrive. */
+  ReceivingChosen: {},
   /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},
@@ -348,6 +397,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** Staff were signed in to the panel of a server. */
+  ServerEntered: { name: Text },
+  /** Staff trust a certificate of a server that is not valid, and wsctl takes no other there. */
+  CertificateTrusted: { name: Text, fingerprint: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
@@ -365,8 +418,10 @@ export const Activity = Schema.TaggedUnion({
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text },
   JobDismissed: { task: Task, subject: Text },
+  /** An administrator tried whether a hook gets through. */
+  HookTested: { hook: Text },
   DailyWorkOrdered: {},
-  DailyWorkDone: { failures: Schema.Int },
+  DailyWorkDone: { day: CalendarDate, failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */

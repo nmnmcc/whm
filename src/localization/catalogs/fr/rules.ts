@@ -21,7 +21,11 @@ export const rule: Messages["rule"] = {
     "Le nombre de décimales ne peut plus être changé, car des prix ou des clients utilisent cette devise.",
   product_groups_slug_taken: "Un autre groupe de produits utilise déjà cette adresse de page.",
   products_slug_taken: "Un autre produit utilise déjà cette adresse de page.",
+  products_feature:
+    "Seule une option supplémentaire sans module propre peut modifier le service auquel elle se rattache.",
+  services_depth: "Une option supplémentaire ne peut pas avoir ses propres options supplémentaires.",
   products_in_stock: "Ce produit est épuisé.",
+  quantity_not_offered: "Ce produit n’est pas proposé dans cette quantité.",
   options_quantities: "La quantité maximale ne doit pas être inférieure à la quantité minimale.",
   promotions_code_taken: "Une promotion utilise déjà ce code.",
   promotions_dates: "La promotion ne doit pas se terminer avant d’avoir commencé.",
@@ -43,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Un autre compte relève déjà cette boîte aux lettres.",
   mail_filters_taken: "Ce filtre existe déjà.",
   domains_name_taken: "Ce domaine figure déjà dans notre système.",
+  hooks_name_taken: "Une notification porte déjà ce nom.",
   cancel_requests_one_open: "La résiliation de ce service a déjà été demandée.",
   affiliates_one_per_customer: "Ce compte participe déjà au programme d’affiliation.",
   invoice_items_funds: "Le crédit vendu doit avoir un prix et n’est pas taxé.",
@@ -60,11 +65,18 @@ export const rule: Messages["rule"] = {
   identities_taken: "Ce compte du service est déjà associé à une autre personne ici.",
   identities_one_each: "Vous avez déjà associé un compte de ce service. Veuillez d’abord le dissocier.",
   account_closed: "Ce compte est fermé.",
+  action_not_offered: "Cela ne peut pas se faire ici pour la machine. Veuillez nous écrire.",
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
-  addon_not_offered: "Ce service complémentaire n’est pas disponible pour ce service.",
+  address_area_unknown:
+    "Cet État, cette province ou cette région n’appartient pas au pays de l’adresse. Choisissez une entrée de la liste.",
+  address_unknown:
+    "Ni adresse e-mail ni domaine ne sont connus pour ce compte : il ne peut être rattaché à aucun client.",
+  addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
   affiliates_disabled: "Le programme d’affiliation est fermé.",
+  affiliate_unknown: "Ce client ne participe pas au programme d’affiliation.",
+  affiliate_is_customer: "Personne ne touche de commission sur ses propres commandes.",
   project_customer_linked:
     "Le projet comporte des demandes, des factures ou du temps facturé de son client : il ne peut donc pas passer à un autre client.",
   project_other_customer: "Cet élément appartient à un autre client que le projet.",
@@ -92,11 +104,13 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Ce dessin contient autre chose que des formes et du texte, par exemple un script ou un élément venant d’une autre adresse. Enregistrez-le en SVG simple ou en PNG.",
   auth_code_required: "Le transfert de ce domaine nécessite son code de transfert.",
+  campaign_not_in_state: "L’état de la campagne ne permet pas cette opération.",
   block_own_address: "Votre propre adresse fait partie de ce réseau : vous vous bloqueriez vous-même.",
   books_not_set_up: "Les comptes de la comptabilité ne sont pas encore définis.",
   books_rate_without_account:
     "Une facture de cette période a un taux de taxe pour lequel aucun compte de produits n’est défini.",
   cancellation_not_offered: "Les services ne peuvent pas être résiliés ici. Veuillez nous écrire.",
+  certificate_checked: "Le certificat de ce serveur doit être valide, wsctl n’en accepte donc aucun autre.",
   credentials_wrong: "L’adresse ou le mot de passe est incorrect.",
   credit_above_maximum: "Ce montant dépasse le crédit qui peut être ajouté actuellement.",
   credit_below_minimum: "Ce montant est inférieur au crédit minimal à ajouter en une fois.",
@@ -138,6 +152,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Cela n’est possible qu’avec un brouillon.",
   invoice_not_final: "Ce n’est pas encore une facture avec un numéro définitif. Modifiez-la plutôt.",
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
+  handover_addon: "Une option supplémentaire est transférée avec son service.",
+  handover_other_currency: "Les deux clients doivent payer dans la même devise.",
+  handover_to_owner: "Ce client le possède déjà.",
+  handover_unpaid: "La commande n’est pas encore payée. Veuillez faire régler la première facture ou l’annuler.",
   dispute_not_answerable: "Ce litige ne peut pas être traité ou abandonné ici.",
   currency_not_published: "La Banque centrale européenne ne publie aucun taux pour votre devise par défaut.",
   invoice_on_hold:
@@ -163,6 +181,7 @@ export const rule: Messages["rule"] = {
     "Le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
+  hook_not_encrypted: "L’adresse doit commencer par https://.",
   network_blocked:
     "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
@@ -170,6 +189,14 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",
   order_not_pending: "Cette commande a déjà été traitée.",
+  order_is_pending: "Cette commande est déjà en attente.",
+  order_not_paid: "Aucun paiement de cette commande ne peut être rendu.",
+  order_not_refunded:
+    "La commande est annulée et son montant est désormais un crédit du compte, mais le prestataire de paiement ne l’a pas remboursé. Veuillez le rembourser depuis la page du paiement.",
+  order_not_withdrawn: "Seule une commande annulée ou signalée comme frauduleuse peut être supprimée.",
+  order_labels_name_taken: "Un statut de commande porte déjà ce nom.",
+  record_needed:
+    "Cette fiche ne peut pas être supprimée : elle n’est pas encore terminée, ou une facture valable s’y rapporte.",
   passkey_alone:
     "Cette clé d’accès ne vérifie pas qui tient l’appareil. Connectez-vous avec votre mot de passe, puis utilisez-la comme deuxième étape.",
   passkey_missing:
@@ -196,10 +223,14 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Un paiement est déjà en cours pour cette facture.",
   payout_below_minimum: "Le solde n’a pas atteint le minimum requis pour un versement.",
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
+  note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",
+  price_change_outdated: "Quelque chose a changé depuis la vérification. Vérifiez à nouveau ce qui changerait de prix.",
   product_not_available: "Ce produit n’est pas disponible.",
   promotion_not_valid: "Ce code promotionnel n’existe pas, a expiré ou ne s’applique pas à votre commande.",
+  renewal_not_offered:
+    "Ce service ne peut pas être renouvelé maintenant. Il est trop tôt, ou une facture le concernant est en attente.",
   quote_accepted: "Ce devis a été accepté et ne peut plus être modifié.",
   quote_expired: "Ce devis a expiré.",
   quote_not_open: "Ce devis n’est plus ouvert.",
@@ -233,5 +264,32 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Le service ne peut pas être modifié de cette façon.",
   upgrade_paid_ahead:
     "Le montant déjà payé pour ce service dépasse le prix de cette formule. Veuillez en changer à la fin de la période en cours.",
+  work_not_fitting: "Cela ne s’y applique pas.",
   upgrade_changes_nothing: "Le service est déjà configuré ainsi.",
+  einvoice_currency: "Les factures électroniques ne sont possibles que dans des devises d’au plus deux décimales.",
+  einvoice_second_tax:
+    "Une facture électronique ne peut pas indiquer de seconde taxe. Utilisez une règle de taxation à une seule taxe, ou choisissez le PDF seul pour ce compte.",
+  einvoice_untaxed_category:
+    "Les factures électroniques doivent indiquer pourquoi les lignes sans taxe ne sont pas taxées.",
+  einvoice_seller_address: "Les factures électroniques exigent l’adresse du vendeur, avec ville et code postal.",
+  einvoice_buyer_address: "Les factures électroniques exigent une adresse de facturation avec ville et code postal.",
+  einvoice_seller_identity:
+    "Les factures électroniques exigent le numéro de TVA du vendeur ou son numéro au registre du commerce.",
+  einvoice_seller_tax_id:
+    "Les factures électroniques avec taxe exigent le numéro de TVA ou le numéro fiscal du vendeur.",
+  einvoice_untaxed_mixed:
+    "Sur une facture électronique, les lignes hors du champ de la TVA ne peuvent pas côtoyer d’autres lignes.",
+  einvoice_undelivered:
+    "Le point d’accès n’a pas pu remettre la facture électronique par Peppol. Vérifiez l’identifiant Peppol du compte, puis réessayez.",
+  einvoice_no_access_point:
+    "Aucun point d’accès Peppol n’est utilisé. Configurez-en un dans Configuration → Points d’accès Peppol, puis réessayez.",
+  einvoice_tax_mismatch:
+    "La taxe de ce document ne correspond pas assez exactement à son taux pour une facture électronique.",
+  einvoice_seller_contact:
+    "XRechnung exige un contact chez le vendeur, avec nom, numéro de téléphone et adresse e-mail.",
+  einvoice_buyer_reference:
+    "Les factures électroniques de ce compte exigent une référence acheteur ou, pour les acheteurs publics en Allemagne, un Leitweg-ID.",
+  einvoice_payment: "XRechnung doit indiquer comment payer, par exemple sur quel compte bancaire.",
+  einvoice_seller_peppol: "Le vendeur a besoin d’un identifiant Peppol pour envoyer par Peppol.",
+  einvoice_buyer_peppol: "Le compte a besoin d’un identifiant Peppol pour recevoir par Peppol.",
 };

@@ -9,7 +9,7 @@ import { OrderStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import { orders, promotionProducts, promotions } from "./database/schema/index.ts";
-import { matching } from "./database/Search.ts";
+import { matching, searchable } from "./database/Search.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 
 /** The orders that count as a use of a promotion: those that were not withdrawn. */
@@ -29,7 +29,12 @@ export const list = Effect.fn("Promotions.list")(function* ({ before, search }: 
       maxUses: promotions.maxUses,
     })
     .from(promotions)
-    .where(and(before === undefined ? undefined : lt(promotions.id, before), matching(search, [promotions.code])))
+    .where(
+      and(
+        before === undefined ? undefined : lt(promotions.id, before),
+        matching(search, searchable.promotion(promotions)),
+      ),
+    )
     .orderBy(desc(promotions.id))
     .limit(size + 1);
   return pageOf(found);

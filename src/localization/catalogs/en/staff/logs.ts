@@ -1,3 +1,5 @@
+import type { Count } from "../../../Plural.ts";
+
 export const logs = {
   when: "When",
   activities: {
@@ -97,11 +99,14 @@ export const logs = {
         "That is the answer of the registrar. Check your balance there, and whether wsctl may use your account.",
       processor:
         "That is the answer of the payment provider. Check the access to it. The customer can still pay the invoice in another way.",
+      accessPoint:
+        "That is the answer of the access point. Check its key there, and the Peppol IDs of your company and of the account.",
       authority:
         "That is the answer of the tax authority. Until it confirms the number, tax is charged as without one.",
       rates:
         "The database of the European Union did not answer. The rates stay as they are. It is asked again tomorrow.",
       mail: "That is the answer of the mail server. Check the address, and the account from which wsctl sends.",
+      hook: "That is the answer of what the hook leads to. Check its address there, and whether it still takes what wsctl sends. Every attempt is listed at the hook.",
       mailbox: "That is the answer of the mail server. Mails wait there until wsctl can read them. Check the account.",
       wsctl:
         "Some of the daily work could not be done. The log of the program says what. What was done is not done twice.",
@@ -112,11 +117,28 @@ export const logs = {
     },
   },
   daily: {
-    title: "Daily work",
+    days: "Days",
+    none: "The daily work has not been done yet.",
+    choose: "Choose a day to see what was done on it.",
+    day: "Day",
+    ended: "Finished",
+    done: "Done",
+    failed: "Failed",
+    under: "Under way, or broken off",
+    what: "What",
+    subject: "For",
+    trouble: "Why it failed",
+    now: "Now",
+    nothing: "There was nothing to do.",
+    doneCount: (count: Count) => `${count.text} done`,
+    failedCount: (count: Count) => `${count.text} failed`,
+    onlyFailed: "Only what failed",
+    late: "The daily work has not been done when it should have been. Is wsctl running all the time? Nothing is invoiced, reminded of or suspended until it is done.",
+    see: "See what was done",
     about:
       "Invoices, reminders, suspensions and renewals are taken care of once a day. You can also have that done right now. Nothing is done twice.",
     order: "Do it now",
-    ordered: "It is being done now. What fails appears in the list above.",
+    ordered: "It begins in a moment. Open this page again to see what was done.",
   },
   today: "Today",
   yesterday: "Yesterday",

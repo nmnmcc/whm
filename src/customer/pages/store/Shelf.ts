@@ -22,6 +22,25 @@ export const priceOf = (
   { cycle, price }: Pick<Offer, "cycle" | "price">,
 ): string => per[cycle](format.money({ amount: price, currency }));
 
+/** How long it is to be paid for, and how long it lasts, where that has an end. */
+export const Limits = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  texts: StoreTexts,
+  { periods, termDays }: Pick<StoreGroup["products"][number], "periods" | "termDays">,
+) => [
+  periods !== null &&
+    h.p
+      .key("periods")
+      .class("faint small")
+      .children(texts.payments(format.count(periods))),
+  termDays !== null &&
+    h.p
+      .key("term")
+      .class("faint small")
+      .children(texts.endsAfter(format.count(termDays))),
+];
+
 export const Shelf = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -38,7 +57,8 @@ export const Shelf = <M>(
   },
 ) =>
   h.div.class("columns").children(
-    ...Array.map(products, ({ description, id, isSoldOut, name, offers, slug }) => {
+    ...Array.map(products, (product) => {
+      const { description, id, isSoldOut, name, offers, slug } = product;
       const [first, ...others] = offers;
       const price = priceOf(words, texts, currency, first);
       const href = CustomerRoute.Product.href({ params: { group, product: slug } });
@@ -54,6 +74,7 @@ export const Shelf = <M>(
                 .class("faint small")
                 .children(` ${texts.setupFee(words.format.money({ amount: first.setupFee, currency }))}`),
           ),
+          ...Limits(h, words, texts, product),
           description.text !== "" &&
             h.div.attr("lang", foreign(words, description)).children(Prose(h, description.text)),
           isSoldOut && h.p(Badge(h, "quiet", texts.soldOut)),

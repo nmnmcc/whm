@@ -1,23 +1,26 @@
 /**
  * Plesk, through its XML API. An account is a customer of its own with one
- * subscription, which the API calls a webspace. Both carry the ID of the
- * service as their external ID, by which they are found again.
+ * subscription, which the API calls a webspace, or else a reseller with a
+ * reseller plan. Each carries the ID of the service as its external ID, by
+ * which it is found again.
  *
  * Plesk checks requests against a schema in which the order of the elements
  * counts, so they are written here in that order.
  */
-import { Array, Effect, Option, pipe, Record, Redacted, Schema, String } from "effect";
-import type { Xml } from "effect/encoding";
+import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { addonPrefix } from "#domain/Modules";
 
 import { contentOf, element, elementsAt, elementsIn, write } from "../Elements.ts";
 import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
-import { isRefusal, type ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { isRefusal, type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { type Account, define, type Listed, type Panel, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
+import { dayIn, emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 8443;
 
@@ -32,6 +35,7 @@ const locales: Readonly<Record<Language, string>> = {
 };
 
 const active = "0";
+const beingSaved = "4";
 const disabledByAdministrator = "16";
 
 const doesNotExist = "1013";
@@ -62,8 +66,15 @@ const texts = (values: Readonly<Record<string, string>>): ReadonlyArray<Xml.Elem
 const property = (name: string, value: string): Xml.Element => element("property", ...texts({ name, value }));
 
 /** What an operation is done to. A filter without a rule would mean everything on the server. */
-const having = (rule: "external-id" | "id" | "name", value: string): Xml.Element =>
+const having = (rule: "external-id" | "id" | "login" | "name", value: string): Xml.Element =>
   element("filter", element(rule, value));
+
+/** Everything of a kind: a filter without a rule, but for resellers, which have a rule for it. */
+const everything = (operator: string): Xml.Element =>
+  operator === "reseller" ? element("filter", element("all")) : element("filter");
+
+/** Where Plesk keeps the general information of a reseller, and of all others. */
+const generalOf = (operator: string): string => (operator === "reseller" ? "gen-info" : "gen_info");
 
 const written = (packet: Xml.Element): Effect.Effect<string, ModuleError> =>
   Effect.catchTag(write(packet), "XmlError", () => refused("The account has characters that Plesk cannot be told."));
@@ -76,13 +87,18 @@ const outcomesIn = (packet: Xml.Element): ReadonlyArray<Xml.Element> =>
       : Array.filter(Array.flatMap(elementsIn(operator), elementsIn), ({ name }) => name === "result"),
   );
 
-const read = ({ text }: Answer): Effect.Effect<typeof Outcomes.Type, ModuleError> =>
+const nonsense = unreachable("The answer makes no sense.");
+
+const answered = ({ text }: Answer) =>
   elementsAt(["packet"], text).pipe(
     Effect.map(Array.head),
     Effect.flatMap(Effect.fromOption),
-    Effect.flatMap((packet) => Schema.decodeUnknownEffect(Outcomes)(Array.map(outcomesIn(packet), contentOf))),
-    Effect.catch(() => unreachable("The answer makes no sense.")),
+    Effect.map(outcomesIn),
+    Effect.catch(() => nonsense),
   );
+
+const understood = (outcomes: ReadonlyArray<Xml.Element>): Effect.Effect<typeof Outcomes.Type, ModuleError> =>
+  Effect.catch(Schema.decodeUnknownEffect(Outcomes)(Array.map(outcomes, contentOf)), () => nonsense);
 
 const explain = ({ errcode, errtext }: typeof Failed.Type) => refused(`${errtext} (error ${errcode})`);
 
@@ -93,8 +109,7 @@ const connect = (http: Http["Service"], server: Server) => {
     ? { KEY: secret }
     : { HTTP_AUTH_LOGIN: server.username, HTTP_AUTH_PASSWD: secret };
 
-  /** Does something, and tells what came of it for each thing it was done to. */
-  const run = Effect.fn("Plesk.run")(function* (operator: string, operation: Xml.Element) {
+  const send = Effect.fn("Plesk.send")(function* (operator: string, operation: Xml.Element) {
     const packet = yield* written(element("packet", element(operator, operation)));
     const answer = yield* exchange(
       client,
@@ -103,7 +118,25 @@ const connect = (http: Http["Service"], server: Server) => {
         HttpClientRequest.bodyText(packet, "text/xml; charset=utf-8"),
       ),
     );
-    return isSuccess(answer) ? yield* read(answer) : yield* unreachable(`Plesk answered with status ${answer.status}.`);
+    return isSuccess(answer)
+      ? yield* answered(answer)
+      : yield* unreachable(`Plesk answered with status ${answer.status}.`);
+  });
+
+  /** Does something, and tells what came of it for each thing it was done to. */
+  const run = (operator: string, operation: Xml.Element) => Effect.flatMap(send(operator, operation), understood);
+
+  /** Everything of one kind on the server. Without any there is one answer that names none. */
+  const all = Effect.fn("Plesk.all")(function* (operator: string, ...wanted: ReadonlyArray<Xml.Element>) {
+    const results = yield* send(operator, element("get", everything(operator), ...wanted));
+    const outcomes = yield* understood(results);
+    return yield* Effect.map(
+      Effect.forEach(Array.zip(results, outcomes), ([result, outcome]) => {
+        if (outcome.status === "ok") return Effect.succeed(outcome.id === undefined ? [] : [result]);
+        return outcome.errcode === doesNotExist ? Effect.succeed([]) : explain(outcome);
+      }),
+      Array.flatten,
+    );
   });
 
   /** Does something to a single thing. */
@@ -114,7 +147,10 @@ const connect = (http: Http["Service"], server: Server) => {
   });
 
   const find = (operator: string, service: ServiceId) =>
-    run(operator, element("get", having("external-id", service), element("dataset", element("gen_info")))).pipe(
+    run(
+      operator,
+      element("get", having("external-id", service), element("dataset", element(generalOf(operator)))),
+    ).pipe(
       Effect.map(
         Array.findFirst((outcome) => Option.fromUndefinedOr(outcome.status === "ok" ? outcome.id : undefined)),
       ),
@@ -158,7 +194,139 @@ const connect = (http: Http["Service"], server: Server) => {
         : "",
     );
 
-  return { add, localeOf, one, remove };
+  /** What Plesk answers about one thing, if it did what it was asked. */
+  const read = Effect.fn("Plesk.read")(function* (operator: string, operation: Xml.Element) {
+    const results = yield* send(operator, operation);
+    const outcomes = yield* understood(results);
+    yield* Effect.forEach(outcomes, (outcome) => (outcome.status === "ok" ? Effect.void : explain(outcome)), {
+      discard: true,
+    });
+    return results;
+  });
+
+  return { add, all, localeOf, one, read, remove };
+};
+
+type Connection = ReturnType<typeof connect>;
+
+/** The elements at a path within another one. */
+const within = (parent: Xml.Element, ...path: ReadonlyArray<string>): ReadonlyArray<Xml.Element> =>
+  Array.reduce(path, Array.of(parent), (parents: ReadonlyArray<Xml.Element>, name) =>
+    Array.flatMap(parents, (one) => Array.filter(elementsIn(one), (child) => child.name === name)),
+  );
+
+/** The texts within an element by their names, such as everything in `gen_info`. What has elements within is left out. */
+const textsAt = (parent: Xml.Element, ...path: ReadonlyArray<string>): Readonly<Record<string, string>> =>
+  Record.fromEntries(
+    Array.flatMap(Array.take(within(parent, ...path), 1), (found) =>
+      Array.flatMap(elementsIn(found), (child) => {
+        const content = contentOf(child);
+        return Predicate.isString(content) ? [[child.name, content] as const] : [];
+      }),
+    ),
+  );
+
+const isOneOf =
+  (...names: ReadonlyArray<string>) =>
+  (name: string) =>
+    Array.contains(names, name);
+
+/** The resellers of a server. Its administrator manages them, and anyone else may be refused the list. */
+const resellersOf = Effect.fn("Plesk.resellers")(function* ({ all }: Connection, server: Server) {
+  const resellers = yield* Effect.catchIf(all("reseller", element("dataset", element("gen-info"))), isRefusal, () =>
+    Effect.succeed([]),
+  );
+  return pipe(
+    resellers,
+    Array.map((reseller): Listed => {
+      const { id = "" } = textsAt(reseller);
+      const info = textsAt(reseller, "data", "gen-info");
+      return {
+        id: `reseller-${id}`,
+        username: info["login"] ?? "",
+        domain: null,
+        name: info["pname"] ?? "",
+        company: info["cname"] ?? "",
+        email: emailIn(info["email"] ?? ""),
+        // A product that wsctl made from the plan of a reseller would make subscriptions.
+        plan: "",
+        ip: "",
+        suspended: !isOneOf(active, beingSaved)(info["status"] ?? active),
+        since: dayIn(info["cr-date"] ?? ""),
+        reseller: null,
+        data: { resellerId: id },
+      };
+    }),
+    // A reseller that wsctl signs in as is no account of its own.
+    Array.filter(({ username }) => username !== server.username),
+  );
+});
+
+const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http["Service"], server: Server) {
+  const connection = connect(http, server);
+  const { all } = connection;
+  const generally = element("gen_info");
+  const [customers, webspaces, plans, resellers] = yield* Effect.all(
+    [
+      all("customer", element("dataset", generally)),
+      all("webspace", element("dataset", generally, element("hosting"), element("subscriptions"))),
+      all("service-plan", element("owner-all")),
+      resellersOf(connection, server),
+    ],
+    { concurrency: "unbounded" },
+  );
+  const ownerOf = new Map(
+    Array.map(customers, (customer) => [textsAt(customer)["id"], textsAt(customer, "data", "gen_info")] as const),
+  );
+  const planOf = new Map(Array.map(plans, (plan) => [textsAt(plan)["guid"], textsAt(plan)["name"]] as const));
+  // The administrator, and whoever wsctl signs in as, have their customers themselves.
+  const isOurs = isOneOf("", "admin", server.username);
+  const subscriptions = Array.map(webspaces, (webspace): Listed => {
+    const { id = "" } = textsAt(webspace);
+    const info = textsAt(webspace, "data", "gen_info");
+    const owner = ownerOf.get(info["owner-id"]) ?? {};
+    const provider = owner["owner-login"] ?? info["owner-login"] ?? "";
+    const properties = Array.map(within(webspace, "data", "hosting", "vrt_hst", "property"), (one) => textsAt(one));
+    const login = Array.findFirst(properties, ({ name }) => name === "ftp_login");
+    const plan = Array.findFirst(
+      within(webspace, "data", "subscriptions", "subscription", "plan"),
+      // Those that were added to it are none of these.
+      (one) => Option.fromUndefinedOr(planOf.get(textsAt(one)["plan-guid"])),
+    );
+    return {
+      id,
+      username: Option.match(login, { onNone: () => owner["login"] ?? "", onSome: ({ value = "" }) => value }),
+      domain: hostIn(info["ascii-name"] ?? info["name"] ?? ""),
+      name: owner["pname"] ?? "",
+      company: owner["cname"] ?? "",
+      email: emailIn(owner["email"] ?? ""),
+      plan: Option.getOrElse(plan, () => ""),
+      ip: info["dns_ip_address"] ?? "",
+      suspended: !isOneOf(active, beingSaved)(info["status"] ?? active),
+      since: dayIn(info["cr_date"] ?? ""),
+      reseller: isOurs(provider) ? null : provider,
+      data: { webspaceId: id },
+    };
+  });
+  return Array.appendAll(subscriptions, resellers);
+});
+
+/**
+ * The add-on plans that the options of an account name, each under a name that
+ * begins with `addon`. Where no option is about them, they are left as they are.
+ */
+const addonsOf = ({ options }: Account): Option.Option<ReadonlyArray<string>> => {
+  const given = Array.filter(Record.toEntries(options), ([name]) => String.startsWith(addonPrefix)(name));
+  return Array.isReadonlyArrayEmpty(given)
+    ? Option.none()
+    : Option.some(
+        Array.dedupe(
+          Array.filter(
+            Array.map(given, ([, value]) => value),
+            String.isNonEmpty,
+          ),
+        ),
+      );
 };
 
 /** The subscription of a service. One that wsctl did not create is known by its domain. */
@@ -176,21 +344,149 @@ const webspaceOf = ({ data: { webspaceId }, domain }: Account): Effect.Effect<Xm
 const customerOf = ({ data: { customerId } }: Account): ReadonlyArray<Xml.Element> =>
   customerId === undefined ? [] : [having("id", customerId)];
 
+/** Nothing, if the options of a reseller name no add-on plans. */
+const withoutAddons = (account: Account) =>
+  Option.exists(addonsOf(account), Array.isReadonlyArrayNonEmpty)
+    ? unsupported("Plesk gives add-on plans only to the subscriptions of websites.")
+    : Effect.void;
+
+/** The reseller of a service. One that wsctl did not create is known by its login. */
+const resellerOf = ({ data: { resellerId }, username }: Account): Xml.Element =>
+  resellerId === undefined ? having("login", username) : having("id", resellerId);
+
+/**
+ * Accounts of resellers, each with the reseller plan of its product. A reseller
+ * is made without a website, and so needs neither a domain nor an address.
+ */
+const resellers = (
+  { add, localeOf, one, remove }: Connection,
+  planOf: (account: Account) => string,
+): Omit<Panel, "act"> => {
+  const setGeneral = Effect.fn("Plesk.setReseller")(function* (
+    account: Account,
+    ...values: ReadonlyArray<Xml.Element>
+  ) {
+    yield* one("reseller", element("set", resellerOf(account), element("values", element("gen-info", ...values))));
+  });
+  return {
+    create: Effect.fn("Plesk.createReseller")(function* (account) {
+      const { id, owner, username } = account;
+      yield* withoutAddons(account);
+      const reseller = yield* add(
+        "reseller",
+        element(
+          "add",
+          element(
+            "gen-info",
+            ...texts({
+              cname: owner.company,
+              pname: owner.name || username,
+              login: username,
+              passwd: Redacted.value(account.password),
+              email: owner.email,
+              country: owner.country ?? "",
+              locale: yield* localeOf(owner.language),
+              "external-id": id,
+            }),
+          ),
+          element("plan-name", planOf(account)),
+        ),
+        id,
+      );
+      return { username, data: { resellerId: reseller.id } };
+    }),
+    // There is no place for the reason.
+    suspend: (account) => setGeneral(account, element("status", disabledByAdministrator)),
+    unsuspend: (account) => setGeneral(account, element("status", active)),
+    terminate: (account) => remove("reseller", resellerOf(account)),
+    change: Effect.fn("Plesk.changeResellerPlan")(function* (account) {
+      yield* withoutAddons(account);
+      const { guid } = yield* one("reseller-plan", element("get", having("name", planOf(account))));
+      yield* guid === undefined
+        ? unreachable("Plesk does not say which plan it is.")
+        : one("reseller", element("switch-subscription", resellerOf(account), element("plan-guid", guid)));
+    }),
+    setPassword: (account) => setGeneral(account, element("passwd", Redacted.value(account.password))),
+  };
+};
+
+/** Whose a secret key is, as Plesk tells of its keys. */
+const ownerOfKey = Effect.fn("Plesk.ownerOfKey")(function* ({ read }: Connection, key: Redacted.Redacted) {
+  const results = yield* read(
+    "secret_key",
+    element("get_info", element("filter", element("key", Redacted.value(key)))),
+  );
+  const login = Array.findFirst(results, (result) => Record.get(textsAt(result, "key_info"), "login"));
+  return Option.isSome(login) ? login.value : yield* unreachable("Plesk does not say whose the secret key is.");
+});
+
+/**
+ * A session of the user of wsctl, and the address that enters it once. Of
+ * what Plesk may be told about the session, it demands only the address of
+ * whoever asked, written in Base64.
+ */
+const signInOf = Effect.fn("Plesk.signIn")(function* (http: Http["Service"], server: Server, address: string) {
+  const connection = connect(http, server);
+  const login = String.isNonEmpty(server.username) ? server.username : yield* ownerOfKey(connection, server.secret);
+  const { id } = yield* connection.one(
+    "server",
+    element(
+      "create_session",
+      element("login", login),
+      element("data", element("user_ip", Base64.encode(address)), element("source_server")),
+    ),
+  );
+  if (id === undefined) return yield* unreachable("Plesk does not say which session it made.");
+  const url = new URL("/enterprise/rsession_init.php", endpoint(http, server, usualPort).base);
+  url.searchParams.set("PLESKSESSID", id);
+  return url;
+});
+
 export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
   define("plesk", {
     // The name is also that of a user of the system.
     usernameLength: 16,
     test: (server) => Effect.asVoid(connect(http, server).one("server", element("get", element("gen_info")))),
+    accounts: (server) => accountsOf(http, server),
+    signIn: (server, address) => signInOf(http, server, address),
     open: (server, settings) => {
-      const { add, localeOf, one, remove } = connect(http, server);
-      const ip = settings.ip || server.ip;
+      const connection = connect(http, server);
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;
+      if (settings.reseller) return resellers(connection, planOf);
+      const { add, all, localeOf, one, read, remove } = connection;
+      const ip = settings.ip || server.ip;
 
       const change = Effect.fn("Plesk.change")(function* (account: Account, ...values: ReadonlyArray<Xml.Element>) {
         yield* one("webspace", element("set", yield* webspaceOf(account), element("values", ...values)));
       });
       const setStatus = (account: Account, status: string) =>
         change(account, element("gen_setup", ...texts({ status })));
+
+      /** Gives a subscription the add-on plans that the options name, and takes away the others. */
+      const addOns = Effect.fn("Plesk.addOns")(function* (account: Account, webspace: Xml.Element) {
+        const named = addonsOf(account);
+        if (Option.isNone(named)) return;
+        const plans = Array.map(yield* all("service-plan-addon"), (plan) => textsAt(plan));
+        const guidOf = new Map(Array.map(plans, ({ guid = "", name = "" }) => [name, guid] as const));
+        const isAddon = isOneOf(...Array.map(plans, ({ guid = "" }) => guid));
+        const wanted = yield* Effect.forEach(named.value, (name) => {
+          const guid = guidOf.get(name);
+          return guid === undefined ? refused(`Plesk has no add-on plan ${name}.`) : Effect.succeed(guid);
+        });
+        const subscriptions = yield* read(
+          "webspace",
+          element("get", webspace, element("dataset", element("subscriptions"))),
+        );
+        const current = pipe(
+          Array.flatMap(subscriptions, (result) => within(result, "data", "subscriptions", "subscription", "plan")),
+          Array.map((plan) => textsAt(plan)["plan-guid"] ?? ""),
+          Array.filter(isAddon),
+        );
+        const subscribe = (operation: string) => (guid: string) =>
+          one("webspace", element(operation, webspace, element("plan-guid", guid)));
+        yield* Effect.forEach(Array.difference(wanted, current), subscribe("add-subscription"), { discard: true });
+        yield* Effect.forEach(Array.difference(current, wanted), subscribe("remove-subscription"), { discard: true });
+      });
 
       return {
         create: Effect.fn("Plesk.create")(function* (account) {
@@ -253,6 +549,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
                 : Effect.void,
             ),
           );
+          yield* addOns(account, having("id", webspace.id));
           return { username, data: { customerId: customer.id, webspaceId: webspace.id } };
         }),
         // There is no place for the reason.
@@ -268,6 +565,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
           yield* guid === undefined
             ? unreachable("Plesk does not say which plan it is.")
             : one("webspace", element("switch-subscription", webspace, element("plan-guid", guid)));
+          yield* addOns(account, webspace);
         }),
         setPassword: Effect.fn("Plesk.setPassword")(function* (account) {
           const password = Redacted.value(account.password);

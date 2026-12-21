@@ -1,11 +1,11 @@
 /** Panels, played by what they answer, with a server and the account of a shop on it. */
-import { Array, Effect, Layer, pipe, Record, Redacted, String, Struct } from "effect";
+import { Array, Effect, Layer, pipe, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { ServiceId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
-import type { Account, PanelDriver, Server } from "#server/modules/Panel";
+import type { Account, Panel, PanelDriver, Server } from "#server/modules/Panel";
 
 import { type Received, type Reply, simulate } from "./http.ts";
 
@@ -14,6 +14,7 @@ export const server: Server = {
   ip: "192.0.2.10",
   port: null,
   verified: true,
+  fingerprint: null,
   username: "reseller",
   secret: Redacted.make("TOKEN123"),
   nameservers: [],
@@ -25,6 +26,7 @@ export const account: Account = {
   domain: HostName.make("example.com"),
   username: "joshop",
   password: Redacted.make("s3cret&=x"),
+  quantity: 1,
   options: {},
   data: {},
 };
@@ -35,12 +37,15 @@ const commandOf = ({ pathname }: URL): string => String.replace(/^.*\//, "")(pat
 const parametersOf = ({ body, method, url }: Received) =>
   Record.fromEntries(method === "GET" ? url.searchParams : new URLSearchParams(body));
 
-/** A driver whose panel has an answer for each command, and the commands that it was given so far. */
+/** A driver whose panel has an answer for each command, or one that depends on the request, and the commands that it was given so far. */
 export const play = Effect.fnUntraced(function* (
   driver: Effect.Effect<PanelDriver, never, Http>,
-  answers: Readonly<Record<string, Reply>>,
+  answers: Readonly<Record<string, Reply | ((request: Received) => Reply)>>,
 ) {
-  const { http, received } = yield* simulate(({ url }) => answers[commandOf(url)] ?? { status: 404, body: "" });
+  const { http, received } = yield* simulate((request) => {
+    const answer = answers[commandOf(request.url)] ?? { status: 404, body: "" };
+    return Predicate.isFunction(answer) ? answer(request) : answer;
+  });
   return {
     driver: yield* Effect.provide(driver, yield* Layer.build(http)),
     received,
@@ -54,3 +59,7 @@ export const play = Effect.fnUntraced(function* (
 /** Why something was not done. */
 export const failureOf = <A, R>(attempt: Effect.Effect<A, ModuleError, R>) =>
   pipe(attempt, Effect.flip, Effect.map(Struct.pick(["reason", "detail"])));
+
+/** Gives an account the password that it carries, at a panel that takes one. */
+export const givePassword = (panel: Panel, given: Account) =>
+  Effect.flatMap(Effect.orDie(Effect.fromNullishOr(panel.setPassword)), (give) => give(given));

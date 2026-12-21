@@ -8,25 +8,30 @@ import { PersistedQueue, RateLimiter } from "effect/persistence";
 import { Told } from "./Balances.ts";
 import * as Documents from "./documents/Documents.ts";
 import * as Fulfilment from "./Fulfilment.ts";
+import * as Herald from "./hooks/Herald.ts";
 import { Jobs } from "./Jobs.ts";
 import { Postman } from "./Postman.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
 import * as Worker from "./Worker.ts";
 
-const queue = PersistedQueue.layer.pipe(
+/** Keeps jobs in the database, so that none is lost. */
+export const queue = PersistedQueue.layer.pipe(
   Layer.provideMerge(PersistedQueue.layerStoreSql({ tableName: "jobs" })),
   Layer.orDie,
 );
 
 /** What everything works with that touches the installation. */
 export const core = Layer.mergeAll(
+  Herald.layer,
   Told.layer,
-  Jobs.layer,
   Fulfilment.layer,
-  Site.layer,
   RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
-).pipe(Layer.provideMerge(Vault.layer), Layer.provideMerge(queue));
+).pipe(
+  Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
+  Layer.provideMerge(Vault.layer),
+  Layer.provideMerge(queue),
+);
 
 /** Writes mails, with the documents that belong to them. */
 export const mails = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures));

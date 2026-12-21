@@ -79,10 +79,12 @@ export const perform = <P, A, E1, R1, E2, R2>(
     );
     const { name: module, opened } = yield* registrarOf(domain);
     const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name));
+    // Another customer may have taken it over in the meantime.
     yield* operation(
-      withAccount(customerId)(
+      Domains.withOwnerOf(id)(
         Effect.gen(function* () {
           yield* record(yield* Domains.domainFrom(id), answer);
+          yield* Domains.settle(id);
           if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });
         }),
       ),

@@ -20,7 +20,10 @@ export const rule: Messages["rule"] = {
     "O número de casas decimais não pode mais ser alterado, pois há preços ou clientes nesta moeda.",
   product_groups_slug_taken: "Outro grupo de produtos já usa este endereço de página.",
   products_slug_taken: "Outro produto já usa este endereço de página.",
+  products_feature: "Só um adicional sem módulo próprio pode alterar o serviço a que pertence.",
+  services_depth: "Um adicional não pode ter adicionais próprios.",
   products_in_stock: "Este produto está esgotado.",
+  quantity_not_offered: "Este produto não está disponível nessa quantidade.",
   options_quantities: "A quantidade máxima não pode ser menor que a mínima.",
   promotions_code_taken: "Já existe uma promoção com este código.",
   promotions_dates: "A promoção não pode terminar antes de começar.",
@@ -42,6 +45,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Outra conta já lê esta caixa de correio.",
   mail_filters_taken: "Já existe um filtro assim.",
   domains_name_taken: "Este domínio já está em nosso sistema.",
+  hooks_name_taken: "Já existe uma notificação com este nome.",
   cancel_requests_one_open: "O cancelamento deste serviço já foi solicitado.",
   affiliates_one_per_customer: "Esta conta já participa do programa de afiliados.",
   invoice_items_funds: "O crédito vendido precisa ter valor maior que zero e não é tributado.",
@@ -58,10 +62,16 @@ export const rule: Messages["rule"] = {
   identities_taken: "Esta conta do serviço já está vinculada a outra pessoa aqui.",
   identities_one_each: "Você já vinculou uma conta deste serviço. Desvincule-a primeiro.",
   account_closed: "Esta conta está encerrada.",
+  action_not_offered: "Isso não pode ser feito com a máquina aqui. Escreva para nós.",
   account_in_use: "Esta conta ainda tem serviços, domínios ou faturas em aberto. Encerre-os primeiro.",
   action_in_progress: "Isto está sendo processado. Tente novamente em alguns minutos.",
+  address_area_unknown: "Este estado, província ou região não pertence ao país do endereço. Escolha um item da lista.",
+  address_unknown:
+    "Esta conta não tem endereço de e-mail nem domínio conhecidos, por isso não é possível associá-la a um cliente.",
   addon_not_offered: "Este adicional não está disponível para o serviço.",
   affiliates_disabled: "O programa de afiliados está fechado.",
+  affiliate_unknown: "Este cliente não participa do programa de afiliados.",
+  affiliate_is_customer: "Ninguém recebe comissão pelos próprios pedidos.",
   project_customer_linked:
     "O projeto tem chamados, faturas ou tempo cobrado do cliente dele e por isso não pode passar para outro cliente.",
   project_other_customer: "Isto pertence a outro cliente, não ao do projeto.",
@@ -88,11 +98,13 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Este desenho contém mais do que formas e texto, como um script ou algo de outro endereço. Salve-o como SVG simples ou como PNG.",
   auth_code_required: "A transferência deste domínio exige o código de transferência.",
+  campaign_not_in_state: "A situação da campanha não permite esta operação.",
   block_own_address: "O seu próprio endereço está nesta rede, e você bloquearia a si mesmo.",
   books_not_set_up: "As contas da contabilidade ainda não foram definidas.",
   books_rate_without_account:
     "Uma fatura deste período tem uma alíquota para a qual não foi definida conta de receita.",
   cancellation_not_offered: "Os serviços não podem ser cancelados aqui. Escreva para nós.",
+  certificate_checked: "O certificado deste servidor precisa ser válido, por isso o wsctl não aceita nenhum outro.",
   credentials_wrong: "O endereço ou a senha está incorreto.",
   credit_above_maximum: "Esse valor é maior do que o crédito que pode ser adicionado agora.",
   credit_below_minimum: "Esse valor é menor do que o mínimo de crédito por compra.",
@@ -131,6 +143,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Isso só é possível com um rascunho.",
   invoice_not_final: "Esta ainda não é uma fatura com número definitivo. Edite-a em vez disso.",
   invoice_not_unpaid: "Isso só é possível enquanto a fatura não estiver paga.",
+  handover_addon: "Um adicional é transferido junto com o seu serviço.",
+  handover_other_currency: "Os dois clientes precisam pagar na mesma moeda.",
+  handover_to_owner: "Isso já pertence a este cliente.",
+  handover_unpaid: "O pedido ainda não foi pago. Peça o pagamento da primeira fatura ou cancele-a.",
   dispute_not_answerable: "Esta disputa não pode ser respondida nem encerrada aqui.",
   currency_not_published: "O Banco Central Europeu não publica taxa para a sua moeda padrão.",
   invoice_on_hold:
@@ -153,6 +169,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel, o registrador, o servidor de e-mail ou o armazenamento não oferece esta operação.",
   module_unreachable:
     "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
+  hook_not_encrypted: "O endereço precisa começar com https://.",
   network_blocked:
     "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
   only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",
@@ -160,6 +177,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
   option_quantity_out_of_range: "Uma das quantidades escolhidas está fora do limite.",
   order_not_pending: "Este pedido já foi tratado.",
+  order_is_pending: "Este pedido já está pendente.",
+  order_not_paid: "Não há pagamento deste pedido que possa ser devolvido.",
+  order_not_refunded:
+    "O pedido foi cancelado e o valor agora é crédito da conta, mas o provedor de pagamento não o devolveu. Faça o reembolso na página do pagamento.",
+  order_not_withdrawn: "Só é possível excluir um pedido cancelado ou marcado como fraude.",
+  order_labels_name_taken: "Já existe um status de pedido com este nome.",
+  record_needed: "Este registro não pode ser excluído: ainda não foi encerrado ou consta em uma fatura válida.",
   passkey_alone:
     "Esta chave de acesso não verifica quem está com o dispositivo. Entre com a sua senha e use-a como segunda etapa.",
   passkey_missing: "Nenhuma chave de acesso foi usada. Tente de novo ou use outro dispositivo ou navegador.",
@@ -182,10 +206,13 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Já há um pagamento em andamento para esta fatura.",
   payout_below_minimum: "O saldo não atingiu o mínimo para pagamento.",
   payout_exceeds_commission: "O valor é maior que a comissão disponível.",
+  note_not_yours: "Você pode ler esta nota, mas não alterá-la.",
   permission_not_yours: "Você só pode conceder permissões que você mesmo tem.",
   price_changed: "O preço mudou nesse meio-tempo. Confira-o e faça o pedido novamente.",
+  price_change_outdated: "Algo mudou desde a verificação. Verifique novamente o que mudaria de preço.",
   product_not_available: "Este produto não está disponível.",
   promotion_not_valid: "Este código promocional não existe, expirou ou não se aplica ao seu pedido.",
+  renewal_not_offered: "Este serviço não pode ser renovado agora. Ainda é cedo, ou há uma fatura dele em aberto.",
   quote_accepted: "Este orçamento foi aceito e não pode mais ser alterado.",
   quote_expired: "Este orçamento expirou.",
   quote_not_open: "Este orçamento não está mais aberto.",
@@ -217,5 +244,29 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "O serviço não pode ser alterado desta forma.",
   upgrade_paid_ahead:
     "Já foi pago pelo serviço mais do que este plano custa. Faça a mudança quando o período atual terminar.",
+  work_not_fitting: "Isto não se aplica a ele.",
   upgrade_changes_nothing: "O serviço já está configurado assim.",
+  einvoice_currency: "Faturas eletrônicas só são possíveis em moedas com no máximo duas casas decimais.",
+  einvoice_second_tax:
+    "Uma fatura eletrônica não pode mostrar um segundo imposto. Use uma regra de impostos com um só imposto ou escolha apenas PDF para esta conta.",
+  einvoice_untaxed_category: "Faturas eletrônicas precisam dizer por que as linhas sem imposto não são tributadas.",
+  einvoice_seller_address: "Faturas eletrônicas precisam do endereço do vendedor, com cidade e código postal.",
+  einvoice_buyer_address: "Faturas eletrônicas precisam de um endereço de cobrança com cidade e código postal.",
+  einvoice_seller_identity:
+    "Faturas eletrônicas precisam do número de IVA do vendedor ou do seu número no registro comercial.",
+  einvoice_seller_tax_id: "Faturas eletrônicas com imposto precisam do número de IVA ou do número fiscal do vendedor.",
+  einvoice_untaxed_mixed:
+    "Em uma fatura eletrônica, linhas fora do campo do IVA não podem ficar ao lado de outras linhas.",
+  einvoice_undelivered:
+    "O ponto de acesso não conseguiu entregar a fatura eletrônica pelo Peppol. Confira o identificador Peppol da conta e tente de novo.",
+  einvoice_no_access_point:
+    "Nenhum ponto de acesso Peppol está em uso. Configure um em Configuração → Pontos de acesso Peppol e tente de novo.",
+  einvoice_tax_mismatch:
+    "O imposto deste documento não corresponde à sua alíquota com a exatidão que uma fatura eletrônica exige.",
+  einvoice_seller_contact: "A XRechnung precisa de um contato do vendedor com nome, telefone e endereço de e-mail.",
+  einvoice_buyer_reference:
+    "Faturas eletrônicas desta conta precisam de uma referência do comprador ou, para compradores públicos na Alemanha, de um Leitweg-ID.",
+  einvoice_payment: "A XRechnung precisa dizer como pagar, por exemplo em qual conta bancária.",
+  einvoice_seller_peppol: "O vendedor precisa de um identificador Peppol para enviar pelo Peppol.",
+  einvoice_buyer_peppol: "A conta precisa de um identificador Peppol para receber pelo Peppol.",
 };

@@ -68,8 +68,8 @@ and names the pro forma invoice. From then on it never changes.
 
 ## Orders
 
-The invoice of an order is issued with it and due on the same day. How the rest goes depends on the product, under **When it
-is set up**:
+The invoice of an order is issued with it and due on the same day, or **Time to pay for an order** later. How the rest goes
+depends on the product, under **When it is set up**:
 
 | Setting                        | The service is set up                                                            |
 | ------------------------------ | -------------------------------------------------------------------------------- |
@@ -86,12 +86,69 @@ them: an order with such a domain is then not accepted by its payment but always
 want to look at every order before something happens, do this for all extensions with **Change several extensions**, choose **When
 the order is accepted** for your products, and switch the automatic acceptance off.
 
+**Check orders of new customers** holds back more: as long as a customer has no service that runs, nothing of their orders is
+set up, registered or transferred until staff accept the order, whatever is paid. From their first running service on,
+everything goes by itself.
+
+After ordering, customers see the invoice. With **After ordering, show** it can be the order instead, or at once the page of
+the payment provider that they chose. **Mail the first invoice** says whether the invoice of an order also comes by mail.
+
+### What staff do with an order
+
+An order that is **Pending** shows everything in it that waits. For each service you choose whether it is set up now, with or
+without the welcome mail, on which server, and with which user name and password; for each domain whether it is ordered now,
+and from which registrar. At first everything is chosen whose time has come, so **Accept order** alone does the usual. What
+you leave out waits for its payment, or until you set it up on its own page.
+
+**Cancel order** also marks an order as fraud. Whatever was not set up yet goes, and a credit note takes back what was unpaid
+for it:
+
+- What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
+  everything on the servers. Domains that are registered stay in any case.
+- If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
+  back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
+  credit then. Whoever pays back needs the permission for refunds.
+- If the provider refuses, the order is cancelled all the same and the money becomes credit. You are told, and can pay it back
+  from the payment.
+
+**Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
+not paid is invoiced once more. Accounts that were deleted do not come back. An accepted order can be set back too, which
+changes nothing but the status.
+
+**Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
+Invoices stay, and so does everything that a paid one names.
+
+Under **Setup → Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and a
+place in the list. Each counts as one of those that wsctl has. Only staff see them, and an order loses its own status
+when the other one changes.
+
+In the list of orders, several can be accepted, cancelled or deleted at once. Those for which a rule forbids it stay as they
+are, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
+orders, each of them once.
+
 **Cancel orders that stay unpaid** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
 is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
-When staff cancel an order or mark it as fraud, whatever was not set up yet goes, and a credit note takes back what was
-unpaid for it. What runs already stays, with its lines on the invoice, and has to be ended by itself.
+### Orders that staff place
+
+On the page of a customer, **New order** places one for them, such as on the phone. It works like the store, and goes
+further:
+
+- Hidden products can be ordered too, and every product in every billing cycle.
+- **Another price** stands in the place of the one of the catalogue, with its own setup fee. It includes the options that are
+  chosen, and the discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
+- The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
+  payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
+- The order is accepted at once, or waits like any other.
+- The customer gets the confirmation and the invoice by mail, or not.
+- With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
+
+While you write the order, you see what it comes to, taxes included. What the stock or the limit of a product forbids is
+refused for staff as well. For somebody who is no customer yet, add the customer first.
+
+What a customer has already is not ordered but [entered](first-steps.md#customers-you-already-have), without doing anything
+at a panel or registrar.
 
 ## When a period begins and ends
 
@@ -108,14 +165,86 @@ full period that ends then:
 
 If the first period would have fewer days than **Charge the next period as well**, the period after it is charged with it.
 
+With **Bill on the day of registration**, every customer pays for everything on the day of the month on which they have
+registered. This goes before the billing day of a product. Add-ons follow their service as always, and domains the day of
+their registration.
+
 The regular price of a service is agreed when it is ordered. Raising the price of a product later does not touch the services
 that run. To change what one customer pays, edit the service.
+
+### New prices for what runs
+
+**Change prices** does that for many services, add-ons or domains at once: you choose them by product or extension, billing
+cycle or years, status, currency and present price, and raise or lower their prices by a percentage or an amount, or set them
+to one. The page first shows how many services of how many customers that are, and what becomes of each price. If anything
+has changed until you press the button, wsctl does nothing and asks you to check again.
+
+- The new price counts from the next invoice on. Invoices that were written already stay.
+- It is the price before the discount of a customer's group, with the options and the quantity of the service in it.
+- What is free stays free, unless you give 0 as the present price.
+- wsctl does not keep the old prices, and it does not tell the customers. Often you have to, and some time ahead: write
+  to them [a message](mail.md#write-to-customers) first.
+
+### Several things of one customer
+
+On the page of a customer, **Services and domains** lists everything that the customer has or had. Choose some of it, and
+below what is to be done with all of them:
+
+- set the next due date, the price for each period, the billing cycle or the payment method, put off the suspension, or set
+  another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
+  costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
+  and nothing is invoiced for the days that are skipped.
+- have it set up, suspended or deleted at the panel, or registered, renewed or compared at the registrar.
+- delete the records of what has ended.
+
+Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it
+was, and the page says which one and why. All others are done.
+
+### Renewals ahead of time
+
+With **Customers can renew early**, which is off at first, customers can pay for the next period of a service before they get
+the invoice for it. They put the renewal into their cart, alone or with anything else. It costs what the next invoice would
+cost, and the next due date moves by one period as soon as it is paid.
+
+How early that is possible depends on the cycle. At first it is one full period before the next due date, and less if you
+say so. With 0 a cycle cannot be renewed early. A product or an add-on can have **Limits of its own for early renewals**.
+
+Only active services can be renewed, and not while an invoice for them is open or their cancellation is requested. If the
+renewal is still unpaid on the day on which the service would be invoiced anyway, it is taken off the order, and the service
+is invoiced as usual. An order that only renews services is accepted as soon as it is paid, whatever you have chosen for
+other orders.
+
+### A price for some payments only
+
+A product can have a **Number of payments**. After so many periods, of which the first counts even if it was shorter, the
+service is **Paid in full**: it goes on running and is not invoiced any more. Staff see the day at the service as **Paid in
+full from** and can move or remove it. If they set the status to **Paid in full**, that day is the next due date.
+
+Nothing is left of such a service that could be priced, so its customer cannot change the plan.
+
+### A last day
+
+A product that **ends after** some days is deleted by the daily work when they are over, whatever was paid. They are counted
+from the day on which it is set up. Nothing is billed for the time from that day on. The first period costs what the store
+says, and a later one that would go beyond the last day costs its share by days. The customer gets a mail, with the text that
+you choose at the product under **Mail when it ends**.
+
+That makes a trial:
+
+- For a trial of a product that costs nothing, make a free product that ends after 14 days. With **Can be changed to** your
+  customers can go on with one that costs something. Then the last day is gone.
+- For a first period without charge, give a [promotion](#discounts) of 100 %. The order asks for a payment method then,
+  because the next period has its price.
+
+Staff can give every service a last day, under **Ends by itself on**, and take it away. What is already invoiced for the time
+after it, and not paid, is taken off the invoices.
 
 ## Renewals
 
 Every day wsctl looks for what begins within the days of **Invoice renewals**: services, their add-ons, and domains with
 automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
+The payment method that the customer chose when ordering is the first that the invoice offers, if everything on it agrees.
 Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
 yearly. Cycles without a number use the general one.
 
@@ -413,15 +542,15 @@ A service is suspended when
 - its **Next due date** was at least so many days ago as **Suspend unpaid services** says,
 - the customer was invoiced for that time and has not paid, nor is a payment under way, and
 - neither the customer nor the group is marked as **Never suspended for not paying**, nor the service as **Never suspend it
-  for not paying**.
+  for not paying**, or with a day until which it is not suspended.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
 lifted by staff. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
-**Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due date**. It
-only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
-suspension.
+**Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
+date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
+the suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
 
@@ -692,6 +821,64 @@ one. The invoice keeps the day that it says, and reminders, late fees and suspen
   notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
 
+## E-invoices
+
+Some buyers need an invoice that their program can read, and many public buyers in Germany take no other. wsctl writes
+every invoice, credit note and debit note as EN 16931 describes it, the European standard of e-invoices. An account
+receives its documents in one of four ways:
+
+| Way               | What comes with the PDF                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| PDF only          | Nothing                                                                                                                        |
+| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                        |
+| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
+| Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
+
+Accounts receive what **What customers receive** in **Setup → E-invoices** says, unless they chose for themselves: on
+their account page under **E-invoices**, or staff for them in the **Customer details**. Peppol is there to choose once
+your company has a **Peppol ID**.
+
+What an account gives there goes into each of its documents:
+
+- The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. wsctl checks its check
+  digits, and XRechnung and Peppol documents name it as the reference of the buyer.
+- The **Buyer reference** is what any other buyer wants a document to name, such as an order number. Peppol and
+  XRechnung need one of the two.
+- **Receives through Peppol** is the Peppol ID of the buyer, a scheme and a number, as their access point registered it.
+
+An e-invoice is described once when its document is issued, from the same lines, taxes and totals as the PDF, and kept
+with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
+**XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
+too, unless their account receives PDF only.
+
+What it says of you is in **Setup → E-invoices** too: the number in the trade register, a contact with telephone, the
+bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
+pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
+to your bank account. A credit note names no way, as its money goes to the account of the customer or back the way it
+came.
+
+A document that would break a rule of its format is not issued, and nothing of it is written. Whoever issues it is told
+which rule, in their language. For an account that receives PDF only, nothing is refused: a document whose e-invoice
+would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by itself, such as a renewal, is left out of the daily work and tried
+again the next day, and **Reports → Failed work** says that some of the work could not be done. wsctl cannot write an
+e-invoice in a currency with more than two decimals, with a second tax, or with lines that are not subject to VAT beside
+other lines. For those, choose PDF only for the account.
+
+### Delivery through Peppol
+
+Peppol is a network of access points that pass e-invoices to each other. wsctl hands each document of an account that
+receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up in **Setup →
+Peppol access points**. It sends from your **Peppol ID**, which it has to have registered for you.
+
+Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
+or **Failed**, with what the access point said. A delivery that failed is in **Reports → Failed work**, and the staff get
+a mail, as for one that waits because no access point is in use. Check the Peppol ID of the account, then press **Try
+again**: the same document is sent again, and never twice once it is on its way.
+
+Whoever chose **E-invoices delivered or failed through Peppol** in their profile gets a mail when a document arrives or
+fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
+e-invoice through Peppol changed**.
+
 ## Changing a plan
 
 Customers can switch to the products listed under **Can be changed to**, to another cycle, and to other options. The service
@@ -708,25 +895,77 @@ If the new plan is cheaper, it depends on **Credit for downgrades**. With it, th
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and
 nothing is paid back. A change of cycle that would leave something over is refused then.
 
-An add-on that is ordered later costs its share until the next renewal, and its setup fee. From then on it is on the same
-invoice as the service.
+The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
+
+Staff can make the same changes for a customer, with **Change plan or options** at the service. The page shows what each
+would cost before it is made, and the customer gets the invoice. To change a service without any of this, such as to a
+product that is not in the list or for a price of its own, edit it. The customer gets a mail when a change was made, but not
+when staff edit the service.
+
+## Quantities
+
+A product says in **Quantity** what it means to order several:
+
+- **One**: nobody can. That is how a product begins.
+- **Several, each a service of its own**: each has its own account, its own user name and its own end. They are on one
+  invoice, with a line for each. One order can have up to 50.
+- **Several in one service**: there is one service with a quantity, such as seats or gigabytes. Its price, its options and
+  its setup fee are multiplied by the quantity, and the panel is [told the number](integrations.md#quantities).
+
+Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
+
+## Add-ons
+
+An add-on is a product that is sold with others instead of standing in the store by itself. So it has all that a product
+has: prices, a panel, a moment when it is set up, a welcome mail, options, quantity and stock. For the customer it is a
+service below a service.
+
+- What is set up for an add-on is an account of its own, or [a change of the
+  account](integrations.md#add-ons-that-change-an-account) of the service, or nothing that wsctl does.
+- It is billed in the cycle of its service and on the same day, on the same invoice. One that is ordered later costs its
+  share until the next renewal, and its setup fee. If there is no price for the cycle of the service, it is not offered.
+- It is suspended with its service and runs again with it, and it ends when its service ends.
+- An add-on that is not paid is suspended alone. With **Its service does not run without it**, the service is suspended as
+  well.
+- Anything can be an add-on, even if it is none of your products: **Enter an add-on** on the page of the service notes its
+  name and its price, and invoices it at once if you want.
+- If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 ## The end of a service
 
 With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
-paid. Staff can do that too with **End the service**. Nothing more is invoiced, and a credit note takes back what is unpaid
-for it. Until the end comes, staff can press **Let it go on**. Nothing is paid back for the rest of the time.
+paid. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
+and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time.
+
+The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the
+form offers to stop that as well. Until the end comes, staff can press **Let it go on**.
 
 When the time comes, the account is deleted at the panel with everything in it.
+
+The record of a service or domain that has ended stays, so that everybody can look up what it was. Staff can remove it with
+**Delete the record**, unless an invoice that is open or paid names it. The add-ons of a service go with it.
+
+## Another customer takes over
+
+Staff can give a service or a domain to another customer with **Move to another customer**, for example when a company is
+sold. A service takes its add-ons and options along, and both take the time that is paid for.
+
+- Invoices stay with the customer whom they were written for. Renewals that are unpaid are taken off them, and the new
+  customer is invoiced for that time. So if the old customer owes you for a time that has passed, have it paid first.
+- What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
+- Both customers must have the same currency, and the first invoice must be paid.
+- Tickets and orders stay with the old customer. They do not name the service any more.
+- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it.
+- wsctl sends no mail about it.
 
 ## Discounts
 
 - **Customer groups** give a percentage off everything that their customers order and renew: products with their options,
   setup fees, add-ons and domains. It is taken off when something is invoiced. Whoever joins a group pays less from the next
   invoice on, and whoever leaves it pays the full price again.
-- **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a lower
-  one, or waive the setup fee. They do not lower add-ons and domains. They can be limited to some days, to a number of
-  orders, to one for each customer, to first orders, to products and to cycles.
+- **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
+  lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 
@@ -834,3 +1073,7 @@ With **Affiliate program** on, customers can get a link of their own. When someo
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
 themselves, and note it.
+
+If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
+the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
+commissions for it. If one was paid out already, their next commissions make up for it.

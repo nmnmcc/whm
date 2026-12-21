@@ -37,6 +37,7 @@ import { pageOf, size } from "#domain/Page";
 import type { ReceivedPayment, WaysToPay, WayToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
+import { shown } from "#localization/Sums";
 
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
@@ -49,17 +50,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import {
-  Account,
-  accountMoney,
-  accountWording,
-  among,
-  asked,
-  auditAccount,
-  known,
-  Office,
-  withAccount,
-} from "./Operation.ts";
+import { Account, accountMoney, accountWording, among, asked, auditAccount, Office, withAccount } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
@@ -208,12 +199,16 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     ...Struct.omit(entryOf(invoice), ["customer"]),
     ...Struct.pick(invoice, ["paidOn", "seller", "buyer", "subtotal", "taxInclusive", "paid", "credit", "notes"]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(Invoices.shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
+    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount"])),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate),
-    corrections: Array.map(invoice.corrections, Struct.pick(["id", "kind", "number", "issuedOn", "reason", "total"])),
+    corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
+      ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
+      einvoice: electronic?.format ?? null,
+    })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice]) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
+    einvoice: invoice.electronic?.format ?? null,
   } satisfies InvoiceView;
 });
 
@@ -242,7 +237,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
 /** Whether a line is for a time of something that is billed regularly. */
 const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
   Predicate.isNotNull(periodStart) &&
-  Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
+  Array.contains(["service", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
 /**
@@ -299,14 +294,10 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
 
 /** Has something billed again whose line was withdrawn, beside the others that were. */
 const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: ReadonlyArray<Invoices.Item>) {
-  const { read } = yield* Database;
-  const { domainExtraId, domainId, serviceAddonId, serviceId } = line;
+  const { domainExtraId, domainId, serviceId } = line;
   if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
   if (Predicate.isNotNull(domainId)) yield* Domains.rebill(yield* Domains.domainFrom(domainId), [line]);
   if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.dropped(domainExtraId, line, withdrawn);
-  if (Predicate.isNull(serviceAddonId)) return;
-  const addon = yield* known(read.query.serviceAddons.findFirst({ where: { id: serviceAddonId } }));
-  yield* Services.rebillAddon(addon, [line]);
 });
 
 /** Has everything billed again whose lines were withdrawn. */
@@ -328,9 +319,8 @@ export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: I
 });
 
 /** Gives the customer what a line was for that was waived. */
-const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceAddonId, serviceId }: Invoices.Item) {
+const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceId }: Invoices.Item) {
   if (Predicate.isNotNull(serviceId)) yield* Services.paid(serviceId);
-  if (Predicate.isNotNull(serviceAddonId)) yield* Services.addonPaid(serviceAddonId);
   if (Predicate.isNotNull(domainId)) yield* Domains.paid(domainId);
   if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.paid(domainExtraId);
 });
@@ -401,6 +391,7 @@ export const debit = Effect.fn("Billing.debit")(function* (
     invoice,
     Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),
     reason,
+    due,
   );
   const changed = yield* Ledger.again(invoice);
   const open = changed.status === "paid" ? yield* Ledger.reopen(changed, due) : yield* Ledger.extend(changed, due);

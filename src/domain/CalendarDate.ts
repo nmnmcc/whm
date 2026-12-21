@@ -95,6 +95,12 @@ export const addMonths = (self: CalendarDate, months: number, anchor: number): C
   return fromMidnight(DateTime.add(first, { days: Math.min(anchor, last) - 1 }));
 };
 
+/** The day of the week, from 0 for Sunday to 6 for Saturday. */
+export const weekday = (self: CalendarDate): number => DateTime.getPartUtc(midnight(self), "weekDay");
+
+/** The first of January. */
+export const startOfYear = (self: CalendarDate): CalendarDate => fromMidnight(DateTime.startOf(midnight(self), "year"));
+
 /** The same day some years later, or 28 February if 29 February is missing then. */
 export const addYears = (self: CalendarDate, years: number): CalendarDate =>
   addMonths(self, 12 * years, dayOfMonth(self));

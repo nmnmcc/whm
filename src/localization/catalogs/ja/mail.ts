@@ -197,6 +197,27 @@ export const mail: Messages["mail"] = {
       subject: `サービスを再開しました：${service}`,
       body: letter(`${service} を再開しました。`, "サービスの管理はこちらから行えます。\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `サービスを変更しました：${service}`,
+      body: letter(
+        `サービスの変更が完了しました。現在のサービスは ${service} です。{{#price}}料金は {{price}}（{{cycle}}）です。{{/price}}`,
+        "サービスの管理はこちらから行えます。\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `解約を受け付けました：${service}`,
+      body: letter(
+        `${service} の解約を受け付けました。{{#endsOn}}サービスは{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。{{/endsOn}}{{^endsOn}}サービスはすべてのデータとともに直ちに削除されます。{{/endsOn}}`,
+        "お心当たりのない場合は、すぐにお問い合わせください。\n{{link}}",
+      ),
+    },
+    ServiceEnded: {
+      subject: `サービスが終了しました：${service}`,
+      body: letter(
+        `${service} は終了しました。今後のご請求はありません。`,
+        "再度ご利用になりたい場合やご不明な点がある場合は、お問い合わせください。",
+      ),
+    },
     DomainRegistered: {
       subject: "ドメイン {{domain}} の登録が完了しました",
       body: letter(
@@ -402,6 +423,33 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffCancellation: {
+      subject: "解約の申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+      body: paragraphs(
+        "{{customer}} 様から次のサービスの解約申請がありました：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
+        "終了時期：{{end}}",
+        given("reason", "理由：{{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffTodo: {
+      subject: "タスク：{{todo}}",
+      body: paragraphs(
+        "次の作業をお願いします：{{todo}}",
+        given("dueOn", "期限：{{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
+    StaffSummary: {
+      subject: "{{day}}の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
+      body: paragraphs(
+        "{{day}}に次の処理を行いました。",
+        "{{details}}",
+        given("failures", "失敗：{{failures}}"),
+        "詳細はこちらをご覧ください。\n{{link}}",
+      ),
+    },
     StaffNoteMention: {
       subject: "{{actor}} からの指名：{{customer}}",
       body: paragraphs("顧客「{{customer}}」のメモで {{actor}} があなたを指名しました。", "{{message}}", "{{link}}"),
@@ -422,6 +470,15 @@ export const mail: Messages["mail"] = {
         "異議申し立てはこちらです。\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "{{customer}} の電子請求書：{{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "顧客：{{customer}}",
+        given("reason", "アクセスポイントからの回答：{{reason}}"),
+        "請求書はこちらです。\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "{{email}} でのログイン失敗が続いています",
       body: paragraphs(
@@ -429,6 +486,10 @@ export const mail: Messages["mail"] = {
         "{{until}} まで、このネットワークからは誰もログインできません。",
         "ご自身や同僚によるものでない場合は、同じネットワークからのほかのアクセスを確認し、必要に応じてブロックの期間を延ばしてください。\n{{link}}",
       ),
+    },
+    StaffEvent: {
+      subject: "お知らせ：{{event}}",
+      body: paragraphs("{{event}}", "{{details}}", given("link", "詳しくはこちらをご覧ください。\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "お客様" : `${name} 様`),

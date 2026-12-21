@@ -56,6 +56,9 @@ export const pages = {
   Mail: Component.lazy("Mail", () => import("./pages/account/Mail.ts").then((file) => file.Mail)),
   Services: Component.lazy("Services", () => import("./pages/services/Services.ts").then((file) => file.Services)),
   Service: Component.lazy("Service", () => import("./pages/services/Service.ts").then((file) => file.Service)),
+  ServiceRenewals: Component.lazy("ServiceRenewals", () =>
+    import("./pages/services/ServiceRenewals.ts").then((file) => file.ServiceRenewals),
+  ),
   ServiceUpgrade: Component.lazy("ServiceUpgrade", () =>
     import("./pages/services/ServiceUpgrade.ts").then((file) => file.ServiceUpgrade),
   ),
@@ -139,6 +142,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Mail: (route) => pages.Mail(h, of(route)),
     Services: (route) => pages.Services(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
+    ServiceRenewals: (route) => pages.ServiceRenewals(h, of(route)),
     ServiceUpgrade: (route) => pages.ServiceUpgrade(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),

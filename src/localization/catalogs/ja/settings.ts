@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "自動処理",
     projects: "プロジェクト",
     books: "帳簿",
+    einvoicing: "電子請求書",
   },
   setting: {
     companyName: { label: "会社名", help: "請求書、メール、各ページの上部に表示されます。" },
@@ -175,6 +176,18 @@ export const settings: Messages["settings"] = {
       help: "以前の請求書が未払いの間は、同じサービスの新しい請求書を発行しません。未請求の期間は、その後 1 日に 1 期間ずつ請求します。オフの場合は、期間ごとに通常どおり請求します。",
     },
     remindDaysBefore: { label: "支払い期限の前にお知らせする", help: "未払いの請求書をメールでお知らせします。" },
+    billOnRegistrationDay: {
+      label: "登録日に合わせて請求する",
+      help: "お客様が登録した日を、毎月のお支払い日にします。商品の請求日より優先されます。ドメインと追加オプションには適用されません。",
+    },
+    renewAhead: {
+      label: "期日前の更新を認める",
+      help: "請求書が届く前に、お客様がサービスの次の期間の料金を支払えます。そのサービスに未払いの請求書があるときや、解約の申し込みがあるときは更新できません。",
+    },
+    renewAheadDays: {
+      label: "更新できる時期",
+      help: "請求サイクルごとに指定します。0にすると、そのサイクルのサービスは前もって更新できません。商品ごとに別の日数も指定できます。",
+    },
     overdueNoticeDays: {
       label: "督促",
       help: "1, 3, 7 のように指定した各日に督促を送ります。何も指定しない場合は送りません。",
@@ -261,9 +274,45 @@ export const settings: Messages["settings"] = {
       label: "下位プランへの変更時に残高へ戻す",
       help: "安いプランへ変更した顧客に、支払い済みの残り期間の差額をクレジット残高として付与します。",
     },
+    customerActions: {
+      label: "お客様がご自身のマシンに対して行える操作",
+      help: "マシンのコントロールパネルが対応している場合に限ります。再インストールするとマシン上のデータはすべて削除されます。",
+    },
+    handWork: {
+      label: "手作業を担当する部署",
+      help: "コントロールパネルのない商品では、サービスのセットアップ、停止、再開、削除、変更が必要になると、スタッフ自身が行った場合を除き、wsctl がこの部署にチケットを作成します。なしの場合は誰にも通知されません。",
+    },
+    accountNames: {
+      label: "アカウント名の作り方",
+      help: "独自の上限を持つコントロールパネルでは短くなる場合があります。",
+    },
+    panelPasswordLength: {
+      label: "新しいパスワードの長さ",
+      help: "コントロールパネルのアカウント用です。小文字、大文字、数字を含みます。",
+    },
+    panelPasswordSigns: {
+      label: "新しいパスワードに記号を含める",
+      help: "! や % などです。一部のコントロールパネルやお客様のソフトウェアでは正しく扱われないことがあります。",
+    },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
       help: "オフにすると、スタッフが注文を一件ずつ承認します。承認後に開設する商品は、承認されるまで開設されません。",
+    },
+    checkNewCustomers: {
+      label: "新規顧客の注文を確認する",
+      help: "稼働中のサービスがない顧客の注文は、支払い済みでも、スタッフが承認するまで待ちます。それまで開設も登録も行われません。",
+    },
+    afterOrder: {
+      label: "注文後に表示するもの",
+      help: "顧客に最初に表示する画面です。決済サービスへは、注文時に選ばれている場合だけ移動します。それ以外は請求書が表示されます。",
+    },
+    mailFirstInvoice: {
+      label: "最初の請求書をメールで送る",
+      help: "注文の請求書をメールでも送るかどうかです。送らない場合も、請求書のページと注文確認メールから確認できます。",
+    },
+    firstInvoiceDays: {
+      label: "注文のお支払い期限",
+      help: "注文から何日後を請求書の支払期限にするかです。",
     },
     cancellation: {
       label: "顧客による解約",
@@ -537,7 +586,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",
-      help: "パネル、レジストラ、決済サービスへの呼び出しです。",
+      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、送信した通知、日次処理の記録です。",
+    },
+    deleteActivitiesAfter: {
+      label: "操作履歴を削除するまでの期間",
+      help: "30 日以上。それより前に顧客やスタッフが行った操作は確認できなくなります。",
+    },
+    deleteMailsAfter: {
+      label: "送信済みメールを削除するまでの期間",
+      help: "30 日以上。スタッフの記録からも顧客のアカウントからも消えます。",
+    },
+    deleteAttachmentsAfter: {
+      label: "添付ファイルを削除するまでの期間",
+      help: "30 日以上。終了したお問い合わせの最後のメッセージから数えます。メッセージは残ります。",
+    },
+    deleteTicketsAfter: {
+      label: "終了したお問い合わせを削除するまでの期間",
+      help: "30 日以上。最後のメッセージから数えます。メッセージ、メモ、添付ファイルも削除されます。",
     },
     keepIncomingMails: {
       label: "受信メールの保存期間",
@@ -562,6 +627,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "税理士があなたを管理している番号と、会計年度が始まる月です。",
+    },
+    invoiceFormat: {
+      label: "顧客が受け取る形式",
+      help: "アカウントが自分で選ばない場合の形式です。どの形式にも PDF が付きます。",
+    },
+    companyRegistration: {
+      label: "商業登記番号",
+      help: "貴社に VAT 番号がない場合、電子請求書に必要です。",
+    },
+    invoiceContact: {
+      label: "請求書の担当者",
+      help: "買い手が問い合わせできる担当者または部署です。XRechnung に必要です。",
+    },
+    invoicePhone: {
+      label: "請求書の電話番号",
+      help: "貴社のメールアドレスとともに XRechnung に必要です。",
+    },
+    bankAccount: {
+      label: "銀行口座",
+      help: "顧客が振り込む IBAN または口座番号です。",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "振込に必要な場合の、貴社の銀行のコードです。",
+    },
+    untaxedCategory: {
+      label: "税のない明細",
+      help: "税率ルールで課税されない明細を、電子請求書でどう呼ぶかです。",
+    },
+    untaxedReason: {
+      label: "課税されない理由",
+      help: "免税の根拠となる法律など、電子請求書でこれらの明細の横に記載されます。",
+    },
+    peppolId: {
+      label: "Peppol ID",
+      help: "貴社が Peppol で書類を受け取り、また送信する際の ID です。",
     },
   },
   lookFile: {
@@ -602,6 +703,17 @@ export const modules: Messages["modules"] = {
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
+    allocations: "追加ポート数",
+    backups: "バックアップ数",
+    cpuPercent: "CPU（%）",
+    databases: "データベース数",
+    diskMegabytes: "ディスク（MB）",
+    dockerImage: "Docker イメージ",
+    eggId: "Egg ID",
+    environment: "変数",
+    io: "ブロック I/O の重み",
+    startup: "起動コマンド",
+    swapMegabytes: "スワップ（MB）",
     cores: "CPU コア数",
     currency: "通貨",
     customerId: "顧客 ID",
@@ -610,20 +722,38 @@ export const modules: Messages["modules"] = {
     guest: "ゲストの種類",
     instructions: "お支払いのご案内",
     ip: "IP アドレス",
+    image: "イメージ",
+    ips: "IPv4 アドレス数",
+    keepDns: "DNS ゾーンを残す",
     keepMethods: "更新用にお支払い方法を保存する",
+    location: "ロケーション",
+    locationId: "ロケーション ID",
     memoryMegabytes: "メモリ（MB）",
     node: "ノード",
+    nodeGroup: "ノードグループ ID",
+    osId: "OS の ID",
+    osTemplate: "OS のテンプレート",
     package: "パッケージ",
     plan: "サービスプラン",
+    planId: "プラン ID",
+    planName: "プラン名",
+    projectId: "プロジェクト ID",
     publishableKey: "公開可能キー",
+    serverType: "サーバータイプ",
     reseller: "リセラーアカウント",
+    resellerAccounts: "リセラーのアカウント数",
+    resellerDiskGigabytes: "リセラーのディスク容量（GB）",
+    resellerTrafficGigabytes: "リセラーの転送量（GB）",
+    oversell: "オーバーセル",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
     secret: "シークレット",
     secretKey: "シークレットキー",
+    serverId: "サーバー ID",
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
+    virtualization: "仮想化方式",
     transactionKey: "トランザクションキー",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook の署名シークレット",
@@ -639,16 +769,33 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
+    "cpanel.keepDns":
+      "アカウントを削除しても、そのドメインはサーバーの DNS に残ります。メールを別の場所で運用する場合などに使います。",
+    "cpanel.oversell":
+      "リセラーは、自身の割り当てを超えるディスク容量と転送量をお客様に提供できます。両方に上限がある場合のみ有効です。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
+    "einvoicebe.apiKey":
+      "e-invoice.be の会社の API settings にあります。サンドボックスの会社のキーでは、すべての書類が Peppol ではなくメールで会社に送られます。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "directadmin.reseller":
+      "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
+    "enhance.plan":
+      "Enhance でご自身の組織が提供するホスティングプランの名前です。サブスクリプションの制限はすべてプランで決まります。",
     "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
     "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",
     "gocardless.webhookSecret":
       "GoCardless で上記のアドレスを使って Webhook のエンドポイントを作成し、そのシークレットをコピーしてください。",
+    "hestiacp.ip": "空欄の場合は、HestiaCP がアドレスを選びます。",
+    "hestiacp.package": "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
+    "hetzner.image": "マシンの作成と再インストールに使うイメージです（例：ubuntu-24.04）。",
+    "hetzner.location": "マシンを作成する場所です（例：nbg1）。",
+    "hetzner.serverType": "例：cpx22。マシンのコア数、メモリー、ディスクはこれで決まります。",
     "hmrc.clientId":
       "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
     "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
+    "interworx.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "interworx.package": "NodeWorx にある SiteWorx パッケージの名前です。その制限がアカウントにコピーされます。",
     "mollie.apiKey":
       "Mollie ダッシュボードの Developers › API keys にあります。test_ で始まるテストキーでは、試しの支払いだけが行われます。",
     "mollie.keepMethods":
@@ -667,21 +814,74 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
+    "plesk.reseller":
+      "顧客が自分の顧客を作成し、管理できるようになります。この場合、サービスプランにはリセラープランを指定し、IP アドレスは空欄のままにします。",
     "proxmox.clone": "複製元のテンプレートの ID です。",
     "proxmox.cloudInit":
       "テンプレートに cloud-init ドライブがある場合のみ使えます。ユーザー名とパスワードを設定します。",
     "proxmox.template": "テンプレートのボリュームです（例：local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst）。",
+    "pterodactyl.cpuPercent": "1 コアにつき 100 です。0 にすると制限がなくなります。",
+    "pterodactyl.diskMegabytes": "0 にすると制限がなくなります。",
+    "pterodactyl.environment": 'Egg の変数を JSON オブジェクトで指定します（例：{"SERVER_JARFILE": "server.jar"}）。',
+    "pterodactyl.io": "10 から 1000 までです。",
+    "pterodactyl.locationId": "Pterodactyl がこのロケーションからノードと空きポートを選びます。",
+    "pterodactyl.swapMegabytes": "-1 にすると制限がなくなり、0 にするとスワップを使いません。",
     "resellerclub.apiKey":
       "ResellerClub の管理画面の Settings > API にあります。このサーバーの IP アドレスも許可してください。",
     "resellerclub.customerId": "すべてのドメインの登録先となる、ResellerClub 上の顧客です。",
     "resellerclub.resellerId": "ResellerClub の管理画面のプロフィールに表示されます。",
     "resellerclub.sandbox": "test.httpapi.com を使います。デモアカウントが必要です。",
+    "solusvm1.node": "マシンを作成するノードの名前です。ノードグループを使う場合は空欄にします。",
+    "solusvm1.nodeGroup": "ノードを指定しない場合、SolusVM がこのグループからノードを選びます。",
+    "solusvm1.osTemplate":
+      "テンプレートのファイル名を拡張子なしで入力します（例：centos-7-x86_64）。マシンの作成と再インストールに使います。",
+    "solusvm1.planName": "SolusVM のプラン名です。マシンのリソースはこのプランから取られます。",
+    "solusvm2.osId": "マシンの作成と再インストールに使う OS イメージです。",
+    "solusvm2.projectId":
+      "wsctl が使うトークンのユーザーのプロジェクトです。すべてのマシンがこのプロジェクトに作成されます。",
     "stripe.keepMethods": "顧客が支払いに使ったカードや銀行口座を Stripe に保存し、以後の更新を自動で決済します。",
     "stripe.publishableKey":
       "シークレットキーの隣にあり、pk_ で始まります。設定すると、顧客はこのサイトのページ上の Stripe のフォームで支払い、金額と国に応じて Stripe が提供する方法を選べます。設定しない場合は Stripe のページで支払います。",
     "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
     "stripe.webhookSecret":
       "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",
+    "virtualizor.cores": "空欄の場合は、プランの値を使います。",
+    "virtualizor.memoryMegabytes": "空欄の場合は、プランの値を使います。",
+    "virtualizor.osId": "マシンの作成と再インストールに使う OS テンプレートです。",
+    "virtualizor.planId": "Virtualizor のプランです。商品で設定していない項目は、すべてこのプランから取られます。",
+    "virtualizor.serverId": "マシンを作成するサーバーです。マスターは 0 です。",
+    "virtualmin.plan":
+      "Virtualmin のアカウントプランの名前です。新しいサーバーにはその機能と制限が、変更時には制限だけが適用されます。",
   },
-  guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
+  guest: {
+    lxc: "コンテナ（LXC）",
+    qemu: "仮想マシン（QEMU）",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
+  limit: {
+    disk: "ディスク容量（GB）",
+    traffic: "月間転送量（GB）",
+    domains: "ドメイン",
+    subdomains: "サブドメイン",
+    parkedDomains: "パークドメイン",
+    mailboxes: "メールボックス",
+    forwarders: "メール転送",
+    mailingLists: "メーリングリスト",
+    autoresponders: "自動応答",
+    databases: "データベース",
+    ftpAccounts: "FTP アカウント",
+    anonymousFtp: "匿名 FTP（1 または 0）",
+    cgi: "CGI スクリプト（1 または 0）",
+    php: "PHP（1 または 0）",
+    shell: "シェルアクセス（1 または 0）",
+    cron: "cron ジョブ（1 または 0）",
+    ssl: "SSL（1 または 0）",
+    spamFilter: "スパムフィルター（1 または 0）",
+    dnsControl: "DNS レコード（1 または 0）",
+    systemInfo: "システム情報（1 または 0）",
+  },
+  addons: "アドオンプラン",
 };

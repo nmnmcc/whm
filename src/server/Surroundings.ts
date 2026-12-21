@@ -2,6 +2,7 @@
 import { Array, Effect } from "effect";
 
 import type { StaffSession } from "#domain/Access";
+import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
@@ -43,6 +44,8 @@ export const siteView = (settings: Settings) =>
       consent: { box: settings.consentBox, text: settings.consentText },
       affiliates: settings.affiliates,
       cancellation: settings.cancellation,
+      afterOrder: settings.afterOrder,
+      renewAhead: settings.renewAhead,
       verification: settings.verifyEmail,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
@@ -51,6 +54,7 @@ export const siteView = (settings: Settings) =>
       phonePin: settings.phonePin,
       signInWith,
       staffReset: settings.staffReset,
+      einvoices: { usual: settings.invoiceFormat, offered: offeredFormats(settings) },
     }),
   );
 

@@ -25,10 +25,11 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { blankDraft, DraftFields, draftLayers, LanguageTabs } from "../setup/Drafts.ts";
+import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
 import { ListGroups } from "./Groups.ts";
 import { countLayer, Reached } from "./Reached.ts";
+import { Writing } from "./Writing.ts";
 
 const group = "mailings";
 
@@ -120,11 +121,12 @@ const SendButton = Action.make("SendButton", Mailing, {
   args: (payload) => ({ payload }),
 });
 
-const blankAudience = (kind: Kind): TypedAudience => (kind === "Everyone" ? { _tag: kind } : { _tag: kind, id: "" });
+const blankAudience = (kind: Kind): TypedAudience => {
+  if (kind === "Everyone") return { _tag: kind };
+  return kind === "Orders" ? { _tag: kind, ids: [] } : { _tag: kind, id: "" };
+};
 
 const read = Schema.decodeOption(Mailing);
-
-const isBlank = ({ body, subject }: typeof blankDraft) => body === "" && subject === "";
 
 /** One after the other, they cannot be misunderstood. */
 const Step = <M, C extends View.Children<M>>(h: Html.H<M>, index: number, title: string, ...children: C) =>
@@ -142,9 +144,11 @@ const given = ({
   customer,
   domain,
   invoice,
+  orders,
   project,
   service,
 }: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
+  if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
   if (service !== undefined) return { _tag: "Service", id: service };
   if (project !== undefined) return { _tag: "Project", id: project };
   if (domain !== undefined) return { _tag: "Domain", id: domain };
@@ -202,8 +206,6 @@ export const Mailings = Html.component({
         isMarketing: false,
         begun: null,
       };
-      const language = opened ?? words.house;
-
       const writing = MailingForm(h, {
         props: { success: null, subject: null, initial },
         onEmit: { Sent: ({ result }) => Message.Sent({ customers: result.customers }) },
@@ -216,13 +218,14 @@ export const Mailings = Html.component({
           const chosen: Form.Cell<string, Typed> = {
             path: `${audience.path}.id`,
             value: "id" in audience.value ? audience.value.id : "",
-            set: (id) => audience.set(kind === "Everyone" ? { _tag: kind } : { _tag: kind, id }),
+            set: (id) => audience.set(kind === "Everyone" || kind === "Orders" ? audience.value : { _tag: kind, id }),
           };
           const choiceOf = {
             Everyone: () => null,
             Service: () => null,
             Domain: () => null,
             Invoice: () => null,
+            Orders: () => null,
             Project: () => null,
             Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),
             Group: () =>
@@ -249,7 +252,6 @@ export const Mailings = Html.component({
           };
 
           const { value: values } = form.whole;
-          const others = Struct.omit(draft.value, [language]);
           const matter = Schema.decodeUnknownOption(Matter)(values.audience);
           const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
             Belonging(h, {
@@ -385,37 +387,11 @@ export const Mailings = Html.component({
               2,
               own.content,
               h.div.class("form").children(beginning),
-              LanguageTabs(
-                h,
-                words,
-                {
-                  language,
-                  written: Struct.keys(draft.value),
-                  writtenLabel: texts.setup.ownTemplates.hasText,
-                  wrong: Array.filter(
-                    Language.literals,
-                    (each) => each !== language && form.problem(`${draft.path}.${each}`) !== undefined,
-                  ),
-                  wrongLabel: texts.catalog.options.incomplete,
-                  onSelect: (chosenLanguage) => Message.Chosen({ language: chosenLanguage }),
-                },
-                h.div.children(
-                  DraftFields(
-                    h,
-                    texts,
-                    fields,
-                    {
-                      path: `${draft.path}.${language}`,
-                      value: draft.value[language] ?? { subject: "", body: "" },
-                      set: (next) =>
-                        draft.set(
-                          isBlank(next) && Struct.keys(others).length > 0 ? others : { ...others, [language]: next },
-                        ),
-                    },
-                    { language, purpose: topic },
-                  ),
-                ),
-              ),
+              Writing(h, texts, words, form, fields, draft, {
+                opened,
+                onSelect: (language) => Message.Chosen({ language }),
+                purpose: topic,
+              }),
               h.p.class("faint small").children(own.intro),
               Option.match(
                 Schema.decodeOption(OwnTemplateInput)({

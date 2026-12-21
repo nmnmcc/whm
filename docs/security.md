@@ -213,6 +213,7 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For billing: **Refund payments**.
 - For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
   something**.
+- For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
 - For projects: **All projects, not only one’s own**, **Start projects**, **Edit projects, their links and the time of others**,
   and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
@@ -295,7 +296,9 @@ asked; say so in your privacy policy.
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
 It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
-right permission can look at, and the log keeps that they did, and the transfer code of a domain.
+right permission can look at, and the log keeps that they did, and the transfer code of a domain. A new password that a
+panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
+whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
 The token of a kept payment method is sealed too. Only its digest is kept for finding it, and it is opened only at the
 boundary that speaks to the payment provider. Jobs waiting in the database, and jobs that failed, are sealed as a whole,
@@ -307,6 +310,15 @@ when it is needed, rather than stored.
 Passwords and keys are left out of **Module calls**, of **Sent mails**, and of the [copies](mail.md#sender-copies-and-files) of
 mails. A welcome mail does have the password of the service
 in it. If you do not want that, take `{{password}}` out of its [text](mail.md#change-a-text).
+
+## Where wsctl goes
+
+wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
+by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
+registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, and the websites of hosted domains
+whose certificates wsctl reads. These go to the internet only, notifications also to a network of your own that you open
+with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
+checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 ## What the pages allow
 
@@ -360,7 +372,8 @@ mails that they got; what they did, with the time and the IP address; and for do
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the e-mail address), to your mail server or the provider of your
-mail accounts, to a tax authority that you have switched on (the VAT number, with your own), and to a collector of OpenTelemetry if you have one.
+mail accounts, to a tax authority that you have switched on (the VAT number, with your own), to where your
+[notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 wsctl sends nothing to its makers.
 
@@ -374,7 +387,9 @@ If a customer asks for their data or for its deletion, you have to know this:
 - **There is no deletion of a customer.** **Close the account** lets nobody in any more and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.
-- The activity log and the sent mails are kept without an end. Calls to other systems are deleted after **Keep the module log for**,
-  and the log of the mails that came in after **Keep received mails for**.
+- The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Setup → Automation**
+  has an age for each, at which the daily work deletes it. Tickets and attachments go only when the ticket is closed. Nothing is
+  deleted before 30 days, so that a slip costs no log in the next night. Calls to other systems are deleted after **Keep the module
+  log for**, and the log of the mails that came in after **Keep received mails for**.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.

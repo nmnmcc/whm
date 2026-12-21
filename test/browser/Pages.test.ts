@@ -93,6 +93,12 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   };
 }, Effect.scoped);
 
+/**
+ * How long a walk through every kind of page may take. It grows with the pages, and a small machine took more than five
+ * minutes for those of staff. What hangs fails long before, on its own page.
+ */
+const walking = 20 * 60_000;
+
 /** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
 const ofEachKind = 2;
 
@@ -279,7 +285,7 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         assert.deepStrictEqual([...strangers.problems, ...customers.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["NotFound"]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 
   it.effect("take a stranger from the link of an affiliate to a service that is paid for", () =>
@@ -322,6 +328,27 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
       yield* asked(() => page.locator("main .badge").getByText("Paid", { exact: true }).waitFor());
       yield* asked(() => page.goto(at("/services")));
       yield* asked(() => page.getByText("flow.example").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff find a customer with the keyboard alone", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
+      // Until its scripts run, the search is a link to its page, and nothing listens for the key.
+      yield* asked(() => page.getByRole("button", { name: "Search everything" }).waitFor());
+      yield* asked(() => page.keyboard.press("/"));
+      yield* asked(() => page.keyboard.type("tochter lena"));
+      yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).first().waitFor());
+      // Enter alone leads to the page of all that is found.
+      yield* asked(() => page.keyboard.press("ArrowDown"));
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Lena Schmidt" }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -590,10 +617,19 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         yield* signIn(context, url, "staff", email);
         const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin")]);
         assert.deepStrictEqual(problems, []);
-        // These are about themselves.
-        assert.deepStrictEqual(offering, ["OwnKeys", "Profile", "Security"]);
+        // These are about themselves, and the planning of their own work, which every colleague does.
+        assert.deepStrictEqual(offering, [
+          "Board",
+          "Calendar",
+          "Notebook",
+          "Overview",
+          "OwnKeys",
+          "Profile",
+          "Security",
+          "Todos",
+        ]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 
   it.effect(
@@ -607,10 +643,10 @@ layer(Layer.merge(Installation.layer, NodeHttpClient.layerNodeHttp).pipe(Layer.p
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "en" });
         yield* signIn(context, url, "staff", staffEmail);
-        const staff = yield* walk(context, StaffRoute, [at("/admin")]);
+        const staff = yield* walk(context, StaffRoute, [at("/admin"), at("/admin/search?q=lena")]);
         assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
         assert.deepStrictEqual(Array.intersection(strangers.unseen, staff.unseen), ["NotFound"]);
       }),
-    { timeout: 300_000 },
+    { timeout: walking },
   );
 });

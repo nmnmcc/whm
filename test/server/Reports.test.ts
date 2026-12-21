@@ -299,7 +299,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         id,
         Effect.gen(function* () {
           const invoice = yield* Ledger.invoiceOf(paid);
-          yield* Corrections.debit(invoice, [{ ...line(100), kind: "manual", description: "Travel" }], "Forgotten");
+          yield* Corrections.debit(
+            invoice,
+            [{ ...line(100), kind: "manual", description: "Travel" }],
+            "Forgotten",
+            CalendarDate.make("2025-03-19"),
+          );
           yield* Ledger.reopen(yield* Ledger.again(invoice), CalendarDate.make("2025-03-19"));
         }),
       );
@@ -463,7 +468,15 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         "Domain | .com | USD | 1 | $1.00",
       ]);
       assert.deepStrictEqual(yield* tableOf("products", period), ["Plan 1 | USD | 1 | 1 | $30.00 | $30.00"]);
-      assert.deepStrictEqual(yield* tableOf("servers"), ["One | cPanel & WHM | 1 | 0 | 0 | "]);
+      assert.deepStrictEqual(yield* tableOf("servers"), ["One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 |  | "]);
+      yield* operation(
+        Effect.flatMap(Writer, (writer) =>
+          writer.update(tables.servers).set({ monthlyCost: Amount.Amount.make(2500) }),
+        ),
+      );
+      assert.deepStrictEqual(yield* tableOf("servers"), [
+        "One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 | $25.00 | -$15.00",
+      ]);
       assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 4"]);
       assert.deepStrictEqual(yield* tableOf("credit"), ["Ada | customer0@example.com | USD | $5.00"]);
     }),

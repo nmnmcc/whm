@@ -50,6 +50,7 @@ import {
   TransactionFilter,
   TransactionView,
 } from "../Payments.ts";
+import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -74,6 +75,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }),
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: StaffInvoiceView, error }),
+    /** How the invoice and its credit and debit notes went through Peppol. */
+    HttpApiEndpoint.get("deliveries", "/invoices/:id/deliveries", {
+      params: invoice,
+      success: Schema.Array(DeliveryView),
+      error,
+    }),
     HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }),
     HttpApiEndpoint.post("issueInvoice", "/invoices/:id/issue", {
       params: invoice,

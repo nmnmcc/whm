@@ -22,9 +22,10 @@ import {
   Ref,
   Result,
   Schema,
+  Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
-import { Headers, HttpClient } from "effect/http";
+import { Headers, HttpClient, HttpClientResponse } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
@@ -40,17 +41,10 @@ import type { SignIn } from "#domain/Credentials";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
-import {
-  type AddonId,
-  CustomerId,
-  type DomainId,
-  type InvoiceId,
-  PayableId,
-  type ProductId,
-  type ServiceId,
-} from "#domain/Ids";
+import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import type { MachineAction, PanelPlan } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Month } from "#domain/Payments";
 import type { Person } from "#domain/Person";
@@ -61,7 +55,7 @@ import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import { Actor, system } from "#server/Actor";
-import { Told } from "#server/Balances";
+import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
@@ -71,6 +65,7 @@ import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as JobStore from "#server/JobStore";
@@ -78,6 +73,7 @@ import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
+import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
@@ -98,6 +94,7 @@ import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import * as PaymentTokens from "#server/security/PaymentTokens";
+import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
@@ -115,17 +112,30 @@ export const dollars = (cents: number): Money => ({
   currency: { code: usd, decimals: 2 },
 });
 
-interface PanelAccount {
+export interface PanelAccount {
   readonly domain: string | null;
   readonly package: string;
+  readonly quantity: number;
+  /** What was chosen, and what add-ons set. */
+  readonly options: Panel.Account["options"];
   readonly password: string;
   readonly isSuspended: boolean;
+  /** What only accounts have that wsctl did not make. */
+  readonly email?: Email;
+  readonly since?: CalendarDate;
+  readonly reseller?: string;
   readonly links: ReadonlyArray<Panel.Link>;
 }
 
 interface Waiting {
   readonly id: string | undefined;
   readonly job: Job;
+}
+
+interface Told {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string | undefined>>;
+  readonly body: string;
 }
 
 interface MailboxContent {
@@ -153,6 +163,8 @@ export class Outside extends Context.Service<
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
+    /** What programs and chats were told. */
+    readonly told: Ref.Ref<ReadonlyArray<Told>>;
     /** What the mail server took. */
     readonly letters: Ref.Ref<ReadonlyArray<Letter>>;
     /** The ways on which they went there, and those that were tried. Without one it is that of the environment. */
@@ -162,6 +174,8 @@ export class Outside extends Context.Service<
     /** Websites other than those on the server of the world. */
     readonly websites: Ref.Ref<Websites>;
     readonly mailbox: Ref.Ref<MailboxContent>;
+    /** What the access point to Peppol was given, and what it says has become of each. */
+    readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
   }
 >()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
@@ -176,13 +190,23 @@ export class Outside extends Context.Service<
       calls: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
+      told: Ref.make<ReadonlyArray<Told>>([]),
       letters: Ref.make<ReadonlyArray<Letter>>([]),
       routes: Ref.make<ReadonlyArray<Route | null>>([]),
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
       websites: Ref.make<Websites>({}),
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
+      peppol: Ref.make<ReadonlyArray<Handed>>([]),
     }),
   );
+}
+
+/** A document at the access point. It is on its way once it is sent, until a test says what became of it. */
+export interface Handed {
+  readonly reference: string;
+  readonly ubl: string;
+  readonly route: AccessPoint.Route | null;
+  readonly progress: AccessPoint.Progress;
 }
 
 type Outer = Outside["Service"];
@@ -210,34 +234,118 @@ const changeAccount = Effect.fnUntraced(function* (
   return yield* putAccount(outside, account.username, { ...before.value, ...values });
 });
 
+/** What a panel makes of an account for a plan. */
+const limitsOf = ({ options, quantity }: Panel.Account, plan: string) => ({
+  package: options["package"] ?? plan,
+  quantity,
+  options,
+});
+
+/** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
+const played = (outside: Outer, plan: string): Panel.Panel => ({
+  create: (account) =>
+    Effect.gen(function* () {
+      yield* called(outside, `create ${account.domain}`);
+      yield* putAccount(outside, account.username, {
+        domain: account.domain,
+        ...limitsOf(account, plan),
+        password: Redacted.value(account.password),
+        isSuspended: false,
+        links: [],
+      });
+      return { username: account.username, data: { home: `/home/${account.username}` } };
+    }),
+  suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
+  unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
+  terminate: (account) =>
+    Effect.andThen(
+      called(outside, `terminate ${account.domain}`),
+      Ref.update(outside.accounts, HashMap.remove(account.username)),
+    ),
+  change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
+  setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+  addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
+  mailboxes: (account) =>
+    Effect.succeed([{ address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }]),
+});
+
+/** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
+const machines = (outside: Outer) =>
+  Panel.define("proxmox", {
+    usernameLength: 8,
+    reservedPrefixes: [],
+    test: () => called(outside, "test"),
+    open: (_, { guest }) => {
+      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+      return {
+        ...played(outside, guest),
+        usage: () =>
+          Effect.succeed({ diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null }),
+        act: {
+          start: acting("start"),
+          shutdown: acting("shutdown"),
+          reboot: acting("reboot"),
+          reinstall: acting("reinstall"),
+        },
+      };
+    },
+  });
+
+/** Machines in a cloud that chooses their passwords itself. */
+const cloud = (outside: Outer) =>
+  Panel.define("hetzner", {
+    usernameLength: 8,
+    test: () => called(outside, "test"),
+    open: (_, { serverType }) => {
+      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+      return {
+        ...Struct.omit(played(outside, serverType), ["setPassword", "addMailbox"]),
+        newPassword: (account) =>
+          Effect.as(
+            changeAccount(outside, "new password", account, { password: chosenElsewhere }),
+            Redacted.make(chosenElsewhere),
+          ),
+        act: {
+          start: acting("start"),
+          shutdown: acting("shutdown"),
+          reboot: acting("reboot"),
+          reinstall: acting("reinstall"),
+        },
+      };
+    },
+  });
+
+/** The password that the cloud chooses. */
+export const chosenElsewhere = "Chosen-By-The-Cloud-7";
+
 const panel = (outside: Outer) =>
   Panel.define("cpanel", {
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: () => called(outside, "test"),
-    open: (_, { package: plan }) => ({
-      create: (account) =>
-        Effect.gen(function* () {
-          yield* called(outside, `create ${account.domain}`);
-          yield* putAccount(outside, account.username, {
-            domain: account.domain,
-            package: account.options["package"] ?? plan,
-            password: Redacted.value(account.password),
-            isSuspended: false,
-            links: [],
-          });
-          return { username: account.username, data: { home: `/home/${account.username}` } };
-        }),
-      suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
-      unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
-      terminate: (account) =>
-        Effect.andThen(
-          called(outside, `terminate ${account.domain}`),
-          Ref.update(outside.accounts, HashMap.remove(account.username)),
+    signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
+    accounts: () =>
+      Effect.andThen(
+        called(outside, "list"),
+        Effect.map(Ref.get(outside.accounts), (all) =>
+          Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
+            id: username,
+            username,
+            domain: Option.getOrNull(Schema.decodeUnknownOption(HostName)(account.domain)),
+            name: "",
+            company: "",
+            email: account.email ?? null,
+            plan: account.package,
+            ip: "",
+            suspended: account.isSuspended,
+            since: account.since ?? null,
+            reseller: account.reseller ?? null,
+            data: {},
+          })),
         ),
-      change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
-      setPassword: (account) =>
-        changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+      ),
+    open: (_, { package: plan }) => ({
+      ...played(outside, plan),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
   });
@@ -363,9 +471,60 @@ const authority = (outside: Outer) =>
       }),
   }));
 
+const accessPoint = (outside: Outer) =>
+  AccessPoint.define("einvoicebe", () => ({
+    trial: called(outside, "trial access point"),
+    upload: (ubl) =>
+      Effect.gen(function* () {
+        yield* called(outside, "upload");
+        const reference = `doc-${(yield* Ref.get(outside.peppol)).length + 1}`;
+        yield* Ref.update(
+          outside.peppol,
+          Array.append({ reference, ubl, route: null, progress: { state: "waiting" } as const }),
+        );
+        return reference;
+      }),
+    send: (reference, route) =>
+      Effect.andThen(
+        called(outside, `send ${reference}`),
+        Ref.update(
+          outside.peppol,
+          Array.map((handed) =>
+            handed.reference === reference &&
+            (handed.progress.state === "waiting" || handed.progress.state === "failed")
+              ? { ...handed, route, progress: { state: "transit" } as const }
+              : handed,
+          ),
+        ),
+      ),
+    progress: (reference) =>
+      Effect.andThen(
+        called(outside, `progress ${reference}`),
+        Effect.map(Ref.get(outside.peppol), (all) =>
+          Option.match(
+            Array.findFirst(all, (handed) => handed.reference === reference),
+            {
+              onNone: () => ({ state: "failed", detail: "Unknown document" }) as const,
+              onSome: Struct.get("progress"),
+            },
+          ),
+        ),
+      ),
+  }));
+
+/** Has the access point say what became of a document. */
+export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
+  Outside.use(({ peppol }) =>
+    Ref.update(
+      peppol,
+      Array.map((handed) => (handed.reference === reference ? { ...handed, progress } : handed)),
+    ),
+  );
+
 const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
+    isReal: true,
     check: ({ from }) => called(outside, `check ${from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
@@ -416,11 +575,26 @@ const jobs = ({ waiting }: Outer) =>
           ? all
           : Array.append(all, { id: options?.id, job }),
       ),
+    backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 
-/** Tests that need another system play it with `simulate`. */
-const unplayed = HttpClient.make(() => Effect.die("Nothing outside has a part in the test."));
+/** A program or a chat that takes what it is told, unless there is trouble. */
+const listening = ({ told, trouble }: Outer) =>
+  HttpClient.make((request, url) =>
+    Effect.gen(function* () {
+      const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
+      yield* Ref.update(told, Array.append({ url: url.href, headers: request.headers, body }));
+      const isWell = (yield* Ref.get(trouble)) === undefined;
+      const answer = isWell ? new Response("ok") : new Response("Under repair.", { status: 503 });
+      return HttpClientResponse.fromWeb(request, answer);
+    }),
+  );
+
+/** Other systems do not answer. Tests that need one play it with `simulate`. */
+const silent = HttpClient.make((request) =>
+  Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 503 }))),
+);
 
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
@@ -429,7 +603,21 @@ const outer = Layer.mergeAll(
     Panel.Panels,
     Effect.map(Outside, (outside) => {
       const other = { ...absent, usernameLength: 8, reservedPrefixes: [], test: () => Effect.void };
-      return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: other };
+      return {
+        cpanel: panel(outside),
+        directadmin: other,
+        enhance: other,
+        hestiacp: other,
+        hetzner: cloud(outside),
+        interworx: other,
+        plesk: other,
+        proxmox: machines(outside),
+        pterodactyl: other,
+        solusvm1: other,
+        solusvm2: other,
+        virtualizor: other,
+        virtualmin: other,
+      };
     }),
   ),
   Layer.effect(
@@ -457,6 +645,10 @@ const outer = Layer.mergeAll(
     Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
   ),
   Layer.effect(
+    AccessPoint.AccessPoints,
+    Effect.map(Outside, (outside) => ({ einvoicebe: accessPoint(outside) })),
+  ),
+  Layer.effect(
     StandardRates,
     Effect.map(Outside, (outside) => ({
       on: (day) => Effect.andThen(called(outside, `rates ${day}`), Ref.get(outside.rates)),
@@ -475,7 +667,11 @@ const outer = Layer.mergeAll(
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
-  Layer.succeed(Http, Http.of({ verifying: unplayed, trusting: unplayed })),
+  Layer.effect(
+    Http,
+    Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
+  ),
+  Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -616,7 +812,7 @@ const storage = Layer.unwrap(
       Storage.layer,
       Layer.merge(
         ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, trusting: s3 })),
+        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3, outward: s3 })),
       ),
     );
   }),
@@ -648,7 +844,7 @@ const printer = Layer.succeed(
 const leaks = Layer.unwrap(
   Effect.map(
     simulate(() => ({ status: 503, body: "" })),
-    ({ http }) => Layer.provideMerge(Layer.merge(Leaks.layer, OpenId.layer), http),
+    ({ http }) => Layer.provide(Layer.merge(Leaks.layer, OpenId.layer), http),
   ),
 ).pipe(Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)));
 
@@ -658,11 +854,10 @@ const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parall
 export const layer = Layer.effectDiscard(furnish).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
-      outer,
       Fulfilment.layer,
-      Told.layer,
+      Herald.layer,
+      Balances.Told.layer,
       Vault.layer,
-      Site.layer,
       passwords,
       leaks,
       limits,
@@ -672,6 +867,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
+      Layer.provideMerge(Layer.merge(outer, Site.layer)),
       Layer.provide(config),
       Layer.provideMerge(
         Layer.mergeAll(
@@ -762,7 +958,16 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
               slug: Slug.make(`plan-${count + 1}`),
               kind: "hosting",
               module: "cpanel",
-              moduleSettings: { package: plan, dedicatedIp: false, reseller: false },
+              moduleSettings: {
+                package: plan,
+                dedicatedIp: false,
+                reseller: false,
+                resellerAccounts: null,
+                resellerDiskGigabytes: null,
+                resellerTrafficGigabytes: null,
+                oversell: false,
+                keepDns: false,
+              },
               payType: "recurring",
               setup,
               ...values,
@@ -822,6 +1027,8 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
 
 export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"): CartProduct => ({
   productId,
+  parentId: null,
+  quantity: 1,
   cycle,
   domain: HostName.make("example.com"),
   choices: [],
@@ -844,7 +1051,7 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], renewals: [], promotion: null, ...cart },
+      cart: { products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart },
       registrant,
       gateway: null,
       notes: "",
@@ -936,34 +1143,93 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     if (invoice.status === "unpaid") yield* pay(invoice, `order-${placed.number}`);
     yield* work;
     const { read } = yield* Database;
-    const service = yield* known(read.query.services.findFirst({ where: { orderId: placed.id } }));
+    const service = yield* known(
+      read.query.services.findFirst({ where: { orderId: placed.id, parentId: { isNull: true } } }),
+    );
     assert.strictEqual(service.status, "active");
     return service;
   });
 
-/** Puts an add-on on sale for a product. */
-export const addAddon = (productId: ProductId, price: number, setupFee: number, cycle: PaidCycle = "monthly") =>
+/** A running virtual machine of a new customer, on a server of its own at a panel of machines. */
+const machineAt = (plan: PanelPlan, hostname: string) =>
+  Effect.gen(function* () {
+    yield* operation(
+      Effect.gen(function* () {
+        const vault = yield* Vault;
+        const writer = yield* Writer;
+        yield* writer.insert(tables.servers).values({
+          name: "Machines",
+          module: plan.name,
+          hostname: HostName.make(hostname),
+          username: "billing",
+          secret: yield* vault.seal("server", Redacted.make("token")),
+          nameservers: [],
+        });
+      }),
+    );
+    const { id: customerId } = yield* addCustomer();
+    const product = yield* addProduct({
+      prices: { monthly: 1000 },
+      values: { module: plan.name, moduleSettings: plan.settings },
+    });
+    const { id } = yield* running(customerId, product);
+    return { customerId, id };
+  });
+
+export const runningMachine = machineAt(
+  {
+    name: "proxmox",
+    settings: {
+      node: "pve1",
+      guest: "lxc",
+      template: "local:vztmpl/debian-12.tar.zst",
+      clone: null,
+      cores: 2,
+      memoryMegabytes: 2048,
+      diskGigabytes: 20,
+      storage: "local-zfs",
+      bridge: "vmbr0",
+      cloudInit: false,
+      start: true,
+    },
+  },
+  "pve.example.net",
+);
+
+/** A running machine in a cloud that chooses its passwords itself. */
+export const runningCloudMachine = machineAt(
+  { name: "hetzner", settings: { serverType: "cpx22", image: "debian-12", location: "nbg1" } },
+  "api.hetzner.cloud",
+);
+
+/** Puts an add-on on sale for a product. Nothing sets it up, unless the values say so. */
+export const addAddon = (
+  productId: ProductId,
+  price: number,
+  setupFee: number,
+  cycle: PaidCycle = "monthly",
+  values: Partial<typeof tables.products.$inferInsert> = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { id } = yield* known(
         first(
           writer
-            .insert(tables.addons)
-            .values({ name: { en: "Backups" } })
-            .returning({ id: tables.addons.id }),
+            .insert(tables.products)
+            .values({ name: { en: "Backups" }, kind: "other", payType: "recurring", setup: "payment", ...values })
+            .returning({ id: tables.products.id }),
         ),
       );
-      const addonId: AddonId = id;
-      yield* writer.insert(tables.addonProducts).values({ addonId, productId });
+      yield* writer.insert(tables.productAddons).values({ addonId: id, productId });
       yield* writer.insert(tables.prices).values({
-        addonId,
+        productId: id,
         currency: usd,
         cycle,
         price: Amount.Amount.make(price),
         setupFee: Amount.Amount.make(setupFee),
       });
-      return addonId;
+      return id;
     }),
   );
 

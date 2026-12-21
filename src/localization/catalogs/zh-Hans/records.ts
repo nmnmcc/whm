@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
   quote: (number, subject) => `报价单 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `预付款（${share}）：${what}`,
   rest: (share, what) => `余款（${share}）：${what}`,
   lateFee: "逾期付款费用",
@@ -46,7 +45,8 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
-  Staff: ({ note }) => note,
+  WithParent: () => "随所属服务一同暂停",
+  Staff: ({ note }) => (note === "" ? "由我们的员工决定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `账单 ${number} 取消后退回`,
   InvoiceReduced: ({ invoice: number }) => `账单 ${number} 减额后退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至余额`,
+  OrderWithdrawn: ({ order }) => `已撤销订单 ${order} 的付款`,
   RefundTaken: ({ refund }) => `随退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已从账目中撤销`,
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "附加项目",
   admin: "管理员",
   affiliate: "推广账户",
   announcement: "公告",
@@ -86,7 +86,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "登录服务",
   captcha: "防机器人保护",
   application: "应用",
+  accessPoint: "Peppol 接入点",
   authority: "税务机关",
+  boardNote: "便笺",
+  calendarEvent: "日程",
+  campaign: "邮件活动",
   billable: "待计费项目",
   cannedReply: "预设回复",
   category: "分类",
@@ -95,14 +99,19 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  domain: "域名",
+  followUp: "跟进邮件",
   extensionCategory: "后缀分类",
   download: "下载文件",
   export: "导出",
   gateway: "付款方式",
+  hook: "通知",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
   networkIssue: "网络事件",
   optionGroup: "选项组",
+  order: "订单",
+  orderLabel: "订单状态",
   picture: "图片",
   product: "产品",
   productGroup: "产品组",
@@ -112,6 +121,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "注册商",
   role: "角色",
   server: "服务器",
+  serverGroup: "服务器组",
+  service: "服务",
   store: "存储桶",
   settings: "设置",
   taskList: "任务清单",
@@ -120,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "工单规则",
   ticketStatus: "工单状态",
   tld: "域名后缀",
+  todo: "待办事项",
   user: "用户",
 };
 
@@ -176,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客户对付款 ${payment} 中的 ${format.money(amount)} 提出争议（${reference}）`,
   DisputeChanged: ({ reference, state }) => `争议 ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `通过 Peppol 发送的账单 ${number}：${vocabulary.deliveryState[state]}`
+      : `通过 Peppol 发送的针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交争议 ${reference} 的证据` : `撰写争议 ${reference} 的证据`,
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
@@ -183,8 +199,16 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
   OrderCancelled: ({ order }) => `取消订单 ${order}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
+  OrderReopened: ({ order }) => `将订单 ${order} 恢复为待处理`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `移除订单 ${order} 的状态` : `将订单 ${order} 的状态设为“${label}”`,
+  OrderReferred: ({ order, affiliate }) => `将订单 ${order} 归于推广伙伴 ${affiliate}`,
+  OrderNotReferred: ({ order }) => `取消订单 ${order} 的推广伙伴`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
   ServiceEdited: ({ service }) => `修改服务 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
+  MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,
@@ -194,6 +218,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
+      start: `启动服务 ${service} 的机器`,
+      shutdown: `关闭服务 ${service} 的机器`,
+      reboot: `重启服务 ${service} 的机器`,
+      reinstall: `重装服务 ${service} 的机器`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -203,8 +231,15 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   DueDayMoved: ({ service, due }) => `为服务 ${service} 开具截至新付款期限 ${format.day(due)} 的天数账单`,
   UpgradeApplied: ({ service }) => `变更服务 ${service} 的套餐`,
-  AddonOrdered: ({ service, addon }) => `为服务 ${service} 订购附加项目 ${addon}`,
+  ServiceTakenOver: ({ service }) => `从服务器接管服务 ${service}`,
+  ServiceLost: ({ service }) => `服务器上已没有账户，结束服务 ${service}`,
+  ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
+  ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
+  ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
+  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}的价格`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
+  DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `注册域名 ${format.host(domain)}`,
@@ -236,6 +271,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
+  CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   ProjectCreated: ({ project }) => `创建项目“${project}”`,
@@ -296,6 +332,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "修改账户资料",
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
   MailsChosen: () => "选择了要接收的邮件",
+  ReceivingChosen: () => "选择了账单的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
   ConsentWithdrawn: () => "不再接收新闻与优惠",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
@@ -325,6 +362,8 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,
+  CertificateTrusted: ({ fingerprint, name }) => `已信任服务器 ${name} 的证书 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
@@ -340,6 +379,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手动启动每日任务",
+  HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
@@ -368,4 +408,28 @@ export const installation: Messages["installation"] = {
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",
+};
+
+export const event: Messages["event"] = {
+  customer: "客户",
+  subject: "主题",
+  department: "部门",
+  assignee: "负责人",
+  product: "产品",
+  domain: "域名",
+  total: "总额",
+  status: "状态",
+  open: "在 wsctl 中打开",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `待开通：${service}`,
+      suspend: `待暂停：${service}`,
+      unsuspend: `待恢复：${service}`,
+      terminate: `待删除：${service}`,
+      change: `待变更：${service}`,
+    })[action],
+  note: "此服务没有控制面板，因此 wsctl 未在任何服务器上执行此操作。请按服务页面所示手动完成，然后回复客户或关闭工单。",
 };

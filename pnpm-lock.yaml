@@ -242,9 +242,6 @@ catalogs:
     imapflow:
       specifier: ^2.15.1
       version: 2.15.1
-    ip-address:
-      specifier: ^10.7.7
-      version: 10.7.7
     lib-address:
       specifier: ^0.7.0
       version: 0.7.0
@@ -340,9 +337,6 @@ importers:
       imapflow:
         specifier: 'catalog:'
         version: 2.15.1
-      ip-address:
-        specifier: 'catalog:'
-        version: 10.7.7
       lib-address:
         specifier: 'catalog:'
         version: 0.7.0

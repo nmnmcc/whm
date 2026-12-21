@@ -1,6 +1,6 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import { Array, Effect, Function, Order, pipe, Predicate, Record, Result, Struct } from "effect";
+import { Array, Effect, Function, Order, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -15,7 +15,6 @@ import type {
   InvoiceId,
   InvoiceItemId,
   OrderId,
-  ServiceAddonId,
   ServiceId,
   UpgradeId,
 } from "#domain/Ids";
@@ -35,12 +34,10 @@ import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
-import type { Wording } from "./Wording.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
   | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
-  | { readonly kind: "addon"; readonly serviceAddonId: ServiceAddonId }
   | {
       readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late";
       readonly domainId: DomainId;
@@ -50,7 +47,7 @@ type Subject =
   | { readonly kind: "late_fee" | "funds" }
   | { readonly kind: "manual"; readonly billableId?: BillableId }
   // What a line of another invoice was for, whatever that is.
-  | Pick<Item, "billableId" | "domainId" | "kind" | "moves" | "serviceAddonId" | "serviceId" | "upgradeId">;
+  | Pick<Item, "billableId" | "domainId" | "kind" | "moves" | "serviceId" | "upgradeId">;
 
 /** The words and the price of a line, and the time it pays for. */
 export interface Content {
@@ -77,35 +74,6 @@ export interface Bill {
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
 }
-
-interface Shown {
-  readonly description: string;
-  readonly amount: Amount.Amount;
-  readonly taxable: boolean;
-}
-
-/** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
-export const shown = <L extends Shown>(
-  { groupsLines }: Pick<typeof tables.invoices.$inferSelect, "groupsLines">,
-  lines: ReadonlyArray<L>,
-  { format, messages }: Wording,
-): ReadonlyArray<L> =>
-  groupsLines
-    ? pipe(
-        lines,
-        Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
-        Record.values,
-        Array.map((alike) =>
-          alike.length === 1
-            ? alike[0]
-            : {
-                ...alike[0],
-                description: messages.invoice.times(format.number(alike.length), alike[0].description),
-                amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
-              },
-        ),
-      )
-    : lines;
 
 const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId, lines: ReadonlyArray<Line>) {
   if (!Array.isReadonlyArrayNonEmpty(lines)) return;
@@ -153,7 +121,7 @@ const present = Effect.fn("Invoices.present")(function* (
 const issue = Effect.fnUntraced(function* (draft: Ledger.Invoice) {
   const { settings } = yield* Office;
   const isProforma = Predicate.isNotNull(settings.proformaNumbers) && draft.total > 0;
-  yield* (isProforma ? Issuing.propose : Issuing.issue)(draft);
+  yield* (isProforma ? Issuing.propose : Issuing.issue)(draft, Corrections.policyOf(draft));
   return yield* Ledger.again(draft);
 });
 
@@ -342,7 +310,7 @@ const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
   const { read } = yield* Database;
   const { orders } = tables;
   const dropped = yield* read.query.orders.findMany({
-    where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { addons: true }, { domains: true }] } },
+    where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { domains: true }] } },
     columns: { id: true, number: true },
   });
   yield* Effect.forEach(
@@ -432,7 +400,7 @@ const lateFeeOf = Effect.fnUntraced(function* (
 /** Adds the fee for paying late to what is unpaid, once. */
 export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: InvoiceId) {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isPursued = invoice.status === "unpaid" && Predicate.isNull(invoice.hold);
   if (Predicate.isNull(settings.lateFee) || !isPursued || invoice.lateFeeAdded) return;
@@ -449,7 +417,8 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   } as const;
   yield* auditAccount({ _tag: "LateFeeAdded", ...Ledger.reference(invoice), fee: yield* accountMoney(amount) });
   if (invoice.isFinal) {
-    yield* announce("DebitNoteIssued", yield* Corrections.debit(invoice, [line], messages.invoice.paidLate));
+    // The invoice is overdue already, so the fee is due at once.
+    yield* announce("DebitNoteIssued", yield* Corrections.debit(invoice, [line], messages.invoice.paidLate, today));
   } else {
     yield* addLines(id, [line]);
     yield* recompute(invoice);
@@ -465,16 +434,23 @@ export const settled = {
 export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
 
 /** What can be renewed. */
-export type Renewable =
-  | { readonly serviceId: ServiceId }
-  | { readonly serviceAddonId: ServiceAddonId }
-  | { readonly domainId: DomainId };
+export type Renewable = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };
 
 /** Whether an invoice for something waits for its payment. */
 export const isOwed = Effect.fn("Invoices.isOwed")(function* (what: Renewable) {
   const { read } = yield* Database;
   const line = yield* read.query.invoiceItems.findFirst({ where: { ...what, ...unpaid }, columns: { id: true } });
   return Predicate.isNotUndefined(line);
+});
+
+/** Whether an invoice is for something that is paid or still can be. */
+export const isBilled = Effect.fn("Invoices.isBilled")(function* (what: Renewable) {
+  const { read } = yield* Database;
+  const line = yield* read.query.invoiceItems.findFirst({
+    where: { ...what, standing: "billed", invoice: { status: { in: ["draft", "unpaid", "paid"] } } },
+    columns: { id: true },
+  });
+  return line !== undefined;
 });
 
 type Paid = Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;

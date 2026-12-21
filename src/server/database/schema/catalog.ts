@@ -15,14 +15,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
 import { Lookup } from "#domain/Extensions";
 import type {
-  AddonId,
   CustomerGroupId,
   ExtensionCategoryId,
   OptionGroupId,
@@ -38,15 +37,27 @@ import type {
   TldPriceId,
   TemplateId,
 } from "#domain/Ids";
-import type { PanelName, RegistrarName } from "#domain/Modules";
+import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
+import { Feature } from "#domain/Products";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
+import { Filling, type Fingerprint } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { ExtensionLabel, type Hue, OptionKind, PayType, ProductKind, ServerCheck, Setup } from "#domain/Vocabulary";
+import {
+  ExtensionLabel,
+  type Hue,
+  OptionKind,
+  PayType,
+  ProductKind,
+  Quantities,
+  ServerCheck,
+  Setup,
+} from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
@@ -55,6 +66,7 @@ export const cycle = pgEnum("cycle", Cycle.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
+export const quantities = pgEnum("quantities", Quantities.literals);
 export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
 export const extensionLabel = pgEnum("extension_label", ExtensionLabel.literals);
@@ -111,6 +123,8 @@ export const servers = snakeCase.table(
     port: integer(),
     /** Whether its certificate must be valid. */
     verified: boolean().notNull().default(true),
+    /** Where it need not be, the certificate that staff trust, as wsctl takes no other. */
+    fingerprint: text().$type<Fingerprint>(),
     /** Empty if the secret is a key that lets wsctl in by itself. */
     username: text().notNull(),
     secret: bytes().notNull(),
@@ -118,6 +132,9 @@ export const servers = snakeCase.table(
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
+    location: text().notNull().default(""),
+    /** In the currency of the operator. */
+    monthlyCost: bigint({ mode: "number" }).$type<Amount>(),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -127,10 +144,34 @@ export const servers = snakeCase.table(
   },
   (t) => [
     index().on(t.module),
-    check("servers_username", sql`${t.username} <> '' or ${t.module} = 'plesk'`),
+    check(
+      "servers_username",
+      sql`${t.username} <> '' or ${t.module} in (${sql.join(
+        Array.map(Array.filter(PanelName.literals, hasSecretKeys), (name) => sql.raw(`'${name}'`)),
+        sql`, `,
+      )})`,
+    ),
+    check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
+    check("servers_monthly_cost", sql`${t.monthlyCost} >= 0`),
   ],
+);
+
+export const filling = pgEnum("filling", Filling.literals);
+
+/** How the servers of a group take new services. A group without a row here fills the emptiest first. */
+export const serverGroups = snakeCase.table(
+  "server_groups",
+  {
+    name: text().primaryKey(),
+    filling: filling().notNull(),
+    /** The server that took the latest service, after which the next one comes in turn. */
+    latestServerId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "set null" }),
+  },
+  (t) => [check("server_groups_name", sql`${t.name} <> ''`)],
 );
 
 /** What is asked of each server whether it answers, and what came of it as soon as that is known. */
@@ -166,16 +207,17 @@ export const serverVitals = snakeCase.table(
   (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
 );
 
+/** What is on sale. An add-on is a product that has no place in the store and is sold with others. */
 export const products = snakeCase.table(
   "products",
   {
     id: id<ProductId>(),
+    /** Where it stands in the store: the section, and the address there. */
     groupId: uuid()
       .$type<ProductGroupId>()
-      .notNull()
       .references(() => productGroups.id),
+    slug: text().$type<Slug>(),
     name: json(TranslatedLine).notNull(),
-    slug: text().$type<Slug>().notNull(),
     description: json(TranslatedNotes).notNull().default({}),
     /** What search engines show. */
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
@@ -185,7 +227,12 @@ export const products = snakeCase.table(
     /** What the module is told, by its schema. */
     moduleSettings: json(Schema.Json).notNull().default({}),
     serverGroup: text().notNull().default(""),
+    /** What an add-on sets at the account of the service that it is for, if it has no account of its own. */
+    feature: json(Feature),
+    /** Whether the service that it is for is suspended as well as long as it is not paid. */
+    suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
+    quantities: quantities().notNull().default("one"),
     setup: setup().notNull(),
     requireDomain: boolean().notNull().default(false),
     /** How many are left; no limit if there is no number. */
@@ -201,6 +248,16 @@ export const products = snakeCase.table(
     welcomeTemplateId: uuid()
       .$type<TemplateId>()
       .references(() => mailTemplates.id),
+    /** After how many periods it is paid for in full; never without a number. */
+    periods: integer(),
+    /** How early customers can renew it, if not as early as the settings say. */
+    renewAhead: json(DaysAhead),
+    /** After how many days it ends by itself; never without a number. */
+    termDays: integer(),
+    /** What the customer reads when it has ended, if not the usual message. */
+    farewellTemplateId: uuid()
+      .$type<TemplateId>()
+      .references(() => mailTemplates.id),
     position: integer().notNull().default(0),
     createdAt: instant()
       .notNull()
@@ -209,9 +266,14 @@ export const products = snakeCase.table(
   (t) => [
     unique("products_slug_taken").on(t.slug),
     index().on(t.groupId),
+    check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
+    check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
+    check("products_periods", sql`${t.periods} is null or (${t.periods} >= 1 and ${t.payType} = 'recurring')`),
+    check("products_renew_ahead", sql`${t.renewAhead} is null or ${t.payType} = 'recurring'`),
+    check("products_term_days", sql`${t.termDays} >= 1`),
   ],
 );
 
@@ -234,29 +296,24 @@ export const productUpgrades = snakeCase.table(
   ],
 );
 
-/** An extra for services of some products. */
-export const addons = snakeCase.table("addons", {
-  id: id<AddonId>(),
-  name: json(TranslatedLine).notNull(),
-  description: json(TranslatedNotes).notNull().default({}),
-  taxable: boolean().notNull().default(true),
-  /** Whether nobody can order it any more. Who has it keeps it. */
-  retired: boolean().notNull().default(false),
-});
-
-export const addonProducts = snakeCase.table(
-  "addon_products",
+/** The products that can be had with a product. */
+export const productAddons = snakeCase.table(
+  "product_addons",
   {
-    addonId: uuid()
-      .$type<AddonId>()
-      .notNull()
-      .references(() => addons.id, { onDelete: "cascade" }),
     productId: uuid()
       .$type<ProductId>()
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    addonId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.addonId, t.productId] }), index().on(t.productId)],
+  (t) => [
+    primaryKey({ columns: [t.productId, t.addonId] }),
+    index().on(t.addonId),
+    check("product_addons_other", sql`${t.productId} <> ${t.addonId}`),
+  ],
 );
 
 /** Configurable options that some products share. */
@@ -320,7 +377,7 @@ export const optionValues = snakeCase.table(
   (t) => [index().on(t.optionId)],
 );
 
-/** What one product, add-on or option value costs in a currency and cycle. That of a quantity is for one unit. */
+/** What one product or option value costs in a currency and cycle. That of a quantity is for one unit. */
 export const prices = snakeCase.table(
   "prices",
   {
@@ -328,9 +385,6 @@ export const prices = snakeCase.table(
     productId: uuid()
       .$type<ProductId>()
       .references(() => products.id, { onDelete: "cascade" }),
-    addonId: uuid()
-      .$type<AddonId>()
-      .references(() => addons.id, { onDelete: "cascade" }),
     valueId: uuid()
       .$type<OptionValueId>()
       .references(() => optionValues.id, { onDelete: "cascade" }),
@@ -344,9 +398,8 @@ export const prices = snakeCase.table(
   },
   (t) => [
     unique().on(t.productId, t.currency, t.cycle),
-    unique().on(t.addonId, t.currency, t.cycle),
     unique().on(t.valueId, t.currency, t.cycle),
-    check("prices_owner", sql`num_nonnulls(${t.productId}, ${t.addonId}, ${t.valueId}) = 1`),
+    check("prices_owner", sql`num_nonnulls(${t.productId}, ${t.valueId}) = 1`),
     check("prices_not_free", sql`${t.cycle} <> 'free'`),
     check("prices_not_negative", sql`${t.price} >= 0 and ${t.setupFee} >= 0`),
   ],

@@ -22,6 +22,29 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
     user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
   },
+  dailyEntries: {
+    customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
+    invoice: r.one.invoices({ from: r.dailyEntries.invoiceId, to: r.invoices.id }),
+    order: r.one.orders({ from: r.dailyEntries.orderId, to: r.orders.id }),
+    service: r.one.services({ from: r.dailyEntries.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.dailyEntries.domainId, to: r.domains.id }),
+  },
+  todos: {
+    assignee: r.one.admins({ from: r.todos.assigneeId, to: r.admins.id }),
+    domain: r.one.domains({ from: r.todos.domainId, to: r.domains.id }),
+  },
+  boardNotes: {
+    author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),
+    roles: r.many.boardNoteRoles(),
+  },
+  boardNoteRoles: {
+    note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
+  },
+  campaignRecipients: {
+    customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
+  },
+  hooks: { deliveries: r.many.hookDeliveries() },
+  hookDeliveries: { hook: r.one.hooks({ from: r.hookDeliveries.hookId, to: r.hooks.id, optional: false }) },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
   servers: {
@@ -31,25 +54,34 @@ export const relations = defineRelations(schema, (r) => ({
   },
   networkIssues: { server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }) },
   products: {
-    group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id, optional: false }),
-    welcome: r.one.mailTemplates({ from: r.products.welcomeTemplateId, to: r.mailTemplates.id }),
+    group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id }),
+    welcome: r.one.mailTemplates({
+      from: r.products.welcomeTemplateId,
+      to: r.mailTemplates.id,
+      alias: "welcome",
+    }),
+    farewell: r.one.mailTemplates({
+      from: r.products.farewellTemplateId,
+      to: r.mailTemplates.id,
+      alias: "farewell",
+    }),
     prices: r.many.prices(),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),
       to: r.products.id.through(r.productUpgrades.upgradeId),
     }),
-    addons: r.many.addons({
-      from: r.products.id.through(r.addonProducts.productId),
-      to: r.addons.id.through(r.addonProducts.addonId),
+    addons: r.many.products({
+      from: r.products.id.through(r.productAddons.productId),
+      to: r.products.id.through(r.productAddons.addonId),
+    }),
+    parents: r.many.products({
+      from: r.products.id.through(r.productAddons.addonId),
+      to: r.products.id.through(r.productAddons.productId),
     }),
     optionGroups: r.many.optionGroups({
       from: r.products.id.through(r.optionGroupProducts.productId),
       to: r.optionGroups.id.through(r.optionGroupProducts.groupId),
     }),
-  },
-  addons: {
-    prices: r.many.prices(),
-    products: r.many.products(),
   },
   optionGroups: {
     options: r.many.options(),
@@ -65,7 +97,6 @@ export const relations = defineRelations(schema, (r) => ({
   },
   prices: {
     product: r.one.products({ from: r.prices.productId, to: r.products.id }),
-    addon: r.one.addons({ from: r.prices.addonId, to: r.addons.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
   },
   tlds: {
@@ -94,10 +125,6 @@ export const relations = defineRelations(schema, (r) => ({
     products: r.many.products({
       from: r.downloads.id.through(r.downloadProducts.downloadId),
       to: r.products.id.through(r.downloadProducts.productId),
-    }),
-    addons: r.many.addons({
-      from: r.downloads.id.through(r.downloadAddons.downloadId),
-      to: r.addons.id.through(r.downloadAddons.addonId),
     }),
   },
   mailTemplates: { files: r.many.templateFiles() },
@@ -161,6 +188,14 @@ export const relations = defineRelations(schema, (r) => ({
     /** What a credit note took back. */
     credited: r.many.creditedItems(),
   },
+  deliveries: {
+    invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.deliveries.correctionId, to: r.corrections.id }),
+    steps: r.many.deliverySteps(),
+  },
+  deliverySteps: {
+    delivery: r.one.deliveries({ from: r.deliverySteps.deliveryId, to: r.deliveries.id, optional: false }),
+  },
   creditedItems: {
     correction: r.one.corrections({ from: r.creditedItems.correctionId, to: r.corrections.id, optional: false }),
     item: r.one.invoiceItems({ from: r.creditedItems.itemId, to: r.invoiceItems.id, optional: false }),
@@ -168,6 +203,7 @@ export const relations = defineRelations(schema, (r) => ({
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    service: r.one.services({ from: r.invoiceItems.serviceId, to: r.services.id }),
     domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
     domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
     billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
@@ -212,28 +248,26 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
     invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
+    label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     services: r.many.services(),
-    addons: r.many.serviceAddons(),
     domains: r.many.domains(),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.services.orderId, to: r.orders.id }),
-    product: r.one.products({ from: r.services.productId, to: r.products.id, optional: false }),
+    product: r.one.products({ from: r.services.productId, to: r.products.id }),
+    parent: r.one.services({ from: r.services.parentId, to: r.services.id }),
+    addons: r.many.services({ from: r.services.id, to: r.services.parentId }),
     server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
     promotion: r.one.promotions({ from: r.services.promotionId, to: r.promotions.id }),
-    addons: r.many.serviceAddons(),
     cancelRequests: r.many.cancelRequests(),
+    referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
   },
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),
     product: r.one.products({ from: r.upgrades.productId, to: r.products.id, optional: false }),
     lines: r.many.invoiceItems(),
-  },
-  serviceAddons: {
-    service: r.one.services({ from: r.serviceAddons.serviceId, to: r.services.id, optional: false }),
-    order: r.one.orders({ from: r.serviceAddons.orderId, to: r.orders.id }),
   },
   cancelRequests: {
     service: r.one.services({ from: r.cancelRequests.serviceId, to: r.services.id, optional: false }),

@@ -28,7 +28,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
   quote: (number, subject) => `Quote ${number}: ${subject}`,
-  times: (count, what) => `${count} × ${what}`,
   deposit: (share, what) => `Deposit (${share}): ${what}`,
   rest: (share, what) => `Rest (${share}): ${what}`,
   lateFee: "Fee for late payment",
@@ -51,7 +50,8 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
-  Staff: ({ note }) => note,
+  WithParent: () => "Suspended with the service that it is for",
+  Staff: ({ note }) => (note === "" ? "Decision of our staff" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -63,6 +63,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `Returned from cancelled invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Returned from reduced invoice ${number}`,
   PaymentCredited: ({ payment }) => `Refund of payment ${payment}`,
+  OrderWithdrawn: ({ order }) => `Paid for withdrawn order ${order}`,
   RefundTaken: ({ refund }) => `Paid back with refund ${refund}`,
   PaymentStruck: ({ payment }) => `Payment ${payment} taken out of the books`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
@@ -126,6 +127,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `The customer disputes ${format.money(amount)} of payment ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Dispute ${reference}: ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Submitted evidence for dispute ${reference}` : `Wrote evidence for dispute ${reference}`,
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
@@ -133,8 +138,16 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
+  OrderReopened: ({ order }) => `Set order ${order} back to pending`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `Took the status of order ${order} away` : `Gave order ${order} the status ${label}`,
+  OrderReferred: ({ order, affiliate }) => `Noted ${affiliate} as the affiliate who brought order ${order}`,
+  OrderNotReferred: ({ order }) => `Noted that no affiliate brought order ${order}`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `Turned ${format.money(amount)} of invoice ${number} into credit, as order ${order} was withdrawn`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,
@@ -144,6 +157,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      start: `Started the machine of service ${service}`,
+      shutdown: `Shut down the machine of service ${service}`,
+      reboot: `Restarted the machine of service ${service}`,
+      reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -154,8 +171,24 @@ export const activity: Messages["activity"] = (format) => ({
   DueDayMoved: ({ service, due }) =>
     `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
-  AddonOrdered: ({ service, addon }) => `Ordered the add-on ${addon} for service ${service}`,
+  ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
+  ServiceLost: ({ service }) => `Ended service ${service}, whose account its server no longer has`,
+  ServiceCorrected: ({ service }) => `Made service ${service} say what its server says`,
+  ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
+  ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
+  PricesChanged: ({ of, count }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Changed the price of ${format.number(count)} service`,
+          other: `Changed the prices of ${format.number(count)} services`,
+        })
+      : plural(format.count(count), {
+          one: `Changed the price of ${format.number(count)} domain`,
+          other: `Changed the prices of ${format.number(count)} domains`,
+        }),
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
+  DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,
@@ -191,6 +224,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoiced as ${number}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
+  CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
   QuoteWithdrawn: ({ quote }) => `Withdrew quote ${quote}`,
   ProjectCreated: ({ project }) => `Created the project “${project}”`,
@@ -258,6 +292,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Has invoices written to the customer again" : `Has invoices written to ${payer}`,
   MailsChosen: () => "Chose which mails to get",
+  ReceivingChosen: () => "Chose how invoices arrive",
   ConsentGiven: ({ words }) => (words === null ? "Wants news and offers" : `Wants news and offers: “${words}”`),
   ConsentWithdrawn: () => "Wants no more news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
@@ -288,6 +323,8 @@ export const activity: Messages["activity"] = (format) => ({
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,
+  CertificateTrusted: ({ fingerprint, name }) => `Trusted the certificate ${fingerprint} of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
@@ -306,6 +343,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: () => "Started the daily work by hand",
+  HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   DailyWorkDone: ({ failures }) =>
     failures === 0
       ? "Finished the daily work"
@@ -349,7 +387,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "add-on",
   admin: "administrator",
   affiliate: "affiliate",
   announcement: "announcement",
@@ -360,7 +397,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "service for signing in",
   captcha: "protection against bots",
   application: "application",
+  accessPoint: "Peppol access point",
   authority: "tax authority",
+  boardNote: "note on the board",
+  calendarEvent: "event",
+  campaign: "campaign",
   billable: "billable item",
   cannedReply: "canned reply",
   category: "category",
@@ -369,14 +410,19 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  domain: "domain",
+  followUp: "follow-up",
   extensionCategory: "extension category",
   download: "file to download",
   export: "export",
   gateway: "payment provider",
+  hook: "notification",
   mailAccount: "mail account",
   mailFilter: "mail filter",
   networkIssue: "network issue",
   optionGroup: "option group",
+  order: "order",
+  orderLabel: "order status",
   picture: "picture",
   product: "product",
   productGroup: "product group",
@@ -386,6 +432,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrar",
   role: "role",
   server: "server",
+  serverGroup: "server group",
+  service: "service",
   store: "bucket",
   settings: "settings",
   taskList: "task list",
@@ -394,6 +442,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "rule for tickets",
   ticketStatus: "status of tickets",
   tld: "domain extension",
+  todo: "to-do",
   user: "person",
 };
 
@@ -403,4 +452,28 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
+};
+
+export const event: Messages["event"] = {
+  customer: "Customer",
+  subject: "Subject",
+  department: "Department",
+  assignee: "Assigned to",
+  product: "Product",
+  domain: "Domain",
+  total: "Total",
+  status: "Status",
+  open: "Open in wsctl",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `To be set up: ${service}`,
+      suspend: `To be suspended: ${service}`,
+      unsuspend: `To be reactivated: ${service}`,
+      terminate: `To be deleted: ${service}`,
+      change: `To be changed: ${service}`,
+    })[action],
+  note: "This service has no panel, so wsctl did not do this on a server. Do it by hand as its page says, then answer the customer or close the ticket.",
 };

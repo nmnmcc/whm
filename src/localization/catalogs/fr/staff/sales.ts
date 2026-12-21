@@ -30,20 +30,141 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Date de fin",
   username: "Nom d’utilisateur",
   ip: "Adresse IP",
+  /** Work on several things at once. */
+  several: {
+    all: "Tout choisir",
+    none: "Ne rien choisir",
+    nothing: "Choisissez d’abord quelque chose dans la liste.",
+    done: "Tout est fait.",
+    refused: "Ceux-ci sont restés tels quels, tout le reste est fait :",
+    write: "Écrire à leurs clients",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Supprimer la fiche",
+    question: (name: string) => `Supprimer la fiche de ${name} ?`,
+    consequence:
+      "Elle disparaît de toutes les listes, avec ses options supplémentaires. Ce qui s’est passé reste dans le journal. Cette action est définitive.",
+  },
   notes: "Notes internes",
   notesHint: "Seule l’équipe les voit.",
   reason: "Motif",
   shownHint: "Le journal d’activité garde la trace de chaque consultation.",
+  handover: {
+    link: "Transférer à un autre client",
+    customer: "Nouveau client",
+    service:
+      "Le service est transféré avec ses options supplémentaires et la durée déjà payée. Les factures restent chez le client actuel, mais les renouvellements impayés en sont retirés et facturés au nouveau client. Personne ne reçoit d’e-mail à ce sujet.",
+    domain:
+      "Le domaine est transféré avec la durée déjà payée. Les factures restent chez le client actuel, mais les renouvellements impayés en sont retirés et facturés au nouveau client. Le titulaire et les serveurs de noms ne changent pas : modifiez-les si le domaine a un nouveau titulaire. Personne ne reçoit d’e-mail à ce sujet.",
+    submit: "Transférer",
+  },
+  sell: {
+    addProduct: "Ajouter un produit",
+    addDomain: "Ajouter un domaine",
+    hidden: (name: string) => `${name} (masqué)`,
+    noPrice: (cycle: string) => `${cycle} (sans prix)`,
+    ownPrice: "Autre prix",
+    ownPriceHint:
+      "Pour une unité par période, options comprises et avant la remise du groupe du client. Le catalogue ne compte plus.",
+    ownDomainPriceHint: "Avant la remise du groupe du client. Le catalogue ne compte plus.",
+    years: "Années",
+    eachRenewal: "Chaque renouvellement",
+    noDiscount: "Aucune",
+    ownDiscount: "Une remise pour cette seule commande",
+    off: "Ce qui est déduit",
+    offHint: "De chaque produit. Les options supplémentaires et les domaines gardent leur prix.",
+    notesHint: "Le client le lit aussi.",
+    accepted: "Accepter la commande tout de suite",
+    acceptedHint: "Les produits qui attendent cela sont mis en service aussitôt.",
+    confirmed: "Envoyer la confirmation de la commande",
+    invoicings: {
+      sent: "Facturer et envoyer un e-mail",
+      silent: "Facturer sans e-mail",
+      none: "Pas de facture",
+    },
+    invoicingHint:
+      "Ce qui est commandé est considéré comme payé jusqu’au premier renouvellement et mis en service aussitôt.",
+    sum: "Ce que cela coûte",
+    incomplete: "Dès que tout est rempli, vous voyez ici ce que cela coûte.",
+    submit: "Passer la commande",
+  },
+  enter: {
+    addon: "Saisir une option supplémentaire",
+    service:
+      "Pour ce que le client possède déjà, par exemple dans un autre système, ou pour ce qui n’est aucun de vos produits. Rien n’est mis en service et aucune commande n’est créée. S’il existe sur un panneau, saisissez son serveur et son nom d’utilisateur tels qu’ils y sont.",
+    domain:
+      "Pour un domaine que le client a déjà enregistré. Le bureau d’enregistrement n’en sait rien et aucune commande n’est créée. Son extension doit être en vente.",
+    firstHint: "Ce qu’il coûte jusqu’à l’échéance, ou une seule fois.",
+    registeredOn: "Enregistré le",
+    isInvoiced: "Facturer le premier paiement maintenant",
+    isInvoicedHint:
+      "Le client reçoit un e-mail à ce sujet. Sinon, tout est considéré comme payé jusqu’à la prochaine échéance.",
+    submit: "Saisir",
+  },
   orders: {
     search: "Numéro de commande",
+    choose: (number: string) => `Choisir la commande ${number}`,
+    deed: "Avec les commandes choisies",
+    go: "Exécuter",
+    deeds: { accept: "Accepter", cancelled: "Annuler", fraud: "Signaler comme fraude", remove: "Supprimer" },
+    withdrawHint:
+      "Ce qui n’est pas encore en place est annulé avec elles, ainsi que leurs factures impayées. Ce qui est déjà en place continue.",
+    removeHint:
+      "Seules les commandes annulées ou signalées comme frauduleuses sont supprimées, avec ce qui n’a jamais été mis en place.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Vos propres statuts disent plus précisément où en est une commande, par exemple « Attend des documents ». Chacun compte comme l’un des statuts habituels.",
+    add: "Nouveau statut",
+    edit: "Modifier le statut",
+    name: "Nom",
+    status: "Compte comme",
+    statusHint: "Il peut être donné aux commandes qui ont ce statut.",
+    position: "Position",
+    positionHint: "Les plus petits nombres viennent en premier.",
+    orders: "Voir les commandes",
+    question: (name: string) => `Supprimer le statut « ${name} » ?`,
+    consequence: "Ses commandes restent et gardent le statut habituel auquel il correspond.",
   },
   order: {
+    renewedServices: "Services renouvelés",
+    period: "Période",
     title: (number: string) => `Commande ${number}`,
     notes: "Message joint à la commande",
     accept: "Accepter la commande",
-    acceptHint: "Les produits qui attendent l’acceptation sont mis en place aussitôt.",
+    acceptHint:
+      "Ce qui est coché est mis en place maintenant. Le reste attend d’être payé, ou que vous le mettiez en place.",
+    welcome: "Envoyer l’e-mail de bienvenue",
+    anyServer: "Celui prévu pour le produit",
+    madeUp: "S’il est vide, il est généré automatiquement.",
+    withdrawHint:
+      "Ce qui n’est pas encore en place est annulé, ainsi que la facture impayée de la commande. Ce qui a déjà été versé pour elle devient du crédit.",
+    endsRunning: "Supprimer ses services déjà en place",
+    endsRunningHint:
+      "Leurs comptes sont supprimés des serveurs avec tout leur contenu. Sinon, ils continuent et sont facturés comme avant. Les domaines enregistrés restent dans tous les cas.",
+    money: "Ce qui a été payé",
+    moneyHint:
+      "Il s’agit des éléments de la commande qui prennent fin maintenant. Ce qui n’est pas passé par un prestataire de paiement ne peut devenir que du crédit.",
+    ways: {
+      keep: "Le garder",
+      credit: "Le convertir en crédit",
+      provider: "Le rembourser via le prestataire de paiement",
+    },
+    reopen: "Remettre en attente",
+    reopenQuestion: (number: string) => `Remettre la commande ${number} en attente ?`,
+    reopenConsequence:
+      "Ce qui a pris fin avec la commande attend de nouveau d’être mis en place et est facturé une nouvelle fois, sauf si c’est payé. Ce qui est déjà en place continue.",
+    remove: "Supprimer la commande",
+    removeQuestion: (number: string) => `Supprimer la commande ${number} ?`,
+    removeConsequence:
+      "Elle disparaît avec ceux de ses services et domaines qui n’ont jamais été mis en place. Les factures restent. Cette action est définitive.",
+    label: "Statut personnalisé",
+    labelHint: "Seule l’équipe le voit. La commande le perd quand elle est acceptée, annulée ou remise en attente.",
+    affiliateHint:
+      "La personne choisie touche la commission comme si le client était passé par son lien, y compris pour ce qui est déjà payé. Celle qui l’avait jusque-là la perd.",
     cancel: "Annuler la commande",
-    cancelQuestion: (number: string) => `Annuler la commande ${number} ?`,
     fraud: "Signaler comme fraude",
     fraudQuestion: (number: string) => `Signaler la commande ${number} comme fraude ?`,
     consequence:
@@ -81,6 +202,11 @@ export const sales: StaffTexts["sales"] = {
     suspendHint: "Le client reçoit un e-mail et lit ce motif.",
     password: "Modifier le mot de passe",
     passwordHint: "Il change aussitôt sur le serveur.",
+    newPassword: "Nouveau mot de passe",
+    newPasswordQuestion: (name: string) => `Faire choisir un nouveau mot de passe pour ${name} ?`,
+    newPasswordConsequence:
+      "Le serveur le choisit et l’ancien ne fonctionne plus. Il est conservé ici, où vous pouvez l’afficher.",
+    newPasswordDone: "Le nouveau mot de passe est conservé avec le service.",
     showPassword: "Afficher le mot de passe",
     storedPassword: "Mot de passe du panneau",
     terminate: "Supprimer",
@@ -91,14 +217,27 @@ export const sales: StaffTexts["sales"] = {
     disk: "Espace disque",
     traffic: "Trafic ce mois-ci",
     ofLimit: (used: string, limit: string) => `${used} sur ${limit}`,
+    mostDisk: "Stockage maximal sur 30 jours",
+    mostTraffic: "Trafic maximal sur 30 jours",
     unlimited: (used: string) => `${used}, sans limite`,
     edit: "Modifier le service",
     editHint: "Cela ne modifie que les données d’ici, et rien sur le serveur.",
     cycle: "Périodicité",
     overdueExempt: "Ne jamais suspendre pour impayé",
+    spareUntil: "Ne pas suspendre avant la fin du",
+    spareUntilHint: "Pour laisser le service actif jusque-là à qui paie plus tard.",
+    subscription: "Numéro d’abonnement",
+    subscriptionHint: "Le numéro sous lequel le prestataire de paiement prélève de lui-même, le cas échéant.",
+    firstHint: "Cela ne modifie aucune facture.",
+    completesOn: "Entièrement payé à partir du",
+    completesOnHint: "Aucune période commençant ce jour-là ou après n’est facturée. Le service reste actif.",
+    lastDay: "Prend fin de lui-même le",
+    lastDayHint:
+      "Ce jour-là, il est supprimé, quels que soient les paiements. Rien n’est facturé à partir de cette date.",
     cancel: "Résilier le service",
     when: "Quand prend-il fin ?",
     cancelHint: "Plus rien n’est facturé à partir de maintenant.",
+    stopDomain: (domain: string) => `Ne plus renouveler ${domain} non plus`,
     cancelNow: "Résilier maintenant",
     move: "Déplacer l’échéance",
     moveHint:
@@ -113,11 +252,54 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "Annuler la résiliation",
     dismissQuestion: (name: string) => `Annuler la résiliation de ${name} ?`,
     dismissConsequence: "Le service reste tel quel et est de nouveau facturé.",
+    parent: "Option supplémentaire de",
+    noProduct: "Autre chose",
   },
   cancelRequests: {
     requestedOn: "Demandée le",
     end: "Fin",
     empty: "Aucune demande de résiliation pour le moment.",
+  },
+  change: {
+    link: "Modifier la formule ou les options",
+    now: (plan: string, cycle: string, amount: string) => `Actuellement ${plan} (${cycle}, ${amount}).`,
+    asInvoice: (amount: string) =>
+      `Le client recevra une facture de ${amount}. La modification prend effet dès qu’elle est payée.`,
+    asCredit: (amount: string) => `La modification prend effet immédiatement et le client reçoit ${amount} de crédit.`,
+    apply: "Effectuer cette modification",
+  },
+  priceChange: {
+    intro:
+      "Lorsque vous modifiez le catalogue, les services en cours gardent le prix convenu. Ici, vous modifiez les prix de plusieurs services à la fois. Un nouveau prix s’applique à partir de la prochaine facture. Ce qui est déjà facturé ne change pas.",
+    of: "Ce qui change de prix",
+    all: "Sans choix, tous sont concernés.",
+    products: "Produits",
+    cycles: "Cycles de facturation",
+    extensions: "Extensions",
+    years: "Années par renouvellement",
+    currency: "Devise",
+    present: "Prix actuel",
+    presentHint:
+      "Seulement ce qui coûte exactement ce montant par cycle, avant la remise du groupe. Si le champ est vide, tout ce qui coûte quelque chose est concerné.",
+    price: "Nouveau prix",
+    kinds: {
+      RaisedByShare: "Augmenter d’un pourcentage",
+      Raised: "Augmenter d’un montant",
+      LoweredByShare: "Baisser d’un pourcentage",
+      Lowered: "Baisser d’un montant",
+      Exactly: "Fixer à un montant",
+    },
+    rate: "Pourcentage",
+    amount: "Montant",
+    check: "Vérifier",
+    nothing: "Rien de ce qui correspond ne changerait de prix.",
+    now: "Prix actuel",
+    next: "Nouveau prix",
+    count: "Nombre",
+    make: "Modifier les prix",
+    question: "Modifier ces prix ?",
+    consequence:
+      "Les anciens prix ne sont pas conservés : cette modification est irréversible. Les clients n’en sont pas informés. S’ils doivent le savoir, écrivez-leur d’abord.",
   },
   upgrades: {
     to: "Nouvelle formule",

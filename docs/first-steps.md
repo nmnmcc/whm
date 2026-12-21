@@ -1,6 +1,6 @@
 ---
 title: First steps
-description: From an empty installation to the first paid order, page by page, and how to bring in customers you already have.
+description: From an empty installation to the first paid order, page by page, and how to bring in the customers that you already have.
 order: 4
 ---
 
@@ -8,6 +8,9 @@ After the [installation](installation.md) there is one administrator, one curren
 page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the pages, and
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
+
+**Setup → First steps** has the same way as a list, with what is done already and what customers cannot come without.
+Until everything is done, the steps that are left stand at the top of **Setup**, and the **Overview** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
@@ -73,10 +76,13 @@ Begin with the test mode of the provider.
 
 If a panel shall set up accounts, add it in **Setup → Servers**: its **Panel**, **Host name**, user name and token.
 After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
-**Group** share the work: a product names the group, and a new account goes to the server of the group that has the
-fewest.
+**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either
+fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its
+**Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what
+its running services bring in a month, at your exchange rates.
 
-Without a server, staff set up services by hand and note it in wsctl.
+Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
+**Setup → Orders and services**, wsctl asks them in a ticket each time.
 
 ## 7. A product
 
@@ -87,11 +93,13 @@ Without a server, staff set up services by hand and note it in wsctl.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
    - **When it is set up**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid** is
      right for most. With **When ordered**, people get the account before you have their money.
-   - **Needs a domain**. cPanel, DirectAdmin and Plesk cannot make an account without one.
+   - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
-3. Add-ons and configurable options are in the same part of the menu. An option can change a setting of the product at the
-   panel, such as the memory of a virtual machine: give it the **Name at the panel** that
-   [its panel expects](integrations.md#options-that-change-a-setting).
+3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
+   as the memory of a virtual machine: give it the **Name at the panel** that [its panel
+   expects](integrations.md#options-that-change-a-setting).
+4. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+   add-on has an account of its own or changes that of the service.
 
 A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
 order it, which is how you try one out.
@@ -138,25 +146,37 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-wsctl has no importer. Customers and what they have already can be entered by hand, or by a program [through the
-API](api.md) in the same steps:
+Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Setup → Servers**, open it and choose
+**Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
+
+- **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
+  the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
+  Each account becomes a service of the customer with the same e-mail address, or of a new customer. An account without an
+  e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
+  account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
+  for it.
+- **Only here** has the services whose accounts the server does not have. Ending them asks nothing of the server.
+- **Different** has the services whose accounts say something else: another domain, user name, IP address or plan,
+  another state, or an older day. What you choose, the service takes over from the server.
+
+The accounts of resellers stay out, as their customers are the resellers'. Nothing changes on the server, and nothing is
+invoiced at once. From then on such a service is like any other: wsctl invoices it before its next due date, and can
+suspend, change and delete its account.
+
+Domains, and whatever else is not on such a server, can be entered by hand, or by a program [through the
+API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Act for this customer** and order what they have: the product, or the domain as a transfer. Do not pay. The
-   customer gets the mails about the order and the invoice, unless you switch off these two in **Setup → Mail templates**
-   meanwhile.
-3. Cancel the invoice as staff, and choose **Invoice it again** for its time.
-4. Open the service and choose **Edit the service**: status **Active**, its server, user name and password, the price that
-   was agreed, and the first day that is not paid for in **Next due date**. For a domain, choose **Edit the domain** and
-   enter the status, the day when it expires and the next due date.
+2. Choose **Enter a service** on the page of the customer: the product, its options, its server, user name and password as
+   they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
+   your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
+3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+   due date.
 
-5. Accept the order, so that it no longer waits for anybody.
-
-This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
-other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
-the server. So check the user name twice. It works for cPanel, DirectAdmin and Plesk, but [not for guests of Proxmox
-VE](integrations.md#accounts-that-wsctl-did-not-make).
-
-Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
-otherwise make a new account at once.
+There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
+If the time before it has not been paid yet, choose **Invoice the first payment now**, and the customer gets a mail with
+the invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend,
+change and delete the account that has this name on the server. So check the user name twice. It works for the
+panels that [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
+not](integrations.md#accounts-that-wsctl-did-not-make).

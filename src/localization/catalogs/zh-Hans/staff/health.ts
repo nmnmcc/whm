@@ -1,0 +1,106 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hans");
+
+export const health: StaffTexts["health"] = {
+  health: {
+    well: "wsctl 检查的所有项目均正常。",
+    fine: "正常的项目",
+    check: {
+      DailyWorkLate: "每日任务正常执行",
+      JobsWaiting: "任务按时处理",
+      MailsOnlyLogged:
+        "尚未设置邮件服务器。邮件只会写入程序的日志。请添加一个用于发送的邮件账户，或请运行 wsctl 的人设置 WSCTL_SMTP_HOST。",
+      MailsNotSent: "邮件正常发出",
+      WorkFailed: "没有被放弃的任务",
+      SystemSilent: "外部系统有响应",
+      HookFailing: "通知正常送达",
+      TestMode: "支付平台和注册商处于正式环境",
+      OneStepOnly: "拥有完全访问权限的人使用两步验证",
+    },
+    DailyWorkLate: {
+      never: "每日任务从未执行过。在此之前，不会开具账单、发送提醒或暂停服务。wsctl 是否一直在运行？",
+      since: (moment: string) =>
+        `每日任务上次完成于 ${moment}。在下次完成之前，不会开具账单、发送提醒或暂停服务。wsctl 是否一直在运行？`,
+    },
+    JobsWaiting: (jobs: Count, moment: string) =>
+      plural(jobs, { other: `有 ${jobs.text} 个任务自 ${moment} 起一直在等待。wsctl 是否一直在运行？` }),
+    MailsOnlyLogged: "尚未设置邮件服务器。邮件只会写入程序的日志。请由运行 wsctl 的人设置 WSCTL_SMTP_HOST。",
+    MailsNotSent: (mails: Count) => plural(mails, { other: `最近七天有 ${mails.text} 封邮件未能发出。` }),
+    WorkFailed: (jobs: Count) => plural(jobs, { other: `有 ${jobs.text} 个任务已被放弃。` }),
+    SystemSilent: (name: string, calls: Count) =>
+      plural(calls, { other: `${name} 上次没有响应，一天内共 ${calls.text} 次。` }),
+    HookFailing: (name: string, moment: string) => `通知“${name}”自 ${moment} 起未能送达。`,
+    TestMode: (name: string) => `${name} 处于测试模式。经过它的一切都不是真实的。`,
+    OneStepOnly: (admins: Count) =>
+      plural(admins, { other: `有 ${admins.text} 位管理员拥有完全访问权限，却只用密码登录。` }),
+    vitals: "运行环境",
+    engine: "运行于",
+    database: "数据库大小",
+    attachments: "附件",
+    files: (files: Count, size: string) => plural(files, { other: `${files.text} 个文件，${size}` }),
+    jobs: "等待中的任务",
+    backups: "wsctl 不会进行备份。请在您的备份中包含数据库、附件目录和密钥。",
+  },
+  first: {
+    intro: "从空白安装到第一笔订单。所需内容就绪后，该步骤即完成，您以后可以随时返回任一步骤。",
+    all: "所有步骤",
+    done: "已完成",
+    optional: "可选",
+    open: "待完成",
+    ready: "可以迎接客户了。他们需要的一切都已就绪。",
+    left: (steps: Count) => plural(steps, { other: `还剩 ${steps.text} 个步骤即可迎接客户。` }),
+    go: "查看入门步骤",
+    step: {
+      company: {
+        title: "公司",
+        text: "名称、地址和电子邮箱会显示在账单和邮件中。",
+      },
+      security: {
+        title: "登录的第二步",
+        text: "在此保存服务器的凭据之前，拥有完全访问权限的人不应只凭密码登录。",
+      },
+      mail: {
+        title: "邮件",
+        text: "添加一个用于发送的邮件账户，或请运行 wsctl 的人通过 WSCTL_SMTP_HOST 设置邮件服务器。然后从任一邮件模板给自己发送一封测试邮件。",
+      },
+      taxes: {
+        title: "税务",
+        text: "仅在您需要收税时：在设置中启用，并为每种税添加一条规则。",
+      },
+      currencies: {
+        title: "更多货币",
+        text: "价格可以使用多种货币。安装时选择的货币已经存在。",
+      },
+      payment: {
+        title: "付款方式",
+        text: "请至少启用一个支付平台或银行转账。请先使用平台的测试模式。",
+      },
+      server: {
+        title: "服务器",
+        text: "如果由控制面板创建账户，则需要服务器。没有服务器时，由员工手动完成。",
+      },
+      product: {
+        title: "产品",
+        text: "先添加一个产品组，再在其中添加带有价格的产品。它会立即出现在商店中。",
+      },
+      registrar: {
+        title: "注册商",
+        text: "如果您销售域名，则需要注册商。没有注册商时，由员工逐一手动注册。",
+      },
+      extensions: {
+        title: "域名后缀",
+        text: "您销售的每个后缀及其价格。",
+      },
+      colleagues: {
+        title: "同事",
+        text: "角色决定一个人可以查看和执行什么。每位同事都会收到一封用于设置密码的邮件。",
+      },
+      order: {
+        title: "第一笔订单",
+        text: "在您自己的商店中下单，并在测试模式下付款，看看客户会看到什么。",
+      },
+    },
+  },
+};

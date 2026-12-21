@@ -21,7 +21,10 @@ export const rule: Messages["rule"] = {
     "Die Zahl der Nachkommastellen kann nicht mehr geändert werden, weil es Preise oder Konten in dieser Währung gibt.",
   product_groups_slug_taken: "Eine andere Produktgruppe hat bereits diese Seitenadresse.",
   products_slug_taken: "Ein anderes Produkt hat bereits diese Seitenadresse.",
+  products_feature: "Nur eine Zusatzleistung ohne eigenes Modul kann den Dienst ändern, für den sie ist.",
+  services_depth: "Eine Zusatzleistung kann keine eigenen Zusatzleistungen haben.",
   products_in_stock: "Dieses Produkt ist ausverkauft.",
+  quantity_not_offered: "Dieses Produkt ist in dieser Menge nicht erhältlich.",
   options_quantities: "Die Höchstmenge darf nicht kleiner sein als die Mindestmenge.",
   promotions_code_taken: "Es gibt bereits eine Aktion mit diesem Code.",
   promotions_dates: "Die Aktion darf nicht enden, bevor sie beginnt.",
@@ -42,6 +45,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Dieses Postfach liest bereits ein anderes Konto.",
   mail_filters_taken: "Einen solchen Filter gibt es bereits.",
   domains_name_taken: "Diese Domain ist bereits in unserem System.",
+  hooks_name_taken: "Es gibt bereits eine Benachrichtigung mit diesem Namen.",
   cancel_requests_one_open: "Die Kündigung dieses Dienstes wurde bereits beantragt.",
   affiliates_one_per_customer: "Dieses Konto nimmt bereits am Partnerprogramm teil.",
   invoice_items_funds: "Verkauftes Guthaben muss etwas kosten und wird nicht besteuert.",
@@ -60,11 +64,18 @@ export const rule: Messages["rule"] = {
   identities_taken: "Dieses Konto bei dem Dienst ist hier bereits mit jemand anderem verbunden.",
   identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
   account_closed: "Dieses Konto ist geschlossen.",
+  action_not_offered: "Das ist mit der Maschine hier nicht möglich. Bitte schreiben Sie uns.",
   account_in_use:
     "Zu diesem Konto gibt es noch Dienste, Domains oder unbezahlte Rechnungen. Bitte beenden Sie diese zuerst.",
   action_in_progress: "Das wird gerade bearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
+  address_area_unknown:
+    "Dieses Bundesland, diese Provinz oder Region gehört nicht zum Land der Adresse. Wählen Sie einen Eintrag aus der Liste.",
+  address_unknown:
+    "Von diesem Konto ist weder eine E-Mail-Adresse noch eine Domain bekannt, daher lässt sich ihm kein Kunde zuordnen.",
   addon_not_offered: "Diese Zusatzleistung ist für den Dienst nicht verfügbar.",
   affiliates_disabled: "Das Partnerprogramm ist geschlossen.",
+  affiliate_unknown: "Dieses Konto nimmt nicht am Partnerprogramm teil.",
+  affiliate_is_customer: "Für eigene Bestellungen gibt es keine Provision.",
   project_customer_linked:
     "Das Projekt hat Anfragen, Rechnungen oder abgerechnete Zeit seines Kundenkontos und kann deshalb keinem anderen Kundenkonto gehören.",
   project_other_customer: "Dies gehört zu einem anderen Kundenkonto als das Projekt.",
@@ -93,11 +104,13 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Diese Zeichnung enthält mehr als Formen und Text, etwa ein Skript oder etwas von einer anderen Adresse. Speichern Sie sie als einfaches SVG oder als PNG.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  campaign_not_in_state: "Der Status der Kampagne lässt das nicht zu.",
   block_own_address: "Ihre eigene Adresse liegt in diesem Netz. Sie würden sich selbst aussperren.",
   books_not_set_up: "Die Konten der Buchhaltung sind noch nicht festgelegt.",
   books_rate_without_account:
     "Eine Rechnung dieses Zeitraums hat einen Steuersatz, für den kein Erlöskonto festgelegt ist.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
+  certificate_checked: "Das Zertifikat dieses Servers muss gültig sein, daher vertraut wsctl keinem anderen.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   credit_above_maximum: "So viel Guthaben kann derzeit nicht aufgeladen werden.",
   credit_below_minimum: "So wenig Guthaben kann nicht aufgeladen werden.",
@@ -141,6 +154,11 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  handover_addon: "Eine Zusatzleistung wird mit ihrem Dienst übertragen.",
+  handover_other_currency: "Beide Kundenkonten müssen dieselbe Währung haben.",
+  handover_to_owner: "Dieses Kundenkonto hat das schon.",
+  handover_unpaid:
+    "Die Bestellung ist noch nicht bezahlt. Bitte lassen Sie die erste Rechnung bezahlen, oder stornieren Sie sie.",
   dispute_not_answerable: "Dieser Streitfall kann hier nicht beantwortet oder aufgegeben werden.",
   currency_not_published: "Die Europäische Zentralbank veröffentlicht keinen Kurs Ihrer Standardwährung.",
   invoice_on_hold:
@@ -166,6 +184,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
   network_blocked:
     "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
@@ -173,6 +192,14 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",
   order_not_pending: "Diese Bestellung wurde bereits bearbeitet.",
+  order_is_pending: "Diese Bestellung steht bereits aus.",
+  order_not_paid: "Für diese Bestellung wurde nichts gezahlt, was sich zurückgeben ließe.",
+  order_not_refunded:
+    "Die Bestellung ist zurückgezogen und ihr Geld ist jetzt Guthaben des Kontos, aber der Zahlungsanbieter hat es nicht erstattet. Bitte erstatten Sie es auf der Seite der Zahlung.",
+  order_not_withdrawn: "Nur stornierte oder als Betrug markierte Bestellungen lassen sich löschen.",
+  order_labels_name_taken: "Es gibt bereits einen Bestellstatus mit diesem Namen.",
+  record_needed:
+    "Dieser Eintrag lässt sich nicht löschen: Er ist noch nicht beendet, oder eine gültige Rechnung bezieht sich auf ihn.",
   passkey_alone:
     "Dieser Passkey prüft nicht, wer das Gerät in der Hand hat. Bitte melden Sie sich mit Ihrem Passwort an und verwenden Sie ihn danach als zweiten Schritt.",
   passkey_missing:
@@ -199,10 +226,15 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Für diese Rechnung ist bereits eine Zahlung unterwegs.",
   payout_below_minimum: "Das Guthaben hat den Mindestbetrag für eine Auszahlung noch nicht erreicht.",
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
+  note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
+  price_change_outdated:
+    "Seit der Prüfung hat sich etwas geändert. Prüfen Sie noch einmal, was jetzt einen anderen Preis bekäme.",
   product_not_available: "Dieses Produkt ist nicht verfügbar.",
   promotion_not_valid: "Diesen Aktionscode gibt es nicht, er ist abgelaufen oder gilt nicht für Ihre Bestellung.",
+  renewal_not_offered:
+    "Dieser Dienst kann jetzt nicht verlängert werden. Es ist noch zu früh, oder eine Rechnung dafür ist offen.",
   quote_accepted: "Dieses Angebot wurde angenommen und kann nicht mehr geändert werden.",
   quote_expired: "Dieses Angebot ist abgelaufen.",
   quote_not_open: "Dieses Angebot ist nicht mehr offen.",
@@ -238,5 +270,28 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
   upgrade_paid_ahead:
     "Für den Dienst ist bereits mehr bezahlt, als dieser Tarif kostet. Bitte wechseln Sie zum Ende der laufenden Periode.",
+  work_not_fitting: "Das trifft darauf nicht zu.",
   upgrade_changes_nothing: "Der Dienst ist bereits so eingerichtet.",
+  einvoice_currency: "E-Rechnungen sind nur in Währungen mit höchstens zwei Nachkommastellen möglich.",
+  einvoice_second_tax:
+    "E-Rechnungen können keine zweite Steuer ausweisen. Verwenden Sie eine Steuerregel mit einer Steuer, oder wählen Sie für dieses Konto nur PDF.",
+  einvoice_untaxed_category: "E-Rechnungen müssen angeben, warum Positionen ohne Steuer nicht besteuert werden.",
+  einvoice_seller_address: "E-Rechnungen brauchen die Adresse des Verkäufers mit Ort und Postleitzahl.",
+  einvoice_buyer_address: "E-Rechnungen brauchen eine Rechnungsadresse mit Ort und Postleitzahl.",
+  einvoice_seller_identity: "E-Rechnungen brauchen die USt-IdNr. des Verkäufers oder seine Nummer im Handelsregister.",
+  einvoice_seller_tax_id: "E-Rechnungen mit Steuer brauchen die USt-IdNr. oder die Steuernummer des Verkäufers.",
+  einvoice_untaxed_mixed: "Auf einer E-Rechnung können nicht steuerbare Positionen nicht neben anderen stehen.",
+  einvoice_undelivered:
+    "Der Zugangspunkt konnte die E-Rechnung nicht über Peppol zustellen. Prüfen Sie die Peppol-ID des Kontos und versuchen Sie es dann erneut.",
+  einvoice_no_access_point:
+    "Kein Peppol-Zugangspunkt ist in Gebrauch. Richten Sie einen unter Einrichtung → Peppol-Zugangspunkte ein und versuchen Sie es dann erneut.",
+  einvoice_tax_mismatch:
+    "Die Steuer dieses Dokuments entspricht nicht genau genug ihrem Satz, wie es E-Rechnungen verlangen.",
+  einvoice_seller_contact:
+    "XRechnung braucht eine Ansprechperson des Verkäufers mit Name, Telefonnummer und E-Mail-Adresse.",
+  einvoice_buyer_reference:
+    "E-Rechnungen für dieses Konto brauchen eine Käuferreferenz oder, für öffentliche Auftraggeber in Deutschland, eine Leitweg-ID.",
+  einvoice_payment: "XRechnung muss angeben, wie zu zahlen ist, etwa auf welches Bankkonto.",
+  einvoice_seller_peppol: "Der Verkäufer braucht eine Peppol-ID, um über Peppol zu senden.",
+  einvoice_buyer_peppol: "Das Konto braucht eine Peppol-ID, um über Peppol zu empfangen.",
 };

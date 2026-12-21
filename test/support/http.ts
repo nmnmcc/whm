@@ -12,6 +12,10 @@ export interface Received {
   readonly body: string;
   /** Whether the certificate of the system had to be valid. */
   readonly isVerified: boolean;
+  /** Whether it came by the way for addresses that someone typed in. */
+  readonly isGuarded: boolean;
+  /** Where it need not be, the certificate that was trusted. */
+  readonly pinned: string | null;
 }
 
 export interface Reply {
@@ -21,21 +25,35 @@ export interface Reply {
   readonly body: string | null;
 }
 
-const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
-  body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+/** A form is read as it goes over the wire, with the files in it. */
+const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): Effect.Effect<string> => {
+  if (body._tag === "Uint8Array") return Effect.succeed(new TextDecoder().decode(body.body));
+  if (body._tag === "FormData") return Effect.promise(() => new Response(body.formData).text());
+  return Effect.succeed("");
+};
 
 /** The clients that modules speak through, led to `answer`, and what they have sent so far. */
 export const simulate = (answer: (received: Received) => Reply) =>
   Effect.map(Ref.make<ReadonlyArray<Received>>([]), (log) => {
-    const clientOf = (isVerified: boolean) =>
+    const clientOf = ({
+      isVerified = true,
+      isGuarded = false,
+      pinned = null,
+    }: {
+      readonly isVerified?: boolean;
+      readonly isGuarded?: boolean;
+      readonly pinned?: string | null;
+    }) =>
       HttpClient.make((request, url) =>
         Effect.gen(function* () {
           const received = {
             method: request.method,
             url,
             headers: request.headers,
-            body: bodyOf(request),
+            body: yield* bodyOf(request),
             isVerified,
+            isGuarded,
+            pinned,
           } satisfies Received;
           yield* Ref.update(log, (before) => [...before, received]);
           const { status = 200, headers = {}, body } = answer(received);
@@ -43,7 +61,14 @@ export const simulate = (answer: (received: Received) => Reply) =>
         }),
       );
     return {
-      http: Layer.succeed(Http, Http.of({ verifying: clientOf(true), trusting: clientOf(false) })),
+      http: Layer.succeed(
+        Http,
+        Http.of({
+          verifying: clientOf({}),
+          pinned: (certificate) => clientOf({ isVerified: false, pinned: certificate }),
+          outward: clientOf({ isGuarded: true }),
+        }),
+      ),
       received: Ref.get(log),
     };
   });

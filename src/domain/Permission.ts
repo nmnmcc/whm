@@ -63,6 +63,8 @@ export const Permission = Schema.Literals([
   "settings",
   "settings.change",
   "settings.delete",
+  /** To get into the panels of servers as the user that wsctl has there, which can do anything to every account. */
+  "settings.panels",
   "admins",
   "admins.change",
   "admins.delete",

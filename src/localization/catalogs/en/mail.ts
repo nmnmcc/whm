@@ -198,6 +198,27 @@ export const mail: Messages["mail"] = {
       subject: `Service active again: ${service}`,
       body: letter(`Your service ${service} is active again.`, "You can manage it here:\n{{link}}"),
     },
+    ServiceChanged: {
+      subject: `Service changed: ${service}`,
+      body: letter(
+        `Your service has been changed. You now have ${service}.{{#price}} It costs {{price}} ({{cycle}}).{{/price}}`,
+        "You can manage it here:\n{{link}}",
+      ),
+    },
+    CancellationReceived: {
+      subject: `Your cancellation: ${service}`,
+      body: letter(
+        `We have received your cancellation of ${service}. {{#endsOn}}The service runs until {{endsOn}} and is then deleted with all its data.{{/endsOn}}{{^endsOn}}The service is being deleted with all its data.{{/endsOn}}`,
+        "If you did not want this, write to us right away:\n{{link}}",
+      ),
+    },
+    ServiceEnded: {
+      subject: `Service ended: ${service}`,
+      body: letter(
+        `Your service ${service} has ended. Nothing more is billed for it.`,
+        "If you need it again or have a question, write to us.",
+      ),
+    },
     DomainRegistered: {
       subject: "{{domain}} is registered",
       body: letter(
@@ -399,6 +420,33 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} names you: {{project}}",
       body: paragraphs("{{actor}} has named you in a message in the project “{{project}}”:", "{{message}}", "{{link}}"),
     },
+    StaffCancellation: {
+      subject: "Cancellation: {{product}}{{#domain}} – {{domain}}{{/domain}}",
+      body: paragraphs(
+        "{{customer}} wants this service to end: {{product}}{{#domain}} – {{domain}}{{/domain}}",
+        "When: {{end}}",
+        given("reason", "Reason: {{reason}}"),
+        "{{link}}",
+      ),
+    },
+    StaffTodo: {
+      subject: "To do: {{todo}}",
+      body: paragraphs(
+        "This is to be done: {{todo}}",
+        given("dueOn", "Until: {{dueOn}}"),
+        given("details", "{{details}}"),
+        "{{link}}",
+      ),
+    },
+    StaffSummary: {
+      subject: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
+      body: paragraphs(
+        "This was done on {{day}}:",
+        "{{details}}",
+        given("failures", "Failed: {{failures}}"),
+        "Everything in detail:\n{{link}}",
+      ),
+    },
     StaffNoteMention: {
       subject: "{{actor}} names you: {{customer}}",
       body: paragraphs("{{actor}} has named you in a note about {{customer}}:", "{{message}}", "{{link}}"),
@@ -419,6 +467,15 @@ export const mail: Messages["mail"] = {
         "The dispute is here:\n{{link}}",
       ),
     },
+    StaffDelivery: {
+      subject: "E-invoice for {{customer}}: {{event}}",
+      body: paragraphs(
+        "{{event}}",
+        "Customer: {{customer}}",
+        given("reason", "The access point says: {{reason}}"),
+        "The invoice is here:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Too many failed sign-ins as {{email}}",
       body: paragraphs(
@@ -426,6 +483,10 @@ export const mail: Messages["mail"] = {
         "Nobody can sign in from there until {{until}}.",
         "If that was not you or a colleague, look at what else came from there and block the network for longer if needed:\n{{link}}",
       ),
+    },
+    StaffEvent: {
+      subject: "Event: {{event}}",
+      body: paragraphs("{{event}}", "{{details}}", given("link", "You will find it here:\n{{link}}")),
     },
   },
   greeting: (name) => (name === null ? "Hello," : `Hello ${name},`),

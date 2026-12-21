@@ -18,6 +18,7 @@ export type Purpose =
   | "captcha"
   | "consent"
   | "elsewhere"
+  | "hook"
   | "forwarding"
   | "keeping"
   | "job"

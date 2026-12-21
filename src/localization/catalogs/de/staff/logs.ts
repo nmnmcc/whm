@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const logs: StaffTexts["logs"] = {
@@ -100,11 +101,14 @@ export const logs: StaffTexts["logs"] = {
       registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob wsctl Ihr Konto nutzen darf.",
       processor:
         "Das ist die Antwort des Zahlungsanbieters. Prüfen Sie den Zugang. Die Rechnung kann weiterhin auf anderem Weg bezahlt werden.",
+      accessPoint:
+        "Das ist die Antwort des Zugangspunkts. Prüfen Sie dort den Schlüssel sowie die Peppol-IDs Ihres Unternehmens und des Kontos.",
       authority:
         "Das ist die Antwort der Steuerbehörde. Solange sie die Nummer nicht bestätigt, wird die Steuer wie ohne Nummer berechnet.",
       rates:
         "Die Datenbank der Europäischen Union hat nicht geantwortet. Die Sätze bleiben, wie sie sind. Morgen wird erneut angefragt.",
       mail: "Das ist die Antwort des Mailservers. Prüfen Sie die Adresse und das Konto, über das wsctl sendet.",
+      hook: "Das ist die Antwort des Ziels, zu dem der Webhook führt. Prüfen Sie dort die Adresse und ob es noch annimmt, was wsctl sendet. Jeder Versuch ist beim Webhook aufgeführt.",
       mailbox:
         "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
       wsctl:
@@ -116,11 +120,28 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   daily: {
-    title: "Tägliche Arbeiten",
+    days: "Tage",
+    none: "Die täglichen Arbeiten wurden noch nie erledigt.",
+    choose: "Wählen Sie einen Tag, um zu sehen, was an ihm erledigt wurde.",
+    day: "Tag",
+    ended: "Abgeschlossen",
+    done: "Erledigt",
+    failed: "Fehlgeschlagen",
+    under: "Läuft noch oder wurde abgebrochen",
+    what: "Was",
+    subject: "Wofür",
+    trouble: "Ursache",
+    now: "Jetzt",
+    nothing: "Es gab nichts zu tun.",
+    doneCount: (count: Count) => `${count.text} erledigt`,
+    failedCount: (count: Count) => `${count.text} fehlgeschlagen`,
+    onlyFailed: "Nur Fehlgeschlagenes",
+    late: "Die täglichen Arbeiten wurden nicht zur vorgesehenen Zeit erledigt. Läuft wsctl ständig? Bis dahin wird nichts berechnet, angemahnt oder gesperrt.",
+    see: "Ansehen, was erledigt wurde",
     about:
       "Rechnungen, Erinnerungen, Sperren und Verlängerungen werden einmal am Tag erledigt. Sie können das auch sofort veranlassen. Nichts geschieht doppelt.",
     order: "Jetzt erledigen",
-    ordered: "Es wird gerade erledigt. Was fehlschlägt, erscheint in der Liste oben.",
+    ordered: "Es geht gleich los. Öffnen Sie diese Seite erneut, um zu sehen, was erledigt wurde.",
   },
   today: "Heute",
   yesterday: "Gestern",

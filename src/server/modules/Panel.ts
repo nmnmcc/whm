@@ -5,10 +5,12 @@
  */
 import { Context, Effect, type Redacted, Schema } from "effect";
 
+import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { type PanelName, panels, type PanelSettings } from "#domain/Modules";
-import type { Usage } from "#domain/Services";
+import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
+import type { Fingerprint } from "#domain/Servers";
+import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -22,6 +24,8 @@ export interface Server {
   readonly port: number | null;
   /** Whether the certificate of the panel must be valid. Fresh panels have one that they signed themselves. */
   readonly verified: boolean;
+  /** Where it need not be, the certificate that staff trust. Without one, wsctl does not speak to the panel. */
+  readonly fingerprint: Fingerprint | null;
   /** Empty if the secret lets wsctl in by itself. */
   readonly username: string;
   /** A password, an API token, or a secret key. */
@@ -45,7 +49,13 @@ export interface Account {
   /** Chosen by wsctl before the account is created: lower-case letters and digits, a letter first. */
   readonly username: string;
   readonly password: Redacted.Redacted;
-  /** What the customer chose, by the keys that the operator gave the options. They go before the product's settings. */
+  /** How many of the product it is, for panels where an account can be a multiple of another. */
+  readonly quantity: number;
+  /**
+   * What the customer chose, by the keys that the operator gave the options.
+   * They go before the product's settings. What could be chosen and was not is
+   * empty.
+   */
   readonly options: Readonly<Record<string, string>>;
   /** What the driver asked to be kept when it created the account. */
   readonly data: Readonly<Record<string, string>>;
@@ -75,6 +85,12 @@ export interface Created {
   readonly data: Readonly<Record<string, string>>;
 }
 
+/** An account as the panel lists it, whoever made it. */
+export interface Listed extends PanelAccount {
+  /** What the driver needs to find the account again. A service that takes it over keeps it. */
+  readonly data: Readonly<Record<string, string>>;
+}
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -88,10 +104,19 @@ export interface Panel {
   readonly terminate: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;
-  readonly setPassword: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Gives the account the password that it carries. */
+  readonly setPassword?: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Has the panel choose a new password, which it tells. */
+  readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
+  /** Makes a mailbox for the domain of the account. */
+  readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  /** The mailboxes of the account, of all its domains. */
+  readonly mailboxes?: (account: Account) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
-  readonly login?: (account: Account) => Effect.Effect<URL, ModuleError>;
+  readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
+  /** What can be done to a machine, as the description of its panel says. */
+  readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
   /** Makes the links of wsctl in the account these, in this order. The links of others stay. */
   readonly links?: (account: Account, links: ReadonlyArray<Link>) => Effect.Effect<void, ModuleError>;
 }
@@ -104,21 +129,56 @@ export interface PanelDriver {
   readonly reservedPrefixes: ReadonlyArray<string>;
   /** Whether it can be reached and lets wsctl in. */
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
+  /** All accounts of the server, those of resellers too. */
+  readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
+  /**
+   * A link that signs staff in to the panel itself as the user of wsctl, once.
+   * A panel may bind it to the address of whoever asked for it.
+   */
+  readonly signIn?: (server: Server, address: string) => Effect.Effect<URL, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
-export interface PanelDefinition<Name extends PanelName> {
-  readonly usernameLength: number;
-  readonly reservedPrefixes?: ReadonlyArray<string>;
-  readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
-  readonly open: (server: Server, settings: PanelSettings<Name>) => Panel;
-}
+/** A panel that is said to list its accounts has to. */
+type Listing<Name extends PanelName> = (typeof panels)[Name]["lists"] extends true
+  ? Required<Pick<PanelDriver, "accounts">>
+  : { readonly accounts?: never };
+
+/** A panel that is said to sign staff in has to. */
+type Signing<Name extends PanelName> = (typeof panels)[Name] extends { readonly signsIn: true }
+  ? Required<Pick<PanelDriver, "signIn">>
+  : { readonly signIn?: never };
+
+/** A panel does what its description says can be done to its machines. */
+type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
+  ? unknown
+  : {
+      readonly act: {
+        readonly [Action in (typeof panels)[Name]["actions"][number]]: (
+          account: Account,
+        ) => Effect.Effect<void, ModuleError>;
+      };
+    };
+
+/** A panel that is said to choose passwords itself has to, and takes none from outside. Others choose none. */
+type Renewing<Name extends PanelName> = (typeof panels)[Name] extends { readonly choosesPasswords: true }
+  ? Required<Pick<Panel, "newPassword">>
+  : Pick<Panel, "setPassword">;
+
+export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
+  Listing<Name> &
+  Signing<Name> & {
+    readonly reservedPrefixes?: ReadonlyArray<string>;
+    readonly open: (
+      server: Server,
+      settings: PanelSettings<Name>,
+    ) => Omit<Panel, "act" | "setPassword" | "newPassword"> & Acting<Name> & Renewing<Name>;
+  };
 
 /** Makes a driver whose settings are checked before it sees them. */
 export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver => ({
-  usernameLength: definition.usernameLength,
-  reservedPrefixes: definition.reservedPrefixes ?? [],
-  test: definition.test,
+  reservedPrefixes: [],
+  ...definition,
   open: (server, settings) =>
     Schema.decodeEffect(Schema.toCodecJson(panels[name].settings))(settings).pipe(
       Effect.catchTag("SchemaError", (error) =>

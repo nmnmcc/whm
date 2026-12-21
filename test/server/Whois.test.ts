@@ -28,7 +28,13 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
 const quote = (kind: "register" | "transfer", name: string) =>
   inquiry(
     Store.quote(
-      { products: [], domains: [World.cartDomain(name, { kind, authCode: "secret" })], renewals: [], promotion: null },
+      {
+        products: [],
+        domains: [World.cartDomain(name, { kind, authCode: "secret" })],
+        renewals: [],
+        renewedServices: [],
+        promotion: null,
+      },
       guest,
     ),
   );

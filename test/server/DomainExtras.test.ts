@@ -5,10 +5,11 @@ import { Amount, NotZero } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
 import type { DomainExtra } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
+import { Database } from "#server/database/Database";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
-import { inquiry, ofAccount } from "#server/Operation";
-import * as Orders from "#server/Orders";
+import { inquiry, known, ofAccount } from "#server/Operation";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
@@ -188,8 +189,20 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
 
       const other = World.cartDomain("other.com", { extras: ["idProtection"] });
       const placed = yield* World.order(domain.customerId, { domains: [other] });
-      yield* World.onAccount(domain.customerId, Orders.withdraw(placed.order.id, "cancelled"));
+      const ordered = yield* owed(domain);
+      yield* World.onAccount(
+        domain.customerId,
+        Withdrawals.withdraw(placed.order.id, { as: "cancelled", endsRunning: false }),
+      );
       assert.deepStrictEqual(yield* owed(domain), []);
+
+      // An order that comes back brings the extra with it.
+      yield* World.onAccount(domain.customerId, Withdrawals.reopen(placed.order.id));
+      assert.deepStrictEqual(yield* owed(domain), ordered);
+      const again = yield* Database.use(({ read }) =>
+        known(read.query.domains.findFirst({ where: { orderId: placed.order.id }, with: Domains.withExtras })),
+      );
+      assert.deepStrictEqual(yield* held(again), ["idProtection pending"]);
     }),
   );
 

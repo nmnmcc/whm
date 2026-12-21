@@ -1461,6 +1461,53 @@
     border-start-end-radius: 3px;
     background: currentColor;
   }
+  /* Weeks as rows. On a narrow screen only the days that have something stand below each other. */
+  .calendar {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .calendar th {
+    padding: var(--gap-xs) var(--gap-s);
+    color: var(--faint);
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-align: start;
+  }
+  .calendar td {
+    block-size: 6rem;
+    padding: var(--gap-xs) var(--gap-s);
+    border: 1px solid var(--line);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .calendar td[data-beyond] {
+    background: var(--band);
+  }
+  .calendar td[aria-current] .calendar-day {
+    font-weight: 700;
+  }
+  .calendar-day {
+    display: inline-block;
+    min-inline-size: 1.5rem;
+    color: var(--ink);
+  }
+  .calendar ul,
+  .calendar-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (width < 40rem) {
+    .calendar thead,
+    .calendar td[data-empty] {
+      display: none;
+    }
+    .calendar :is(tbody, tr, td) {
+      display: block;
+      block-size: auto;
+    }
+  }
   /* How many there are of what a word stands for. */
   .count {
     margin-inline-start: var(--gap-xs);

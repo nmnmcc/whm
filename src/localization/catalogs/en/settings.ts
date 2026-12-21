@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automation",
     projects: "Projects",
     books: "Books",
+    einvoicing: "E-invoices",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -175,6 +176,18 @@ export const settings: Messages["settings"] = {
       help: "A debit note adds something to an invoice, such as a late fee.",
     },
     invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
+    billOnRegistrationDay: {
+      label: "Bill on the day of registration",
+      help: "Each customer pays for everything on the day of the month on which they have registered. This goes before the billing day of a product, and does not apply to domains and add-ons.",
+    },
+    renewAhead: {
+      label: "Customers can renew early",
+      help: "Customers can pay for the next period of a service before you send the invoice for it. This is not possible while an invoice for the service is open or its cancellation is requested.",
+    },
+    renewAheadDays: {
+      label: "How early customers can renew",
+      help: "For each billing cycle. 0 means that services with this cycle cannot be renewed early. A product can have limits of its own.",
+    },
     invoiceDaysFor: {
       label: "Invoice in advance, by cycle",
       help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
@@ -267,9 +280,42 @@ export const settings: Messages["settings"] = {
       label: "Credit for downgrades",
       help: "Customers who switch to a cheaper plan get the difference for the remaining paid time as credit.",
     },
+    customerActions: {
+      label: "What customers may do to their machines",
+      help: "Only where the panel of the machine can. Reinstalling deletes everything on it.",
+    },
+    handWork: {
+      label: "Department for work by hand",
+      help: "For a product without a panel, wsctl opens a ticket there when a service is to be set up, suspended, reactivated, deleted or changed, unless staff did it themselves. None: nobody is told.",
+    },
+    accountNames: { label: "How account names are made", help: "Panels that keep their own limits may shorten them." },
+    panelPasswordLength: {
+      label: "Length of new passwords",
+      help: "Of accounts at panels. They have small and capital letters and digits.",
+    },
+    panelPasswordSigns: {
+      label: "With signs in new passwords",
+      help: "Such as ! or %. Some panels and programs of customers handle them badly.",
+    },
     acceptPaidOrders: {
       label: "Accept paid orders automatically",
       help: "Otherwise, staff accept every order. Products that are set up once their order is accepted wait for that.",
+    },
+    checkNewCustomers: {
+      label: "Check orders of new customers",
+      help: "Orders of customers without a running service wait until staff accept them, even if they are paid. Nothing is set up or registered before.",
+    },
+    afterOrder: {
+      label: "After ordering, show",
+      help: "What customers see first. They are only led to the payment provider if they chose one; otherwise they see the invoice.",
+    },
+    mailFirstInvoice: {
+      label: "Mail the first invoice",
+      help: "Whether customers get the invoice of their order by mail as well. Without it, they find it on its page and in the confirmation of the order.",
+    },
+    firstInvoiceDays: {
+      label: "Time to pay for an order",
+      help: "How many days after the order its invoice is due.",
     },
     cancellation: {
       label: "Customers can cancel services",
@@ -512,6 +558,26 @@ export const settings: Messages["settings"] = {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
+    keepModuleLogs: {
+      label: "Keep the module log for",
+      help: "Calls to panels, registrars and payment providers, failed work, what notifications sent, and the days of the daily work.",
+    },
+    deleteActivitiesAfter: {
+      label: "Delete entries of the activity log after",
+      help: "At least 30 days. What customers and staff did before that can no longer be looked up.",
+    },
+    deleteMailsAfter: {
+      label: "Delete sent mails after",
+      help: "At least 30 days. They go from the log of the staff and from the account of the customer.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Delete attachments after",
+      help: "At least 30 days, counted from the last message of a closed ticket. The messages stay.",
+    },
+    deleteTicketsAfter: {
+      label: "Delete closed tickets after",
+      help: "At least 30 days, counted from the last message. Messages, notes and attachments go with them.",
+    },
     domainContact: {
       label: "Contact for all domains",
       help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
@@ -544,7 +610,6 @@ export const settings: Messages["settings"] = {
       label: "Extensions for suggestions",
       help: "One per line. If this is empty, the first four that are on sale.",
     },
-    keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
@@ -568,6 +633,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
+    },
+    invoiceFormat: {
+      label: "What customers receive",
+      help: "Unless an account chooses for itself. Each format comes with the PDF.",
+    },
+    companyRegistration: {
+      label: "Trade register number",
+      help: "E-invoices need it if your company has no VAT number.",
+    },
+    invoiceContact: {
+      label: "Contact for invoices",
+      help: "A person or a department whom buyers can ask. XRechnung needs it.",
+    },
+    invoicePhone: {
+      label: "Telephone for invoices",
+      help: "XRechnung needs it, together with the e-mail address of your company.",
+    },
+    bankAccount: {
+      label: "Bank account",
+      help: "The IBAN or account number to which customers transfer the money.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "The code of your bank, if transfers need it.",
+    },
+    untaxedCategory: {
+      label: "Lines without tax",
+      help: "What e-invoices call lines that your tax rules do not tax.",
+    },
+    untaxedReason: {
+      label: "Why they are not taxed",
+      help: "Stands on e-invoices beside these lines, such as the law that exempts them.",
+    },
+    peppolId: {
+      label: "Peppol ID",
+      help: "Where your company receives documents through Peppol, and from where they are sent.",
     },
   },
   lookFile: {
@@ -608,6 +709,17 @@ export const modules: Messages["modules"] = {
     clientIp: "IP address of this server",
     clone: "Virtual machine to clone",
     cloudInit: "Use cloud-init",
+    allocations: "Additional ports",
+    backups: "Backups",
+    cpuPercent: "CPU (%)",
+    databases: "Databases",
+    diskMegabytes: "Disk (MB)",
+    dockerImage: "Docker image",
+    eggId: "Egg ID",
+    environment: "Variables",
+    io: "Block I/O weight",
+    startup: "Startup command",
+    swapMegabytes: "Swap (MB)",
     cores: "CPU cores",
     currency: "Currency",
     customerId: "Customer ID",
@@ -616,20 +728,38 @@ export const modules: Messages["modules"] = {
     guest: "Type of guest",
     instructions: "Payment instructions",
     ip: "IP address",
+    image: "Image",
+    ips: "IPv4 addresses",
+    keepDns: "Keep the DNS zone",
     keepMethods: "Keep payment methods for renewals",
+    location: "Location",
+    locationId: "Location ID",
     memoryMegabytes: "Memory (MB)",
     node: "Node",
+    nodeGroup: "Node group ID",
+    osId: "Operating system ID",
+    osTemplate: "Operating system template",
     package: "Package",
     plan: "Service plan",
+    planId: "Plan ID",
+    planName: "Plan name",
+    projectId: "Project ID",
     publishableKey: "Publishable key",
+    serverType: "Server type",
     reseller: "Reseller account",
+    resellerAccounts: "Accounts of the reseller",
+    resellerDiskGigabytes: "Disk of the reseller in GB",
+    resellerTrafficGigabytes: "Traffic of the reseller in GB",
+    oversell: "Overselling",
     resellerId: "Reseller ID",
     sandbox: "Test environment",
     secret: "Secret",
     secretKey: "Secret key",
+    serverId: "Server ID",
     start: "Start after creation",
     storage: "Storage",
     template: "Container template",
+    virtualization: "Virtualization",
     transactionKey: "Transaction key",
     webhookId: "Webhook ID",
     webhookSecret: "Webhook signing secret",
@@ -645,17 +775,33 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Bank, account holder, account number or IBAN, and whatever else is needed for the transfer.",
     "cpanel.dedicatedIp": "Every account gets a free IP address of the server.",
+    "cpanel.keepDns":
+      "When the account is deleted, its domain stays in the DNS of the server, for instance for mail elsewhere.",
+    "cpanel.oversell":
+      "The reseller may give its customers more disk and traffic than it has. Only with limits of both.",
     "cpanel.package":
       "Name of the package in WHM, including the prefix of the reseller if there is one, such as reseller_basic.",
     "cpanel.reseller": "Customers can create and manage accounts of their own.",
+    "einvoicebe.apiKey":
+      "In e-invoice.be under API settings of the company. With the key of a sandbox company, every document goes by e-mail to the company instead of through Peppol.",
     "directadmin.ip": "Leave it empty to use the IP address of the server.",
+    "directadmin.reseller":
+      "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",
+    "enhance.plan": "Name of a hosting plan of your organisation in Enhance. It holds all limits of the subscription.",
     "gocardless.accessToken": "An access token of GoCardless with read and write access.",
     "gocardless.sandbox": "Uses api-sandbox.gocardless.com, which requires a separate account.",
     "gocardless.webhookSecret":
       "Create a webhook endpoint at GoCardless with the address from above. Then copy its secret.",
+    "hestiacp.ip": "Leave it empty to let HestiaCP choose the address.",
+    "hestiacp.package": "Name of a package in HestiaCP. It holds all limits of the account.",
+    "hetzner.image": "The image from which machines are made and reinstalled, such as ubuntu-24.04.",
+    "hetzner.location": "Where machines are made, such as nbg1.",
+    "hetzner.serverType": "Such as cpx22. A machine gets its cores, memory and disk from it.",
     "hmrc.clientId":
       "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
     "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
+    "interworx.ip": "Leave it empty to use the IP address of the server.",
+    "interworx.package": "Name of a SiteWorx package in NodeWorx. Its limits are copied into the account.",
     "mollie.apiKey":
       "In the Mollie Dashboard under Developers › API keys. A test key, which begins with test_, makes payments that are only tried.",
     "mollie.keepMethods":
@@ -672,14 +818,29 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Create a webhook in the same app with the address and the events from above. Then copy its ID.",
     "plesk.ip": "Leave it empty to use the IP address of the server.",
+    "plesk.reseller":
+      "Customers can create and manage customers of their own. The service plan is then a reseller plan, and the IP address stays empty.",
     "proxmox.clone": "The ID of the template that new machines are cloned from.",
     "proxmox.cloudInit": "Only if the template has a cloud-init drive. It sets the user and the password.",
     "proxmox.template": "The volume of the template, such as local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "pterodactyl.cpuPercent": "100 for each core. 0 lifts the limit.",
+    "pterodactyl.diskMegabytes": "0 lifts the limit.",
+    "pterodactyl.environment": 'The variables of the egg as a JSON object, such as {"SERVER_JARFILE": "server.jar"}.',
+    "pterodactyl.io": "Between 10 and 1000.",
+    "pterodactyl.locationId": "Pterodactyl chooses a node there, and free ports on it.",
+    "pterodactyl.swapMegabytes": "-1 lifts the limit, 0 switches swap off.",
     "resellerclub.apiKey":
       "In the ResellerClub control panel under Settings > API. Allow the IP address of this server there as well.",
     "resellerclub.customerId": "The customer at ResellerClub under which all domains are registered.",
     "resellerclub.resellerId": "Shown in your profile in the ResellerClub control panel.",
     "resellerclub.sandbox": "Uses test.httpapi.com, which requires a demo account.",
+    "solusvm1.node": "The name of the node on which machines are made. Leave it empty for a group of nodes.",
+    "solusvm1.nodeGroup": "Where no node is named, SolusVM chooses one of this group.",
+    "solusvm1.osTemplate":
+      "The file name of the template without its extension, such as centos-7-x86_64. Machines are made and reinstalled from it.",
+    "solusvm1.planName": "The name of the plan in SolusVM. A machine gets its resources from it.",
+    "solusvm2.osId": "The OS image from which machines are made and reinstalled.",
+    "solusvm2.projectId": "A project of the user whose token wsctl uses. All machines are made in it.",
     "stripe.keepMethods":
       "Cards and bank accounts that customers pay with are kept at Stripe, and their renewals are then charged automatically.",
     "stripe.publishableKey":
@@ -687,6 +848,43 @@ export const modules: Messages["modules"] = {
     "stripe.secretKey": "In the Stripe Dashboard under Developers > API keys. It begins with sk_ or rk_.",
     "stripe.webhookSecret":
       "Create a webhook endpoint in the Stripe Dashboard with the address and the events from above. Then copy its signing secret, which begins with whsec_.",
+    "virtualizor.cores": "Leave it empty to take it from the plan.",
+    "virtualizor.memoryMegabytes": "Leave it empty to take it from the plan.",
+    "virtualizor.osId": "The OS template from which machines are made and reinstalled.",
+    "virtualizor.planId": "The plan in Virtualizor. A machine gets from it everything that the product does not set.",
+    "virtualizor.serverId": "The server on which machines are made. The master is 0.",
+    "virtualmin.plan":
+      "Name of an account plan in Virtualmin. A new server gets its features and limits, a change only its limits.",
   },
-  guest: { lxc: "Container (LXC)", qemu: "Virtual machine (QEMU)" },
+  guest: {
+    lxc: "Container (LXC)",
+    qemu: "Virtual machine (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
+  limit: {
+    disk: "Disk space (GB)",
+    traffic: "Traffic per month (GB)",
+    domains: "Domains",
+    subdomains: "Subdomains",
+    parkedDomains: "Parked domains",
+    mailboxes: "Mailboxes",
+    forwarders: "Mail forwarders",
+    mailingLists: "Mailing lists",
+    autoresponders: "Autoresponders",
+    databases: "Databases",
+    ftpAccounts: "FTP accounts",
+    anonymousFtp: "Anonymous FTP (1 or 0)",
+    cgi: "CGI scripts (1 or 0)",
+    php: "PHP (1 or 0)",
+    shell: "Shell access (1 or 0)",
+    cron: "Cron jobs (1 or 0)",
+    ssl: "SSL (1 or 0)",
+    spamFilter: "Spam filter (1 or 0)",
+    dnsControl: "DNS records (1 or 0)",
+    systemInfo: "System information (1 or 0)",
+  },
+  addons: "Add-on plan",
 };

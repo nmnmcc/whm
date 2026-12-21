@@ -27,7 +27,7 @@ import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
-import { Account, accountMoney, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -68,7 +68,7 @@ export const leftOf = ({ allocations, amount, isStruck, refunds }: Booked) => {
 
 type Delivering = (
   invoice: Invoice,
-) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Delivery>;
+) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery>;
 
 /** What a payment changes besides the books. */
 // oxlint-disable-next-line effecttsgo/leaking-requirements -- It takes part in the operation that books the payment.
@@ -191,7 +191,7 @@ const priceOf = (invoice: Invoice): Amount.Amount =>
 /** Makes a proforma that is paid an invoice of the day of its payment. */
 const finalised = Effect.fnUntraced(function* (invoice: Invoice) {
   if (invoice.isFinal) return invoice;
-  const number = yield* Issuing.issue(invoice);
+  const number = yield* Issuing.issue(invoice, Corrections.policyOf(invoice));
   yield* auditAccount({ _tag: "InvoiceIssued", invoiceId: invoice.id, invoice: number });
   return yield* again(invoice);
 });
@@ -504,6 +504,19 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
     reference: payment.reference,
   });
   return { correctionId };
+});
+
+/**
+ * Turns into credit what a paid invoice holds beyond its price, once a credit
+ * note has taken back what it was paid for of an order that is withdrawn.
+ * Answers how much that is.
+ */
+export const giveBack = Effect.fn("Ledger.giveBack")(function* (invoice: Invoice, order: string) {
+  const surplus = Amount.max(Amount.zero, Amount.subtract(heldBy(invoice), priceOf(invoice)));
+  if (surplus === 0) return surplus;
+  yield* move(invoice, Amount.negate(surplus), { _tag: "OrderWithdrawn", order });
+  yield* auditAccount({ _tag: "OrderCredited", ...reference(invoice), order, amount: yield* accountMoney(surplus) });
+  return surplus;
 });
 
 /**

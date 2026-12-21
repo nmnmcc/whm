@@ -1,5 +1,5 @@
 /** What can be done with a service now: at its panel, or only with its state if it has none. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -16,6 +16,7 @@ import { PanelWork, StaffServiceView } from "#domain/Services";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Machine } from "./Machine.ts";
 import { Usage } from "./Usage.ts";
 
 export class WorkAtPanel extends UiHttpApi.CommandService<WorkAtPanel>()("staff/WorkAtPanel", {
@@ -33,16 +34,27 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
   group: "staffServices",
   endpoint: "signIn",
 }) {}
+class NewPassword extends UiHttpApi.CommandService<NewPassword>()("staff/NewServicePassword", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "newPassword",
+}) {}
 
 const WorkButton = Action.make("WorkButton", Schema.Struct({ id: ServiceId, work: PanelWork }), {
   command: WorkAtPanel,
   needs: "services.commands",
   args: ({ id, work }) => ({ params: { id }, payload: work }),
 });
+/** Has the panel choose a password, where it does that itself. */
+const NewPasswordButton = Action.make("NewPasswordButton", ServiceId, {
+  command: NewPassword,
+  needs: "services.passwords",
+  args: (id) => ({ params: { id } }),
+});
 const SignInButton = Action.make("SignInButton", ServiceId, {
   command: SignInToPanel,
   needs: "services.passwords",
-  args: (id) => ({ params: { id } }),
+  args: (id) => ({ params: { id }, query: {} }),
 });
 
 const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URLFromString } });
@@ -122,7 +134,7 @@ export const Panel = Html.component({
       }
       return h.section.class("card stack").children(
         h.h2(own.server),
-        Loaded(h, words, h.queries.abilities, ({ login, password, usage }) =>
+        Loaded(h, words, h.queries.abilities, ({ actions: machine, login, password, usage }) =>
           h.div.class("stack").children(
             mayWork && may.has("create") && h.p(own.createHint),
             h.div.class("row").children(
@@ -138,7 +150,18 @@ export const Panel = Html.component({
                   props: { subject: id, label: own.signIn },
                   onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
                 }),
-              may.has("password") && password && opening("password", own.password),
+              may.has("password") && password === "reader" && opening("password", own.password),
+              may.has("password") &&
+                password === "panel" &&
+                NewPasswordButton(h, {
+                  key: "newPassword",
+                  props: {
+                    subject: id,
+                    label: own.newPassword,
+                    doubt: { question: own.newPasswordQuestion(name), consequence: own.newPasswordConsequence },
+                    success: own.newPasswordDone,
+                  },
+                }),
               may.has("change") &&
                 WorkButton(h, {
                   key: "change",
@@ -157,6 +180,9 @@ export const Panel = Html.component({
                 }),
             ),
             mayWork && may.has("change") && h.p.class("faint small").children(own.changeHint),
+            mayWork &&
+              Array.isReadonlyArrayNonEmpty(machine) &&
+              Machine(h, { props: { id, title: name, actions: machine } }),
             // It can only be asked of an account that runs, and those are the ones one can sign in to.
             may.has("login") && usage && Usage(h, { props: { id } }),
           ),
@@ -164,4 +190,4 @@ export const Panel = Html.component({
       );
     },
   })
-  .pipe(Component.provide([WorkAtPanel.layer, GetAbilities.layer, SignInToPanel.layer]));
+  .pipe(Component.provide([WorkAtPanel.layer, GetAbilities.layer, SignInToPanel.layer, NewPassword.layer]));

@@ -5,12 +5,24 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { ServiceIssue } from "../Content.ts";
 import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AddonId, ServiceId } from "../Ids.ts";
+import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
-import { Cancellation, PanelAbilities, ServiceEntry, ServiceFilter, ServiceView, Usage } from "../Services.ts";
+import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
+import {
+  Cancellation,
+  Mailbox,
+  NewMailbox,
+  PanelAbilities,
+  ServiceEntry,
+  ServiceFilter,
+  ServiceView,
+  SignInTo,
+  Usage,
+} from "../Services.ts";
 import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
 import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
@@ -34,18 +46,49 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.Array(DownloadEntry),
       error,
     }),
+    /** Only who may change domains can stop the renewal of one with it. */
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }),
+    /** The services that can be renewed before they are invoiced. They are ordered in a cart that names them. */
+    HttpApiEndpoint.get("renewals", "/renewals", {
+      query: RenewalFilter,
+      success: Schema.Array(RenewalOffer),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
 
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    /** Does to the machine what the operator lets customers do, such as restarting it. */
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
+      params: { ...params, action: MachineAction },
+      error,
+    }),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
-    /** Answers with a link that signs the customer in to the panel, once. */
-    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }).annotate(
+    /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
+      params,
+      query: SignInTo,
+      success: Schema.URLFromString,
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** The mailboxes in the account of the service, which are as much as being in the panel. */
+    HttpApiEndpoint.get("mailboxes", "/services/:id/mailboxes", {
+      params,
+      success: Schema.Array(Mailbox),
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
+    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }).annotate(
       NeedsOfCustomer,
       "services.access",
     ),
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),
+      error,
+    }),
+    /** Has the panel choose a new password, where it does that itself, and answers with it. */
+    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
+      params,
+      success: Schema.Struct({ password: Schema.Redacted(Schema.String) }),
       error,
     }),
 
@@ -76,16 +119,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.NullOr(InvoiceName),
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
-    /** The add-ons that it can still get. */
+    /** The add-ons that it can still get. They are ordered in a cart that names it. */
     HttpApiEndpoint.get("addons", "/services/:id/addons", {
       params,
       success: Schema.Array(AddonOffer),
-      error,
-    }).annotate(NeedsOfCustomer, "orders"),
-    HttpApiEndpoint.post("orderAddon", "/services/:id/addons", {
-      params,
-      payload: Schema.Struct({ addonId: AddonId }),
-      success: InvoiceName,
       error,
     }).annotate(NeedsOfCustomer, "orders"),
   )

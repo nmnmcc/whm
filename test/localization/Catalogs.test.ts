@@ -3,6 +3,7 @@ import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, Stri
 
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
+import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
@@ -10,6 +11,7 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
@@ -25,7 +27,11 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   addon: ["Backups"],
+  address: ["info@example.org"],
+  affiliate: ["Grace Hopper"],
   amount: [money],
+  correction: [null, { kind: "credit_note", number: "CN-9" }],
+  count: [1, 1200],
   before: [24_000],
   by: ["INV-2049"],
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
@@ -44,9 +50,12 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   failures: [0, 1, 7],
   fileKind: FileKind.literals,
   files: [1, 250],
+  fingerprint: ["5E:2A:9C:01:7B:D4:33:F8:0E:6C:A1:95:4B:27:C8:D0:13:9F:62:AE:70:B5:0D:48:E9:36:1C:84:F7:5A:2B:C3"],
   fee: [money],
+  from: ["Lena Brandt"],
   gateway: ["Stripe"],
   hold: HoldKind.literals,
+  hook: ["Bookkeeping"],
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
@@ -54,7 +63,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   kind: CancelKind.literals,
   isRight: [true, false],
   isSubmitted: [true, false],
-  label: ["Visa 4242"],
+  label: ["Visa 4242", null],
   language: Language.literals,
   list: ["Move of a website"],
   merged: [["TCK-1", "TCK-2"]],
@@ -62,6 +71,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   name: ["Example"],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],
+  of: ["Services", "Domains"],
   number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
@@ -87,14 +97,16 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   shared: [true, false],
   size: [52_428_800],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
-  status: CustomerStatus.literals,
+  status: [...CustomerStatus.literals, ...CampaignStatus.literals],
   sticky: [true, false],
   store: [null, "Copies"],
-  state: [...PlanState.literals, ...DisputeState.literals],
+  // Some states are of several kinds, and each is given once.
+  state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
+  to: ["Aoi Tanaka"],
   title: ["Contract 2026"],
   total: [money],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
@@ -129,12 +141,14 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
 const inWords = HashSet.make(
   "_tag",
   "action",
+  "day",
   "document",
   "extra",
   "fileKind",
   "hold",
   "kind",
   "language",
+  "of",
   "parts",
   "record",
   "state",

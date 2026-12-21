@@ -20,7 +20,10 @@ export const rule: Messages["rule"] = {
     "The number of decimals can no longer change because there are prices or customers in this currency.",
   product_groups_slug_taken: "Another product group already has this page address.",
   products_slug_taken: "Another product already has this page address.",
+  products_feature: "Only an add-on without a module of its own can change the service that it is for.",
+  services_depth: "An add-on cannot have add-ons of its own.",
   products_in_stock: "This product is out of stock.",
+  quantity_not_offered: "This product is not available in this quantity.",
   options_quantities: "The maximum quantity must not be less than the minimum.",
   promotions_code_taken: "There is already a promotion with this code.",
   promotions_dates: "The promotion must not end before it starts.",
@@ -41,6 +44,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "Another account already reads this mailbox.",
   mail_filters_taken: "There already is such a filter.",
   domains_name_taken: "This domain is already in our system.",
+  hooks_name_taken: "There is already a notification with this name.",
   cancel_requests_one_open: "The cancellation of this service has already been requested.",
   affiliates_one_per_customer: "This account already takes part in the affiliate programme.",
   invoice_items_funds: "Credit that is sold must cost something and is not taxed.",
@@ -56,10 +60,16 @@ export const rule: Messages["rule"] = {
   identities_taken: "This account at the service is connected to somebody else here already.",
   identities_one_each: "You have connected an account at this service already. Please disconnect it first.",
   account_closed: "This account is closed.",
+  action_not_offered: "This cannot be done to the machine here. Please write to us.",
   account_in_use: "The account still has services, domains or unpaid invoices. Please end them first.",
   action_in_progress: "This is being worked on at the moment. Please try again in a few minutes.",
+  address_area_unknown:
+    "This state, province or region does not belong to the country of the address. Choose one from the list.",
+  address_unknown: "Neither an e-mail address nor a domain is known of this account, so it has no customer.",
   addon_not_offered: "This add-on is not available for the service.",
   affiliates_disabled: "The affiliate programme is closed.",
+  affiliate_unknown: "This customer does not take part in the affiliate programme.",
+  affiliate_is_customer: "Nobody earns a commission with orders of their own.",
   project_customer_linked:
     "The project has tickets, invoices or billed time of its customer, so it cannot go to another customer.",
   project_other_customer: "This belongs to another customer than the project.",
@@ -85,10 +95,12 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "This drawing contains more than shapes and text, such as a script or something from another address. Save it as a plain SVG, or as a PNG.",
   auth_code_required: "The transfer of this domain needs its transfer code.",
+  campaign_not_in_state: "The state of the campaign does not allow this.",
   block_own_address: "Your own address is in this network, so you would lock yourself out.",
   books_not_set_up: "The accounts of the books are not set yet.",
   books_rate_without_account: "An invoice of this time has a tax rate for which no revenue account is set.",
   cancellation_not_offered: "Services cannot be cancelled here. Please write to us.",
+  certificate_checked: "The certificate of this server has to be valid, so wsctl trusts no other.",
   credentials_wrong: "The address or the password is wrong.",
   credit_above_maximum: "This is more credit than can be added now.",
   credit_below_minimum: "This is less credit than can be added at once.",
@@ -128,6 +140,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "This is only possible with a draft.",
   invoice_not_final: "This is not an invoice with a final number yet. Edit it instead.",
   invoice_not_unpaid: "This is only possible while the invoice is unpaid.",
+  handover_addon: "An add-on moves together with its service.",
+  handover_other_currency: "Both customers must pay in the same currency.",
+  handover_to_owner: "This customer has it already.",
+  handover_unpaid: "What was ordered is not paid yet. Please have the first invoice paid, or cancel it.",
   dispute_not_answerable: "This dispute cannot be answered or given up here.",
   currency_not_published: "The European Central Bank publishes no rate of your default currency.",
   invoice_on_hold:
@@ -149,6 +165,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
+  hook_not_encrypted: "The address must begin with https://.",
   network_blocked:
     "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   only_staff: "Only we can do this for you. Please write to us.",
@@ -156,6 +173,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "One of the chosen options is not available.",
   option_quantity_out_of_range: "One of the chosen quantities is out of range.",
   order_not_pending: "This order was already dealt with.",
+  order_is_pending: "This order already waits for staff.",
+  order_not_paid: "Nothing was paid for this order that could be given back.",
+  order_not_refunded:
+    "The order is withdrawn and its money is credit of the account now, but the payment provider has not paid it back. Pay it back on the page of the payment.",
+  order_not_withdrawn: "Only an order that was cancelled or marked as fraud can be deleted.",
+  order_labels_name_taken: "There is already an order status with this name.",
+  record_needed: "This record cannot be deleted. It has not ended yet, or an invoice that counts names it.",
   passkey_alone:
     "This passkey does not check who holds the device. Please sign in with your password, and then use it as the second step.",
   passkey_missing: "No passkey was used. Please try again, or use another device or browser.",
@@ -177,10 +201,14 @@ export const rule: Messages["rule"] = {
   payment_under_way: "A payment for this invoice is already under way.",
   payout_below_minimum: "The balance has not reached the minimum for a payout.",
   payout_exceeds_commission: "There is less commission than that to pay out.",
+  note_not_yours: "You may read this note, but not change it.",
   permission_not_yours: "You can only grant permissions that you have yourself.",
   price_changed: "The price has changed in the meantime. Please check it and order again.",
+  price_change_outdated:
+    "Something has changed since you checked. Check again to see what would get another price now.",
   product_not_available: "This product is not available.",
   promotion_not_valid: "This promotion code does not exist, has expired or does not apply to your order.",
+  renewal_not_offered: "This service cannot be renewed now. It is too early for it, or an invoice for it is open.",
   quote_accepted: "This quote has been accepted and cannot change any more.",
   quote_expired: "This quote has expired.",
   quote_not_open: "This quote is no longer open.",
@@ -213,5 +241,26 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "The service cannot be changed in this way.",
   upgrade_paid_ahead:
     "More is already paid for the service than this plan costs. Please change it when the current period ends.",
+  work_not_fitting: "This does not apply to it.",
   upgrade_changes_nothing: "The service is set up like this already.",
+  einvoice_currency: "E-invoices can only be made in currencies with at most two decimals.",
+  einvoice_second_tax:
+    "E-invoices cannot show a second tax. Use a tax rule with one tax, or choose PDF only for this account.",
+  einvoice_untaxed_category: "E-invoices need to say why lines without tax are not taxed.",
+  einvoice_seller_address: "E-invoices need the address of the seller, with city and postal code.",
+  einvoice_buyer_address: "E-invoices need a billing address with city and postal code.",
+  einvoice_seller_identity: "E-invoices need the VAT number of the seller or its number in the trade register.",
+  einvoice_seller_tax_id: "E-invoices with tax need the VAT number or the tax number of the seller.",
+  einvoice_untaxed_mixed: "On an e-invoice, lines that are not subject to VAT cannot stand beside other lines.",
+  einvoice_undelivered:
+    "The access point could not deliver the e-invoice through Peppol. Check the Peppol ID of the account, then try again.",
+  einvoice_no_access_point:
+    "No Peppol access point is in use. Set one up in Setup → Peppol access points, then try again.",
+  einvoice_tax_mismatch: "The tax of this document does not match its rate closely enough for an e-invoice.",
+  einvoice_seller_contact: "XRechnung needs a contact at the seller with name, telephone number and e-mail address.",
+  einvoice_buyer_reference:
+    "E-invoices for this account need a buyer reference, or a Leitweg-ID for public buyers in Germany.",
+  einvoice_payment: "XRechnung needs to say how to pay, such as to which bank account.",
+  einvoice_seller_peppol: "The seller needs a Peppol ID to send through Peppol.",
+  einvoice_buyer_peppol: "The account needs a Peppol ID to receive through Peppol.",
 };

@@ -15,7 +15,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListAddons, ListProductGroups, ListProducts } from "../catalog/Parts.ts";
+import { ListProductGroups, ListProducts } from "../catalog/Parts.ts";
 import { DownloadFields, goodsIn, Input } from "./DownloadFields.ts";
 import { ListCategories } from "./Sections.ts";
 
@@ -49,7 +49,6 @@ export const NewDownload = Html.component({
     categories: { query: ListCategories, args: () => ({}) },
     groups: { query: ListProductGroups, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
     products: { query: ListProducts, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
-    addons: { query: ListAddons, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
   },
 })
   .make({
@@ -58,7 +57,7 @@ export const NewDownload = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { articles, categories: sections } = texts.content;
-      const { addons, groups, products } = h.queries;
+      const { groups, products } = h.queries;
       return Page(h, {
         props: { title: texts.titles.NewDownload },
         view: (page) =>
@@ -91,7 +90,7 @@ export const NewDownload = Html.component({
                     view: (form) =>
                       DownloadFields(h, h.reads, form, {
                         categories,
-                        goods: goodsIn({ addons, groups, products }),
+                        goods: goodsIn({ groups, products }),
                         stored: null,
                         back: StaffRoute.Downloads.href(),
                       }),
@@ -101,12 +100,4 @@ export const NewDownload = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListCategories.layer,
-      ListProductGroups.layer,
-      ListProducts.layer,
-      ListAddons.layer,
-      AddDownload.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListCategories.layer, ListProductGroups.layer, ListProducts.layer, AddDownload.layer]));

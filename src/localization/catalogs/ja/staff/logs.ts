@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("ja");
 
 export const logs: StaffTexts["logs"] = {
   when: "日時",
@@ -97,9 +100,12 @@ export const logs: StaffTexts["logs"] = {
       panel: "サーバーからの応答です。稼働しているか、wsctl が接続できるか、アカウントがあるかを確認してください。",
       registrar: "レジストラからの応答です。残高と、wsctl がアカウントを利用できるかを確認してください。",
       processor: "決済サービスからの応答です。接続設定を確認してください。請求書は、ほかの方法でも支払えます。",
+      accessPoint:
+        "アクセスポイントからの応答です。そこでのキーと、貴社およびアカウントの Peppol ID を確認してください。",
       authority: "税務当局からの応答です。番号が確認されるまでは、番号がない場合と同じように課税されます。",
       rates: "欧州連合のデータベースから応答がありませんでした。税率はそのままです。明日もう一度問い合わせます。",
       mail: "メールサーバーからの応答です。宛先のアドレスと、wsctl が送信に使うアカウントを確認してください。",
+      hook: "Webhook の送信先からの応答です。送信先のアドレスと、wsctl から送る内容を引き続き受け付けているかを確認してください。すべての送信試行は Webhook のページに表示されます。",
       mailbox:
         "メールサーバーからの応答です。メールは、wsctl が読み込めるまでサーバーに残ります。アカウントを確認してください。",
       wsctl:
@@ -111,11 +117,28 @@ export const logs: StaffTexts["logs"] = {
     },
   },
   daily: {
-    title: "日次処理",
+    days: "日別の記録",
+    none: "日次処理はまだ実行されていません。",
+    choose: "日付を選ぶと、その日に行われた処理が表示されます。",
+    day: "日付",
+    ended: "完了",
+    done: "処理済み",
+    failed: "失敗",
+    under: "実行中、または中断",
+    what: "処理",
+    subject: "対象",
+    trouble: "失敗した理由",
+    now: "現在の状態",
+    nothing: "処理するものはありませんでした。",
+    doneCount: (count: Count) => plural(count, { other: `完了 ${count.text} 件` }),
+    failedCount: (count: Count) => plural(count, { other: `失敗 ${count.text} 件` }),
+    onlyFailed: "失敗したもののみ",
+    late: "日次処理が予定どおりに実行されていません。wsctl が常に動作しているかご確認ください。実行されるまで、請求書の発行、督促、一時停止は行われません。",
+    see: "処理の内容を見る",
     about:
       "請求書の発行、お知らせ、停止、更新は一日に一度行われます。今すぐ実行することもできます。同じ処理が二重に行われることはありません。",
     order: "今すぐ実行する",
-    ordered: "実行を開始しました。失敗した処理は上の一覧に表示されます。",
+    ordered: "まもなく開始します。結果を見るには、このページをもう一度開いてください。",
   },
   today: "今日",
   yesterday: "昨日",

@@ -1,21 +1,25 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, like } from "drizzle-orm";
+import { and, asc, eq, inArray, like, or } from "drizzle-orm";
 import { Array, Effect, HashSet, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { ProductId } from "#domain/Ids";
 import { PanelName, PanelPlan } from "#domain/Modules";
 import type { Prices } from "#domain/Prices";
-import { Payment, type ProductInput, type ProductView } from "#domain/Products";
+import { Delivery, Payment, type Place, type ProductInput, type ProductView } from "#domain/Products";
 import { Slug } from "#domain/Text";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { addonProducts, optionGroupProducts, products, productUpgrades, services } from "./database/schema/index.ts";
+import { optionGroupProducts, productAddons, products, productUpgrades, services } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { ownTemplate } from "./Templates.ts";
 
-/** All products in the order of the store, those that are not sold any more too. */
+/** Where a product stands in the store, unless it is an add-on. */
+const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId" | "slug">): Place | null =>
+  Predicate.isNotNull(groupId) && Predicate.isNotNull(slug) ? { groupId, slug } : null;
+
+/** All products and add-ons in their order, those that are not sold any more too. */
 export const list = Database.use(({ read }) =>
   read
     .select({
@@ -36,13 +40,15 @@ export const list = Database.use(({ read }) =>
     })
     .from(products)
     .orderBy(asc(products.position), asc(products.id)),
-).pipe(Effect.withSpan("Products.list"));
+).pipe(
+  Effect.map(Array.map(({ groupId, slug, ...product }) => ({ ...product, place: placeOf({ groupId, slug }) }))),
+  Effect.withSpan("Products.list"),
+);
 
 const Plan = Schema.toCodecJson(PanelPlan);
 const StoredPlan = Schema.Struct({ name: PanelName, settings: Schema.Json });
 
-const planColumns = Effect.fnUntraced(function* (plan: PanelPlan | null) {
-  if (Predicate.isNull(plan)) return { module: null, moduleSettings: {} };
+const planColumns = Effect.fnUntraced(function* (plan: PanelPlan) {
   const { name, settings } = yield* Schema.encodeEffect(Plan)(plan).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(StoredPlan)),
     Effect.orDie,
@@ -50,13 +56,36 @@ const planColumns = Effect.fnUntraced(function* (plan: PanelPlan | null) {
   return { module: name, moduleSettings: settings };
 });
 
-const planOf = ({ module: name, moduleSettings: settings }: typeof products.$inferSelect) =>
-  Predicate.isNull(name) ? Effect.succeed(null) : Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
+/** What each way to deliver a product sets. The others are cleared. */
+const deliveryColumns = (delivery: Delivery) => {
+  const none = { module: null, moduleSettings: {}, serverGroup: "", feature: null };
+  return Delivery.match(delivery, {
+    Staff: () => Effect.succeed(none),
+    Account: ({ plan, serverGroup }) =>
+      Effect.map(planColumns(plan), (columns) => ({ ...none, ...columns, serverGroup })),
+    Feature: ({ feature }) => Effect.succeed({ ...none, feature }),
+  });
+};
+
+const deliveryOf = Effect.fnUntraced(function* ({
+  feature,
+  module: name,
+  moduleSettings: settings,
+  serverGroup,
+}: typeof products.$inferSelect) {
+  if (Predicate.isNotNull(feature)) return Delivery.make({ _tag: "Feature", feature });
+  if (Predicate.isNull(name)) return Delivery.make({ _tag: "Staff" });
+  const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
+  return Delivery.make({ _tag: "Account", plan, serverGroup });
+});
+
+const neverAgain = { billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null };
 
 const paymentColumns = Payment.match({
-  Free: () => ({ payType: "free", billingDay: null, chargeNextDays: 0 }) as const,
-  Onetime: () => ({ payType: "onetime", billingDay: null, chargeNextDays: 0 }) as const,
-  Recurring: ({ billingDay, chargeNextDays }) => ({ payType: "recurring", billingDay, chargeNextDays }) as const,
+  Free: () => ({ payType: "free", ...neverAgain }) as const,
+  Onetime: () => ({ payType: "onetime", ...neverAgain }) as const,
+  Recurring: ({ billingDay, chargeNextDays, periods, renewAhead }) =>
+    ({ payType: "recurring", billingDay, chargeNextDays, periods, renewAhead }) as const,
 });
 
 const pricesIn = Payment.match({
@@ -66,25 +95,44 @@ const pricesIn = Payment.match({
 });
 
 const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
-  const { addons: _addons, optionGroups: _options, upgrades: _upgrades, payment, plan, ...columns } = input;
-  const { welcomeTemplateId } = columns;
+  const {
+    addons: _addons,
+    optionGroups: _options,
+    parents: _parents,
+    upgrades: _upgrades,
+    delivery,
+    payment,
+    place,
+    ...columns
+  } = input;
+  const { farewellTemplateId, welcomeTemplateId } = columns;
   if (welcomeTemplateId !== null) yield* ownTemplate(welcomeTemplateId, "Service");
-  return { ...columns, ...paymentColumns(payment), ...(yield* planColumns(plan)) };
+  if (farewellTemplateId !== null) yield* ownTemplate(farewellTemplateId, "Service");
+  return {
+    ...columns,
+    ...(place ?? { groupId: null, slug: null }),
+    ...paymentColumns(payment),
+    ...(yield* deliveryColumns(delivery)),
+  };
 });
 
 /** Connects a product with what can be had with it, and with what it can be changed to. */
 const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
   const writer = yield* Writer;
   yield* writer.delete(productUpgrades).where(eq(productUpgrades.productId, productId));
-  yield* writer.delete(addonProducts).where(eq(addonProducts.productId, productId));
+  yield* writer
+    .delete(productAddons)
+    .where(or(eq(productAddons.productId, productId), eq(productAddons.addonId, productId)));
   yield* writer.delete(optionGroupProducts).where(eq(optionGroupProducts.productId, productId));
   const upgrades = Array.filter(input.upgrades, (id) => id !== productId);
   if (upgrades.length > 0) {
     yield* writer.insert(productUpgrades).values(Array.map(upgrades, (upgradeId) => ({ productId, upgradeId })));
   }
-  if (input.addons.length > 0) {
-    yield* writer.insert(addonProducts).values(Array.map(input.addons, (addonId) => ({ productId, addonId })));
-  }
+  const addons = [
+    ...Array.map(input.addons, (addonId) => ({ productId, addonId })),
+    ...Array.map(input.parents, (parentId) => ({ productId: parentId, addonId: productId })),
+  ];
+  if (addons.length > 0) yield* writer.insert(productAddons).values(addons);
   if (input.optionGroups.length > 0) {
     yield* writer
       .insert(optionGroupProducts)
@@ -136,27 +184,27 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
         prices: { orderBy: { currency: "asc", cycle: "asc" } },
         upgrades: { columns: { id: true } },
         addons: { columns: { id: true } },
+        parents: { columns: { id: true } },
         optionGroups: { columns: { id: true } },
       },
     }),
   );
   const prices = Array.map(product.prices, shownPrice);
-  const { billingDay, chargeNextDays } = product;
+  const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods", "renewAhead"]);
   const payments = {
     free: { _tag: "Free" },
     onetime: { _tag: "Onetime", prices },
-    recurring: { _tag: "Recurring", prices, billingDay, chargeNextDays },
+    recurring: { _tag: "Recurring", prices, ...rules },
   } as const;
   return {
     ...Struct.pick(product, [
       "id",
-      "groupId",
       "name",
-      "slug",
       "description",
       "searchTexts",
       "kind",
-      "serverGroup",
+      "suspendsParent",
+      "quantities",
       "setup",
       "requireDomain",
       "stock",
@@ -164,32 +212,43 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "hidden",
       "retired",
       "welcomeTemplateId",
+      "termDays",
+      "farewellTemplateId",
     ]),
-    plan: yield* planOf(product),
+    place: placeOf(product),
+    delivery: yield* deliveryOf(product),
     payment: yield* Effect.orDie(Schema.decodeUnknownEffect(Payment)(payments[product.payType])),
     upgrades: Array.map(product.upgrades, Struct.get("id")),
     addons: Array.map(product.addons, Struct.get("id")),
+    parents: Array.map(product.parents, Struct.get("id")),
     optionGroups: Array.map(product.optionGroups, Struct.get("id")),
   } satisfies ProductView;
 });
 
-/** The address of a copy: that of the original with the first number that no other product has. */
-const slugForCopy = Effect.fnUntraced(function* (original: Slug) {
+/** An address that no product has: the one wanted, or else that with the first number that none has. */
+export const freeSlug = Effect.fn("Products.freeSlug")(function* (wanted: Slug) {
   const { read } = yield* Database;
-  const stem = pipe(original, String.slice(0, 80), String.replace(/-+$/, ""));
+  if ((yield* read.query.products.findFirst({ where: { slug: wanted }, columns: { id: true } })) === undefined) {
+    return wanted;
+  }
+  const stem = pipe(wanted, String.slice(0, 80), String.replace(/-+$/, ""));
   const found = yield* read
     .select({ slug: products.slug })
     .from(products)
     .where(like(products.slug, `${stem}-%`));
-  const taken = HashSet.fromIterable(Array.map(found, Struct.get("slug")));
+  const taken = HashSet.fromIterable(Array.map(found, ({ slug }) => slug));
   const candidates = Array.map(Array.range(2, found.length + 2), (number) => Slug.make(`${stem}-${number}`));
   return yield* Effect.fromOption(Array.findFirst(candidates, (slug) => !HashSet.has(taken, slug))).pipe(Effect.orDie);
 });
 
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
-  const { id: _, ...original } = yield* view(id);
-  return yield* add({ ...original, slug: yield* slugForCopy(original.slug), hidden: true });
+  const { id: _, place, ...original } = yield* view(id);
+  return yield* add({
+    ...original,
+    place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(place.slug) },
+    hidden: true,
+  });
 });
 
 /** Deletes a product that nobody has ever ordered. */

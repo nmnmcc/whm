@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,6 +9,7 @@ import { ServerId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { AddForm, AddServer, blank, ServerInputs } from "./ServerForm.ts";
 
 const { Server: address } = Router.navigable(StaffRoute);
@@ -20,14 +21,14 @@ export const NewServer = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["NewServer"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     // There one sees whether the connection works.
     update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.NewServer },
         view: (page) =>
@@ -36,7 +37,8 @@ export const NewServer = Html.component({
             AddForm(h, {
               props: { subject: null, initial: blank },
               onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-              view: (form) => ServerInputs(h, words, texts, form, true),
+              // The first currency is the default one, in which the operator thinks.
+              view: (form) => ServerInputs(h, words, texts, form, true, Array.head(visit.site.currencies)),
             }),
           ),
       });

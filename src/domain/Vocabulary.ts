@@ -40,6 +40,13 @@ export type PayType = typeof PayType.Type;
 export const Setup = Schema.Literals(["order", "payment", "accept", "never"]);
 export type Setup = typeof Setup.Type;
 
+/**
+ * How many of a product can be ordered at once: `one`, `several`, which become
+ * a service each, or a service that has the quantity itself, which is `scaling`.
+ */
+export const Quantities = Schema.Literals(["one", "several", "scaling"]);
+export type Quantities = typeof Quantities.Type;
+
 /** A choice among values, a feature switched on, or a quantity. The last two have one value, which carries the price. */
 export const OptionKind = Schema.Literals(["select", "toggle", "quantity"]);
 export type OptionKind = typeof OptionKind.Type;
@@ -51,7 +58,6 @@ export const InvoiceItemKind = Schema.Literals([
   "service",
   "setup",
   "promo",
-  "addon",
   "domain_register",
   "domain_transfer",
   "domain_renew",
@@ -102,22 +108,45 @@ export type QuoteStage = typeof QuoteStage.Type;
 export const OrderStatus = Schema.Literals(["pending", "active", "cancelled", "fraud"]);
 export type OrderStatus = typeof OrderStatus.Type;
 
-/** `terminated` was removed from its server; `cancelled` ended on request or never began. */
-export const ServiceStatus = Schema.Literals(["pending", "active", "suspended", "terminated", "cancelled", "fraud"]);
+/**
+ * `completed` is paid for in full and goes on running. `terminated` was
+ * removed from its server; `cancelled` ended on request or never began.
+ */
+export const ServiceStatus = Schema.Literals([
+  "pending",
+  "active",
+  "completed",
+  "suspended",
+  "terminated",
+  "cancelled",
+  "fraud",
+]);
 export type ServiceStatus = typeof ServiceStatus.Type;
 
-/** A service that exists for its customer and is therefore billed. */
-export const LiveServiceStatus = ServiceStatus.pick(["active", "suspended"]);
+/** A service that its customer can use. */
+export const RunningServiceStatus = ServiceStatus.pick(["active", "completed"]);
+export const isRunningService = Schema.is(RunningServiceStatus);
+
+/** A service for which more may be due. */
+export const BilledServiceStatus = ServiceStatus.pick(["active", "suspended"]);
+export const isBilledService = Schema.is(BilledServiceStatus);
+
+/** A service that exists for its customer. */
+export const LiveServiceStatus = ServiceStatus.pick([...RunningServiceStatus.literals, "suspended"]);
 export const isLiveService = Schema.is(LiveServiceStatus);
 
 /** A service that has not ended: it is live, or still to be set up. */
 export const OpenServiceStatus = ServiceStatus.pick(["pending", ...LiveServiceStatus.literals]);
+export const isOpenService = Schema.is(OpenServiceStatus);
 
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;
 
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
+
+/** What customers see first when they have ordered: the order, its invoice, or the page where they pay. */
+export const AfterOrder = Schema.Literals(["order", "invoice", "payment"]);
 
 /**
  * In its `grace` period an expired domain can still be renewed like any other.
@@ -315,11 +344,15 @@ export type MailFilterKind = typeof MailFilterKind.Type;
 export const StaffNotice = Schema.Literals([
   "tickets",
   "orders",
+  "cancellations",
   "customers",
   "failures",
+  "todos",
+  "summary",
   "security",
   "domains",
   "disputes",
+  "einvoices",
 ]);
 export type StaffNotice = typeof StaffNotice.Type;
 

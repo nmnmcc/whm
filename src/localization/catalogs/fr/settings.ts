@@ -22,6 +22,7 @@ export const settings: Messages["settings"] = {
     automation: "Automatisation",
     projects: "Projets",
     books: "Comptabilité",
+    einvoicing: "Factures électroniques",
   },
   setting: {
     companyName: {
@@ -193,6 +194,18 @@ export const settings: Messages["settings"] = {
       help: "Un service n’est pas facturé de nouveau tant qu’une facture antérieure reste impayée. Les périodes manquées suivent ensuite, une par jour. Sinon, chaque période est facturée à son échéance.",
     },
     remindDaysBefore: { label: "Rappeler avant l’échéance", help: "Un e-mail rappelle une facture encore impayée." },
+    billOnRegistrationDay: {
+      label: "Facturer au jour de l’inscription",
+      help: "Chaque client paie ses services le jour du mois où il s’est inscrit. Ce réglage prime sur le jour de facturation d’un produit et ne concerne ni les domaines ni les options supplémentaires.",
+    },
+    renewAhead: {
+      label: "Renouvellement anticipé",
+      help: "Les clients peuvent payer la période suivante d’un service avant de recevoir la facture. Ce n’est pas possible tant qu’une facture de ce service est impayée ou que sa résiliation est demandée.",
+    },
+    renewAheadDays: {
+      label: "Délai du renouvellement anticipé",
+      help: "Pour chaque cycle de facturation. 0 signifie que les services de ce cycle ne peuvent pas être renouvelés à l’avance. Un produit peut avoir ses propres limites.",
+    },
     overdueNoticeDays: {
       label: "Relances",
       help: "À chacun de ces jours, par exemple 1, 3 et 7, une relance est envoyée. Sans aucun jour, rien n’est envoyé.",
@@ -279,9 +292,45 @@ export const settings: Messages["settings"] = {
       label: "Crédit en cas de forfait moins cher",
       help: "Les clients qui passent à un forfait moins cher reçoivent sous forme de crédit la différence pour la période déjà payée.",
     },
+    customerActions: {
+      label: "Ce que les clients peuvent faire de leurs machines",
+      help: "Seulement là où le panneau de la machine le permet. Une réinstallation efface tout ce qu’elle contient.",
+    },
+    handWork: {
+      label: "Service pour le travail manuel",
+      help: "Pour un produit sans panneau, wsctl y ouvre un ticket quand un service doit être mis en place, suspendu, réactivé, supprimé ou modifié, sauf si l’équipe l’a fait elle-même. Aucun : personne n’est prévenu.",
+    },
+    accountNames: {
+      label: "Formation des noms de compte",
+      help: "Les panneaux qui ont leurs propres limites peuvent les raccourcir.",
+    },
+    panelPasswordLength: {
+      label: "Longueur des nouveaux mots de passe",
+      help: "Des comptes sur les panneaux. Ils comportent des minuscules, des majuscules et des chiffres.",
+    },
+    panelPasswordSigns: {
+      label: "Signes dans les nouveaux mots de passe",
+      help: "Comme ! ou %. Certains panneaux et logiciels des clients les gèrent mal.",
+    },
     acceptPaidOrders: {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte elle-même chaque commande. Les produits mis en service après l’acceptation attendent celle-ci.",
+    },
+    checkNewCustomers: {
+      label: "Vérifier les commandes des nouveaux clients",
+      help: "Les commandes des clients sans service en cours attendent que l’équipe les accepte, même payées. Rien n’est mis en place ni enregistré avant.",
+    },
+    afterOrder: {
+      label: "Après la commande, afficher",
+      help: "Ce que les clients voient d’abord. Ils ne sont dirigés vers le prestataire de paiement que s’ils en ont choisi un ; sinon, ils voient la facture.",
+    },
+    mailFirstInvoice: {
+      label: "Envoyer la première facture par e-mail",
+      help: "Indique si la facture d’une commande est aussi envoyée par e-mail. Sinon, elle se trouve sur sa page et dans la confirmation de commande.",
+    },
+    firstInvoiceDays: {
+      label: "Délai de paiement d’une commande",
+      help: "Nombre de jours après la commande au bout desquels sa facture est due.",
     },
     cancellation: {
       label: "Résiliation par les clients",
@@ -567,7 +616,23 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Conserver le journal des modules",
-      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement.",
+      help: "Les appels aux panneaux, aux bureaux d’enregistrement et aux prestataires de paiement, les tâches en échec, les notifications envoyées et les jours des tâches quotidiennes.",
+    },
+    deleteActivitiesAfter: {
+      label: "Supprimer les entrées du journal d’activité après",
+      help: "30 jours au minimum. Ce que les clients et l’équipe ont fait avant ne peut plus être consulté.",
+    },
+    deleteMailsAfter: {
+      label: "Supprimer les e-mails envoyés après",
+      help: "30 jours au minimum. Ils disparaissent du journal et de l’espace du client.",
+    },
+    deleteAttachmentsAfter: {
+      label: "Supprimer les pièces jointes après",
+      help: "30 jours au minimum, à partir du dernier message d’une demande fermée. Les messages restent.",
+    },
+    deleteTicketsAfter: {
+      label: "Supprimer les demandes fermées après",
+      help: "30 jours au minimum, à partir du dernier message. Les messages, les notes et les pièces jointes sont supprimés avec elles.",
     },
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
@@ -592,6 +657,42 @@ export const settings: Messages["settings"] = {
     datev: {
       label: "DATEV",
       help: "Les numéros sous lesquels votre conseiller fiscal vous connaît, et le mois où commence votre exercice.",
+    },
+    invoiceFormat: {
+      label: "Ce que reçoivent les clients",
+      help: "Sauf si un compte choisit lui-même. Chaque format est accompagné du PDF.",
+    },
+    companyRegistration: {
+      label: "Numéro au registre du commerce",
+      help: "Les factures électroniques l’exigent si votre entreprise n’a pas de numéro de TVA.",
+    },
+    invoiceContact: {
+      label: "Contact pour les factures",
+      help: "Une personne ou un service que les acheteurs peuvent joindre. XRechnung l’exige.",
+    },
+    invoicePhone: {
+      label: "Téléphone pour les factures",
+      help: "XRechnung l’exige, avec l’adresse e-mail de votre entreprise.",
+    },
+    bankAccount: {
+      label: "Compte bancaire",
+      help: "L’IBAN ou le numéro de compte sur lequel les clients virent l’argent.",
+    },
+    bankCode: {
+      label: "BIC",
+      help: "Le code de votre banque, si les virements l’exigent.",
+    },
+    untaxedCategory: {
+      label: "Lignes sans taxe",
+      help: "Comment les factures électroniques désignent les lignes que vos règles de taxation ne taxent pas.",
+    },
+    untaxedReason: {
+      label: "Pourquoi elles ne sont pas taxées",
+      help: "Figure sur les factures électroniques à côté de ces lignes, par exemple la loi qui les exonère.",
+    },
+    peppolId: {
+      label: "Identifiant Peppol",
+      help: "Où votre entreprise reçoit des documents par Peppol, et d’où ils sont envoyés.",
     },
   },
   lookFile: {
@@ -632,6 +733,17 @@ export const modules: Messages["modules"] = {
     clientIp: "Adresse IP de ce serveur",
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
+    allocations: "Ports supplémentaires",
+    backups: "Sauvegardes",
+    cpuPercent: "Processeur (%)",
+    databases: "Bases de données",
+    diskMegabytes: "Disque (Mo)",
+    dockerImage: "Image Docker",
+    eggId: "Identifiant de l’egg",
+    environment: "Variables",
+    io: "Poids d’E/S bloc",
+    startup: "Commande de démarrage",
+    swapMegabytes: "Swap (Mo)",
     cores: "Cœurs de processeur",
     currency: "Devise",
     customerId: "Numéro de client",
@@ -640,20 +752,38 @@ export const modules: Messages["modules"] = {
     guest: "Type d’invité",
     instructions: "Instructions de paiement",
     ip: "Adresse IP",
+    image: "Image",
+    ips: "Adresses IPv4",
+    keepDns: "Conserver la zone DNS",
     keepMethods: "Enregistrer les moyens de paiement pour les renouvellements",
+    location: "Emplacement",
+    locationId: "Identifiant de l’emplacement",
     memoryMegabytes: "Mémoire (Mo)",
     node: "Nœud",
+    nodeGroup: "Identifiant du groupe de nœuds",
+    osId: "Identifiant du système d’exploitation",
+    osTemplate: "Modèle de système d’exploitation",
     package: "Forfait",
     plan: "Plan de service",
+    planId: "Identifiant du plan",
+    planName: "Nom du plan",
+    projectId: "Identifiant du projet",
     publishableKey: "Clé publiable",
+    serverType: "Type de serveur",
     reseller: "Compte revendeur",
+    resellerAccounts: "Comptes du revendeur",
+    resellerDiskGigabytes: "Espace disque du revendeur en Go",
+    resellerTrafficGigabytes: "Trafic du revendeur en Go",
+    oversell: "Survente",
     resellerId: "Numéro de revendeur",
     sandbox: "Environnement de test",
     secret: "Secret",
     secretKey: "Clé secrète",
+    serverId: "Identifiant du serveur",
     start: "Démarrer après la création",
     storage: "Stockage",
     template: "Modèle de conteneur",
+    virtualization: "Virtualisation",
     transactionKey: "Clé de transaction",
     webhookId: "Identifiant du webhook",
     webhookSecret: "Clé de signature du webhook",
@@ -669,17 +799,34 @@ export const modules: Messages["modules"] = {
     "banktransfer.instructions":
       "Banque, titulaire, IBAN ou numéro de compte, et tout ce qui est nécessaire pour effectuer le virement.",
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
+    "cpanel.keepDns":
+      "À la suppression du compte, son domaine reste dans le DNS du serveur, par exemple pour des e-mails hébergés ailleurs.",
+    "cpanel.oversell":
+      "Le revendeur peut attribuer à ses clients plus d’espace disque et de trafic qu’il n’en dispose. Uniquement avec des limites pour les deux.",
     "cpanel.package":
       "Nom du forfait dans WHM, avec le préfixe du revendeur s’il y en a un, par exemple reseller_basic.",
     "cpanel.reseller": "Les clients peuvent créer et gérer leurs propres comptes.",
+    "einvoicebe.apiKey":
+      "Dans e-invoice.be, sous API settings de l’entreprise. Avec la clé d’une entreprise sandbox, chaque document part par e-mail vers l’entreprise au lieu de passer par Peppol.",
     "directadmin.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "directadmin.reseller":
+      "Les clients peuvent créer et gérer leurs propres comptes. Le forfait est alors un forfait revendeur, et l’adresse IP reste vide.",
+    "enhance.plan":
+      "Nom d’un plan d’hébergement de votre organisation dans Enhance. Il contient toutes les limites de l’abonnement.",
     "gocardless.accessToken": "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
     "gocardless.sandbox": "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
     "gocardless.webhookSecret":
       "Créez chez GoCardless un endpoint de webhook avec l’adresse ci-dessus. Copiez ensuite son secret.",
+    "hestiacp.ip": "Laissez ce champ vide pour que HestiaCP choisisse l’adresse.",
+    "hestiacp.package": "Nom d’un forfait dans HestiaCP. Il contient toutes les limites du compte.",
+    "hetzner.image": "L’image à partir de laquelle les machines sont créées et réinstallées, par exemple ubuntu-24.04.",
+    "hetzner.location": "L’endroit où les machines sont créées, par exemple nbg1.",
+    "hetzner.serverType": "Par exemple cpx22. Une machine en reçoit ses cœurs, sa mémoire et son disque.",
     "hmrc.clientId":
       "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
     "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
+    "interworx.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "interworx.package": "Nom d’un forfait SiteWorx dans NodeWorx. Ses limites sont copiées dans le compte.",
     "mollie.apiKey":
       "Dans le tableau de bord de Mollie, sous Developers › API keys. Une clé de test, qui commence par test_, ne fait que des paiements d’essai.",
     "mollie.keepMethods":
@@ -698,15 +845,31 @@ export const modules: Messages["modules"] = {
     "paypal.webhookId":
       "Créez un webhook dans la même application avec l’adresse et les événements ci-dessus. Copiez ensuite son identifiant.",
     "plesk.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
+    "plesk.reseller":
+      "Les clients peuvent créer et gérer leurs propres clients. Le plan de service est alors un plan revendeur, et l’adresse IP reste vide.",
     "proxmox.clone": "Le numéro du modèle à partir duquel les machines sont clonées.",
     "proxmox.cloudInit":
       "Uniquement si le modèle possède un lecteur cloud-init. Il définit l’utilisateur et le mot de passe.",
     "proxmox.template": "Le volume du modèle, par exemple local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst.",
+    "pterodactyl.cpuPercent": "100 par cœur. 0 lève la limite.",
+    "pterodactyl.diskMegabytes": "0 lève la limite.",
+    "pterodactyl.environment":
+      'Les variables de l’egg sous forme d’objet JSON, par exemple {"SERVER_JARFILE": "server.jar"}.',
+    "pterodactyl.io": "Entre 10 et 1000.",
+    "pterodactyl.locationId": "Pterodactyl y choisit un nœud, et des ports libres sur celui-ci.",
+    "pterodactyl.swapMegabytes": "-1 lève la limite, 0 désactive le swap.",
     "resellerclub.apiKey":
       "Dans le panneau de ResellerClub, sous Settings > API. Autorisez-y aussi l’adresse IP de ce serveur.",
     "resellerclub.customerId": "Le client chez ResellerClub au nom duquel tous les domaines sont enregistrés.",
     "resellerclub.resellerId": "Figure dans votre profil, dans le panneau de ResellerClub.",
     "resellerclub.sandbox": "Utilise test.httpapi.com, qui nécessite un compte de démonstration.",
+    "solusvm1.node": "Le nom du nœud sur lequel les machines sont créées. Laissez-le vide pour un groupe de nœuds.",
+    "solusvm1.nodeGroup": "Si aucun nœud n’est indiqué, SolusVM en choisit un dans ce groupe.",
+    "solusvm1.osTemplate":
+      "Le nom de fichier du modèle sans son extension, par exemple centos-7-x86_64. Les machines sont créées et réinstallées à partir de celui-ci.",
+    "solusvm1.planName": "Le nom du plan dans SolusVM. Une machine en reçoit ses ressources.",
+    "solusvm2.osId": "L’image de système d’exploitation à partir de laquelle les machines sont créées et réinstallées.",
+    "solusvm2.projectId": "Un projet de l’utilisateur dont wsctl utilise le jeton. Toutes les machines y sont créées.",
     "stripe.keepMethods":
       "Les cartes et les comptes bancaires avec lesquels les clients paient sont enregistrés chez Stripe ; leurs renouvellements sont alors débités automatiquement.",
     "stripe.publishableKey":
@@ -714,6 +877,43 @@ export const modules: Messages["modules"] = {
     "stripe.secretKey": "Dans le tableau de bord Stripe, sous Developers > API keys. Elle commence par sk_ ou rk_.",
     "stripe.webhookSecret":
       "Créez un point de terminaison de webhook dans le tableau de bord Stripe avec l’adresse et les événements ci-dessus. Copiez ensuite sa clé de signature, qui commence par whsec_.",
+    "virtualizor.cores": "Laissez ce champ vide pour reprendre la valeur du plan.",
+    "virtualizor.memoryMegabytes": "Laissez ce champ vide pour reprendre la valeur du plan.",
+    "virtualizor.osId": "Le modèle de système d’exploitation à partir duquel les machines sont créées et réinstallées.",
+    "virtualizor.planId": "Le plan dans Virtualizor. Une machine en reçoit tout ce que le produit ne définit pas.",
+    "virtualizor.serverId": "Le serveur sur lequel les machines sont créées. Le serveur maître porte le numéro 0.",
+    "virtualmin.plan":
+      "Nom d’un plan de compte (Account Plan) dans Virtualmin. Un nouveau serveur en reçoit les fonctionnalités et les limites ; une modification, les limites seulement.",
   },
-  guest: { lxc: "Conteneur (LXC)", qemu: "Machine virtuelle (QEMU)" },
+  guest: {
+    lxc: "Conteneur (LXC)",
+    qemu: "Machine virtuelle (QEMU)",
+    openvz: "OpenVZ",
+    xen: "Xen",
+    "xen hvm": "Xen HVM",
+    kvm: "KVM",
+  },
+  limit: {
+    disk: "Espace disque (Go)",
+    traffic: "Trafic par mois (Go)",
+    domains: "Domaines",
+    subdomains: "Sous-domaines",
+    parkedDomains: "Domaines parqués",
+    mailboxes: "Boîtes aux lettres",
+    forwarders: "Redirections d’e-mail",
+    mailingLists: "Listes de diffusion",
+    autoresponders: "Répondeurs automatiques",
+    databases: "Bases de données",
+    ftpAccounts: "Comptes FTP",
+    anonymousFtp: "FTP anonyme (1 ou 0)",
+    cgi: "Scripts CGI (1 ou 0)",
+    php: "PHP (1 ou 0)",
+    shell: "Accès shell (1 ou 0)",
+    cron: "Tâches cron (1 ou 0)",
+    ssl: "SSL (1 ou 0)",
+    spamFilter: "Filtre antispam (1 ou 0)",
+    dnsControl: "Enregistrements DNS (1 ou 0)",
+    systemInfo: "Informations système (1 ou 0)",
+  },
+  addons: "Formule complémentaire",
 };

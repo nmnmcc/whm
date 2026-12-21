@@ -37,6 +37,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.create": "创建项目",
     "projects.edit": "编辑项目、其关联及他人的工时",
     "projects.bill": "按工时计费",
+    "settings.panels": "登录服务器的控制面板",
   },
   granted: (area: string, what: string) => `${area}：${what}`,
 };

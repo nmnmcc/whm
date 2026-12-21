@@ -4,18 +4,24 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { Step } from "#domain/Arrangement";
 import { BillableFilter } from "#domain/Billables";
+import { EntryKind } from "#domain/Calendar";
+import { CalendarDate } from "#domain/CalendarDate";
+import { ReceiptState } from "#domain/Campaigns";
+import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
+import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
-  AddonId,
   ActivityId,
   AdminId,
   AffiliateId,
@@ -24,6 +30,9 @@ import {
   ArticleId,
   BillableId,
   BlockId,
+  BoardNoteId,
+  CalendarEventId,
+  CampaignId,
   CannedReplyId,
   CategoryId,
   CommissionId,
@@ -31,6 +40,7 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  HookDeliveryId,
   CustomerNoteId,
   ExportId,
   DepartmentId,
@@ -38,6 +48,8 @@ import {
   DomainId,
   DownloadId,
   EmailLogId,
+  FollowUpId,
+  HookId,
   IdentityProviderId,
   ExtensionCategoryId,
   IncomingMailId,
@@ -47,6 +59,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OrderLabelId,
   OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
@@ -68,6 +81,7 @@ import {
   TicketId,
   TicketReplyId,
   TicketRuleId,
+  TodoId,
   TransactionId,
   UserId,
 } from "#domain/Ids";
@@ -76,7 +90,7 @@ import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
-import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
+import { AccessPointName, AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission } from "#domain/Permission";
@@ -92,6 +106,7 @@ import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
+import { TodoFilter } from "#domain/Todos";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind } from "#domain/Vocabulary";
@@ -106,8 +121,21 @@ export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
+/** How much the calendar shows at once. */
+export const CalendarView = Schema.Literals(["month", "week", "day"]);
+export type CalendarView = typeof CalendarView.Type;
+
 export const StaffRoute = Route.union({
-  Overview: Route.make("/admin"),
+  Overview: Route.make("/admin", {
+    search: {
+      /** Whether the parts of the page are arranged. */
+      arrange: Schema.optionalKey(Schema.Literal("yes")),
+      /** How long the steps of the picture are. */
+      step: Schema.optionalKey(Step),
+    },
+  }),
+
+  Search: Route.make("/admin/search", { search: { q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
@@ -128,6 +156,11 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     /** `form` is the invoice for credit, while it is written. */
     search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
+  }),
+  /** Each list has a place of its own to go on from. */
+  CustomerHoldings: Route.make("/admin/customers/:id/holdings", {
+    params: { id: CustomerId },
+    search: { services: Schema.optionalKey(ServiceId), domains: Schema.optionalKey(DomainId) },
   }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },
@@ -171,23 +204,49 @@ export const StaffRoute = Route.union({
       service: Schema.optionalKey(ServiceId),
       domain: Schema.optionalKey(DomainId),
       invoice: Schema.optionalKey(InvoiceId),
+      orders: Schema.optionalKey(Schema.Array(OrderId)),
       project: Schema.optionalKey(ProjectId),
     },
   }),
+  Campaigns: Route.make("/admin/campaigns", { search: { before: Schema.optionalKey(CampaignId) } }),
+  NewCampaign: Route.make("/admin/campaigns/new"),
+  Campaign: Route.make("/admin/campaigns/:id", {
+    params: { id: CampaignId },
+    search: { state: Schema.optionalKey(ReceiptState), before: Schema.optionalKey(CustomerId) },
+  }),
+  EditCampaign: Route.make("/admin/campaigns/:id/edit", { params: { id: CampaignId } }),
+  FollowUps: Route.make("/admin/follow-ups"),
+  NewFollowUp: Route.make("/admin/follow-ups/new"),
+  FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
   Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
-  Order: Route.make("/admin/orders/:id", { params: { id: OrderId } }),
+  NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
+  Order: Route.make("/admin/orders/:id", {
+    params: { id: OrderId },
+    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+  }),
+  OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
+  /** One that the customer has already, below another one if that is named. */
+  NewService: Route.make("/admin/customers/:id/new-service", {
+    params: { id: CustomerId },
+    search: { parent: Schema.optionalKey(ServiceId) },
+  }),
   Service: Route.make("/admin/services/:id", {
     params: { id: ServiceId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "suspend", "password", "cancel", "move"])) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["edit", "handover", "suspend", "password", "cancel", "move"])),
+    },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
+  ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
+  PriceChange: Route.make("/admin/price-change"),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
+  NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers"])) },
   }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
@@ -339,7 +398,6 @@ export const StaffRoute = Route.union({
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
   Addons: Route.make("/admin/addons"),
   NewAddon: Route.make("/admin/addons/new"),
-  Addon: Route.make("/admin/addons/:id", { params: { id: AddonId } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -363,6 +421,10 @@ export const StaffRoute = Route.union({
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
+  ServerAccounts: Route.make("/admin/servers/:id/accounts", {
+    params: { id: ServerId },
+    search: { show: Schema.optional(ComparisonView) },
+  }),
   MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
@@ -376,6 +438,7 @@ export const StaffRoute = Route.union({
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
+  AccessPoints: Route.make("/admin/access-points", { search: { edit: Schema.optionalKey(AccessPointName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
@@ -387,6 +450,14 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
+  Hooks: Route.make("/admin/hooks"),
+  NewHook: Route.make("/admin/hooks/new"),
+  Hook: Route.make("/admin/hooks/:id", {
+    params: { id: HookId },
+    /** Whether it was just made as a copy. */
+    search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
+  }),
+  HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
   OwnTemplates: Route.make("/admin/own-mail-templates"),
   NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
   OwnTemplate: Route.make("/admin/own-mail-templates/:id", { params: { id: TemplateId } }),
@@ -411,7 +482,31 @@ export const StaffRoute = Route.union({
   IncomingMails: Route.make("/admin/incoming-mails", {
     search: { ...IncomingFilter.fields, open: Schema.optionalKey(IncomingMailId) },
   }),
+  Calendar: Route.make("/admin/calendar", {
+    search: {
+      view: Schema.optionalKey(CalendarView),
+      day: Schema.optionalKey(CalendarDate),
+      kind: Schema.optionalKey(EntryKind),
+      edit: editing(CalendarEventId),
+    },
+  }),
+  Todos: Route.make("/admin/todos", { search: { ...TodoFilter.fields, edit: editing(TodoId) } }),
+  Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
+  Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
+  Health: Route.make("/admin/health"),
+  FirstSteps: Route.make("/admin/first-steps"),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
+  DailyWork: Route.make("/admin/daily-work", {
+    search: {
+      ...DailyFilter.fields,
+      /** The day that stands beside the others, with what was done on it. */
+      open: Schema.optionalKey(CalendarDate),
+      task: DailyEntryFilter.fields.task,
+      only: DailyEntryFilter.fields.only,
+      /** Where the entries of that day go on. */
+      earlier: DailyEntryFilter.fields.before,
+    },
+  }),
 
   NotFound: Route.make("/admin/*"),
 });
@@ -423,6 +518,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
+  Search: "any",
   Profile: "any",
   Security: "self",
   OwnKeys: "any",
@@ -432,6 +528,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
+  CustomerHoldings: "services",
   CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
   CustomerNotes: "customers",
@@ -444,13 +541,26 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Users: "customers",
   User: "customers",
   Mailings: "customers.change",
+  Campaigns: "customers",
+  NewCampaign: "customers.change",
+  Campaign: "customers",
+  EditCampaign: "customers.change",
+  FollowUps: "customers",
+  NewFollowUp: "customers.change",
+  FollowUp: "customers",
   Orders: "orders",
+  OrderLabels: "settings",
+  NewOrder: "orders",
   Order: "orders",
   Services: "services",
+  NewService: "services",
   Service: "services",
   CancelRequests: "services",
+  ServiceChange: "services",
+  PriceChange: "services",
   Upgrades: "services",
   Domains: "services",
+  NewDomain: "services",
   Domain: "services",
   DomainFindings: "services",
   HostedDomains: "services",
@@ -510,7 +620,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProductGroups: "catalog",
   Addons: "catalog",
   NewAddon: "catalog.change",
-  Addon: "catalog",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",
@@ -529,6 +638,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Servers: "settings",
   NewServer: "settings.change",
   Server: "settings",
+  ServerAccounts: "services",
   MailAccounts: "settings",
   NewMailAccount: "settings",
   MailAccount: "settings",
@@ -547,9 +657,14 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Applications: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",
+  AccessPoints: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",
+  Hooks: "settings",
+  NewHook: "settings.change",
+  Hook: "settings",
+  HookDelivery: "settings",
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
@@ -564,8 +679,15 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",
+  Calendar: "any",
+  Todos: "any",
+  Board: "any",
+  Notebook: "any",
+  Health: "logs",
+  FirstSteps: "settings",
   IncomingMails: "logs",
   Failures: "logs",
+  DailyWork: "logs",
   NotFound: "any",
 };
 

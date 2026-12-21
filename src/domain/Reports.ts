@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
 import { Cycle } from "./Cycle.ts";
+import { DailyState } from "./DailyWork.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
@@ -240,6 +241,7 @@ export const reports = {
     validUntil: "Day",
     checkedOn: "Day",
   }),
+  /** The money is that of a month, in the currency of the operator. */
   servers: about(false, {
     server: "Text",
     module: "Module",
@@ -247,6 +249,21 @@ export const reports = {
     suspended: "Count",
     pending: "Count",
     limit: "Count",
+    income: "Money",
+    cost: "Money",
+    margin: "Money",
+  }),
+  /** Sizes are in megabytes, as panels tell them; the shares are of the limits. */
+  usage: about(false, {
+    customer: "Text",
+    product: "Text",
+    domain: "Domain",
+    server: "Text",
+    day: "Day",
+    disk: "Count",
+    diskShare: "Rate",
+    traffic: "Count",
+    trafficShare: "Rate",
   }),
   support: about(true, {
     department: "Text",
@@ -321,6 +338,7 @@ export const Overview = Schema.Struct({
   activeServices: Schema.Int,
   activeDomains: Schema.Int,
   activeCustomers: Schema.Int,
+  daily: DailyState,
 });
 export type Overview = typeof Overview.Type;
 

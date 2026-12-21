@@ -29,7 +29,7 @@ import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { inquiry, Office } from "./Operation.ts";
+import { type Herald, inquiry, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
@@ -217,7 +217,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const subject: Subject = yield* subjectOf(message);
   const template = subject.template ?? changed ?? unchanged;
   const { delivery, files } = template;
-  const readers = yield* readersOf(recipient, message, subject.ticket);
+  const readers = yield* readersOf(recipient, message, subject);
   const copies = yield* copiesFor(delivery.copies, readers);
   const blind = yield* copiesFor([...delivery.blindCopies, ...Array.fromNullishOr(settings.copyOfAll)], readers);
   const done = yield* read.query.emailLogs.findMany({
@@ -263,7 +263,7 @@ export class Postman extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const context = yield* Effect.context<Database | Http | Mailer | Site | Storage | Vault>();
+      const context = yield* Effect.context<Database | Herald | Http | Mailer | Site | Storage | Vault>();
       return Postman.of({
         deliver: (mail) =>
           inquiry(deliver(mail)).pipe(

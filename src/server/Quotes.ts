@@ -31,15 +31,17 @@ import * as Rate from "#domain/Rate";
 import type { CustomerName } from "#domain/Reference";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, asked, audit, first, known, Office, withAccount } from "./Operation.ts";
+import { verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Taxes from "./Taxes.ts";
@@ -119,8 +121,14 @@ const insert = Effect.fnUntraced(function* (
   return id;
 });
 
+/** The address of whoever has no account yet decides about the taxes, and is kept with the quote. */
+const placed = ({ recipient }: QuoteInput) =>
+  verifyArea(recipient._tag === "Prospect" ? recipient.prospect.address : null);
+
 /** Writes a quote, which only staff see until it is sent. */
-export const create = Effect.fn("Quotes.create")((input: QuoteInput) => insert(valuesOf(input), input.lines));
+export const create = Effect.fn("Quotes.create")((input: QuoteInput) =>
+  Effect.andThen(placed(input), insert(valuesOf(input), input.lines)),
+);
 
 /** Changes a quote. One that was sent already changes for its reader too. */
 export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
@@ -128,6 +136,7 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
     id,
     Effect.fnUntraced(function* (quote) {
       yield* unlessAccepted(quote);
+      yield* placed(input);
       const writer = yield* Writer;
       const values = valuesOf(input);
       yield* writer.update(quotes).set(values).where(eq(quotes.id, id));
@@ -210,11 +219,12 @@ const divided = <Line extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<Lin
 const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify }: QuoteAcceptance) {
   const writer = yield* Writer;
   const { today } = yield* Office;
-  const { format, messages } = yield* accountWording;
+  const wording = yield* accountWording;
+  const { format, messages } = wording;
   const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
   const lines = Array.map(items, ({ description, quantity, taxable, ...price }) => ({
     kind: "manual" as const,
-    description: quantity === 1 ? description : messages.invoice.times(format.number(quantity), description),
+    description: counted(wording, description, quantity),
     amount: amountOf({ ...price, quantity }),
     taxable,
   }));
@@ -347,7 +357,7 @@ const select = Effect.fnUntraced(function* (
       id: after(before),
       customerId: given(customerId),
       stage: { in: Array.filter(stages, (one) => stage === undefined || stage === one) },
-      RAW: ({ number, subject }) => given(matching(search, [number, subject])),
+      RAW: (quote) => given(matching(search, searchable.quote(quote))),
     },
     columns: { id: true, number: true, subject: true, stage: true, validUntil: true, prospect: true },
     with: {

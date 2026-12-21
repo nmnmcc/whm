@@ -3,9 +3,12 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
+import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
+import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
+import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
 import {
   Cancellation,
@@ -15,16 +18,19 @@ import {
   PanelWork,
   ServiceEdit,
   ServicePlaces,
+  SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
   StaffServiceView,
   Usage,
+  UsageDay,
 } from "../Services.ts";
-import { StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
+const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
 
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
@@ -33,21 +39,41 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /** Changes the record, and nothing at the panel. */
     HttpApiEndpoint.put("edit", "/services/:id", { params, payload: ServiceEdit, error }),
-    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }),
+    /** Gives it to another customer, with its add-ons and the time that is paid for. */
+    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error }),
+    /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
+    HttpApiEndpoint.delete("remove", "/services/:id", { params, error }),
+    HttpApiEndpoint.get("places", "/service-places", { success: ServicePlaces, error }).annotate(NeedsOfStaff, {
+      oneOf: ["orders", "services"],
+    }),
 
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
       NeedsOfStaff,
       "services.commands",
     ),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    /** Does to the machine what its module offers, such as restarting it. */
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
-    /** Answers with a link that signs in to the panel, once. */
-    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }).annotate(
+    /** What it used on each of the last 30 days on which its panel was asked. */
+    HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
+    /** Answers with a link that signs in to the panel, or a part of it, once. */
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
+      params,
+      query: SignInTo,
+      success: Schema.URLFromString,
+      error,
+    }).annotate(NeedsOfStaff, "services.passwords"),
+    /** Changes the password at the panel. */
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
       NeedsOfStaff,
       "services.passwords",
     ),
-    /** Changes the password at the panel. */
-    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
+    /** Has the panel choose a new password, where it does that itself. It is kept, and shown like any other. */
+    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", { params, error }).annotate(
       NeedsOfStaff,
       "services.passwords",
     ),
@@ -74,6 +100,24 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** Lets the service go on. */
     HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }),
 
+    /** What the service can be changed to as it is, with what each change costs. */
+    HttpApiEndpoint.get("changes", "/services/:id/changes", { params, success: Schema.Array(ChangeQuote), error }),
+    /** The options that its plan has in its cycle. */
+    HttpApiEndpoint.get("options", "/services/:id/options", { params, success: Schema.Array(ServiceOption), error }),
+    /** What a change costs. Nothing is changed. */
+    HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
+      params,
+      payload: ServiceChange,
+      success: ChangeQuote,
+      error,
+    }),
+    /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
+    HttpApiEndpoint.post("change", "/services/:id/changes", {
+      params,
+      payload: ServiceChange,
+      success: Schema.NullOr(InvoiceName),
+      error,
+    }),
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,
       success: Page(StaffUpgradeEntry),

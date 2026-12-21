@@ -19,7 +19,10 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "この通貨の価格または顧客があるため、小数点以下の桁数は変更できません。",
   product_groups_slug_taken: "このページアドレスは別の商品グループで使用されています。",
   products_slug_taken: "このページアドレスは別の商品で使用されています。",
+  products_feature: "対象のサービスを変更できるのは、独自のモジュールを持たない追加オプションだけです。",
+  services_depth: "追加オプションに、さらに追加オプションを付けることはできません。",
   products_in_stock: "この商品は在庫切れです。",
+  quantity_not_offered: "この商品は、この数量ではご注文いただけません。",
   options_quantities: "最大数量は最小数量以上にしてください。",
   promotions_code_taken: "このコードのプロモーションはすでにあります。",
   promotions_dates: "プロモーションの終了日は開始日以降にしてください。",
@@ -40,6 +43,7 @@ export const rule: Messages["rule"] = {
   mail_accounts_read_once: "このメールボックスは、別のアカウントですでに読み込まれています。",
   mail_filters_taken: "同じフィルターがすでにあります。",
   domains_name_taken: "このドメインはすでに当システムに登録されています。",
+  hooks_name_taken: "同じ名前の通知がすでにあります。",
   cancel_requests_one_open: "このサービスの解約はすでに申請されています。",
   affiliates_one_per_customer: "このアカウントはすでにアフィリエイトプログラムに参加しています。",
   invoice_items_funds: "残高のチャージは 0 より大きい金額とし、課税対象にはできません。",
@@ -55,11 +59,16 @@ export const rule: Messages["rule"] = {
   identities_taken: "このサービスのアカウントは、すでに別の方と連携されています。",
   identities_one_each: "このサービスのアカウントはすでに連携済みです。先に連携を解除してください。",
   account_closed: "このアカウントは閉鎖されています。",
+  action_not_offered: "この操作はこちらではマシンに対して行えません。お問い合わせください。",
   account_in_use:
     "このアカウントには、サービス、ドメイン、または未払いの請求書が残っています。先にそれらを終了してください。",
   action_in_progress: "現在処理中です。数分後にもう一度お試しください。",
+  address_area_unknown: "この都道府県・州・地域は、住所の国・地域に属していません。一覧から選んでください。",
+  address_unknown: "このアカウントにはメールアドレスもドメインもないため、顧客を割り当てられません。",
   addon_not_offered: "この追加オプションは、このサービスでは利用できません。",
   affiliates_disabled: "アフィリエイトプログラムは現在受け付けていません。",
+  affiliate_unknown: "この顧客はアフィリエイトに参加していません。",
+  affiliate_is_customer: "本人の注文に対しては報酬を受け取れません。",
   project_customer_linked:
     "このプロジェクトには顧客のお問い合わせ、請求書または請求済みの作業時間があるため、別の顧客に移せません。",
   project_other_customer: "これはプロジェクトとは別の顧客のものです。",
@@ -85,11 +94,13 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "この画像には、スクリプトや外部のアドレスへの参照など、図形と文字以外のものが含まれています。プレーン SVG または PNG で保存し直してください。",
   auth_code_required: "このドメインの移管には認証コードが必要です。",
+  campaign_not_in_state: "キャンペーンの現在の状態では、この操作はできません。",
   block_own_address:
     "ご自身のアドレスがこのネットワークに含まれています。ブロックすると、ご自身がアクセスできなくなります。",
   books_not_set_up: "帳簿の勘定科目がまだ設定されていません。",
   books_rate_without_account: "この期間の請求書に、売上勘定が設定されていない税率があります。",
   cancellation_not_offered: "こちらではサービスを解約できません。お問い合わせください。",
+  certificate_checked: "このサーバーの証明書は有効である必要があるため、wsctl はほかの証明書を信頼しません。",
   credentials_wrong: "メールアドレスまたはパスワードが正しくありません。",
   credit_above_maximum: "現在追加できる残高の上限を超えています。",
   credit_below_minimum: "1 回に追加できる残高の最低額を下回っています。",
@@ -127,6 +138,10 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "この操作は下書きに対してのみ可能です。",
   invoice_not_final: "まだ正式な番号のある請求書ではありません。代わりに編集してください。",
   invoice_not_unpaid: "この操作は未払いの請求書に対してのみ可能です。",
+  handover_addon: "追加オプションは、対象のサービスと一緒に移管されます。",
+  handover_other_currency: "双方の顧客の通貨が同じである必要があります。",
+  handover_to_owner: "すでにこの顧客のものです。",
+  handover_unpaid: "注文の支払いがまだ済んでいません。最初の請求書の支払いを受けるか、その請求書を取り消してください。",
   dispute_not_answerable: "この異議申し立てには、ここで回答することも受け入れることもできません。",
   currency_not_published: "欧州中央銀行は、既定の通貨のレートを公表していません。",
   invoice_on_hold: "入金待ちまたは回収委託中のため、この請求書は保留されています。先に保留を解除してください。",
@@ -149,6 +164,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージがこの操作に対応していません。",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバーまたはストレージに接続できません。しばらくしてからもう一度お試しください。",
+  hook_not_encrypted: "アドレスは https:// で始まる必要があります。",
   network_blocked:
     "お使いのネットワークからは、このサイトにアクセスできません。お心当たりのない場合は、お問い合わせください。",
   only_staff: "この操作は当社でのみ承ります。お問い合わせください。",
@@ -156,6 +172,13 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "選択されたオプションに利用できないものがあります。",
   option_quantity_out_of_range: "選択された数量に範囲外のものがあります。",
   order_not_pending: "この注文はすでに処理されています。",
+  order_is_pending: "この注文はすでに処理待ちです。",
+  order_not_paid: "この注文には、返金できる支払いがありません。",
+  order_not_refunded:
+    "注文は取り消され、代金はアカウントの残高になりましたが、決済サービスで返金できませんでした。お支払いのページから返金してください。",
+  order_not_withdrawn: "削除できるのは、取り消した注文か不正注文にした注文だけです。",
+  order_labels_name_taken: "同じ名前の注文ステータスがすでにあります。",
+  record_needed: "この記録は削除できません。まだ終了していないか、有効な請求書で使われています。",
   passkey_alone:
     "このパスキーは、端末を持っている人が本人かどうかを確認しません。パスワードでログインしてから、2 段階目としてお使いください。",
   passkey_missing:
@@ -178,10 +201,13 @@ export const rule: Messages["rule"] = {
   payment_under_way: "この請求書のお支払いはすでに処理中です。",
   payout_below_minimum: "報酬が最低支払額に達していません。",
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
+  note_not_yours: "このメモは閲覧できますが、変更はできません。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
+  price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",
   product_not_available: "この商品は利用できません。",
   promotion_not_valid: "このプロモーションコードは存在しないか、期限切れか、ご注文には適用できません。",
+  renewal_not_offered: "このサービスは現在更新できません。更新できる時期になっていないか、未払いの請求書があります。",
   quote_accepted: "この見積書は承諾済みのため、変更できません。",
   quote_expired: "この見積書は有効期限が切れています。",
   quote_not_open: "この見積書の受付は終了しています。",
@@ -216,5 +242,26 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "サービスをこのように変更することはできません。",
   upgrade_paid_ahead:
     "このプランの料金を上回る金額がすでに支払われています。現在の期間が終了する際に変更してください。",
+  work_not_fitting: "この項目には当てはまりません。",
   upgrade_changes_nothing: "サービスはすでにこの構成です。",
+  einvoice_currency: "電子請求書は、小数点以下が 2 桁までの通貨でのみ作成できます。",
+  einvoice_second_tax:
+    "電子請求書には 2 つ目の税を記載できません。税が 1 つだけの税率ルールを使うか、このアカウントでは PDF のみを選んでください。",
+  einvoice_untaxed_category: "電子請求書には、税のない明細が課税されない理由の記載が必要です。",
+  einvoice_seller_address: "電子請求書には、市区町村と郵便番号を含む売り手の住所が必要です。",
+  einvoice_buyer_address: "電子請求書には、市区町村と郵便番号を含む請求先住所が必要です。",
+  einvoice_seller_identity: "電子請求書には、売り手の VAT 番号または商業登記番号が必要です。",
+  einvoice_seller_tax_id: "税を含む電子請求書には、売り手の VAT 番号または税務番号が必要です。",
+  einvoice_untaxed_mixed: "電子請求書では、VAT の対象外の明細をほかの明細と並べて記載できません。",
+  einvoice_undelivered:
+    "アクセスポイントが Peppol で電子請求書を配信できませんでした。アカウントの Peppol ID を確認してから、もう一度お試しください。",
+  einvoice_no_access_point:
+    "使用中の Peppol アクセスポイントがありません。［設定］→［Peppol アクセスポイント］で設定してから、もう一度お試しください。",
+  einvoice_tax_mismatch: "この書類の税額は税率と十分に一致しないため、電子請求書にできません。",
+  einvoice_seller_contact: "XRechnung には、名前・電話番号・メールアドレスのそろった売り手の担当者が必要です。",
+  einvoice_buyer_reference:
+    "このアカウントの電子請求書には、買い手の参照番号が必要です。ドイツの公的機関の場合は Leitweg-ID が必要です。",
+  einvoice_payment: "XRechnung には、振込先の銀行口座など、支払い方法の記載が必要です。",
+  einvoice_seller_peppol: "Peppol で送信するには、売り手の Peppol ID が必要です。",
+  einvoice_buyer_peppol: "Peppol で受信するには、アカウントの Peppol ID が必要です。",
 };

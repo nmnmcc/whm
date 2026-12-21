@@ -1,18 +1,13 @@
-import { NodeCrypto } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, ConfigProvider, Context, Effect, Exit, Layer, Ref, Schema } from "effect";
-import { PersistedQueue } from "effect/persistence";
+import { Array, Effect, Exit, Layer, Ref } from "effect";
+import { SqlClient } from "effect/sql";
 
 import { MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { Jobs } from "#server/Jobs";
-import { Vault } from "#server/security/Vault";
+import { queue } from "#server/Program";
 
-const config = ConfigProvider.layer(
-  ConfigProvider.fromEnv({
-    env: { WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" },
-  }),
-);
+import * as World from "../support/world.ts";
 
 const job: Job = {
   _tag: "Mail",
@@ -24,66 +19,40 @@ const job: Job = {
   message: { _tag: "ResetPassword", link: "https://my.example/reset/one-time-secret" },
 };
 
-/** The production queue with a store that shows what it persists and which cause it settles. */
-const harness = Effect.gen(function* () {
-  const elements = yield* Ref.make<ReadonlyArray<unknown>>([]);
-  const exits = yield* Ref.make<ReadonlyArray<Exit.Exit<unknown, unknown>>>([]);
-  const store = PersistedQueue.PersistedQueueStore.of({
-    offer: ({ element }) => Ref.update(elements, Array.append(element)),
-    take: () =>
-      Effect.gen(function* () {
-        const element = (yield* Ref.getAndSet(elements, []))[0];
-        assert(element !== undefined);
-        yield* Effect.addFinalizer((exit) => Ref.update(exits, Array.append(exit)));
-        return { id: "job", attempts: 1, element };
-      }),
-    cleanup: () => Effect.void,
-  });
-  const queue = PersistedQueue.layer.pipe(Layer.provide(Layer.succeed(PersistedQueue.PersistedQueueStore, store)));
-  const services = yield* Layer.build(
-    Jobs.layer.pipe(
-      Layer.provideMerge(queue),
-      Layer.provideMerge(Vault.layer),
-      Layer.provide(NodeCrypto.layer),
-      Layer.provide(config),
-    ),
+/** Everything that the queue has written down about its jobs. */
+const stored = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ element: string; lastFailure: string | null }>`
+    select element, last_failure as "lastFailure" from jobs
+  `;
+  return Array.join(
+    Array.flatMap(rows, ({ element, lastFailure }) => [element, lastFailure ?? ""]),
+    "\n",
   );
-  return { jobs: Context.get(services, Jobs), services, elements, exits };
 });
 
-layer(Layer.empty, { excludeTestServices: true })("The production job queue", (test) => {
-  test.effect("persists only a sealed payload and opens it for the worker", () =>
-    Effect.scoped(
+layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
+  // What tests use in place of the queue writes nothing down, so these take the real one.
+  test.layer(Layer.provide(Jobs.layer, queue))((real) => {
+    real.effect("writes down only what is sealed, and opens it for whoever does the job", () =>
       Effect.gen(function* () {
-        const { jobs, services, elements } = yield* harness;
-        yield* jobs.offer(job).pipe(Effect.provideContext(services));
-        const [stored] = yield* Ref.get(elements);
-        const text = yield* Schema.decodeUnknownEffect(Schema.String)(stored);
-        assert.notInclude(text, "one-time-secret");
+        const jobs = yield* Jobs;
+        yield* jobs.offer(job);
+        assert.notInclude(yield* stored, "one-time-secret");
         const received = yield* Ref.make<ReadonlyArray<Job>>([]);
-        yield* jobs
-          .take("mail")((found) => Ref.update(received, Array.append(found)))
-          .pipe(Effect.provideContext(services));
+        yield* jobs.take("mail")((found) => Ref.update(received, Array.append(found)));
         assert.deepStrictEqual(yield* Ref.get(received), [job]);
       }),
-    ),
-  );
+    );
 
-  test.effect("does not persist the details of a failed handler", () =>
-    Effect.scoped(
+    real.effect("does not write down why a job failed", () =>
       Effect.gen(function* () {
-        const { jobs, services, exits } = yield* harness;
-        yield* jobs.offer(job).pipe(Effect.provideContext(services));
-        const exit = yield* Effect.exit(
-          jobs
-            .take("mail")(() => Effect.die("one-time-secret"))
-            .pipe(Effect.provideContext(services)),
-        );
-        assert(Exit.isFailure(exit));
-        const [failure] = yield* Ref.get(exits);
-        assert(failure !== undefined);
-        if (Exit.isFailure(failure)) assert.notInclude(Cause.pretty(failure.cause), "one-time-secret");
+        const jobs = yield* Jobs;
+        yield* jobs.offer(job);
+        const exit = yield* Effect.exit(jobs.take("mail")(() => Effect.die("one-time-secret")));
+        assert.isTrue(Exit.isFailure(exit));
+        assert.notInclude(yield* stored, "one-time-secret");
       }),
-    ),
-  );
+    );
+  });
 });

@@ -75,7 +75,15 @@ export const report: Messages["report"] = {
       about:
         "前回の確認時に、ホスティング中のドメイン名がどこを指していたか、またウェブサイトがどの証明書を提示していたかを示します。対応が必要なものが先頭に表示されます。",
     },
-    servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
+    servers: {
+      title: "サーバーの利用状況",
+      about: "各サーバー上のサービス数と、1 か月あたりの収入とサーバーの費用です。金額は既定の通貨で表示します。",
+    },
+    usage: {
+      title: "使用量の多いアカウント",
+      about:
+        "過去 1 週間のうち、稼働中の各サービスについてコントロールパネルに最後に問い合わせたときの使用量です。サイズはメガバイト、割合は上限に対する値です。",
+    },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
     tags: { title: "タグ別のお問い合わせ", about: "期間内に受け付けたお問い合わせの件数です（現在のタグで集計）。" },
     scores: {
@@ -188,6 +196,13 @@ export const report: Messages["report"] = {
     suspended: "停止中",
     pending: "処理待ち",
     limit: "上限",
+    income: "月間収入",
+    cost: "月額費用",
+    margin: "月間差益",
+    disk: "ディスク（MB）",
+    diskShare: "ディスク上限に対する割合",
+    traffic: "転送量（MB）",
+    trafficShare: "転送量上限に対する割合",
     department: "部署",
     tickets: "お問い合わせ件数",
     stillOpen: "未解決",
@@ -210,6 +225,8 @@ export const report: Messages["report"] = {
     registeredOn: "登録日",
     lastSignIn: "最終ログイン",
     nextDue: "次回のお支払い期限",
+    quantity: "数量",
+    endsOn: "終了日",
     recurring: "継続料金",
     number: "番号",
     issuedOn: "発行日",

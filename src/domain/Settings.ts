@@ -4,30 +4,37 @@
  */
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
+import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
+import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
-import { GatewayName } from "./Modules.ts";
+import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
 import { minimumLength } from "./Password.ts";
+import { ParticipantId } from "./Peppol.ts";
+import { Phone } from "./Phone.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
+import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import {
+  AfterOrder,
   ConsentBox,
   type DocumentKind,
   LockableField,
@@ -40,7 +47,11 @@ import {
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
+export const AccountNames = Schema.Literals(["domain", "random"]);
+
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+/** For how long something is kept. A slip must not empty a log in the next night. */
+const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 /** A day that every month has. */
@@ -132,6 +143,21 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
 };
 
+/** The address of the company, in the country that is its own. */
+export const CompanyAddress = Address.mapFields(Struct.omit(["country"]));
+export type CompanyAddress = typeof CompanyAddress.Type;
+
+/** An exemption has to be explained, as the standard has no code for each reason. */
+const explainsExemption = fitting<{
+  readonly untaxedCategory: Untaxed | null;
+  readonly untaxedReason: Readonly<Record<string, string>>;
+}>(
+  "untaxedReason",
+  "some_language",
+  ({ untaxedCategory, untaxedReason }) =>
+    untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== ""),
+);
+
 /** Two documents with the same number would be taken for one. */
 const numbersDiffer = fitting<
   Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
@@ -145,7 +171,7 @@ const rules = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
-  companyAddress: setting(Notes, ""),
+  companyAddress: setting(Schema.NullOr(CompanyAddress), null),
   companyTaxId: setting(OptionalLine, ""),
   /** Addresses there are written without the country. */
   companyCountry: setting(Schema.NullOr(CountryCode), null),
@@ -218,6 +244,11 @@ const rules = {
   creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
   debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
+  /** Whether every customer pays for everything on the day of the month on which they have registered. */
+  billOnRegistrationDay: setting(Schema.Boolean, false),
+  /** Whether customers can renew their services before they get the invoice for it, and how early. */
+  renewAhead: setting(Schema.Boolean, false),
+  renewAheadDays: setting(DaysAhead, earliest),
   invoiceDaysFor: setting(OwnDays, noOwnDays),
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
@@ -264,7 +295,23 @@ const rules = {
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
+  /** What customers may do to their machines themselves, where the panel can. */
+  customerActions: setting(Schema.UniqueArray(MachineAction), []),
+  /** The department that gets a ticket when something is to be done by hand for a service without a panel. */
+  handWork: setting(Schema.NullOr(DepartmentId), null),
+  /** Whether the names of new accounts at panels come from their domain or are random. */
+  accountNames: setting(AccountNames, "domain"),
+  /** Of new passwords of accounts at panels. */
+  panelPasswordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
+  panelPasswordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
+  /** Whether orders of customers without a running service wait until staff have looked at them. */
+  checkNewCustomers: setting(Schema.Boolean, false),
+  /** What customers see first when they have ordered: the order, its invoice, or the page of the payment provider. */
+  afterOrder: setting(AfterOrder, "invoice"),
+  mailFirstInvoice: setting(Schema.Boolean, true),
+  /** How many days customers have for the first invoice of an order. */
+  firstInvoiceDays: setting(Days, 0),
 
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
@@ -403,6 +450,11 @@ const rules = {
   pricesFollowRates: setting(Schema.Boolean, false),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
+  /** After how many days something is deleted, if it is at all. */
+  deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
+  deleteMailsAfter: setting(Schema.NullOr(Age), null),
+  deleteAttachmentsAfter: setting(Schema.NullOr(Age), null),
+  deleteTicketsAfter: setting(Schema.NullOr(Age), null),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
@@ -411,6 +463,21 @@ const rules = {
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted domains lead and which certificates their websites show. */
   lookAtHostedDomains: setting(Schema.Boolean, true),
+  /** What customers receive of their documents who choose nothing themselves. */
+  invoiceFormat: setting(Format, "pdf"),
+  /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
+  companyRegistration: setting(OptionalLine, ""),
+  /** BT-41 and BT-42: whom buyers can ask about a document. The e-mail address is that of the company. */
+  invoiceContact: setting(OptionalLine, ""),
+  invoicePhone: setting(Schema.NullOr(Phone), null),
+  /** BT-84 and BT-86: where those transfer the money who pay so. */
+  bankAccount: setting(BankAccount, ""),
+  bankCode: setting(Bic, ""),
+  /** BT-151 and BT-120: how and why the standard calls what the tax rules do not tax. */
+  untaxedCategory: setting(Schema.NullOr(Untaxed), null),
+  untaxedReason: setting(inEach(Line), {}),
+  /** Where the company receives documents through Peppol, and sends them from. */
+  peppolId: setting(Schema.NullOr(ParticipantId), null),
   /** Without them there are no books to export. */
   bookAccounts: setting(Schema.NullOr(BookAccounts), null),
   datev: setting(Schema.NullOr(Datev), null),
@@ -430,7 +497,7 @@ export const Settings = Schema.Struct({
     icon: null,
     typeface: null,
   }),
-}).check(suspendsFirst, numbersDiffer);
+}).check(suspendsFirst, numbersDiffer, explainsExemption);
 export type Settings = typeof Settings.Type;
 
 interface WithoutDefault extends Struct.Lambda {
@@ -440,7 +507,7 @@ interface WithoutDefault extends Struct.Lambda {
 const written = Struct.map(rules, Struct.lambda<WithoutDefault>(Struct.get("to")));
 
 /** The rules in a form, where each of them has a value. */
-export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer);
+export const SettingsForm = Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption);
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
@@ -469,6 +536,7 @@ export const Section = Schema.Literals([
   "mails",
   "automation",
   "books",
+  "einvoicing",
 ]);
 export type Section = typeof Section.Type;
 
@@ -516,6 +584,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   creditNoteNumbers: "invoices",
   debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
+  billOnRegistrationDay: "invoices",
+  renewAhead: "invoices",
+  renewAheadDays: "invoices",
   invoiceDaysFor: "invoices",
   onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
@@ -541,7 +612,16 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   cancelOrdersAfter: "services",
   restAfter: "accounts",
   creditDowngrades: "services",
+  customerActions: "services",
+  handWork: "services",
+  accountNames: "services",
+  panelPasswordLength: "services",
+  panelPasswordSigns: "services",
   acceptPaidOrders: "services",
+  checkNewCustomers: "services",
+  afterOrder: "services",
+  mailFirstInvoice: "services",
+  firstInvoiceDays: "services",
   cancellation: "services",
   panelLinks: "services",
   taxes: "taxes",
@@ -613,10 +693,23 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   ratesDaily: "automation",
   pricesFollowRates: "automation",
   keepModuleLogs: "automation",
+  deleteActivitiesAfter: "automation",
+  deleteMailsAfter: "automation",
+  deleteAttachmentsAfter: "automation",
+  deleteTicketsAfter: "automation",
   keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",
   lookAtHostedDomains: "automation",
   bookAccounts: "books",
   datev: "books",
+  invoiceFormat: "einvoicing",
+  companyRegistration: "einvoicing",
+  invoiceContact: "einvoicing",
+  invoicePhone: "einvoicing",
+  bankAccount: "einvoicing",
+  bankCode: "einvoicing",
+  untaxedCategory: "einvoicing",
+  untaxedReason: "einvoicing",
+  peppolId: "einvoicing",
 };

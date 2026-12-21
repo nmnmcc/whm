@@ -5,15 +5,18 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity } from "#domain/Activity";
+import type { Activity, HandAction } from "#domain/Activity";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
+import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { DailyTask } from "#domain/DailyWork";
 import type { DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
+import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { LateStage } from "#domain/Extensions";
@@ -22,8 +25,9 @@ import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
-import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { ExplainedSetting, Limit, MachineAction, PanelSettings, SettingName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
+import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
@@ -57,6 +61,7 @@ import type {
   PlanState,
   Priority,
   ProductKind,
+  Quantities,
   QuoteStage,
   Readers,
   RefusedMail,
@@ -111,8 +116,6 @@ export interface InvoiceWords {
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   readonly quote: (number: string, subject: string) => string;
-  /** Several of the same. */
-  readonly times: (count: string, what: string) => string;
   /** The part of something that is due before the rest of it. */
   readonly deposit: (share: string, what: string) => string;
   readonly rest: (share: string, what: string) => string;
@@ -174,6 +177,8 @@ export interface DocumentWords {
   /** The tax that the states of the European Union charge, as invoices name it. */
   readonly valueAddedTax: string;
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** Several of the same. */
+  readonly times: (count: string, what: string) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;
   /** The sum where there is no tax. */
@@ -240,6 +245,7 @@ export interface Vocabulary {
   readonly contactPermission: Names<ContactPermission>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
+  readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
@@ -254,6 +260,7 @@ export interface Vocabulary {
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
+  readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
   readonly domainExtra: Names<DomainExtra>;
   readonly extensionLabel: Names<ExtensionLabel>;
@@ -280,12 +287,19 @@ export interface Vocabulary {
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
+  readonly dailyTask: Names<DailyTask>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
+  readonly machineAction: Names<MachineAction>;
+  /** What is said when it has been done. */
+  readonly machineActed: Names<MachineAction>;
   readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
   readonly unread: Names<Unread>;
+  /** What a customer receives of a document. */
+  readonly einvoiceFormat: Names<EinvoiceFormat>;
+  readonly deliveryState: Names<DeliveryState>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
@@ -339,8 +353,12 @@ export interface ModuleWords {
   readonly bankTransfer: string;
   readonly setting: Names<SettingName>;
   readonly help: Names<ExplainedSetting>;
-  /** The kinds of guests of a hypervisor. */
-  readonly guest: Names<"lxc" | "qemu">;
+  /** The kinds of guests of a hypervisor, and of virtualization. */
+  readonly guest: Names<PanelSettings<"proxmox">["guest"] | PanelSettings<"solusvm1">["virtualization"]>;
+  /** What options can limit at panels, with the unit in which they tell it. */
+  readonly limit: Names<Limit>;
+  /** Options whose name at the panel begins with this give a subscription add-on plans. */
+  readonly addons: string;
 }
 
 /** The names by which people know what they follow in a feed reader. */
@@ -395,8 +413,27 @@ export interface Messages {
   readonly credit: (format: Format) => Cases<CreditReason>;
   /** What the log says. */
   readonly activity: (format: Format) => Cases<Activity>;
+  /** What those are told besides who have hooks lead to a channel or a mail address. */
+  readonly event: {
+    readonly customer: string;
+    readonly subject: string;
+    readonly department: string;
+    readonly assignee: string;
+    readonly product: string;
+    readonly domain: string;
+    readonly total: string;
+    readonly status: string;
+    readonly open: string;
+  };
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
+  /** The ticket that tells staff what to do by hand for a service without a panel. */
+  readonly handWork: {
+    /** In the language of the customer, who sees the ticket. */
+    readonly subject: (action: HandAction, service: string) => string;
+    /** A note that only staff see. */
+    readonly note: string;
+  };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
 }
@@ -408,5 +445,11 @@ export interface SharedMessages
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** What can be done to a virtual machine. */
+  readonly machine: {
+    readonly title: string;
+    readonly reinstallQuestion: (name: string) => string;
+    readonly reinstallConsequence: string;
+  };
   readonly registry: RegistryWords;
 }

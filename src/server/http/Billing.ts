@@ -14,6 +14,7 @@ import * as Invoices from "../Invoices.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
+import * as Peppol from "../Peppol.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Transactions from "../Transactions.ts";
@@ -66,6 +67,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoices: ({ query }) => inquiry(Billing.staffList(query)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
+    deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
     issueInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),

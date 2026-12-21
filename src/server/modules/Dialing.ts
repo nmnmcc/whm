@@ -3,7 +3,7 @@ import { NodeSocket } from "@effect/platform-node";
 import { DateTime, Effect, Schedule, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { exchange, Http, isSuccess, json } from "./Http.ts";
+import { clientFor, exchange, Http, isSuccess, json } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
 import { Probe } from "./Probe.ts";
 
@@ -19,7 +19,7 @@ const Told = json(
 );
 
 export const dialing = Effect.gen(function* () {
-  const { trusting, verifying } = yield* Http;
+  const http = yield* Http;
   return Probe.of({
     isAnswering: (host, port) =>
       NodeSocket.makeNet({ host, port }).pipe(
@@ -29,9 +29,9 @@ export const dialing = Effect.gen(function* () {
         Effect.retry(patience),
         Effect.isSuccess,
       ),
-    vitals: (address, { isVerified }) =>
+    vitals: (address, server) =>
       Effect.gen(function* () {
-        const answer = yield* exchange(isVerified ? verifying : trusting, HttpClientRequest.get(address));
+        const answer = yield* exchange(clientFor(http, server), HttpClientRequest.get(address));
         if (!isSuccess(answer)) return yield* unreachable(`The server answers with status ${answer.status}.`);
         const { load, uptime } = yield* Told(answer);
         return { load, startedAt: DateTime.subtract(yield* DateTime.now, { seconds: uptime }) };

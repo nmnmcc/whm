@@ -115,6 +115,34 @@ export const customers: StaffTexts["customers"] = {
       activities: "Toutes les activités",
     },
   },
+  /** Work on several services and domains at once. */
+  holdings: {
+    intro: "Choisissez ici des services et des domaines, puis en dessous l’opération à effectuer sur l’ensemble.",
+    choose: (name: string) => `Choisir ${name}`,
+    deed: "Avec la sélection",
+    deeds: {
+      NextDue: "Fixer la prochaine échéance",
+      Price: "Fixer le prix par période",
+      Cycle: "Fixer la périodicité",
+      Gateway: "Fixer le moyen de paiement",
+      Spare: "Repousser la suspension",
+      ServiceStatus: "Modifier l’état des services",
+      DomainStatus: "Modifier l’état des domaines",
+      Panel: "Effectuer une opération sur le panneau",
+      Registrar: "Effectuer une opération chez le bureau d’enregistrement",
+      Remove: "Supprimer les fiches",
+    },
+    nextDueHint: "Le premier jour qui n’est pas encore payé. Rien n’est facturé pour les jours sautés.",
+    listed:
+      "Avant la remise du groupe du client. Si ce champ est vide, chaque service coûte ce que prévoit le catalogue pour cette périodicité.",
+    work: "Opération",
+    certain: "Oui, pour toute la sélection",
+    terminateHint:
+      "Les comptes sont supprimés des serveurs avec tous leurs fichiers, bases de données et boîtes aux lettres. Plus rien n’est facturé. Cette action est définitive.",
+    removeHint:
+      "Seules sont supprimées, avec leurs options supplémentaires, les fiches de ce qui a pris fin et ne figure sur aucune facture ouverte ou payée. Cette action est définitive.",
+    sparedUntil: "Pas de suspension avant la fin du",
+  },
   access: {
     title: "Connexion",
     noPassword: "Aucun mot de passe n’a encore été choisi.",
@@ -299,6 +327,7 @@ export const customers: StaffTexts["customers"] = {
       Service: "Le client de ce service",
       Domain: "Le client de ce domaine",
       Invoice: "Le client de cette facture",
+      Orders: "Les clients des commandes choisies",
       Project: "Le client de ce projet",
     },
     template: "Partir d’un modèle",

@@ -12,6 +12,7 @@ import type {
   ModuleLogFilter,
 } from "#domain/Logs";
 import { pageOf, size } from "#domain/Page";
+import { isHandWork } from "#domain/Todos";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -20,6 +21,7 @@ import { Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { asked, audit, first, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import * as Todos from "./Todos.ts";
 
 /** Finds the one who did something, whichever of these it was. */
 export const whoActed = {
@@ -140,7 +142,8 @@ export const retryAll = Effect.gen(function* () {
 
 /** Does without a job that was given up. */
 export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
-  const { task, subject } = yield* take(id);
+  const { matter, task, subject } = yield* take(id);
+  if (matter?._tag === "Domain" && isHandWork(task)) yield* Todos.finish(matter.id, [task]);
   yield* audit({ _tag: "JobDismissed", task, subject });
 });
 

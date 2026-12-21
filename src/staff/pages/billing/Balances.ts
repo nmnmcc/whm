@@ -19,7 +19,7 @@ import { Texts } from "../../Texts.ts";
 
 const group = "staffBilling";
 
-class ListBalances extends UiHttpApi.QueryService<ListBalances>()("staff/ListBalances", {
+export class ListBalances extends UiHttpApi.QueryService<ListBalances>()("staff/ListBalances", {
   ...queries,
   group,
   endpoint: "balances",

@@ -8,6 +8,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Array, Effect, pipe, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
 import * as Corrections from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
 import * as Tax from "#domain/Tax";
@@ -15,9 +16,11 @@ import type { CorrectionKind, Standing } from "#domain/Vocabulary";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Electronic from "./Electronic.ts";
+import { payerOf } from "./Issuing.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
-import { accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
 
 type Item = Invoice["items"][number];
 
@@ -40,18 +43,37 @@ export const policyOf = (
 export const billedOf = ({ items }: Pick<Invoice, "items">): ReadonlyArray<Item> =>
   Array.filter(items, ({ standing }) => standing === "billed");
 
-const write = Effect.fnUntraced(function* (invoice: Invoice, kind: CorrectionKind, totals: Tax.Totals, reason: string) {
+/** Issues a correction, described as its invoice is. What it is due by is said by a debit note alone. */
+const write = Effect.fnUntraced(function* (
+  invoice: Invoice,
+  kind: CorrectionKind,
+  totals: Tax.Totals,
+  reason: string,
+  lines: ReadonlyArray<Electronic.Line>,
+  dueOn: CalendarDate | null,
+) {
   const writer = yield* Writer;
   const { today } = yield* Office;
+  const { customer } = yield* Account;
   const number = yield* Numbers.take(kind);
+  const electronic = yield* Electronic.ofCorrection(invoice, policyOf(invoice), yield* payerOf(customer), {
+    kind,
+    number,
+    issuedOn: today,
+    dueOn,
+    note: reason,
+    lines,
+    totals,
+  });
   const { id } = yield* known(
     first(
       writer
         .insert(tables.corrections)
-        .values({ ...totals, invoiceId: invoice.id, kind, number, issuedOn: today, reason })
+        .values({ ...totals, invoiceId: invoice.id, kind, number, issuedOn: today, reason, electronic })
         .returning({ id: tables.corrections.id }),
     ),
   );
+  yield* Electronic.orderDelivery(electronic, invoice.id, id);
   yield* auditAccount({
     _tag: kind === "credit_note" ? "CreditNoteIssued" : "DebitNoteIssued",
     invoiceId: invoice.id,
@@ -79,7 +101,8 @@ const takeBack = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { invoiceItems: items, invoices } = tables;
-  const id = yield* write(invoice, "credit_note", totals, reason);
+  const lines = Array.map(taken, ({ amount, item }) => ({ ...item, amount, period: Electronic.periodOf(item) }));
+  const id = yield* write(invoice, "credit_note", totals, reason, lines, null);
   yield* writer
     .insert(tables.creditedItems)
     .values(Array.map(taken, ({ amount, item }) => ({ correctionId: id, itemId: item.id, amount })));
@@ -188,9 +211,11 @@ export const debit = Effect.fn("Corrections.debit")(function* (
   invoice: Invoice,
   lines: ReadonlyArray<Tax.Line & { readonly description: string; readonly kind: "late_fee" | "manual" }>,
   reason: string,
+  dueOn: CalendarDate,
 ) {
   const writer = yield* Writer;
-  const id = yield* write(invoice, "debit_note", Tax.compute(policyOf(invoice), lines), reason);
+  const added = Array.map(lines, (line) => ({ ...line, period: null }));
+  const id = yield* write(invoice, "debit_note", Tax.compute(policyOf(invoice), lines), reason, added, dueOn);
   yield* writer
     .insert(tables.invoiceItems)
     .values(Array.map(lines, (line) => ({ ...line, invoiceId: invoice.id, correctionId: id })));

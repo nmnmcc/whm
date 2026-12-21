@@ -2,7 +2,6 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
-import * as Addons from "../Addons.ts";
 import * as Catalog from "../Catalog.ts";
 import * as Costs from "../Costs.ts";
 import * as Extensions from "../Extensions.ts";
@@ -30,12 +29,6 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     editProduct: ({ params, payload }) => operation(Products.edit(params.id, payload)),
     duplicateProduct: ({ params }) => operation(Products.duplicate(params.id)),
     removeProduct: ({ params }) => operation(Products.remove(params.id)),
-
-    addons: () => inquiry(Addons.list),
-    addAddon: ({ payload }) => operation(Addons.add(payload)),
-    addon: ({ params }) => inquiry(Addons.view(params.id)),
-    editAddon: ({ params, payload }) => operation(Addons.edit(params.id, payload)),
-    removeAddon: ({ params }) => operation(Addons.remove(params.id)),
 
     optionGroups: () => inquiry(Options.list),
     addOptionGroup: ({ payload }) => operation(Options.add(payload)),

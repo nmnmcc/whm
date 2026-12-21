@@ -8,7 +8,9 @@ import { Email } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
+import type { Letter } from "#server/mail/Mailer";
 import { inquiry, operation } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 import * as Templates from "#server/Templates";
 
 import * as Post from "../support/mail.ts";
@@ -17,6 +19,8 @@ import * as World from "../support/world.ts";
 const draft = (subject: string, body: string) => ({ subject: Line.make(subject), body });
 
 const view = (name: TemplateName) => inquiry(Templates.view(name));
+
+const isOwn = ({ subject }: Letter) => subject === "Votre serveur example.com";
 
 /** Why these words for a mail with a link to a new password are refused. */
 const refusal = (subject: string, body: string) =>
@@ -101,7 +105,17 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
 
   test.effect("can be looked at in every language before they are used", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ companyName: "Hosting <One>", companyAddress: "1 Main Street" });
+      yield* World.setRules({
+        companyName: "Hosting <One>",
+        companyAddress: {
+          area: "",
+          locality: "",
+          district: "",
+          postcode: "",
+          sortingCode: "",
+          lines: ["1 Main Street"],
+        },
+      });
       yield* Effect.forEach(TemplateName.literals, (name) =>
         Effect.gen(function* () {
           const { drafts } = yield* view(name);
@@ -143,17 +157,24 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
     }),
   );
 
-  test.effect("welcome the customers of some products in another way", () =>
+  test.effect("welcome the customers of some products in another way, and take leave of them", () =>
     Effect.gen(function* () {
       const drafts = { fr: draft("Votre serveur {{domain}}", "{{greeting}}\n{{username}}") };
       const servers = { name: Line.make("Servers"), topic: "Service", drafts } as const;
       const welcomeTemplateId = yield* operation(Templates.add(servers));
       const { id } = yield* World.addCustomer("Ada", { language: "ja" });
-      const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { welcomeTemplateId } });
-      yield* World.running(id, productId);
-      const written = Array.findFirst(yield* Post.letters, ({ subject }) => subject === "Votre serveur example.com");
+      const productId = yield* World.addProduct({
+        prices: { monthly: 1000 },
+        values: { welcomeTemplateId, farewellTemplateId: welcomeTemplateId },
+      });
+      const service = yield* World.running(id, productId);
+      const written = Array.findFirst(yield* Post.letters, isOwn);
       // There is no other language to write it in, so all of it is in this one.
       assert.include(Option.getOrThrow(written).text, "Bonjour Ada,");
+      // The end of a service can have a text of its own too.
+      yield* Provisioning.terminate({ customerId: id, id: service.id }, "asked");
+      yield* World.work;
+      assert.lengthOf(Array.filter(yield* Post.letters, isOwn), 2);
 
       World.isWith(yield* Effect.flip(operation(Templates.remove(welcomeTemplateId))), { rule: "in_use" });
       World.isWith(yield* Effect.flip(operation(Templates.add(servers))), { rule: "mail_templates_name_taken" });

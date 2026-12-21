@@ -17,6 +17,7 @@ export const setup: StaffTexts["setup"] = {
       keeping: "Fichiers et sauvegardes",
     },
     about: {
+      FirstSteps: "Ce qu’il reste à faire avant que les clients puissent commander.",
       company: "Nom, adresse, langue, fuseau horaire et liens au bas de chaque page.",
       accounts: "Qui peut s’inscrire, et si l’adresse doit être confirmée.",
       Admins: "Qui travaille ici et quels e-mails chacun reçoit.",
@@ -35,6 +36,8 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
       TaxRules: "Quelle taxe s’applique où, et à quel taux.",
       Authorities: "Qui confirme les numéros de TVA.",
+      AccessPoints:
+        "Par quel point d’accès les factures électroniques parviennent aux clients qui les reçoivent par Peppol.",
       Currencies: "Les devises de paiement et leurs taux de change.",
       Files: "Si les fichiers restent sur ce serveur ou vont dans les compartiments d’un stockage d’objets comme S3.",
       Backups:
@@ -42,10 +45,11 @@ export const setup: StaffTexts["setup"] = {
       Gateways: "Cartes, PayPal, virement et autres moyens de paiement.",
       affiliates: "Ce que gagnent ceux qui amènent des clients.",
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
+      OrderLabels: "Vos propres statuts, qui disent plus précisément où en est une commande.",
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
       automation:
-        "L’heure des tâches quotidiennes, ce que wsctl demande de lui-même et la durée de conservation des journaux.",
+        "L’heure des tâches quotidiennes, ce que wsctl demande de lui-même, la durée de conservation des journaux et la suppression des anciennes données.",
       projects: "Si l’équipe gère des projets, le prix d’une heure et ce que les clients voient de leurs projets.",
       ProjectStatuses: "Où peut en être un projet, avec vos propres mots.",
       TaskLists: "Les tâches par lesquelles de nouveaux projets peuvent commencer.",
@@ -58,12 +62,15 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "Ce qui se fait tout seul quand une demande répond à des critères ou attend trop longtemps.",
       books: "Où la comptabilité inscrit chaque sorte d’argent, et ce dont DATEV a besoin.",
       Departments: "Qui répond à quelles questions, et où arrivent leurs e-mails.",
+      einvoicing:
+        "Ce que les clients reçoivent en plus du PDF, et ce que les factures électroniques disent de votre entreprise : numéro au registre, contact, compte bancaire et identifiant Peppol.",
       mails: "Si les e-mails partent, qui les envoie et ce qui entoure chacun d’eux.",
       MailTemplates: "Le texte de chaque e-mail, dans chaque langue.",
       OwnTemplates:
-        "Vos propres e-mails : ce que reçoivent les clients une fois leur service prêt, et des débuts pour ceux que vous écrivez.",
+        "Vos propres e-mails : ce que reçoivent les clients une fois leur service prêt ou terminé, et des débuts pour ceux que vous écrivez.",
       MailAccounts: "Les boîtes que wsctl relève et les comptes par lesquels il envoie.",
       MailFilters: "Quels e-mails reçus sont ignorés.",
+      Hooks: "Quels événements sont signalés à des programmes et à des messageries, et où.",
       security: "Mots de passe, connexion en deux étapes, codes PIN pour le téléphone, et quand l’équipe est bloquée.",
       Blocks: "Les réseaux depuis lesquels personne n’entre.",
       MailDomains: "Les domaines d’e-mail avec lesquels personne ne s’inscrit.",
@@ -114,6 +121,7 @@ export const setup: StaffTexts["setup"] = {
     kind: "Combien",
     rate: "Pourcentage",
     amount: "Montant",
+    afterOrder: { order: "La commande", invoice: "La facture", payment: "Le prestataire de paiement" },
     when: "Quand",
     lateFeeMinimum: "Au minimum",
     lateFeeMinimumHint: "Dans la devise par défaut. Laissez ce champ vide s’il n’y a pas de minimum.",
@@ -148,6 +156,7 @@ export const setup: StaffTexts["setup"] = {
       credit: "Achat de crédit",
       kept: "Moyens de paiement enregistrés",
       orders: "Commandes",
+      accounts: "Nouveaux comptes sur les panneaux",
       unpaid: "Services impayés",
       customers: "Ce que les clients peuvent faire",
       sums: "Comment les taxes sont calculées",
@@ -158,6 +167,7 @@ export const setup: StaffTexts["setup"] = {
       around: "Autour de chaque e-mail",
       daily: "Chaque jour",
       logs: "Journaux",
+      deleting: "Suppression des anciennes données",
       rates: "Taux de change",
       outside: "Ce que wsctl demande de lui-même",
       signUp: "Inscription",
@@ -183,6 +193,14 @@ export const setup: StaffTexts["setup"] = {
       expiry: "Autour de l’expiration",
       registrars: "Chez les bureaux d’enregistrement",
       names: "Noms en vente",
+      receiving: "Ce que reçoivent les clients",
+      seller: "Votre entreprise sur les factures électroniques",
+      paying: "Paiement par virement",
+      untaxed: "Ce qui n’est pas taxé",
+    },
+    accountNames: {
+      domain: "À partir du domaine, avec quatre caractères aléatoires",
+      random: "Huit caractères aléatoires",
     },
     units: {
       beforeDue: (count: Count) =>
@@ -220,6 +238,12 @@ export const setup: StaffTexts["setup"] = {
         }),
     },
     megabytes: "Mo",
+    untaxed: {
+      E: "Exonéré de TVA",
+      Z: "Taxé à zéro",
+      O: "Hors du champ de la TVA",
+    },
+    untaxedNone: "Non choisi",
     books: {
       groups: { owed: "Clients", revenue: "Produits et taxes", money: "Argent", datev: "DATEV" },
       receivable: "Créances clients",
@@ -394,7 +418,20 @@ export const setup: StaffTexts["setup"] = {
     panelHint: "Il ne pourra plus être changé.",
     group: "Groupe",
     groupHint:
-      "Un produit peut être mis en place sur tout serveur d’un groupe. Celui qui a le moins de services est choisi.",
+      "Un produit peut être mis en place sur n’importe quel serveur d’un groupe. La manière dont le groupe se remplit est indiquée sous la liste des serveurs.",
+    location: "Centre de données",
+    locationHint: "L’endroit où se trouve le serveur, visible uniquement par l’équipe.",
+    monthlyCost: "Coût par mois",
+    monthlyCostHint:
+      "Ce que le serveur vous coûte, dans votre devise. Le rapport Charge des serveurs le met en regard de ce que rapportent ses services.",
+    groups: "Groupes",
+    enter: "Se connecter au panneau",
+    groupsHint:
+      "Comment chaque groupe choisit le serveur d’un nouveau service. Les serveurs désactivés ou pleins sont ignorés.",
+    filling: "Remplissage",
+    fillings: { emptiest: "Le plus vide d’abord", inTurn: "L’un après l’autre" },
+    fillAs: { emptiest: "Remplir le plus vide d’abord", inTurn: "Remplir l’un après l’autre" },
+    filled: "Enregistré",
     hostname: "Nom d’hôte",
     port: "Port",
     usualPort: "Le port habituel",
@@ -405,10 +442,27 @@ export const setup: StaffTexts["setup"] = {
     tokenName: "Nom du jeton d’API",
     tokenNameHint: "Précédé de l’utilisateur, par exemple root@pam!billing.",
     token: "Jeton d’API",
+    apiKey: "Clé d’API",
+    apiKeyHint: "Dans Virtualizor, sous API Credentials > List API Pairs.",
+    apiPassword: "Mot de passe d’API",
+    apiId: "ID d’API",
+    apiIdHint: "Dans SolusVM, sous Configuration > API Access, ajouté pour l’adresse IP de ce serveur.",
     password: "Mot de passe",
     passwordHint: "De préférence une clé de connexion plutôt que le mot de passe du compte.",
+    email: "Adresse e-mail",
+    apiKeyInstead: "Laissez ce champ vide pour utiliser une clé API.",
+    interworxKeyHint: "Créée dans NodeWorx sous NodeWorx › API Key, avec sa première et sa dernière ligne.",
+    accessKey: "Clé d’accès",
+    hestiaKeyHint: "Créée avec le premier compte d’administration sous « Access Keys », pour toutes les commandes.",
+    masterAdministrator:
+      "Le compte d’administration principal, par exemple root. Virtualmin ne permet à aucun autre compte d’utiliser son API distante.",
+    organisationId: "ID de l’organisation",
+    organisationIdHint:
+      "L’identifiant de votre propre organisation dans Enhance, à laquelle appartiennent les clients.",
+    enhanceTokenHint: "Un jeton d’accès avec le rôle SuperAdmin, créé dans le panneau de contrôle d’Enhance.",
     verified: "Vérifier son certificat",
-    verifiedHint: "Ne désactivez cela que si le serveur a créé lui-même son certificat.",
+    verifiedHint:
+      "Ne désactivez cela que si le serveur a créé lui-même son certificat. wsctl vous demande alors si vous faites confiance à celui qu’il présente.",
     forCustomers: "Ce que les clients reçoivent",
     ip: "Adresse IP",
     ipHint: "Les domaines des comptes mutualisés y mènent.",
@@ -450,6 +504,13 @@ export const setup: StaffTexts["setup"] = {
       checkUser:
         "Vérifiez ci-dessous le nom d’utilisateur et le secret, et qu’ils peuvent être utilisés depuis cette machine.",
       again: "Tant que cette page est ouverte, wsctl réessaie toutes les 30 secondes.",
+      untrusted: (hostname: string) => `${hostname} présente un certificat auquel vous ne faites pas confiance.`,
+      compare:
+        "Son certificat n’étant pas vérifié, wsctl ne communique avec lui que si vous faites confiance au certificat qu’il présente. Comparez cette empreinte SHA-256 avec celle du certificat présent sur le serveur, et faites-lui confiance seulement si elles sont identiques.",
+      changed:
+        "Si vous faisiez confiance à un autre certificat auparavant, le serveur en a un nouveau, ou quelqu’un s’est placé entre wsctl et le serveur.",
+      trust: "Faire confiance à ce certificat",
+      trusted: "wsctl ne fait confiance qu’au certificat ayant cette empreinte SHA-256 :",
     },
     network: "État du réseau",
     publicName: "Nom pour les clients",
@@ -713,6 +774,17 @@ export const setup: StaffTexts["setup"] = {
       vies: "Connaît les numéros de tous les États membres de l’Union européenne et ceux d’Irlande du Nord, qui commencent par XI. Aucun compte n’est nécessaire. Si votre propre numéro de TVA figure dans les paramètres, chaque réponse porte une référence qui prouve votre demande.",
     },
   },
+  accessPoints: {
+    intro:
+      "Les comptes qui reçoivent leurs documents par Peppol obtiennent chaque facture, avoir et note de débit par le point d’accès utilisé. Il envoie depuis l’identifiant Peppol indiqué dans Configuration → Factures électroniques, qu’il doit avoir enregistré pour vous. Chaque remise figure sur sa facture.",
+    use: "Remettre les factures électroniques par celui-ci",
+    useHint:
+      "Chaque document est transmis dès son émission. On demande ensuite s’il est arrivé, jusqu’à ce qu’il le soit. Celui qui n’a pas pu être remis figure dans Tâches en échec, d’où il peut être renvoyé.",
+    about: {
+      einvoicebe:
+        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y envoie chaque document à sa propre adresse e-mail au lieu de passer par Peppol.",
+    },
+  },
   registration: {
     open: "Tout le monde",
     order: "Toute personne qui passe une commande",
@@ -835,6 +907,9 @@ export const setup: StaffTexts["setup"] = {
     insertHint:
       "Saisissez { pour choisir un élément à insérer. Ce qui est entre doubles accolades est remplacé dans chaque e-mail.",
     short: {
+      cycle: "Cycle de facturation",
+      endsOn: "Date de fin",
+      price: "Prix",
       actor: "Auteur",
       amount: "Montant",
       balance: "Reste à payer",
@@ -843,14 +918,18 @@ export const setup: StaffTexts["setup"] = {
       closing: "Solde à la fin",
       company: "Votre entreprise",
       customer: "Client",
+      day: "Jour",
       description: "Description",
+      details: "Détails",
       domain: "Domaine",
       domains: "Domaines",
       dueBy: "Réponse avant",
       dueOn: "Échéance",
       email: "Adresse de connexion",
+      end: "Fin",
       event: "Ce qui s’est passé",
       expiresOn: "Date d’expiration",
+      failures: "Échecs",
       greeting: "Formule d’appel",
       invoice: "Numéro de facture",
       invoices: "Factures à payer",
@@ -885,6 +964,7 @@ export const setup: StaffTexts["setup"] = {
       task: "Tâche",
       taxId: "Numéro fiscal",
       ticket: "Numéro de demande",
+      todo: "Tâche",
       total: "Total",
       unpaid: "Total impayé",
       until: "Jusqu’à",
@@ -898,7 +978,7 @@ export const setup: StaffTexts["setup"] = {
   },
   ownTemplates: {
     intro:
-      "Pour les e-mails que vous écrivez à la main, à un client ou à plusieurs. Un modèle sur un service peut aussi servir de message de bienvenue pour un produit. Vous le choisissez dans le produit.",
+      "Pour les e-mails que vous écrivez à la main, à un client ou à plusieurs. Un modèle sur un service peut aussi servir de message de bienvenue ou d’adieu pour un produit. Vous le choisissez dans le produit.",
     usual: "Modifier le message de bienvenue habituel",
     nameHint: "Seule l’équipe le voit.",
     languages: "Dans ces langues",

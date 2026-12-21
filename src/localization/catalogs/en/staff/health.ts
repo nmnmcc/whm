@@ -1,0 +1,132 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+/** Whether wsctl is well, and the first steps of a new installation. */
+const plural = pluralOf("en");
+
+export const health = {
+  health: {
+    well: "Everything that wsctl looks at is fine.",
+    fine: "What is fine",
+    check: {
+      DailyWorkLate: "The daily work runs",
+      JobsWaiting: "Jobs are done in time",
+      MailsOnlyLogged:
+        "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs wsctl set WSCTL_SMTP_HOST.",
+      MailsNotSent: "Mails leave",
+      WorkFailed: "No work was given up",
+      SystemSilent: "Other systems answer",
+      HookFailing: "Notifications arrive",
+      TestMode: "Payment providers and registrars do real work",
+      OneStepOnly: "Whoever may do everything signs in with two steps",
+    },
+    DailyWorkLate: {
+      never:
+        "The daily work has never been done. Nothing is invoiced, reminded of or suspended until it is. Is wsctl running all the time?",
+      since: (moment: string) =>
+        `The daily work was last done on ${moment}. Nothing is invoiced, reminded of or suspended until it is done again. Is wsctl running all the time?`,
+    },
+    JobsWaiting: (jobs: Count, moment: string) =>
+      plural(jobs, {
+        one: `${jobs.text} job has been waiting since ${moment}. Is wsctl running all the time?`,
+        other: `${jobs.text} jobs have been waiting, the oldest since ${moment}. Is wsctl running all the time?`,
+      }),
+    MailsOnlyLogged:
+      "No mail server is set up. Mails are only written into the log of the program. Whoever runs wsctl sets WSCTL_SMTP_HOST.",
+    MailsNotSent: (mails: Count) =>
+      plural(mails, {
+        one: `${mails.text} mail of the last seven days did not leave.`,
+        other: `${mails.text} mails of the last seven days did not leave.`,
+      }),
+    WorkFailed: (jobs: Count) =>
+      plural(jobs, {
+        one: `${jobs.text} piece of work was given up.`,
+        other: `${jobs.text} pieces of work were given up.`,
+      }),
+    SystemSilent: (name: string, calls: Count) =>
+      plural(calls, {
+        one: `${name} did not answer the last time, and ${calls.text} time within a day.`,
+        other: `${name} did not answer the last time, and ${calls.text} times within a day.`,
+      }),
+    HookFailing: (name: string, moment: string) => `The notification “${name}” has not arrived since ${moment}.`,
+    TestMode: (name: string) => `${name} is in test mode. Nothing that goes through it is real.`,
+    OneStepOnly: (admins: Count) =>
+      plural(admins, {
+        one: `${admins.text} administrator may do everything and signs in with a password alone.`,
+        other: `${admins.text} administrators may do everything and sign in with a password alone.`,
+      }),
+    vitals: "What wsctl runs on",
+    engine: "Runs on",
+    database: "Size of the database",
+    attachments: "Attachments",
+    files: (files: Count, size: string) =>
+      plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
+    jobs: "Jobs that wait",
+    backups:
+      "wsctl makes no backups. The database, the directory of the attachments and the secret key belong into yours.",
+  },
+  first: {
+    intro:
+      "From an empty installation to the first order. A step is done once there is what it is about, and you can come back to any of them later.",
+    all: "All steps",
+    done: "Done",
+    optional: "Optional",
+    open: "Still to do",
+    ready: "Customers can come. Everything that they need is there.",
+    left: (steps: Count) =>
+      plural(steps, {
+        one: `${steps.text} step is left until customers can come.`,
+        other: `${steps.text} steps are left until customers can come.`,
+      }),
+    go: "Show the first steps",
+    step: {
+      company: {
+        title: "The company",
+        text: "Its name, address and e-mail address are printed on invoices and in mails.",
+      },
+      security: {
+        title: "A second step for signing in",
+        text: "Whoever may do everything should need more than a password before the credentials of your servers are here.",
+      },
+      mail: {
+        title: "Mails",
+        text: "Add a mail account that sends, or have whoever runs wsctl set a mail server with WSCTL_SMTP_HOST. Then send yourself a test from any mail template.",
+      },
+      taxes: {
+        title: "Taxes",
+        text: "Only if you charge them: switch them on in the settings, and add a rule for each tax.",
+      },
+      currencies: {
+        title: "More currencies",
+        text: "Prices can be in several currencies. The one from the installation is there already.",
+      },
+      payment: {
+        title: "A way to pay",
+        text: "Switch on at least one payment provider or the bank transfer. Begin in the test mode of the provider.",
+      },
+      server: {
+        title: "A server",
+        text: "If a panel shall set up accounts. Without a server, staff do that by hand.",
+      },
+      product: {
+        title: "A product",
+        text: "Add a group, and then a product in it with its prices. It is in the store at once.",
+      },
+      registrar: {
+        title: "A registrar",
+        text: "If you sell domains. Without a registrar, staff register each one by hand.",
+      },
+      extensions: {
+        title: "Domain extensions",
+        text: "Each extension that you sell, with its prices.",
+      },
+      colleagues: {
+        title: "Colleagues",
+        text: "A role says what somebody may see and do. Each colleague gets a mail to choose a password.",
+      },
+      order: {
+        title: "The first order",
+        text: "Order something in your own store and pay in test mode, to see what your customers will see.",
+      },
+    },
+  },
+};

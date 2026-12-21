@@ -56,7 +56,7 @@ export interface Labelled {
 }
 
 export interface Texted extends Labelled {
-  readonly type?: "email" | "search" | "tel" | "text" | "url";
+  readonly type?: "email" | "search" | "tel" | "text" | "time" | "url";
   /** What the browser may fill in, by the names of the HTML standard. */
   readonly autocomplete?: string;
 }
@@ -580,7 +580,9 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
         { type: "text", inputMode: "decimal", placeholder: none, suffix: unit },
       );
 
-  const integers = numbers(format.number, (digits) => format.parseAmount(digits, 0));
+  // Without separators of thousands, as people type a number and as fields of amounts write theirs: a port or the
+  // number of a client at an accountant's is no amount.
+  const integers = numbers(format.decimal, (digits) => format.parseAmount(digits, 0));
   const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
   const decimals = numbers(format.decimal, format.parseDecimal);
   const amounts = (currency: Currency) => amountsOf(words, currency);

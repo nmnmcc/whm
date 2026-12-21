@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Ref, Schema } from "effect";
 
+import { Price } from "#domain/Amount";
 import { GatewayView, RegistrarView } from "#domain/Modules";
-import { ServerInput, ServerView } from "#domain/Servers";
+import { Fingerprint, ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
@@ -31,6 +32,8 @@ const server: ServerInput = {
   maxAccounts: 10,
   disabled: false,
   groupName: "",
+  location: "",
+  monthlyCost: Price.make(4500),
   publicName: "",
   checks: [],
   statusUrl: null,
@@ -69,6 +72,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         ...shown,
         id,
         accounts: 0,
+        fingerprint: null,
         answers: [],
         vitals: null,
       });
@@ -84,6 +88,30 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
+  test.effect("trust one certificate only where it is not checked, until it has to be valid again", () =>
+    Effect.gen(function* () {
+      const certificate = Fingerprint.make(Array.join(Array.replicate("0A", 32), ":"));
+      const id = yield* operation(Servers.add(server));
+      const refused = yield* Effect.flip(operation(Servers.trust(id, certificate)));
+      World.isWith(refused, { _tag: "Refused", rule: "certificate_checked" });
+
+      const { module: _module, secret: _secret, ...edit } = server;
+      yield* operation(Servers.edit(id, { ...edit, verified: false }));
+      yield* operation(Servers.trust(id, certificate));
+      assert.strictEqual((yield* inquiry(Servers.view(id))).fingerprint, certificate);
+      assert.deepStrictEqual(yield* lastActivity, {
+        _tag: "CertificateTrusted",
+        name: "Two",
+        fingerprint: certificate,
+      });
+      yield* operation(Servers.edit(id, { ...edit, verified: false, name: "Three" }));
+      assert.strictEqual((yield* inquiry(Servers.view(id))).fingerprint, certificate);
+
+      yield* operation(Servers.edit(id, edit));
+      assert.isNull((yield* inquiry(Servers.view(id))).fingerprint);
+    }),
+  );
+
   test.effect("say whether wsctl gets in, and if not, whether it was refused or nobody answered", () =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
@@ -91,11 +119,16 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       assert.deepStrictEqual(yield* Provisioning.connection(id), { trouble: null });
       yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "It is away." }));
       assert.deepStrictEqual(yield* Provisioning.connection(id), {
-        trouble: { reason: "Unreachable", detail: "It is away." },
+        trouble: { reason: "Unreachable", detail: "It is away.", certificate: null },
       });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong token." }));
       assert.deepStrictEqual(yield* Provisioning.connection(id), {
-        trouble: { reason: "Refused", detail: "Wrong token." },
+        trouble: { reason: "Refused", detail: "Wrong token.", certificate: null },
+      });
+      const certificate = Fingerprint.make(Array.join(Array.replicate("0B", 32), ":"));
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "Not trusted.", certificate }));
+      assert.deepStrictEqual(yield* Provisioning.connection(id), {
+        trouble: { reason: "Unreachable", detail: "Not trusted.", certificate },
       });
     }),
   );
@@ -105,14 +138,43 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       const { module: _module, secret: _secret, ...edit } = server;
       const plesk = yield* operation(Servers.add({ ...server, module: "plesk" }));
       yield* operation(Servers.edit(plesk, { ...edit, username: "" }));
+      yield* operation(Servers.add({ ...server, module: "hetzner", username: "" }));
       const cpanel = yield* operation(Servers.add(server));
       const kept = yield* Effect.flip(operation(Servers.edit(cpanel, { ...edit, username: "" })));
       World.isWith(kept, { _tag: "Refused", rule: "servers_username" });
       const isInput = Schema.is(ServerInput);
       assert.deepStrictEqual(
-        Array.map(["plesk", "cpanel"] as const, (module) => isInput({ ...server, username: "", module })),
-        [true, false],
+        Array.map(["plesk", "hetzner", "cpanel"] as const, (module) => isInput({ ...server, username: "", module })),
+        [true, true, false],
       );
+    }),
+  );
+
+  test.effect("of a group take new services by its rule", () =>
+    Effect.gen(function* () {
+      const shared = { ...server, groupName: "shared" };
+      const a = yield* operation(Servers.add({ ...shared, name: "A", maxAccounts: 10 }));
+      const b = yield* operation(Servers.add({ ...shared, name: "B", maxAccounts: 2 }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { serverGroup: "shared" } });
+      const { id: customerId } = yield* World.addCustomer();
+      const placed = Effect.map(World.running(customerId, product), ({ serverId }) => serverId);
+      const threeMore = Effect.forEach(Array.range(1, 3), () => placed);
+      // The emptiest by the share of its limit.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+      yield* operation(Servers.saveGroup({ name: "shared", filling: "inTurn" }));
+      assert.deepStrictEqual(yield* inquiry(Servers.groups), [{ name: "shared", filling: "inTurn" }]);
+      // One after the other, from the first, and B is full after its second.
+      assert.deepStrictEqual(yield* threeMore, [a, b, a]);
+    }),
+  );
+
+  test.effect("sign staff in to their panel where it can, and the log says so", () =>
+    Effect.gen(function* () {
+      const [one] = yield* inquiry(Servers.list);
+      const id = yield* known(Effect.succeed(one?.id));
+      assert.strictEqual((yield* Provisioning.enter(id)).href, "https://whm.example/session");
+      const entered = yield* lastActivity;
+      assert.deepStrictEqual(entered, { _tag: "ServerEntered", name: "One" });
     }),
   );
 

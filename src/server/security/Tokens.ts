@@ -29,7 +29,7 @@ export const text = (length: number, alphabet: string): Effect.Effect<string, ne
     ),
   ).pipe(Effect.map(Array.join("")));
 
-const letters = "abcdefghijkmnopqrstuvwxyz";
+export const letters = "abcdefghijkmnopqrstuvwxyz";
 const capitals = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const digits = "23456789";
 /** For names that people read and type. Like all of these, it has no character that is easily mistaken for another. */
@@ -37,20 +37,18 @@ export const lettersAndDigits = letters + digits;
 const symbols = "!@#%^*-_=+";
 
 /**
- * A password for an account at a panel. It has a character of each kind that
- * panels ask for, and none that is easily mistaken for another.
+ * A password for an account at a panel, of the length that the operator wants
+ * and at least 12 characters. It has two characters of each kind that panels
+ * ask for, signs only if the operator wants them, and none that is easily
+ * mistaken for another.
  */
-export const panelPassword: Effect.Effect<Redacted.Redacted, never, SecureRandom.SecureRandom> = Effect.gen(
-  function* () {
-    const random = yield* SecureRandom.SecureRandom;
-    const parts = yield* Effect.all([
-      text(12, letters + capitals + digits),
-      text(2, letters),
-      text(2, capitals),
-      text(2, digits),
-      text(2, symbols),
-    ]);
-    const characters = yield* random.shuffle(Array.flatMap(parts, Array.fromIterable));
-    return Redacted.make(Array.join(characters, ""));
-  },
-);
+export const panelPassword = Effect.fnUntraced(function* (length: number, withSigns: boolean) {
+  const random = yield* SecureRandom.SecureRandom;
+  const kinds = [letters, capitals, digits, ...(withSigns ? [symbols] : [])];
+  const parts = yield* Effect.all([
+    text(length - 2 * kinds.length, letters + capitals + digits),
+    ...Array.map(kinds, (kind) => text(2, kind)),
+  ]);
+  const characters = yield* random.shuffle(Array.flatMap(parts, Array.fromIterable));
+  return Redacted.make(Array.join(characters, ""));
+});

@@ -34,6 +34,9 @@ const { admins, contacts, customers, passkeys, portraits, roles, sessions, users
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "userId">;
 
+/** For how long it is not written down that a session is still used. */
+const untold = Duration.minutes(5);
+
 /** How long a session lasts without being used, and at all. */
 const lifetimeOf = ({ adminId }: Seat) =>
   Predicate.isNullish(adminId)
@@ -46,7 +49,7 @@ const start = Effect.fnUntraced(function* (seat: Seat) {
   const { ip } = columns(yield* Actor);
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, lifetimeOf(seat).unused);
-  yield* writer.insert(sessions).values({ ...seat, digest, ip, createdAt: now, expiresAt });
+  yield* writer.insert(sessions).values({ ...seat, digest, ip, createdAt: now, seenAt: now, expiresAt });
   return token;
 });
 
@@ -160,15 +163,16 @@ export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted
   yield* writer.delete(sessions).where(and(eq(sessions.adminId, ended.adminId), isNotNull(sessions.customerId)));
 });
 
-/** Gives a session more time once half of it is over, so that not every request writes. */
+/** Notes that a session is used, every few minutes and not with every request, and gives it more time. */
 const prolong = Effect.fnUntraced(function* (session: Session, now: DateTime.Utc) {
   const { total, unused } = lifetimeOf(session);
+  if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), now)) return;
   const expiresAt = DateTime.min(DateTime.addDuration(now, unused), DateTime.addDuration(session.createdAt, total));
-  const isFresh = DateTime.isGreaterThan(session.expiresAt, DateTime.addDuration(now, Duration.times(unused, 0.5)));
-  if (isFresh || DateTime.isLessThanOrEqualTo(expiresAt, session.expiresAt)) return;
   const { transaction } = yield* Database;
   yield* transaction(
-    Writer.use((writer) => writer.update(sessions).set({ expiresAt }).where(eq(sessions.digest, session.digest))),
+    Writer.use((writer) =>
+      writer.update(sessions).set({ seenAt: now, expiresAt }).where(eq(sessions.digest, session.digest)),
+    ),
   ).pipe(Effect.orDie);
 });
 

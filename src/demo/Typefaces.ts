@@ -1,12 +1,13 @@
 /**
  * The fonts for the documents of the demo. A browser has to load what it
- * prints with, so that each font is cut down to the characters in common use
- * where it is read.
+ * prints with, so that each font is cut down to the characters in common use:
+ * those of the character sets of China, Taiwan, Japan and Korea from before
+ * Unicode.
  */
 import { Array, Effect, FileSystem, Path, Result, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { find, Han } from "#server/documents/Fonts";
+import { find } from "#server/documents/Fonts";
 
 import { fontFiles } from "./Press.ts";
 
@@ -16,14 +17,12 @@ interface Encoding {
   readonly from: number;
 }
 
-/** Which font of the collection it is, and the character set of that place. */
-const places: Readonly<Record<Han, { readonly face: number; readonly encoding: Encoding }>> = {
-  jp: { face: 0, encoding: { name: "euc-jp", from: 0xa1 } },
-  kr: { face: 1, encoding: { name: "euc-kr", from: 0xa1 } },
-  sc: { face: 2, encoding: { name: "gb2312", from: 0xa1 } },
-  tc: { face: 3, encoding: { name: "big5", from: 0x40 } },
-  hk: { face: 4, encoding: { name: "big5", from: 0x40 } },
-};
+const encodings: ReadonlyArray<Encoding> = [
+  { name: "gb2312", from: 0xa1 },
+  { name: "big5", from: 0x40 },
+  { name: "euc-jp", from: 0xa1 },
+  { name: "euc-kr", from: 0xa1 },
+];
 
 export class NotCut extends Schema.TaggedError<NotCut, { readonly brand: unique symbol }>()("NotCut", {
   file: Schema.String,
@@ -62,12 +61,9 @@ export const cut = Effect.fn("Typefaces.cut")(function* (directory: string) {
     return undefined;
   });
   yield* subset(base, fontFiles.base, ["--unicodes=*", "--layout-features=*", "--variations=wght=400,wdth=100"]);
-  yield* Effect.forEach(Han.literals, (han) =>
-    Effect.gen(function* () {
-      const { encoding, face } = places[han];
-      const text = path.join(temporary, han);
-      yield* fs.writeFileString(text, charactersOf(encoding));
-      yield* subset(eastAsian, fontFiles.eastAsian(han), [`--face-index=${face}`, `--text-file=${text}`]);
-    }),
-  );
+  const text = path.join(temporary, "characters");
+  const characters = Array.dedupe(Array.flatMap(encodings, (encoding) => Array.fromIterable(charactersOf(encoding))));
+  yield* fs.writeFileString(text, Array.join(characters, ""));
+  // The first font of the collection, which documents print with as well.
+  yield* subset(eastAsian, fontFiles.eastAsian, ["--face-index=0", `--text-file=${text}`]);
 }, Effect.scoped);

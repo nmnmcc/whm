@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
   quote: (number, subject) => `報價單 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `預付款（${share}）：${what}`,
   rest: (share, what) => `餘款（${share}）：${what}`,
   lateFee: "逾期付款費用",
@@ -46,7 +45,8 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "逾期未付款",
-  Staff: ({ note }) => note,
+  WithParent: () => "隨所屬服務一同暫停",
+  Staff: ({ note }) => (note === "" ? "由我們的員工決定" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `帳單 ${number} 取消後退回`,
   InvoiceReduced: ({ invoice: number }) => `帳單 ${number} 減額後退回`,
   PaymentCredited: ({ payment }) => `付款 ${payment} 退至餘額`,
+  OrderWithdrawn: ({ order }) => `已撤銷訂單 ${order} 的付款`,
   RefundTaken: ({ refund }) => `隨退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已從帳目中撤銷`,
   WrittenOff: ({ refund }) => `沖銷：退款 ${refund} 中含有已使用的餘額`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "附加項目",
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -86,7 +86,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "登入服務",
   captcha: "防機器人保護",
   application: "應用程式",
+  accessPoint: "Peppol 存取點",
   authority: "稅務機關",
+  boardNote: "便箋",
+  calendarEvent: "行程",
+  campaign: "郵件活動",
   billable: "待計費項目",
   cannedReply: "預設回覆",
   category: "分類",
@@ -95,14 +99,19 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客戶",
   customerGroup: "客戶群組",
   department: "部門",
+  domain: "網域",
+  followUp: "後續郵件",
   extensionCategory: "後綴分類",
   download: "下載檔案",
   export: "匯出",
   gateway: "付款方式",
+  hook: "通知",
   mailAccount: "郵件帳戶",
   mailFilter: "郵件篩選條件",
   networkIssue: "網路事件",
   optionGroup: "選項群組",
+  order: "訂單",
+  orderLabel: "訂單狀態",
   picture: "圖片",
   product: "產品",
   productGroup: "產品群組",
@@ -112,6 +121,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "註冊商",
   role: "角色",
   server: "伺服器",
+  serverGroup: "伺服器群組",
+  service: "服務",
   store: "儲存桶",
   settings: "設定",
   taskList: "任務清單",
@@ -120,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "工單規則",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
+  todo: "待辦事項",
   user: "使用者",
 };
 
@@ -176,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客戶對付款 ${payment} 中的 ${format.money(amount)} 提出爭議（${reference}）`,
   DisputeChanged: ({ reference, state }) => `爭議 ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `透過 Peppol 傳送的帳單 ${number}：${vocabulary.deliveryState[state]}`
+      : `透過 Peppol 傳送的針對帳單 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交爭議 ${reference} 的證據` : `撰寫爭議 ${reference} 的證據`,
   DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,
@@ -183,8 +199,16 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
+  OrderReopened: ({ order }) => `將訂單 ${order} 恢復為待處理`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `移除訂單 ${order} 的狀態` : `將訂單 ${order} 的狀態設為「${label}」`,
+  OrderReferred: ({ order, affiliate }) => `將訂單 ${order} 歸於推廣夥伴 ${affiliate}`,
+  OrderNotReferred: ({ order }) => `取消訂單 ${order} 的推廣夥伴`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
   ServiceEdited: ({ service }) => `修改服務 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
+  MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `開通服務 ${service}`,
@@ -194,6 +218,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `在控制面板變更服務 ${service} 的方案`,
       password: `變更服務 ${service} 的密碼`,
       login: `登入服務 ${service} 的控制面板`,
+      start: `啟動服務 ${service} 的機器`,
+      shutdown: `關閉服務 ${service} 的機器`,
+      reboot: `重新啟動服務 ${service} 的機器`,
+      reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -203,8 +231,15 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   DueDayMoved: ({ service, due }) => `為服務 ${service} 開立截至新付款期限 ${format.day(due)} 的天數帳單`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
-  AddonOrdered: ({ service, addon }) => `為服務 ${service} 訂購附加項目 ${addon}`,
+  ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
+  ServiceLost: ({ service }) => `伺服器上已沒有帳戶，結束服務 ${service}`,
+  ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
+  ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
+  ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
+  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}的價格`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
+  DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,
@@ -236,6 +271,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
+  CampaignMoved: ({ name, status }) => `郵件活動「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,
   QuoteWithdrawn: ({ quote }) => `撤回報價單 ${quote}`,
   ProjectCreated: ({ project }) => `建立專案「${project}」`,
@@ -296,6 +332,7 @@ export const activity: Messages["activity"] = (format) => ({
   ProfileChanged: () => "修改帳戶資料",
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭已改回客戶" : `帳單抬頭已改為 ${payer}`),
   MailsChosen: () => "選擇了要接收的郵件",
+  ReceivingChosen: () => "選擇了帳單的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
   ConsentWithdrawn: () => "不再接收最新消息與優惠",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
@@ -325,6 +362,8 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `失敗次數過多，暫時禁止從 ${network} 登入員工後台`,
   ActingBegun: () => "開始代客戶操作",
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `登入伺服器 ${name} 的控制面板`,
+  CertificateTrusted: ({ fingerprint, name }) => `已信任伺服器 ${name} 的憑證 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了頁面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
@@ -340,6 +379,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "手動啟動每日工作",
+  HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
   HostedLooksOrdered: ({ services }) => `重新檢查了 ${format.number(services)} 個代管服務的網域`,
@@ -368,4 +408,28 @@ export const installation: Messages["installation"] = {
   billing: "帳單與付款",
   onHold: "擱置",
   inProgress: "處理中",
+};
+
+export const event: Messages["event"] = {
+  customer: "客戶",
+  subject: "主旨",
+  department: "部門",
+  assignee: "負責人",
+  product: "產品",
+  domain: "網域",
+  total: "總額",
+  status: "狀態",
+  open: "在 wsctl 中開啟",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `待開通：${service}`,
+      suspend: `待暫停：${service}`,
+      unsuspend: `待恢復：${service}`,
+      terminate: `待刪除：${service}`,
+      change: `待變更：${service}`,
+    })[action],
+  note: "此服務沒有控制面板，因此 wsctl 未在任何伺服器上執行此操作。請依服務頁面所示手動完成，然後回覆客戶或關閉工單。",
 };

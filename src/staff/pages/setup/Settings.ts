@@ -1,10 +1,12 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
-import { Array, Match, Option, pipe, Schema, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Record, Schema, String, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { PlaceForm } from "#components/Address";
+import { AddressFields } from "#components/Address";
+import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -14,18 +16,35 @@ import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
+import type { Address } from "#domain/Address";
 import type { Charge } from "#domain/Charge";
-import { GatewayName } from "#domain/Modules";
+import { Format, Untaxed } from "#domain/Electronic";
+import { GatewayName, MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import {
+  AccountNames,
+  Renewed,
+  Section,
+  sectionOf,
+  type Settings as Rules,
+  SettingsForm,
+  usualSeries,
+} from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
-import { ConsentBox, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import {
+  AfterOrder,
+  ConsentBox,
+  LockableField,
+  ProfileField,
+  ProjectPart,
+  RegistrationMode,
+  Restart,
+} from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
-import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
@@ -33,6 +52,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
+import { DaysAheadFields } from "../DaysAheadFields.ts";
+import { ListDepartments } from "../support/Desk.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
@@ -56,6 +77,34 @@ const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
+type CompanyAddress = NonNullable<Values["companyAddress"]>;
+
+const noCompanyAddress: CompanyAddress = {
+  area: "",
+  locality: "",
+  district: "",
+  postcode: "",
+  sortingCode: "",
+  lines: [],
+};
+
+/** Whether nothing of an address is written. */
+const isBlank = ({ lines, ...parts }: CompanyAddress): boolean =>
+  Array.every([...lines, ...Record.values(parts)], (text) => String.trim(text) === "");
+
+/**
+ * The address and the country of the company, edited as one address. The country stays where nothing else is written.
+ */
+const companyPlace = (whole: Form.Cell<Values, Values>): Form.Cell<typeof Address.Encoded, Values> => ({
+  path: "companyAddress",
+  value: { ...(whole.value.companyAddress ?? noCompanyAddress), country: whole.value.companyCountry ?? "" },
+  set: ({ country, ...parts }) =>
+    whole.set({
+      ...whole.value,
+      companyCountry: country === "" ? null : country,
+      companyAddress: isBlank(parts) ? null : parts,
+    }),
+});
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
 /** Accounts that nobody has entered yet. */
@@ -88,7 +137,10 @@ export const Settings = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { settings: { query: GetSettings, args: () => ({}) } },
+  queries: {
+    settings: { query: GetSettings, args: () => ({}) },
+    departments: { query: ListDepartments, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -102,6 +154,7 @@ export const Settings = Html.component({
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props.route.params;
+      const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
 
       /** The rules of the section, those that belong together in a group. */
       const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
@@ -113,7 +166,8 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, companyCountry, companyEmail, companyName, projects, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
+          form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -129,6 +183,10 @@ export const Settings = Html.component({
             | "cancelInvoicesAfter"
             | "cancelOrdersAfter"
             | "closeTicketsAfter"
+            | "deleteActivitiesAfter"
+            | "deleteAttachmentsAfter"
+            | "deleteMailsAfter"
+            | "deleteTicketsAfter"
             | "remindDaysBefore"
             | "suspendAfter"
             | "terminateAfter",
@@ -192,20 +250,12 @@ export const Settings = Html.component({
             group(
               "identity",
               fields.text(cell("companyName"), said("companyName")),
-              fields.area(cell("companyAddress"), { ...said("companyAddress"), rows: 3 }),
+              AddressFields(h, words, fields, companyPlace(form.whole)),
               fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
               fields.text(cell("companyTaxId"), said("companyTaxId")),
             ),
             group(
               "place",
-              PlaceForm(h, {
-                props: { country: Option.none(), language: words.language },
-                view: ({ codes }) =>
-                  fields.optionalSelect(cell("companyCountry"), {
-                    ...said("companyCountry"),
-                    options: countries(words.format, codes),
-                  }),
-              }),
               OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
               fields.select(cell("language"), { ...said("language"), options: languages }),
             ),
@@ -244,6 +294,7 @@ export const Settings = Html.component({
             group(
               "issue",
               counted(cell("invoiceDaysBefore"), "beforeDue", said("invoiceDaysBefore")),
+              fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
               // Most operators invoice every cycle alike. Days of their own are seen.
               h.details
                 .class("unfold")
@@ -269,6 +320,12 @@ export const Settings = Html.component({
             group(
               "collect",
               possibly("remindDaysBefore", 7, "beforeDue"),
+              fields.checkbox(cell("renewAhead"), said("renewAhead")),
+              renewAhead &&
+                DaysAheadFields(words, fields, cell("renewAheadDays"), {
+                  ...said("renewAheadDays"),
+                  unit: (days) => unitOf("beforeDue", days),
+                }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
@@ -326,7 +383,27 @@ export const Settings = Html.component({
             group(
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
+              fields.checkbox(cell("checkNewCustomers"), said("checkNewCustomers")),
+              fields.select(cell("afterOrder"), {
+                ...said("afterOrder"),
+                options: Array.map(AfterOrder.literals, (value) => ({ value, label: own.afterOrder[value] })),
+              }),
+              fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
+              counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               possibly("cancelOrdersAfter", 14, "afterDue"),
+              fields.optionalSelect(cell("handWork"), {
+                ...said("handWork"),
+                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+              }),
+            ),
+            group(
+              "accounts",
+              fields.radios(cell("accountNames"), {
+                ...said("accountNames"),
+                options: Array.map(AccountNames.literals, (value) => ({ value, label: own.accountNames[value] })),
+              }),
+              fields.integer(cell("panelPasswordLength"), said("panelPasswordLength")),
+              fields.checkbox(cell("panelPasswordSigns"), said("panelPasswordSigns")),
             ),
             group(
               "unpaid",
@@ -338,6 +415,13 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("cancellation"), said("cancellation")),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+              fields.checks(cell("customerActions"), {
+                ...said("customerActions"),
+                options: Array.map(MachineAction.literals, (value) => ({
+                  value,
+                  label: words.messages.vocabulary.machineAction[value],
+                })),
+              }),
             ),
             group(
               "panel",
@@ -453,6 +537,38 @@ export const Settings = Html.component({
                   ),
                 ]
               : []),
+          ],
+          einvoicing: () => [
+            group(
+              "receiving",
+              fields.select(cell("invoiceFormat"), {
+                ...said("invoiceFormat"),
+                options: formatOptions(words, Format.literals),
+              }),
+            ),
+            group(
+              "seller",
+              fields.text(cell("companyRegistration"), said("companyRegistration")),
+              fields.text(cell("invoiceContact"), said("invoiceContact")),
+              fields.optionalText(cell("invoicePhone"), { ...said("invoicePhone"), type: "tel" }),
+              PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
+            ),
+            group(
+              "paying",
+              fields.text(cell("bankAccount"), said("bankAccount")),
+              fields.text(cell("bankCode"), said("bankCode")),
+            ),
+            group(
+              "untaxed",
+              fields.optionalSelect(cell("untaxedCategory"), {
+                ...said("untaxedCategory"),
+                none: own.untaxedNone,
+                options: Array.map(Untaxed.literals, (value) => ({ value, label: own.untaxed[value] })),
+              }),
+              // A line taxed at zero names no reason, as the standard forbids one there.
+              (untaxedCategory === "E" || untaxedCategory === "O") &&
+                fields.translated(cell("untaxedReason"), said("untaxedReason")),
+            ),
           ],
           security: () => [
             group(
@@ -620,6 +736,13 @@ export const Settings = Html.component({
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
             group(
+              "deleting",
+              possibly("deleteActivitiesAfter", 365, "days"),
+              possibly("deleteMailsAfter", 365, "days"),
+              possibly("deleteAttachmentsAfter", 365, "days"),
+              possibly("deleteTicketsAfter", 365, "days"),
+            ),
+            group(
               "outside",
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtHostedDomains"), said("lookAtHostedDomains")),
@@ -781,4 +904,4 @@ export const Settings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer]));
+  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, ListDepartments.layer]));

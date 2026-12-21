@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `${what}（前払い金 ${share}）`,
   rest: (share, what) => `${what}（残金 ${share}）`,
   lateFee: "支払遅延手数料",
@@ -46,7 +45,8 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
-  Staff: ({ note }) => note,
+  WithParent: () => "対象のサービスとともに停止",
+  Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} の取消による返還`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} の減額による返還`,
   PaymentCredited: ({ payment }) => `支払い ${payment} の残高への返金`,
+  OrderWithdrawn: ({ order }) => `取り消された注文 ${order} のお支払い分`,
   RefundTaken: ({ refund }) => `返金 ${refund} に伴う差引き`,
   PaymentStruck: ({ payment }) => `支払い ${payment} の記録取消`,
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "追加オプション",
   admin: "管理者",
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
@@ -86,7 +86,11 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "ログイン用サービス",
   captcha: "ボット対策",
   application: "アプリケーション",
+  accessPoint: "Peppol アクセスポイント",
   authority: "税務当局",
+  boardNote: "掲示板のメモ",
+  calendarEvent: "予定",
+  campaign: "キャンペーン",
   billable: "請求項目",
   cannedReply: "定型文",
   category: "カテゴリー",
@@ -95,14 +99,19 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  domain: "ドメイン",
+  followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリ",
   download: "ダウンロード",
   export: "エクスポート",
   gateway: "お支払い方法",
+  hook: "通知",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
+  order: "注文",
+  orderLabel: "注文ステータス",
   picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
@@ -112,6 +121,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "レジストラ",
   role: "役割",
   server: "サーバー",
+  serverGroup: "サーバーグループ",
+  service: "サービス",
   store: "バケット",
   settings: "設定",
   taskList: "タスクリスト",
@@ -120,6 +131,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketRule: "お問い合わせのルール",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
+  todo: "タスク",
   user: "ユーザー",
 };
 
@@ -179,6 +191,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
   DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Peppol での請求書 ${number}：${vocabulary.deliveryState[state]}`
+      : `Peppol での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
@@ -186,8 +202,16 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
+  OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `注文 ${order} のステータスを解除` : `注文 ${order} のステータスを「${label}」に設定`,
+  OrderReferred: ({ order, affiliate }) => `注文 ${order} の紹介者を「${affiliate}」に設定`,
+  OrderNotReferred: ({ order }) => `注文 ${order} の紹介者を解除`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,
@@ -197,6 +221,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      start: `サービス ${service} のマシンを起動`,
+      shutdown: `サービス ${service} のマシンをシャットダウン`,
+      reboot: `サービス ${service} のマシンを再起動`,
+      reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -206,8 +234,16 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
-  AddonOrdered: ({ service, addon }) => `サービス ${service} に追加オプション ${addon} を注文`,
+  ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
+  ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
+  ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
+  ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
+  ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
+  PricesChanged: ({ of, count }) =>
+    `${format.number(count)} 件の${of === "Services" ? "サービス" : "ドメイン"}の料金を変更`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
+  DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,
@@ -240,6 +276,7 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
+  CampaignMoved: ({ name, status }) => `キャンペーン「${name}」: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
   ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
@@ -303,6 +340,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
   MailsChosen: () => "受け取るメールを選びました",
+  ReceivingChosen: () => "請求書の受け取り方法を選びました",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
@@ -334,6 +372,8 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
+  ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
+  CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
@@ -350,6 +390,7 @@ export const activity: Messages["activity"] = (format) => ({
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: () => "日次処理を手動で開始",
+  HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
@@ -380,4 +421,28 @@ export const installation: Messages["installation"] = {
   billing: "お支払い",
   onHold: "保留",
   inProgress: "対応中",
+};
+
+export const event: Messages["event"] = {
+  customer: "顧客",
+  subject: "件名",
+  department: "部署",
+  assignee: "担当者",
+  product: "商品",
+  domain: "ドメイン",
+  total: "合計",
+  status: "状態",
+  open: "wsctl で開く",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `要セットアップ：${service}`,
+      suspend: `要停止：${service}`,
+      unsuspend: `要再開：${service}`,
+      terminate: `要削除：${service}`,
+      change: `要変更：${service}`,
+    })[action],
+  note: "このサービスにはコントロールパネルがないため、wsctl はサーバー上でこの作業を行っていません。サービスのページの内容に従って手作業で行い、その後お客様に返信するか、チケットをクローズしてください。",
 };

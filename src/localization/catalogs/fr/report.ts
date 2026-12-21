@@ -38,12 +38,12 @@ export const report: Messages["report"] = {
     products: {
       title: "Ventes par produit",
       about:
-        "Services commandés pendant la période, et montants payés pour les services du produit, avec leurs services complémentaires et changements de formule. Les taxes ajoutées au prix ne sont pas comprises.",
+        "Services commandés pendant la période, et montants payés pour les services du produit, avec leurs options supplémentaires et changements de formule. Les taxes ajoutées au prix ne sont pas comprises.",
     },
     recurring: {
       title: "Revenu mensuel récurrent",
       about:
-        "Ce que les services, services complémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
+        "Ce que les services, options supplémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
     },
     taxes: {
       title: "Taxes",
@@ -88,7 +88,16 @@ export const report: Messages["report"] = {
       about:
         "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
     },
-    servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
+    servers: {
+      title: "Charge des serveurs",
+      about:
+        "Nombre de services sur chaque serveur, ce qu’ils rapportent et ce que coûte le serveur par mois, dans votre devise.",
+    },
+    usage: {
+      title: "Comptes les plus remplis",
+      about:
+        "Ce que chaque service actif utilisait lors de la dernière interrogation de son panneau, au cours de la semaine passée. Tailles en mégaoctets, parts des limites.",
+    },
     support: {
       title: "Assistance par service",
       about: "Demandes ouvertes pendant la période, rapidité et qualité des réponses.",
@@ -214,6 +223,13 @@ export const report: Messages["report"] = {
     suspended: "Suspendus",
     pending: "En attente",
     limit: "Limite",
+    income: "Revenus par mois",
+    cost: "Coût par mois",
+    margin: "Marge par mois",
+    disk: "Disque (Mo)",
+    diskShare: "De la limite de disque",
+    traffic: "Trafic (Mo)",
+    trafficShare: "De la limite de trafic",
     department: "Service",
     tickets: "Demandes",
     stillOpen: "Encore ouverts",
@@ -236,6 +252,8 @@ export const report: Messages["report"] = {
     registeredOn: "Enregistré le",
     lastSignIn: "Dernière connexion",
     nextDue: "Prochaine échéance",
+    quantity: "Quantité",
+    endsOn: "Prend fin le",
     recurring: "Montant récurrent",
     number: "Numéro",
     issuedOn: "Émise le",

@@ -30,7 +30,11 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     server: ({ params }) => inquiry(Servers.view(params.id)),
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),
+    enterServer: ({ params }) => explained(Provisioning.enter(params.id)),
+    serverGroups: () => inquiry(Servers.groups),
+    saveServerGroup: ({ payload }) => operation(Servers.saveGroup(payload)),
     serverConnection: ({ params }) => Provisioning.connection(params.id),
+    trustCertificate: ({ params, payload }) => operation(Servers.trust(params.id, payload.certificate)),
 
     mailAccounts: () => inquiry(MailAccounts.list),
     addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
@@ -49,6 +53,8 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     authorities: () => inquiry(Modules.authorityList),
     saveAuthority: ({ payload }) => explained(Modules.saveAuthority(payload)),
+    accessPoints: () => inquiry(Modules.accessPointList),
+    saveAccessPoint: ({ payload }) => explained(Modules.saveAccessPoint(payload)),
 
     currencies: () => inquiry(Currencies.list),
     addCurrency: ({ payload }) => operation(Currencies.add(payload)),

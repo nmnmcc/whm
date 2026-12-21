@@ -1,7 +1,6 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
-  waiting: "Esperando alguém",
   quiet: "Nada está esperando. Aproveite a calma.",
   orders: "Pedidos para verificar",
   tickets: "Chamados para responder",
@@ -9,13 +8,52 @@ export const overview: StaffTexts["overview"] = {
   services: "Serviços ainda não criados",
   failures: "Tarefas com falha",
   invoices: "Faturas em atraso",
-  running: "O que está ativo",
   activeServices: "Serviços ativos",
   activeDomains: "Domínios ativos",
   activeCustomers: "Clientes ativos",
-  income: "Receita",
   today: "Hoje",
   month: "Este mês",
+  parts: {
+    waiting: "Esperando alguém",
+    todos: "Suas tarefas",
+    trend: "Pedidos e receita",
+    income: "Receita",
+    running: "O que está ativo",
+    activity: "Últimas atividades",
+    customersOnline: "Clientes on-line",
+    staffOnline: "Equipe on-line",
+  },
+  arrange: "Organizar esta página",
+  about: "A ordem e o que aparece valem só para você. O que está recolhido mostra apenas o nome.",
+  show: "Exibição",
+  look: {
+    open: "Aberto",
+    folded: "Recolhido",
+    hidden: "Oculto",
+  },
+  steps: {
+    day: "Dias",
+    month: "Meses",
+    year: "Anos",
+  },
+  ordersPer: {
+    day: "Pedidos por dia",
+    month: "Pedidos por mês",
+    year: "Pedidos por ano",
+  },
+  incomePer: {
+    day: (c) => `Receita por dia em ${c}`,
+    month: (c) => `Receita por mês em ${c}`,
+    year: (c) => `Receita por ano em ${c}`,
+  },
+  allTodos: "Todas as tarefas",
+  allActivity: "Todo o registro",
+  noTodos: "Você não tem nada para fazer.",
+  nobody: "Nenhum cliente esteve aqui nos últimos 15 minutos.",
+  lastMinutes: (c) => `Nos últimos 15 minutos: ${c}`,
+  seen: "Visto por último",
+  noServers: "Ainda não há servidores.",
+  undrawn: "Ainda não há nada para mostrar.",
   newRelease: {
     title: (version: string) => `O wsctl ${version} foi lançado`,
     about: (running: string, day: string) =>

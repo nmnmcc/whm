@@ -5,21 +5,27 @@
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
-import { AddonInput } from "#domain/Addons";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
+import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
+import { CampaignInput } from "#domain/Campaigns";
+import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { FollowUpInput } from "#domain/FollowUps";
+import { NewHook, unconditional } from "#domain/Hooks";
+import type { ProductId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
 import { GatewayInput } from "#domain/Modules";
+import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -44,6 +50,7 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import { TodoInput } from "#domain/Todos";
 import type { ExtensionLabel } from "#domain/Vocabulary";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
@@ -164,8 +171,19 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     payload: yield* given(SettingsChange, {
       shareOn: ["facebook", "linkedin", "line"],
       companyEmail: "hello@example.com",
-      companyAddress: "千代田区丸の内1-1-1",
+      // The example of the tax office, which no company has, as its check digit is wrong.
+      companyRegistration: "1234567890123",
+      companyTaxId: "T1234567890123",
+      companyAddress: {
+        area: "13",
+        locality: "千代田区",
+        district: "",
+        postcode: "100-0005",
+        sortingCode: "",
+        lines: ["丸の内1-1-1"],
+      },
       affiliates: true,
+      renewAhead: true,
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
@@ -204,6 +222,59 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
     }),
   });
+  yield* staff.planning.addTodo({
+    payload: yield* given(TodoInput, {
+      title: "Renew the contract with the data centre",
+      text: "The prices for power go up in spring.",
+      dueOn: null,
+      assigneeId: null,
+      status: "pending",
+    }),
+  });
+  const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* staff.planning.addEvent({
+    payload: yield* given(CalendarEventInput, {
+      title: "Team meeting",
+      text: "What went wrong, and what comes next week.",
+      startsOn: meetsOn,
+      endsOn: meetsOn,
+      startsAt: "10:00",
+      endsAt: "10:45",
+      repeats: "weekly",
+      until: null,
+    }),
+  });
+  yield* staff.planning.addNote({
+    payload: yield* given(BoardNoteInput, {
+      title: "Telephone",
+      text: "From ten to six, Monday to Friday. Whoever is in first switches it on.",
+      hue: "yellow",
+      readers: [],
+      editors: [],
+    }),
+  });
+  yield* Effect.forEach(
+    [
+      {
+        name: "Orders and tickets",
+        enabled: true,
+        events: ["OrderPlaced", "TicketOpened"],
+        destination: { _tag: "Mail", to: ["office@example.com"] },
+      },
+      {
+        name: "Bookkeeping",
+        // Its address is only an example, which nobody shall be asked for.
+        enabled: false,
+        events: ["InvoiceIssued", "InvoicePaid", "PaymentRefunded"],
+        destination: { _tag: "Program", url: "https://books.example/wsctl" },
+      },
+    ] as const,
+    (hook) =>
+      Effect.flatMap(
+        given(NewHook, { conditions: unconditional, withContact: false, language: "en", ...hook }),
+        (payload) => staff.hooks.add({ payload }),
+      ),
+  );
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
       name: "Tokyo 1",
@@ -216,6 +287,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       maxAccounts: 200,
       disabled: false,
       groupName: "shared",
+      location: "Tokyo",
+      monthlyCost: 12_000,
       publicName: "Tokyo 1",
       checks: ["web", "mail", "ftp"],
       statusUrl: "https://tokyo1.example.net/status.json",
@@ -279,26 +352,35 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   const product = {
-    plan: null,
-    serverGroup: "",
+    delivery: { _tag: "Staff" },
+    suspendsParent: false,
+    quantities: "one",
     setup: "payment",
     requireDomain: false,
     taxable: true,
     hidden: false,
     retired: false,
     welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
     upgrades: [],
     addons: [],
+    parents: [],
     optionGroups: [],
     stock: null,
   } as const;
-  const recurring = { _tag: "Recurring", billingDay: null, chargeNextDays: 0 } as const;
+  const recurring = {
+    _tag: "Recurring",
+    billingDay: null,
+    chargeNextDays: 0,
+    periods: null,
+    renewAhead: null,
+  } as const;
   const business = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "business" },
       name: { en: "Business", ja: "ビジネス" },
-      slug: "business",
       description: {
         en: "50 GB of storage\n20 mail accounts\nDaily backups",
         de: "50 GB Speicher\n20 E-Mail-Konten\nTägliche Sicherungen",
@@ -311,9 +393,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const starter = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "starter" },
       name: { en: "Starter", ja: "スターター" },
-      slug: "starter",
       description: {
         en: "10 GB of storage\n3 mail accounts",
         de: "10 GB Speicher\n3 E-Mail-Konten",
@@ -328,9 +409,24 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "trial" },
+      name: { en: "Trial", de: "Testphase", ja: "お試し" },
+      description: {
+        en: "Starter for 14 days, without charge",
+        de: "Starter für 14 Tage, kostenlos",
+        ja: "スターターを 14 日間無料で",
+      },
+      kind: "hosting",
+      payment: { _tag: "Free" },
+      termDays: 14,
+      upgrades: [starter],
+    }),
+  });
+  yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...product,
+      place: { groupId: hosting, slug: "site-migration" },
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
-      slug: "site-migration",
       description: { en: "We move your site from another provider to us." },
       kind: "other",
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
@@ -340,13 +436,28 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const machine = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: machines,
+      place: { groupId: machines, slug: "vps-s" },
       name: { en: "VPS S" },
-      slug: "vps-s",
       description: { en: "2 cores, 4 GB of memory, 80 GB of storage" },
       kind: "server",
-      plan: { name: "cpanel", settings: { package: "vps-s", dedicatedIp: true, reseller: false } },
-      serverGroup: "shared",
+      delivery: {
+        _tag: "Account",
+        plan: {
+          name: "cpanel",
+          settings: {
+            package: "vps-s",
+            dedicatedIp: true,
+            reseller: false,
+            resellerAccounts: null,
+            resellerDiskGigabytes: null,
+            resellerTrafficGigabytes: null,
+            oversell: false,
+            keepDns: false,
+          },
+        },
+        serverGroup: "shared",
+      },
+      quantities: "several",
       payment: { ...recurring, prices: inEuros(900) },
     }),
   });
@@ -395,14 +506,23 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ],
     }),
   });
-  yield* catalog.addAddon({
-    payload: yield* given(AddonInput, {
+  const extra = { ...product, place: null, kind: "other", parents: [starter, business] } as const;
+  yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...extra,
       name: { en: "Hourly backups", de: "Stündliche Sicherungen" },
-      description: { en: "Kept for 30 days." },
-      taxable: true,
-      retired: false,
-      products: [starter, business],
-      prices: inEuros(300),
+      description: { en: "Kept for 30 days.", de: "30 Tage aufbewahrt" },
+      delivery: { _tag: "Feature", feature: { key: "feature.backup", value: "1" } },
+      payment: { ...recurring, prices: inEuros(300) },
+    }),
+  });
+  const storage = yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...extra,
+      name: { en: "More storage, 10 GB", de: "10 GB mehr Speicher" },
+      description: {},
+      quantities: "scaling",
+      payment: { ...recurring, prices: inEuros(100) },
     }),
   });
   const everywhere = yield* catalog.addExtensionCategory({
@@ -492,7 +612,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       notes: "",
     }),
   });
-  return { starter, machine };
+  return { starter, storage, machine };
 });
 
 const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
@@ -595,12 +715,67 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   });
 });
 
+/** A campaign that is ready to go, and mails that go out by themselves. */
+const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, starter: ProductId) {
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Tips after the first week",
+      enabled: true,
+      conditions: { moment: { _tag: "Registered", days: 7 }, customers: anyCustomer },
+      draft: {
+        en: {
+          subject: "Your first week with us",
+          body: "{{greeting}}\n\nThree things that our customers find useful: daily backups, the status page and the help articles.\n\n{{signature}}",
+        },
+        de: {
+          subject: "Ihre erste Woche bei uns",
+          body: "{{greeting}}\n\nDrei Dinge, die unsere Kundschaft nützlich findet: tägliche Sicherungen, die Statusseite und die Hilfeartikel.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+    }),
+  });
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Starter is renewed soon",
+      enabled: true,
+      conditions: {
+        moment: { _tag: "Renewal", days: 14, of: { ...anyService, products: [starter] } },
+        customers: anyCustomer,
+      },
+      draft: {
+        en: {
+          subject: "Starter is renewed in two weeks",
+          body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
+        },
+      },
+      isMarketing: true,
+    }),
+  });
+  yield* staff.campaigns.add({
+    payload: yield* given(CampaignInput, {
+      name: "New data centre",
+      conditions: { ...anyCustomer, services: [{ ...anyService, statuses: ["active"], atLeast: 1, atMost: null }] },
+      draft: {
+        en: {
+          subject: "Your site moves to a faster data centre",
+          body: "{{greeting}}\n\nOn the first Sunday of next month, between two and four in the morning, your site moves. You need not do anything.\n\n{{signature}}",
+        },
+      },
+      isMarketing: false,
+      portion: 50,
+      minutes: 5,
+    }),
+  });
+});
+
 /** Fills the installation at an address. Answers the mails that people wrote meanwhile. */
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, starter } = yield* catalogue(office);
+  const { machine, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(office);
+  yield* mailings(office, starter);
 
   const visitors = yield* Effect.forEach(people, (person) =>
     Effect.gen(function* () {
@@ -692,7 +867,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       registrant,
       notes: "Please start on Monday.",
       cart: {
-        products: [{ productId: starter, cycle: "monthly", domain: "toechter.example", choices: [], addons: [] }],
+        products: [
+          {
+            productId: starter,
+            parentId: null,
+            quantity: 1,
+            cycle: "monthly",
+            domain: "toechter.example",
+            choices: [],
+            addons: [{ productId: storage, quantity: 3 }],
+          },
+        ],
         domains: Array.map(["toechter.de", "schmidt-und-toechter.org"], (name) => ({
           name,
           kind: "register" as const,
@@ -703,6 +888,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           language: null,
         })),
         renewals: [],
+        renewedServices: [],
         promotion: "WELCOME",
       },
     }),
@@ -736,9 +922,12 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(Placement, {
       ...placement,
       cart: {
-        products: [{ productId: machine, cycle: "annually", domain: null, choices: [], addons: [] }],
+        products: [
+          { productId: machine, parentId: null, quantity: 1, cycle: "annually", domain: null, choices: [], addons: [] },
+        ],
         domains: [],
         renewals: [],
+        renewedServices: [],
         promotion: null,
       },
     }),
@@ -914,5 +1103,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
+  yield* office.staff.logs.orderDaily();
   return lettersAbout(ticket.number);
 });

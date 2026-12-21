@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CustomerSession, StaffSession, UserSession } from "./Access.ts";
+import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { OtherSignIn } from "./Identities.ts";
@@ -13,7 +14,7 @@ import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { FoundText, inEach } from "./Translated.ts";
-import { ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
+import { AfterOrder, ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -64,6 +65,10 @@ export const SiteView = Schema.Struct({
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
+  /** What customers see first when they have ordered. */
+  afterOrder: AfterOrder,
+  /** Whether customers can renew services before they are invoiced. */
+  renewAhead: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
   /** How long a password has to be that someone chooses. */
@@ -79,6 +84,8 @@ export const SiteView = Schema.Struct({
   /** Whether staff keep projects, and whether customers see theirs. */
   projects: Schema.Boolean,
   projectsShown: Schema.Boolean,
+  /** What accounts receive of their documents unless they choose, and what they can choose. */
+  einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
 });
 export type SiteView = typeof SiteView.Type;
 

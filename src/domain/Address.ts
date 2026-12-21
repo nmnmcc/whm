@@ -10,7 +10,10 @@ import { CountryCode, Line, OptionalCode, OptionalLine } from "./Text.ts";
 
 export const Address = Schema.Struct({
   country: CountryCode,
-  /** The state, province, prefecture or the like: its ISO 3166-2 code if it has one. */
+  /**
+   * The state, province, prefecture or the like. Where the country has a list of them, it is the code of one, as the
+   * form of the country's addresses names it; elsewhere it is written freely.
+   */
   area: OptionalLine,
   /** The city, town or village. */
   locality: OptionalLine,
