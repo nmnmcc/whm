@@ -99,6 +99,18 @@ const notified = Effect.gen(function* () {
 /** All that the page that hands the browser on runs: it posts its form. */
 const posting = "document.forms[0].submit();";
 
+/** How the page looks for the moment that it is seen: its button in the middle, in the letters of the system. */
+const look =
+  "body{display:grid;place-items:center;min-block-size:100vh;margin:0;font:1rem system-ui,sans-serif}" +
+  "button{font:inherit;padding-block:.75rem;padding-inline:1.5rem;border-radius:1.25rem}";
+
+/** What the policy of the page names, so that it runs and shows nothing else. */
+const hashOf = (text: string) =>
+  Effect.map(
+    Digest.Digest.use((digest) => digest.digest(Digest.sha256, new TextEncoder().encode(text))),
+    (hash) => `'sha256-${Base64.encode(hash)}'`,
+  );
+
 /**
  * Hands the browser on to a page of a processor with the form that it wants
  * posted. The page may only post that form there, and run the one line that
@@ -116,12 +128,11 @@ const forward = Effect.gen(function* () {
     Record.toEntries(fields),
     ([name, value]) => `<input type="hidden" name="${escaped(name)}" value="${escaped(value)}">`,
   );
-  const hash = yield* Digest.Digest.use((digest) => digest.digest(Digest.sha256, new TextEncoder().encode(posting)));
   const document = Array.join(
     [
       `<!doctype html><html lang="${language}"><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">`,
-      `<title>${onward}</title></head>`,
+      `<title>${onward}</title><style>${look}</style></head>`,
       `<body><form method="post" action="${escaped(url.href)}">${Array.join(inputs, "")}`,
       `<button type="submit">${onward}</button></form><script>${posting}</script></body></html>`,
     ],
@@ -136,7 +147,8 @@ const forward = Effect.gen(function* () {
       "content-security-policy": Array.join(
         [
           "default-src 'none'",
-          `script-src 'sha256-${Base64.encode(hash)}'`,
+          `script-src ${yield* hashOf(posting)}`,
+          `style-src ${yield* hashOf(look)}`,
           `form-action ${url.origin}`,
           "base-uri 'none'",
           "frame-ancestors 'none'",

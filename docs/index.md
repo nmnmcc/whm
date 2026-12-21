@@ -45,10 +45,11 @@ If you come from another billing system, look here first.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
-- **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps accounts to charge
-  later, but not cards. Chargebacks at Mollie cannot be answered from wsctl, Authorize.net tells none, and
-  the fees of both are not booked. Authorize.net takes one currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in the currency of the invoice, and the gain or loss of exchange
-  until the payout is not booked. Evidence for a dispute is text: files, such as a signed contract, are
+- **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps
+  accounts to charge later, but not cards. Chargebacks at Mollie cannot be answered from wsctl, Authorize.net tells none,
+  and the fees of both are not booked. Authorize.net takes one currency, and pays back bank payments only in its
+  Merchant Interface. A way that takes another currency is booked in the currency of the invoice, and the gain or loss
+  of exchange until the payout is not booked. Evidence for a dispute is text: files, such as a signed contract, are
   attached at Stripe.
 - **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates, and customers read their [projects](projects.md) but do not write in them.
@@ -72,8 +73,8 @@ wsctl is complete in scope and young in use. What these pages describe is implem
 panels, registrars, payment providers and mailboxes against simulated systems and not against live accounts. No provider
 runs it in production yet.
 
-So try it with your own test accounts first: Stripe, PayPal, Mollie, Authorize.net, GoCardless, Namecheap, NameSilo and ResellerClub each have an environment
-for tests, and a panel can have a package that nobody buys.
+So try it with your own test accounts first: Stripe, PayPal, Mollie, Authorize.net, GoCardless, Namecheap, NameSilo and
+ResellerClub each have an environment for tests, and a panel can have a package that nobody buys.
 
 ## Where to go next
 

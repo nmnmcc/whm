@@ -222,13 +222,18 @@ layer(services, { buildPerTest: true })("The way to a processor that wants a for
           '<input type="hidden" name="token" value="a&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">' +
           '<button type="submit">Weiter zum Zahlungsanbieter</button></form>',
       );
-      // The page may run its one script, and post nowhere else.
-      const [, script = ""] = Option.getOrElse(String.match(/<script>(.*)<\/script>/)(html), () => []);
-      const digest = yield* Digest.Digest.use((one) => one.digest(Digest.sha256, new TextEncoder().encode(script)));
-      const hash = Base64.encode(digest);
+      // The page may run its one script and its one style, and post nowhere else.
+      const hashOf = Effect.fnUntraced(function* (element: string) {
+        const pattern = new RegExp(`<${element}>(.*)</${element}>`);
+        const [, text = ""] = Option.getOrElse(String.match(pattern)(html), () => []);
+        return Base64.encode(
+          yield* Digest.Digest.use((one) => one.digest(Digest.sha256, new TextEncoder().encode(text))),
+        );
+      });
       assert.strictEqual(
         answer.headers.get("content-security-policy"),
-        `default-src 'none'; script-src 'sha256-${hash}'; form-action https://accept.authorize.net; ` +
+        `default-src 'none'; script-src 'sha256-${yield* hashOf("script")}'; ` +
+          `style-src 'sha256-${yield* hashOf("style")}'; form-action https://accept.authorize.net; ` +
           "base-uri 'none'; frame-ancestors 'none'",
       );
       assert.strictEqual(answer.headers.get("cache-control"), "no-store");

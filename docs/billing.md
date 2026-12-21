@@ -293,9 +293,10 @@ customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Kept payment methods
 
-Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at PayPal, and never at
-wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for renewals** is on there. A customer gives one when paying at Stripe,
-or without paying with **Add with Stripe** and the like on their page of payment methods. Staff do the same for a customer
+Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
+PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
+renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
+like on their page of payment methods. Staff do the same for a customer
 on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
 in to their PayPal account to approve it.
 
@@ -305,7 +306,7 @@ or number by itself, wsctl takes it over. A bank account has no end.
 
 Customers choose which one is charged. Whether they can also remove one is **Let customers remove kept payment methods**
 in **Setup → Invoices**. If it is off, only staff can, so that renewals are charged as agreed. Removing one here removes it at
-Stripe as well. wsctl charges the preferred one:
+the provider as well. wsctl charges the preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
 - and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
@@ -317,7 +318,7 @@ a mail. A payment that the bank wants the customer to confirm counts as declined
 
 **Tell customers whose card ends this month** sends a mail for each card in its last month, on the day of the month that
 you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
-at Stripe on the first of the next month, unless **Keep cards that have ended** is on.
+at the provider on the first of the next month, unless **Keep cards that have ended** is on.
 
 ### The payment provider of a service and of an invoice
 
