@@ -61,7 +61,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
 | Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
-| Hetzner Cloud | 443        | API token                      | no                 | no                    | server type                  | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | traffic            | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
 
 cPanel & WHM, DirectAdmin, InterWorx and Plesk need a domain, except for a reseller at Plesk. Proxmox VE changes cores
@@ -293,7 +293,8 @@ as `nbg1`.
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
-wsctl does not show what a machine uses: Hetzner tells its traffic, but not how full its disk is.
+What a machine uses is its traffic in both directions in the current billing period of Hetzner. Hetzner does not tell how
+full its disk is, and the traffic that it includes is not a limit of the service, so wsctl shows none.
 
 ### Pterodactyl
 

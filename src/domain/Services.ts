@@ -157,7 +157,8 @@ const Megabytes = Schema.Finite;
 
 /** What a service uses of its server. */
 export const Usage = Schema.Struct({
-  diskMegabytes: Megabytes,
+  /** Nothing if the panel does not tell. */
+  diskMegabytes: Schema.NullOr(Megabytes),
   /** Nothing if there is no limit. */
   diskLimit: Schema.NullOr(Megabytes),
   /** Nothing if the panel does not tell. */

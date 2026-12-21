@@ -72,10 +72,13 @@ const machine = ({
   labels = { "wsctl-service": shop.id },
   status = "running",
   type = "cpx22",
+  isCounted = true,
 }: {
   readonly labels?: Readonly<Record<string, string>>;
   readonly status?: string;
   readonly type?: string;
+  /** Hetzner has counted the traffic of the machine. */
+  readonly isCounted?: boolean;
 } = {}): Schema.Json => ({
   id: 42,
   name: "example.com",
@@ -90,9 +93,9 @@ const machine = ({
   rescue_enabled: false,
   locked: false,
   backup_window: null,
-  outgoing_traffic: 123_456,
-  ingoing_traffic: 123_456,
-  included_traffic: 654_321,
+  outgoing_traffic: isCounted ? 536_870_912 : null,
+  ingoing_traffic: isCounted ? 1_073_741_824 : null,
+  included_traffic: 21_990_232_555_520,
   protection: { delete: false, rebuild: false },
   labels,
   volumes: [],
@@ -385,6 +388,24 @@ describe("A machine of Hetzner Cloud", () => {
       });
       assert.isUndefined(hypervisor.setPassword);
       assert.isUndefined(hypervisor.login);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("tells the traffic of the current billing period in megabytes, but not how full the disk is", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([reading(), reading(machine({ isCounted: false }))]);
+      const usage = hypervisor.usage ?? (() => Effect.die("Hetzner tells what is used."));
+      assert.deepStrictEqual(yield* usage(account), {
+        diskMegabytes: null,
+        diskLimit: null,
+        trafficMegabytes: 1536,
+        trafficLimit: null,
+      });
+      assert.deepStrictEqual(yield* failureOf(usage(account)), {
+        reason: "Unreachable",
+        detail: "Hetzner does not tell yet what the machine uses.",
+      });
       yield* assertHeard;
     }),
   );

@@ -402,7 +402,8 @@ export const usageDays = snakeCase.table(
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
     day: day().notNull(),
-    diskMegabytes: integer().notNull(),
+    /** Null if the panel does not tell. */
+    diskMegabytes: integer(),
     diskLimit: integer(),
     /** Null if the panel does not tell. */
     trafficMegabytes: integer(),

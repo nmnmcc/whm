@@ -12,6 +12,10 @@
  *
  * Hetzner chooses a new password of root itself, which wsctl keeps as the
  * password of the service. It can do so only while the machine runs.
+ *
+ * What a machine uses is its traffic in the current billing period of Hetzner.
+ * Hetzner does not tell how full a disk is, and the traffic that it includes
+ * is a matter between Hetzner and the operator, not a limit of the service.
  */
 import { Array, Effect, Option, Record, Redacted, Schedule, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -44,6 +48,9 @@ const Machine = Schema.Struct({
   status: Schema.String,
   labels: Schema.Record(Schema.String, Schema.String),
   server_type: Schema.Struct({ id: Schema.Int, name: Schema.String }),
+  /** In bytes, in the current billing period. Nothing while Hetzner has not counted yet. */
+  outgoing_traffic: Schema.NullOr(Schema.Finite),
+  ingoing_traffic: Schema.NullOr(Schema.Finite),
 });
 type Machine = typeof Machine.Type;
 
@@ -254,6 +261,18 @@ export const hetzner: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
           yield* perform(
             on(machine, "change_type").pipe(bodyJsonUnsafe({ server_type: serverType, upgrade_disk: true })),
           );
+        }),
+        usage: Effect.fn("Hetzner.usage")(function* (account) {
+          const { ingoing_traffic, outgoing_traffic } = yield* existing(account);
+          if (ingoing_traffic === null || outgoing_traffic === null) {
+            return yield* unreachable("Hetzner does not tell yet what the machine uses.");
+          }
+          return {
+            diskMegabytes: null,
+            diskLimit: null,
+            trafficMegabytes: Math.round((ingoing_traffic + outgoing_traffic) / 1024 ** 2),
+            trafficLimit: null,
+          };
         }),
         newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
           const machine = yield* existing(account);

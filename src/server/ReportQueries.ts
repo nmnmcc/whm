@@ -825,7 +825,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by greatest(
         ${shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
         ${shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}
-      ) desc nulls last, latest.disk_megabytes desc, ${services.id}`,
+      ) desc nulls last, latest.disk_megabytes desc nulls last, ${services.id}`,
   }),
   support: (question) => ({
     columns: {
