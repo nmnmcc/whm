@@ -121,6 +121,21 @@ export const mail: Messages["mail"] = {
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "{{invoice}} の自動決済に使えるお支払い方法がありません",
+      body: letter(
+        "{{invoice}} を自動で決済しようとしましたが、そのためのお支払い方法が保存されていません。",
+        "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
+        "こちらからお支払いください。次回のためにお支払い方法を保存することもできます。\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "カード {{description}} の有効期限が今月で切れます",
+      body: letter(
+        "カード {{description}} の有効期限は {{validUntil}} です。それ以降は、このカードで更新料金を決済できません。",
+        "カード会社から新しいカードが届いている場合は、こちらで追加するか、新しい有効期限を入力してください。\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "まとめてのお支払いのご案内：{{invoice}}",
       body: letter(
@@ -397,6 +412,14 @@ export const mail: Messages["mail"] = {
         "次の処理に失敗しました：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
         "理由：{{reason}}",
         "再実行または破棄はこちらから行えます。\n{{link}}",
+      ),
+    },
+    StaffDispute: {
+      subject: "異議申し立て：{{customer}} の {{amount}}",
+      body: paragraphs(
+        "{{customer}} が {{provider}} での支払い {{payment}} のうち {{amount}} に異議を申し立てました。理由：{{reason}}",
+        "{{#dueBy}}{{dueBy}} まで回答できます。{{/dueBy}}{{^dueBy}}現時点で回答は不要です。{{/dueBy}}",
+        "異議申し立てはこちらです。\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {

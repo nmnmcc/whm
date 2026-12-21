@@ -8,6 +8,7 @@ import { TicketNumber } from "#domain/Support";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Totals from "#server/Totals";
@@ -120,6 +121,42 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
       assert.deepStrictEqual(totals.tickets, { going: 1, all: 2 });
       assert.deepStrictEqual(totals.services, { going: 0, all: 0 });
       assert.strictEqual(totals.months, 15);
+    }),
+  );
+
+  test.effect("keep as fees what a payment provider kept of a payment that it took back, and for taking it back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const invoice = yield* raised(id, 1000, World.begin);
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(invoice.id), (now) =>
+          Ledger.receive(now, {
+            gateway: "stripe",
+            reference: "pi_1",
+            amount: Amount.Amount.make(1000),
+            fee: Amount.Amount.make(59),
+          }),
+        ),
+      );
+      yield* World.tell({
+        _tag: "Disputed",
+        payment: "pi_1",
+        reference: "du_1",
+        amount: World.dollars(1000),
+        reason: "fraudulent",
+        state: "lost",
+        dueBy: null,
+        fee: World.dollars(1500),
+        takesBack: true,
+      });
+
+      const totals = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
+      assert.deepStrictEqual(
+        [totals.received.amount, totals.refunded.amount, totals.fees.amount, totals.net.amount],
+        [0, 0, 1559, -1559],
+      );
+      assert.deepInclude(totals.invoices, { standing: "open", count: 1, sum: World.dollars(1000) });
     }),
   );
 });

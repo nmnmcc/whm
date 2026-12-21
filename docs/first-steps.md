@@ -51,8 +51,9 @@ that by itself.
 ## 3. Currencies
 
 The currency from the installation is the default one. Others are added in **Setup → Currencies**, with an exchange rate. The
-rate proposes prices and converts your late fee and the like. No customer ever pays a converted price: each product has a
-price of its own in each currency, and what has none is not offered in it.
+rate proposes prices and converts your late fee and the like. Each product has a price of its own in each currency, and what
+has none is not offered in it. These prices can also [follow the rates](billing.md#several-currencies) of the European
+Central Bank.
 
 ## 4. Mail
 

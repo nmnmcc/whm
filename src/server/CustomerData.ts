@@ -26,6 +26,7 @@ const {
   customerFiles,
   customerNotes,
   customers,
+  disputes,
   domains,
   emailLogs,
   invoiceItems,
@@ -104,6 +105,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       allocations: of(allocations, allocations.invoiceId, invoicesOf),
       jointPayments: own(jointPayments, jointPayments.customerId),
       creditEntries: own(creditEntries, creditEntries.customerId),
+      disputes: own(disputes, disputes.customerId),
     },
     support: {
       tickets: own(tickets, tickets.customerId),

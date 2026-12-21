@@ -115,6 +115,21 @@ export const mail: Messages["mail"] = {
         "請檢查該付款方式，或在此付款：\n{{link}}",
       ),
     },
+    ChargeImpossible: {
+      subject: "{{invoice}} 沒有可扣款的付款方式",
+      body: letter(
+        "我們原本要自動為 {{invoice}} 扣款，但沒有為此儲存任何付款方式。",
+        "待付金額：{{balance}}\n付款期限：{{dueOn}}",
+        "請在此付款。您也可以在那裡儲存一種付款方式，供下次使用：\n{{link}}",
+      ),
+    },
+    PayMethodEnding: {
+      subject: "您的卡 {{description}} 將於本月到期",
+      body: letter(
+        "您的卡 {{description}} 有效期限至 {{validUntil}}。之後我們將無法再用它為續約扣款。",
+        "如果銀行已寄給您新卡，請在此新增新卡或填寫新的有效期限：\n{{link}}",
+      ),
+    },
     PaymentRequested: {
       subject: "合併付款：{{invoice}}",
       body: letter(
@@ -354,6 +369,14 @@ export const mail: Messages["mail"] = {
         "以下工作失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
         "原因：{{reason}}",
         "您可以在此重試或放棄該工作：\n{{link}}",
+      ),
+    },
+    StaffDispute: {
+      subject: "爭議：{{customer}} 的 {{amount}}",
+      body: paragraphs(
+        "{{customer}} 對透過 {{provider}} 的付款 {{payment}} 中的 {{amount}} 提出爭議。原因：{{reason}}",
+        "{{#dueBy}}您可以在 {{dueBy}} 之前答覆。{{/dueBy}}{{^dueBy}}目前無需答覆。{{/dueBy}}",
+        "爭議詳情：\n{{link}}",
       ),
     },
     StaffVisitorBlocked: {

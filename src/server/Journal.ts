@@ -23,6 +23,7 @@ import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
 import { InvoiceId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
+import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
 import type { BookAccounts, Datev } from "#domain/Settings";
@@ -62,6 +63,8 @@ const Money = {
   fee: Amount.Amount,
   allocated: Amount.Amount,
   credited: Amount.Amount,
+  /** What the processor took in another currency, which the books do not count. */
+  taken: Schema.optionalKey(Taken),
 };
 type Money = Schema.Struct.Type<typeof Money>;
 
@@ -111,10 +114,10 @@ const bookedIn = Effect.fnUntraced(function* ({ from, until }: Span) {
         )) as what
         from documents join ${invoices} on ${invoices.id} = documents.invoice_id
         union all
-        select day, id, customer_id, jsonb_build_object(
+        select day, id, customer_id, jsonb_strip_nulls(jsonb_build_object(
           '_tag', kind, 'invoices', invoices, 'reference', reference, 'gateway', gateway, 'amount', amount,
-          'fee', fee, 'allocated', allocated, 'credited', credited
-        )
+          'fee', fee, 'allocated', allocated, 'credited', credited, 'taken', taken
+        ))
         from movements
         union all
         select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id}, ${creditEntries.customerId},

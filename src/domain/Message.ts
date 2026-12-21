@@ -12,10 +12,12 @@ import {
   CustomerFileId,
   CustomerId,
   CustomerNoteId,
+  DisputeId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
+  PayMethodId,
   PayableId,
   ProjectId,
   ProjectMessageId,
@@ -84,6 +86,10 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId },
   InvoicePaid: { invoiceId: InvoiceId },
   PaymentFailed: { payableId: PayableId },
+  /** An invoice was to be charged in a way of which nothing is kept. */
+  ChargeImpossible: { payableId: PayableId },
+  /** A kept card ends this month. */
+  PayMethodEnding: { payMethodId: PayMethodId },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
@@ -154,6 +160,7 @@ export const Message = Schema.TaggedUnion({
   StaffNoteMention: { noteId: CustomerNoteId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  StaffDispute: { disputeId: DisputeId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
@@ -179,6 +186,7 @@ export const noticeOf = {
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
+  StaffDispute: "disputes",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
@@ -205,6 +213,8 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoiceOverdue: "invoice",
   InvoicePaid: "invoice",
   PaymentFailed: "invoice",
+  ChargeImpossible: "invoice",
+  PayMethodEnding: "invoice",
   PaymentRequested: "invoice",
   PaymentRefunded: "invoice",
   PaymentCredited: "invoice",
@@ -247,6 +257,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffProjectMention: "staff",
   StaffNoteMention: "staff",
   StaffFailure: "staff",
+  StaffDispute: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
 };

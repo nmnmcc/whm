@@ -204,6 +204,11 @@ export const customers = {
     reference: "Reference",
     checkedAt: "Asked on",
   },
+  payMethods: {
+    intro:
+      "The payment provider keeps them. When an invoice of the customer is due, the one charged by default pays it. A card or a bank account that you add here is checked by the provider, and the customer may have to confirm it.",
+    empty: "No payment method is kept for this customer.",
+  },
   credit: {
     intro: "Credit pays for invoices by itself as they are issued.",
     change: "Change the credit",

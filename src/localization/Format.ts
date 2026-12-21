@@ -72,6 +72,7 @@ const build = (reader: Reader) => {
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
   const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
   const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15, useGrouping: false });
+  const ratios = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false });
   const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
   const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
@@ -106,6 +107,8 @@ const build = (reader: Reader) => {
     number: (value: number): string => numbers.format(value),
     /** A number with all its decimals, such as an exchange rate in a field to fill in. */
     decimal: (value: number): string => exact.format(value),
+    /** What one unit of a currency is worth in another, as exactly as banks tell it. */
+    exchangeRate: (value: number): string => ratios.format(value),
     /** A round number in few letters, such as 12K. Only charts need it, so that nobody else waits for its making. */
     compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
@@ -139,6 +142,9 @@ const build = (reader: Reader) => {
     /** The same where there is little room. */
     monthAndYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", ...utc }).format(midnight(day)),
+    /** The name of the month that a day is in, without the year, such as for the end of a card. */
+    monthOfYear: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),
     /** The first and the last day of a period. */
     period: ({ start, end }: Period): string =>
       days.formatRange(midnight(start), midnight(CalendarDate.addDays(end, -1))),

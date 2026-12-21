@@ -1,0 +1,137 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "50d21a66-b04f-4bbd-a18e-a97579431904",
+  "prevIds": [
+    "1ca2b77e-8455-47f3-8b81-0db51ef92fe0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.name",
+        "n|col|public.pay_methods.name",
+        "e|col|public.pay_methods.name"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "address"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.address",
+        "n|col|public.pay_methods.address",
+        "e|col|public.pay_methods.address"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "expires"
+      ],
+      "writes": [
+        "s|colprop|public.pay_methods.expires.notNull",
+        "s|colprop|public.pay_methods.expires.default"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.pay_methods.expires"
+      ],
+      "sqlHash": "d04be3e7f722cd67"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|ck|public.pay_methods.pay_methods_expires_month",
+        "n|ck|public.pay_methods.pay_methods_expires_month",
+        "e|ck|public.pay_methods.pay_methods_expires_month",
+        "n|con|public.pay_methods.pay_methods_expires_month"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.pay_methods.expires"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "address",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "pay_methods_expires_month",
+        "value": "\"expires\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"pay_methods\",\"expires\"]",
+      "set": {
+        "notNull": false,
+        "default": null
+      }
+    }
+  ]
+}

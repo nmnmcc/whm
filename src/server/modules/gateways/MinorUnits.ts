@@ -58,11 +58,55 @@ export const fromStripe = (units: Amount.Amount, code: CurrencyCode): Money => (
   currency: { code, decimals: decimalsIn(stripe, code) },
 });
 
+/** An amount as the whole number of cents that GoCardless writes it as. All of its currencies have cents. */
+export const toGoCardless = (money: Money): Effect.Effect<Amount.Amount, ModuleError> =>
+  orRefuse(inDecimals(money, 2), money);
+
+export const fromGoCardless = (units: Amount.Amount, code: CurrencyCode): Money => ({
+  amount: units,
+  currency: { code, decimals: 2 },
+});
+
 /** An amount as the decimal number that PayPal writes it as. */
 export const toPayPal = (money: Money): Effect.Effect<string, ModuleError> => {
   const decimals = decimalsIn(paypal, money.currency.code);
   const written = Option.map(inDecimals(money, decimals), (amount) => Amount.format(amount, decimals));
   return orRefuse(written, money);
+};
+
+/** Authorize.net writes decimal numbers, and all of its currencies have two decimals. */
+export const toAuthorizeNet = (money: Money): Effect.Effect<string, ModuleError> =>
+  orRefuse(
+    Option.map(inDecimals(money, 2), (amount) => Amount.format(amount, 2)),
+    money,
+  );
+
+/** Reads an amount of Authorize.net, which its notifications and some answers write as a number of JSON. */
+export const fromAuthorizeNet = (value: string | number, code: CurrencyCode): Effect.Effect<Money, ModuleError> =>
+  Option.match(Amount.parse(`${value}`, 2), {
+    onNone: () => unreachable(`Authorize.net wrote an amount that makes no sense: ${value} ${code}.`),
+    onSome: (amount) => Effect.succeed({ amount, currency: { code, decimals: 2 } }),
+  });
+
+/** Mollie writes ISK and JPY in whole units, and all of its other currencies with two decimals. */
+const mollieDecimals = (code: CurrencyCode): number => (code === "ISK" || code === "JPY" ? 0 : 2);
+
+/** An amount as Mollie writes it: a currency and a decimal number with exactly its decimals. */
+export const toMollie = (money: Money): Effect.Effect<{ currency: CurrencyCode; value: string }, ModuleError> => {
+  const decimals = mollieDecimals(money.currency.code);
+  const written = Option.map(inDecimals(money, decimals), (amount) => ({
+    currency: money.currency.code,
+    value: Amount.format(amount, decimals),
+  }));
+  return orRefuse(written, money);
+};
+
+export const fromMollie = ({ currency, value }: { readonly currency: CurrencyCode; readonly value: string }) => {
+  const decimals = mollieDecimals(currency);
+  return Option.match(Amount.parse(value, decimals), {
+    onNone: () => unreachable(`Mollie wrote an amount that makes no sense: ${value} ${currency}.`),
+    onSome: (amount) => Effect.succeed<Money>({ amount, currency: { code: currency, decimals } }),
+  });
 };
 
 /** Reads an amount of PayPal, with or without decimals that are zero. */

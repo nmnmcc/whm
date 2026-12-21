@@ -25,11 +25,15 @@ export const billing: CustomerTexts["billing"] = {
     awaited: "您的付款正在處理中。部分銀行需要幾天時間，您無需進行任何操作。",
     failed: "付款未成功。請重試，或選擇其他付款方式。",
     gateway: {
+      authorizenet: "使用信用卡或銀行帳戶付款",
       banktransfer: "以銀行轉帳付款",
+      gocardless: "透過銀行直接扣款付款",
+      mollie: "線上付款",
       paypal: "使用 PayPal 付款",
-      stripe: "使用信用卡付款",
+      stripe: "使用卡片或銀行帳戶付款",
     },
     stored: (method: string) => `使用 ${method} 付款`,
+    payAmount: (amount: string) => `支付 ${amount}`,
     credit: (amount: string) => `使用餘額 ${amount}`,
     noWay: "此帳單無法在此付款，請與我們聯絡。",
     transfer: {
@@ -65,14 +69,8 @@ export const billing: CustomerTexts["billing"] = {
     download: "下載（PDF）",
   },
   payMethods: {
-    intro: "由付款平台為您保存。帳單到期時，將從預設付款方式扣款。",
-    empty: "尚無。您用來支付帳單的卡片會為下次付款保存，並顯示在這裡。",
-    method: "付款方式",
-    expired: "已過期",
-    isDefault: "預設",
-    prefer: "設為預設",
-    question: (method: string) => `要刪除 ${method} 嗎？`,
-    consequence: "今後不再從中扣款。如需重新保存，請用它支付一張帳單。",
+    intro: "付款平台為您保管這些付款方式。帳單到期時，會從預設扣款的付款方式中扣款。",
+    empty: "尚未儲存任何付款方式。您可以新增一個，或以卡片或銀行帳戶支付帳單，以便下次使用。",
   },
   corrections: { about: "它們用於調整已開立帳單的應付金額。", reason: "原因", empty: "您的帳單沒有此類單據。" },
   quotes: {

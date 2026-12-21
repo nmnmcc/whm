@@ -200,7 +200,13 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     payload: yield* given(GatewayInput, {
       name: "stripe",
       enabled: true,
-      settings: { saveCards: true, secretKey: Redacted.make("played"), webhookSecret: Redacted.make("played") },
+      settings: {
+        keepMethods: true,
+        // The demo has no form of Stripe, which would need Stripe itself.
+        publishableKey: "",
+        secretKey: Redacted.make("played"),
+        webhookSecret: Redacted.make("played"),
+      },
     }),
   });
   yield* setup.saveAuthority({ payload: { name: "vies", enabled: true, settings: {} } });

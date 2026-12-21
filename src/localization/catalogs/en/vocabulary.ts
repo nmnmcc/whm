@@ -139,6 +139,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Payment", payout: "Paid out", refund: "Refund", strike: "Reversal" },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
   hold: { Payment: "Payment under way", Collections: "In collection" },
+  disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Count on for ever", yearly: "Begin at 1 each year", monthly: "Begin at 1 each month" },
   quoteStage: {
     draft: "Draft",

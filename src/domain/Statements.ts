@@ -9,11 +9,16 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
 import { InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Taken } from "./Payments.ts";
 import { Span } from "./Spans.ts";
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 const Note = { ...Invoice, note: Schema.String };
-const Shares = { invoices: Schema.Array(Schema.Struct(Invoice)) };
+const Shares = {
+  invoices: Schema.Array(Schema.Struct(Invoice)),
+  /** What the processor took or gave back in another currency, if it did. */
+  taken: Schema.optionalKey(Taken),
+};
 
 /** What changed what a customer owes. */
 export const Change = Schema.TaggedUnion({

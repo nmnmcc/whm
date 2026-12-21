@@ -206,6 +206,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "Referência",
     checkedAt: "Consultado em",
   },
+  payMethods: {
+    intro:
+      "O provedor de pagamento as guarda. Quando uma fatura do cliente vence, a forma cobrada por padrão a paga. O provedor verifica um cartão ou uma conta bancária adicionada aqui, e o cliente pode precisar confirmá-la.",
+    empty: "Não há forma de pagamento salva para este cliente.",
+  },
   credit: {
     intro: "O crédito é usado automaticamente nas novas faturas.",
     change: "Alterar o crédito",

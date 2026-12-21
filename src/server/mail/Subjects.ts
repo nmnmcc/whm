@@ -7,7 +7,7 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays, type CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
@@ -38,7 +38,7 @@ import {
   type ReplyAuthor,
   ServiceStatus,
 } from "#domain/Vocabulary";
-import { differencesOf } from "#localization/Cells";
+import { differencesOf, moduleName } from "#localization/Cells";
 import { projectStatusName } from "#localization/Statuses";
 
 import type { StoredFile } from "../Attachments.ts";
@@ -506,6 +506,21 @@ const abouts = {
   InvoiceOverdue: aboutInvoice("unpaid"),
   InvoicePaid: aboutInvoice("paid"),
   PaymentFailed: aboutPayable,
+  ChargeImpossible: aboutPayable,
+  PayMethodEnding: Effect.fnUntraced(function* ({ payMethodId: id }) {
+    const { read } = yield* Database;
+    const { customerId, endingTold, expires, label } = yield* asked(read.query.payMethods.findFirst({ where: { id } }));
+    // One whose end the bank has moved meanwhile does not end any more.
+    if (!endingTold || expires === null) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", customerId);
+    return {
+      facts: ({ format }) => ({
+        description: label,
+        validUntil: format.month(CalendarDate.make(`${expires}-01`)),
+        link,
+      }),
+    };
+  }),
   PaymentRequested: aboutPayable,
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
@@ -627,6 +642,31 @@ const abouts = {
     const { settings } = yield* Office;
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
+  }),
+  StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
+    const { read } = yield* Database;
+    const dispute = yield* asked(
+      read.query.disputes.findFirst({
+        where: { id },
+        with: {
+          customer: { columns: { name: true }, with: { money: true } },
+          payment: { columns: { reference: true } },
+        },
+      }),
+    );
+    const { href: link } = yield* Site.staffDisputePage(id);
+    const { code, decimals } = dispute.customer.money;
+    return {
+      facts: ({ format, messages }) => ({
+        customer: dispute.customer.name,
+        amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
+        payment: dispute.payment.reference,
+        provider: moduleName(dispute.gateway, messages.modules),
+        reason: dispute.reason,
+        dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
+        link,
+      }),
+    };
   }),
   StaffProjectNews: Effect.fnUntraced(function* ({ activityId: id, projectId }) {
     const { read } = yield* Database;

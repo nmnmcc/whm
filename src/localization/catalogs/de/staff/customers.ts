@@ -208,6 +208,11 @@ export const customers: StaffTexts["customers"] = {
     reference: "Aktenzeichen",
     checkedAt: "Gefragt am",
   },
+  payMethods: {
+    intro:
+      "Der Zahlungsanbieter bewahrt sie auf. Wird eine Rechnung des Kundenkontos fällig, wird das standardmäßig belastete Zahlungsmittel verwendet. Eine Karte oder ein Bankkonto, das Sie hier hinzufügen, prüft der Anbieter; unter Umständen muss die Kundschaft es bestätigen.",
+    empty: "Für dieses Kundenkonto ist kein Zahlungsmittel hinterlegt.",
+  },
   credit: {
     intro: "Guthaben wird mit neuen Rechnungen von selbst verrechnet.",
     change: "Guthaben ändern",

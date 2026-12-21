@@ -141,6 +141,8 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  dispute_not_answerable: "Dieser Streitfall kann hier nicht beantwortet oder aufgegeben werden.",
+  currency_not_published: "Die Europäische Zentralbank veröffentlicht keinen Kurs Ihrer Standardwährung.",
   invoice_on_hold:
     "Die Rechnung ist zurückgestellt, weil eine Zahlung unterwegs ist oder sie im Inkasso ist. Beenden Sie das zuerst.",
   invoice_renewal_exists: "Dafür gibt es eine unbezahlte Rechnung. Sie muss zuerst bezahlt werden.",
@@ -178,6 +180,9 @@ export const rule: Messages["rule"] = {
   passkey_refused:
     "Dieser Passkey wurde nicht angenommen. Vielleicht wurde er entfernt, oder es hat zu lange gedauert.",
   password_wrong: "Das Passwort ist falsch.",
+  pay_method_removal_closed: "Nur unser Team kann ein hinterlegtes Zahlungsmittel entfernen. Bitte schreiben Sie uns.",
+  gateway_not_chosen:
+    "Diese Rechnung wird auf die dafür gewählte Weise bezahlt. Bitte schreiben Sie uns, um das zu ändern.",
   profile_incomplete:
     "Es fehlt eine Angabe, die wir brauchen. Bitte füllen Sie alles aus, was nicht als optional gekennzeichnet ist.",
   profile_locked: "Einiges davon kann nur unser Team ändern. Bitte wenden Sie sich an uns.",

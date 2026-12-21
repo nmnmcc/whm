@@ -1,6 +1,6 @@
 /** Payment processors, played by what they answer, and an invoice to be paid. */
 import { NodeCrypto } from "@effect/platform-node";
-import { Array, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, Struct } from "effect";
+import { Array, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CustomerId, InvoiceId } from "#domain/Ids";
@@ -33,14 +33,23 @@ export const payable: Payable = {
   },
   returnUrl: new URL("https://my.example.com/invoices/42/return"),
   cancelUrl: new URL("https://my.example.com/invoices/42"),
+  notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),
 };
 
 export const ok = (body: string): Reply => ({ body });
 
-/** Answers by method and path. Of several for the same request each is given once, and the last one from then on. */
+/**
+ * Answers by method and path, and by the name of the request for an API that
+ * has one address and names what it is asked in the body, as `{"…Request": …}`.
+ * Of several for the same request each is given once, and the last one from then on.
+ */
 type Answers = Readonly<Record<string, Array.NonEmptyReadonlyArray<Reply> | Reply>>;
 
-const commandOf = ({ method, url }: Pick<Received, "method" | "url">): string => `${method} ${url.pathname}`;
+const commandOf = ({ body, method, url }: Pick<Received, "body" | "method" | "url">): string =>
+  Option.match(String.match(/^\{"(\w+Request)":/)(body), {
+    onNone: () => `${method} ${url.pathname}`,
+    onSome: ([, name]) => `${method} ${url.pathname} ${name}`,
+  });
 
 /** What a request said, apart from its path: in the address, in a form or in JSON. */
 const parametersOf = ({ body, headers, url }: Received): Effect.Effect<Readonly<Record<string, Schema.Json>>> =>
@@ -52,12 +61,22 @@ const missing = () => Effect.die("The gateway has no such function.");
 
 /** A gateway with every function. A test that calls one that the gateway lacks is wrong. */
 const complete = (gateway: Gateway): Required<Gateway> => ({
+  hosts: [],
+  keepsFromHolder: false,
+  chargesAbsentOnly: false,
   trial: missing(),
   notified: missing,
   returned: missing,
   charge: missing,
   refund: missing,
   forget: missing,
+  keep: missing,
+  kept: missing,
+  change: missing,
+  answer: missing,
+  accept: missing,
+  disputesPage: new URL("https://pay.example/disputes"),
+  balance: missing(),
   ...gateway,
 });
 
@@ -81,8 +100,11 @@ export const play = Effect.fnUntraced(function* <R>(
   });
   const context = yield* Layer.build(Layer.merge(http, NodeCrypto.layer));
   const { open } = yield* Effect.provide(driver, context);
+  const opened = yield* open(settings);
   return {
-    gateway: complete(yield* open(settings)),
+    gateway: complete(opened),
+    /** What the gateway offers, which may be less than every function. */
+    offered: opened,
     /** Opens the same driver once more, as wsctl does each time that it needs it. */
     open: (others: Schema.Json) => Effect.map(open(others), complete),
     received,

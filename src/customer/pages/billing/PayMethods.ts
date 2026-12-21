@@ -1,31 +1,54 @@
-/** The payment methods that processors keep for the customer. */
-import { Schema, String } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+/** The payment methods that providers keep for the customer, and the ways to add, change and remove them. */
+import { Array, Option, Schema } from "effect";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { ProviderForm } from "#components/Element";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
+import { Front } from "#components/Front";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Badge } from "#components/Show";
-import { Table } from "#components/Table";
+import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { CalendarDate } from "#domain/CalendarDate";
 import { PayMethodId } from "#domain/Ids";
-import { gateways } from "#domain/Modules";
+import { GatewayName, gateways } from "#domain/Modules";
+import { Element, Keeping, PayMethodEdit } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("customer/ListPayMethods", {
   ...queries,
   group: "billing",
   endpoint: "payMethods",
 }) {}
+class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("customer/ListKeepers", {
+  ...queries,
+  group: "billing",
+  endpoint: "payMethodKeepers",
+}) {}
+class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("customer/KeepPayMethod", {
+  ...commands,
+  group: "billing",
+  endpoint: "keepPayMethod",
+  invalidates: () => [],
+}) {}
 class PreferPayMethod extends UiHttpApi.CommandService<PreferPayMethod>()("customer/PreferPayMethod", {
   ...commands,
   group: "billing",
   endpoint: "preferPayMethod",
+}) {}
+class EditPayMethod extends UiHttpApi.CommandService<EditPayMethod>()("customer/EditPayMethod", {
+  ...commands,
+  group: "billing",
+  endpoint: "editPayMethod",
 }) {}
 class RemovePayMethod extends UiHttpApi.CommandService<RemovePayMethod>()("customer/RemovePayMethod", {
   ...commands,
@@ -33,81 +56,143 @@ class RemovePayMethod extends UiHttpApi.CommandService<RemovePayMethod>()("custo
   endpoint: "removePayMethod",
 }) {}
 
-const PreferButton = Action.make("PreferButton", PayMethodId, {
-  command: PreferPayMethod,
-  args: (id) => ({ params: { id } }),
+const AddButton = Action.make("AddButton", GatewayName, {
+  command: KeepPayMethod,
+  args: (gateway) => ({ payload: { gateway } }),
 });
-const RemoveButton = Action.make("RemoveButton", PayMethodId, {
-  command: RemovePayMethod,
-  args: (id) => ({ params: { id } }),
+
+const args = (id: PayMethodId) => ({ params: { id } });
+const Menu = More.make("Menu", PayMethodId, {
+  prefer: More.doing({ command: PreferPayMethod, args }),
+  remove: More.doing({ command: RemovePayMethod, args }),
 });
+
+const EditForm = Form.about("EditForm", PayMethodId, {
+  input: PayMethodEdit,
+  command: EditPayMethod,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const filled = Form.filled(PayMethodEdit);
+
+const Message = UiSchema.TaggedEnum({ Begun: { gateway: GatewayName, keeping: Keeping }, Saved: {} });
+
+const { PayMethods: address } = Router.navigable(CustomerRoute);
 
 export const PayMethods = Html.component({
   name: "PayMethods",
   props: Schema.Struct({ route: CustomerRoute.subset(["PayMethods"]) }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words, texts: Texts },
-  queries: { methods: { query: ListPayMethods, args: () => ({}) } },
+  /** The form of a provider in which a method is added, which only that provider can open. */
+  model: Schema.Struct({ element: Schema.NullOr(Element) }),
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    methods: { query: ListPayMethods, args: () => ({}) },
+    keepers: { query: ListKeepers, args: () => ({}) },
+  },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { common, document } = words.messages;
-      const { payMethods: own } = texts.billing;
+    init: () => ({ element: null }),
+    update: {
+      Begun: ($, { gateway, keeping }) =>
+        Keeping.match(keeping, {
+          Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
+          Embedded: ({ element }) =>
+            $.set({ element }).run(address.push({ search: { add: gateway } }).pipe(Command.asNoop)),
+        }),
+      Saved: ($) => $.run(address.push().pipe(Command.asNoop)),
+    },
+    view: (h, { element }) => {
+      const { texts, visit, words } = h.reads;
+      const { common } = words.messages;
+      const own = common.payMethods;
+      const { add, edit, kept } = h.props.route.search;
+
       return Page(h, {
         props: { title: texts.titles.PayMethods },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
-            Loaded(h, words, h.queries.methods, (methods) =>
+            Loaded(h, words, h.queries.keepers, ({ canRemove, gateways: keepers }) =>
               h.div.class("stack").children(
-                methods.length > 0 && h.p(own.intro),
-                Table(h, words, {
-                  rows: methods,
-                  key: ({ id }) => id,
-                  empty: own.empty,
-                  columns: [
-                    {
-                      name: own.method,
-                      cell: ({ gateway, label }) =>
-                        h.div(label, h.div.class("small faint").children(gateways[gateway].label)),
-                    },
-                    {
-                      name: document.validUntil,
-                      needsName: true,
-                      // Both are written as a year and a month, which sort as they follow each other.
-                      cell: ({ expires }) =>
-                        expires === ""
-                          ? null
-                          : h.div
-                              .class("row")
-                              .children(
-                                words.format.month(CalendarDate.make(`${expires}-01`)),
-                                expires < String.slice(0, 7)(words.today) && Badge(h, "bad", own.expired),
-                              ),
-                    },
-                    {
-                      name: null,
-                      cell: ({ id, isDefault, label }) =>
-                        h.div.class("row").children(
-                          isDefault
-                            ? Badge(h, "good", own.isDefault)
-                            : PreferButton(h, { key: id, props: { subject: id, label: own.prefer, look: "plain" } }),
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: common.remove,
-                              look: "plain",
-                              doubt: { question: own.question(label), consequence: own.consequence },
-                            },
-                          }),
-                        ),
-                    },
-                  ],
+                Head(h, {
+                  title: page.title(h.h1),
+                  about: texts.billing.payMethods.intro,
+                  actions: Array.map(keepers, (gateway, index) =>
+                    AddButton(h, {
+                      key: gateway,
+                      props: {
+                        subject: gateway,
+                        label: keepers.length === 1 ? own.add : own.addWith(gateways[gateway].label),
+                        look: index === 0 ? "primary" : "usual",
+                      },
+                      onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
+                    }),
+                  ),
+                }),
+                kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
+                kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
+                Front(h, {
+                  key: "add",
+                  props: { title: add !== undefined && element !== null ? own.add : null, name: "add" },
+                  slots: {
+                    form:
+                      element === null
+                        ? null
+                        : ProviderForm(h, { key: element.clientSecret, props: { element, label: own.keep } }),
+                  },
+                }),
+                Loaded(h, words, h.queries.methods, (methods) => {
+                  const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
+                  return h.div.class("stack").children(
+                    Front(h, {
+                      key: "edit",
+                      props: { title: editing === null ? null : own.edit, name: "edit" },
+                      slots: {
+                        form:
+                          editing === null
+                            ? null
+                            : EditForm(h, {
+                                key: editing.id,
+                                props: { subject: editing.id, initial: filled(editing), success: common.saved },
+                                onEmit: { Sent: () => Message.Saved() },
+                                view: (form) =>
+                                  PayMethodInputs(h, words, Fields.of(h, words, form), {
+                                    region: visit.reading.region,
+                                    back: CustomerRoute.PayMethods.href(),
+                                  }),
+                              }),
+                      },
+                    }),
+                    PayMethodTable(h, words, methods, {
+                      empty: texts.billing.payMethods.empty,
+                      actions: ({ id, isDefault, label, name }) =>
+                        Menu(h, {
+                          key: id,
+                          props: {
+                            subject: id,
+                            label: name === "" ? label : name,
+                            entries: [
+                              ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                              {
+                                label: common.edit,
+                                icon: "edit",
+                                href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
+                              },
+                              ...(canRemove
+                                ? [
+                                    {
+                                      name: "remove",
+                                      label: common.remove,
+                                      icon: "delete",
+                                      isBad: true,
+                                      doubt: { question: own.question(label), consequence: own.consequence },
+                                    },
+                                  ]
+                                : []),
+                            ],
+                          },
+                        }),
+                    }),
+                  );
                 }),
               ),
             ),
@@ -115,4 +200,13 @@ export const PayMethods = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListPayMethods.layer, PreferPayMethod.layer, RemovePayMethod.layer]));
+  .pipe(
+    Component.provide([
+      ListPayMethods.layer,
+      ListKeepers.layer,
+      KeepPayMethod.layer,
+      PreferPayMethod.layer,
+      EditPayMethod.layer,
+      RemovePayMethod.layer,
+    ]),
+  );

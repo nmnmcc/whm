@@ -11,16 +11,17 @@ those on the pages in **Setup**. Days are days in your **Time zone**.
 
 With the settings of a new installation, this happens to a service that is paid until 1 July and is not paid for after that:
 
-| Day          | What happens                                                             | Setting                                   |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------------- |
-| 17 June      | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                  |
-| 24 June      | A reminder                                                               | **Remind before the due date**: 7         |
-| 1 July       | A stored card is charged                                                 | **Charge saved payment methods**: 0       |
-| 2, 4, 8 July | An overdue notice, and the stored card is charged again                  | **Overdue notices**: 1, 3, 7              |
-| 4 July       | The service is suspended                                                 | **Suspend unpaid services**: 3            |
-| never        | A late fee is added                                                      | **Charge a late fee**: off                |
-| never        | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off |
-| any day      | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on          |
+| Day           | What happens                                                             | Setting                                           |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
+| 17 June       | The invoice for the time from 1 July is issued and mailed, due on 1 July | **Invoice renewals**: 14                          |
+| 24 June       | A reminder                                                               | **Remind before the due date**: 7                 |
+| 1 July        | A kept card is charged                                                   | **Charge saved payment methods**: 0               |
+| 2, 4, 8 July  | An overdue notice                                                        | **Overdue notices**: 1, 3, 7                      |
+| 4, 7, 10 July | If the card was declined, it is charged again                            | **Charge again after a decline**: 3 days, 3 times |
+| 4 July        | The service is suspended                                                 | **Suspend unpaid services**: 3                    |
+| never         | A late fee is added                                                      | **Charge a late fee**: off                        |
+| never         | The service is deleted with all its data                                 | **Delete services that stay unpaid**: off         |
+| any day       | The invoice is paid. The service runs again at once                      | **Reactivate after payment**: on                  |
 
 All of this is done by the [daily work](operating.md#the-daily-work), at 3 in the morning unless you change **Hour of
 the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
@@ -254,8 +255,9 @@ and reports count it there.
 way, the reference, the fee and the note of what staff have entered. Of what a payment provider told, only the note is yours.
 The amount is final: **Take out of the books**, and then **Note it again** takes you through the same form once more.
 
-A payment in another currency than that of the account is not booked. It is written down in **Reports → Module calls** as
-`booking`, as the money has moved all the same.
+A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
+currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
+moved all the same.
 
 ### Several invoices at once
 
@@ -290,21 +292,85 @@ a customer has ordered and not paid yet counts towards the balance. Credit that 
 refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
 customer an invoice for the amount, which becomes credit once it is paid.
 
-### Stored cards
+### Kept payment methods
 
-Cards are stored at Stripe and never at wsctl, and only if **Save cards for renewals** is on there. wsctl charges the
-preferred one:
+Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
+PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
+renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
+like on their page of payment methods. Staff do the same for a customer
+on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
+in to their PayPal account to approve it.
+
+There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
+of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
+or number by itself, wsctl takes it over. A bank account has no end.
+
+Customers choose which one is charged. Whether they can also remove one is **Let customers remove kept payment methods**
+in **Setup → Invoices**. If it is off, only staff can, so that renewals are charged as agreed. Removing one here removes it at
+the provider as well. wsctl charges the preferred one:
 
 - on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
-- and again on each day of an overdue notice.
+- and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
+  Providers count declined tries and may block a card after too many, so wsctl does not try every day.
 
 It charges what a customer owes: renewals, and invoices that staff wrote. It does not charge the invoice of an order, of a
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
+Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
+a kept payment method, or you, when wsctl charges by itself or staff charge one.
+[Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged
+only without the customer, so it is not offered on the page of an invoice; customers pay there on a page of Mollie.
+
+**Tell customers whose card ends this month** sends a mail for each card in its last month, on the day of the month that
+you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
+at the provider on the first of the next month, unless **Keep cards that have ended** is on.
+
+### The payment provider of a service and of an invoice
+
+A service has the payment provider that the customer chose in the order, and its renewals have it too, if all services on
+one invoice agree. It decides what is charged: only a payment method kept at that provider, and nothing for a bank
+transfer. If a customer who pays by card has none kept, they get one mail at the first try, which leads to the invoice.
+Without a provider, any kept payment method is charged.
+
+Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**.
+Customers can pay an invoice through any provider, unless **Let customers choose another payment provider for an
+invoice** is off. Then they pay through the one of the invoice.
+
+A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
+and what is kept with it is charged no more, but another kept payment method is.
+
+### How customers see the ways to pay
+
+Each provider in **Setup → Payment providers** has, below its own settings, how customers see it:
+
+- **Position**: the ways are offered in this order, on the invoice and in the order form.
+- **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
+  lists the name. In a language without one, customers read the usual text, such as "Pay with PayPal", which is one of the
+  [texts of the pages](customizing.md#say-it-in-your-words).
+- **Offer it when ordering**: if it is off, the order form does not offer it, but invoices can be paid that way.
+- **Take payments in**: a currency that the provider takes instead of the currency of the invoice.
+
+### Payments in another currency
+
+A way with **Take payments in** asks the provider for what is owed in that currency, at the [exchange
+rate](#several-currencies) of the moment. That rate holds for a day for the same amount, so that what the customer saw is
+what is taken, even if the rates change in between. The books stay in the currency of the invoice:
+
+- A payment settles what it was asked for. If the provider takes less or more, it settles as much at the same rate.
+- Its fee, a refund and a dispute in that currency count by the share of the payment: half of what was taken is half of
+  what it settled. A refund from wsctl asks the provider to pay back in that currency, in the same share.
+- What the provider took, and the rate, stand beside the payment on the page of the transaction, on the statement of the
+  customer and in the description of the journal.
+- For a bank transfer, the instructions name the amount in that currency. Staff enter what it settled, as for any payment
+  that they enter.
+
+The provider pays out in the currency that it took, on another day and maybe at another rate. wsctl does not book that
+difference: what arrives in your bank account, and its gain or loss of exchange, is for your own bookkeeping.
+
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe and PayPal tell wsctl when one begins, and the invoice then
+A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and the invoice then
 shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A
 payment is under way** and the day until which they wait for it. In the meantime
 
@@ -496,14 +562,14 @@ for which fee a domain can still be renewed beside the prices of its extension, 
 A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
 paid back from the page of the transaction. There are three ways:
 
-| Way                          | What happens                                       |
-| ---------------------------- | -------------------------------------------------- |
-| As credit of the customer    | The amount becomes credit                          |
-| Through the payment provider | wsctl asks Stripe or PayPal to send the money back |
-| I have already paid it back  | wsctl only notes it, with your reference           |
+| Way                          | What happens                                           |
+| ---------------------------- | ------------------------------------------------------ |
+| As credit of the customer    | The amount becomes credit                              |
+| Through the payment provider | wsctl asks the payment provider to send the money back |
+| I have already paid it back  | wsctl only notes it, with your reference               |
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
-together. A refund that you make at Stripe or PayPal itself is booked as well, when they tell wsctl. If the payment was
+together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoCardless itself is booked as well, when they tell wsctl. If the payment was
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
@@ -523,6 +589,34 @@ A payment that was none, such as one that was entered at the wrong invoice or th
 time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
 the reports of its day. What a payment provider told counts as gone today.
 
+## Disputes and payments taken back
+
+A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
+dispute with where it stands: **To be answered**, **Waiting** for the bank or the customer, **Won** or **Lost**. Staff who get
+mails about **Disputed payments** hear of each new one.
+
+- A dispute at Stripe is answered on its page with **Answer**. wsctl fills in what the account says, such as the name, the
+  address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and your terms
+  for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send it to the bank now** it goes to the bank,
+  after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
+- **Give up** ends the dispute at Stripe at once: the customer keeps the money.
+- A dispute at PayPal is answered at PayPal. Its page leads there.
+
+When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
+with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
+and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
+payment went back before, or the customer took back only a part, wsctl leaves the payment as it is and says so on the
+dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
+which wsctl books as any other.
+
+A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
+arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
+is lost at once, and won if Mollie reverses it. Authorize.net tells nothing of chargebacks, nor of bank payments that come
+back: when your bank takes a payment back, **Take out of the books** on the page of the payment books it out.
+
+Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
+**Answer disputes with evidence** and **Give up disputes**.
+
 ## Statement of account
 
 A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
@@ -538,7 +632,9 @@ It is written from the same entries as the invoices, the payments and the credit
 - Money counts on the day on which it moved, once, however many invoices it paid; what no invoice got counts if it
   became credit. Money that you only noted is nobody's, and is not on the statement.
 - Credit that pays an invoice, or that an invoice gives back, changes nothing, as it is the customer's.
-- A payment that is taken out of the books, as it never arrived, counts again with the opposite sign.
+- A payment that is taken out of the books, as it never arrived, counts again with the opposite sign. So does one that a
+  payment provider took back after a [dispute](#disputes-and-payments-taken-back), on the day on which it did. A bank
+  debit that is still under way is on the statement only once it has arrived.
 
 Days are those of your time zone.
 
@@ -547,6 +643,7 @@ Days are those of your time zone.
 **Totals** on the page of a customer count their invoices by standing, with the sums that they were issued for: paid,
 unpaid and not due yet, overdue, drafts, cancelled and refunded. Below them are the money received, paid back and kept by
 payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
@@ -679,9 +776,19 @@ In the **Customer details** staff can also say for one customer alone:
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter. wsctl does not fetch any. They are used for two things: to propose prices that
-are missing, and to convert the late fee and the fixed commission, which are in your default currency. If you make
-another currency the default, those and the rates are converted, and prices stay.
+The exchange rates are yours to enter, or those of the European Central Bank: **Take the latest rates** in **Setup →
+Currencies** takes them once, and **Take the exchange rates of the European Central Bank every
+day** in **Setup → Automation** with the daily work. The bank publishes about 30 currencies on working days, as
+what one euro is worth in each. wsctl tells them in your default currency, which has to be among them. A currency that the
+bank does not publish keeps the rate that you entered.
+
+The rates propose prices that are missing, and convert the late fee and the fixed commission, which are in your default
+currency. With **Let prices follow the exchange rates** they set prices as well: whenever rates are taken, each price in
+another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
+domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
+is, and services and domains that were ordered cost what was agreed.
+
+If you make another currency the default, the fees and the rates are converted, and prices stay.
 
 Reports show each currency by itself.
 

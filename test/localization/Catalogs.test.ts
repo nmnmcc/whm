@@ -4,6 +4,7 @@ import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, Stri
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
+import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
 import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
@@ -30,6 +31,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
   customers: [1, 1200],
+  day: ["2026-03-01"],
   description: ["Moving the mailboxes"],
   document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
@@ -51,6 +53,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   keepDays: [14],
   kind: CancelKind.literals,
   isRight: [true, false],
+  isSubmitted: [true, false],
   label: ["Visa 4242"],
   language: Language.literals,
   list: ["Move of a website"],
@@ -66,6 +69,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   parts: [["billing", "mails"]],
   payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
+  pricesFollowed: [true, false],
   project: ["Website relaunch"],
   projectTask: ["Design"],
   quote: ["QUO-3"],
@@ -86,7 +90,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   status: CustomerStatus.literals,
   sticky: [true, false],
   store: [null, "Copies"],
-  state: PlanState.literals,
+  state: [...PlanState.literals, ...DisputeState.literals],
   subject: ["Maintenance"],
   task: Task.literals,
   text: ["Store"],

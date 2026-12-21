@@ -58,6 +58,8 @@ export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Hos
 export const staffCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-staff" });
 /** What a browser keeps while it signs in at another service. */
 export const elsewhereCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-elsewhere" });
+/** What a browser keeps while a payment method is given at a payment provider. */
+export const keepingCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-keeping" });
 
 interface Call {
   /** The address that the call comes from. */

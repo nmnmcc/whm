@@ -4,7 +4,7 @@
  */
 import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, Struct } from "effect";
 
-import { secretly } from "./Problem.ts";
+import { expects, secretly } from "./Problem.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { TranslatedBody } from "./Translated.ts";
 import type { DomainExtra } from "./Vocabulary.ts";
@@ -115,11 +115,47 @@ export const registrars = {
   ),
 } as const;
 
+/** Authorize.net takes one currency for each account, one of these. Most of its accounts take US dollars. */
+const AuthorizeNetCurrency = Schema.Literals([
+  "USD",
+  "AUD",
+  "CAD",
+  "CHF",
+  "DKK",
+  "EUR",
+  "GBP",
+  "NOK",
+  "NZD",
+  "PLN",
+  "SEK",
+  "ZAR",
+]);
+
 /** Ways to pay. A bank transfer has no name of its own, but one in each language. */
 export const gateways = {
+  authorizenet: connection(
+    "Authorize.net",
+    { apiLoginId: Line, currency: AuthorizeNetCurrency, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { transactionKey: Secret },
+  ),
   banktransfer: connection("", { instructions: TranslatedBody }, {}),
-  paypal: connection("PayPal", { clientId: Line, webhookId: Line, sandbox: Schema.Boolean }, { secret: Secret }),
-  stripe: connection("Stripe", { saveCards: Schema.Boolean }, { secretKey: Secret, webhookSecret: Secret }),
+  gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
+  /** Whether payments are made in test mode follows from the key. */
+  mollie: connection("Mollie", { keepMethods: Schema.Boolean }, { apiKey: Secret }),
+  paypal: connection(
+    "PayPal",
+    { clientId: Line, webhookId: Line, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
+    { secret: Secret },
+  ),
+  stripe: connection(
+    "Stripe",
+    {
+      keepMethods: Schema.Boolean,
+      /** With it, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
+      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/, expects("publishable_key"))),
+    },
+    { secretKey: Secret, webhookSecret: Secret },
+  ),
 } as const;
 
 /** Tax authorities that say whether a number is valid. Anyone may ask the one of the European Union. */
@@ -130,12 +166,29 @@ export const authorities = {
 
 /** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
 export const notifications = {
+  authorizenet: [
+    "net.authorize.payment.authcapture.created",
+    "net.authorize.payment.refund.created",
+    "net.authorize.payment.void.created",
+    "net.authorize.payment.fraud.held",
+    "net.authorize.payment.fraud.approved",
+    "net.authorize.payment.fraud.declined",
+    "net.authorize.customer.deleted",
+    "net.authorize.customer.paymentProfile.created",
+    "net.authorize.customer.paymentProfile.updated",
+    "net.authorize.customer.paymentProfile.deleted",
+  ],
+  // It sends all of its events, as nobody chooses them there.
+  gocardless: [],
   paypal: [
     "PAYMENT.CAPTURE.COMPLETED",
     "PAYMENT.CAPTURE.PENDING",
     "PAYMENT.CAPTURE.DENIED",
     "PAYMENT.CAPTURE.DECLINED",
     "PAYMENT.CAPTURE.REFUNDED",
+    "CUSTOMER.DISPUTE.CREATED",
+    "CUSTOMER.DISPUTE.UPDATED",
+    "CUSTOMER.DISPUTE.RESOLVED",
   ],
   stripe: [
     "checkout.session.completed",
@@ -147,6 +200,14 @@ export const notifications = {
     "charge.refunded",
     "refund.created",
     "refund.updated",
+    "setup_intent.succeeded",
+    "payment_method.automatically_updated",
+    "mandate.updated",
+    "charge.dispute.created",
+    "charge.dispute.updated",
+    "charge.dispute.closed",
+    "charge.dispute.funds_withdrawn",
+    "charge.dispute.funds_reinstated",
   ],
 } as const;
 
@@ -157,7 +218,14 @@ export const PanelName = Schema.Literals(["cpanel", "directadmin", "plesk", "pro
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
-export const GatewayName = Schema.Literals(["banktransfer", "paypal", "stripe"]);
+export const GatewayName = Schema.Literals([
+  "authorizenet",
+  "banktransfer",
+  "gocardless",
+  "mollie",
+  "paypal",
+  "stripe",
+]);
 export type GatewayName = typeof GatewayName.Type;
 export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
 export type AuthorityName = typeof AuthorityName.Type;
@@ -261,12 +329,21 @@ export type SettingName =
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
+  | "authorizenet.apiLoginId"
+  | "authorizenet.currency"
+  | "authorizenet.keepMethods"
+  | "authorizenet.sandbox"
   | "banktransfer.instructions"
   | "cpanel.dedicatedIp"
   | "cpanel.package"
   | "cpanel.reseller"
   | "directadmin.ip"
+  | "gocardless.accessToken"
+  | "gocardless.sandbox"
+  | "gocardless.webhookSecret"
   | "hmrc.clientId"
+  | "mollie.apiKey"
+  | "mollie.keepMethods"
   | "hmrc.sandbox"
   | "namecheap.account"
   | "namecheap.apiKey"
@@ -275,6 +352,7 @@ export type ExplainedSetting =
   | "namesilo.apiKey"
   | "namesilo.sandbox"
   | "paypal.clientId"
+  | "paypal.keepMethods"
   | "paypal.webhookId"
   | "plesk.ip"
   | "proxmox.clone"
@@ -284,7 +362,8 @@ export type ExplainedSetting =
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
   | "resellerclub.sandbox"
-  | "stripe.saveCards"
+  | "stripe.keepMethods"
+  | "stripe.publishableKey"
   | "stripe.secretKey"
   | "stripe.webhookSecret";
 
@@ -327,14 +406,38 @@ export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, r
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
 
+const authorizenet = accountOf("authorizenet", gateways.authorizenet);
 const banktransfer = accountOf("banktransfer", gateways.banktransfer);
+const gocardless = accountOf("gocardless", gateways.gocardless);
+const mollie = accountOf("mollie", gateways.mollie);
 const paypal = accountOf("paypal", gateways.paypal);
 const stripe = accountOf("stripe", gateways.stripe);
-export const GatewayInput = Schema.Union([banktransfer.given, paypal.given, stripe.given]);
+export const GatewayInput = Schema.Union([
+  authorizenet.given,
+  banktransfer.given,
+  gocardless.given,
+  mollie.given,
+  paypal.given,
+  stripe.given,
+]);
 export type GatewayInput = typeof GatewayInput.Type;
 /** A processor with everything that it has to be told. */
-export const GatewayAccount = Schema.Union([banktransfer.whole, paypal.whole, stripe.whole]);
-export const GatewayView = Schema.Union([banktransfer.shown, paypal.shown, stripe.shown]);
+export const GatewayAccount = Schema.Union([
+  authorizenet.whole,
+  banktransfer.whole,
+  gocardless.whole,
+  mollie.whole,
+  paypal.whole,
+  stripe.whole,
+]);
+export const GatewayView = Schema.Union([
+  authorizenet.shown,
+  banktransfer.shown,
+  gocardless.shown,
+  mollie.shown,
+  paypal.shown,
+  stripe.shown,
+]);
 export type GatewayView = typeof GatewayView.Type;
 
 const hmrc = accountOf("hmrc", authorities.hmrc);
