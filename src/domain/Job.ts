@@ -51,9 +51,15 @@ export const DomainJob = Schema.Literals([
 ]);
 export type DomainJob = typeof DomainJob.Type;
 
+/** Somebody of an account: its owner, or one of its contacts. */
+export const Addressee = Schema.TaggedUnion({ Owner: {}, Contact: { id: ContactId } });
+export type Addressee = typeof Addressee.Type;
+
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** Those of an account whom staff chose, whatever they get otherwise. */
+  Chosen: { customerId: CustomerId, to: Schema.NonEmptyArray(Addressee) },
   /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */
   Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */

@@ -220,6 +220,10 @@ export const TemplateView = Schema.Struct({
 });
 export type TemplateView = typeof TemplateView.Type;
 
+/** The words of a message of wsctl with which staff can begin a mail of their own. */
+export const Beginning = TemplateView.mapFields(Struct.pick(["message", "drafts"]));
+export type Beginning = typeof Beginning.Type;
+
 /** Whether a message is sent at all. */
 export const TemplateState = TemplateView.mapFields(Struct.pick(["disabled"]));
 

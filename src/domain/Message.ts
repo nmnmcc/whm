@@ -9,6 +9,7 @@ import {
   ActivityId,
   ContactId,
   CorrectionId,
+  CustomerFileId,
   CustomerId,
   CustomerNoteId,
   DomainId,
@@ -125,6 +126,8 @@ export const Message = Schema.TaggedUnion({
     templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
     isMarketing: Schema.Boolean,
+    /** Files of the account that go along. */
+    files: Schema.optionalKey(Schema.Array(CustomerFileId)),
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },

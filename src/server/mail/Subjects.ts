@@ -784,6 +784,7 @@ const aboutMatter = {
 const written = Effect.fnUntraced(function* ({
   about,
   draft,
+  files = [],
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
@@ -791,8 +792,15 @@ const written = Effect.fnUntraced(function* ({
     templateId === null
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  // A file that was removed meanwhile stays behind.
+  const along = Array.isReadonlyArrayEmpty(files)
+    ? []
+    : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
   const { facts } = yield* Matter.match(about, aboutMatter);
-  return { facts, template: { delivery: usualDelivery, files: [], ...begun, drafts: draft } };
+  return {
+    facts,
+    template: { delivery: usualDelivery, ...begun, files: [...(begun?.files ?? []), ...along], drafts: draft },
+  };
 });
 
 export const subjectOf = (message: Message) => Message.match(message, { ...abouts, Custom: written });
