@@ -13,7 +13,6 @@
  */
 import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 import { Mac } from "effect/crypto";
-import { Hex } from "effect/encoding";
 import { Headers, HttpClientRequest } from "effect/http";
 
 import * as Amount from "#domain/Amount";
@@ -21,15 +20,8 @@ import { CustomerId } from "#domain/Ids";
 import type { GatewaySettings } from "#domain/Modules";
 import { CurrencyCode } from "#domain/Text";
 
-import {
-  define,
-  type Event,
-  type GatewayDriver,
-  type Holder,
-  type Kept,
-  type Notification,
-  type Payable,
-} from "../Gateway.ts";
+import { isSigned } from "../../security/Sameness.ts";
+import { define, type Event, type GatewayDriver, type Holder, type Kept, type Payable } from "../Gateway.ts";
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
 import { refused } from "../ModuleError.ts";
 import { fromGoCardless, toGoCardless } from "./MinorUnits.ts";
@@ -178,21 +170,9 @@ const explain = ({ error }: typeof Failure.Type) => ({
   ),
 });
 
-/** Whether a notification is signed with the secret of the endpoint. */
-const isSigned = Effect.fn("GoCardless.isSigned")(function* (
-  mac: Mac.Mac["Service"],
-  secret: Redacted.Redacted,
-  { body, headers }: Notification,
-) {
-  const encoder = new TextEncoder();
-  const key = yield* Mac.key(Mac.hmacSha256, encoder.encode(Redacted.value(secret)));
-  const signature = Hex.decode(Option.getOrElse(Headers.get(headers, "webhook-signature"), () => ""));
-  return signature._tag === "Success" && (yield* mac.verify(key, signature.success, encoder.encode(body)));
-}, Effect.orDie);
-
 export const gocardless: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effect.gen(function* () {
   const { verifying: client } = yield* Http;
-  const mac = yield* Mac.Mac;
+  const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
 
   return define("gocardless", (settings) => {
     const base = baseOf(settings);
@@ -379,7 +359,8 @@ export const gocardless: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = E
       }),
 
       notified: Effect.fn("GoCardless.notified")(function* (notification) {
-        if (!(yield* isSigned(mac, settings.webhookSecret, notification)))
+        const signatures = Option.toArray(Headers.get(notification.headers, "webhook-signature"));
+        if (!(yield* signed(isSigned(settings.webhookSecret, notification.body, signatures))))
           return yield* refused("The notification is not signed by GoCardless.");
         const { events } = yield* notice(Events)(notification);
         return Array.flatten(yield* Effect.forEach(events, news));

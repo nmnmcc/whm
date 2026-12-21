@@ -9,6 +9,8 @@
 import { Array, Config, Context, Effect, Equivalence, Layer, type Option, Redacted, Schema } from "effect";
 import { Aead, Digest, Mac, SecureRandom } from "effect/crypto";
 
+import { isSame } from "./Sameness.ts";
+
 /** What a secret is for. It is part of what is sealed. */
 export type Purpose =
   | "answer"
@@ -118,7 +120,7 @@ export class Vault extends Context.Service<
           Effect.orDie(
             Effect.map(
               Effect.forEach(keys, ({ marking }) => markWith(marking, purpose, text)),
-              Array.some((own) => Mac.timingSafeEqual(own, mark)),
+              Array.some((own) => isSame(own, mark)),
             ),
           ),
       });
