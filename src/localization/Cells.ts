@@ -1,6 +1,7 @@
 /** The values of reports as their readers see them. */
-import { Predicate, Schema } from "effect";
+import { Array, Predicate, Schema } from "effect";
 
+import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import {
   authorities,
   AuthorityName,
@@ -34,6 +35,22 @@ export const moduleName = (name: string, { bankTransfer }: Pick<ModuleWords, "ba
           ? authorities[name].label
           : name;
 
+/** What a registrar knows differently of a domain, before and after. */
+export const differencesOf = (
+  { found, recorded }: Pick<DomainFinding, "found" | "recorded">,
+  { format, messages }: Words<Pick<Messages, "vocabulary">>,
+) => {
+  const textOf = (facts: DomainFacts): Readonly<Record<keyof DomainFacts, string>> => ({
+    status: messages.vocabulary.domainStatus[facts.status],
+    expiresOn: facts.expiresOn === null ? "–" : format.day(facts.expiresOn),
+    nameservers: facts.nameservers.length === 0 ? "–" : format.list(facts.nameservers),
+  });
+  return Array.map(differing(recorded, found), (fact) => ({
+    fact,
+    change: `${textOf(recorded)[fact]} → ${textOf(found)[fact]}`,
+  }));
+};
+
 /** How money moved, and what that was if it was no payment. */
 export const wayOf = (
   { gateway, kind }: Pick<PaymentView, "gateway" | "kind">,
@@ -62,5 +79,7 @@ export const cellText = (
     Cancellation: ({ value }) => messages.vocabulary.cancelKind[value],
     Source: ({ value }) => messages.report.source[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
+    Leading: ({ value }) => messages.vocabulary.leading[value],
+    Certificate: ({ value }) => messages.vocabulary.certificateState[value],
     Nothing: () => "",
   });

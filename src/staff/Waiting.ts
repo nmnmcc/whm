@@ -19,12 +19,15 @@ export class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/
   endpoint: "counts",
 }) {}
 
-type Waiting = Readonly<Record<"Orders" | "Services" | "CancelRequests" | "Tickets" | "Failures", number>>;
+type Waiting = Readonly<
+  Record<"Orders" | "Services" | "DomainFindings" | "CancelRequests" | "Tickets" | "Failures", number>
+>;
 
 /** An overdue invoice waits for its customer, so it is not among them. */
 export const waitingOf = (counts: Overview, tickets: ReadonlyArray<typeof TicketCount.Type>): Waiting => ({
   Orders: counts.pendingOrders,
   Services: counts.pendingServices,
+  DomainFindings: counts.domainFindings,
   CancelRequests: counts.cancelRequests,
   Tickets: Number.sumAll(Array.map(tickets, ({ count, meaning }) => (meaning === "waiting" ? count : 0))),
   Failures: counts.failures,

@@ -76,13 +76,24 @@ export const rule: Messages["rule"] = {
   credit_needs_order: "Il faut une commande active pour ajouter du crédit.",
   correction_exceeds_invoice: "C’est plus que ce qu’il reste de la facture.",
   currency_not_offered: "Cette devise n’est pas disponible.",
+  currency_without_rate:
+    "Le bureau d’enregistrement facture dans une devise sans taux de change ici. Ajoutez-la d’abord sous « Devises ».",
   cycle_not_offered: "Cette périodicité de facturation n’est pas disponible.",
   department_closed: "Ce service ne prend pas en charge votre demande.",
+  domain_extra_missing: "Le domaine ne dispose pas de cette option.",
+  domain_extra_not_offered: "Cette option n’est pas proposée pour ce domaine, ou il en dispose déjà.",
   due_too_early: "Choisissez aujourd’hui ou un jour ultérieur qui ne précède pas l’échéance indiquée sur la facture.",
   due_day_out_of_reach: "Choisissez un jour après la prochaine échéance, au plus une période de facturation plus tard.",
-  domain_not_active: "Le domaine n’est pas actif.",
   domain_not_available: "Ce domaine ne peut plus être enregistré.",
   domain_not_in_state: "L’état du domaine ne permet pas cette opération.",
+  domain_not_renewable:
+    "Ce domaine ne peut pas être renouvelé pour l’instant : il est trop tôt ou trop tard, ou il appartient à un autre compte.",
+  premium_yearly:
+    "Les noms pour lesquels le registre demande davantage se commandent et se renouvellent un an à la fois.",
+  domain_ascii_only:
+    "Avec cette extension de domaine, nous n’enregistrons que des noms composés des lettres a à z, de chiffres et de traits d’union.",
+  domain_language: "Seul un nom écrit avec d’autres lettres que a à z a une langue.",
+  domain_misfit: "Nous n’enregistrons pas de noms de cette longueur avec cette extension de domaine.",
   domain_not_offered: "Nous ne proposons pas ce domaine pour cette durée.",
   domain_required: "Ce produit nécessite un nom de domaine.",
   download_empty: "Choisissez un fichier ou indiquez l’adresse où il se trouve.",
@@ -110,6 +121,7 @@ export const rule: Messages["rule"] = {
     "Le panneau, le bureau d’enregistrement ou le serveur de messagerie ne permet pas cette opération.",
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement ou le serveur de messagerie est injoignable. Veuillez réessayer plus tard.",
+  only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   number_given: "Ce numéro, ou un plus élevé, a déjà été attribué. Les numéros ne font qu’augmenter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
   option_quantity_out_of_range: "L’une des quantités choisies est hors limites.",

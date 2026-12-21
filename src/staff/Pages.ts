@@ -53,7 +53,15 @@ export const pages = {
   ),
   Upgrades: Component.lazy("Upgrades", () => import("./pages/sales/Upgrades.ts").then((file) => file.Upgrades)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
+  DomainFindings: Component.lazy("DomainFindings", () =>
+    import("./pages/sales/DomainFindings.ts").then((file) => file.DomainFindings),
+  ),
+  HostedDomains: Component.lazy("HostedDomains", () =>
+    import("./pages/sales/HostedDomains.ts").then((file) => file.HostedDomains),
+  ),
+  Whois: Component.lazy("Whois", () => import("./pages/sales/Whois.ts").then((file) => file.Whois)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
+  DomainPart: Component.lazy("DomainPart", () => import("./pages/sales/DomainPart.ts").then((file) => file.DomainPart)),
   InvoicesFile: Component.lazy("InvoicesFile", () =>
     import("./pages/billing/InvoicesFile.ts").then((file) => file.InvoicesFile),
   ),
@@ -169,6 +177,15 @@ export const pages = {
   NewExtension: Component.lazy("NewExtension", () =>
     import("./pages/catalog/NewExtension.ts").then((file) => file.NewExtension),
   ),
+  ExtensionCosts: Component.lazy("ExtensionCosts", () =>
+    import("./pages/catalog/ExtensionCosts.ts").then((file) => file.ExtensionCosts),
+  ),
+  ChangeExtensions: Component.lazy("ChangeExtensions", () =>
+    import("./pages/catalog/ChangeExtensions.ts").then((file) => file.ChangeExtensions),
+  ),
+  ExtensionCategories: Component.lazy("ExtensionCategories", () =>
+    import("./pages/catalog/ExtensionCategories.ts").then((file) => file.ExtensionCategories),
+  ),
   Extension: Component.lazy("Extension", () => import("./pages/catalog/Extension.ts").then((file) => file.Extension)),
   Setup: Component.lazy("Setup", () => import("./pages/setup/Setup.ts").then((file) => file.Setup)),
   Settings: Component.lazy("Settings", () => import("./pages/setup/Settings.ts").then((file) => file.Settings)),
@@ -260,7 +277,11 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CancelRequests: (route) => pages.CancelRequests(h, of(route)),
     Upgrades: (route) => pages.Upgrades(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
+    DomainFindings: (route) => pages.DomainFindings(h, of(route)),
+    HostedDomains: (route) => pages.HostedDomains(h, of(route)),
+    Whois: (route) => pages.Whois(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
+    DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
@@ -316,6 +337,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Promotion: (route) => pages.Promotion(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
     NewExtension: (route) => pages.NewExtension(h, of(route)),
+    ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),
+    ChangeExtensions: (route) => pages.ChangeExtensions(h, of(route)),
+    ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),
     Settings: (route) => pages.Settings(h, of(route)),

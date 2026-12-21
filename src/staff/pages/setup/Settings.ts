@@ -11,8 +11,9 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages, OwnZoneField } from "#components/Profile";
+import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
+import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { MachineAction } from "#domain/Modules";
@@ -29,10 +30,12 @@ import {
   usualSeries,
 } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
+import { CountryCode } from "#domain/Text";
 import { Restart } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
+import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -105,7 +108,7 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, taxes } = form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -335,6 +338,80 @@ export const Settings = Html.component({
               }),
             ),
           ],
+          domains: () => [
+            group(
+              "expiry",
+              fields.integers(cell("domainNoticesBefore"), {
+                ...said("domainNoticesBefore"),
+                none: setup.never,
+                unit: unitOf("beforeExpiry", noNumber),
+              }),
+              fields.integers(cell("domainNoticesAfter"), {
+                ...said("domainNoticesAfter"),
+                none: setup.never,
+                unit: unitOf("afterExpiry", noNumber),
+              }),
+              counted(cell("domainsDueBefore"), "beforeExpiry", said("domainsDueBefore")),
+              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
+            ),
+            group(
+              "registrars",
+              counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
+              counted(cell("syncComingEvery"), "hours", said("syncComingEvery")),
+              fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
+              fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
+              fields.switched(
+                cell("domainContact"),
+                {
+                  ...said("domainContact"),
+                  // Most operators look after the domains as a company.
+                  start: {
+                    givenName: "",
+                    familyName: "",
+                    organization: companyName,
+                    email: companyEmail ?? "",
+                    phone: "",
+                    address: blankAddress(
+                      Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry)),
+                    ),
+                  },
+                },
+                (contact) => RegistrantFields(h, words, fields, contact),
+              ),
+            ),
+            group(
+              "customers",
+              fields.checkbox(cell("customersRelease"), said("customersRelease")),
+              fields.checkbox(cell("customersRemove"), said("customersRemove")),
+            ),
+            group(
+              "names",
+              fields.lines(cell("spotlight"), { ...said("spotlight"), rows: 4 }),
+              fields.integer(cell("suggestions"), said("suggestions")),
+              fields.lines(cell("suggestedExtensions"), { ...said("suggestedExtensions"), rows: 4 }),
+              fields.checkbox(cell("internationalNames"), said("internationalNames")),
+              fields.switched(
+                cell("premiumDomains"),
+                { ...said("premiumDomains"), start: { ranges: [], beyond: blankMarkup } },
+                (premium) =>
+                  h.div.class("stack").children(
+                    fields.entries(Form.at(premium, "ranges"), {
+                      label: own.ranges,
+                      add: own.addRange,
+                      blank: { below: noNumber, markup: blankMarkup },
+                      entry: (range) =>
+                        h.div
+                          .class("stack")
+                          .children(
+                            fields.amount(Form.at(range, "below"), currency, { label: own.below }),
+                            ...MarkupFields(fields, texts, Form.at(range, "markup"), currency),
+                          ),
+                    }),
+                    ...MarkupFields(fields, texts, Form.at(premium, "beyond"), currency, own.beyond),
+                  ),
+              ),
+            ),
+          ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),
             // The others say how taxes are charged.
@@ -444,11 +521,6 @@ export const Settings = Html.component({
                   })),
                 },
               ),
-            ),
-            group(
-              "domains",
-              counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
-              fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
             ),
             group(
               "logs",

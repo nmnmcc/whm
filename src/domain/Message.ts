@@ -4,6 +4,7 @@
  */
 import { Array, Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   CorrectionId,
@@ -79,8 +80,15 @@ export const Message = Schema.TaggedUnion({
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
+  DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
+  /** It did not come, for a reason in the words of the registrar. */
+  DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
+  /** Before a domain expires, after it has, and when nobody can renew it any more. */
+  DomainExpiring: { domainId: DomainId },
+  DomainExpired: { domainId: DomainId },
+  DomainEnded: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
   /** wsctl has closed a ticket because nobody answered any more. */
@@ -116,11 +124,17 @@ export const Message = Schema.TaggedUnion({
   StaffMention: { replyId: TicketReplyId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
+  StaffDomains: { day: CalendarDate },
 });
 export type Message = typeof Message.Type;
 
 export const MessageName = Schema.Literals(Struct.keys(Message.cases));
 export type MessageName = typeof MessageName.Type;
+
+/** The messages that tell of the expiry of a domain. Registrars have to prove that they were sent. */
+export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired", "DomainEnded"]);
+export type ExpiryMessage = typeof ExpiryMessage.Type;
 
 /** A message whose link lets its reader into an account. Nobody else may get it. */
 export type PrivateMessage = Extract<Message, { readonly link: string }>;
@@ -132,6 +146,7 @@ export const noticeOf = {
   StaffTicket: "tickets",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
+  StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -161,8 +176,13 @@ export const kinds: Record<Purpose, MailKind> = {
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   DomainRegistered: "domain",
+  DomainTransferBegun: "domain",
   DomainTransferred: "domain",
+  DomainTransferFailed: "domain",
   DomainRenewed: "domain",
+  DomainExpiring: "domain",
+  DomainExpired: "domain",
+  DomainEnded: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
   TicketClosed: "support",
@@ -183,6 +203,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffTicketNews: "staff",
   StaffMention: "staff",
   StaffFailure: "staff",
+  StaffDomains: "staff",
 };
 
 /**

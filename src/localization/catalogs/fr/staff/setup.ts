@@ -39,7 +39,9 @@ export const setup: StaffTexts["setup"] = {
       services: "Ce qui suit une commande, et quand un service est suspendu ou résilié.",
       Servers: "Où sont créés les comptes d’hébergement.",
       Registrars: "Où sont enregistrés les domaines.",
-      automation: "L’heure des tâches quotidiennes et les serveurs de noms habituels.",
+      automation: "L’heure des tâches quotidiennes et la durée de conservation des journaux.",
+      domains:
+        "Avis d’expiration, serveurs de noms, renouvellements et noms premium, et ce que les clients peuvent faire eux-mêmes de leurs domaines.",
       support:
         "Quand les demandes se ferment d’elles-mêmes, comment elles sont numérotées et quels fichiers sont acceptés.",
       content: "Ce qui est visible de l’aide, des actualités et du réseau, et pour qui.",
@@ -98,6 +100,10 @@ export const setup: StaffTexts["setup"] = {
     withInvoices: "Compter avec les factures",
     linkText: "Texte",
     linkUrl: "Adresse",
+    ranges: "Marges selon le prix",
+    addRange: "Ajouter une tranche de prix",
+    below: "Pour les noms qui vous coûtent moins de",
+    beyond: "Marge sur tous les autres noms premium",
     addLink: "Ajouter un lien",
     addEntry: "Ajouter une entrée",
     leadsTo: "Mène à",
@@ -124,7 +130,6 @@ export const setup: StaffTexts["setup"] = {
       sending: "Envoi",
       around: "Autour de chaque e-mail",
       daily: "Chaque jour",
-      domains: "Noms de domaine",
       logs: "Journaux",
       signUp: "Inscription",
       payout: "Versement",
@@ -140,6 +145,9 @@ export const setup: StaffTexts["setup"] = {
       documentTexts: "Ce que disent les documents",
       published: "Ce qui est publié",
       downloads: "Téléchargements",
+      expiry: "Autour de l’expiration",
+      registrars: "Chez les bureaux d’enregistrement",
+      names: "Noms en vente",
     },
     accountNames: {
       domain: "À partir du domaine, avec quatre caractères aléatoires",
@@ -165,6 +173,18 @@ export const setup: StaffTexts["setup"] = {
           one: `heure après le dernier message`,
           many: `d’heures après le dernier message`,
           other: `heures après le dernier message`,
+        }),
+      beforeExpiry: (count: Count) =>
+        plural(count, {
+          one: `jour avant l’expiration`,
+          many: `de jours avant l’expiration`,
+          other: `jours avant l’expiration`,
+        }),
+      afterExpiry: (count: Count) =>
+        plural(count, {
+          one: `jour après l’expiration`,
+          many: `de jours après l’expiration`,
+          other: `jours après l’expiration`,
         }),
     },
     megabytes: "Mo",
@@ -590,6 +610,8 @@ export const setup: StaffTexts["setup"] = {
       product: "Produit",
       quote: "Numéro de devis",
       reason: "Motif",
+      renewableUntil: "Renouvelable jusqu’au",
+      renewal: "Renouvellement",
       rule: "Règle",
       server: "Serveur",
       services: "Services",

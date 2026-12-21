@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate, max, min } from "./CalendarDate.ts";
+import { CertificateState, Leading } from "./Hosted.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { Span, usualSpans } from "./Spans.ts";
@@ -36,6 +37,8 @@ export const Cell = Schema.TaggedUnion({
   Cancellation: { value: CancelKind },
   Source: { value: Source },
   Answer: { value: Schema.Boolean },
+  Leading: { value: Leading },
+  Certificate: { value: CertificateState },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
 });
@@ -147,6 +150,26 @@ export const reports = {
     expiresOn: "Day",
     autoRenew: "Answer",
   }),
+  domain_notices: about(true, {
+    domain: "Domain",
+    customer: "Text",
+    expiresOn: "Day",
+    daysFromExpiry: "Count",
+    recipient: "Text",
+    sentOn: "Day",
+  }),
+  /** Those that need care first. */
+  hosted_domains: about(false, {
+    domain: "Domain",
+    customer: "Text",
+    server: "Text",
+    leading: "Leading",
+    addresses: "Text",
+    certificate: "Certificate",
+    issuer: "Text",
+    validUntil: "Day",
+    checkedOn: "Day",
+  }),
   servers: about(false, {
     server: "Text",
     module: "Module",
@@ -220,6 +243,8 @@ export const Overview = Schema.Struct({
   overdueInvoices: Schema.Int,
   cancelRequests: Schema.Int,
   pendingServices: Schema.Int,
+  /** Differences at registrars that staff have not decided about yet. */
+  domainFindings: Schema.Int,
   failures: Schema.Int,
   activeServices: Schema.Int,
   activeDomains: Schema.Int,

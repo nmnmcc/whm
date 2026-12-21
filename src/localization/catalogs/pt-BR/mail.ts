@@ -161,6 +161,13 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "A transferência de {{domain}} começou",
+      body: letter(
+        "Solicitamos a transferência do domínio {{domain}} para nós. Isso pode levar alguns dias. O registrador atual talvez peça a sua autorização por e-mail.",
+        "Avisaremos você quando ela for concluída. Você pode acompanhá-la aqui:\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "A transferência de {{domain}} foi concluída",
       body: letter(
@@ -168,11 +175,43 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "A transferência de {{domain}} falhou",
+      body: letter(
+        "Não foi possível transferir o domínio {{domain}} para nós.{{#reason}} O registrador informa este motivo:\n{{reason}}{{/reason}}",
+        "Muitas vezes o domínio ainda está bloqueado no registrador atual ou o código de transferência perdeu a validade. Avise-nos quando isso estiver resolvido, e iniciaremos a transferência novamente.",
+        "Você encontra o domínio aqui:\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "O domínio {{domain}} foi renovado",
       body: letter(
         "O domínio {{domain}} foi renovado{{#expiresOn}} até {{expiresOn}}{{/expiresOn}}.",
         "Você pode gerenciá-lo aqui:\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "O domínio {{domain}} expira em {{expiresOn}}",
+      body: letter(
+        "O registro do domínio {{domain}} termina em {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "Você pode gerenciá-lo aqui:\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "O domínio {{domain}} expirou",
+      body: letter(
+        "O registro do domínio {{domain}} terminou em {{expiresOn}}. Os sites e endereços de e-mail que o utilizam podem ter parado de funcionar.",
+        "Você ainda pode renová-lo até {{renewableUntil}}. Depois disso, ele pode ser perdido, e outras pessoas poderão registrá-lo.",
+        "{{renewal}}",
+        given("link", "Você pode gerenciá-lo aqui:\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "O domínio {{domain}} não pode mais ser renovado",
+      body: letter(
+        "O registro do domínio {{domain}} terminou em {{expiresOn}} e não foi renovado a tempo. Não podemos mais renová-lo para você.",
+        "Assim que o registro responsável liberar o domínio, qualquer pessoa poderá registrá-lo.",
       ),
     },
     TicketOpened: {
@@ -256,6 +295,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffDomains: {
+      subject: "Diferenças nos registradores",
+      body: paragraphs(
+        "Os registradores têm dados destes domínios diferentes dos que estavam aqui:",
+        "{{items}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Chamado à espera: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -304,6 +351,12 @@ export const mail: Messages["mail"] = {
     body: letter("Este e-mail foi enviado pela conta de e-mail {{account}}. Está funcionando."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
+  renewal: {
+    automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
+    paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",
+    off: "A renovação automática está desativada. Se quiser manter o domínio, renove-o a tempo.",
+  },
   unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
   sample: {
     customer: "Alex Souza",

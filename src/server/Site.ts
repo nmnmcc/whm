@@ -139,6 +139,7 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
+export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 
 /** Where a link leads that lets someone choose a password, or verify an address. */

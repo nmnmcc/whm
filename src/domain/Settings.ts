@@ -7,6 +7,7 @@ import { Effect, Predicate, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
@@ -19,9 +20,10 @@ import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { Registrant } from "./Registrant.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import { type DocumentKind, Readers } from "./Vocabulary.ts";
 
@@ -31,6 +33,7 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
 export const AccountNames = Schema.Literals(["domain", "random"]);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 
 /** What is renewed, as far as it can be invoiced earlier or later than the rest. */
@@ -49,6 +52,8 @@ const noOwnDays = {
 };
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
+
+const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
 
 interface Ending {
   readonly suspendAfter: number | null;
@@ -255,11 +260,38 @@ const rules = {
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),
 
-  /** The hour of the day at which the daily work begins. */
-  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** How many days before and after its expiry someone is told of a domain. */
+  domainNoticesBefore: setting(NoticeDays, [30, 7]),
+  domainNoticesAfter: setting(NoticeDays, [3]),
+  /** After how many hours a registrar is asked about a domain again, and about one that has not come yet. */
   syncDomainsEvery: setting(Hours, 24),
+  syncComingEvery: setting(Hours, 4),
+  /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
+  followRegistrars: setting(Schema.Boolean, true),
+  /** Whether names in other letters than a to z are sold, where the registrar registers them. */
+  internationalNames: setting(Schema.Boolean, true),
+  /** How many days before its expiry the renewal of a domain is due. */
+  domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
+  /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
+  domainContact: setting(Schema.NullOr(Registrant), null),
+  /** Whether an expired domain can still be renewed for a while, as its extension says. */
+  lateRenewals: setting(Schema.Boolean, true),
+  /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
+  customersRelease: setting(Schema.Boolean, true),
+  customersRemove: setting(Schema.Boolean, false),
+  /** What is added to the price of names that a registry wants more for. Without this nobody can order them. */
+  premiumDomains: setting(Schema.NullOr(PremiumPricing), null),
+  /** The extensions that come first for whatever name someone looks for. */
+  spotlight: setting(extensionsUpTo(8), []),
+  /** How many other names someone is shown who looks for one. */
+  suggestions: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 })), 8),
+  /** The extensions that they have. Without any they are the first ones on sale. */
+  suggestedExtensions: setting(extensionsUpTo(20), []),
+
+  /** The hour of the day at which the daily work begins. */
+  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
@@ -308,6 +340,7 @@ export const Section = Schema.Literals([
   "maintenance",
   "invoices",
   "services",
+  "domains",
   "taxes",
   "accounts",
   "affiliates",
@@ -409,6 +442,22 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  domainNoticesBefore: "domains",
+  domainNoticesAfter: "domains",
+  syncDomainsEvery: "domains",
+  syncComingEvery: "domains",
+  followRegistrars: "domains",
+  internationalNames: "domains",
+  domainsDueBefore: "domains",
+  nameservers: "domains",
+  domainContact: "domains",
+  lateRenewals: "domains",
+  customersRelease: "domains",
+  customersRemove: "domains",
+  premiumDomains: "domains",
+  spotlight: "domains",
+  suggestions: "domains",
+  suggestedExtensions: "domains",
   networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
@@ -419,8 +468,6 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
-  syncDomainsEvery: "automation",
-  nameservers: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
 };

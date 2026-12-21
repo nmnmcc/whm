@@ -39,6 +39,8 @@ export const Variable = Schema.Literals([
   "product",
   "quote",
   "reason",
+  "renewableUntil",
+  "renewal",
   "rule",
   "server",
   "services",
@@ -98,8 +100,13 @@ const ofMessages = {
   ServiceSuspended: ["product", "domain", "reason", "link"],
   ServiceUnsuspended: ["product", "domain", "link"],
   DomainRegistered: ofDomain,
+  DomainTransferBegun: ["domain", "link"],
   DomainTransferred: ofDomain,
+  DomainTransferFailed: ["domain", "reason", "link"],
   DomainRenewed: ofDomain,
+  DomainExpiring: ["domain", "expiresOn", "renewal", "link"],
+  DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "link"],
+  DomainEnded: ["domain", "expiresOn"],
   TicketOpened: ["ticket", "subject", "link"],
   TicketReplied: ["ticket", "subject", "message", "link"],
   TicketClosed: ["ticket", "subject", "link", "opinion"],
@@ -116,6 +123,7 @@ const ofMessages = {
   StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
+  StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /** A message that has a template. */

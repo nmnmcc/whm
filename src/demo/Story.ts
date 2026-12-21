@@ -8,7 +8,9 @@ import { Array, DateTime, Effect, Option, Redacted, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Registration } from "#domain/Accounts";
+import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Agreed } from "#domain/Discount";
 import { GatewayInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
@@ -212,7 +214,8 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     Effect.gen(function* () {
       const params = { extension };
       const before = yield* catalog.extension({ params });
-      yield* catalog.editExtension({ params, payload: { ...before, registrar: "namesilo" } });
+      const fees = Array.map(before.fees, (each) => ({ ...each, records: Amount.make(0), forwards: Amount.make(100) }));
+      yield* catalog.editExtension({ params, payload: { ...before, fees, registrar: "namesilo" } });
     }),
   );
   const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
@@ -241,12 +244,15 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
 /** The domain that Lena ordered before there was a registrar is registered now. */
 const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: Browser) {
   const { entries } = yield* staffDomains.list({ query: {} });
-  yield* Effect.forEach(entries, ({ id }) =>
-    Effect.gen(function* () {
-      const params = { id };
-      const domain = yield* staffDomains.get({ params });
-      yield* staffDomains.edit({ params, payload: { ...domain, registrar: "namesilo" } });
-    }),
+  yield* Effect.forEach(
+    Array.filter(entries, ({ status }) => status === "pending"),
+    ({ id }) =>
+      Effect.gen(function* () {
+        const params = { id };
+        const domain = yield* staffDomains.get({ params });
+        const agreedExtras = [{ extra: "records", agreed: Agreed.make(0) } as const];
+        yield* staffDomains.edit({ params, payload: { ...domain, agreedExtras, registrar: "namesilo" } });
+      }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });
   yield* Effect.forEach(failures, ({ id }) => logs.retry({ params: { id } }));
@@ -280,6 +286,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       cart: {
         products: [{ productId: offer.id, cycle: "monthly", domain, choices: [], addons: [] }],
         domains: [],
+        renewals: [],
         promotion: null,
       },
       registrant: null,

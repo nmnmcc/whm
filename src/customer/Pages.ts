@@ -18,6 +18,7 @@ export const pages = {
   DomainSearch: Component.lazy("DomainSearch", () =>
     import("./pages/store/DomainSearch.ts").then((file) => file.DomainSearch),
   ),
+  Whois: Component.lazy("Whois", () => import("./pages/store/Whois.ts").then((file) => file.Whois)),
   Cart: Component.lazy("Cart", () => import("./pages/store/Cart.ts").then((file) => file.Cart)),
   Referral: Component.lazy("Referral", () => import("./pages/store/Referral.ts").then((file) => file.Referral)),
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
@@ -49,6 +50,10 @@ export const pages = {
   Order: Component.lazy("Order", () => import("./pages/services/Order.ts").then((file) => file.Order)),
   Domains: Component.lazy("Domains", () => import("./pages/domains/Domains.ts").then((file) => file.Domains)),
   Domain: Component.lazy("Domain", () => import("./pages/domains/Domain.ts").then((file) => file.Domain)),
+  Renewals: Component.lazy("Renewals", () => import("./pages/domains/Renewals.ts").then((file) => file.Renewals)),
+  DomainPart: Component.lazy("DomainPart", () =>
+    import("./pages/domains/DomainPart.ts").then((file) => file.DomainPart),
+  ),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
   Corrections: Component.lazy("Corrections", () =>
@@ -94,6 +99,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     ProductGroup: (route) => pages.ProductGroup(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
     DomainSearch: (route) => pages.DomainSearch(h, of(route)),
+    Whois: (route) => pages.Whois(h, of(route)),
     Cart: (route) => pages.Cart(h, of(route)),
     Referral: (route) => pages.Referral(h, of(route)),
     Checkout: (route) => pages.Checkout(h, of(route)),
@@ -115,6 +121,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Order: (route) => pages.Order(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
+    Renewals: (route) => pages.Renewals(h, of(route)),
+    DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),

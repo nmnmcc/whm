@@ -12,7 +12,7 @@ import { CartDomain } from "#domain/Cart";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
-import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
+import { Basket, Change, changing, countOf, type Item, type Renewal } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -118,26 +118,24 @@ export const Cart = Html.component({
 
       const domain = (one: CartDomain, index: number) => {
         const host = format.host(one.name);
+        const priced = Option.flatMap(quoted, ({ currency, domains }) =>
+          Option.map(Array.get(domains, index), (found) => ({ currency, ...found })),
+        );
         return h.li
           .key(`domain ${one.name}`)
           .class("card stack")
           .children(
             h.div.class("row-apart").children(h.h2(host), removing(Change.DomainRemoved({ name: one.name }), host)),
             refusalAt(`domains.${index}`),
-            Option.match(
-              Option.flatMap(quoted, ({ currency, domains }) =>
-                Option.map(Array.get(domains, index), (priced) => ({ currency, ...priced })),
-              ),
-              {
-                onNone: () => h.p(words.messages.vocabulary.domainKind[one.kind]),
-                onSome: ({ currency, lines, renewal }) =>
-                  Priced(
-                    currency,
-                    { lines },
-                    store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
-                  ),
-              },
-            ),
+            Option.match(priced, {
+              onNone: () => h.p(words.messages.vocabulary.domainKind[one.kind]),
+              onSome: ({ currency, lines, renewal }) =>
+                Priced(
+                  currency,
+                  { lines },
+                  store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
+                ),
+            }),
             h.details(
               h.summary(own.change),
               DomainForm(h, {
@@ -151,10 +149,12 @@ export const Cart = Html.component({
                   return fields.form(
                     TermFields(h, words, store, fields, look, {
                       kind: one.kind,
+                      isPremium: Option.exists(priced, ({ premium }) => premium),
                       name: one.name,
                       years: fields.cell("years"),
                       authCode: fields.cell("authCode"),
-                      idProtection: fields.cell("idProtection"),
+                      extras: fields.cell("extras"),
+                      language: fields.cell("language"),
                     }),
                     fields.lines(fields.cell("nameservers"), {
                       label: store.domain.nameservers,
@@ -164,6 +164,26 @@ export const Cart = Html.component({
                   );
                 },
               }),
+            ),
+          );
+      };
+
+      const renewal = ({ domainId, name }: Renewal, index: number) => {
+        const host = format.host(name);
+        return h.li
+          .key(`renewal ${domainId}`)
+          .class("card stack")
+          .children(
+            h.div.class("row-apart").children(h.h2(host), removing(Change.RenewalRemoved({ domainId }), host)),
+            refusalAt(`renewals.${index}`),
+            Option.match(
+              Option.flatMap(quoted, ({ currency, renewals }) =>
+                Option.map(Array.get(renewals, index), ({ lines }) => ({ currency, lines })),
+              ),
+              {
+                onNone: () => h.p(texts.domains.renewal.title),
+                onSome: ({ currency, lines }) => Priced(currency, { lines }, null),
+              },
             ),
           );
       };
@@ -189,7 +209,13 @@ export const Cart = Html.component({
 
       const full = () =>
         h.div.class("beside").children(
-          h.ul.class("stack").children(...Array.map(contents.items, item), ...Array.map(contents.domains, domain)),
+          h.ul
+            .class("stack")
+            .children(
+              ...Array.map(contents.items, item),
+              ...Array.map(contents.domains, domain),
+              ...Array.map(contents.renewals, renewal),
+            ),
           h.section
             .class("card stack")
             .attr("aria-label", own.sum)

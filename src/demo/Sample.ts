@@ -12,7 +12,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
 import { DownloadInput } from "#domain/Downloads";
-import { ExtensionInput } from "#domain/Extensions";
+import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { GatewayInput } from "#domain/Modules";
@@ -39,6 +39,7 @@ import {
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import type { ExtensionLabel } from "#domain/Vocabulary";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
@@ -400,14 +401,60 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       prices: inEuros(300),
     }),
   });
+  const everywhere = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "For everyone",
+        de: "Für alle",
+        fr: "Pour tous",
+        ja: "誰でも使える",
+        "pt-BR": "Para todos",
+        "zh-Hans": "通用",
+        "zh-Hant": "通用",
+      },
+      position: 1,
+    }),
+  });
+  const countries = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "Countries",
+        de: "Länder",
+        fr: "Pays",
+        ja: "国",
+        "pt-BR": "Países",
+        "zh-Hans": "国家和地区",
+        "zh-Hant": "國家和地區",
+      },
+      position: 2,
+    }),
+  });
+  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
   yield* Effect.forEach(["com", "de", "jp", "org"], (extension, index) =>
     Effect.flatMap(
       given(ExtensionInput, {
         extension,
         registrar: null,
         authCodeRequired: true,
-        idProtection: extension !== "jp",
-        graceDays: 30,
+        acceptanceRequired: false,
+        label: labels[extension] ?? null,
+        categories: [extension.length === 2 ? countries : everywhere],
+        graceDays: null,
+        redemptionDays: null,
+        renewDaysBefore: null,
+        // Some registries hold back names of one and two characters.
+        shortest: extension === "org" ? 3 : 1,
+        longest: 63,
+        lookup: null,
+        fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
+          currency,
+          groupId: null,
+          idProtection: extension === "jp" ? null : 300,
+          records: null,
+          forwards: null,
+          grace: null,
+          redemption: 8000,
+        })),
         prices: Array.flatMap([1, 2, 5], (years) =>
           Array.map(["EUR", "USD", "JPY"], (currency) => {
             const price = (1000 + index * 300) * years;
@@ -587,6 +634,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
   });
 
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
   const registrant = {
     givenName: "Lena",
     familyName: "Schmidt",
@@ -603,9 +651,16 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       notes: "Please start on Monday.",
       cart: {
         products: [{ productId: starter, cycle: "monthly", domain: "toechter.example", choices: [], addons: [] }],
-        domains: [
-          { name: "toechter.de", kind: "register", years: 1, authCode: null, idProtection: false, nameservers: [] },
-        ],
+        domains: Array.map(["toechter.de", "schmidt-und-toechter.org"], (name) => ({
+          name,
+          kind: "register" as const,
+          years: 1,
+          authCode: null,
+          extras: [],
+          nameservers: [],
+          language: null,
+        })),
+        renewals: [],
         promotion: "WELCOME",
       },
     }),
@@ -622,6 +677,18 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       note: "",
     }),
   });
+  // One of the domains is registered by hand, the other is still to be.
+  const { staffDomains } = office.staff;
+  const domains = yield* staffDomains.list({ query: {} });
+  yield* Effect.forEach(
+    Array.filter(domains.entries, ({ name }) => name === "schmidt-und-toechter.org"),
+    Effect.fnUntraced(function* ({ id: domainId }) {
+      const params = { id: domainId };
+      const domain = yield* staffDomains.get({ params });
+      const expiresOn = CalendarDate.addYears(today, domain.years);
+      yield* staffDomains.edit({ params, payload: { ...domain, status: "active", expiresOn, nextDue: expiresOn } });
+    }),
+  );
   // A second order waits for its money.
   const waiting = yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
@@ -629,6 +696,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       cart: {
         products: [{ productId: machine, cycle: "annually", domain: null, choices: [], addons: [] }],
         domains: [],
+        renewals: [],
         promotion: null,
       },
     }),
@@ -708,7 +776,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
 
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
   const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
     payload: yield* given(InvoiceInput, {

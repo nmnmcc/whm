@@ -37,6 +37,7 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
+  Look: (): Lane => "upkeep",
 });
 
 export const maxAttempts = 8;
@@ -64,8 +65,8 @@ export class Jobs extends Context.Service<
       job: Job,
       options?: { readonly id: string; readonly once?: boolean | undefined },
     ) => Effect.Effect<void>;
-    /** Adds a mail, which gets its ID here. */
-    readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<void>;
+    /** Adds a mail, and answers with the ID that it gets here. */
+    readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -101,7 +102,10 @@ export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
     Jobs.of({
       ...queue,
       mail: (recipient, message) =>
-        Effect.flatMap(random.uuidV7(), (id) => queue.offer({ _tag: "Mail", id: MailId.make(id), recipient, message })),
+        Effect.flatMap(random.uuidV7(), (uuid) => {
+          const id = MailId.make(uuid);
+          return Effect.as(queue.offer({ _tag: "Mail", id, recipient, message }), id);
+        }),
     }),
   );
 
@@ -138,8 +142,8 @@ export const readMailbox = (accountId: MailAccountId) =>
 
 /** Sends a message. One that lets its reader into an account can only go to a person. */
 export const mail: {
-  (recipient: Extract<Recipient, { _tag: "Person" }>, message: Message): Effect.Effect<void, never, Jobs>;
-  (recipient: Recipient, message: OpenMessage): Effect.Effect<void, never, Jobs>;
+  (recipient: Extract<Recipient, { _tag: "Person" }>, message: Message): Effect.Effect<MailId, never, Jobs>;
+  (recipient: Recipient, message: OpenMessage): Effect.Effect<MailId, never, Jobs>;
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
 export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);

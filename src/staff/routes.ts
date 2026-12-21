@@ -10,8 +10,9 @@ import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
 import { InvoicesInFile } from "#domain/Documents";
-import { StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { HostedFilter } from "#domain/Hosted";
 import {
   AddonId,
   AdminId,
@@ -29,6 +30,7 @@ import {
   DomainId,
   DownloadId,
   EmailLogId,
+  ExtensionCategoryId,
   IncomingMailId,
   InvoiceId,
   MailAccountId,
@@ -77,6 +79,9 @@ import { DocumentKind, type Permission } from "#domain/Vocabulary";
 const text = Schema.optional(Schema.String);
 
 const New = Schema.Literal("new");
+
+/** Which of the extensions of a registrar are shown. */
+export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
@@ -138,6 +143,11 @@ export const StaffRoute = Route.union({
     params: { id: DomainId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
   }),
+  DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
+  HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
+  /** What the registry says of any name. */
+  Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
+  DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
@@ -265,6 +275,14 @@ export const StaffRoute = Route.union({
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   Extensions: Route.make("/admin/extensions"),
   NewExtension: Route.make("/admin/extensions/new"),
+  /** What registrars ask for, to take prices over from them. */
+  ExtensionCosts: Route.make("/admin/extensions/costs", {
+    search: { registrar: Schema.optionalKey(RegistrarName), show: Schema.optionalKey(CostsShown) },
+  }),
+  ChangeExtensions: Route.make("/admin/extensions/several", {
+    search: { registrar: Schema.optionalKey(RegistrarName), category: Schema.optionalKey(ExtensionCategoryId) },
+  }),
+  ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Setup: Route.make("/admin/setup"),
@@ -347,6 +365,10 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Upgrades: "services",
   Domains: "services",
   Domain: "services",
+  DomainFindings: "services",
+  HostedDomains: "services",
+  Whois: "services",
+  DomainPart: "services",
   Invoices: "billing",
   InvoicesFile: "billing",
   NewInvoice: "billing",
@@ -402,6 +424,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Promotion: "catalog",
   Extensions: "catalog",
   NewExtension: "catalog",
+  ExtensionCosts: "catalog",
+  ChangeExtensions: "catalog",
+  ExtensionCategories: "catalog",
   Extension: "catalog",
   // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",

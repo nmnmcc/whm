@@ -75,6 +75,10 @@ const outside: Readonly<Record<Task, Outside>> = {
   transfer: "registrar",
   renew: "registrar",
   sync: "registrar",
+  nameservers: "registrar",
+  contacts: "registrar",
+  idProtection: "registrar",
+  forwards: "registrar",
   charge: "processor",
   mail: "mail",
   taxId: "authority",
@@ -82,6 +86,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxRates: "rates",
   mailbox: "mailbox",
   usage: "panel",
+  look: "wsctl",
   daily: "wsctl",
 };
 
@@ -178,9 +183,9 @@ export const Failures = Html.component({
                 ),
             mayChange &&
               h.div.class("row").children(
-                RetryButton(h, { key: "retry", props: { subject: id, label: common.retry } }),
+                RetryButton(h, { key: `retry:${id}`, props: { subject: id, label: common.retry } }),
                 DismissButton(h, {
-                  key: "dismiss",
+                  key: `dismiss:${id}`,
                   props: {
                     subject: id,
                     label: own.dismiss,

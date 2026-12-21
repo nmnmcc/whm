@@ -28,6 +28,14 @@ export const report: Messages["report"] = {
     affiliates: { title: "推广计划", about: "推广者带来的客户及其所得佣金。" },
     cancellations: { title: "取消申请", about: "客户申请取消的服务及其原因。" },
     domains: { title: "即将到期的域名", about: "60 天内到期的域名。" },
+    domain_notices: {
+      title: "到期通知",
+      about: "何时向谁通知了域名即将到期或已到期，可作为提供给注册局的证明。到期前的天数为负数。",
+    },
+    hosted_domains: {
+      title: "托管的域名",
+      about: "上次检查时托管域名的指向，以及其网站提供的证书。需要处理的排在前面。",
+    },
     servers: { title: "服务器负载", about: "每台服务器上的服务数量。" },
     usage: {
       title: "用量最高的账户",
@@ -88,6 +96,9 @@ export const report: Messages["report"] = {
     reason: "原因",
     registrar: "注册商",
     expiresOn: "到期日期",
+    daysFromExpiry: "距到期天数",
+    recipient: "收件人",
+    sentOn: "发送日期",
     autoRenew: "自动续费",
     server: "服务器",
     module: "模块",
@@ -104,6 +115,12 @@ export const report: Messages["report"] = {
     stillOpen: "仍未关闭",
     firstReplyHours: "首次回复时间中位数（小时）",
     rating: "平均评分",
+    leading: "指向",
+    addresses: "地址",
+    certificate: "证书",
+    issuer: "颁发者",
+    validUntil: "有效期至",
+    checkedOn: "检查日期",
   },
   age: {
     not_due: "未到期",

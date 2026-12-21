@@ -99,6 +99,7 @@ const matterOf = Job.match({
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,
+  Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: () => null,
   Daily: () => null,

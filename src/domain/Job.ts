@@ -36,12 +36,24 @@ export const ServiceJob = Schema.Literals([
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
 
-export const DomainJob = Schema.Literals(["register", "transfer", "renew", "sync"]);
+/** What is done to a domain at its registrar. All but the first four bring that in line with what is recorded here. */
+export const DomainJob = Schema.Literals([
+  "register",
+  "transfer",
+  "renew",
+  "sync",
+  "nameservers",
+  "contacts",
+  "idProtection",
+  "forwards",
+]);
 export type DomainJob = typeof DomainJob.Type;
 
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */
+  Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
@@ -74,6 +86,8 @@ export const Job = Schema.TaggedUnion({
   /** Asks the panel of a server what each of its services uses on a day. */
   Usage: { serverId: ServerId, day: CalendarDate },
   Daily: { day: CalendarDate },
+  /** Looks at where the domains of some hosting services lead, and at their certificates. */
+  Look: { serviceIds: Schema.Array(ServiceId).check(Schema.isMaxLength(50)) },
 });
 export type Job = typeof Job.Type;
 
@@ -89,6 +103,7 @@ export const Task = Schema.Literals([
   "mailbox",
   "usage",
   "daily",
+  "look",
 ]);
 export type Task = typeof Task.Type;
 
@@ -103,6 +118,7 @@ export const taskOf = Job.match({
   Mailbox: (): Task => "mailbox",
   Usage: (): Task => "usage",
   Daily: (): Task => "daily",
+  Look: (): Task => "look",
 });
 
 /** Why a job was given up. */

@@ -2,7 +2,6 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
-import type { ExtensionEdit } from "#domain/Extensions";
 import type { AddonId, OptionGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
@@ -280,13 +279,13 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     Effect.gen(function* () {
       const extension = yield* Schema.decodeEffect(Extension)("пример");
       const year = { years: 1, register: cents(900), transfer: null, renew: cents(1100) };
-      const input: ExtensionEdit = {
-        registrar: null,
-        authCodeRequired: true,
-        idProtection: false,
+      const category = yield* operation(Extensions.addCategory({ name: { en: "Cyrillic" }, position: 0 }));
+      const input = World.anExtension({
+        label: "new",
+        categories: [category],
         graceDays: 30,
         prices: [{ currency: World.usd, groupId: null, ...year }],
-      };
+      });
       yield* operation(Extensions.add({ extension, ...input }));
       const same = yield* Schema.decodeEffect(Extension)(".ПРИМЕР");
       assert.strictEqual(yield* refusalOf(Extensions.add({ extension: same, ...input })), "tlds_pkey");
@@ -295,7 +294,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* operation(Extensions.arrange([extension, Extension.make(".com")]));
       const listed = yield* inquiry(Extensions.list);
       assert.deepStrictEqual(Array.map(listed, Struct.get("extension")), [extension, ".com"]);
-      World.isWith(listed[0], { register: 900, transfer: null, renew: 1100 });
+      World.isWith(listed[0], { label: "new", categories: [category], register: 900, transfer: null, renew: 1100 });
 
       const { id } = yield* World.addCustomer();
       yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
@@ -356,8 +355,9 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
           { name: "Shared", module: "plesk" },
         ],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
-        registrars: ["namesilo"],
+        registrars: ["namesilo", "resellerclub"],
         customerGroups: [],
+        extensionCategories: [],
       });
     }),
   );

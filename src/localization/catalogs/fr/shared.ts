@@ -4,6 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { credit, suspension } from "./records.ts";
+import { registry } from "./registry.ts";
 import { rule } from "./rules.ts";
 import { modules } from "./settings.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -20,6 +21,7 @@ export const shared: SharedMessages = {
     reinstallConsequence:
       "Tout ce qui se trouve sur ses disques est effacé, et elle est remise en place comme à sa création. Son adresse reste la même.",
   },
+  registry,
   rule,
   suspension,
   vocabulary,

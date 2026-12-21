@@ -1,0 +1,1 @@
+ALTER TABLE "tlds" ADD COLUMN "acceptance_required" boolean DEFAULT false NOT NULL;

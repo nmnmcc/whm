@@ -31,6 +31,8 @@ export const shapes: Readonly<Record<ReportName, Shape>> = {
   affiliates: { totals: ["earned", "paidOut", "referrals", "visitors"] },
   cancellations: { totals: [] },
   domains: { totals: [] },
+  domain_notices: { totals: [] },
+  hosted_domains: { totals: [] },
   servers: { totals: ["active", "suspended", "pending"], picture: { by: "server", values: ["active"] } },
   usage: { totals: [] },
   support: { totals: ["tickets", "stillOpen"], picture: { by: "department", values: ["tickets"] } },
