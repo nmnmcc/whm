@@ -130,7 +130,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Os pedidos continuam e mantêm a situação habitual à qual ele corresponde.",
   },
   order: {
-    renewals: "Serviços renovados",
+    renewedServices: "Serviços renovados",
     period: "Período",
     title: (number: string) => `Pedido ${number}`,
     notes: "Mensagem do pedido",
@@ -166,6 +166,11 @@ export const sales: StaffTexts["sales"] = {
       "A pessoa escolhida recebe a comissão como se o cliente tivesse chegado pelo link dela, também pelo que já foi pago. Quem a tinha antes a perde.",
     cancel: "Cancelar pedido",
     fraud: "Marcar como fraude",
+    fraudQuestion: (number: string) => `Marcar o pedido ${number} como fraude?`,
+    consequence:
+      "Tudo o que ainda não foi instalado é cancelado, assim como a fatura em aberto. O que já foi pago nela vira crédito. Serviços e domínios já ativos continuam e precisam ser encerrados um a um. Isso não pode ser desfeito.",
+    until: "Renovação até",
+    renewals: "Domínios renovados",
     kind: "Tipo",
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} de anos`, other: `${count.text} anos` }),
@@ -226,6 +231,13 @@ export const sales: StaffTexts["sales"] = {
     cancelHint: "Nada mais é cobrado a partir de agora.",
     stopDomain: (domain: string) => `Também não renovar mais ${domain}`,
     cancelNow: "Encerrar agora",
+    move: "Mudar o vencimento",
+    moveHint:
+      "Os dias até lá são faturados. O serviço passa para o novo dia assim que forem pagos. Para mudar sem cobrar, edite o serviço.",
+    newDay: "Novo vencimento",
+    moveCosts: (price) => `Os dias até lá custam ${price}.`,
+    moveNow: "Faturar os dias",
+    moves: "Novo vencimento após o pagamento",
     requested: "Cancelamento solicitado",
     endsOn: (day: string) => `O serviço termina em ${day}.`,
     endsNow: "O serviço termina assim que o servidor excluir a conta.",
@@ -291,6 +303,31 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Expira em",
     registrar: "Registrador",
   },
+  whois: {
+    name: "Nome de domínio",
+    record: "Dados no registro",
+  },
+  hosted: {
+    intro:
+      "Para onde levam os nomes dos domínios dos serviços de hospedagem ativos e quais certificados os sites mostram. Eles são verificados uma vez por dia.",
+    show: "Mostrar",
+    astray: "Levam a outro lugar ou a lugar nenhum",
+    certificates: "Certificados que precisam de atenção",
+    none: "Nada a mostrar. Os domínios dos serviços ativos são verificados uma vez por dia.",
+    lookAgain: "Verificar todos de novo",
+    ordered: "Solicitado. Cada domínio será verificado de novo em poucos minutos.",
+  },
+  findings: {
+    intro:
+      "Esta lista mostra onde um registrador tinha dados de um domínio diferentes dos cadastrados aqui. Antes de adotá-los, convém perguntar a quem alterou o domínio em outro lugar.",
+    none: "Registradores e cadastros coincidem.",
+    difference: "Diferença",
+    onlyOpen: "Ainda sem decisão",
+    state: "Cadastro",
+    isTaken: "Segue o registrador",
+    take: "Adotar",
+    taken: "O cadastro agora segue o registrador.",
+  },
   domain: {
     autoRenew: "Renovação automática",
     isOn: "Ativada",
@@ -299,17 +336,31 @@ export const sales: StaffTexts["sales"] = {
     turnOff: "Desativar",
     turnOffQuestion: (name: string) => `Não renovar mais ${name}?`,
     turnOffConsequence: "As faturas de renovação em aberto são retiradas, e o domínio expira ao fim do período.",
-    idProtection: "Proteção dos dados do titular",
+    extras: "Adicionais",
+    extra: (name, price) => `${name} por ${price} ao ano`,
+    endsOn: (day) => `termina em ${day}`,
+    extraPrice: (name) => `${name}, por ano`,
+    premiumRenewal: "Quanto custa a vocês uma renovação no registrador",
+    premiumHint:
+      "O registro cobra mais por este nome do que por outros. O que o cliente paga pela renovação resulta deste valor e da sua margem.",
+    extraPriceHint:
+      "Antes do desconto do grupo de clientes. Vazio se o domínio não tiver. Nada é cobrado pelo período atual.",
     nameservers: "Servidores de nomes",
     nameserversHint:
       "Pelo menos dois, um por linha. Pode levar algumas horas até que os novos sejam conhecidos em toda a internet.",
     registrant: "Titular",
-    givenName: "Nome",
-    familyName: "Sobrenome",
-    organization: "Organização",
-    phone: "Telefone",
-    email: "E-mail",
     syncedAt: "Última sincronização",
+    notices: {
+      title: "Avisos de expiração",
+      none: "Nenhum aviso foi enviado ainda.",
+      message: "Aviso",
+      days: "Dias desde a expiração",
+      about: {
+        DomainExpiring: "Prestes a expirar",
+        DomainExpired: "Expirado",
+        DomainEnded: "Não pode mais ser renovado",
+      },
+    },
     section: "No registrador",
     noRegistrar:
       "Nenhum registrador está definido para este domínio. Registre e renove manualmente e anote o resultado aqui.",
@@ -335,8 +386,11 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Mostrar o código de transferência",
     mailed: "O registrador envia o código por e-mail ao titular.",
     edit: "Editar o domínio",
-    editHint: "Isso muda só os dados daqui, e nada no registrador.",
+    editHint: "Isso muda só os dados daqui. No registrador, só os adicionais mudam.",
     byHand: "Nenhum, gestão manual",
+    language: "Idioma do nome",
+    languageHint: "É informado ao registro no momento do registro. Alguns registros o pedem.",
+    noLanguage: "Não informado",
     years: "Anos por renovação",
   },
 };

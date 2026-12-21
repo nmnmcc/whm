@@ -36,7 +36,36 @@ export const mail: Messages["mail"] = {
         "7 日以内にこちらでパスワードを設定してください。\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "{{customer}} 様のアカウントへのご招待",
+      body: letter(
+        "{{customer}} 様から、{{company}} のアカウントへの招待が届いています。",
+        "7 日以内に次のリンクを開いて、招待をお受けください。{{company}} にすでにログインされている場合は、これまでどおりの方法でログインできます。\n{{link}}",
+        "お心当たりがない場合は、このメールを無視してください。",
+      ),
+    },
+    OwnerChanged: {
+      subject: "{{customer}} 様のアカウントの所有者が変わりました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントの所有者が、{{owner}} 様に変わりました。",
+        "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
     EmailChanged: {
+      subject: "ログイン用のメールアドレスが変更されました",
+      body: letter(
+        "{{company}} へのログインに使うメールアドレスが、このアドレスから {{email}} に変更されました。",
+        "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急ご連絡ください。",
+      ),
+    },
+    SignInChanged: {
+      subject: "{{company}} のログイン方法が変更されました",
+      body: letter(
+        "{{change}}",
+        "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急、新しいパスワードを設定し、当社までご連絡ください。",
+      ),
+    },
+    AddressChanged: {
       subject: "メールアドレスが変更されました",
       body: letter(
         "このメールアドレスをお使いだった {{company}} のアカウントのメールアドレスが、{{email}} に変更されました。今後、以前のアドレスにはお送りしません。",
@@ -85,11 +114,50 @@ export const mail: Messages["mail"] = {
       ),
     },
     PaymentFailed: {
-      subject: "請求書 {{invoice}} の決済に失敗しました",
+      subject: "決済に失敗しました：{{invoice}}",
       body: letter(
-        "保存されているお支払い方法で、請求書 {{invoice}} の決済ができませんでした。",
+        "{{invoice}} のお支払いを完了できませんでした。",
         "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "まとめてのお支払いのご案内：{{invoice}}",
+      body: letter(
+        "次の請求書を 1 回でまとめてお支払いいただけます：{{invoice}}",
+        "お支払い合計：{{balance}}\n最初のお支払い期限：{{dueOn}}",
+        "お支払いはこちらからお願いします。\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "請求書 {{invoice}} の返金のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} を返金いたしました。お手元に届くまで数日かかる場合があります。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "請求書 {{invoice}} から残高への振替のお知らせ",
+      body: letter(
+        "請求書 {{invoice}} のお支払いのうち {{amount}} をアカウントの残高に加えました。ほかの請求書のお支払いにご利用いただけます。",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "返還請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} を訂正する返還請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "請求書はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "追加請求書 {{note}}（請求書 {{invoice}}）",
+      body: letter(
+        "請求書 {{invoice}} に加える追加請求書 {{note}}（{{total}}）をお送りします。",
+        "理由：{{reason}}",
+        "お支払い残額：{{balance}}\nお支払い期限：{{dueOn}}",
+        "ご確認とお支払いはこちらからお願いします。\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -142,6 +210,13 @@ export const mail: Messages["mail"] = {
         "ドメインの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "ドメイン {{domain}} の移管を開始しました",
+      body: letter(
+        "ドメイン {{domain}} の当社への移管を申請しました。完了まで数日かかることがあります。現在のレジストラから、承認を求めるメールが届く場合があります。",
+        "完了しましたら、あらためてお知らせします。状況はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "ドメイン {{domain}} の移管が完了しました",
       body: letter(
@@ -149,11 +224,43 @@ export const mail: Messages["mail"] = {
         "ドメインの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "ドメイン {{domain}} の移管に失敗しました",
+      body: letter(
+        "ドメイン {{domain}} を当社へ移管できませんでした。{{#reason}}レジストラから次の理由が示されています。\n{{reason}}{{/reason}}",
+        "現在のレジストラでドメインがロックされたままになっているか、認証コードの有効期限が切れていることがよくあります。解決しましたらお知らせください。移管をあらためて開始します。",
+        "ドメインはこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "ドメイン {{domain}} を更新しました",
       body: letter(
         "ドメイン {{domain}} を更新しました。{{#expiresOn}}新しい有効期限は {{expiresOn}} です。{{/expiresOn}}",
         "ドメインの管理はこちらから行えます。\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "ドメイン {{domain}} の有効期限は {{expiresOn}} です",
+      body: letter(
+        "ドメイン {{domain}} の有効期限は {{expiresOn}} です。",
+        "{{renewal}}",
+        given("link", "ドメインの管理はこちらから行えます。\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "ドメイン {{domain}} の有効期限が切れました",
+      body: letter(
+        "ドメイン {{domain}} は {{expiresOn}} に有効期限を迎えました。このドメインを使うウェブサイトやメールアドレスは、利用できなくなっている可能性があります。",
+        "{{renewableUntil}} までは更新できます。それを過ぎるとドメインが失われ、ほかの人が登録できるようになることがあります。",
+        "{{renewal}}",
+        given("link", "ドメインの管理はこちらから行えます。\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "ドメイン {{domain}} は更新できなくなりました",
+      body: letter(
+        "ドメイン {{domain}} は {{expiresOn}} に有効期限を迎え、期間内に更新されませんでした。当社で更新することはできなくなりました。",
+        "レジストリがドメインを解放すると、誰でも登録できるようになります。",
       ),
     },
     TicketOpened: {
@@ -169,6 +276,21 @@ export const mail: Messages["mail"] = {
         "お問い合わせ {{ticket}} に返信がありました。",
         "{{message}}",
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
+      ),
+    },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "しばらくご返信がなかったため、お問い合わせ {{ticket}} を終了しました。まだ解決していないことがございましたら、このメールにご返信ください。お問い合わせを再開いたします。",
+        given("link", "これまでのやり取りはこちらでご覧いただけます。\n{{link}}"),
+        given("opinion", "サポートはいかがでしたか？こちらからお聞かせください。\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "サポートはいかがでしたか？{{subject}}",
+      body: letter(
+        "お問い合わせ {{ticket}} を終了しました。サポートはいかがでしたか？",
+        given("link", "1 分ほどでお答えいただけます。\n{{link}}"),
       ),
     },
     MailRefused: {
@@ -191,6 +313,14 @@ export const mail: Messages["mail"] = {
       subject: "アフィリエイト報酬：{{amount}}",
       body: letter(
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
+      ),
+    },
+    Statement: {
+      subject: "取引明細書：{{period}}",
+      body: letter(
+        "{{period}} の取引明細書を添付いたします。",
+        "期末差引残高：{{closing}}",
+        given("link", "こちらからもご確認いただけます：\n{{link}}"),
       ),
     },
     TaxIdUnknown: {
@@ -225,12 +355,73 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} 様が登録情報を変更しました",
+      body: paragraphs(
+        "{{customer}} 様がアカウントの登録情報を変更しました。",
+        "{{changes}}",
+        "顧客のページはこちらです。\n{{link}}",
+      ),
+    },
+    StaffDomains: {
+      subject: "レジストラとの差異",
+      body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
+    },
+    StaffTicketRule: {
+      subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} が対応されないまま残っています（ルール「{{rule}}」）。{{customer}} 様からの最新のメッセージは次のとおりです。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "更新：{{subject}}",
+      body: paragraphs(
+        "ウォッチ中のお問い合わせ {{ticket}} に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffMention: {
+      subject: "{{actor}} からの指名：{{subject}}",
+      body: paragraphs(
+        "お問い合わせ {{ticket}} のメモで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectNews: {
+      subject: "更新：{{project}}",
+      body: paragraphs(
+        "ウォッチ中のプロジェクト「{{project}}」に {{actor}} による更新がありました。",
+        "{{event}}",
+        "{{link}}",
+      ),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} からの指名：{{project}}",
+      body: paragraphs(
+        "プロジェクト「{{project}}」のメッセージで {{actor}} があなたを指名しました。",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
         "次の処理に失敗しました：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
         "理由：{{reason}}",
         "再実行または破棄はこちらから行えます。\n{{link}}",
+      ),
+    },
+    StaffVisitorBlocked: {
+      subject: "{{email}} でのログイン失敗が続いています",
+      body: paragraphs(
+        "ネットワーク {{network}} から、スタッフとしてのログインの失敗が続きました。最後に試されたアドレスは {{email}} です。",
+        "{{until}} まで、このネットワークからは誰もログインできません。",
+        "ご自身や同僚によるものでない場合は、同じネットワークからのほかのアクセスを確認し、必要に応じてブロックの期間を延ばしてください。\n{{link}}",
       ),
     },
   },
@@ -244,6 +435,8 @@ export const mail: Messages["mail"] = {
     empty: "メールの内容がありません。",
     no_department: "このメールアドレスは使われていません。",
     customers_only: "このメールアドレスは、ご契約中のお客様専用です。",
+    replies_only:
+      "このアドレスでは、既存のお問い合わせへの返信のみを受け付けています。お手数ですが、ウェブサイトからお問い合わせください。",
     ticket_closed: "このお問い合わせは終了しています。件名に番号を入れず、新しいメールでお送りください。",
   },
   trial: {
@@ -251,6 +444,13 @@ export const mail: Messages["mail"] = {
     body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
   },
   item: (description, amount) => `${description}：${amount}`,
+  changed: (what, before, after) => `${what}：${before} → ${after}`,
+  findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
+  renewal: {
+    automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
+    paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",
+    off: "自動更新はオフになっています。ドメインを引き続きご利用になる場合は、期限までに更新してください。",
+  },
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
   sample: {
@@ -258,7 +458,11 @@ export const mail: Messages["mail"] = {
     message: "お問い合わせいただき、ありがとうございます。\n\n確認のうえ対応し、現在はすべて正常に動作しています。",
     name: "佐藤 薫",
     product: "ウェブホスティング M",
+    project: "Web サイトのリニューアル",
+    status: "作業中",
     reason: "お支払い期限を過ぎているため",
+    event: "優先度：中 → 高",
+    rule: "1日以上返信がない",
     subject: "ウェブサイトについての質問",
   },
 };

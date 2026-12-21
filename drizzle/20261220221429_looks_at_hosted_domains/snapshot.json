@@ -1,0 +1,273 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a9a5fbb4-df64-4963-90b3-8537d2c005a5",
+  "prevIds": [
+    "3f29456b-74fd-4a46-979c-79a3deda5761"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "certificate_state"
+      ],
+      "writes": [
+        "s|enum|public.certificate_state",
+        "n|enum|public.certificate_state",
+        "e|enum|public.certificate_state",
+        "n|type|public.certificate_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "leading"
+      ],
+      "writes": [
+        "s|enum|public.leading",
+        "n|enum|public.leading",
+        "e|enum|public.leading",
+        "n|type|public.leading"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "hosted_looks"
+      ],
+      "writes": [
+        "s|tbl|public.hosted_looks",
+        "n|tbl|public.hosted_looks",
+        "e|tbl|public.hosted_looks",
+        "n|rel|public.hosted_looks",
+        "n|type|public.hosted_looks",
+        "n|rel|public.hosted_looks_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.leading",
+        "n|enum|public.certificate_state"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "hosted_looks"
+      ],
+      "writes": [
+        "s|fk|public.hosted_looks.hosted_looks_service_id_services_id_fkey",
+        "n|fk|public.hosted_looks.hosted_looks_service_id_services_id_fkey",
+        "e|fk|public.hosted_looks.hosted_looks_service_id_services_id_fkey",
+        "n|con|public.hosted_looks.hosted_looks_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.hosted_looks.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "hosted_looks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "certificate_state",
+        "values": [
+          "valid",
+          "expiring",
+          "invalid",
+          "missing"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "leading",
+        "values": [
+          "here",
+          "elsewhere",
+          "nowhere",
+          "unknown"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "checked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "addresses",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "leading",
+        "type": "leading",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "certificate",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "certificate_state",
+        "type": "certificate_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "hosted_looks_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "hosted_looks_pkey",
+        "columns": [
+          "service_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

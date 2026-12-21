@@ -1,4 +1,5 @@
 /** The invoices of the account, with what is still to be paid. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -6,15 +7,16 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Day, Pager } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { Badge, Day, Pager } from "#components/Show";
+import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { IssuedStatus } from "#domain/Invoices";
+import { type InvoiceEntry, IssuedStatus } from "#domain/Invoices";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
   ...queries,
@@ -22,19 +24,21 @@ class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/List
   endpoint: "invoices",
 }) {}
 
+const isPayable = ({ hold, status }: InvoiceEntry) => status === "unpaid" && hold !== "Payment";
+
 export const Invoices = Html.component({
   name: "Invoices",
   props: Schema.Struct({ route: CustomerRoute.subset(["Invoices"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { invoices: { query: ListInvoices, args: ({ props }) => ({ query: props.route.search }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { document, vocabulary } = words.messages;
       const { invoices: own } = texts.billing;
       const { before, ...search } = h.props.route.search;
@@ -57,6 +61,15 @@ export const Invoices = Html.component({
             ),
             Loaded(h, words, h.queries.invoices, (invoices) =>
               h.div.class("stack").children(
+                visit.site.jointPayments &&
+                  Array.filter(invoices.entries, isPayable).length > 1 &&
+                  h.div(
+                    LinkButton(h, {
+                      label: own.together,
+                      href: CustomerRoute.GatherInvoices.href(),
+                      color: "outlined",
+                    }),
+                  ),
                 Table(h, words, {
                   rows: invoices.entries,
                   key: ({ id }) => id,
@@ -64,18 +77,27 @@ export const Invoices = Html.component({
                   columns: [
                     {
                       name: own.invoice,
-                      cell: ({ id, number }) =>
-                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
+                      cell: ({ id, isProforma, number }) =>
+                        h.div
+                          .class("row")
+                          .children(
+                            h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
+                            isProforma && Badge(h, "quiet", vocabulary.documentKind.proforma),
+                          ),
                     },
-                    { name: own.status, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                    {
+                      name: own.status,
+                      cell: ({ hold, status }) =>
+                        hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                    },
                     { name: document.invoicedOn, needsName: true, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                     { name: document.dueOn, needsName: true, cell: ({ dueOn }) => Day(h, words, dueOn) },
                     { name: document.total, cell: ({ total }) => words.format.money(total), isNumber: true },
                     {
                       name: null,
-                      cell: ({ id, status }) =>
-                        status === "unpaid" &&
-                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(own.pay),
+                      cell: (invoice) =>
+                        isPayable(invoice) &&
+                        h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } })).children(own.pay),
                     },
                   ],
                 }),

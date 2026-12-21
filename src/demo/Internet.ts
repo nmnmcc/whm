@@ -1,0 +1,89 @@
+/**
+ * The internet as the demo plays it: the names of websites lead to the
+ * addresses that are said here, and their servers show the certificates that
+ * are said here. Names that are not said lead to the one server of the sample,
+ * which shows a certificate that is valid for two more months.
+ */
+import { Array, DateTime, Effect, Layer, Option, Record, Result } from "effect";
+import * as Dns from "effect/net/Dns";
+import * as NetAddress from "effect/net/NetAddress";
+
+import { Certificates, missing } from "#server/modules/Certificates";
+
+/** What the server at an address shows: a certificate valid for some days from the moment it is read, or none. */
+export type Shows = { readonly issuer: string; readonly days: number; readonly problem: string | null } | null;
+
+export interface Website {
+  readonly addresses: ReadonlyArray<string>;
+  readonly shows: Shows;
+}
+
+/** Websites by their names. */
+export type Websites = Record.ReadonlyRecord<string, Website>;
+
+const usual: Website = {
+  addresses: ["203.0.113.10"],
+  shows: { issuer: "Let's Encrypt", days: 60, problem: null },
+};
+
+/** Websites of the sample that need care. */
+export const sample: Websites = {
+  // Moved to another provider, and still paid for here.
+  "jonas-weber.example": {
+    addresses: ["198.51.100.23"],
+    shows: { issuer: "Sectigo Limited", days: 300, problem: null },
+  },
+  // The name was given up.
+  "raman.example": { addresses: [], shows: null },
+  "oliveira.example": { addresses: ["203.0.113.10"], shows: { issuer: "Let's Encrypt", days: 9, problem: null } },
+  "weijie.example": {
+    addresses: ["203.0.113.10"],
+    shows: { issuer: "weijie.example", days: 3650, problem: "DEPTH_ZERO_SELF_SIGNED_CERT" },
+  },
+};
+
+const recordOf = (address: string) =>
+  Result.match(NetAddress.ipv4FromString(address), {
+    onSuccess: (ipv4) => Dns.makeRecord("A", { address: ipv4 }),
+    onFailure: () =>
+      Result.flatMap(NetAddress.ipv6FromString(address), (ipv6) => Dns.makeRecord("AAAA", { address: ipv6 })),
+  });
+
+const notFound = (hostname: string) => new Dns.DnsError({ reason: "NotFound", method: "resolve", hostname });
+
+/** The internet with the websites that are said at the moment, and the server of the sample for every other name. */
+export const layer = (websites: Effect.Effect<Websites>) => {
+  const websiteOf = (name: string) =>
+    Effect.map(websites, (said) => Option.getOrElse(Record.get(said, name), () => usual));
+  const addressesOf = (name: string) =>
+    Effect.flatMap(websiteOf(name), ({ addresses }) =>
+      Effect.fromResult(Result.all(Array.map(addresses, recordOf))),
+    ).pipe(Effect.orDie);
+  const dns = Dns.make({
+    lookup: (host) =>
+      Effect.map(
+        addressesOf(host),
+        Array.map(({ address }) => address),
+      ),
+    resolve: (name, type) =>
+      Effect.flatMap(addressesOf(name), (records) => {
+        const ofType = Array.filter(records, ({ _tag }) => _tag === type);
+        return Array.isReadonlyArrayEmpty(ofType) ? Effect.fail(notFound(name)) : Effect.succeed(ofType);
+      }),
+  });
+  const certificates = Certificates.of({
+    read: (name, address) =>
+      Effect.flatMap(websiteOf(name), ({ addresses, shows }) => {
+        if (!Array.contains(addresses, address))
+          return Effect.succeed(missing("failed", `connect ECONNREFUSED ${address}:443`));
+        if (shows === null) return Effect.succeed(missing("no_certificate"));
+        return Effect.map(DateTime.now, (now) => ({
+          _tag: "Shown" as const,
+          issuer: shows.issuer,
+          validUntil: DateTime.add(now, { days: shows.days }),
+          problem: shows.problem,
+        }));
+      }),
+  });
+  return Layer.merge(Layer.succeed(Dns.Dns, dns), Layer.succeed(Certificates, certificates));
+};

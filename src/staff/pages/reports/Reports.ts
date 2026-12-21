@@ -22,6 +22,8 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   income: { area: "money", icon: "bar_chart" },
   gateways: { area: "money", icon: "credit_card" },
   recurring: { area: "money", icon: "autorenew" },
+  forecast: { area: "money", icon: "event_upcoming" },
+  year_on_year: { area: "money", icon: "compare_arrows" },
   taxes: { area: "money", icon: "percent" },
   tax_by_country: { area: "money", icon: "public" },
   reverse_charge: { area: "money", icon: "swap_horiz" },
@@ -29,14 +31,32 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   credit: { area: "money", icon: "account_balance_wallet" },
   products: { area: "customers", icon: "inventory_2" },
   customers: { area: "customers", icon: "person_add" },
+  countries: { area: "customers", icon: "flag" },
+  lifetimes: { area: "customers", icon: "timelapse" },
   top_customers: { area: "customers", icon: "star" },
   promotions: { area: "customers", icon: "sell" },
   affiliates: { area: "customers", icon: "handshake" },
   cancellations: { area: "customers", icon: "event_busy" },
+  daily: { area: "operations", icon: "today" },
   domains: { area: "operations", icon: "language" },
+  domain_notices: { area: "operations", icon: "mark_email_read" },
+  hosted_domains: { area: "operations", icon: "travel_explore" },
   servers: { area: "operations", icon: "dns" },
+  suspended: { area: "operations", icon: "pause_circle" },
+  credit_given: { area: "money", icon: "savings" },
   support: { area: "operations", icon: "support_agent" },
+  tags: { area: "operations", icon: "label" },
+  answers: { area: "operations", icon: "forum" },
+  scores: { area: "operations", icon: "star_half" },
+  opinions: { area: "operations", icon: "reviews" },
+  low_scores: { area: "operations", icon: "thumb_down" },
+  projects: { area: "operations", icon: "assignment" },
+  project_time: { area: "operations", icon: "schedule" },
+  project_money: { area: "money", icon: "request_quote" },
 };
+
+/** Reports about projects, which nobody sees while the operator does without them. */
+const ofProjects: ReadonlyArray<ReportName> = ["projects", "project_time", "project_money"];
 
 export const Reports = Html.component({
   name: "Reports",
@@ -59,11 +79,17 @@ export const Reports = Html.component({
           Directory(h, {
             props: {
               label: own.find,
-              groups: Array.map(visit.sees("Report") ? areas : [], (area) => ({
+              groups: Array.map(areas, (area) => ({
                 title: own.areas[area],
                 places: pipe(
                   Struct.keys(listed),
-                  Array.filter((name) => listed[name].area === area),
+                  // Some reports have figures that not everyone shall know.
+                  Array.filter(
+                    (name) =>
+                      listed[name].area === area &&
+                      visit.may(`reports.${name}`) &&
+                      (visit.site.projects || !Array.contains(ofProjects, name)),
+                  ),
                   Array.map((name) => {
                     const { about, title } = report.report[name];
                     return {
@@ -75,16 +101,40 @@ export const Reports = Html.component({
                     };
                   }),
                 ),
-              })).concat({
-                title: own.areas.logs,
-                places: Array.map(logs, ({ href, icon, tag }) => ({
-                  title: titles[tag],
-                  about: own.logs[tag],
-                  icon,
-                  href: href(),
-                  contents: [],
-                })),
-              }),
+              })).concat(
+                {
+                  title: own.areas.files,
+                  // Both need what reports need.
+                  places: visit.sees("Exports")
+                    ? [
+                        {
+                          title: titles.Exports,
+                          about: own.exports.about,
+                          icon: "table_view",
+                          href: StaffRoute.Exports.href(),
+                          contents: [],
+                        },
+                        {
+                          title: titles.Books,
+                          about: own.books.about,
+                          icon: "menu_book",
+                          href: StaffRoute.Books.href(),
+                          contents: [],
+                        },
+                      ]
+                    : [],
+                },
+                {
+                  title: own.areas.logs,
+                  places: Array.map(logs, ({ href, icon, tag }) => ({
+                    title: titles[tag],
+                    about: own.logs[tag],
+                    icon,
+                    href: href(),
+                    contents: [],
+                  })),
+                },
+              ),
             },
           }),
         ),

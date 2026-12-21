@@ -1,119 +1,156 @@
 /** Who takes care of a ticket, how urgent it is, and what is to become of it. */
-import { Array, Schema } from "effect";
+import { Array, Function, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
-import { AdminId, TicketId } from "#domain/Ids";
-import { DepartmentView, TicketEdit } from "#domain/Support";
-import { Priority, TicketStatus } from "#domain/Vocabulary";
+import { ActivityId, TicketId } from "#domain/Ids";
+import { StaffTicketView, TicketEdit } from "#domain/Support";
+import { Closers, Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { colleaguesIn, isSeenBy } from "./Desk.ts";
+import { ListCustomerServices } from "../customers/Records.ts";
+import { Choices, colleaguesIn, departmentsIn, isSeenBy, statusesIn } from "./Desk.ts";
+import { ServicesOf } from "./ServicesOf.ts";
 
-class EditTicket extends UiHttpApi.CommandService<EditTicket>()("staff/EditTicket", {
+export class EditTicket extends UiHttpApi.CommandService<EditTicket>()("staff/EditTicket", {
   ...commands,
   group: "staffTickets",
   endpoint: "edit",
 }) {}
 
-const FilingForm = Form.about("FilingForm", TicketId, {
+const Latest = Schema.NullOr(ActivityId);
+
+const FilingForm = Form.about("FilingForm", Schema.Struct({ id: TicketId, seen: Latest }), {
   input: TicketEdit,
   command: EditTicket,
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: (filing, { id, seen }) => ({ params: { id }, payload: { ...filing, seen } }),
 });
 const filled = Form.filled(TicketEdit);
 
-/** Changes one thing at once, and leaves the rest as it is. */
-const ChangeButton = Action.make("ChangeButton", Schema.Struct({ id: TicketId, filing: TicketEdit }), {
-  command: EditTicket,
-  args: ({ filing, id }) => ({ params: { id }, payload: filing }),
+/** What a ticket has of what can be changed. */
+export const filingOf = ({ assignee, service, status, ...ticket }: StaffTicketView): TicketEdit => ({
+  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
+  status: status.id,
+  assigneeId: assignee?.id ?? null,
+  serviceId: service?.id ?? null,
 });
 
-const Message = UiSchema.TaggedEnum({ Filed: { departmentId: Schema.String } });
+/** Changes one thing at once, and leaves the rest as it is. */
+export const ChangeButton = Action.make(
+  "ChangeButton",
+  Schema.Struct({ id: TicketId, seen: Latest, filing: TicketEdit }),
+  {
+    command: EditTicket,
+    args: ({ filing, id, seen }) => ({ params: { id }, payload: { ...filing, seen } }),
+  },
+);
+
+const Message = UiSchema.TaggedEnum({ Filed: { departmentId: Schema.String, latest: Latest } });
+const Events = UiSchema.TaggedEnum({ Filed: { latest: Latest } });
 
 const { Tickets: address } = Router.navigable(StaffRoute);
 
 export const Filing = Html.component({
   name: "Filing",
   props: Schema.Struct({
-    ticketId: TicketId,
-    filing: TicketEdit,
-    assignee: Schema.NullOr(Schema.Struct({ id: AdminId, name: Schema.String })),
-    departments: Schema.Array(DepartmentView),
+    ticket: StaffTicketView,
+    /** The last thing of the ticket that the reader knows of. */
+    seen: Latest,
+    choices: Choices,
   }),
   model: Schema.Null,
   message: Message,
+  events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: {
       // Whoever gave the ticket away cannot go on with it here.
-      Filed: ($, { departmentId }) =>
-        isSeenBy($.reads.visit.session, $.props.departments, departmentId)
-          ? $.model
+      Filed: ($, { departmentId, latest }) =>
+        isSeenBy($.reads.visit.session, $.props.choices.departments, departmentId)
+          ? $.emit(Events.Filed({ latest }))
           : $.run(address.push().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { newTicket, ticket: own, tickets } = texts.support;
-      const { assignee, departments, filing, ticketId } = h.props;
+      const { choices, seen, ticket } = h.props;
+      const { colleagues, departments, statuses } = choices;
+      const { assignee, id: ticketId, requester } = ticket;
       const { session } = visit;
-
       return h.section.class("card stack").children(
         h.h2(own.filing),
-        h.div.class("row").children(
-          session !== null &&
-            assignee?.id !== session.id &&
-            ChangeButton(h, {
-              key: "take",
-              props: { subject: { id: ticketId, filing: { ...filing, assigneeId: session.id } }, label: own.take },
-            }),
-          filing.status !== "closed" &&
-            ChangeButton(h, {
-              key: "close",
-              props: { subject: { id: ticketId, filing: { ...filing, status: "closed" } }, label: own.close },
-            }),
-        ),
         FilingForm(h, {
-          props: { subject: ticketId, initial: filled(filing) },
-          onEmit: { Sent: ({ values }) => Message.Filed({ departmentId: values.departmentId }) },
+          props: { subject: { id: ticketId, seen }, initial: filled(filingOf(ticket)) },
+          onEmit: {
+            Sent: ({ result, values }) => Message.Filed({ departmentId: values.departmentId, latest: result }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const department = fields.cell("departmentId");
+            const about = fields.cell("serviceId");
             return fields.form(
               fields.select(fields.cell("status"), {
                 label: tickets.state,
-                options: Array.map(TicketStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.ticketStatus[value],
-                })),
-              }),
-              fields.select(fields.cell("priority"), {
-                label: newTicket.priority,
-                options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
-              }),
-              fields.select(department, {
-                label: tickets.department,
-                hint: isSeenBy(session, departments, department.value) ? undefined : own.elsewhere,
-                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+                options: statusesIn(words, statuses),
               }),
               fields.optionalSelect(fields.cell("assigneeId"), {
                 label: tickets.assignee,
                 none: tickets.nobody,
                 isExpected: true,
-                options: colleaguesIn(departments, session, tickets.me, ...(assignee === null ? [] : [assignee])),
+                options: colleaguesIn(colleagues, session, tickets.me, ...(assignee === null ? [] : [assignee])),
               }),
-              fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
-              fields.checkbox(fields.cell("flagged"), { label: own.flagged }),
+              fields.select(department, {
+                label: tickets.department,
+                hint: isSeenBy(session, departments, department.value) ? undefined : own.elsewhere,
+                options: departmentsIn(words, departments),
+              }),
+              fields.select(fields.cell("priority"), {
+                label: newTicket.priority,
+                options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
+              }),
+              fields.series(
+                fields.cell("tags"),
+                { show: Function.identity, read: Function.identity },
+                { label: own.tags, hint: own.tagsHint },
+              ),
+              fields.checkbox(fields.cell("pinned"), { label: own.pinned }),
+              h.details(
+                h.summary(own.more),
+                h.div.class("stack").children(
+                  fields.text(fields.cell("subject"), { label: tickets.subject }),
+                  requester._tag === "Customer" &&
+                    ServicesOf(h, {
+                      props: { chosen: requester.id },
+                      view: ({ services }) =>
+                        h.div.children(
+                          Array.isReadonlyArrayNonEmpty(services) &&
+                            fields.optionalSelect(about, {
+                              label: own.service,
+                              isExpected: true,
+                              options: serviceChoices(words, services),
+                            }),
+                        ),
+                    }),
+                  fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
+                  fields.optionalSelect(fields.cell("closedBy"), {
+                    label: own.closedBy,
+                    none: own.asDepartment,
+                    isExpected: true,
+                    options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+                  }),
+                ),
+              ),
               fields.submit(common.save),
             );
           },
@@ -121,4 +158,4 @@ export const Filing = Html.component({
       );
     },
   })
-  .pipe(Component.provide(EditTicket.layer));
+  .pipe(Component.provide([EditTicket.layer, ListCustomerServices.layer]));

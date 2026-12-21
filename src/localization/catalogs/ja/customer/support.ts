@@ -19,6 +19,7 @@ export const support: CustomerTexts["support"] = {
     message: "お問い合わせ内容",
     priority: "優先度",
     send: "送信する",
+    fitting: "こちらの記事で解決するかもしれません。",
     nobody: "現在、お問い合わせを受け付けていません。",
   },
   ticket: {
@@ -32,5 +33,14 @@ export const support: CustomerTexts["support"] = {
     solved: "解決しましたか？その場合は、お問い合わせを終了できます。新しいメッセージを送ると再開されます。",
     close: "お問い合わせを終了する",
     rate: "この回答はいかがでしたか？",
+    opinion: {
+      title: "サポートはいかがでしたか？",
+      hint: "お問い合わせが終了している間は、いつでも変更できます。",
+      score: (name: string): string => `${name} の対応はいかがでしたか？`,
+      none: "回答しない",
+      comment: "そのほかにお気づきの点があればお聞かせください。",
+      send: "送信する",
+      sent: "ご協力ありがとうございました。",
+    },
   },
 };

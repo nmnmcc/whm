@@ -4,23 +4,30 @@
  */
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
-import { CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
+import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
+import { BillableInput } from "#domain/Billables";
+import { BlockInput } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
-import { AnnouncementInput, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CurrencyInput } from "#domain/Currencies";
-import { ExtensionInput } from "#domain/Extensions";
+import { DownloadInput } from "#domain/Downloads";
+import { ExportInput } from "#domain/Exports";
+import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
+import { MailDomainInput } from "#domain/MailDomains";
 import { GatewayInput } from "#domain/Modules";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductInput } from "#domain/Products";
+import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
-import { Settings } from "#domain/Settings";
+import { SettingsChange } from "#domain/Settings";
 import {
   CannedReplyInput,
   DepartmentInput,
@@ -28,18 +35,21 @@ import {
   MailFilterInput,
   ReplyInput,
   StaffReplyInput,
+  TicketEdit,
   TicketInput,
   type TicketNumber,
   ticketTag,
 } from "#domain/Support";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import type { ExtensionLabel } from "#domain/Vocabulary";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
 export const staffEmail = "ada@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
+export const joao = "joao@example.com";
 
 const message = (input: string): FormData => {
   const form = new FormData();
@@ -129,7 +139,7 @@ export const people = [
   {
     ...profile,
     name: "João Souza",
-    email: "joao@example.com",
+    email: joao,
     language: "pt-BR",
     currency: "USD",
     address: {
@@ -148,20 +158,19 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
-  const settings = yield* setup.settings();
   yield* setup.saveSettings({
-    payload: {
-      ...settings,
-      ...(yield* given(Settings, {
-        ...(yield* Effect.orDie(Schema.encodeEffect(Settings)(settings))),
-        companyEmail: "hello@example.com",
-        companyAddress: "千代田区丸の内1-1-1",
-        affiliates: true,
-        renewAhead: true,
-        taxes: true,
-        nameservers: ["ns1.example.net", "ns2.example.net"],
-      })),
-    },
+    payload: yield* given(SettingsChange, {
+      shareOn: ["facebook", "linkedin", "line"],
+      companyEmail: "hello@example.com",
+      companyAddress: "千代田区丸の内1-1-1",
+      affiliates: true,
+      renewAhead: true,
+      taxes: true,
+      nameservers: ["ns1.example.net", "ns2.example.net"],
+      projects: true,
+      projectRate: 9000,
+      projectsShown: ["tasks", "time", "messages"],
+    }),
   });
   yield* Effect.forEach(
     [
@@ -173,6 +182,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         setup.addTaxRule({ payload }),
       ),
   );
+  yield* setup.addBlock({
+    payload: yield* given(BlockInput, {
+      network: "198.51.100.0/24",
+      reason: "Orders with stolen cards, all from here",
+      until: null,
+    }),
+  });
+  yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
   yield* setup.saveGateway({
     payload: yield* given(GatewayInput, {
       name: "banktransfer",
@@ -198,6 +215,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       maxAccounts: 200,
       disabled: false,
       groupName: "shared",
+      publicName: "Tokyo 1",
+      checks: ["web", "mail", "ftp"],
+      statusUrl: "https://tokyo1.example.net/status.json",
       module: "cpanel",
       secret: Redacted.make("not a token"),
     }),
@@ -419,14 +439,60 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       payment: { ...recurring, prices: inEuros(100) },
     }),
   });
+  const everywhere = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "For everyone",
+        de: "Für alle",
+        fr: "Pour tous",
+        ja: "誰でも使える",
+        "pt-BR": "Para todos",
+        "zh-Hans": "通用",
+        "zh-Hant": "通用",
+      },
+      position: 1,
+    }),
+  });
+  const countries = yield* catalog.addExtensionCategory({
+    payload: yield* given(ExtensionCategoryInput, {
+      name: {
+        en: "Countries",
+        de: "Länder",
+        fr: "Pays",
+        ja: "国",
+        "pt-BR": "Países",
+        "zh-Hans": "国家和地区",
+        "zh-Hant": "國家和地區",
+      },
+      position: 2,
+    }),
+  });
+  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
   yield* Effect.forEach(["com", "de", "jp", "org"], (extension, index) =>
     Effect.flatMap(
       given(ExtensionInput, {
         extension,
         registrar: null,
         authCodeRequired: true,
-        idProtection: extension !== "jp",
-        graceDays: 30,
+        acceptanceRequired: false,
+        label: labels[extension] ?? null,
+        categories: [extension.length === 2 ? countries : everywhere],
+        graceDays: null,
+        redemptionDays: null,
+        renewDaysBefore: null,
+        // Some registries hold back names of one and two characters.
+        shortest: extension === "org" ? 3 : 1,
+        longest: 63,
+        lookup: null,
+        fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
+          currency,
+          groupId: null,
+          idProtection: extension === "jp" ? null : 300,
+          records: null,
+          forwards: null,
+          grace: null,
+          redemption: 8000,
+        })),
         prices: Array.flatMap([1, 2, 5], (years) =>
           Array.map(["EUR", "USD", "JPY"], (currency) => {
             const price = (1000 + index * 300) * years;
@@ -477,18 +543,54 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(CategoryInput, {
       parentId: null,
       name: { en: "First steps", de: "Erste Schritte" },
-      hidden: false,
+      readers: "everyone",
       position: 1,
     }),
   });
   yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
-      hidden: false,
+      readers: "everyone",
+      position: 0,
+      tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
         en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
       },
+    }),
+  });
+  const mail = yield* staffContent.addCategory({
+    payload: yield* given(CategoryInput, {
+      parentId: null,
+      name: { en: "Mail", de: "E-Mail", ja: "メール" },
+      readers: "everyone",
+      position: 2,
+    }),
+  });
+  const reading = yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: mail,
+      readers: "everyone",
+      position: 0,
+      tags: ["mail", "computer"],
+      title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
+      body: {
+        en: "Enter these two servers in your mail program:\n\n- **IMAP**: port 993\n- **SMTP**: port 465\n\nBoth are named like your domain, such as `mail.example.com`.",
+      },
+    }),
+  });
+  yield* staffContent.setArticleCounts({
+    params: { id: reading },
+    payload: yield* given(ArticleCounts, { views: 214, useful: 38, useless: 4 }),
+  });
+  yield* staffContent.addDownload({
+    payload: yield* written(DownloadInput, {
+      categoryId: mail,
+      title: { en: "A free mail program", de: "Ein kostenloses E-Mail-Programm" },
+      body: { en: "Thunderbird runs on Windows, macOS and Linux." },
+      access: { _tag: "Everyone" },
+      position: 0,
+      url: "https://www.thunderbird.net/",
     }),
   });
   yield* staffContent.addNetworkIssue({
@@ -506,6 +608,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
+      category: "Websites",
       name: "Ask for the address",
       message: "Could you tell us the address of the page that does not work?",
     }),
@@ -516,7 +619,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       email: helpAddress,
       description: { en: "Everything about your servers and sites." },
       customersOnly: false,
+      opensByMail: true,
       hidden: false,
+      confirms: true,
+      closedBy: "requester",
+      asksOpinion: true,
       position: 1,
     }),
   });
@@ -539,6 +646,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   );
   const customers = yield* office.staff.customers.list({ query: {} });
+  yield* office.staff.reports.addExport({
+    payload: yield* given(ExportInput, {
+      name: "Customers in Germany",
+      kind: "customers",
+      columns: ["customer", "company", "email", "country", "registeredOn"],
+      filters: [{ column: "country", test: "is", value: "DE" }],
+    }),
+  });
   const idOf = (email: string) =>
     Effect.orDie(
       Effect.map(Effect.fromOption(Array.findFirst(customers.entries, (each) => each.email === email)), ({ id }) => id),
@@ -555,6 +670,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       discount: 10_000,
       overdueExempt: true,
       separateInvoices: false,
+      separateLines: false,
     }),
   });
   const id = yield* idOf(lena);
@@ -564,6 +680,37 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: { ...Struct.pick(account, Struct.keys(CustomerEdit.fields)), groupId },
   });
 
+  // One of the family does the books, and the accountant only wants to have the invoices.
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Jonas Schmidt",
+      email: "jonas@example.com",
+      phone: null,
+      company: "",
+      address: null,
+      taxId: "",
+      language: "de",
+      canSignIn: true,
+      permissions: ["billing", "quotes", "services"],
+      copies: ["invoice"],
+    }),
+  });
+  yield* visitor.customer.account.addContact({
+    payload: yield* given(ContactInput, {
+      name: "Kanzlei Aydın",
+      email: "kanzlei@example.com",
+      phone: null,
+      company: "",
+      address: null,
+      taxId: "",
+      language: "de",
+      canSignIn: false,
+      permissions: [],
+      copies: ["invoice"],
+    }),
+  });
+
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
   const registrant = {
     givenName: "Lena",
     familyName: "Schmidt",
@@ -590,10 +737,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
             addons: [{ productId: storage, quantity: 3 }],
           },
         ],
-        domains: [
-          { name: "toechter.de", kind: "register", years: 1, authCode: null, idProtection: false, nameservers: [] },
-        ],
+        domains: Array.map(["toechter.de", "schmidt-und-toechter.org"], (name) => ({
+          name,
+          kind: "register" as const,
+          years: 1,
+          authCode: null,
+          extras: [],
+          nameservers: [],
+          language: null,
+        })),
         renewals: [],
+        renewedServices: [],
         promotion: "WELCOME",
       },
     }),
@@ -602,6 +756,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffBilling.addPayment({
     params: { id: placed.invoice.id },
     payload: yield* given(ReceivedPayment, {
+      paidOn: invoice.issuedOn,
       gateway: "banktransfer",
       reference: "SEPA 4711",
       amount: invoice.total.amount,
@@ -609,8 +764,20 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       note: "",
     }),
   });
+  // One of the domains is registered by hand, the other is still to be.
+  const { staffDomains } = office.staff;
+  const domains = yield* staffDomains.list({ query: {} });
+  yield* Effect.forEach(
+    Array.filter(domains.entries, ({ name }) => name === "schmidt-und-toechter.org"),
+    Effect.fnUntraced(function* ({ id: domainId }) {
+      const params = { id: domainId };
+      const domain = yield* staffDomains.get({ params });
+      const expiresOn = CalendarDate.addYears(today, domain.years);
+      yield* staffDomains.edit({ params, payload: { ...domain, status: "active", expiresOn, nextDue: expiresOn } });
+    }),
+  );
   // A second order waits for its money.
-  yield* visitor.customer.orders.place({
+  const waiting = yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
       ...placement,
       cart: {
@@ -619,12 +786,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         ],
         domains: [],
         renewals: [],
+        renewedServices: [],
         promotion: null,
       },
     }),
   });
   yield* visitor.customer.affiliate.join();
 
+  yield* office.staff.desk.addRule({
+    payload: yield* given(TicketRuleInput, {
+      name: "Nobody has answered for four hours",
+      when: { departmentIds: [], statuses: ["open", "customer_reply"], priorities: [], silentMinutes: 240 },
+      does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
+      tells: { adminIds: [], department: true },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,
@@ -636,7 +812,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
-    payload: yield* written(StaffReplyInput, { message: "Ja, gern. Suchen Sie einfach danach im Shop." }),
+    payload: yield* written(StaffReplyInput, {
+      message:
+        "Ja, gern. Suchen Sie einfach im Shop danach:\n\n- `töchter.de` ist noch frei,\n- `toechter.de` ist **vergeben**.",
+    }),
   });
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
@@ -646,7 +825,19 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { number: ticket.number },
     payload: yield* written(ReplyInput, { message: "Vielen Dank!" }),
   });
-  yield* office.staff.staffTickets.openForGuest({
+  const filed = yield* office.staff.staffTickets.get({ params: { id: ticket.id } });
+  yield* office.staff.staffTickets.edit({
+    params: { id: ticket.id },
+    payload: yield* given(TicketEdit, {
+      ...Struct.pick(filed, ["subject", "departmentId", "priority", "pinned", "closedBy", "copies"]),
+      status: filed.status.id,
+      assigneeId: null,
+      serviceId: null,
+      tags: ["umlaut", "registrar"],
+    }),
+  });
+  yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
+  const asked = yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(GuestTicketInput, {
       departmentId,
       subject: "Can I pay by invoice?",
@@ -657,9 +848,25 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       language: "fr",
     }),
   });
+  yield* office.staff.staffTickets.answer({
+    params: { id: asked.id },
+    payload: yield* written(StaffReplyInput, {
+      message: "Oui, bien sûr. Choisissez « Virement bancaire » lors de la commande : la facture arrive par e-mail.",
+    }),
+  });
+  yield* office.staff.staffTickets.plan({
+    params: { id: asked.id },
+    payload: yield* given(TicketPlanInput, {
+      due: { _tag: "After", hours: 48 },
+      limit: "until_reply",
+      does: {
+        ...noAction,
+        answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",
+      },
+    }),
+  });
 
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-  yield* office.staff.staffBilling.addInvoice({
+  const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
@@ -667,15 +874,85 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       lines: [{ description: "Beratung, 2 Stunden", amount: 18_000, taxable: true }],
     }),
   });
+  yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
+  // Work by the hour comes with the next invoice that Lena gets anyway.
+  yield* office.staff.staffBilling.addBillable({
+    params: { id },
+    payload: yield* given(BillableInput, {
+      description: "Pflege der Websites",
+      worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
+      taxable: true,
+      plan: { _tag: "NextInvoice" },
+    }),
+  });
+  // Lena is asked to pay all that is open with one payment.
+  yield* office.staff.staffBilling.gatherInvoices({
+    params: { id },
+    payload: { invoices: [waiting.invoice.id, advice], announce: true },
+  });
   const quote = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {
       recipient: { _tag: "Customer", id },
       subject: "Umzug von drei Websites",
       validUntil: CalendarDate.addDays(today, 30),
+      introduction:
+        "Gern übernehmen wir den Umzug Ihrer drei Websites. Vorher richten wir bei uns eine Kopie ein, die Sie in Ruhe prüfen können.",
+      lines: [
+        {
+          description: "Umzug einer Website",
+          details: "Mit Datenbank, Postfächern und Weiterleitungen",
+          quantity: 3,
+          unitPrice: 4900,
+          discount: 10_000,
+          taxable: true,
+        },
+      ],
+      deposit: { share: 30_000, restAfter: 14 },
       notes: "Der Umzug findet an einem Wochenende statt.",
-      lines: [{ description: "Umzug einer Website", quantity: 3, unitPrice: 4900, discount: 10_000, taxable: true }],
+      staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+
+  // The move is planned as a project, which Lena follows in her account.
+  const { projects } = office.staff;
+  const [ada] = yield* projects.colleagues();
+  const moving = yield* projects.create({
+    payload: yield* given(ProjectInput, {
+      title: "Umzug von drei Websites",
+      customerId: id,
+      assigneeId: ada?.id ?? null,
+      status: "open",
+      dueOn: CalendarDate.addDays(today, 21),
+      ticketId: null,
+      taskListId: null,
+    }),
+  });
+  const [copied] = yield* Effect.forEach(
+    [
+      { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
+      { title: "Kopie von Lena prüfen lassen", dueOn: CalendarDate.addDays(today, 14) },
+      { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
+    ],
+    (task) =>
+      Effect.flatMap(given(TaskInput, { ...task, assigneeId: ada?.id ?? null }), (payload) =>
+        projects.addTask({ params: { id: moving }, payload }),
+      ),
+  );
+  if (ada !== undefined && copied !== undefined) {
+    const endedAt = yield* DateTime.now;
+    yield* projects.enterTime({
+      params: { id: moving },
+      payload: { adminId: ada.id, taskId: copied, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+    });
+    yield* projects.tick({ params: { id: moving, taskId: copied }, payload: { isDone: true } });
+  }
+  yield* projects.post({
+    params: { id: moving },
+    payload: yield* given(ProjectMessageInput, {
+      message: "Die Kopie Ihrer Websites ist eingerichtet. Die Zugangsdaten zum Prüfen kommen gleich per E-Mail.",
+      toCustomer: true,
+    }),
+  });
   return lettersAbout(ticket.number);
 });

@@ -25,6 +25,7 @@ import {
 
 import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
+import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
 import type { ServerConnection } from "#domain/Servers";
@@ -59,6 +60,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as PanelLinks from "./PanelLinks.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
@@ -369,7 +371,7 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
     otherwise: undefined,
     record: (service, created) =>
       Effect.gen(function* () {
-        const { today } = yield* Office;
+        const { settings, today } = yield* Office;
         if (created !== undefined) {
           const { username, data } = created;
           yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
@@ -382,20 +384,28 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
           // The days that it lasts are counted from when the customer can use it.
           endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
         });
+        if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
         return isWelcomed
           ? yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id })
           : undefined;
       }),
   });
 
-/** Whether the customer was billed for the time that the service runs in, has not paid, and is not to be spared. */
+/**
+ * Whether the customer was billed for a time of the service that has begun,
+ * has not paid, and is not to be spared. Who has begun to pay is not late.
+ */
 const isOwedFor = Effect.fnUntraced(function* ({ id, nextDue, overdueExempt, spareUntil }: Services.Service) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const isLate = Predicate.isNotNull(nextDue) && CalendarDate.isBefore(nextDue, today);
   const isSpared = overdueExempt || (Predicate.isNotNull(spareUntil) && today <= spareUntil);
   if (!isLate || isSpared || (yield* termsOf(customer)).overdueExempt) return false;
-  return Array.some(yield* Services.unpaidLines(id), ({ kind }) => kind === "service");
+  return Array.some(
+    yield* Services.unpaidLines(id),
+    ({ hold, kind, periodStart }) =>
+      kind === "service" && Predicate.isNotNull(periodStart) && periodStart < today && !isPaying(hold),
+  );
 });
 
 /** Whether a service is to be suspended: for itself, or for an add-on that it does not run without. */
@@ -573,6 +583,28 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
     otherwise: undefined,
     record: ({ id }) => Services.update(id, { password: sealed }),
   });
+});
+
+/** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
+export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id }: Subject) {
+  const { account, made, place, service } = yield* inquiry(
+    ofAccount(customerId)(
+      Effect.gen(function* () {
+        const { settings } = yield* Office;
+        const situation = yield* placeOf(yield* Services.serviceOf(id));
+        return { ...situation, made: yield* PanelLinks.make(settings, situation.account.owner.language, id) };
+      }),
+    ),
+  );
+  // A panel that has no links, and an account that is gone, need none.
+  if (place?.panel.links === undefined || !isLiveService(service.status)) return;
+  yield* place.panel
+    .links(
+      account,
+      Array.map(made, ({ link }) => link),
+    )
+    .pipe(logged(place.module, "links", account.username));
+  yield* operation(PanelLinks.keep(id, made));
 });
 
 /** What a customer can do with the panel of a service. */

@@ -99,10 +99,10 @@ export const giveDomain = Effect.fn("Holdings.giveDomain")(function* (id: Domain
   )(
     Effect.gen(function* () {
       const domain = yield* Domains.domainOf(id);
-      if (!isLiveDomain(domain.status)) return yield* refuse("domain_not_active");
+      if (!isLiveDomain(domain.status)) return yield* refuse("domain_not_in_state");
       const unpaid = yield* Domains.unpaidLines(id);
       if (Array.some(unpaid, ({ kind }) => kind !== "domain_renew")) return yield* refuse("handover_unpaid");
-      yield* Domains.unbill(domain);
+      yield* Domains.unbill(domain, "any");
       yield* Domains.update(id, { customerId: to, orderId: null, gateway: null });
       return (names) => ({ _tag: "DomainHandedOver", ...Domains.reference(domain), ...names });
     }),

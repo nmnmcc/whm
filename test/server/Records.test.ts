@@ -101,7 +101,8 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* Schema.decodeEffect(Schema.toType(DomainView), exact)(views.domain);
       yield* Schema.decodeEffect(Schema.toType(OrderView), exact)(views.order);
       World.isWith(views.service, { status: "active", recurring: World.dollars(1000), cancellation: null });
-      assert.deepStrictEqual(views.domain.actions, ["nameservers", "lock", "unlock", "authCode"]);
+      const atRegistrar = ["nameservers", "lock", "unlock", "authCode", "contacts", "verification", "hosts"];
+      assert.deepStrictEqual<ReadonlyArray<string>>(views.domain.actions, atRegistrar);
       World.isWith(views.order, { total: World.dollars(2200), promotion: null });
 
       const staff = yield* inquiry(Services.staffView(service.id));
@@ -128,7 +129,9 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
 
   test.effect("are found by staff in any script, and in parts", () =>
     Effect.gen(function* () {
-      const ada = yield* furnished("Ada", "xn--bcher-kva.com");
+      // A registrar that registers names in other scripts.
+      yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));
+      const ada = yield* furnished("Ada", "xn--bcher-kva.net");
       const bob = yield* furnished("Bob", "bob.com");
       const services = (filter: StaffServiceFilter) => Effect.map(inquiry(Services.staffList(filter)), idsOf);
 
@@ -138,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       assert.deepStrictEqual(yield* services({ search: bob.service.username }), [bob.service.id]);
       assert.deepStrictEqual(yield* services({ search: "%" }), []);
       assert.deepStrictEqual(yield* services({ customerId: ada.id, status: "suspended" }), []);
-      assert.deepStrictEqual(idsOf(yield* inquiry(Domains.staffList({ search: "BÜCHER.com" }))), [ada.domain.id]);
+      assert.deepStrictEqual(idsOf(yield* inquiry(Domains.staffList({ search: "BÜCHER.net" }))), [ada.domain.id]);
       assert.deepStrictEqual(idsOf(yield* inquiry(Orders.staffList({ search: bob.order.number }))), [bob.order.id]);
     }),
   );

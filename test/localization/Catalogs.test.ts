@@ -2,14 +2,17 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
+import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Rule } from "#domain/Errors";
+import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -24,37 +27,74 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   amount: [money],
   count: [1, 1200],
   before: [24_000],
+  by: ["INV-2049"],
+  changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
   customers: [1, 1200],
+  document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
+  due: ["2026-03-01"],
   email: ["ada@example.org"],
+  endsOn: ["2026-03-01"],
+  extensions: [1, 340],
+  extra: DomainExtra.literals,
+  file: ["offer.pdf"],
   failures: [0, 1, 7],
+  fileKind: FileKind.literals,
+  files: [1, 250],
   fee: [money],
   from: ["Lena Brandt"],
   gateway: ["Stripe"],
+  hold: HoldKind.literals,
+  into: ["TCK-9"],
   invoice: ["INV-2041"],
+  invoices: ["INV-2041, INV-2042"],
+  keepDays: [14],
   kind: CancelKind.literals,
+  isRight: [true, false],
   label: ["Visa 4242", null],
+  language: Language.literals,
+  list: ["Move of a website"],
+  merged: [["TCK-1", "TCK-2"]],
+  minutes: [1, 105],
   name: ["Example"],
+  network: ["203.0.113.0/24"],
   note: ["Goodwill"],
   of: ["Services", "Domains"],
+  number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
+  owner: ["Grace Hopper"],
+  parts: [["billing", "mails"]],
+  payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
+  project: ["Website relaunch"],
+  projectTask: ["Design"],
   quote: ["QUO-3"],
   rate: [25_500],
   reason: ["insufficient funds"],
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
+  registrar: ["Namecheap"],
+  rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
+  services: [1, 75],
+  size: [52_428_800],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
+  status: CustomerStatus.literals,
+  store: [null, "Copies"],
+  state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
+  text: ["Store"],
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],
   total: [money],
+  where: [null, "sftp://backups@backup.example:22/wsctl"],
+  words: [null, "One mail a month"],
 };
 
 const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>
@@ -82,7 +122,22 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "kind", "of", "record", "task");
+const inWords = HashSet.make(
+  "_tag",
+  "action",
+  "document",
+  "extra",
+  "fileKind",
+  "hold",
+  "kind",
+  "language",
+  "of",
+  "parts",
+  "record",
+  "state",
+  "status",
+  "task",
+);
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
@@ -96,9 +151,13 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
           ? [format.host(value)]
           : field === "country" && Schema.is(CountryCode)(value)
             ? [format.country(value)]
-            : Predicate.isString(value)
-              ? [value]
-              : [],
+            : Schema.is(CalendarDate)(value)
+              ? [format.day(value)]
+              : Predicate.isString(value)
+                ? [value]
+                : Schema.is(Schema.Array(Schema.String))(value)
+                  ? value
+                  : [],
     ),
   );
 

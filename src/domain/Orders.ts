@@ -125,8 +125,10 @@ export const OrderView = Schema.Struct({
   domains: Schema.Array(
     Schema.Struct({ id: DomainId, name: HostName, kind: DomainKind, years: Schema.Int, status: DomainStatus }),
   ),
+  /** The domains that it renews, with the day up to which they are paid then. */
+  renewals: Schema.Array(Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate })),
   /** Services that were there before and are paid for one period more. */
-  renewals: Schema.Array(Schema.Struct({ ...ServiceName.fields, period: Period })),
+  renewedServices: Schema.Array(Schema.Struct({ ...ServiceName.fields, period: Period })),
 });
 export type OrderView = typeof OrderView.Type;
 

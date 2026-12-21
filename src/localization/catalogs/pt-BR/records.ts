@@ -1,4 +1,7 @@
-import type { RecordKind } from "#domain/Activity";
+import { Array } from "effect";
+
+import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import { endonyms } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
@@ -11,6 +14,8 @@ export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Fatura ${number} – ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
+  worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,
+  projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – taxa de instalação`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
@@ -20,8 +25,24 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `Mudança de ${from} para ${to}`,
   changedOptions: (name) => `Alteração das opções de ${name}`,
   quote: (number, subject) => `Orçamento ${number}: ${subject}`,
+  deposit: (share, what) => `Entrada (${share}): ${what}`,
+  rest: (share, what) => `Restante (${share}): ${what}`,
   lateFee: "Taxa por atraso no pagamento",
+  late: {
+    grace: (domain) => `Taxa pela renovação atrasada de ${domain}`,
+    redemption: (domain) => `Taxa pelo resgate de ${domain}`,
+  },
   funds: "Crédito na conta",
+  refunded: "Pagamento reembolsado",
+  withdrawn: "Fatura cancelada",
+  replaced: "Substituída por outra fatura",
+  paidLate: "Pagamento em atraso",
+  neverPaid: "Não paga",
+  serviceEnds: "Serviço não continuado",
+  notRenewed: "Domínio não renovado",
+  extraEnds: "Adicional do domínio encerrado",
+  changeWithdrawn: "Alteração retirada",
+  orderWithdrawn: "Pedido cancelado",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -34,16 +55,27 @@ export const credit: Messages["credit"] = () => ({
   Applied: ({ invoice: number }) => `Usado na fatura ${number}`,
   Overpaid: ({ invoice: number }) => `Pagamento a mais da fatura ${number}`,
   FundsAdded: ({ invoice: number }) => `Comprado com a fatura ${number}`,
+  Received: ({ payment }) => `Pagamento ${payment}`,
+  PaidOut: ({ payment }) => `Pagamento enviado: ${payment}`,
   InvoiceCancelled: ({ invoice: number }) => `Devolvido pela fatura cancelada ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Devolvido pela fatura reduzida ${number}`,
   PaymentCredited: ({ payment }) => `Reembolso do pagamento ${payment}`,
   OrderWithdrawn: ({ order }) => `Pagamento do pedido cancelado ${order}`,
   RefundTaken: ({ refund }) => `Devolvido com o reembolso ${refund}`,
+  PaymentStruck: ({ payment }) => `Pagamento ${payment} retirado dos registros`,
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
   Adjusted: ({ note }) => note,
 });
+
+/** What was there before is named if there was something. */
+const changed = ({ field, from, to }: TicketChange): string =>
+  `${vocabulary.ticketField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
+
+/** The same for a project. */
+const projectChanged = ({ field, from, to }: ProjectChange): string =>
+  `${vocabulary.projectField[field]}: ${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
   admin: "conta de administrador",
@@ -51,7 +83,13 @@ const records: Readonly<Record<RecordKind, string>> = {
   announcement: "aviso",
   apiKey: "chave de API",
   article: "artigo",
+  block: "rede bloqueada",
+  mail_domain: "domínio de e-mail recusado",
+  identity_provider: "serviço de acesso",
+  captcha: "proteção contra robôs",
+  application: "aplicativo",
   authority: "autoridade fiscal",
+  billable: "item a faturar",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -60,6 +98,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customerGroup: "grupo de clientes",
   department: "departamento",
   domain: "domínio",
+  extensionCategory: "categoria de extensões",
+  download: "arquivo para baixar",
+  export: "exportação",
   gateway: "forma de pagamento",
   mailAccount: "conta de e-mail",
   mailFilter: "filtro de e-mails",
@@ -67,18 +108,25 @@ const records: Readonly<Record<RecordKind, string>> = {
   optionGroup: "grupo de opções",
   order: "pedido",
   orderLabel: "status de pedido",
+  picture: "imagem",
   product: "produto",
   productGroup: "grupo de produtos",
+  projectStatus: "status de projetos",
   promotion: "promoção",
   quote: "orçamento",
   registrar: "registrador",
   role: "função",
   server: "servidor",
   service: "serviço",
+  store: "bucket",
   settings: "configurações",
+  taskList: "lista de tarefas",
   taxRule: "regra de imposto",
   template: "modelo de e-mail",
+  ticketRule: "regra de chamados",
+  ticketStatus: "status de chamados",
   tld: "extensão de domínio",
+  user: "pessoa",
 };
 
 export const activity: Messages["activity"] = (format) => ({
@@ -90,9 +138,20 @@ export const activity: Messages["activity"] = (format) => ({
   InvoiceEdited: ({ invoice: number }) => `Fatura ${number} editada`,
   InvoiceReduced: ({ invoice: number }) => `Itens removidos da fatura ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Fatura ${number} cancelada`,
-  InvoiceWaived: ({ invoice: number }) => `Fatura ${number} cancelada; o período fica sem custo`,
   InvoicePaid: ({ invoice: number }) => `Fatura ${number} paga`,
   LateFeeAdded: ({ invoice: number, fee }) => `Taxa de atraso de ${format.money(fee)} adicionada à fatura ${number}`,
+  InvoiceDeferred: ({ invoice: number, due }) => `Vencimento da fatura ${number} prorrogado até ${format.day(due)}`,
+  InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
+  InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
+  InvoiceReleased: ({ invoice: number }) => `Fatura ${number} não está mais suspensa`,
+  InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
+  CreditNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de crédito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  DebitNoteIssued: ({ invoice: number, note, total }) =>
+    `Nota de débito ${note} de ${format.money(total)} emitida para a fatura ${number}`,
+  PaymentStruck: ({ invoice: number, amount, reference }) =>
+    `Pagamento ${reference} de ${format.money(amount)} da fatura ${number} retirado dos registros`,
+  NumberAdvanced: ({ document, number }) => `Próximo número definido: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `${format.money(amount)} recebido para a fatura ${number} via ${gateway} (${reference})`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
@@ -101,7 +160,19 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  MoneyReceived: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} recebidos sem fatura por ${gateway} (${reference})`,
+  MoneyPaidOut: ({ amount, gateway, reference }) =>
+    `${format.money(amount)} pagos ao cliente por ${gateway} (${reference})`,
+  MoneyReturned: ({ amount, reference }) => `${format.money(amount)} do pagamento ${reference} sem fatura reembolsados`,
+  MoneyStruck: ({ amount, reference }) => `${format.money(amount)} da transação ${reference} retirados dos registros`,
+  TransactionEdited: ({ reference }) => `Transação ${reference} editada`,
+  InvoicesGathered: ({ amount, invoices }) => `${invoices} reunidas em um único pagamento de ${format.money(amount)}`,
+  PaymentMissing: ({ invoice: number }) => `O pagamento esperado da fatura ${number} não chegou a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
+  StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
+  CustomerDataExported: ({ parts }) =>
+    `Dados da conta exportados em um arquivo: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
   PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,
   PayMethodRemoved: ({ label }) => `Forma de pagamento ${label} removida`,
@@ -134,6 +205,7 @@ export const activity: Messages["activity"] = (format) => ({
       end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
     })[kind],
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
+  DueDayMoved: ({ service, due }) => `Dias do serviço ${service} faturados até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
   ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   ServiceHandedOver: ({ service, from, to }) => `Serviço ${service} transferido de ${from} para ${to}`,
@@ -162,9 +234,21 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Domínio ${format.host(domain)} bloqueado contra transferência`,
       unlock: `Domínio ${format.host(domain)} desbloqueado para transferência`,
       authCode: `Código de transferência do domínio ${format.host(domain)} obtido`,
+      contacts: `Contatos do domínio ${format.host(domain)} alterados`,
+      verification: `Titular do domínio ${format.host(domain)} chamado a confirmar o e-mail`,
+      records: `Registros DNS do domínio ${format.host(domain)} alterados`,
+      forwards: `Encaminhamento de e-mails do domínio ${format.host(domain)} alterado`,
+      idProtection: `Proteção de identidade do domínio ${format.host(domain)} definida`,
+      hosts: `Servidores de nomes abaixo do domínio ${format.host(domain)} alterados`,
+      release: `Domínio ${format.host(domain)} entregue a outro registrador`,
+      removal: `Exclusão do domínio ${format.host(domain)} solicitada`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Renovação automática do domínio ${format.host(domain)} ${on ? "ativada" : "desativada"}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `${vocabulary.domainExtra[extra]}: pedido para o domínio ${format.host(domain)}`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `${vocabulary.domainExtra[extra]} do domínio ${format.host(domain)} termina em ${format.day(endsOn)}`,
   AffiliateJoined: () => "Entrada no programa de afiliados",
   CommissionPaid: ({ amount }) => `${format.money(amount)} de comissão pago como crédito`,
   CommissionApproved: ({ amount }) => `Comissão de ${format.money(amount)} aprovada`,
@@ -174,6 +258,36 @@ export const activity: Messages["activity"] = (format) => ({
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
+  QuoteHeld: ({ quote }) => `Orçamento ${quote} colocado em espera`,
+  QuoteWithdrawn: ({ quote }) => `Orçamento ${quote} retirado`,
+  ProjectCreated: ({ project }) => `Projeto “${project}” criado`,
+  ProjectEdited: ({ changes, project }) =>
+    `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged), "; ")}`,
+  ProjectDeleted: ({ project }) => `Projeto “${project}” excluído`,
+  TaskAdded: ({ project, projectTask: task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
+  TaskEdited: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” editada`,
+  TaskDone: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” marcada como concluída`,
+  TaskReopened: ({ project, projectTask: task }) =>
+    `Tarefa “${task}” do projeto “${project}” marcada como não concluída`,
+  TaskRemoved: ({ project, projectTask: task }) => `Tarefa “${task}” removida do projeto “${project}”`,
+  TasksArranged: ({ project }) => `Tarefas do projeto “${project}” reordenadas`,
+  TaskListTaken: ({ list, project }) => `Tarefas da lista “${list}” adicionadas ao projeto “${project}”`,
+  TimerStarted: ({ project }) => `Cronômetro iniciado no projeto “${project}”`,
+  TimerStopped: ({ minutes, project }) =>
+    `Cronômetro parado no projeto “${project}” depois de ${format.minutes(minutes)}`,
+  TimeEntered: ({ minutes, project }) => `${format.minutes(minutes)} de trabalho registrados no projeto “${project}”`,
+  TimeEdited: ({ project }) => `Horas trabalhadas editadas no projeto “${project}”`,
+  TimeRemoved: ({ project }) => `Horas trabalhadas removidas do projeto “${project}”`,
+  TimeBilled: ({ amount, minutes, project }) =>
+    `${format.minutes(minutes)} de trabalho do projeto “${project}” cobrados por ${format.money(amount)}`,
+  ProjectFileAdded: ({ file, project }) => `${file} adicionado ao projeto “${project}”`,
+  ProjectFileRemoved: ({ file, project }) => `${file} removido do projeto “${project}”`,
+  ProjectNoted: ({ project }) => `Mensagem à equipe no projeto “${project}”`,
+  ProjectMessaged: ({ project }) => `Mensagem ao cliente no projeto “${project}”`,
+  ProjectTicketLinked: ({ project, ticket }) => `Chamado ${ticket} vinculado ao projeto “${project}”`,
+  ProjectTicketUnlinked: ({ project, ticket }) => `Chamado ${ticket} desvinculado do projeto “${project}”`,
+  ProjectInvoiceLinked: ({ invoice: number, project }) => `Fatura ${number} vinculada ao projeto “${project}”`,
+  ProjectInvoiceUnlinked: ({ invoice: number, project }) => `Fatura ${number} desvinculada do projeto “${project}”`,
   MessageSent: ({ subject, customers }) =>
     `Mensagem “${subject}” enviada a ${plural(format.count(customers), {
       one: `${format.number(customers)} cliente`,
@@ -185,25 +299,73 @@ export const activity: Messages["activity"] = (format) => ({
   TicketNoted: ({ ticket }) => `Nota interna adicionada ao chamado ${ticket}`,
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} descartado do chamado ${ticket}`,
-  TicketEdited: ({ ticket }) => `Chamado ${ticket} editado`,
+  TicketEdited: ({ ticket, changes }) => `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed), "; ")}`,
+  TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
+  TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
+  TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
+  TicketMessageEdited: ({ ticket }) => `Mensagem do chamado ${ticket} editada`,
+  TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
+  TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
+  TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,
+  TicketPlanSettled: ({ state, ticket }) =>
+    ({
+      done: `Ação agendada executada no chamado ${ticket}`,
+      dropped: `Ação agendada descartada no chamado ${ticket}`,
+      failed: `Ação agendada falhou no chamado ${ticket}`,
+    })[state],
+  TicketJudged: ({ ticket }) => `Ajuda no chamado ${ticket} avaliada`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
+  AccountMarked: ({ status }) =>
+    ({ active: "Marcou a conta como ativa", inactive: "Marcou a conta como inativa" })[status],
+  AccountEntered: () => "Passagem para esta conta",
+  AccountJoined: () => "Convite para a conta aceito",
+  AccountLeft: () => "Saída da conta",
+  OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
   ProfileChanged: () => "Dados da conta alterados",
+  PayerChanged: ({ payer }) =>
+    payer === null ? "Faturas voltam a sair em nome do cliente" : `Faturas passam a sair em nome de ${payer}`,
+  MailsChosen: () => "Escolheu quais e-mails receber",
+  ConsentGiven: ({ words }) =>
+    words === null ? "Quer receber novidades e ofertas" : `Quer receber novidades e ofertas: “${words}”`,
+  ConsentWithdrawn: () => "Não quer mais receber novidades e ofertas",
   EmailChanged: ({ email }) => `Endereço de e-mail alterado para ${email}`,
   EmailVerified: () => "Endereço de e-mail confirmado",
   TaxIdConfirmed: ({ taxId }) => `Número ${taxId} confirmado pela autoridade fiscal`,
   TaxIdUnknown: ({ taxId }) => `Número ${taxId} desconhecido pela autoridade fiscal`,
   PasswordChanged: () => "Senha alterada",
   PasswordResetRequested: () => "Redefinição de senha solicitada",
-  TotpEnabled: () => "Acesso em duas etapas ativado",
-  TotpDisabled: () => "Acesso em duas etapas desativado",
+  TotpEnabled: () => "Aplicativo autenticador configurado",
+  TotpDisabled: () => "Aplicativo autenticador removido",
+  PasskeyAdded: ({ name }) => `Chave de acesso ${name} adicionada`,
+  PasskeyRemoved: ({ name }) => `Chave de acesso ${name} removida`,
+  RecoveryCodesRenewed: () => "Novos códigos de recuperação criados",
+  RecoveryCodeUsed: () => "Código de recuperação usado",
+  SecondStepsRemoved: () => "Acesso em duas etapas removido",
   SignedIn: () => "Acesso à conta",
   SignInFailed: () => "Falha no acesso à conta",
+  EntryLinkMade: ({ name }) => `Criou um link que conecta ${name}`,
+  PhonePinMade: () => "Criou um PIN de telefone",
+  IdentityConnected: ({ name }) => `Vinculou uma conta de ${name}`,
+  IdentityDisconnected: ({ name }) => `Desvinculou a conta de ${name}`,
+  ApplicationAllowed: ({ name }) => `Permitiu o aplicativo ${name}`,
+  ApplicationWithdrawn: ({ name }) => `Revogou a permissão de ${name}`,
+  ApplicationSecretRenewed: ({ name }) => `Deu um novo segredo a ${name}`,
+  PhonePinCompared: ({ isRight }) =>
+    isRight ? "O PIN de telefone informado estava certo" : "O PIN de telefone informado estava errado",
+  EntryLinksAllowed: ({ on }) => (on ? "Permitiu links que conectam" : "Recusou links que conectam"),
+  VisitorBlocked: ({ network }) =>
+    `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,
   ActingBegun: () => "Início de ações em nome do cliente",
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
+  TextReworded: ({ language, text }) => `Texto das páginas alterado (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
+  ExtensionsChanged: ({ extensions }) =>
+    `Alteração conjunta de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} de domínio`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
   TaxRateChanged: ({ before, country, rate }) =>
@@ -219,10 +381,25 @@ export const activity: Messages["activity"] = (format) => ({
           many: `${format.number(failures)} de falhas`,
           other: `${format.number(failures)} falhas`,
         })}`,
+  HostedLooksOrdered: ({ services }) =>
+    `Nova verificação ${plural(format.count(services), { one: `do domínio de ${format.number(services)} serviço de hospedagem`, many: `dos domínios de ${format.number(services)} de serviços de hospedagem`, other: `dos domínios de ${format.number(services)} serviços de hospedagem` })} solicitada`,
+  FileHomeChanged: ({ fileKind, store }) =>
+    `Local dos arquivos alterado: ${vocabulary.fileKind[fileKind]} → ${store ?? "este servidor"}`,
+  FilesMoved: ({ fileKind, files }) =>
+    `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[fileKind]}`,
+  BackupsPlanned: ({ keepDays, where }) =>
+    where === null
+      ? "Backups diários desativados"
+      : `Backups diários vão para ${where}, guardados por ${plural(format.count(keepDays), { one: `${format.number(keepDays)} dia`, many: `${format.number(keepDays)} de dias`, other: `${format.number(keepDays)} dias` })}`,
+  BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
+  BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
+  BackupTaken: ({ name }) => `Backup baixado: ${name}`,
 });
 
 export const installation: Messages["installation"] = {
   full: "Acesso total",
   support: "Suporte",
   billing: "Financeiro",
+  onHold: "Em espera",
+  inProgress: "Em andamento",
 };

@@ -113,7 +113,11 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart) {
   const { buyer, currency } = yield* sellingTo;
   const promotion = yield* reducing(reduction, buyer);
-  return yield* Store.quoteOf(yield* Renewals.cart({ ...cart, renewals: [], promotion }, buyer), buyer, currency);
+  return yield* Store.quoteOf(
+    yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [], promotion }, buyer),
+    buyer,
+    currency,
+  );
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */
@@ -148,7 +152,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   const { domains, products, reduction } = cart;
   const promotion = yield* codeOf(reduction);
   if (Predicate.isNotNull(promotion)) yield* Pricing.lockPromotion(promotion);
-  const priced = yield* Renewals.cart({ products, domains, renewals: [], promotion }, buyer);
+  const priced = yield* Renewals.cart({ products, domains, renewals: [], renewedServices: [], promotion }, buyer);
   const isPaid = invoicing === "none";
   const booked = yield* Orders.book(priced, { ...sale, isPaid });
   const { id, number } = booked.order;

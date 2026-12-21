@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "40a461ed-1c10-44a2-a5a9-d534033e64b4",
+  "prevIds": [
+    "ed9d42b7-d3b3-4ed8-afda-f3847351b6a7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "moves"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.moves",
+        "n|col|public.invoice_items.moves",
+        "e|col|public.invoice_items.moves"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_moves",
+        "n|ck|public.invoice_items.invoice_items_moves",
+        "e|ck|public.invoice_items.invoice_items_moves",
+        "n|con|public.invoice_items.invoice_items_moves"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.moves",
+        "n|col|public.invoice_items.kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "moves",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "invoice_items_moves",
+        "value": "not \"moves\" or \"kind\" = 'service'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

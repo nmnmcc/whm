@@ -2,8 +2,10 @@
 import { Array, Schema } from "effect";
 import { Route } from "effect/ui";
 
+import { AnnouncementFilter } from "#domain/Content";
+import { CorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
-import { DomainFilter } from "#domain/Domains";
+import { DomainFilter, DomainPart, RenewableFilter } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -12,10 +14,13 @@ import {
   ContactId,
   DomainId,
   EmailLogId,
+  ExtensionCategoryId,
   InvoiceId,
+  JointPaymentId,
   NetworkIssueId,
   OrderId,
   PayoutId,
+  ProjectId,
   QuoteId,
   ServiceId,
   TicketId,
@@ -25,8 +30,9 @@ import { OrderFilter } from "#domain/Orders";
 import { Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
+import { SpanFilter } from "#domain/Spans";
 import { TicketNumber } from "#domain/Support";
-import { HostName, Line, Slug } from "#domain/Text";
+import { HostName, Line, Slug, Tag } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
@@ -38,21 +44,44 @@ export const CustomerRoute = Route.union({
   ProductGroup: Route.make("/store/:group", { params: { group: Slug } }),
   Product: Route.make("/store/:group/:product", { params: { group: Slug, product: Slug } }),
   /** Whoever has a domain elsewhere can bring it here. */
-  DomainSearch: Route.make("/domain-search", { search: { name: text, transfer: Schema.optional(HostName) } }),
+  DomainSearch: Route.make("/domain-search", {
+    search: {
+      name: text,
+      transfer: Schema.optional(HostName),
+      category: Schema.optionalKey(ExtensionCategoryId),
+    },
+  }),
+  /** What the registry says of a name, such as who has it. */
+  Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),
   Checkout: Route.make("/checkout"),
 
   SignIn: Route.make("/login", { search: { next: text } }),
-  Register: Route.make("/register", { search: { next: text } }),
+  /** Whoever comes back from another service with which they sign in may make an account with it. */
+  Register: Route.make("/register", { search: { next: text, with: Schema.optionalKey(Schema.Literal("elsewhere")) } }),
+  /** Where another service sends back whoever signs in there. */
+  SignInWith: Route.make("/login/with/:slug", {
+    params: { slug: Slug },
+    search: { code: text, state: text, error: text },
+  }),
   ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
+  /** Where the invitation into the account of somebody else leads. */
+  Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
+  /** Where a link leads with which a program of the operator signs someone in. */
+  Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
+  /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
+  Accounts: Route.make("/accounts", { search: { next: text } }),
+  NewAccount: Route.make("/accounts/new"),
   Account: Route.make("/account"),
   Security: Route.make("/account/security"),
+  /** Where someone allows another program of the operator to learn who they are. */
+  Consent: Route.make("/consent", { search: { request: Schema.String } }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
@@ -63,10 +92,14 @@ export const CustomerRoute = Route.union({
 
   Services: Route.make("/services", { search: ServiceFilter.fields }),
   Service: Route.make("/services/:id", { params: { id: ServiceId } }),
-  Renewals: Route.make("/renewals"),
+  ServiceRenewals: Route.make("/renewals"),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
+  Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),
   Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
+  Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
+  Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", { params: { id: OrderId } }),
 
@@ -76,7 +109,14 @@ export const CustomerRoute = Route.union({
     params: { id: InvoiceId },
     search: { payment: Schema.optional(Unpaid) },
   }),
+  GatherInvoices: Route.make("/joint-payments"),
+  JointPayment: Route.make("/joint-payments/:id", {
+    params: { id: JointPaymentId },
+    search: { payment: Schema.optional(Unpaid) },
+  }),
+  Corrections: Route.make("/corrections", { search: CorrectionFilter.fields }),
   Credit: Route.make("/credit", { search: CreditFilter.fields }),
+  Statement: Route.make("/statement", { search: SpanFilter.fields }),
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
 
@@ -84,33 +124,37 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new"),
   /** Guests have the key of their ticket in the link. */
   Ticket: Route.make("/tickets/:number", { params: { number: TicketNumber }, search: { key: text } }),
-  Help: Route.make("/help", { search: { search: text } }),
+  Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
-  News: Route.make("/news", { search: { before: Schema.optionalKey(AnnouncementId) } }),
+  News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
 
   NotFound: Route.make("/*"),
 });
 export type CustomerRoute = typeof CustomerRoute.Type;
-type Tag = CustomerRoute["_tag"];
+type Name = CustomerRoute["_tag"];
 
 /** The pages that strangers see. All others send them to sign in. */
-const open: ReadonlyArray<Tag> = [
+const open: ReadonlyArray<Name> = [
   "Home",
   "Store",
   "ProductGroup",
   "Product",
   "DomainSearch",
+  "Whois",
   "Cart",
   "Referral",
   "Checkout",
   "SignIn",
   "Register",
+  "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
   "VerifyEmail",
+  "Invitation",
+  "Enter",
   "Unsubscribe",
   "NewTicket",
   "Help",
@@ -125,6 +169,15 @@ const open: ReadonlyArray<Tag> = [
 export const isOpen = (route: CustomerRoute): boolean =>
   route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
 
+/** The pages for who is signed in, whether or not they have chosen an account. */
+const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent"];
+export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
+
+/** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
+const either: ReadonlyArray<Name> = ["Home", "Checkout"];
+export const needsChoice = (route: CustomerRoute): boolean =>
+  Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route));
+
 /** The pages that make no sense to someone who is signed in. */
-const entrances: ReadonlyArray<Tag> = ["SignIn", "Register", "ForgotPassword"];
+const entrances: ReadonlyArray<Name> = ["SignIn", "Register", "ForgotPassword"];
 export const isEntrance = ({ _tag }: CustomerRoute): boolean => Array.contains(entrances, _tag);

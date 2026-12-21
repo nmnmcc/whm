@@ -1,21 +1,33 @@
 /** The fields for the record of a domain, whether it is new or changes. */
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { nameLanguages } from "#components/domain/NameLanguages";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { RegistrantFields } from "#components/Registrant";
 import type { Wording } from "#components/Words";
 import type { DomainEdit } from "#domain/Domains";
-import { RegistrarName } from "#domain/Modules";
+import { canHave, RegistrarName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
-import { DomainStatus } from "#domain/Vocabulary";
+import { noNumber } from "#domain/Problem";
+import { type HostName, isInternational } from "#domain/Text";
+import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { RegistrantFields } from "./RegistrantFields.ts";
 import { WayField } from "./WayField.ts";
 
 type Written = Omit<typeof DomainEdit.Encoded, "nextDue"> & { readonly nextDue: string };
+
+/** What the fields depend on besides the record. */
+export interface Known {
+  /** The name, as far as it is written: only one in other letters than a to z has a language. */
+  readonly name: HostName | null;
+  readonly currency: Currency;
+  /** The currency of the registrar, if the registry wants more for this name. Its renewal is priced in that. */
+  readonly premium: { readonly currency: string } | null;
+}
 
 export const DomainFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -23,10 +35,29 @@ export const DomainFields = <M, Whole extends object>(
   texts: StaffTexts,
   fields: Fields.Fields<M, Whole>,
   record: Form.Cell<Written, Whole>,
-  currency: Currency,
+  { currency, name, premium }: Known,
 ) => {
   const { vocabulary } = words.messages;
   const { domain: own, domains, ...sales } = texts.sales;
+  const extras = Form.at(record, "agreedExtras");
+  const renewal = Form.at(record, "premiumRenewal");
+  const extraField = (extra: DomainExtra) => {
+    const others = Array.filter(extras.value, (held) => held.extra !== extra);
+    return fields.optionalAmount(
+      {
+        path: `${extras.path}.${extra}`,
+        value: Option.getOrNull(
+          Option.map(
+            Array.findFirst(extras.value, (held) => held.extra === extra),
+            ({ agreed }) => agreed,
+          ),
+        ),
+        set: (agreed) => extras.set(agreed === null ? others : [...others, { extra, agreed }]),
+      },
+      currency,
+      { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: own.extraPriceHint },
+    );
+  };
   return [
     fields.select(Form.at(record, "status"), {
       label: sales.state,
@@ -37,13 +68,35 @@ export const DomainFields = <M, Whole extends object>(
       none: own.byHand,
       options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.messages) })),
     }),
+    name !== null &&
+      isInternational(name) &&
+      fields.optionalSelect(Form.at(record, "language"), {
+        label: own.language,
+        hint: own.languageHint,
+        none: own.noLanguage,
+        options: nameLanguages(words),
+      }),
     fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
     fields.day(Form.at(record, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-    fields.integer(Form.at(record, "years"), { label: own.years }),
+    premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
     fields.amount(Form.at(record, "agreed"), currency, { label: sales.price, hint: sales.agreedHint }),
+    premium !== null &&
+      fields.decimal(
+        { ...renewal, value: renewal.value ?? noNumber },
+        { label: own.premiumRenewal, hint: own.premiumHint, unit: premium.currency },
+      ),
+    // Only what the registrar offers, and what the domain has already.
+    ...Array.map(
+      Array.filter(
+        DomainExtra.literals,
+        (extra) => canHave(record.value.registrar, extra) || Array.some(extras.value, (held) => held.extra === extra),
+      ),
+      extraField,
+    ),
     WayField(words, texts, fields, Form.at(record, "gateway")),
-    fields.checkbox(Form.at(record, "idProtection"), { label: own.idProtection }),
     fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
-    RegistrantFields(h, words, texts, fields, Form.at(record, "registrant")),
+    h.fieldset
+      .class("stack")
+      .children(h.legend(own.registrant), RegistrantFields(h, words, fields, Form.at(record, "registrant"))),
   ];
 };

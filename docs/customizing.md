@@ -1,0 +1,159 @@
+---
+title: Your look and your words
+description: How pages, mails, invoices and quotes get your colour, your logo, your order and your words.
+order: 7.5
+---
+
+Customers should see your company, not the program that it uses. What makes the difference is in **Setup → Look**.
+
+## Colour, shades and corners
+
+You choose one **Colour**, and wsctl makes all others from it: for buttons, links and surfaces, for light pages and for
+dark ones, and with more contrast for people whose system asks for that. So every text can be read, whichever colour you
+take. A very light colour becomes darker on a light page for that reason.
+
+**Shades** says how far the others may go from your colour, and **Corners** how round buttons, cards and fields are. Beside the
+form you see what comes out, in the light and in the dark, before you save it.
+
+## Logos, icon and typeface
+
+| File                            | Where it is seen                                                       | Types          |
+| ------------------------------- | ---------------------------------------------------------------------- | -------------- |
+| **Logo**                        | At the top of the pages, in the place of your name                     | SVG, PNG, JPEG |
+| **Logo on dark pages**          | The same place, for whoever reads light text on a dark page            | SVG, PNG, JPEG |
+| **Logo in mails and documents** | At the top of mails, invoices and quotes                               | PNG, JPEG      |
+| **Icon**                        | In the tab of the browser, and on the telephone of who keeps the pages | SVG, PNG       |
+| **Typeface**                    | All pages                                                              | WOFF2          |
+
+None of them is necessary. Without a logo your name stands there, and the icon is its first letter in your colour. A file has at
+most one megabyte. The logo is shown 40 pixels high, so a PNG should have at least 80.
+
+wsctl looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with
+something that it fetches from elsewhere, it is turned down.
+
+The files are in the [directory for attachments](configuration.md), and belong into your backup like the others there.
+
+## A style sheet of your own
+
+If that is not enough, **Style sheet of your own** takes CSS. It is served by your installation as a file of its own, and comes after
+everything else, so it has the last word without `!important`. The colours and fonts are custom properties such as
+`--md-sys-color-primary`, which you can read and set. The names of the classes are no promise: an update may
+change them, so look at your pages after one.
+
+It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes
+wrong, the way back is always open. Pictures and fonts from other addresses do not load.
+
+## The start page
+
+Visitors who are not signed in see the start page first. Under **Setup → Start page** you write its **Headline** and **Text**, and
+say **What the page has**, from top to bottom: the search for a domain, your products, the news, where to get help, and panels
+of your own. Such a panel has a title, a text, and a link if it should lead somewhere. Each text can be written in several
+languages. A visitor reads theirs, or else the language of your company.
+
+## Menu and foot
+
+**Setup → Menu and foot** has what stands around every page for customers:
+
+- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order.
+- **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by themselves once
+  you enter their addresses under **Setup → Company**.
+- **Your accounts elsewhere**: each shows as the sign of its network.
+- **Text above every page** and **Text below every page**. Such a text is prose: an address in it becomes a link, and markup stays
+  what it is, letters.
+
+## Say it in your words
+
+Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a field. Under
+**Setup → Texts of the pages**, choose the language, search for the text, and write your own. It shows at once, and the language
+keeps the text of wsctl wherever you have none. Clear the field to go back.
+
+Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
+order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
+has, such as "1 year" and "2 years".
+
+What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
+[Mail](mail.md#change-a-text) describes.
+
+## Close the pages for a while
+
+**Setup → Maintenance** closes the pages for customers. Visitors read your text, or that of wsctl, in their language, or
+are sent to an address that you name. Programs and search engines are told that it is for a while (status 503), so
+nothing gets lost there.
+
+Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
+API, jobs, mails, payments and the health check go on.
+
+## Search engines
+
+Products, their groups and articles have **In search results**: a title and a description for search engines, in each language.
+Without them, the name and the beginning of the text stand there.
+
+The rest comes by itself. wsctl makes a map of all pages that everyone can read at `/sitemap.xml`, and `/robots.txt`
+names it. Each page says which address is its own, where it is in the other languages, and what is on it: products with
+their prices, articles, news, and your company with its accounts elsewhere. If wsctl runs below a path, such as
+`https://example.com/billing`, name the map in the `robots.txt` of your website, since search engines look for that only
+at the top.
+
+Who wants none of this switches it off under **Setup → Search, statistics, scripts**. The pages tell search engines then not to
+list them.
+
+## Statistics and a chat
+
+Also under **Setup → Search, statistics, scripts**:
+
+**Statistics** counts visits with Google Analytics, Matomo or Plausible. Give the measurement ID, the address of Matomo
+and the ID of the site there, or the address of Plausible and the domain by which it knows the site; wsctl writes the
+script. When a customer who is signed in has paid an order, the next page that they open tells the service once: the
+number of the order, the amount and what was bought, and nothing about who bought it. Google Analytics gets a purchase,
+Matomo an e-commerce order, and Plausible the goal "Purchase" with revenue, which you set up there with that name.
+
+**A script of another maker**, such as that of a chat, takes the code that the maker gives you, without `<script>` around it, and
+the hosts that it loads from and talks to, one per line. The pages let it use exactly these hosts and nothing else. If it writes
+styles into the page, as many chats do, say so: the pages otherwise do not allow that. With **Tell it who is signed in**, a chat
+can greet customers by name: its code finds the name in `document.currentScript.dataset.wsctlName` and the e-mail address
+of the account in `document.currentScript.dataset.wsctlEmail`. It learns nothing while staff act for a customer.
+
+Both run on the pages for customers, and never on those of staff. With **Ask visitors first**, they run only once a visitor has
+agreed, in a sheet at the bottom of the page that names them and links to your privacy policy. **Privacy choices** in the foot of
+every page asks again; whoever takes back their consent gets the page again without them. The browser keeps the answer, and asks
+again when what runs is something else.
+
+## Prices on your own website
+
+Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Setup → Building
+blocks for your website**, wsctl makes the code to copy into its pages: the script, which belongs once into each page, a
+block for the price of each product, a table of the prices of domains, a form to search for domains, and the links to
+sign in and to create an account.
+
+The script asks the store from the browser, so only the addresses that you name under **Setup → Search, statistics,
+scripts → Your websites** get its answers. It writes text only, never markup, in the language of the page as far as
+wsctl has it, and the currency is the usual one unless `data-wsctl-currency` names another. The block of a product can show its name or
+its description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the links are
+plain HTML and need no script.
+
+## Mails
+
+Mails have your logo and your colour too, in light and in dark mail programs. Most programs show a picture only after the
+reader has agreed, and the name of your company until then. The logo comes from the address of your installation, which has to be
+reached from outside for that. How to change what mails say is in [Mail](mail.md#change-a-text).
+
+## Invoices and quotes as PDF
+
+**Setup → Documents** has what is printed on every invoice and quote besides its figures:
+
+- **Paper**: A4, Letter, or the one that is usual where the reader is. It is Letter for customers in North America and in some
+  countries of Central and South America, and A4 for all others.
+- **Width of the logo** in millimetres. The logo is the one for mails and documents, or that of the pages if it is no SVG.
+- **Text at the top**, on the first page beside the logo, and **Text at the foot** of every page. Many countries want the court of
+  registration, the directors or a tax number on the letters of a company. That belongs there.
+- **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands on invoices that are not paid
+  yet, and on no others.
+- **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
+- **Mails carry the PDF**, or only a link to the page.
+
+Each text can be written in several languages, and the document takes the one it is written in. **See a sample** prints
+a made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
+since wsctl keeps what an invoice says and draws it when somebody asks for the file.
+
+Who files invoices or passes them on takes many in one: **Billing → Invoices → Many as one PDF** asks for the days, the payment
+method and the status, and says how many there are. One file can have 500.

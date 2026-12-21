@@ -11,13 +11,13 @@ import { Failure } from "#components/Failure";
 import { Refused } from "#domain/Errors";
 import { Look } from "#domain/Store";
 
-import { Change } from "../../Basket.ts";
+import { Change, renewedOf } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
 
-const { domains, items } = Change.cases.Added.fields;
+const { domains, items, renewals } = Change.cases.Added.fields;
 
 /** What is to be put into the cart. */
-export const Wanted = Schema.Struct({ items, domains });
+export const Wanted = Schema.Struct({ items, domains, renewals });
 export type Wanted = typeof Wanted.Type;
 
 export class Trial extends Command.Service<Trial>()("customer/Trial", {
@@ -40,7 +40,13 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
           const products = Array.map(wanted.items, Struct.get("product"));
           yield* store.quote({
             query: look,
-            payload: { products, domains: wanted.domains, renewals: [], promotion: null },
+            payload: {
+              products,
+              domains: wanted.domains,
+              renewals: renewedOf(wanted.renewals),
+              renewedServices: [],
+              promotion: null,
+            },
           });
           return wanted;
         }).pipe(HttpApiClientError.wrap);

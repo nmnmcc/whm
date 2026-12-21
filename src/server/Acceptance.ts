@@ -90,10 +90,15 @@ export const acceptOwn = Effect.fn("Acceptance.acceptOwn")(function* (id: OrderI
 const addsNothing = ({ domains, services }: Found): boolean =>
   Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains);
 
-/** Accepts an order because it is paid, if the operator wants that. */
+/** Whether a domain of the order is with a registry that wants staff to look at each order first. */
+const waitsForStaff = ({ domains }: Found): boolean =>
+  Array.some(domains, ({ status, tld }) => status === "pending" && tld.acceptanceRequired);
+
+/** Accepts an order because it is paid, if the operator wants that and nothing of it has to wait for staff. */
 export const paid = Effect.fn("Acceptance.paid")(function* (id: OrderId) {
   const { settings } = yield* Office;
   const order = yield* known(find(id));
   if (order.status !== "pending") return;
-  if (addsNothing(order) || (settings.acceptPaidOrders && !(yield* Newcomers.awaitsStaff(id)))) yield* activate(order);
+  const isLeftToStaff = waitsForStaff(order) || (yield* Newcomers.awaitsStaff(id));
+  if (addsNothing(order) || (settings.acceptPaidOrders && !isLeftToStaff)) yield* activate(order);
 });

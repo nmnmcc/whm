@@ -8,6 +8,7 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { refuse } from "#server/Ledger";
 import { operation } from "#server/Operation";
+import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
 import { addDepartment, answerOf, stored, upload } from "../support/desk.ts";
@@ -15,12 +16,13 @@ import * as World from "../support/world.ts";
 
 const nothing = () => Effect.void;
 
-const sent = (...uploads: ReadonlyArray<Attachments.Upload>) => answerOf(Attachments.withFiles(uploads, nothing));
+const sent = (...uploads: ReadonlyArray<Attachments.Upload>) =>
+  answerOf(Attachments.withFiles(uploads, nothing, "attachments"));
 
 layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
   test.effect("gives back what was written, under the name that its sender gave it", () =>
     Effect.gen(function* () {
-      const files = yield* Attachments.withFiles([upload("grüße (1).txt", "hello")], Effect.succeed);
+      const files = yield* Attachments.withFiles([upload("grüße (1).txt", "hello")], Effect.succeed, "attachments");
       const [file] = yield* Effect.forEach(files, Attachments.sending);
       assert.isDefined(file);
       assert.strictEqual(yield* Stream.mkString(Stream.decodeText(file.content)), "hello");
@@ -59,8 +61,8 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
   test.effect("removes the files if the operation fails, dies or never begins", () =>
     Effect.gen(function* () {
       const files = [upload("a.png"), upload("b.png")];
-      yield* answerOf(Attachments.withFiles(files, () => operation(refuse("department_closed"))));
-      yield* Effect.exit(Attachments.withFiles(files, () => Effect.die("broken")));
+      yield* answerOf(Attachments.withFiles(files, () => operation(refuse("department_closed")), "attachments"));
+      yield* Effect.exit(Attachments.withFiles(files, () => Effect.die("broken"), "attachments"));
       assert.deepStrictEqual(yield* stored, []);
 
       const begun = yield* Deferred.make<void>();
@@ -68,7 +70,7 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
         name: "c.png",
         content: Stream.fromEffect(Deferred.succeed(begun, undefined)).pipe(Stream.flatMap(() => Stream.never)),
       };
-      const visitor = yield* Effect.forkChild(Attachments.withFiles([upload("a.png"), stuck], nothing));
+      const visitor = yield* Effect.forkChild(Attachments.withFiles([upload("a.png"), stuck], nothing, "attachments"));
       yield* Deferred.await(begun);
       yield* Fiber.interrupt(visitor);
       assert.deepStrictEqual(yield* stored, []);
@@ -80,8 +82,10 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
       const begun = yield* Deferred.make<void>();
       const ended = yield* Deferred.make<void>();
       const visitor = yield* Effect.forkChild(
-        Attachments.withFiles([upload("a.png")], () =>
-          Effect.andThen(Deferred.succeed(begun, undefined), Deferred.await(ended)),
+        Attachments.withFiles(
+          [upload("a.png")],
+          () => Effect.andThen(Deferred.succeed(begun, undefined), Deferred.await(ended)),
+          "attachments",
         ),
       );
       yield* Deferred.await(begun);
@@ -103,11 +107,11 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
       yield* open;
       assert.lengthOf(yield* stored, 2);
       yield* operation(Writer.use((writer) => writer.delete(tables.tickets).where(eq(tables.tickets.id, id))));
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.lengthOf(yield* stored, 2);
 
       yield* World.setDay("2090-01-01");
-      yield* Attachments.sweep;
+      yield* Stores.sweep;
       assert.lengthOf(yield* stored, 1);
     }),
   );

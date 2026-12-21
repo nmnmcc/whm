@@ -20,8 +20,10 @@ import { Schema } from "effect";
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
+import { Lookup } from "#domain/Extensions";
 import type {
   CustomerGroupId,
+  ExtensionCategoryId,
   OptionGroupId,
   OptionId,
   OptionValueId,
@@ -31,6 +33,7 @@ import type {
   PromotionId,
   ServerId,
   TaxRuleId,
+  TldFeeId,
   TldPriceId,
   TemplateId,
 } from "#domain/Ids";
@@ -40,12 +43,22 @@ import { Feature } from "#domain/Products";
 import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
+import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { type Hue, OptionKind, PayType, ProductKind, Quantities, Setup } from "#domain/Vocabulary";
+import {
+  ExtensionLabel,
+  type Hue,
+  OptionKind,
+  PayType,
+  ProductKind,
+  Quantities,
+  ServerCheck,
+  Setup,
+} from "#domain/Vocabulary";
 
-import { bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
@@ -53,7 +66,9 @@ export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
 export const quantities = pgEnum("quantities", Quantities.literals);
+export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
+export const extensionLabel = pgEnum("extension_label", ExtensionLabel.literals);
 
 /**
  * A currency on offer. Its rate is what one unit of the default currency is
@@ -86,6 +101,8 @@ export const productGroups = snakeCase.table(
     name: json(TranslatedLine).notNull(),
     slug: text().$type<Slug>().notNull(),
     headline: json(TranslatedNotes).notNull().default({}),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     hidden: boolean().notNull().default(false),
     position: integer().notNull().default(0),
   },
@@ -112,6 +129,9 @@ export const servers = snakeCase.table(
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
+    /** Customers do not see the server among the others without one. */
+    publicName: text().notNull().default(""),
+    statusUrl: address(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -122,6 +142,39 @@ export const servers = snakeCase.table(
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
   ],
+);
+
+/** What is asked of each server whether it answers, and what came of it as soon as that is known. */
+export const serverChecks = snakeCase.table(
+  "server_checks",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    check: serverCheck().notNull(),
+    isAnswering: boolean(),
+    /** When that began. */
+    since: instant(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.check] }),
+    check("server_checks_since", sql`(${t.isAnswering} is null) = (${t.since} is null)`),
+  ],
+);
+
+/** What servers have told about themselves. One that does not answer has no row. */
+export const serverVitals = snakeCase.table(
+  "server_vitals",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .primaryKey()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    load: doublePrecision().notNull(),
+    startedAt: instant().notNull(),
+  },
+  (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
 );
 
 /** What is on sale. An add-on is a product that has no place in the store and is sold with others. */
@@ -136,6 +189,8 @@ export const products = snakeCase.table(
     slug: text().$type<Slug>(),
     name: json(TranslatedLine).notNull(),
     description: json(TranslatedNotes).notNull().default({}),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
     /** What sets it up. Without one there is nothing to set up, or staff do. */
     module: text().$type<PanelName>(),
@@ -330,6 +385,7 @@ export const customerGroups = snakeCase.table(
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),
+    separateLines: boolean().notNull().default(false),
   },
   (t) => [
     unique("customer_groups_name_taken").on(t.name),
@@ -345,12 +401,47 @@ export const tlds = snakeCase.table(
     /** The module that registers its domains; staff do if there is none. */
     registrar: text().$type<RegistrarName>(),
     authCodeRequired: boolean().notNull().default(true),
-    idProtection: boolean().notNull().default(false),
-    /** How long an expired domain can still be renewed. */
-    graceDays: integer().notNull().default(0),
+    /** Whether a domain waits until its order is accepted, beside its payment. */
+    acceptanceRequired: boolean().notNull().default(false),
+    /** How long an expired domain can still be renewed, and after that be bought back. Without a number it is as usual. */
+    graceDays: integer(),
+    redemptionDays: integer(),
+    /** From how many days before its expiry a domain can be renewed by its customer. Without a number it is as usual. */
+    renewDaysBefore: integer(),
+    /** How many characters names have before the extension, to be registered. */
+    shortest: integer().notNull().default(1),
+    longest: integer().notNull().default(63),
+    /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
+    lookup: json(Lookup),
+    label: extensionLabel(),
     position: integer().notNull().default(0),
   },
-  (t) => [check("tlds_grace_days", sql`${t.graceDays} >= 0`)],
+  (t) => [
+    check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`),
+    check("tlds_lengths", sql`1 <= ${t.shortest} and ${t.shortest} <= ${t.longest} and ${t.longest} <= 63`),
+  ],
+);
+
+/** What extensions have in common, such as a country. Customers look for extensions by it. */
+export const extensionCategories = snakeCase.table("extension_categories", {
+  id: id<ExtensionCategoryId>(),
+  name: json(TranslatedLine).notNull(),
+  position: integer().notNull().default(0),
+});
+
+export const tldCategories = snakeCase.table(
+  "tld_categories",
+  {
+    tld: text()
+      .$type<Extension>()
+      .notNull()
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    categoryId: uuid()
+      .$type<ExtensionCategoryId>()
+      .notNull()
+      .references(() => extensionCategories.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.tld, t.categoryId] }), index().on(t.categoryId)],
 );
 
 /** What a domain costs for a number of years. Without a price it is not offered. */
@@ -380,6 +471,39 @@ export const tldPrices = snakeCase.table(
     index().on(t.groupId),
     check("tld_prices_years", sql`${t.years} between 1 and 10`),
     check("tld_prices_not_negative", sql`least(${t.register}, ${t.transfer}, ${t.renew}) >= 0`),
+  ],
+);
+
+/** What is charged for the domains of an extension beside their years. `DomainFees` says what it means if there is none. */
+export const tldFees = snakeCase.table(
+  "tld_fees",
+  {
+    id: id<TldFeeId>(),
+    tld: text()
+      .$type<Extension>()
+      .notNull()
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    /** The group whose customers it is for; everyone if there is none. */
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .references(() => customerGroups.id, { onDelete: "cascade" }),
+    idProtection: bigint({ mode: "number" }).$type<Amount>(),
+    records: bigint({ mode: "number" }).$type<Amount>(),
+    forwards: bigint({ mode: "number" }).$type<Amount>(),
+    grace: bigint({ mode: "number" }).$type<Amount>(),
+    redemption: bigint({ mode: "number" }).$type<Amount>(),
+  },
+  (t) => [
+    unique().on(t.tld, t.currency, t.groupId).nullsNotDistinct(),
+    index().on(t.groupId),
+    check(
+      "tld_fees_not_negative",
+      sql`least(${t.idProtection}, ${t.records}, ${t.forwards}, ${t.grace}, ${t.redemption}) >= 0`,
+    ),
   ],
 );
 

@@ -1,8 +1,13 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("en");
 
 export const document: Messages["document"] = {
   invoice: "Invoice",
+  invoices: "Invoices",
   quote: "Quote",
+  proforma: "Pro forma invoice",
   billTo: "Bill to",
   quoteFor: "Quote for",
   addressed: (name) => name,
@@ -13,6 +18,11 @@ export const document: Messages["document"] = {
   },
   invoicedOn: "Invoice date",
   dueOn: "Due date",
+  extendedTo: "Extended to",
+  issuedOn: "Date",
+  corrects: "For invoice",
+  replaces: "Replaces",
+  replacedBy: "Replaced by",
   paidOn: "Paid on",
   quotedOn: "Quote date",
   validUntil: "Valid until",
@@ -29,6 +39,8 @@ export const document: Messages["document"] = {
   valueAddedTax: "VAT",
   reverseCharge: "Reverse charge",
   total: "Total",
+  deposit: (share) => `Deposit of ${share}, due on acceptance`,
+  rest: (days) => `Rest, due ${plural(days, { one: `${days.text} day`, other: `${days.text} days` })} later`,
   fromCredit: "Paid from credit",
   toCredit: "Added to credit",
   refunded: "Refunded",
@@ -37,7 +49,10 @@ export const document: Messages["document"] = {
   payments: "Payments",
   day: "Date",
   method: "Payment method",
+  moved: (kind, way) => `${kind} (${way})`,
   reference: "Reference",
   notes: "Notes",
+  payTo: "Pay to",
   page: (page, pages) => `Page ${page} of ${pages}`,
+  numbered: (kind, number) => `${kind} ${number}`,
 };

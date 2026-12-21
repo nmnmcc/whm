@@ -9,6 +9,21 @@ export const frame: CustomerTexts["frame"] = {
     account: "Conta",
   },
   terms: "Termos de serviço",
+  switchAccount: "Trocar de conta",
+  privacy: "Política de privacidade",
+  others: {
+    title: "Serviços de outros fornecedores",
+    text: (company: string, names: string) =>
+      `${company} gostaria de usar ${names} nestas páginas. Esses serviços podem armazenar cookies e saber quais páginas você visita.`,
+    allow: "Permitir",
+    decline: "Recusar",
+    choose: "Opções de privacidade",
+  },
+  closed: {
+    title: "Voltamos já",
+    text: "Estas páginas estão fechadas para manutenção. Volte mais tarde.",
+    toOthers: "Só a equipe vê esta página no momento. As páginas dos clientes estão fechadas.",
+  },
   unverified: "Confirme seu endereço de e-mail pelo link que enviamos a você.",
   sendAgain: "Enviar o link novamente",
   sent: "O link foi enviado.",

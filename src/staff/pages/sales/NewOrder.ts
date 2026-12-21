@@ -10,6 +10,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { registrantOf } from "#components/Registrant";
+import { RegistrantFields } from "#components/Registrant";
 import { Facts } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
@@ -27,7 +28,6 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { hasDomains, OrderInput, saleOf, usual, type Written } from "./OrderInput.ts";
-import { RegistrantFields } from "./RegistrantFields.ts";
 import { blankDomain, GetChoosable, ProductFields, ReductionFields, SoldDomainFields } from "./SoldFields.ts";
 import { WayField } from "./WayField.ts";
 
@@ -180,7 +180,7 @@ export const NewOrder = Html.component({
                 entry: (domain) => SoldDomainFields(h, scene, fields, domain),
               }),
               registrant.value !== null &&
-                RegistrantFields(h, words, texts, fields, { ...registrant, value: registrant.value }),
+                RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
               ...ReductionFields(scene, fields, fields.cell("reduction")),
               WayField(words, texts, fields, fields.cell("gateway")),
               fields.area(fields.cell("notes"), { label: sales.order.notes, hint: own.notesHint }),

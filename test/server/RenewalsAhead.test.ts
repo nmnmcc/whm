@@ -35,10 +35,15 @@ const namesOf = (id: CustomerId) =>
     Array.map(({ service }) => service.id),
   );
 
-const renew = (id: CustomerId, ...renewals: ReadonlyArray<ServiceId>) => World.order(id, { renewals });
+const renew = (id: CustomerId, ...renewedServices: ReadonlyArray<ServiceId>) => World.order(id, { renewedServices });
 
-const quote = (customerId: CustomerId | null, ...renewals: ReadonlyArray<ServiceId>) =>
-  inquiry(Store.quote({ products: [], domains: [], renewals, promotion: null }, { customerId, language: "en" }));
+const quote = (customerId: CustomerId | null, ...renewedServices: ReadonlyArray<ServiceId>) =>
+  inquiry(
+    Store.quote(
+      { products: [], domains: [], renewals: [], renewedServices, promotion: null },
+      { customerId, language: "en" },
+    ),
+  );
 
 const refused = <A, E extends object, R>(
   effect: Effect.Effect<A, E, R>,
@@ -79,12 +84,12 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       });
       const quoted = yield* quote(id, service.id);
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quoted);
-      const [renewed] = quoted.renewals;
+      const [renewed] = quoted.renewedServices;
       World.isWith(renewed, { serviceId: service.id });
 
       const { invoice, order } = yield* World.order(id, {
         products: [World.cartProduct(product)],
-        renewals: [service.id],
+        renewedServices: [service.id],
       });
       assert.strictEqual(invoice.total, 2000);
       const billed = Array.filter((yield* World.invoiceNow(invoice.id)).items, (item) => item.serviceId === service.id);
@@ -97,7 +102,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       yield* refused(renew(id, service.id), { rule: "invoice_renewal_exists" });
 
       const view = yield* inquiry(Orders.staffView(order.id));
-      assert.deepStrictEqual(Array.map(view.renewals, Struct.pick(["id", "period"])), [
+      assert.deepStrictEqual(Array.map(view.renewedServices, Struct.pick(["id", "period"])), [
         { id: service.id, period: { start: "2025-02-15", end: "2025-03-15" } },
       ]);
       assert.notStrictEqual(view.services[0]?.id, service.id);
@@ -172,9 +177,9 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       assert.isTrue(yield* isOffered);
       yield* World.setRules({ renewAhead: false });
       assert.isFalse(yield* isOffered);
-      yield* refused(World.order(id, { products: [World.cartProduct(product)], renewals: [service.id] }), {
+      yield* refused(World.order(id, { products: [World.cartProduct(product)], renewedServices: [service.id] }), {
         rule: "renewal_not_offered",
-        part: "renewals.0",
+        part: "renewedServices.0",
       });
     }),
   );
@@ -183,7 +188,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
     Effect.gen(function* () {
       const { id, service } = yield* start();
       const { id: other } = yield* World.addCustomer("Grace");
-      const refusal = { rule: "renewal_not_offered", part: "renewals.0" } as const;
+      const refusal = { rule: "renewal_not_offered", part: "renewedServices.0" } as const;
       yield* refused(quote(null, service.id), refusal);
       yield* refused(quote(other, service.id), refusal);
       yield* refused(renew(other, service.id), refusal);

@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Expected renewals",
+      about:
+        "What active services, add-ons and domains that renew will bring in during the next twelve months, by the month in which they are due, as agreed and less group discounts. Services that a customer asked to end are not included.",
+    },
+    year_on_year: {
+      title: "Compared with the year before",
+      about:
+        "Net income, new customers and orders of each month beside the same month a year before. Customers and their orders count in the currency of the customer.",
+    },
+    countries: {
+      title: "Customers by country",
+      about:
+        "Accounts that are not closed, by the country of their address, and how many of them have an active service.",
+    },
+    lifetimes: {
+      title: "How long services last",
+      about:
+        "How many services and domains still live and how many have ended, and how many months they lived on average: from their registration until they ended, or until today. Add-ons are not included, as the day on which one ends is not kept.",
+    },
+    daily: {
+      title: "Work by day",
+      about:
+        "Orders placed and accepted, invoices issued and paid, tickets opened and answered, and cancellation requests on each day.",
+    },
     income: { title: "Income by month", about: "Payments received, refunds and the fees of payment providers." },
     gateways: { title: "Income by payment method", about: "Payments received, refunds and fees for each way to pay." },
     products: {
@@ -13,16 +38,19 @@ export const report: Messages["report"] = {
       title: "Monthly recurring revenue",
       about: "What active services, add-ons and domains bring in per month, whatever their billing cycle.",
     },
-    taxes: { title: "Taxes", about: "Taxes on paid invoices, by the day on which each was paid." },
+    taxes: {
+      title: "Taxes",
+      about: "Taxes on what was paid, by the day of the payment. What corrects a paid invoice counts on its own day.",
+    },
     tax_by_country: {
       title: "Taxes by country",
       about:
-        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own.",
+        "Taxes on invoices paid in the period, by the country of the buyer and the rate, as the one-stop shop of the European Union wants them. Reverse charge is in a report of its own. What corrects a paid invoice counts on its own day.",
     },
     reverse_charge: {
       title: "Reverse charge",
       about:
-        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it.",
+        "What companies in other countries paid in the period and owe the tax for themselves, by VAT number, as the recapitulative statement wants it. What corrects a paid invoice counts on its own day.",
     },
     aging: { title: "Unpaid invoices", about: "What is still to be paid, by how long it is overdue." },
     customers: {
@@ -39,13 +67,88 @@ export const report: Messages["report"] = {
     affiliates: { title: "Affiliates", about: "Whom your affiliates brought, and what they earned with it." },
     cancellations: { title: "Cancellations", about: "Which services customers asked to end, and why." },
     domains: { title: "Expiring domains", about: "Domains that expire within 60 days." },
+    domain_notices: {
+      title: "Notices of expiry",
+      about:
+        "Who was told when that a domain expires or has expired, as proof for registries. Days before the expiry are negative.",
+    },
+    hosted_domains: {
+      title: "Hosted domains",
+      about:
+        "Where the names of hosted domains led and which certificates their websites showed when they were last looked at, those that need care first.",
+    },
     servers: { title: "Server load", about: "How many services there are on each server." },
     support: {
       title: "Support by department",
       about: "Tickets that were opened in the period, and how soon and how well they were answered.",
     },
+    tags: {
+      title: "Tickets by tag",
+      about: "Tickets that were opened in the period, by the tags that they have today.",
+    },
+    scores: {
+      title: "Opinions about staff",
+      about: "How good the help of each administrator was, from what customers said after their tickets were closed.",
+    },
+    opinions: { title: "Opinions about tickets", about: "What customers said after their tickets were closed." },
+    answers: {
+      title: "Answers by administrator",
+      about:
+        "What each administrator answered customers in each month, and in how many tickets. Notes among staff are not counted.",
+    },
+    low_scores: {
+      title: "Low scores",
+      about:
+        "Scores of one or two after a ticket was closed, with the last answer of the administrator who was scored.",
+    },
+    suspended: {
+      title: "Suspended services",
+      about: "Services that are suspended now, with the reason, those suspended longest first.",
+    },
+    credit_given: {
+      title: "Credit given",
+      about: "What came to the credit of accounts on each day, and why. What was used of it is not in it.",
+    },
+    projects: {
+      title: "Projects",
+      about: "Projects that were begun in the period, how far they have come, and how long was worked on them.",
+    },
+    project_time: {
+      title: "Time worked",
+      about: "Time that was worked on projects in the period, by whom and on what, and how much of it was billed.",
+    },
+    project_money: {
+      title: "Money from projects",
+      about: "What customers paid in the period for time worked on projects, less what credit notes took back.",
+    },
   },
   column: {
+    renewals: "Renewals",
+    expected: "Expected",
+    netYearBefore: "Net a year before",
+    newCustomersYearBefore: "New customers a year before",
+    ordersYearBefore: "Orders a year before",
+    customers: "Customers",
+    live: "Still live",
+    ended: "Ended",
+    months: "Months on average",
+    newOrders: "Orders placed",
+    acceptedOrders: "Orders accepted",
+    invoicesIssued: "Invoices issued",
+    invoicesPaid: "Invoices paid",
+    ticketsOpened: "Tickets opened",
+    ticketsAnswered: "Tickets answered",
+    cancellations: "Cancellation requests",
+    administrator: "Administrator",
+    opinions: "Opinions",
+    givenOn: "Given on",
+    comment: "Comment",
+    since: "Since",
+    answers: "Answers",
+    score: "Score",
+    answer: "Last answer",
+    ticket: "Ticket",
+    tag: "Tag",
     month: "Month",
     currency: "Currency",
     payments: "Payments",
@@ -89,6 +192,9 @@ export const report: Messages["report"] = {
     reason: "Reason",
     registrar: "Registrar",
     expiresOn: "Expires on",
+    daysFromExpiry: "Days from expiry",
+    recipient: "Recipient",
+    sentOn: "Sent on",
     autoRenew: "Renews automatically",
     server: "Server",
     module: "Module",
@@ -98,8 +204,52 @@ export const report: Messages["report"] = {
     department: "Department",
     tickets: "Tickets",
     stillOpen: "Still open",
+    project: "Project",
+    responsible: "Responsible",
+    createdOn: "Begun on",
+    isDone: "Done",
+    tasks: "Tasks",
+    tasksDone: "Tasks done",
+    hours: "Hours",
+    billedHours: "Hours billed",
     firstReplyHours: "Median time to first reply (hours)",
     rating: "Average rating",
+    company: "Company",
+    phone: "Phone",
+    language: "Language",
+    group: "Customer group",
+    status: "Status",
+    marketing: "Wants news and offers",
+    registeredOn: "Registered on",
+    lastSignIn: "Last sign-in",
+    nextDue: "Next due date",
+    quantity: "Quantity",
+    endsOn: "Ends on",
+    recurring: "Recurring amount",
+    number: "Number",
+    issuedOn: "Issued on",
+    dueOn: "Due on",
+    paidOn: "Paid on",
+    subtotal: "Subtotal",
+    taxes: "Taxes",
+    total: "Total",
+    paid: "Paid",
+    cycle: "Billing cycle",
+    day: "Date",
+    invoice: "Invoice",
+    reference: "Reference",
+    amount: "Amount",
+    fee: "Fee",
+    description: "Description",
+    document: "Document",
+    debitAccount: "Debit account",
+    creditAccount: "Credit account",
+    leading: "Leads to",
+    addresses: "Addresses",
+    certificate: "Certificate",
+    issuer: "Issued by",
+    validUntil: "Valid until",
+    checkedOn: "Checked on",
   },
   age: {
     not_due: "Not due",

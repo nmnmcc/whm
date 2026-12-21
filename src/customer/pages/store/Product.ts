@@ -6,9 +6,10 @@ import { Html } from "effect/ui/html";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { foreign, Prose } from "#components/Prose";
+import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Words } from "#components/Words";
 
+import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -57,10 +58,16 @@ export const Product = Html.component({
       const { store } = texts;
       const look = lookOf(visit.reading);
       return LoadedPage(h, words, h.queries.product, (product) => {
-        const { description, group, id, isSoldOut, name, slug } = product;
+        const { description, group, id, isSoldOut, name, searchTexts, slug } = product;
+        const told = searchTexts.description ?? beginningOf(description.text);
         const section = CustomerRoute.ProductGroup.href({ params: { group: group.slug } });
         return Page(h, {
-          props: { title: name.text },
+          props: {
+            title: name.text,
+            headTitle: searchTexts.title ?? name.text,
+            ...(told === "" ? {} : { description: told }),
+            about: About.product(visit.site, product),
+          },
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div

@@ -1,16 +1,15 @@
 /** The order itself: what is in it, for whom its domains are, how it is paid, and the button that places it. */
-import { Array, Match, Option, Result, Schema, Struct } from "effect";
+import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { registrantOf } from "#components/Registrant";
-import { type Wording, Words } from "#components/Words";
+import { RegistrantFields, registrantOf } from "#components/Registrant";
+import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
 import { Cart } from "#domain/Cart";
@@ -19,7 +18,6 @@ import { Placed, Placement } from "#domain/Orders";
 import { expects } from "#domain/Problem";
 import type { Registrant } from "#domain/Registrant";
 import type { CartQuote } from "#domain/Store";
-import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { moduleName } from "#localization/Cells";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
@@ -74,42 +72,6 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const { Invoice, Order } = Router.navigable(CustomerRoute);
-
-type Written = typeof Registrant.Encoded;
-
-/** For whom the domains are. Nobody knows better than the customer, who may well order for someone else. */
-const RegistrantFields = <M, Whole extends object>(
-  h: Html.H<M>,
-  words: Wording,
-  { account: { profile }, store: { checkout } }: CustomerTexts,
-  fields: Fields.Fields<M, Whole>,
-  registrant: Form.Cell<Written, Whole>,
-) => {
-  const { registrant: own } = checkout;
-  return h.fieldset.class("stack").children(
-    h.legend(h.h2(own.title)),
-    h.p.class("faint").children(own.hint),
-    fields.text(Form.at(registrant, "givenName"), {
-      label: own.givenName,
-      hint: own.givenNameHint,
-      autocomplete: "given-name",
-    }),
-    fields.text(Form.at(registrant, "familyName"), {
-      label: own.familyName,
-      autocomplete: "family-name",
-      isExpected: true,
-    }),
-    fields.text(Form.at(registrant, "organization"), { label: profile.company, autocomplete: "organization" }),
-    fields.text(Form.at(registrant, "email"), { label: own.email, type: "email", autocomplete: "email" }),
-    fields.text(Form.at(registrant, "phone"), {
-      label: profile.phone,
-      hint: profile.phoneHint,
-      type: "tel",
-      autocomplete: "tel",
-    }),
-    AddressFields(h, words, fields, Form.at(registrant, "address")),
-  );
-};
 
 export const Checkout = Html.component({
   name: "Checkout",
@@ -185,11 +147,11 @@ export const Checkout = Html.component({
         return h.div
           .class("stack")
           .children(
-            h.p(site.registration ? own.strangers : own.strangersOnly),
+            h.p(site.registration === "closed" ? own.strangersOnly : own.strangers),
             h.div
               .class("row")
               .children(
-                site.registration &&
+                site.registration !== "closed" &&
                   h.a
                     .class("button button-primary")
                     .attr("href", CustomerRoute.Register.href({ search }))
@@ -214,7 +176,13 @@ export const Checkout = Html.component({
             subject: { cart, total: quote.total, referrer: contents.referral?.code ?? null },
             initial: {
               registrant: forWhom,
-              gateway: isPaidFor ? Option.getOrNull(Array.head(gateways)) : null,
+              gateway: isPaidFor
+                ? pipe(
+                    Array.findFirst(gateways, (gateway) => gateway === visit.session?.gateway),
+                    Option.orElse(() => Array.head(gateways)),
+                    Option.getOrNull,
+                  )
+                : null,
               notes: "",
               isAgreed: site.termsUrl === null,
             },
@@ -224,7 +192,15 @@ export const Checkout = Html.component({
             const fields = Fields.of(h, words, parts);
             const cell = fields.cell("registrant");
             return fields.form(
-              cell.value !== null && RegistrantFields(h, words, texts, fields, { ...cell, value: cell.value }),
+              // Nobody knows better than the customer, who may well order for someone else.
+              cell.value !== null &&
+                h.fieldset
+                  .class("stack")
+                  .children(
+                    h.legend(h.h2(own.registrant.title)),
+                    h.p.class("faint").children(own.registrant.hint),
+                    RegistrantFields(h, words, fields, { ...cell, value: cell.value }),
+                  ),
               isPaidFor &&
                 gateways.length > 1 &&
                 fields.optionalSelect(fields.cell("gateway"), {

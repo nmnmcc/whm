@@ -17,11 +17,13 @@ import type {
 } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { restOf } from "#domain/Corrections";
 import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 
 import { Actor, columns } from "./Actor.ts";
+import { billedOf } from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -98,25 +100,32 @@ export const earn = Effect.fn("Affiliates.earn")(function* (
   const own = affiliate.customer.money;
   const amount = yield* Currencies.charge(affiliate.commission, convert(price, currency, own), own);
   if (amount <= 0) return;
-  yield* writer.insert(tables.commissions).values({
-    affiliateId: affiliate.id,
-    referralId: referral.id,
-    invoiceId,
-    amount,
-    maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
-  });
+  yield* (
+    writer
+      .insert(tables.commissions)
+      .values({
+        affiliateId: affiliate.id,
+        referralId: referral.id,
+        invoiceId,
+        amount,
+        maturesOn: CalendarDate.addDays(today, settings.commissionMaturesAfter),
+      })
+      // An invoice that is paid for the second time earns nothing more.
+      .onConflictDoNothing()
+  );
 });
 
-/** Gives the affiliates who brought the services of a paid invoice their commissions. */
+/** Gives the affiliates who brought services of a paid invoice their commissions, for what is left of their lines. */
 export const earnFrom = Effect.fn("Affiliates.earnFrom")(function* (
-  { id, items }: Pick<Ledger.Invoice, "id" | "items">,
+  invoice: Pick<Ledger.Invoice, "id" | "items">,
   services: ReadonlyArray<ServiceId>,
 ) {
+  const items = billedOf(invoice);
   yield* Effect.forEach(
     services,
     (service) => {
       const own = Array.filter(items, ({ serviceId }) => serviceId === service);
-      return earn(id, service, Amount.sumAll(Array.map(own, Struct.get("amount"))));
+      return earn(invoice.id, service, Amount.sumAll(Array.map(own, restOf)));
     },
     { discard: true },
   );

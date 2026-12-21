@@ -1,16 +1,21 @@
 import type { Messages } from "../../Messages.ts";
 import { document } from "./document.ts";
+import { feed } from "./feed.ts";
+import { ideas } from "./ideas.ts";
 import { mail } from "./mail.ts";
 import { activity, credit, installation, invoice, suspension } from "./records.ts";
 import { report } from "./report.ts";
 import { rule } from "./rules.ts";
 import { modules, settings } from "./settings.ts";
+import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 export const messages: Messages = {
   activity,
   credit,
   document,
+  ideas,
+  feed,
   installation,
   invoice,
   mail,
@@ -18,6 +23,7 @@ export const messages: Messages = {
   report,
   rule,
   settings,
+  statement,
   suspension,
   vocabulary,
 };

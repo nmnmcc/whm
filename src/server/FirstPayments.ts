@@ -31,7 +31,7 @@ export const forService = Effect.fn("FirstPayments.forService")(function* (servi
 });
 
 export const forDomain = Effect.fn("FirstPayments.forDomain")(function* (
-  domain: Domains.Domain,
+  domain: Pick<Domains.Domain, "firstAmount" | "id" | "name" | "nextDue" | "nextInvoice" | "years">,
   kind: "domain_register" | "domain_renew" | "domain_transfer",
 ) {
   const { format, messages } = yield* accountWording;

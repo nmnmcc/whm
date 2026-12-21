@@ -1,15 +1,19 @@
 /** The people besides the owner who may use an account. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { OptionalAddressFields } from "#components/Address";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { languages } from "#components/Profile";
+import { Opening } from "#components/Opening";
+import { blankAddress, languages } from "#components/Profile";
 import { Moment } from "#components/Show";
+import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactInput } from "#domain/Accounts";
@@ -42,10 +46,15 @@ class RemoveContact extends UiHttpApi.CommandService<RemoveContact>()("staff/Rem
   group: "customers",
   endpoint: "removeContact",
 }) {}
-class RemoveContactTotp extends UiHttpApi.CommandService<RemoveContactTotp>()("staff/RemoveContactTotp", {
+class InviteAgain extends UiHttpApi.CommandService<InviteAgain>()("staff/InviteAgain", {
   ...commands,
   group: "customers",
-  endpoint: "removeContactTotp",
+  endpoint: "inviteContact",
+}) {}
+class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOver", {
+  ...commands,
+  group: "customers",
+  endpoint: "handOver",
 }) {}
 
 /** A contact is known only within the account. */
@@ -54,19 +63,41 @@ const Place = Schema.Struct({ id: CustomerId, contactId: ContactId });
 const AddForm = Form.about("AddForm", CustomerId, {
   input: ContactInput,
   command: AddContact,
+  needs: "customers.access",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const EditForm = Form.about("EditForm", Place, {
   input: ContactInput,
   command: EditContact,
+  needs: "customers.access",
   args: (payload, params) => ({ params, payload }),
 });
 const filled = Form.filled(ContactInput);
 
-const RemoveButton = Action.make("RemoveButton", Place, { command: RemoveContact, args: (params) => ({ params }) });
-const RemoveTotpButton = Action.make("RemoveTotpButton", Place, {
-  command: RemoveContactTotp,
+const RemoveButton = Action.make("RemoveButton", Place, {
+  command: RemoveContact,
+  needs: "customers.access",
   args: (params) => ({ params }),
+});
+const InviteButton = Action.make("InviteButton", Place, {
+  command: InviteAgain,
+  needs: "customers.access",
+  args: (params) => ({ params }),
+});
+const HandOverButton = Action.make("HandOverButton", Place, {
+  command: HandOver,
+  needs: "customers.access",
+  args: ({ contactId, id }) => ({ params: { id }, payload: { contactId } }),
+});
+
+class ChoosePayer extends UiHttpApi.CommandService<ChoosePayer>()("staff/ChoosePayer", {
+  ...commands,
+  group: "customers",
+  endpoint: "choosePayer",
+}) {}
+const PayerButton = Action.make("PayerButton", Schema.Struct({ id: CustomerId, contactId: Schema.NullOr(ContactId) }), {
+  command: ChoosePayer,
+  args: ({ contactId, id }) => ({ params: { id }, payload: { contactId } }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -90,16 +121,22 @@ export const CustomerContacts = Html.component({
       Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, entrance, vocabulary } = words.messages;
-      const { access, contacts: own, fields: labels } = texts.customers;
+      const { contacts: own, fields: labels } = texts.customers;
       const { params, search } = h.props.route;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ContactInput.Encoded>) =>
         fields.form(
           fields.text(fields.cell("name"), { label: labels.name }),
+          fields.text(fields.cell("company"), { label: labels.company }),
           fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
           fields.optionalText(fields.cell("phone"), { label: labels.phone, hint: labels.phoneHint, type: "tel" }),
+          OptionalAddressFields(h, words, fields, fields.cell("address"), {
+            blank: blankAddress(visit.reading.region),
+            label: labels.hasAddress,
+          }),
+          fields.text(fields.cell("taxId"), { label: labels.taxId }),
           fields.select(fields.cell("language"), { label: labels.language, options: languages }),
           fields.checkbox(fields.cell("canSignIn"), { label: own.canSignIn, hint: own.canSignInHint }),
           fields.checks(fields.cell("permissions"), {
@@ -120,10 +157,14 @@ export const CustomerContacts = Html.component({
         h.div.class("stack").children(
           h.div.class("row-apart").children(
             h.p(own.intro),
-            h.a
-              .class("button button-primary")
-              .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }))
-              .children(own.add),
+            Opening(h, {
+              props: {
+                label: own.add,
+                href: StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }),
+                look: "primary",
+                needs: "customers.access",
+              },
+            }),
           ),
           Loaded(h, words, h.queries.contacts, (contacts) =>
             h.div.class("stack").children(
@@ -136,8 +177,11 @@ export const CustomerContacts = Html.component({
                         subject: customer.id,
                         initial: {
                           name: "",
+                          company: "",
                           email: "",
                           phone: null,
+                          address: null,
+                          taxId: "",
                           language: customer.language,
                           canSignIn: false,
                           permissions: [],
@@ -164,12 +208,13 @@ export const CustomerContacts = Html.component({
                 columns: [
                   {
                     name: labels.name,
-                    cell: ({ email, id, name }) =>
+                    cell: ({ email, id, isPayer, name }) =>
                       h.div(
                         h.a
                           .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: id } }))
                           .children(name),
                         h.div.class("small faint").children(email),
+                        isPayer && h.div.class("small").children(own.isPayer),
                       ),
                   },
                   {
@@ -180,24 +225,49 @@ export const CustomerContacts = Html.component({
                         : common.none,
                   },
                   {
+                    name: own.state,
+                    cell: ({ state }) => ContactBadge(h, words, state),
+                  },
+                  {
                     name: labels.lastLogin,
                     cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
                   },
                   {
                     name: null,
-                    cell: ({ hasTotp, id, name }) =>
+                    cell: ({ address: place, id, isPayer, name, state, userId }) =>
                       h.div.class("row").children(
-                        hasTotp &&
-                          RemoveTotpButton(h, {
-                            key: id,
+                        (isPayer || place !== null) &&
+                          PayerButton(h, {
+                            key: `payer ${id}`,
+                            props: {
+                              subject: { id: customer.id, contactId: isPayer ? null : id },
+                              label: isPayer ? own.endPayer : own.makePayer,
+                              look: "plain",
+                            },
+                          }),
+                        userId !== null &&
+                          LinkButton(h, {
+                            label: own.person,
+                            ...Action.looks.plain,
+                            href: StaffRoute.User.href({ params: { id: userId } }),
+                          }),
+                        userId !== null &&
+                          HandOverButton(h, {
+                            key: `owner ${id}`,
                             props: {
                               subject: { id: customer.id, contactId: id },
-                              label: access.removeTotp,
+                              label: own.handOver,
                               look: "plain",
-                              doubt: {
-                                question: access.removeTotpQuestion(name),
-                                consequence: access.removeTotpConsequence,
-                              },
+                              doubt: { question: own.handOverQuestion(name), consequence: own.handOverConsequence },
+                            },
+                          }),
+                        (state === "invited" || state === "missed") &&
+                          InviteButton(h, {
+                            key: `invite ${id}`,
+                            props: {
+                              subject: { id: customer.id, contactId: id },
+                              label: own.inviteAgain,
+                              look: "plain",
                             },
                           }),
                         RemoveButton(h, {
@@ -226,6 +296,8 @@ export const CustomerContacts = Html.component({
       AddContact.layer,
       EditContact.layer,
       RemoveContact.layer,
-      RemoveContactTotp.layer,
+      InviteAgain.layer,
+      HandOver.layer,
+      ChoosePayer.layer,
     ]),
   );

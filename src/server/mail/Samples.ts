@@ -3,6 +3,7 @@ import { Array, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
+import { write } from "#domain/Numbering";
 import type { common, Variable } from "#domain/Templates";
 
 import { standard } from "../Currencies.ts";
@@ -15,15 +16,15 @@ export const ticketNumber = "ABCD2345";
 
 /** A fact for every variable but those that every message has, and those that only the entries of lists have. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
-  const { settings, today } = yield* Office;
+  const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
-  const { item, sample } = messages.mail;
+  const { item, renewal, sample } = messages.mail;
   const money = (whole: number) =>
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   const { product } = sample;
   const domain = "example.com";
-  const invoice = `${settings.invoicePrefix}1024`;
+  const invoice = write(settings.invoiceNumbers, 1024, today);
   const balance = money(32);
   const dueOn = format.day(addDays(today, 14));
   const expiresOn = format.day(addDays(today, 365));
@@ -34,6 +35,10 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     balance,
+    closing: money(-8),
+    actor: sample.customer,
+    change: messages.vocabulary.signInChange.password,
+    changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,
     domain,
@@ -41,6 +46,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     dueOn,
     email: "reader@example.com",
     endsOn: format.day(addDays(today, 30)),
+    event: sample.event,
     expiresOn,
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
@@ -53,20 +59,31 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     link,
     message: sample.message,
     nameservers: "ns1.example.net\nns2.example.net",
+    network: "203.0.113.10/32",
+    note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
+    opinion: link,
     order: "4820175536",
+    owner: sample.customer,
     password: "Example-Password-1",
+    period: format.span({ from: addDays(today, -30), until: today }),
     price: money(20),
     product,
+    project: sample.project,
     quote: "Q-1024",
     reason: sample.reason,
+    renewableUntil: format.day(addDays(today, 395)),
+    renewal: renewal.automatic(money(12)),
+    rule: sample.rule,
     server: "server1.example.net",
     services: [{ product, domain, link }],
+    status: sample.status,
     subject: sample.subject,
     task: messages.vocabulary.task.create,
     taxId: "DE123456789",
     ticket: ticketNumber,
     total: money(32),
     unpaid: balance,
+    until: format.instantWithZone(now),
     username: "example",
     validUntil: format.day(addDays(today, 30)),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number] | "description">>;

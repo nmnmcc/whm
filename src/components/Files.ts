@@ -1,8 +1,8 @@
 /** Files that go along with what someone writes, from when they are chosen until they are sent. */
 import { Array, Result, Schema, SchemaGetter } from "effect";
 
+import { FileLimits, isAcceptedType } from "#domain/Files";
 import type { Problem } from "#domain/Problem";
-import { AttachmentLimits, isAcceptedType, maxAttachments } from "#domain/Support";
 
 const isFiles = (value: unknown): value is ReadonlyArray<File> =>
   Array.isArray(value) && Array.every(value, (each) => each instanceof File);
@@ -21,7 +21,7 @@ export const Files = Schema.declare(isFiles, {
 });
 
 /** What keeps a file from being sent. */
-export const problemOf = ({ name, size }: File, { megabytes, types }: AttachmentLimits): Problem | undefined =>
+export const problemOf = ({ name, size }: File, { megabytes, types }: FileLimits): Problem | undefined =>
   !isAcceptedType(name, types)
     ? { _tag: "Misshapen", shape: "file_type" }
     : size > megabytes * 2 ** 20
@@ -29,18 +29,26 @@ export const problemOf = ({ name, size }: File, { megabytes, types }: Attachment
       : undefined;
 
 /** What keeps a number of files from being sent. */
-export const problemOfAll = (files: ReadonlyArray<File>): Problem | undefined =>
-  files.length > maxAttachments ? { _tag: "TooMany", most: maxAttachments } : undefined;
+export const problemOfAll = (files: ReadonlyArray<File>, { most }: FileLimits): Problem | undefined =>
+  files.length > most ? { _tag: "TooMany", most } : undefined;
 
 /** The files of a form, and what the operator accepts of them. */
-export const Enclosures = Schema.Struct({ files: Files, limits: AttachmentLimits }).check(
+export const Enclosures = Schema.Struct({ files: Files, limits: FileLimits }).check(
   Schema.makeFilter(
     ({ files, limits }) =>
-      problemOfAll(files) === undefined && Array.every(files, (file) => problemOf(file, limits) === undefined),
+      problemOfAll(files, limits) === undefined && Array.every(files, (file) => problemOf(file, limits) === undefined),
     { expected: "files that are accepted" },
   ),
 );
 export type Enclosures = typeof Enclosures.Type;
+
+/** Puts files into what a form sends. */
+export const enclosing = (files: ReadonlyArray<File>, data = new FormData()): FormData => {
+  Array.forEach(files, (file) => {
+    data.append("files", file);
+  });
+  return data;
+};
 
 /** Makes what a form with files sends: the rest of it as JSON, and each file. */
 export const packing = <A, I>(input: Schema.Codec<A, I>): ((value: A, files: ReadonlyArray<File>) => FormData) => {
@@ -48,9 +56,6 @@ export const packing = <A, I>(input: Schema.Codec<A, I>): ((value: A, files: Rea
   return (value, files) => {
     const data = new FormData();
     data.append("input", Result.getOrThrow(encode(value)));
-    Array.forEach(files, (file) => {
-      data.append("files", file);
-    });
-    return data;
+    return enclosing(files, data);
   };
 };

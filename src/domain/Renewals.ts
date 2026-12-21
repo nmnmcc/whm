@@ -1,10 +1,43 @@
-/** Renewals that customers pay for before they are invoiced. */
+/** What a customer keeps until somebody ends it, what is invoiced for it next, and what can be paid for before that. */
 import { Record, Schema } from "effect";
 
-import { Period } from "./Cycle.ts";
-import { ServiceId } from "./Ids.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { Period, Recurring } from "./Cycle.ts";
+import { BillableId, DomainId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { ServiceName } from "./Reference.ts";
+import { HostName } from "./Text.ts";
+
+const next = {
+  /** The first day that was not invoiced yet. */
+  begins: CalendarDate,
+  price: Money,
+  /** Whether an invoice for it waits for its payment. */
+  isOwed: Schema.Boolean,
+};
+
+/** What will be invoiced again. Add-ons are services of their own. */
+export const UpcomingRenewals = Schema.Struct({
+  services: Schema.Array(Schema.Struct({ ...ServiceName.fields, cycle: Recurring, ...next })),
+  domains: Schema.Array(Schema.Struct({ id: DomainId, name: HostName, years: Schema.Int, ...next })),
+  /** What is invoiced for something else, whether that is planned or not. */
+  billables: Schema.Array(Schema.Struct({ id: BillableId, description: Schema.String, cost: Money })),
+});
+export type UpcomingRenewals = typeof UpcomingRenewals.Type;
+
+/** Another day until which a service is to be paid for. The days until then are invoiced. */
+export const DueDayMove = Schema.Struct({ day: CalendarDate });
+export type DueDayMove = typeof DueDayMove.Type;
+
+const chosen = <Id extends Schema.Top>(id: Id) => Schema.Array(id).check(Schema.isUnique());
+
+/** What is invoiced before its time. */
+export const RenewalChoice = Schema.Struct({
+  services: chosen(ServiceId),
+  domains: chosen(DomainId),
+  billables: chosen(BillableId),
+});
+export type RenewalChoice = typeof RenewalChoice.Type;
 
 /** No service is renewed earlier than one period ahead, by the longest that it can have. */
 const longest = { monthly: 31, quarterly: 92, semiannually: 184, annually: 366, biennially: 731, triennially: 1096 };

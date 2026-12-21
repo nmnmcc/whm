@@ -1,4 +1,5 @@
 /** Where everyone begins: visitors with what there is, and customers with what needs them now. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, DateTime, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -6,18 +7,22 @@ import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
 import { Page } from "#components/Page";
-import { foreign } from "#components/Prose";
+import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Day, Moment } from "#components/Show";
 import { DomainBadge, IssueBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { ContactPermission } from "#domain/Vocabulary";
+import type { StartView } from "#domain/Front";
+import type { NetworkIssueId } from "#domain/Ids";
+import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 
+import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListServiceIssues } from "../services/ServiceIssues.ts";
 import { ListExtensions, lookOf, ShowFront } from "../store/Queries.ts";
 import { SearchForm } from "../store/SearchForm.ts";
 
@@ -45,6 +50,11 @@ class ListRequests extends UiHttpApi.QueryService<ListRequests>()("customer/home
   ...queries,
   group: "tickets",
   endpoint: "list",
+}) {}
+class ShowStart extends UiHttpApi.QueryService<ShowStart>()("customer/home/ShowStart", {
+  ...queries,
+  group: "content",
+  endpoint: "start",
 }) {}
 class ListNews extends UiHttpApi.QueryService<ListNews>()("customer/home/ListNews", {
   ...queries,
@@ -80,7 +90,7 @@ export const Home = Html.component({
     },
     quotes: {
       query: ListOffers,
-      args: ({ reads: { visit } }) => permitted(visit.session, "billing", { query: { stage: "delivered" as const } }),
+      args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { stage: "delivered" as const } }),
     },
     services: {
       query: ListRunning,
@@ -96,7 +106,23 @@ export const Home = Html.component({
       args: ({ reads: { visit } }) => permitted(visit.session, "support", { query: {} }),
     },
     news: { query: ListNews, args: ({ reads }) => ({ query: { language: reads.visit.reading.language } }) },
-    issues: { query: ListIssues, args: ({ reads }) => ({ query: { language: reads.visit.reading.language } }) },
+    issues: {
+      query: ListIssues,
+      args: ({ reads: { visit } }) =>
+        mayRead(visit.site.networkReaders, visit.session !== null)
+          ? { query: { language: visit.reading.language } }
+          : undefined,
+    },
+    ownIssues: {
+      query: ListServiceIssues,
+      args: ({ reads: { visit } }) =>
+        permitted(visit.session, "services", { query: { language: visit.reading.language } }),
+    },
+    start: {
+      query: ShowStart,
+      args: ({ reads: { visit } }) =>
+        visit.session === null ? { query: { language: visit.reading.language } } : undefined,
+    },
     front: {
       query: ShowFront,
       args: ({ reads: { visit } }) => (visit.session === null ? { query: lookOf(visit.reading) } : undefined),
@@ -115,14 +141,18 @@ export const Home = Html.component({
       const { home: own, store, titles } = texts;
       const { format } = words;
       const { session, site } = visit;
-      const { domains, extensions, front, issues, news, quotes, services, tickets, unpaid } = h.queries;
+      const written = Option.getOrNull(AsyncResult.value(h.queries.start));
+      const { domains, extensions, front, issues, news, ownIssues, quotes, services, tickets, unpaid } = h.queries;
       const may = (needed: ContactPermission): boolean => session !== null && mayAccess(session, needed);
       // Visitors may write as well, but not everyone whom a customer lets in.
       const mayWrite = session === null || may("support");
 
       /** What is wrong now or will be soon, for whoever wonders why something does not work. */
+      const affecting = Option.getOrElse(AsyncResult.value(ownIssues), Array.empty);
+      const isOwn = (id: NetworkIssueId) => Array.some(affecting, (issue) => issue.id === id);
+      const published = Option.match(AsyncResult.value(issues), { onNone: () => [], onSome: ({ entries }) => entries });
       const trouble = Array.filter(
-        Option.match(AsyncResult.value(issues), { onNone: () => [], onSome: ({ entries }) => entries }),
+        [...affecting, ...Array.filter(published, ({ id }) => !isOwn(id))],
         ({ startsAt, status }) =>
           status !== "resolved" && DateTime.isLessThan(startsAt, DateTime.add(visit.openedAt, { days: daysAhead })),
       );
@@ -196,15 +226,65 @@ export const Home = Html.component({
             }),
         );
 
-      const forVisitors = () => {
+      const latest = () =>
+        Brief(h, words, news, {
+          title: titles.News,
+          all: { label: texts.content.news.all, href: CustomerRoute.News.href() },
+          empty: texts.content.news.empty,
+          what: ({ id, title }) =>
+            h.a
+              .attrs({
+                href: CustomerRoute.Announcement.href({ params: { id } }),
+                lang: foreign(words, title),
+              })
+              .children(title.text),
+          state: ({ publishedAt }) => h.span.class("faint").children(Moment(h, words, publishedAt)),
+        });
+
+      const help = () =>
+        h.section
+          .class("stack")
+          .children(
+            h.h2(own.questions),
+            h.p(mayWrite ? own.helping : own.helpOnly),
+            h.div
+              .class("row")
+              .children(
+                LinkButton(h, { label: titles.Help, color: "outlined", href: CustomerRoute.Help.href() }),
+                mayWrite &&
+                  LinkButton(h, { label: titles.NewTicket, color: "outlined", href: CustomerRoute.NewTicket.href() }),
+              ),
+          );
+
+      /** What visitors find, in the order that the operator wants. */
+      const forVisitors = ({ panels, parts }: StartView) => {
         const groups = Option.match(AsyncResult.value(front), { onNone: () => [], onSome: (found) => found.groups });
         const hasDomains = Option.exists(AsyncResult.value(extensions), (found) =>
           Array.isReadonlyArrayNonEmpty(found.extensions),
         );
-        return h.div.class("stack stack-l").children(
-          hasDomains && h.section.class("stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, store, {})),
-          Array.isReadonlyArrayNonEmpty(groups) &&
-            h.section.class("stack").children(
+        const sections = {
+          panels: () =>
+            Array.isReadonlyArrayNonEmpty(panels) &&
+            h.div.class("wide columns").children(
+              ...Array.map(panels, ({ text, title, url }, index) =>
+                h.article
+                  .key(`${index}`)
+                  .class("card stack")
+                  .attr("lang", foreign(words, title))
+                  .children(
+                    h.h2
+                      .class("card-title")
+                      .children(url === null ? title.text : h.a.attr("href", url).children(title.text)),
+                    text !== null && h.div.attr("lang", text.language).children(Prose(h, text.text)),
+                  ),
+              ),
+            ),
+          domains: () =>
+            hasDomains &&
+            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, store, {})),
+          products: () =>
+            Array.isReadonlyArrayNonEmpty(groups) &&
+            h.section.class("wide stack").children(
               h.div
                 .class("row-apart")
                 .children(h.h2(own.offers), h.a.attr("href", CustomerRoute.Store.href()).children(own.allOffers)),
@@ -228,13 +308,25 @@ export const Home = Html.component({
                 ),
               ),
             ),
-        );
+          news: latest,
+          help,
+        };
+        return h.div
+          .class("parts")
+          .children(...Array.map(parts, (part) => h.div.key(part).class("part").children(sections[part]())));
       };
 
+      const headline = written?.headline ?? null;
+      const text = written?.text ?? null;
       return Page(h, {
         props: {
-          title: session === null ? own.welcome(site.companyName) : titles.Home,
-          ...(session === null ? { description: own.about(site.companyName) } : { isPrivate: true }),
+          title: session === null ? (headline?.text ?? own.welcome(site.companyName)) : titles.Home,
+          ...(session === null
+            ? {
+                description: text === null ? own.about(site.companyName) : beginningOf(text.text),
+                about: About.company(site, visit.frame),
+              }
+            : { isPrivate: true }),
         },
         view: (page) =>
           h.section.class("stack stack-l").children(
@@ -243,49 +335,28 @@ export const Home = Html.component({
               .children(
                 page.title(h.h1),
                 session === null
-                  ? h.p(own.about(site.companyName))
-                  : h.p(own.hello(session.as._tag === "Contact" ? session.as.name : session.name)),
+                  ? text === null
+                    ? h.p(own.about(site.companyName))
+                    : h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text))
+                  : h.p(own.hello(visit.person?.name ?? session.name)),
               ),
             Array.isReadonlyArrayNonEmpty(trouble) &&
               Brief(h, words, AsyncResult.success({ entries: trouble }), {
                 title: own.issues,
-                all: { label: titles.Status, href: CustomerRoute.Status.href() },
-                what: ({ startsAt, title }) =>
+                all: mayRead(site.networkReaders, session !== null)
+                  ? { label: titles.Status, href: CustomerRoute.Status.href() }
+                  : { label: titles.Services, href: CustomerRoute.Services.href() },
+                what: ({ id, startsAt, title }) =>
                   h.div(
                     h.span.attr("lang", foreign(words, title)).children(title.text),
                     h.div.class("small faint").children(Moment(h, words, startsAt)),
+                    isOwn(id) && h.div.class("small").children(texts.content.status.own),
                   ),
                 state: ({ status }) => IssueBadge(h, words, status),
               }),
-            session === null ? forVisitors() : forCustomers(),
-            h.div.class("columns columns-l").children(
-              Brief(h, words, news, {
-                title: titles.News,
-                all: { label: texts.content.news.all, href: CustomerRoute.News.href() },
-                empty: texts.content.news.empty,
-                what: ({ id, title }) =>
-                  h.a
-                    .attrs({
-                      href: CustomerRoute.Announcement.href({ params: { id } }),
-                      lang: foreign(words, title),
-                    })
-                    .children(title.text),
-                state: ({ publishedAt }) => h.span.class("faint").children(Moment(h, words, publishedAt)),
-              }),
-              h.section
-                .class("stack")
-                .children(
-                  h.h2(own.questions),
-                  h.p(mayWrite ? own.helping : own.helpOnly),
-                  h.div
-                    .class("row")
-                    .children(
-                      h.a.class("button").attr("href", CustomerRoute.Help.href()).children(titles.Help),
-                      mayWrite &&
-                        h.a.class("button").attr("href", CustomerRoute.NewTicket.href()).children(titles.NewTicket),
-                    ),
-                ),
-            ),
+            ...(session === null
+              ? [written !== null && forVisitors(written)]
+              : [forCustomers(), h.div.class("columns columns-l").children(latest(), help())]),
           ),
       });
     },
@@ -297,8 +368,10 @@ export const Home = Html.component({
       ListRunning.layer,
       ListEnding.layer,
       ListRequests.layer,
+      ShowStart.layer,
       ListNews.layer,
       ListIssues.layer,
+      ListServiceIssues.layer,
       ShowFront.layer,
       ListExtensions.layer,
     ]),

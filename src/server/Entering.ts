@@ -10,8 +10,9 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { agree } from "#domain/Discount";
 import type { NewDomain } from "#domain/Domains";
 import { usualDays } from "#domain/Invoices";
+import { canHave } from "#domain/Modules";
 import type { Item, NewService } from "#domain/Services";
-import { extensionOf } from "#domain/Text";
+import { extensionOf, isInternational } from "#domain/Text";
 import { isOpenService } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -95,21 +96,21 @@ export const enterService = Effect.fn("Entering.enterService")(function* (entere
   return id;
 });
 
-export const enterDomain = Effect.fn("Entering.enterDomain")(function* ({
-  agreed,
-  isInvoiced,
-  nextDue,
-  ...values
-}: NewDomain) {
+export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: NewDomain) {
+  // A name that the registry asks more for is entered as any other, and its price is agreed.
+  const { agreed, agreedExtras, isInvoiced, nextDue, premiumRenewal: _, ...values } = input;
   const { read } = yield* Database;
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { gateway, name, registeredOn } = values;
+  const { gateway, language, name, registrar, registeredOn } = values;
   const extension = extensionOf(name);
   const offered =
     extension._tag === "Some" && (yield* read.query.tlds.findFirst({ where: { tld: extension.value } })) !== undefined;
   if (!offered) return yield* refuse("domain_not_offered");
-  const domain = yield* known(
+  if (Predicate.isNotNull(language) && !isInternational(name)) return yield* refuse("domain_language");
+  if (!Array.every(agreedExtras, ({ extra }) => canHave(registrar, extra)))
+    return yield* refuse("domain_extra_not_offered");
+  const { id } = yield* known(
     first(
       writer
         .insert(tables.domains)
@@ -124,6 +125,12 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* ({
         .returning(),
     ),
   );
+  yield* Effect.forEach(
+    agreedExtras,
+    ({ agreed: recurringAmount, extra }) => Domains.addExtra(id, { extra, recurringAmount }, "active"),
+    { discard: true },
+  );
+  const domain = yield* Domains.domainFrom(id);
   yield* auditAccount({ _tag: "DomainEntered", ...Domains.reference(domain) });
   if (isInvoiced) yield* bill(yield* FirstPayments.forDomain(domain, "domain_renew"), gateway);
   return domain.id;

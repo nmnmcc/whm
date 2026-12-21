@@ -71,7 +71,19 @@ export const Order = Html.component({
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.order, (order) => {
-        const { affiliate, customer, domains, id, invoice, label, number, renewals, services, status } = order;
+        const {
+          affiliate,
+          customer,
+          domains,
+          id,
+          invoice,
+          label,
+          number,
+          renewals,
+          renewedServices,
+          services,
+          status,
+        } = order;
 
         const opening = (which: NonNullable<typeof form>, said: string) =>
           LinkButton(h, {
@@ -133,11 +145,11 @@ export const Order = Html.component({
                 ],
               }),
             ),
-          Array.isReadonlyArrayNonEmpty(renewals) &&
+          Array.isReadonlyArrayNonEmpty(renewedServices) &&
             h.section.class("stack").children(
-              h.h2(own.renewals),
+              h.h2(own.renewedServices),
               Table(h, words, {
-                rows: renewals,
+                rows: renewedServices,
                 key: (service) => service.id,
                 columns: [
                   { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
@@ -156,6 +168,18 @@ export const Order = Html.component({
                   { name: own.kind, cell: ({ kind }) => vocabulary.domainKind[kind] },
                   { name: own.time, cell: ({ years }) => own.years(words.format.count(years)) },
                   { name: sales.state, cell: (domain) => DomainBadge(h, words, domain.status) },
+                ],
+              }),
+            ),
+          Array.isReadonlyArrayNonEmpty(renewals) &&
+            h.section.class("stack").children(
+              h.h2(own.renewals),
+              Table(h, words, {
+                rows: renewals,
+                key: (domain) => domain.id,
+                columns: [
+                  { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
+                  { name: own.until, cell: ({ until }) => Day(h, words, until) },
                 ],
               }),
             ),

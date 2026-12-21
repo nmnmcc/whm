@@ -6,7 +6,7 @@ import * as Amount from "#domain/Amount";
 import { StoredRule } from "#domain/Errors";
 import { CurrencyCode, Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
-import { creditEntries, currencies, customers } from "#server/database/schema/index";
+import { creditEntries, currencies, customers, users } from "#server/database/schema/index";
 
 import * as TestDatabase from "../support/database.ts";
 
@@ -35,14 +35,12 @@ describe("Database", () => {
           Effect.gen(function* () {
             const tx = yield* Writer;
             yield* tx.insert(currencies).values({ code: CurrencyCode.make("USD"), decimals: 2, isDefault: true });
+            const ada = { email: Email.make("ada@example.com"), name: "Ada Lovelace", language: "en" } as const;
+            const [owner] = yield* tx.insert(users).values(ada).returning();
+            assert.isDefined(owner);
             const [customer] = yield* tx
               .insert(customers)
-              .values({
-                email: Email.make("ada@example.com"),
-                name: "Ada Lovelace",
-                currency: CurrencyCode.make("USD"),
-                language: "en",
-              })
+              .values({ ...ada, ownerId: owner.id, currency: CurrencyCode.make("USD") })
               .returning();
             assert.isDefined(customer);
             yield* tx.insert(creditEntries).values({

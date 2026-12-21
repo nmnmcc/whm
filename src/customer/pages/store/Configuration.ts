@@ -2,7 +2,7 @@
 import { Array, Option, pipe, Record, Schema } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type Cart, CartDomain, CartProduct, Quantity } from "#domain/Cart";
+import { type Cart, CartDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId } from "#domain/Ids";
 import { Look, type StoreProduct } from "#domain/Store";
@@ -15,9 +15,9 @@ import type { Wanted } from "./Trial.ts";
 export const Source = Schema.Literals(["register", "transfer", "own"]);
 export type Source = typeof Source.Type;
 
-const { authCode, idProtection, name, years } = CartDomain.fields;
+const { authCode, extras, language, name, years } = CartDomain.fields;
 
-const Domain = Schema.Struct({ source: Source, name, years, authCode, idProtection });
+const Domain = Schema.Struct({ source: Source, name, years, authCode, extras, language });
 
 /** How many of each add-on. None of it means that it is not wanted. */
 const Extras = Schema.Record(ProductId, Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })));
@@ -53,7 +53,7 @@ export const usual = ({ addons, offers, options, requireDomain }: StoreProduct):
     ]),
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
-  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, idProtection: false } : null,
+  domain: requireDomain ? { source: "register", name: "", years: 1, authCode: null, extras: [], language: null } : null,
 });
 
 const productOf = (
@@ -75,7 +75,7 @@ const productOf = (
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<CartDomain> => {
   if (domain === null || domain.source === "own") return [];
   const { source: kind, ...terms } = domain;
-  return [{ ...terms, kind, nameservers: [] }];
+  return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 
 export const wantedOf = (configuration: Configuration, { name: called, productId, shelf }: Subject): Wanted => ({
@@ -87,6 +87,7 @@ export const wantedOf = (configuration: Configuration, { name: called, productId
     },
   ],
   domains: domainsOf(configuration.domain),
+  renewals: [],
 });
 
 /** Stand for what is not written yet. No price depends on them. */
@@ -104,6 +105,7 @@ export const pricedOf = (written: Written, productId: CartProduct["productId"]):
         products: [productOf(configuration, productId, host)],
         domains: Array.map(domainsOf(domain), (one) => ({ ...one, authCode: one.authCode ?? anyCode })),
         renewals: [],
+        renewedServices: [],
         promotion: null,
       };
     }),

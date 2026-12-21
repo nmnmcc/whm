@@ -1,0 +1,2614 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2e7579a6-5647-458d-9c4c-955ed0f6b9bb",
+  "prevIds": [
+    "7d960793-15e3-4ee8-be44-5863d8a9b85d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "quantities"
+      ],
+      "writes": [
+        "s|enum|public.quantities",
+        "n|enum|public.quantities",
+        "e|enum|public.quantities",
+        "n|type|public.quantities"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "service_status"
+      ],
+      "writes": [
+        "s|enum|public.service_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|tbl|public.product_addons",
+        "n|tbl|public.product_addons",
+        "e|tbl|public.product_addons",
+        "n|rel|public.product_addons",
+        "n|type|public.product_addons",
+        "n|rel|public.product_addons_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_labels"
+      ],
+      "writes": [
+        "s|tbl|public.order_labels",
+        "n|tbl|public.order_labels",
+        "e|tbl|public.order_labels",
+        "n|rel|public.order_labels",
+        "n|type|public.order_labels",
+        "n|rel|public.order_labels_pkey",
+        "n|rel|public.order_labels_name_taken",
+        "n|rel|public.order_labels_status"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.order_status"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "addon_products"
+      ],
+      "writes": [
+        "s|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "n|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "e|fk|public.addon_products.addon_products_addon_id_addons_id_fkey",
+        "n|con|public.addon_products.addon_products_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.addon_products",
+        "n|sch|public",
+        "e|col|public.addon_products.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "n|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "e|fk|public.prices.prices_addon_id_addons_id_fkey",
+        "n|con|public.prices.prices_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "e|col|public.prices.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey",
+        "n|con|public.invoice_items.invoice_items_service_addon_id_service_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "service_addons"
+      ],
+      "writes": [
+        "s|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "n|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "e|fk|public.service_addons.service_addons_addon_id_addons_id_fkey",
+        "n|con|public.service_addons.service_addons_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.service_addons",
+        "n|sch|public",
+        "e|col|public.service_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "download_addons"
+      ],
+      "writes": [
+        "s|fk|public.download_addons.download_addons_addon_id_addons_id_fkey",
+        "n|fk|public.download_addons.download_addons_addon_id_addons_id_fkey",
+        "e|fk|public.download_addons.download_addons_addon_id_addons_id_fkey",
+        "n|con|public.download_addons.download_addons_addon_id_addons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.download_addons",
+        "n|sch|public",
+        "e|col|public.download_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "addon_products"
+      ],
+      "writes": [
+        "s|tbl|public.addon_products",
+        "n|tbl|public.addon_products",
+        "e|tbl|public.addon_products",
+        "n|rel|public.addon_products",
+        "n|type|public.addon_products"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "addons"
+      ],
+      "writes": [
+        "s|tbl|public.addons",
+        "n|tbl|public.addons",
+        "e|tbl|public.addons",
+        "n|rel|public.addons",
+        "n|type|public.addons"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "service_addons"
+      ],
+      "writes": [
+        "s|tbl|public.service_addons",
+        "n|tbl|public.service_addons",
+        "e|tbl|public.service_addons",
+        "n|rel|public.service_addons",
+        "n|type|public.service_addons"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "download_addons"
+      ],
+      "writes": [
+        "s|tbl|public.download_addons",
+        "n|tbl|public.download_addons",
+        "e|tbl|public.download_addons",
+        "n|rel|public.download_addons",
+        "n|type|public.download_addons"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "e|uq|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|con|public.prices.prices_addon_id_currency_cycle_unique",
+        "n|rel|public.prices_addon_id_currency_cycle_unique"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "e|col|public.prices.addon_id",
+        "e|col|public.prices.currency",
+        "e|col|public.prices.cycle"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.prices.addon_id.currency.cycle"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_addon",
+        "n|ck|public.invoice_items.invoice_items_addon",
+        "e|ck|public.invoice_items.invoice_items_addon",
+        "n|con|public.invoice_items.invoice_items_addon"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.kind"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_items",
+        "invoice_items_service_addon_id_period_start_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_items_service_addon_id_period_start_index",
+        "n|idx|public.invoice_items_service_addon_id_period_start_index",
+        "e|idx|public.invoice_items_service_addon_id_period_start_index",
+        "n|rel|public.invoice_items_service_addon_id_period_start_index"
+      ],
+      "reads": [
+        "e|tbl|public.invoice_items",
+        "n|sch|public",
+        "e|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.period_start"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "feature"
+      ],
+      "writes": [
+        "s|col|public.products.feature",
+        "n|col|public.products.feature",
+        "e|col|public.products.feature"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "suspends_parent"
+      ],
+      "writes": [
+        "s|col|public.products.suspends_parent",
+        "n|col|public.products.suspends_parent",
+        "e|col|public.products.suspends_parent"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "quantities"
+      ],
+      "writes": [
+        "s|col|public.products.quantities",
+        "n|col|public.products.quantities",
+        "e|col|public.products.quantities"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|enum|public.quantities"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "periods"
+      ],
+      "writes": [
+        "s|col|public.products.periods",
+        "n|col|public.products.periods",
+        "e|col|public.products.periods"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "renew_ahead"
+      ],
+      "writes": [
+        "s|col|public.products.renew_ahead",
+        "n|col|public.products.renew_ahead",
+        "e|col|public.products.renew_ahead"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "term_days"
+      ],
+      "writes": [
+        "s|col|public.products.term_days",
+        "n|col|public.products.term_days",
+        "e|col|public.products.term_days"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "farewell_template_id"
+      ],
+      "writes": [
+        "s|col|public.products.farewell_template_id",
+        "n|col|public.products.farewell_template_id",
+        "e|col|public.products.farewell_template_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.domains.gateway",
+        "n|col|public.domains.gateway",
+        "e|col|public.domains.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "label_id"
+      ],
+      "writes": [
+        "s|col|public.orders.label_id",
+        "n|col|public.orders.label_id",
+        "e|col|public.orders.label_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "parent_id"
+      ],
+      "writes": [
+        "s|col|public.services.parent_id",
+        "n|col|public.services.parent_id",
+        "e|col|public.services.parent_id"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "custom"
+      ],
+      "writes": [
+        "s|col|public.services.custom",
+        "n|col|public.services.custom",
+        "e|col|public.services.custom"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "quantity"
+      ],
+      "writes": [
+        "s|col|public.services.quantity",
+        "n|col|public.services.quantity",
+        "e|col|public.services.quantity"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "completes_on"
+      ],
+      "writes": [
+        "s|col|public.services.completes_on",
+        "n|col|public.services.completes_on",
+        "e|col|public.services.completes_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "ends_on"
+      ],
+      "writes": [
+        "s|col|public.services.ends_on",
+        "n|col|public.services.ends_on",
+        "e|col|public.services.ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "spare_until"
+      ],
+      "writes": [
+        "s|col|public.services.spare_until",
+        "n|col|public.services.spare_until",
+        "e|col|public.services.spare_until"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "subscription"
+      ],
+      "writes": [
+        "s|col|public.services.subscription",
+        "n|col|public.services.subscription",
+        "e|col|public.services.subscription"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "gateway"
+      ],
+      "writes": [
+        "s|col|public.services.gateway",
+        "n|col|public.services.gateway",
+        "e|col|public.services.gateway"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "quantity"
+      ],
+      "writes": [
+        "s|col|public.upgrades.quantity",
+        "n|col|public.upgrades.quantity",
+        "e|col|public.upgrades.quantity"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind",
+        "n|enum|public.invoice_item_kind",
+        "e|enum|public.invoice_item_kind",
+        "n|type|public.invoice_item_kind",
+        "s|colprop|public.invoice_items.kind.type",
+        "s|colprop|public.invoice_items.kind.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "ada954b47e504716"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "prices",
+        "addon_id"
+      ],
+      "writes": [
+        "s|col|public.prices.addon_id",
+        "n|col|public.prices.addon_id",
+        "e|col|public.prices.addon_id"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "service_addon_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.service_addon_id",
+        "n|col|public.invoice_items.service_addon_id",
+        "e|col|public.invoice_items.service_addon_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "group_id"
+      ],
+      "writes": [
+        "s|colprop|public.products.group_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.group_id"
+      ],
+      "sqlHash": "2c1986bf5f0e7c37"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "slug"
+      ],
+      "writes": [
+        "s|colprop|public.products.slug.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.slug"
+      ],
+      "sqlHash": "c678602263259263"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "product_id"
+      ],
+      "writes": [
+        "s|colprop|public.services.product_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.product_id"
+      ],
+      "sqlHash": "f1e77175de036b7f"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|uq|public.services.services_owner",
+        "n|uq|public.services.services_owner",
+        "e|uq|public.services.services_owner",
+        "n|con|public.services.services_owner",
+        "n|rel|public.services_owner"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.id",
+        "n|col|public.services.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_addons",
+        "product_addons_addon_id_index"
+      ],
+      "writes": [
+        "s|idx|public.product_addons_addon_id_index",
+        "n|idx|public.product_addons_addon_id_index",
+        "e|idx|public.product_addons_addon_id_index",
+        "n|rel|public.product_addons_addon_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|col|public.product_addons.addon_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_label_id_index"
+      ],
+      "writes": [
+        "s|idx|public.orders_label_id_index",
+        "n|idx|public.orders_label_id_index",
+        "e|idx|public.orders_label_id_index",
+        "n|rel|public.orders_label_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.label_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_parent_id_index"
+      ],
+      "writes": [
+        "s|idx|public.services_parent_id_index",
+        "n|idx|public.services_parent_id_index",
+        "e|idx|public.services_parent_id_index",
+        "n|rel|public.services_parent_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_ends_on"
+      ],
+      "writes": [
+        "s|idx|public.services_ends_on",
+        "n|idx|public.services_ends_on",
+        "e|idx|public.services_ends_on",
+        "n|rel|public.services_ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.ends_on"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "n|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "e|fk|public.product_addons.product_addons_product_id_products_id_fkey",
+        "n|con|public.product_addons.product_addons_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_addons.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_addons"
+      ],
+      "writes": [
+        "s|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "n|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "e|fk|public.product_addons.product_addons_addon_id_products_id_fkey",
+        "n|con|public.product_addons.product_addons_addon_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_addons.addon_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_farewell_template_id_mail_templates_id_fkey",
+        "n|fk|public.products.products_farewell_template_id_mail_templates_id_fkey",
+        "e|fk|public.products.products_farewell_template_id_mail_templates_id_fkey",
+        "n|con|public.products.products_farewell_template_id_mail_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.mail_templates",
+        "n|sch|public",
+        "n|col|public.products.farewell_template_id",
+        "n|col|public.mail_templates.id",
+        "e|uniqueness|public.mail_templates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_label",
+        "n|fk|public.orders.orders_label",
+        "e|fk|public.orders.orders_label",
+        "n|con|public.orders.orders_label"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.order_labels",
+        "n|sch|public",
+        "n|col|public.orders.label_id",
+        "n|col|public.orders.status",
+        "n|col|public.order_labels.id",
+        "n|col|public.order_labels.status",
+        "e|uniqueness|public.order_labels.id.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_parent",
+        "n|fk|public.services.services_parent",
+        "e|fk|public.services.services_parent",
+        "n|con|public.services.services_parent"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.parent_id",
+        "n|col|public.services.customer_id",
+        "n|col|public.services.id",
+        "n|col|public.services.customer_id",
+        "e|uniqueness|public.services.customer_id.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_order_id_orders_id_fkey",
+        "n|fk|public.domains.domains_order_id_orders_id_fkey",
+        "e|fk|public.domains.domains_order_id_orders_id_fkey",
+        "n|con|public.domains.domains_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.domains.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ],
+      "sqlHash": "f3d176c627bca9f3"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_service_id_services_id_fkey",
+        "n|con|public.invoice_items.invoice_items_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ],
+      "sqlHash": "2bdd4ee3218b922b"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_domain_id_domains_id_fkey",
+        "n|con|public.invoice_items.invoice_items_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ],
+      "sqlHash": "0bc46ce3bc887d3c"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey",
+        "n|con|public.invoice_items.invoice_items_upgrade_id_upgrades_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.invoice_items.upgrade_id",
+        "n|col|public.upgrades.id",
+        "e|uniqueness|public.upgrades.id"
+      ],
+      "sqlHash": "961e9fb7ec9b79be"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_order_id_orders_id_fkey",
+        "n|fk|public.services.services_order_id_orders_id_fkey",
+        "e|fk|public.services.services_order_id_orders_id_fkey",
+        "n|con|public.services.services_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.services.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ],
+      "sqlHash": "5621ce97e0c2ad73"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_notices"
+      ],
+      "writes": [
+        "s|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "n|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "e|fk|public.domain_notices.domain_notices_domain_id_domains_id_fkey",
+        "n|con|public.domain_notices.domain_notices_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_notices",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_notices.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ],
+      "sqlHash": "a4cdd8fa0830a1c8"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_extras"
+      ],
+      "writes": [
+        "s|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "n|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "e|fk|public.domain_extras.domain_extras_domain_id_domains_id_fkey",
+        "n|con|public.domain_extras.domain_extras_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_extras.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ],
+      "sqlHash": "e3f9cccfcfdb9fcc"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "n|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "e|fk|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey",
+        "n|con|public.invoice_items.invoice_items_domain_extra_id_domain_extras_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|tbl|public.domain_extras",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id",
+        "n|col|public.domain_extras.id",
+        "e|uniqueness|public.domain_extras.id"
+      ],
+      "sqlHash": "bd8f82fdc3bab6fd"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_findings"
+      ],
+      "writes": [
+        "s|fk|public.domain_findings.domain_findings_domain_id_domains_id_fkey",
+        "n|fk|public.domain_findings.domain_findings_domain_id_domains_id_fkey",
+        "e|fk|public.domain_findings.domain_findings_domain_id_domains_id_fkey",
+        "n|con|public.domain_findings.domain_findings_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_findings.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ],
+      "sqlHash": "38563082435ef655"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_place",
+        "n|ck|public.products.products_place",
+        "e|ck|public.products.products_place",
+        "n|con|public.products.products_place"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.group_id",
+        "n|col|public.products.slug"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_feature",
+        "n|ck|public.products.products_feature",
+        "e|ck|public.products.products_feature",
+        "n|con|public.products.products_feature"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.feature",
+        "n|col|public.products.module",
+        "n|col|public.products.group_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_periods",
+        "n|ck|public.products.products_periods",
+        "e|ck|public.products.products_periods",
+        "n|con|public.products.products_periods"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.periods",
+        "n|col|public.products.pay_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_renew_ahead",
+        "n|ck|public.products.products_renew_ahead",
+        "e|ck|public.products.products_renew_ahead",
+        "n|con|public.products.products_renew_ahead"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.renew_ahead",
+        "n|col|public.products.pay_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_term_days",
+        "n|ck|public.products.products_term_days",
+        "e|ck|public.products.products_term_days",
+        "n|con|public.products.products_term_days"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.term_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_item",
+        "n|ck|public.services.services_item",
+        "e|ck|public.services.services_item",
+        "n|con|public.services.services_item"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.product_id",
+        "n|col|public.services.custom"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_quantity",
+        "n|ck|public.services.services_quantity",
+        "e|ck|public.services.services_quantity",
+        "n|con|public.services.services_quantity"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.quantity"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_completes_on",
+        "n|ck|public.services.services_completes_on",
+        "e|ck|public.services.services_completes_on",
+        "n|con|public.services.services_completes_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.completes_on",
+        "n|col|public.services.next_due"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "prices"
+      ],
+      "writes": [
+        "s|ck|public.prices.prices_owner",
+        "n|ck|public.prices.prices_owner",
+        "e|ck|public.prices.prices_owner",
+        "n|con|public.prices.prices_owner"
+      ],
+      "reads": [
+        "n|tbl|public.prices",
+        "n|sch|public",
+        "n|col|public.prices.product_id",
+        "n|col|public.prices.value_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_service"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.service_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "c25595a3afadc4ab"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "948a8e484f643c23"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_upgrade"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.upgrade_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.upgrade_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "f87cc837776db905"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain_extra"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_extra_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "934ffd9560594ddb"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_addons",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "order_labels",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quantities",
+        "values": [
+          "one",
+          "several",
+          "scaling"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "addon_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "feature",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "suspends_parent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "quantities",
+        "type": "quantities",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'one'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "periods",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "renew_ahead",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "term_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "farewell_template_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "hue",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "status",
+        "type": "order_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "label_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "custom",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "completes_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "spare_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "subscription",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_addon_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "addon_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_label_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "label_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_parent_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_ends_on",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ends_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_addon_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "addon_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_farewell_template_id_mail_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "farewell_template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_label",
+        "nameExplicit": true,
+        "columns": [
+          "label_id",
+          "status"
+        ],
+        "schemaTo": "public",
+        "tableTo": "order_labels",
+        "columnsTo": [
+          "id",
+          "status"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_parent",
+        "nameExplicit": true,
+        "columns": [
+          "parent_id",
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id",
+          "customer_id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_pkey",
+        "columns": [
+          "product_id",
+          "addon_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_name_taken",
+        "nameExplicit": true,
+        "columns": [
+          "name"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_labels",
+        "name": "order_labels_status",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "status"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_owner",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "customer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "product_addons_other",
+        "value": "\"product_id\" <> \"addon_id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_place",
+        "value": "num_nonnulls(\"group_id\", \"slug\") <> 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_feature",
+        "value": "\"feature\" is null or (\"module\" is null and \"group_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_periods",
+        "value": "\"periods\" is null or (\"periods\" >= 1 and \"pay_type\" = 'recurring')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_renew_ahead",
+        "value": "\"renew_ahead\" is null or \"pay_type\" = 'recurring'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_term_days",
+        "value": "\"term_days\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_item",
+        "value": "num_nonnulls(\"product_id\", \"custom\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_quantity",
+        "value": "\"quantity\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_completes_on",
+        "value": "\"completes_on\" is null or \"next_due\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"addon_products\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"addons\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"service_addons\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"download_addons\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addon_products\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addon_products\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"taxable\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"addons\",\"retired\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"prices\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoice_items\",\"service_addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"service_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"order_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"cycle\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"first_amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"recurring_amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"taxable\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"anchor_day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"registered_on\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"next_due\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"next_invoice\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"service_addons\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"download_addons\",\"download_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"download_addons\",\"addon_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"addon_products_product_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"invoice_items_service_addon_id_period_start_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_service_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_addon_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_order_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"service_addons_next_invoice\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"download_addons_addon_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"addon_products\",\"addon_products_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"addon_products\",\"addon_products_product_id_products_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"prices\",\"prices_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_service_addon_id_service_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_service_id_services_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"service_addons\",\"service_addons_order_id_orders_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"download_addons\",\"download_addons_download_id_downloads_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"download_addons\",\"download_addons_addon_id_addons_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"addon_products\",\"addon_products_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"addons\",\"addons_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"service_addons\",\"service_addons_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"download_addons\",\"download_addons_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"prices\",\"prices_addon_id_currency_cycle_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_addon\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_amounts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_anchor_day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"service_addons\",\"service_addons_due\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "promo",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "upgrade",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"service_status\"]",
+      "set": {
+        "values": [
+          "pending",
+          "active",
+          "completed",
+          "suspended",
+          "terminated",
+          "cancelled",
+          "fraud"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"products\",\"group_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"products\",\"slug\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"services\",\"product_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domains\",\"domains_order_id_orders_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_service_id_services_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain_id_domains_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_upgrade_id_upgrades_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"services\",\"services_order_id_orders_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domain_notices\",\"domain_notices_domain_id_domains_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domain_extras\",\"domain_extras_domain_id_domains_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain_extra_id_domain_extras_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"domain_findings\",\"domain_findings_domain_id_domains_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"prices\",\"prices_owner\"]",
+      "set": {
+        "value": "num_nonnulls(\"product_id\", \"value_id\") = 1"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_service\"]",
+      "set": {
+        "value": "\"service_id\" is null or \"kind\" in ('service', 'setup', 'promo')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain\"]",
+      "set": {
+        "value": "\"domain_id\" is null or \"kind\"::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_upgrade\"]",
+      "set": {
+        "value": "\"upgrade_id\" is null or \"kind\" = 'upgrade'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain_extra\"]",
+      "set": {
+        "value": "\"domain_extra_id\" is null or \"kind\"::text = 'domain_extra'"
+      }
+    }
+  ]
+}

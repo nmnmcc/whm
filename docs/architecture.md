@@ -1,11 +1,11 @@
 ---
 title: Architecture
 description: How wsctl is built, for developers, from a request to the database and back, and where each part is in the source.
-order: 14
+order: 16
 ---
 
 wsctl is one program in TypeScript, written with [Effect 4](https://effect.website) from the database to the browser. It
-has one process, one database, and a directory for attachments. This page is the map. The rules for changing anything
+has one process, one database, and a place for files: a directory, or buckets of object stores. This page is the map. The rules for changing anything
 are in [AGENTS.md](https://github.com/nmnmcc/wsctl/blob/main/AGENTS.md), for people as much as for agents, and [the
 pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe each module.
 
@@ -19,6 +19,7 @@ pages about the source](https://nmnmcc.github.io/wsctl/docs/modules/) describe e
 | `src/server`                     | What wsctl does: one module per topic, such as `Invoices.ts` or `Provisioning.ts`              |
 | `src/server/database`            | The tables, and how queries and transactions run                                               |
 | `src/server/modules`             | The drivers for panels, registrars, payment providers and tax authorities                      |
+| `src/server/stores`              | Where files lie, on the machine, in buckets or on SFTP servers, and how they move              |
 | `src/server/http`                | The handlers of the API, and the rendering of pages                                            |
 | `src/customer`, `src/staff`      | The pages of the two sides                                                                     |
 | `src/entrance`, `src/components` | Signing in for both sides, and parts of pages that both use                                    |
@@ -74,8 +75,8 @@ system. It does not know invoices or rules, and it must cope with being asked tw
 ## Rules in the database
 
 The migration named `ledger` in `drizzle` has what must hold whatever the code above does: entries of money are never
-changed, sums are what their entries say, and an invoice that was issued stays. They are triggers and constraints. A
-violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
+changed, sums are what their entries say, and an invoice that was issued says the same for ever. `corrected` adds the rules of
+credit and debit notes, which are the only way to change what there is to pay. They are triggers and constraints. A violation comes back as `Refused`, with the name of the constraint as its rule, where somebody can do something about it.
 
 [Security](security.md#what-the-database-refuses) lists these rules.
 

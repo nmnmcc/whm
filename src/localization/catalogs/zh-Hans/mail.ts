@@ -33,7 +33,36 @@ export const mail: Messages["mail"] = {
         "请在 7 天内在此设置密码：\n{{link}}",
       ),
     },
+    AccountInvitation: {
+      subject: "邀请您加入 {{customer}} 的账户",
+      body: letter(
+        "{{customer}} 邀请您加入其在 {{company}} 的账户。",
+        "请在 7 天内打开以下链接接受邀请。如果您已能登录 {{company}}，登录方式保持不变：\n{{link}}",
+        "如果您不清楚这份邀请的来由，请忽略此邮件。",
+      ),
+    },
+    OwnerChanged: {
+      subject: "{{customer}} 的账户已更换所有者",
+      body: letter(
+        "{{customer}} 在 {{company}} 的账户现在归 {{owner}} 所有。",
+        "如果您对此并不知情，请立即与我们联系。",
+      ),
+    },
     EmailChanged: {
+      subject: "您的登录邮箱已更改",
+      body: letter(
+        "您现在使用 {{email}} 登录 {{company}}，不再使用此邮箱。",
+        "如果这不是您本人的操作，可能有他人能够以您的名义登录，请立即与我们联系。",
+      ),
+    },
+    SignInChanged: {
+      subject: "您在 {{company}} 的登录方式已更改",
+      body: letter(
+        "{{change}}",
+        "如果这不是您本人的操作，可能有他人能够以您的名义登录。请立即设置新密码，并与我们联系。",
+      ),
+    },
+    AddressChanged: {
       subject: "您的电子邮箱已更改",
       body: letter(
         "原先使用此邮箱的 {{company}} 账户现已改用 {{email}}。今后我们不会再向旧邮箱发送邮件。",
@@ -79,11 +108,50 @@ export const mail: Messages["mail"] = {
       body: letter("感谢您的付款。账单 {{invoice}}（{{total}}）已付清。", "您可以在此查看账单：\n{{link}}"),
     },
     PaymentFailed: {
-      subject: "账单 {{invoice}} 扣款失败",
+      subject: "扣款失败：{{invoice}}",
       body: letter(
-        "我们未能使用您保存的付款方式支付账单 {{invoice}}。",
+        "您为 {{invoice}} 支付的款项未能成功。",
         "待付金额：{{balance}}\n付款期限：{{dueOn}}",
-        "请检查该付款方式，或在此支付账单：\n{{link}}",
+        "请检查该付款方式，或在此付款：\n{{link}}",
+      ),
+    },
+    PaymentRequested: {
+      subject: "合并付款：{{invoice}}",
+      body: letter(
+        "您可以一次付清以下账单：{{invoice}}。",
+        "应付总额：{{balance}}\n最早付款期限：{{dueOn}}",
+        "您可以在此付款：\n{{link}}",
+      ),
+    },
+    PaymentRefunded: {
+      subject: "账单 {{invoice}} 的退款",
+      body: letter(
+        "我们已退还您为账单 {{invoice}} 支付的 {{amount}}。款项可能需要几天才能到账。",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    PaymentCredited: {
+      subject: "账单 {{invoice}} 的款项已转为余额",
+      body: letter(
+        "我们已将您为账单 {{invoice}} 支付的 {{amount}} 转入您的账户余额，可用于支付其他账单。",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    CreditNoteIssued: {
+      subject: "账单 {{invoice}} 的贷项通知单 {{note}}",
+      body: letter(
+        "这是金额为 {{total}} 的贷项通知单 {{note}}，用于更正账单 {{invoice}}。",
+        "原因：{{reason}}",
+        "您可以在此查看账单：\n{{link}}",
+      ),
+    },
+    DebitNoteIssued: {
+      subject: "账单 {{invoice}} 的借项通知单 {{note}}",
+      body: letter(
+        "这是金额为 {{total}} 的借项通知单 {{note}}，计入账单 {{invoice}}。",
+        "原因：{{reason}}",
+        "待付金额：{{balance}}\n付款期限：{{dueOn}}",
+        "您可以在此查看并支付账单：\n{{link}}",
       ),
     },
     ServiceWelcome: {
@@ -133,11 +201,26 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "域名 {{domain}} 已开始转入",
+      body: letter(
+        "我们已申请将域名 {{domain}} 转入，可能需要几天时间。原注册商可能会发邮件请您确认。",
+        "转入完成后我们会通知您。您可以在此查看进展：\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "域名 {{domain}} 已转入",
       body: letter(
         "域名 {{domain}} 已转入我们这里{{#expiresOn}}，有效期至 {{expiresOn}}{{/expiresOn}}。",
         "您可以在此管理域名：\n{{link}}",
+      ),
+    },
+    DomainTransferFailed: {
+      subject: "域名 {{domain}} 转入失败",
+      body: letter(
+        "域名 {{domain}} 未能转入。{{#reason}}注册商给出的原因：\n{{reason}}{{/reason}}",
+        "常见的原因是域名在原注册商处仍处于锁定状态，或转移码已失效。问题解决后请告诉我们，我们会重新开始转入。",
+        "您可以在此查看域名：\n{{link}}",
       ),
     },
     DomainRenewed: {
@@ -147,6 +230,30 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    DomainExpiring: {
+      subject: "域名 {{domain}} 将于 {{expiresOn}} 到期",
+      body: letter(
+        "域名 {{domain}} 的注册有效期至 {{expiresOn}}。",
+        "{{renewal}}",
+        given("link", "您可以在此管理域名：\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "域名 {{domain}} 已到期",
+      body: letter(
+        "域名 {{domain}} 已于 {{expiresOn}} 到期。使用该域名的网站和邮箱可能已无法使用。",
+        "在 {{renewableUntil}} 之前您仍可续费。逾期后域名可能丢失，并可被他人注册。",
+        "{{renewal}}",
+        given("link", "您可以在此管理域名：\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "域名 {{domain}} 已无法续费",
+      body: letter(
+        "域名 {{domain}} 已于 {{expiresOn}} 到期，且未及时续费。我们已无法再为您续费。",
+        "注册局释放该域名后，任何人都可以注册。",
+      ),
+    },
     TicketOpened: {
       subject: "{{subject}}",
       body: letter("我们已收到您的请求 {{ticket}}，会尽快答复。", given("link", "您可以在此查看进展：\n{{link}}")),
@@ -154,6 +261,21 @@ export const mail: Messages["mail"] = {
     TicketReplied: {
       subject: "{{subject}}",
       body: letter("您的请求 {{ticket}} 有新回复：", "{{message}}", given("link", "您可以在此回复：\n{{link}}")),
+    },
+    TicketClosed: {
+      subject: "{{subject}}",
+      body: letter(
+        "由于一段时间未收到您的回复，我们已关闭您的请求 {{ticket}}。如果问题尚未解决，直接回复此邮件即可重新打开。",
+        given("link", "您可以在此查看全部消息：\n{{link}}"),
+        given("opinion", "您对我们的帮助满意吗？欢迎在此告诉我们：\n{{opinion}}"),
+      ),
+    },
+    TicketOpinion: {
+      subject: "您对我们的帮助满意吗？{{subject}}",
+      body: letter(
+        "我们已关闭您的请求 {{ticket}}。您对我们的帮助满意吗？",
+        given("link", "只需一分钟即可告诉我们：\n{{link}}"),
+      ),
     },
     MailRefused: {
       subject: "您的邮件未被接收",
@@ -171,6 +293,14 @@ export const mail: Messages["mail"] = {
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
+    },
+    Statement: {
+      subject: "您的对账单：{{period}}",
+      body: letter(
+        "附件是您账户 {{period}} 的对账单。",
+        "期末应付：{{closing}}",
+        given("link", "您也可以在这里查看：\n{{link}}"),
+      ),
     },
     TaxIdUnknown: {
       subject: "无法确认您的增值税号",
@@ -200,12 +330,52 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: paragraphs("工单 {{ticket}} 已分配给您。{{customer}} 的最新消息：", "{{message}}", "{{link}}"),
     },
+    StaffProfileChanged: {
+      subject: "{{customer}} 更改了资料",
+      body: paragraphs("{{customer}} 更改了账户资料：", "{{changes}}", "客户页面：\n{{link}}"),
+    },
+    StaffDomains: {
+      subject: "与注册商的差异",
+      body: paragraphs("注册商对以下域名的记录与此处不同：", "{{items}}", "{{link}}"),
+    },
+    StaffTicketRule: {
+      subject: "工单等待处理：{{subject}}（{{rule}}）",
+      body: paragraphs(
+        "工单 {{ticket}} 等待过久（规则“{{rule}}”）。{{customer}} 的最新消息：",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffTicketNews: {
+      subject: "动态：{{subject}}",
+      body: paragraphs("{{actor}} 更新了您关注的工单 {{ticket}}：", "{{event}}", "{{message}}", "{{link}}"),
+    },
+    StaffMention: {
+      subject: "{{actor}} 提到了您：{{subject}}",
+      body: paragraphs("{{actor}} 在工单 {{ticket}} 的备注中提到了您：", "{{message}}", "{{link}}"),
+    },
+    StaffProjectNews: {
+      subject: "动态：{{project}}",
+      body: paragraphs("{{actor}} 更新了您关注的项目“{{project}}”：", "{{event}}", "{{link}}"),
+    },
+    StaffProjectMention: {
+      subject: "{{actor}} 提到了您：{{project}}",
+      body: paragraphs("{{actor}} 在项目“{{project}}”的消息中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
         "以下任务失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
         "原因：{{reason}}",
         "您可以在此重试或放弃该任务：\n{{link}}",
+      ),
+    },
+    StaffVisitorBlocked: {
+      subject: "以 {{email}} 登录失败次数过多",
+      body: paragraphs(
+        "网络 {{network}} 中有人多次尝试登录员工后台均告失败，最近一次使用的是 {{email}}。",
+        "在 {{until}} 之前，任何人都无法从该网络登录。",
+        "如果不是您或同事所为，请查看该网络的其他访问，并在必要时延长屏蔽时间：\n{{link}}",
       ),
     },
   },
@@ -219,17 +389,29 @@ export const mail: Messages["mail"] = {
     empty: "这封邮件没有内容。",
     no_department: "这里没有这个电子邮箱。",
     customers_only: "此地址只接收客户的邮件。",
+    replies_only: "此地址只接收对现有工单的回复。请通过我们的网站联系我们。",
     ticket_closed: "此工单已关闭。请另写一封新邮件，主题中不要带有它的编号。",
   },
   trial: { subject: "来自 wsctl 的邮件", body: letter("这封邮件是通过邮件账户 {{account}} 发送的。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
+  changed: (what, before, after) => `${what}：${before} → ${after}`,
+  findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
+  renewal: {
+    automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
+    paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",
+    off: "自动续费已关闭。如果您想保留该域名，请及时续费。",
+  },
   unsubscribe: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
   sample: {
     customer: "陈晓",
     message: "感谢您的来信。\n\n我们已检查并处理，现在一切恢复正常。",
     name: "陈晓",
     product: "网站托管 M",
+    project: "网站改版",
+    status: "进行中",
     reason: "逾期未付款",
+    event: "优先级：中 → 高",
+    rule: "一天无人回复",
     subject: "关于我的网站的问题",
   },
 };

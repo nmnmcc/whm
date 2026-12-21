@@ -1,11 +1,11 @@
 /** A service: what it is, what state it is in, and what can be done with it here and at its panel. */
-import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LoadedPage } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
@@ -20,12 +20,13 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Panel } from "./Panel.ts";
 import { ServiceForms } from "./ServiceForms.ts";
+import { ServiceLook } from "./ServiceLook.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
   ...queries,
@@ -50,6 +51,7 @@ class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>(
 
 const StoredPassword = Revealed.make("StoredPassword", ServiceId, {
   command: ShowPassword,
+  needs: "services.passwords",
   args: (id) => ({ params: { id } }),
   secretOf: ({ password }) => password,
 });
@@ -94,8 +96,8 @@ export const Service = Html.component({
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const linked = (label: string, href: string) => LinkButton(h, { label, href, color: "outlined" });
-        const opening = (which: "cancel" | "edit" | "handover", label: string) =>
+        const linked = (label: string, href: string) => Opening(h, { key: href, props: { label, href } });
+        const opening = (which: "cancel" | "edit" | "handover" | "move", label: string) =>
           linked(label, StaffRoute.Service.href({ params: { id }, search: { form: which } }));
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
@@ -108,6 +110,14 @@ export const Service = Html.component({
               [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
               [sales.nextDue, dayOf(nextDue)],
+              [
+                own.moves,
+                service.move === null
+                  ? null
+                  : h.span
+                      .class("row")
+                      .children(Day(h, words, service.move.day), InvoiceLink(h, words, visit, service.move.invoice)),
+              ],
               [own.completesOn, dayOf(service.completesOn)],
               [own.lastDay, dayOf(service.endsOn)],
               [sales.first, format.money(service.first)],
@@ -141,6 +151,7 @@ export const Service = Html.component({
                   sales.enter.addon,
                   StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
                 ),
+              status === "active" && nextDue !== null && cancellation === null && opening("move", own.move),
               isLiveService(status) && parent === null && opening("handover", sales.handover.link),
               isLiveService(status) && cancellation === null && opening("cancel", own.cancel),
               visit.sees("Mailings") &&
@@ -158,7 +169,10 @@ export const Service = Html.component({
             ),
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
+            (service.panel !== null || visit.may("services.commands")) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
+          // Only the domains of services that run are looked at.
+          status === "active" && domain !== null && ServiceLook(h, { props: { id } }),
           Array.isReadonlyArrayNonEmpty(options) &&
             h.section.class("stack").children(
               h.h2(own.options),

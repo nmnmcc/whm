@@ -3,11 +3,11 @@ import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
 import { Cycle } from "./Cycle.ts";
-import { ProductId, ServiceId } from "./Ids.ts";
-import { expects } from "./Problem.ts";
+import { DomainId, ProductId, ServiceId } from "./Ids.ts";
+import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
-import { HostName, Line } from "./Text.ts";
-import { DomainKind } from "./Vocabulary.ts";
+import { HostName, isInternational, likelyLanguage, Line, NameLanguage } from "./Text.ts";
+import { DomainExtra, DomainKind } from "./Vocabulary.ts";
 
 const isUnique = (items: ReadonlyArray<unknown>): boolean => new Set(items).size === items.length;
 
@@ -43,40 +43,66 @@ export type CartProduct = typeof CartProduct.Type;
 
 export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
 
+/** Only a new name in other letters than a to z has a language for its registry. */
+const hasLanguage = (kind: DomainKind, name: HostName): boolean => kind === "register" && isInternational(name);
+
 export const CartDomain = Schema.Struct({
   name: HostName,
   kind: DomainKind,
   years: Years,
   /** Allows the transfer from another registrar. */
   authCode: Schema.NullOr(Line),
-  idProtection: Schema.Boolean,
+  extras: Schema.Array(DomainExtra).check(Schema.makeFilter(isUnique, expects("unique"))),
   nameservers: Nameservers,
-});
+  /**
+   * The language of a new name in other letters than a to z, which some
+   * registries want to know. Other names have none, and without it the
+   * registrar is told none.
+   */
+  language: Schema.NullOr(NameLanguage),
+}).check(
+  fitting("language", "idn_language", ({ kind, language, name }) => language === null || hasLanguage(kind, name)),
+);
 export type CartDomain = typeof CartDomain.Type;
+
+/** The language of a domain as it was chosen, or as it is likely, where it has one. */
+export const languageFor = (kind: DomainKind, name: HostName, chosen: NameLanguage | null): NameLanguage | null =>
+  hasLanguage(kind, name) ? (chosen ?? likelyLanguage(name)) : null;
+
+/** A domain that its customer has here already and wants to pay for in advance. */
+export const CartRenewal = Schema.Struct({ domainId: DomainId, years: Years });
+export type CartRenewal = typeof CartRenewal.Type;
 
 interface Contents {
   readonly products: ReadonlyArray<unknown>;
   readonly domains: ReadonlyArray<Pick<CartDomain, "name">>;
-  readonly renewals?: ReadonlyArray<unknown>;
+  readonly renewals?: ReadonlyArray<Pick<CartRenewal, "domainId">>;
+  readonly renewedServices?: ReadonlyArray<ServiceId>;
 }
 
-const sizeOf = ({ domains, products, renewals = [] }: Contents) => products.length + domains.length + renewals.length;
+const sizeOf = ({ domains, products, renewals = [], renewedServices = [] }: Contents) =>
+  products.length + domains.length + renewals.length + renewedServices.length;
 
-/** What is ordered at once is something, not too much, and no domain twice. */
+/** What is ordered at once is something, not too much, and nothing twice. */
 export const isOrderable = [
   Schema.makeFilter((cart: Contents) => sizeOf(cart) <= 50, expects("cart_small")),
   Schema.makeFilter((cart: Contents) => sizeOf(cart) > 0, expects("cart_filled")),
-  Schema.makeFilter(({ domains }: Contents) => isUnique(Array.map(domains, Struct.get("name"))), expects("unique")),
+  Schema.makeFilter(
+    ({ domains, renewals = [], renewedServices = [] }: Contents) =>
+      isUnique(Array.map(domains, Struct.get("name"))) &&
+      isUnique(Array.map(renewals, Struct.get("domainId"))) &&
+      isUnique(renewedServices),
+    expects("unique"),
+  ),
 ] as const;
 
 export const Cart = Schema.Struct({
   products: Schema.Array(CartProduct),
   domains: Schema.Array(CartDomain),
+  /** Domains of the customer that shall be paid for in advance. */
+  renewals: Schema.Array(CartRenewal),
   /** Services of the customer that shall be paid for one period more. */
-  renewals: Schema.Array(ServiceId),
+  renewedServices: Schema.Array(ServiceId),
   promotion: Schema.NullOr(PromotionCode),
-}).check(
-  ...isOrderable,
-  Schema.makeFilter(({ renewals }) => isUnique(renewals), expects("unique")),
-);
+}).check(...isOrderable);
 export type Cart = typeof Cart.Type;

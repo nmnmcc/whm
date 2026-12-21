@@ -7,25 +7,29 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Brief } from "#components/Brief";
 import { Leave } from "#components/Leave";
-import { Badge, Facts, Moment } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { DomainLink, GroupTag, InvoiceLink, OrderLink, ServiceLink, UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
+import { planText } from "../billing/BillableFields.ts";
 import { activityText } from "../logs/ActivityText.ts";
+import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
 import { Standing } from "./Standing.ts";
 import { TaxIdBadge } from "./TaxIdBadge.ts";
+import { Totals } from "./Totals.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   ...commands,
@@ -34,7 +38,11 @@ class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   endpoint: "act",
 }) {}
 
-const ActButton = Action.make("ActButton", CustomerId, { command: Act, args: (id) => ({ params: { id } }) });
+const ActButton = Action.make("ActButton", CustomerId, {
+  command: Act,
+  needs: "customers.act",
+  args: (id) => ({ params: { id } }),
+});
 
 const Message = UiSchema.TaggedEnum({ Acting: {} });
 
@@ -61,6 +69,11 @@ export const Customer = Html.component({
       query: Records.ListCustomerInvoices,
       args: ({ props: { route }, reads: { visit } }) =>
         visit.sees("Invoices") ? { query: { customerId: route.params.id } } : undefined,
+    },
+    billables: {
+      query: Records.ListCustomerBillables,
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.sees("Billables") ? { query: { customerId: route.params.id } } : undefined,
     },
     quotes: {
       query: Records.ListCustomerQuotes,
@@ -98,7 +111,8 @@ export const Customer = Html.component({
       const { format, messages } = words;
       const { customer: own, fields: labels } = texts.customers;
       const { titles } = texts;
-      const { activities, customer, domains, groups, invoices, mails, orders, quotes, services, tickets } = h.queries;
+      const { activities, billables, customer, domains, groups, invoices, mails, orders, quotes, services, tickets } =
+        h.queries;
       const { params } = h.props.route;
       const ofCustomer = { customerId: params.id };
 
@@ -116,6 +130,9 @@ export const Customer = Html.component({
         button("NewService", titles.NewService, StaffRoute.NewService.href({ params })),
         button("NewDomain", titles.NewDomain, StaffRoute.NewDomain.href({ params })),
         button("NewInvoice", titles.NewInvoice, StaffRoute.NewInvoice.href({ params })),
+        button("NewBillable", titles.NewBillable, StaffRoute.NewBillable.href({ params })),
+        button("NewTransaction", titles.NewTransaction, StaffRoute.NewTransaction.href({ params })),
+        button("Renewals", titles.Renewals, StaffRoute.Renewals.href({ params })),
         button("NewTicket", titles.NewTicket, StaffRoute.NewTicket.href({ search: { customer: params.id } })),
         button("NewQuote", titles.NewQuote, StaffRoute.NewQuote.href({ search: { customer: params.id } })),
         button("Mailings", own.write, StaffRoute.Mailings.href({ search: { customer: params.id } })),
@@ -143,13 +160,17 @@ export const Customer = Html.component({
         );
 
       const about = (found: Found) => {
-        const { address, company, email, groupId, isVerified, language, phone, postal, taxId, taxIdState } = found;
+        const { address, company, email, groupId, language, owner, phone, postal, taxId, taxIdState } = found;
         const exempt = Array.filter(
           [
             found.taxExempt && labels.taxExempt,
             found.lateFeeExempt && labels.lateFeeExempt,
             found.overdueExempt && labels.overdueExempt,
             found.separateInvoices && labels.separateInvoices,
+            found.separateLines && labels.separateLines,
+            found.noticeExempt && labels.noticeExempt,
+            found.chargeExempt && labels.chargeExempt,
+            found.staysActive && labels.staysActive,
           ],
           Predicate.isString,
         );
@@ -159,12 +180,8 @@ export const Customer = Html.component({
           Option.match({ onNone: () => null, onSome: (one) => GroupTag(h, one) }),
         );
         return Facts(h, [
-          [
-            messages.entrance.signIn.email,
-            h.div
-              .class("row")
-              .children(email, isVerified ? Badge(h, "good", own.verified) : Badge(h, "warn", own.unverified)),
-          ],
+          [texts.customers.people.owner, h.div(UserLink(h, visit, owner), owner.email !== email && faint(owner.email))],
+          [messages.entrance.signIn.email, email],
           [labels.phone, phone === null ? null : h.a.attr("href", `tel:${phone}`).children(format.phone(phone))],
           [labels.company, company],
           [
@@ -190,6 +207,14 @@ export const Customer = Html.component({
           ],
           [labels.language, endonyms[language]],
           [labels.group, group],
+          [labels.payer, found.payer?.name ?? null],
+          [
+            labels.unwanted,
+            Array.isReadonlyArrayEmpty(found.unwanted)
+              ? null
+              : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
+          ],
+          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
           [labels.exempt, Array.isReadonlyArrayEmpty(exempt) ? null : format.list(exempt)],
           [labels.since, Moment(h, words, found.createdAt)],
           [labels.lastLogin, found.lastLoginAt === null ? labels.never : Moment(h, words, found.lastLoginAt)],
@@ -207,6 +232,7 @@ export const Customer = Html.component({
           h.div
             .class("columns columns-l")
             .children(h.section.class("stack").children(h.h2(own.about), about(found)), Standing(h, { props: found })),
+          Totals(h, { props: { id: params.id } }),
           h.div.class("columns columns-l").children(
             visit.sees("Services") &&
               Brief(h, words, services, {
@@ -252,6 +278,18 @@ export const Customer = Html.component({
                   ),
                 state: ({ status }) => TicketBadge(h, words, status),
               }),
+            ProjectsOf(h, { props: { of: { _tag: "Customer", customerId: params.id } } }),
+            visit.sees("Billables") &&
+              Brief(h, words, billables, {
+                title: titles.Billables,
+                all: { label: own.all.billables, href: StaffRoute.Billables.href({ search: ofCustomer }) },
+                what: ({ description, id, plan }) =>
+                  h.div(
+                    h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
+                    faint(planText({ texts, words }, plan)),
+                  ),
+                state: ({ cost }) => h.span(format.money(cost)),
+              }),
             visit.sees("Quotes") &&
               Brief(h, words, quotes, {
                 title: titles.Quotes,
@@ -291,6 +329,7 @@ export const Customer = Html.component({
       GetCustomer.layer,
       ListGroups.layer,
       Records.ListCustomerServices.layer,
+      Records.ListCustomerBillables.layer,
       Records.ListCustomerDomains.layer,
       Records.ListCustomerInvoices.layer,
       Records.ListCustomerQuotes.layer,

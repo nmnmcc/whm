@@ -29,6 +29,7 @@ class RemovePromotion extends UiHttpApi.CommandService<RemovePromotion>()("staff
 
 const RemoveButton = Action.make("RemoveButton", PromotionId, {
   command: RemovePromotion,
+  needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
 });
 

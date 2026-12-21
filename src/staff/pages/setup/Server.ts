@@ -1,11 +1,12 @@
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
+import { Head, Part } from "#components/Record";
+import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { panels } from "#domain/Modules";
@@ -15,7 +16,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Connection } from "./Connection.ts";
-import { EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
+import { AnswerBadge, EditForm, EditServer, filled, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
   ...queries,
@@ -29,7 +30,7 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ServerId, {
-  remove: More.doing({ command: RemoveServer, args: (id: ServerId) => ({ params: { id } }) }),
+  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
 });
 
 const { Servers: list } = Router.navigable(StaffRoute);
@@ -51,9 +52,10 @@ export const Server = Html.component({
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
       const own = setup.servers;
-      const { number } = words.format;
+      const { instant, number } = words.format;
+      const { vocabulary } = words.messages;
       return LoadedPage(h, words, h.queries.server, (server) => {
-        const { accounts, hostname, id, maxAccounts, module, name } = server;
+        const { accounts, answers, hostname, id, maxAccounts, module, name, vitals } = server;
         const used =
           maxAccounts === null
             ? own.used(words.format.count(accounts))
@@ -90,6 +92,26 @@ export const Server = Html.component({
                 ],
               }),
               Connection(h, { key: id, props: { id, hostname } }),
+              (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
+                Part(
+                  h,
+                  { title: own.network },
+                  Facts(h, [
+                    ...Array.map(
+                      answers,
+                      (answer) =>
+                        [
+                          vocabulary.serverCheck[answer.check],
+                          h.div(
+                            AnswerBadge(h, texts, answer),
+                            h.span.class("faint small").children(` ${own.since(instant(answer.since))}`),
+                          ),
+                        ] as const,
+                    ),
+                    [own.load, vitals === null ? null : number(vitals.load)],
+                    [own.running, vitals === null ? null : Moment(h, words, vitals.startedAt)],
+                  ]),
+                ),
               EditForm(h, {
                 props: { subject: id, initial: filled(server) },
                 view: (form) => ServerInputs(h, words, texts, form, false),

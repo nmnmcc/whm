@@ -2,7 +2,6 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
-import type { ExtensionEdit } from "#domain/Extensions";
 import type { OptionGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
@@ -284,13 +283,13 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     Effect.gen(function* () {
       const extension = yield* Schema.decodeEffect(Extension)("пример");
       const year = { years: 1, register: cents(900), transfer: null, renew: cents(1100) };
-      const input: ExtensionEdit = {
-        registrar: null,
-        authCodeRequired: true,
-        idProtection: false,
+      const category = yield* operation(Extensions.addCategory({ name: { en: "Cyrillic" }, position: 0 }));
+      const input = World.anExtension({
+        label: "new",
+        categories: [category],
         graceDays: 30,
         prices: [{ currency: World.usd, groupId: null, ...year }],
-      };
+      });
       yield* operation(Extensions.add({ extension, ...input }));
       const same = yield* Schema.decodeEffect(Extension)(".ПРИМЕР");
       assert.strictEqual(yield* refusalOf(Extensions.add({ extension: same, ...input })), "tlds_pkey");
@@ -299,7 +298,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* operation(Extensions.arrange([extension, Extension.make(".com")]));
       const listed = yield* inquiry(Extensions.list);
       assert.deepStrictEqual(Array.map(listed, Struct.get("extension")), [extension, ".com"]);
-      World.isWith(listed[0], { register: 900, transfer: null, renew: 1100 });
+      World.isWith(listed[0], { label: "new", categories: [category], register: 900, transfer: null, renew: 1100 });
 
       const { id } = yield* World.addCustomer();
       yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
@@ -340,6 +339,9 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         maxAccounts: null,
         disabled: false,
         groupName: "Shared",
+        publicName: "",
+        checks: [],
+        statusUrl: null,
         secret: Redacted.make("secret"),
       } as const;
       yield* operation(Servers.add({ ...server, module: "cpanel" }));
@@ -356,8 +358,9 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
           { name: "Shared", module: "plesk" },
         ],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
-        registrars: ["namesilo"],
+        registrars: ["namesilo", "resellerclub"],
         customerGroups: [],
+        extensionCategories: [],
       });
     }),
   );
@@ -433,7 +436,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.75 }));
       yield* World.setRules({
         minimumPayout: 5000,
-        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 } },
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 }, minimum: 20 },
         commission: { _tag: "Share", rate: 10_000 },
       });
       yield* operation(Currencies.makeStandard(jpy));
@@ -448,7 +451,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
       const { settings } = yield* inquiry(Office);
       World.isWith(settings, {
         minimumPayout: 7500,
-        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 } },
+        lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
       });
       const { read } = yield* Database;

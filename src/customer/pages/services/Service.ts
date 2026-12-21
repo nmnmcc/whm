@@ -8,7 +8,7 @@ import { Page } from "#components/Page";
 import { Day, Facts } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { type CustomerNeed, mayAccess } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { ServiceView } from "#domain/Services";
 import { isLiveService, isRunningService } from "#domain/Vocabulary";
@@ -22,6 +22,9 @@ import { Addons } from "./Addons.ts";
 import { CancelForm } from "./CancelForm.ts";
 import { Panel } from "./Panel.ts";
 import { RenewalOffers } from "./RenewalOffers.ts";
+import { ServiceFiles } from "./ServiceFiles.ts";
+import { ServiceIssues } from "./ServiceIssues.ts";
+import { ServiceLook } from "./ServiceLook.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("customer/GetService", {
   ...queries,
@@ -46,10 +49,9 @@ export const Service = Html.component({
       const { vocabulary } = words.messages;
       const { cancel, list, service: own, upgrade } = texts.services;
       const { session, site } = visit;
-      const may = (needed: "billing" | "domains" | "orders" | "support") =>
-        session !== null && mayAccess(session, needed);
+      const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
       /** Staff who act for the customer can end a service also where customers cannot. */
-      const mayCancel = site.cancellation || session?.as._tag === "Staff";
+      const mayCancel = may("services.change") && (site.cancellation || session?.as._tag === "Staff");
 
       const nameOf = ({ domain, product }: Pick<ServiceView, "domain" | "product">) => {
         const name = words.translate(product);
@@ -103,15 +105,17 @@ export const Service = Html.component({
         const { parent, product, productId, quantity, recurring, registeredOn, server, status, username } = service;
         const name = counted(words, words.translate(product), quantity);
         const isRunning = isRunningService(status);
-        const canAdd = isRunning && cancellation === null && may("orders") && productId !== null;
+        const isActive = status === "active";
+        const isOpen = isRunning && cancellation === null && productId !== null;
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
-        const canChange = canAdd && status === "active";
+        const canChange = isOpen && isActive && may("services.change");
         return Page(h, {
           props: { title: domain === null ? name : texts.services.title(name, format.host(domain)), isPrivate: true },
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
               ...state(service),
+              isLiveService(status) && ServiceIssues(h, { props: { id } }),
               h.section.class("stack").children(
                 Facts(h, [
                   [
@@ -149,7 +153,9 @@ export const Service = Html.component({
                     .attr("href", CustomerRoute.ServiceUpgrade.href({ params: { id } }))
                     .children(upgrade.link),
               ),
-              isRunning && server !== null && Panel(h, { props: { id } }),
+              isRunning &&
+                server !== null &&
+                Panel(h, { props: { id, mayOpen: may("services.access"), mayChange: may("services.change") } }),
               isLiveService(status) &&
                 (server !== null || ip !== "" || username !== "") &&
                 h.section.class("stack").children(
@@ -168,8 +174,11 @@ export const Service = Html.component({
                     ],
                   ]),
                 ),
-              canChange && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
-              parent === null && Addons(h, { props: { id, addons, canAdd } }),
+              isOpen && isActive && may("orders") && site.renewAhead && RenewalOffers(h, { props: { service: id } }),
+              // Only the domains of services that run are looked at.
+              isActive && domain !== null && ServiceLook(h, { props: { id } }),
+              isActive && ServiceFiles(h, { props: { id } }),
+              parent === null && Addons(h, { props: { id, addons, canAdd: isOpen && may("orders") } }),
               isLiveService(status) &&
                 cancellation === null &&
                 mayCancel &&
@@ -179,7 +188,7 @@ export const Service = Html.component({
                     props: {
                       id,
                       nextDue,
-                      renewedDomain: service.isDomainRenewed && may("domains") ? domain : null,
+                      renewedDomain: service.isDomainRenewed && may("domains.change") ? domain : null,
                     },
                   }),
                 ),

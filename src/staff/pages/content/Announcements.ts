@@ -18,6 +18,7 @@ import { AnnouncementId } from "#domain/Ids";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ListPictures, newestOf, picturesIn } from "./PictureForm.ts";
 
 class ListAnnouncements extends UiHttpApi.QueryService<ListAnnouncements>()("staff/ListAnnouncements", {
   ...queries,
@@ -54,6 +55,7 @@ const filled = Form.filled(AnnouncementInput);
 
 const RemoveButton = Action.make("RemoveButton", AnnouncementId, {
   command: RemoveAnnouncement,
+  needs: "content.delete",
   args: (id) => ({ params: { id } }),
 });
 
@@ -72,6 +74,7 @@ export const Announcements = Html.component({
       query: ListAnnouncements,
       args: ({ props: { route } }) => ({ query: route.search }),
     },
+    pictures: { query: ListPictures, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -80,13 +83,18 @@ export const Announcements = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { common } = words.messages;
-      const { announcements: own } = texts.content;
+      const { announcements: own, articles } = texts.content;
       const { before, edit } = h.props.route.search;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof AnnouncementInput.Encoded>) =>
         fields.form(
           fields.translated(fields.cell("title"), { label: own.title }),
-          fields.translated(fields.cell("body"), { label: own.body, rows: 8 }),
+          fields.translated(fields.cell("body"), {
+            label: own.body,
+            hint: articles.bodyHint,
+            rows: 8,
+            markdown: picturesIn(texts, words, newestOf(h.queries.pictures)),
+          }),
           fields.moment(fields.cell("publishedAt"), { label: own.publishedAt, hint: own.publishedAtHint }),
           fields.checkbox(fields.cell("published"), { label: own.published, hint: own.publishedHint }),
           fields.finish(common.save, StaffRoute.Announcements.href()),
@@ -171,6 +179,7 @@ export const Announcements = Html.component({
   .pipe(
     Component.provide([
       ListAnnouncements.layer,
+      ListPictures.layer,
       AddAnnouncement.layer,
       EditAnnouncement.layer,
       RemoveAnnouncement.layer,

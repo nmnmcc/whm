@@ -45,6 +45,7 @@ const AddForm = Form.about("AddForm", Subject, {
     wanted: {
       items: [{ product: { ...addon, quantity, domain: null, choices: [], addons: [] }, shelf: null, name }],
       domains: [],
+      renewals: [],
     },
     look,
   }),

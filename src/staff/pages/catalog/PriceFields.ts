@@ -6,7 +6,7 @@
  * currency and the term, so that the table stays the same while prices come
  * and go.
  */
-import { Array, Match, Option, pipe, Schema } from "effect";
+import { Array, Match, Option, pipe, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { amountsOf, type Parts } from "#components/Fields";
@@ -15,11 +15,12 @@ import type { Wording } from "#components/Words";
 import { Amount, zero } from "#domain/Amount";
 import type { CurrencyView } from "#domain/Currencies";
 import { Recurring } from "#domain/Cycle";
-import type { ExtensionEdit } from "#domain/Extensions";
+import { DomainPrices, type ExtensionEdit, overYears } from "#domain/Extensions";
 import { convert } from "#domain/Money";
 import { PaidCycle, type Prices } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
 import type { CurrencyCode } from "#domain/Text";
+import type { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 interface Priced {
@@ -100,81 +101,84 @@ const PriceTable = <M, Whole extends object, Price extends Priced>(
   return h.fieldset.class("field").children(
     h.legend(label),
     h.p.class("field-hint").children(hint),
-    h.div.class("scroll").children(
-      h.table.class("prices").children(
-        h.thead(
-          h.tr(
-            h.td,
-            ...Array.map(terms, (term) =>
-              h.th.key(term.name).id(idOf(term.name)).attr("scope", "col").children(term.label),
-            ),
-          ),
-        ),
-        ...Array.map(currencies, (currency) => {
-          const notation = amountsOf(words, currency);
-          return h.tbody.key(currency.code).children(
-            ...Array.map(amounts, (amount) =>
-              h.tr.key(amount.name).children(
-                h.th
-                  .id(idOf(slot(currency.code, amount.name)))
-                  .attr("scope", "row")
-                  .children(h.span.class("prices-currency").children(currency.code), " ", amount.label),
-                ...Array.map(terms, (term) => {
-                  const at = slot(currency.code, term.name);
-                  const path = `${cell.path}.${at}.${amount.name}`;
-                  const index = places.get(at);
-                  const price = index === undefined ? undefined : cell.value[index];
-                  const problem =
-                    index === undefined ? undefined : form.problem(`${cell.path}.${index}.${amount.name}`);
-                  const set = (value: number | null): Whole => {
-                    const next = Option.fromUndefinedOr(amount.write(price ?? term.blank(currency.code), value));
-                    return cell.set(
-                      index === undefined
-                        ? [...cell.value, ...Option.toArray(next)]
-                        : Option.match(next, {
-                            onNone: () => Array.remove(cell.value, index),
-                            onSome: (changed) =>
-                              Array.map(cell.value, (other, position) => (position === index ? changed : other)),
-                          }),
-                    );
-                  };
-                  const value = price === undefined ? null : amount.read(price);
-                  return h.td
-                    .key(term.name)
-                    .attr("data-label", term.label)
-                    .children(
-                      form.written(
-                        h.input.attrs({
-                          name: path,
-                          type: "text",
-                          inputmode: "decimal",
-                          autocomplete: "off",
-                          "aria-labelledby": `${idOf(slot(currency.code, amount.name))} ${idOf(term.name)}`,
-                          "aria-invalid": problem === undefined ? undefined : "true",
-                          "aria-describedby": problem === undefined ? undefined : form.id(`${path}-problem`),
-                        }),
-                        {
-                          path,
-                          value: value === null ? "" : notation.show(value),
-                          set: (typed) => {
-                            const amountTyped = notation.read(typed);
-                            return set(Number.isNaN(amountTyped) ? null : amountTyped);
-                          },
-                        },
-                      ),
-                      problem !== undefined &&
-                        h.p
-                          .class("field-problem")
-                          .id(form.id(`${path}-problem`))
-                          .children(Match.valueTags(problem, common.problem(words.format))),
-                    );
-                }),
+    h.div
+      .class("scroll")
+      .attr("tabindex", "0")
+      .children(
+        h.table.class("prices").children(
+          h.thead(
+            h.tr(
+              h.td,
+              ...Array.map(terms, (term) =>
+                h.th.key(term.name).id(idOf(term.name)).attr("scope", "col").children(term.label),
               ),
             ),
-          );
-        }),
+          ),
+          ...Array.map(currencies, (currency) => {
+            const notation = amountsOf(words, currency);
+            return h.tbody.key(currency.code).children(
+              ...Array.map(amounts, (amount) =>
+                h.tr.key(amount.name).children(
+                  h.th
+                    .id(idOf(slot(currency.code, amount.name)))
+                    .attr("scope", "row")
+                    .children(h.span.class("prices-currency").children(currency.code), " ", amount.label),
+                  ...Array.map(terms, (term) => {
+                    const at = slot(currency.code, term.name);
+                    const path = `${cell.path}.${at}.${amount.name}`;
+                    const index = places.get(at);
+                    const price = index === undefined ? undefined : cell.value[index];
+                    const problem =
+                      index === undefined ? undefined : form.problem(`${cell.path}.${index}.${amount.name}`);
+                    const set = (value: number | null): Whole => {
+                      const next = Option.fromUndefinedOr(amount.write(price ?? term.blank(currency.code), value));
+                      return cell.set(
+                        index === undefined
+                          ? [...cell.value, ...Option.toArray(next)]
+                          : Option.match(next, {
+                              onNone: () => Array.remove(cell.value, index),
+                              onSome: (changed) =>
+                                Array.map(cell.value, (other, position) => (position === index ? changed : other)),
+                            }),
+                      );
+                    };
+                    const value = price === undefined ? null : amount.read(price);
+                    return h.td
+                      .key(term.name)
+                      .attr("data-label", term.label)
+                      .children(
+                        form.written(
+                          h.input.attrs({
+                            name: path,
+                            type: "text",
+                            inputmode: "decimal",
+                            autocomplete: "off",
+                            "aria-labelledby": `${idOf(slot(currency.code, amount.name))} ${idOf(term.name)}`,
+                            "aria-invalid": problem === undefined ? undefined : "true",
+                            "aria-describedby": problem === undefined ? undefined : form.id(`${path}-problem`),
+                          }),
+                          {
+                            path,
+                            value: value === null ? "" : notation.show(value),
+                            set: (typed) => {
+                              const amountTyped = notation.read(typed);
+                              return set(Number.isNaN(amountTyped) ? null : amountTyped);
+                            },
+                          },
+                        ),
+                        problem !== undefined &&
+                          h.p
+                            .class("field-problem")
+                            .id(form.id(`${path}-problem`))
+                            .children(Match.valueTags(problem, common.problem(words.format))),
+                      );
+                  }),
+                ),
+              ),
+            );
+          }),
+        ),
       ),
-    ),
     Array.isReadonlyArrayNonEmpty(missing) &&
       h.div(
         form.changes(h.button.class("button"), cell.set([...cell.value, ...missing])).children(texts.fill),
@@ -233,6 +237,10 @@ export const RecurringFields = cyclePrices(Recurring.literals);
 export const PriceFields = cyclePrices(PaidCycle.literals);
 
 type ExtensionPrice = (typeof ExtensionEdit.Encoded)["prices"][number];
+type ExtensionFees = (typeof ExtensionEdit.Encoded)["fees"][number];
+
+/** For whom prices are: the customers of a group, or everyone. */
+type Payers = { readonly id: string; readonly name: string } | null;
 
 /**
  * What domains with an extension cost, by the years that are paid for at
@@ -245,7 +253,7 @@ export const ExtensionPriceFields = <M, Whole extends object>(
   form: Parts<Whole>,
   cell: Form.Cell<ReadonlyArray<ExtensionPrice>, Whole>,
   currencies: ReadonlyArray<CurrencyView>,
-  group: { readonly id: string; readonly name: string } | null,
+  group: Payers,
 ) => {
   const groupId = group?.id ?? null;
   const termOf = (price: Pick<ExtensionPrice, "groupId" | "years">) => `${price.groupId ?? "all"}-${price.years}`;
@@ -259,7 +267,20 @@ export const ExtensionPriceFields = <M, Whole extends object>(
       return changed.register === null && changed.transfer === null && changed.renew === null ? undefined : changed;
     },
   });
-  return PriceTable(h, words, texts, form, cell, {
+  // Where a year has a price, the further ones follow from it.
+  const extended = pipe(
+    cell.value,
+    Array.filter((price) => price.groupId === groupId && price.years === 1),
+    Array.flatMap(({ currency, ...price }) =>
+      Option.match(Schema.decodeOption(DomainPrices)(price), {
+        onNone: () => [],
+        onSome: (first) => Array.map(overYears(first, 10), (prices) => ({ ...prices, currency, groupId })),
+      }),
+    ),
+  );
+  const isExtended = (price: ExtensionPrice) =>
+    price.groupId === groupId && Array.some(extended, ({ currency }) => currency === price.currency);
+  const table = PriceTable(h, words, texts, form, cell, {
     label: group === null ? texts.catalog.prices.label : own.groupPrices(group.name),
     hint: group === null ? own.pricesHint : own.groupPricesHint,
     currencies,
@@ -280,5 +301,74 @@ export const ExtensionPriceFields = <M, Whole extends object>(
     }),
     termOf,
     amounts: [amount("register"), amount("transfer"), amount("renew")],
+  });
+  return h.div
+    .class("stack")
+    .children(
+      table,
+      extended.length > 0 &&
+        h.div(
+          form
+            .changes(
+              h.button.class("button"),
+              cell.set([...Array.filter(cell.value, (price) => !isExtended(price)), ...extended]),
+            )
+            .children(own.fillYears),
+          h.p.class("field-hint").children(own.fillYearsHint),
+        ),
+    );
+};
+
+const nothing = {
+  idProtection: null,
+  records: null,
+  forwards: null,
+  grace: null,
+  redemption: null,
+} satisfies Omit<ExtensionFees, "currency" | "groupId">;
+
+const fee = (name: keyof typeof nothing, label: string): Amounts<ExtensionFees> => ({
+  name,
+  label,
+  read: (fees) => fees[name],
+  write: (fees, value) => {
+    const changed = { ...fees, [name]: value };
+    return Array.every(Struct.keys(nothing), (key) => changed[key] === null) ? undefined : changed;
+  },
+});
+
+/** What else domains with an extension cost: their extras, and renewals after they have expired. */
+export const ExtensionFeeFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  form: Parts<Whole>,
+  cell: Form.Cell<ReadonlyArray<ExtensionFees>, Whole>,
+  currencies: ReadonlyArray<CurrencyView>,
+  group: Payers,
+  /** Only what the registrar of the extension can do. */
+  extras: ReadonlyArray<DomainExtra>,
+) => {
+  const groupId = group?.id ?? null;
+  const own = texts.catalog.extensions;
+  const { domainExtra } = words.messages.vocabulary;
+  const termOf = (fees: Pick<ExtensionFees, "groupId">) => `${fees.groupId ?? "all"}-fees`;
+  return PriceTable(h, words, texts, form, cell, {
+    label: group === null ? own.fees : own.groupFees(group.name),
+    hint: group === null ? own.feesHint : own.groupPricesHint,
+    currencies,
+    terms: [
+      {
+        name: termOf({ groupId }),
+        label: own.fee,
+        blank: (currency: CurrencyCode): ExtensionFees => ({ currency, groupId, ...nothing }),
+      },
+    ],
+    termOf,
+    amounts: [
+      ...Array.map(extras, (extra) => fee(extra, own.extraFee(domainExtra[extra]))),
+      fee("grace", own.graceFee),
+      fee("redemption", own.redemptionFee),
+    ],
   });
 };

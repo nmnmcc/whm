@@ -2,13 +2,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { Array, Boolean, Effect, Predicate, Struct } from "effect";
 
-import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { restOf } from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
-import type { DomainId, OrderId, ServiceId } from "#domain/Ids";
+import type { DomainExtraId, DomainId, OrderId, ServiceId } from "#domain/Ids";
 import type { Reimbursement, Withdrawal } from "#domain/Orders";
 import { isLiveService, isOpenService, type ServiceStatus } from "#domain/Vocabulary";
 
+import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
@@ -16,15 +17,37 @@ import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { asked, auditAccount, Office, operation } from "./Operation.ts";
+import { accountWording, asked, auditAccount, Office, operation } from "./Operation.ts";
 import { find, type Found, reference, withOwnerOf } from "./Orders.ts";
 import * as Payments from "./Payments.ts";
+import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
 
 const isWithdrawn = ({ status }: Pick<Found, "status">) => status === "cancelled" || status === "fraud";
+
+/** What goes with an order that is withdrawn. */
+interface Gone {
+  readonly services: ReadonlySet<ServiceId | null>;
+  readonly domains: ReadonlySet<DomainId | null>;
+}
+
+/** The lines of an invoice that are about what goes, the extras of its domains included. */
+const aboutGone = Effect.fnUntraced(function* (items: ReadonlyArray<Invoices.Item>, gone: Gone) {
+  const { read } = yield* Database;
+  const extras = yield* read.query.domainExtras.findMany({
+    where: { domainId: { in: Array.filter([...gone.domains], Predicate.isNotNull) } },
+    columns: { id: true },
+  });
+  const goneExtras = new Set<string | null>(Array.map(extras, Struct.get("id")));
+  return Array.filter(
+    items,
+    ({ domainExtraId, domainId, serviceId }) =>
+      gone.services.has(serviceId) || gone.domains.has(domainId) || goneExtras.has(domainExtraId),
+  );
+});
 
 /**
  * Withdraws an order: whatever was not set up yet, and what is unpaid for it.
@@ -51,58 +74,69 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
     .set({ status })
     .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])))
     .returning({ id: domains.id });
+  yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* Stock.giveBack(ended);
   const running = Array.map(Array.filter(order.services, isRunning), Struct.get("id"));
   if (endsRunning) {
     yield* Effect.forEach(running, (service) => provision(service, "terminateWithdrawn"), { discard: true });
   }
-  const staying = new Set(endsRunning ? [] : running);
-  const fallen = order.invoice?.status === "unpaid" ? (yield* Ledger.invoiceOf(order.invoice.id)).items : [];
-  yield* Invoices.unbill([
-    ...Array.filter(fallen, ({ serviceId }) => serviceId === null || !staying.has(serviceId)),
+  const gone: Gone = {
+    services: new Set([...Array.map(ended, Struct.get("id")), ...(endsRunning ? running : [])]),
+    domains: new Set(Array.map(unregistered, Struct.get("id"))),
+  };
+  // What is unpaid of the order goes with it, apart from what runs and stays.
+  const staying = new Set<string | null>(endsRunning ? [] : running);
+  const own = order.invoice?.status === "unpaid" ? Corrections.billedOf(yield* Ledger.invoiceOf(order.invoice.id)) : [];
+  const dropped = [
+    ...Array.filter(own, ({ serviceId }) => !staying.has(serviceId)),
     // An order that came back has invoices besides its own.
     ...Array.flatten(yield* Effect.forEach(ended, ({ id: service }) => Services.unpaidLines(service))),
     ...Array.flatten(yield* Effect.forEach(unregistered, ({ id: domain }) => Domains.unpaidLines(domain))),
-  ]);
+  ];
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(dropped, messages.invoice.orderWithdrawn);
+  // What was to be renewed with the order is billed as usual again.
+  yield* Renewals.resume(
+    Array.filter(dropped, ({ domainId, serviceId }) => !gone.services.has(serviceId) && !gone.domains.has(domainId)),
+  );
   yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
-  return new Set<DomainId | ServiceId>([
-    ...Array.map([...ended, ...unregistered], (each) => each.id),
-    ...(endsRunning ? running : []),
-  ]);
+  return gone;
 });
 
-/** How much of what a paid invoice holds is for some services and domains: what is more than the rest of it is worth. */
-const heldFor = (invoice: Ledger.Invoice, subjects: ReadonlySet<DomainId | ServiceId>): Amount.Amount => {
-  const others = Array.filter(invoice.items, ({ domainId, serviceId }) => {
-    const subject = serviceId ?? domainId;
-    return subject === null || !subjects.has(subject);
-  });
-  const held = Ledger.heldBy(invoice);
-  return Amount.subtract(held, Amount.min(held, Invoices.worthOf(invoice, others)));
-};
-
 /**
- * Withdraws an order and turns what its invoice holds for that into credit,
- * apart from what the payment provider is to pay back, which is answered.
+ * Withdraws an order and takes back with a credit note what its invoice was
+ * paid for of that. The money becomes credit, apart from what the payment
+ * provider is to pay back, which is answered.
  */
 const giveBack = Effect.fnUntraced(function* (id: OrderId, { way, ...withdrawal }: Reimbursement) {
   const order = yield* asked(find(id));
   if (order.invoice?.status !== "paid") return yield* Ledger.refuse("order_not_paid");
   const gone = yield* withdraw(id, withdrawal);
   const invoice = yield* Ledger.invoiceOf(order.invoice.id);
-  const left = heldFor(invoice, gone);
-  const refunds = way === "provider" ? yield* Payments.returnable(invoice, left) : [];
-  const credited = Amount.subtract(left, Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
-  yield* Ledger.giveBack(invoice, credited, order.number);
-  return refunds;
+  const taken = yield* aboutGone(Corrections.billedOf(invoice), gone);
+  // What was free has nothing that could be taken back.
+  const owed = Array.filter(taken, (item) => restOf(item) !== 0);
+  if (Array.isReadonlyArrayEmpty(owed)) return { invoiceId: invoice.id, refunds: [] };
+  const { messages } = yield* accountWording;
+  const correctionId = yield* Corrections.credit(
+    invoice,
+    Array.map(owed, (item) => ({ item, amount: restOf(item) })),
+    messages.invoice.orderWithdrawn,
+    "withdrawn",
+  );
+  yield* Invoices.announce("CreditNoteIssued", correctionId);
+  const left = yield* Ledger.giveBack(yield* Ledger.again(invoice), order.number);
+  const refunds = way === "provider" ? yield* Payments.returnable(yield* Ledger.again(invoice), left) : [];
+  return { invoiceId: invoice.id, refunds };
 });
 
 /** Withdraws an order and gives back what was paid for it. The order is withdrawn even if the payment provider refuses. */
 export const refund = Effect.fn("Withdrawals.refund")(function* (id: OrderId, reimbursement: Reimbursement) {
-  const refunds = yield* operation(withOwnerOf(id)(giveBack(id, reimbursement)));
+  const { invoiceId, refunds } = yield* operation(withOwnerOf(id)(giveBack(id, reimbursement)));
   yield* Effect.forEach(
     refunds,
-    ({ amount, payment }) => Payments.refund(payment, { amount, way: { _tag: "Gateway" } }),
+    ({ amount, payment }) =>
+      Payments.refund(payment, { amount, way: { _tag: "Gateway" }, invoiceId, reason: "", notify: false }),
     { discard: true },
   ).pipe(
     Effect.catchTag("ModuleError", ({ detail }) => Effect.fail(new Refused({ rule: "order_not_refunded", detail }))),
@@ -125,28 +159,69 @@ const hasHome = (order: Found, { parent }: Found["services"][number]): boolean =
   isOpenService(parent.status) ||
   Array.some(withdrawnWith(order), ({ id }) => id === parent.id);
 
-/** Invoices what has come back with its order, unless that was sold without an invoice or is still paid for. */
+/**
+ * Brings back the extras of domains that come back with their order. As the
+ * domains were never here, their extras ended with the order and nothing else.
+ */
+const extrasBack = Effect.fnUntraced(function* (domains: ReadonlyArray<DomainId>) {
+  const writer = yield* Writer;
+  const { domainExtras } = tables;
+  const back = yield* writer
+    .update(domainExtras)
+    .set({ status: "pending", endsOn: null })
+    .where(and(inArray(domainExtras.domainId, domains), eq(domainExtras.status, "ended")))
+    .returning({ id: domainExtras.id });
+  return new Set<DomainExtraId | null>(Array.map(back, Struct.get("id")));
+});
+
+/** An extra of a domain is billed again as it was ordered. */
+const extraAgain = ({ amount, description, domainExtraId, periodEnd, periodStart, taxable }: Invoices.Item) =>
+  Predicate.isNull(domainExtraId)
+    ? []
+    : [
+        {
+          kind: "domain_extra",
+          domainExtraId,
+          amount,
+          description,
+          taxable,
+          period:
+            Predicate.isNull(periodStart) || Predicate.isNull(periodEnd)
+              ? undefined
+              : { start: periodStart, end: periodEnd },
+        } satisfies Invoices.Line,
+      ];
+
+/** Invoices what has come back with its order, unless that was sold without an invoice or is still billed there. */
 const billAgain = Effect.fnUntraced(function* (
   { id, invoice }: Found,
   services: ReadonlyArray<Services.Service>,
-  domains: ReadonlyArray<Domains.Domain>,
+  domains: ReadonlyArray<typeof tables.domains.$inferSelect>,
 ) {
+  const extras = yield* extrasBack(Array.map(domains, Struct.get("id")));
   if (Predicate.isNullish(invoice)) return;
-  const subjects = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], (each) => each.id));
-  if (invoice.status === "paid" && heldFor(yield* Ledger.invoiceOf(invoice.id), subjects) > 0) return;
-  const lines = [
-    ...(yield* Effect.forEach(services, FirstPayments.forService)),
-    ...(yield* Effect.forEach(domains, (domain) =>
-      FirstPayments.forDomain(domain, domain.kind === "register" ? "domain_register" : "domain_transfer"),
-    )),
-  ];
-  if (Array.isReadonlyArrayEmpty(lines)) return;
-  const writer = yield* Writer;
-  const { settings, today } = yield* Office;
-  const { invoices } = tables;
   // An order has one invoice, which is the new one if the old one is for nothing any more.
   const isFirst = invoice.status === "cancelled" || invoice.status === "refunded";
-  if (isFirst) yield* writer.update(invoices).set({ orderId: null }).where(eq(invoices.orderId, id));
+  const old = yield* Ledger.invoiceOf(invoice.id);
+  const billed = isFirst ? [] : Corrections.billedOf(old);
+  const isBilled = (subject: DomainId | ServiceId) =>
+    Array.some(billed, ({ domainId, serviceId }) => (serviceId ?? domainId) === subject);
+  const lines = [
+    ...(yield* Effect.forEach(
+      Array.filter(services, ({ id: service }) => !isBilled(service)),
+      FirstPayments.forService,
+    )),
+    ...(yield* Effect.forEach(
+      Array.filter(domains, ({ id: domain }) => !isBilled(domain)),
+      (domain) => FirstPayments.forDomain(domain, domain.kind === "register" ? "domain_register" : "domain_transfer"),
+    )),
+    ...Array.flatMap(
+      Array.filter(old.items, (item) => extras.has(item.domainExtraId) && (isFirst || item.standing !== "billed")),
+      extraAgain,
+    ),
+  ];
+  if (Array.isReadonlyArrayEmpty(lines)) return;
+  const { settings, today } = yield* Office;
   yield* Invoices.raise({
     lines,
     due: CalendarDate.addDays(today, settings.firstInvoiceDays),
@@ -178,7 +253,7 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   return yield* auditAccount({ _tag: "OrderReopened", ...reference(order) });
 });
 
-const isUnbilled = (what: Invoices.Named) => Effect.map(Invoices.isBilled(what), Boolean.not);
+const isUnbilled = (what: Invoices.Renewable) => Effect.map(Invoices.isBilled(what), Boolean.not);
 
 /** Deletes an order that was withdrawn, and the records of what never ran unless an invoice that counts names them. */
 export const remove = Effect.fn("Withdrawals.remove")(function* (id: OrderId) {

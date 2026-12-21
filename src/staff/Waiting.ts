@@ -4,7 +4,6 @@ import { UiHttpApi } from "effect/ui";
 
 import type { Overview } from "#domain/Reports";
 import type { TicketCount } from "#domain/Support";
-import { isWaitingTicket } from "#domain/Vocabulary";
 
 import { queries } from "./Client.ts";
 
@@ -20,13 +19,16 @@ export class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/
   endpoint: "counts",
 }) {}
 
-type Waiting = Readonly<Record<"Orders" | "Services" | "CancelRequests" | "Tickets" | "Failures", number>>;
+type Waiting = Readonly<
+  Record<"Orders" | "Services" | "DomainFindings" | "CancelRequests" | "Tickets" | "Failures", number>
+>;
 
 /** An overdue invoice waits for its customer, so it is not among them. */
 export const waitingOf = (counts: Overview, tickets: ReadonlyArray<typeof TicketCount.Type>): Waiting => ({
   Orders: counts.pendingOrders,
   Services: counts.pendingServices,
+  DomainFindings: counts.domainFindings,
   CancelRequests: counts.cancelRequests,
-  Tickets: Number.sumAll(Array.map(tickets, ({ count, status }) => (isWaitingTicket(status) ? count : 0))),
+  Tickets: Number.sumAll(Array.map(tickets, ({ count, meaning }) => (meaning === "waiting" ? count : 0))),
   Failures: counts.failures,
 });

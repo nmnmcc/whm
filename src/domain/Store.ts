@@ -6,16 +6,17 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { DomainPrices } from "./Extensions.ts";
-import { OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
+import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
+import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
+import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
-import { DomainKind, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
@@ -51,6 +52,7 @@ export const StoreGroup = Schema.Struct({
   slug: Slug,
   name: FoundText,
   headline: FoundText,
+  searchTexts: SearchTextsView,
   products: Schema.Array(Schema.Struct(product)),
 });
 export type StoreGroup = typeof StoreGroup.Type;
@@ -88,6 +90,7 @@ export const StoreProduct = Schema.Struct({
   ...product,
   currency: Currency,
   group: Schema.Struct({ slug: Slug, name: FoundText }),
+  searchTexts: SearchTextsView,
   requireDomain: Schema.Boolean,
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
@@ -99,13 +102,27 @@ export const StoreExtension = Schema.Struct({
   extension: Extension,
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
-  /** Whether the registrar can hide who the registrant is. */
-  idProtection: Schema.Boolean,
+  /** How many characters a name has before the extension, to be registered. */
+  shortest: NameLength,
+  longest: NameLength,
+  /** Whether names in other letters than a to z can be had. */
+  international: Schema.Boolean,
+  label: Schema.NullOr(ExtensionLabel),
+  categories: Schema.Array(ExtensionCategoryId),
   prices: Schema.Array(DomainPrices),
+  /** What domains can have beside their name, and what a year of it costs. */
+  extras: Schema.Array(Schema.Struct({ extra: DomainExtra, price: Amount })),
+  /** For how long a domain that has expired can still be renewed, and what that costs beside the renewal. */
+  late: Schema.Array(LateTerm),
 });
 export type StoreExtension = typeof StoreExtension.Type;
 
-export const StoreExtensions = Schema.Struct({ currency: Currency, extensions: Schema.Array(StoreExtension) });
+export const StoreExtensions = Schema.Struct({
+  currency: Currency,
+  extensions: Schema.Array(StoreExtension),
+  /** What the extensions can be looked for by. */
+  categories: Schema.Array(Schema.Struct({ id: ExtensionCategoryId, name: FoundText })),
+});
 export type StoreExtensions = typeof StoreExtensions.Type;
 
 const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
@@ -130,11 +147,23 @@ export const WantedDomain = Schema.String.check(Schema.isMaxLength(500))
   .check(Schema.isMaxLength(253), Schema.isPattern(new RegExp(`^${label}(\\.${label})*$`), expects("host")));
 
 /**
- * Whether a domain can be had: `premium` ones cost what the registry says,
+ * Whether a domain can be had: the registry wants more for `premium` ones,
  * `unknown` ones are checked by staff, and those `not_offered` have an
  * extension that is not on sale.
  */
-export const DomainState = Schema.Literals(["available", "premium", "taken", "unknown", "not_offered"]);
+/**
+ * `misfit` names are shorter or longer than names of their extension may be,
+ * and `ascii_only` ones have other letters than a to z where nobody sells such.
+ */
+export const DomainState = Schema.Literals([
+  "available",
+  "premium",
+  "taken",
+  "unknown",
+  "not_offered",
+  "misfit",
+  "ascii_only",
+]);
 export type DomainState = typeof DomainState.Type;
 
 export const FoundDomain = Schema.Struct({
@@ -142,6 +171,8 @@ export const FoundDomain = Schema.Struct({
   state: DomainState,
   /** Nothing if its extension is not on sale. */
   extension: Schema.NullOr(StoreExtension),
+  /** What a year of a `premium` one costs. Nothing if nobody can order it here. */
+  premium: Schema.NullOr(Schema.Struct({ register: Amount, renew: Amount })),
 });
 export type FoundDomain = typeof FoundDomain.Type;
 
@@ -166,9 +197,17 @@ export const CartQuote = Schema.Struct({
     }),
   ),
   domains: Schema.Array(
-    Schema.Struct({ name: HostName, kind: DomainKind, lines: Schema.Array(QuotedLine), renewal: Amount }),
+    Schema.Struct({
+      name: HostName,
+      kind: DomainKind,
+      lines: Schema.Array(QuotedLine),
+      renewal: Amount,
+      /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
+      premium: Schema.Boolean,
+    }),
   ),
-  renewals: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
+  renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
+  renewedServices: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
   promotion: Schema.NullOr(PromotionCode),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,

@@ -30,6 +30,11 @@ export class ListOptionGroups extends UiHttpApi.QueryService<ListOptionGroups>()
   group: "catalog",
   endpoint: "optionGroups",
 }) {}
+export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("staff/ListExtensions", {
+  ...queries,
+  group: "catalog",
+  endpoint: "extensions",
+}) {}
 export class ListCurrencies extends UiHttpApi.QueryService<ListCurrencies>()("staff/ListCurrencies", {
   ...queries,
   group: "setup",

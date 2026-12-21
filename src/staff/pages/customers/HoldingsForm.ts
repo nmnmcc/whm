@@ -179,7 +179,7 @@ export const Handling = <M>(
         { path: `${cell.path}.work`, value: work.work, set: (next) => instead({ ...work, work: next }) },
         {
           label: own.work,
-          options: Array.map(DomainJob.literals, (each) => ({ value: each, label: sales.domain[each] })),
+          options: Array.map(DomainJob.literals, (each) => ({ value: each, label: vocabulary.task[each] })),
         },
       ),
       work.work !== "sync" && certain(sales.domain.costs),

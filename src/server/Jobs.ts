@@ -22,7 +22,7 @@ import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#do
 import type { AuthorityName } from "#domain/Modules";
 
 /** Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up. */
-export type Lane = "intake" | "mail" | "upkeep" | "work";
+export type Lane = "files" | "intake" | "mail" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
@@ -34,6 +34,10 @@ const laneOf = Job.match({
   TaxRates: (): Lane => "upkeep",
   Mailbox: (): Lane => "intake",
   Daily: (): Lane => "upkeep",
+  Look: (): Lane => "upkeep",
+  // Files take long to move, and nothing else waits for that.
+  Move: (): Lane => "files",
+  Backup: (): Lane => "files",
 });
 
 export const maxAttempts = 8;
@@ -61,8 +65,8 @@ export class Jobs extends Context.Service<
       job: Job,
       options?: { readonly id: string; readonly once?: boolean | undefined },
     ) => Effect.Effect<void>;
-    /** Adds a mail, which gets its ID here. */
-    readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<void>;
+    /** Adds a mail, and answers with the ID that it gets here. */
+    readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (lane: Lane) => Queue["take"];
   }
@@ -71,6 +75,7 @@ export class Jobs extends Context.Service<
     this,
     Effect.gen(function* () {
       const queues = yield* Effect.all({
+        files: laneQueue("files"),
         intake: laneQueue("intake"),
         mail: laneQueue("mail"),
         upkeep: laneQueue("upkeep"),
@@ -98,7 +103,10 @@ export const make = (queue: Pick<Jobs["Service"], "offer" | "take">) =>
     Jobs.of({
       ...queue,
       mail: (recipient, message) =>
-        Effect.flatMap(random.uuidV7(), (id) => queue.offer({ _tag: "Mail", id: MailId.make(id), recipient, message })),
+        Effect.flatMap(random.uuidV7(), (uuid) => {
+          const id = MailId.make(uuid);
+          return Effect.as(queue.offer({ _tag: "Mail", id, recipient, message }), id);
+        }),
     }),
   );
 
@@ -129,10 +137,10 @@ export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, {
 export const readMailbox = (accountId: MailAccountId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));
 
-/** Sends a message. One that lets its reader into an account can only go to a person. */
+/** Sends a message. One that lets its reader into an account can only go to one person. */
 export const mail: {
-  (recipient: Extract<Recipient, { _tag: "Person" }>, message: Message): Effect.Effect<void, never, Jobs>;
-  (recipient: Recipient, message: OpenMessage): Effect.Effect<void, never, Jobs>;
+  (recipient: Extract<Recipient, { _tag: "Contact" | "Person" }>, message: Message): Effect.Effect<MailId, never, Jobs>;
+  (recipient: Recipient, message: OpenMessage): Effect.Effect<MailId, never, Jobs>;
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 
 export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _tag: "Customer", id }, message);

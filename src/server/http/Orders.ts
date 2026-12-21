@@ -1,17 +1,18 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { grants } from "#domain/Access";
 import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { Forbidden } from "#domain/Errors";
 import type { OrderId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 
 import * as Acceptance from "../Acceptance.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OrderLabels from "../OrderLabels.ts";
 import * as Orders from "../Orders.ts";
 import * as Several from "../Several.ts";
+import * as Store from "../Store.ts";
 import * as Withdrawals from "../Withdrawals.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
@@ -20,8 +21,12 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Orders.list(query)),
     place: ({ payload }) =>
-      Effect.map(changeOwn(Orders.place(payload)), ({ invoice, order: { id, number } }) => ({ id, number, invoice })),
+      Store.confirm(payload.cart).pipe(
+        Effect.andThen(changeOwn(Orders.place(payload))),
+        Effect.map(({ invoice, order: { id, number } }) => ({ id, number, invoice })),
+      ),
     get: ({ params }) => readOwn(Orders.view(params.id)),
+    tellPaid: () => changeOwn(Orders.tellPaid),
   }),
 );
 

@@ -58,8 +58,8 @@ export const Services = Html.component({
                 h.div.class("row").children(
                   visit.site.renewAhead &&
                     LinkButton(h, {
-                      label: texts.titles.Renewals,
-                      href: CustomerRoute.Renewals.href(),
+                      label: texts.titles.ServiceRenewals,
+                      href: CustomerRoute.ServiceRenewals.href(),
                       color: "outlined",
                     }),
                   LinkButton(h, { label: own.order, href: CustomerRoute.Store.href() }),

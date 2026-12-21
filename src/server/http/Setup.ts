@@ -2,9 +2,13 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as Blocks from "../Blocks.ts";
+import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import * as MailAccounts from "../MailAccounts.ts";
+import * as MailDomains from "../MailDomains.ts";
 import * as Modules from "../Modules.ts";
+import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
@@ -16,6 +20,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
     settings: () => inquiry(Settings.view),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
+
+    numbers: () => inquiry(Numbers.list()),
+    advanceNumber: ({ params, payload }) => operation(Numbers.advance(params.document, payload)),
 
     servers: () => inquiry(Servers.list),
     addServer: ({ payload }) => operation(Servers.add(payload)),
@@ -50,6 +57,16 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addTaxRule: ({ payload }) => operation(TaxRules.add(payload)),
     editTaxRule: ({ params, payload }) => operation(TaxRules.edit(params.id, payload)),
     removeTaxRule: ({ params }) => operation(TaxRules.remove(params.id)),
+
+    blocks: () => inquiry(Blocks.list),
+    addBlock: ({ payload }) => operation(Blocks.add(payload)),
+    editBlock: ({ params, payload }) => operation(Blocks.edit(params.id, payload)),
+    removeBlock: ({ params }) => operation(Blocks.remove(params.id)),
+    mailDomains: () => inquiry(MailDomains.list),
+    addMailDomain: ({ payload }) => operation(MailDomains.add(payload)),
+    removeMailDomain: ({ params }) => operation(MailDomains.remove(params.domain)),
+    captcha: () => inquiry(Captcha.view),
+    saveCaptcha: ({ payload }) => operation(Captcha.save(payload)),
     unionTaxRules: () => inquiry(TaxRules.unionProposal),
     addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload.name)),
   }),

@@ -20,6 +20,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { blankSettings, type Inputs, ModuleFields, ModuleSettings } from "../../ModuleFields.ts";
+import { searchFields } from "../../SearchFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import {
   followingSlug,
@@ -273,7 +274,7 @@ export const ProductInputs = <M>(
     ...Array.map(PanelName.literals, (value) => ({ value, label: panels[value].label })),
   ];
 
-  return form.root(h.form.class("stack stack-l")).children(
+  return fields.sections(
     h.section.class("form").children(
       fields.translated(
         // The address follows the name of a new product.
@@ -304,6 +305,7 @@ export const ProductInputs = <M>(
           { path: "place.slug", value: place.slug, set: (slug) => ({ ...whole.value, place: { ...place, slug } }) },
           { label: common.address, hint: common.addressHint },
         ),
+      place !== null && searchFields(fields, common, fields.cell("searchTexts")),
     ),
     place === null &&
       ProductChecks(

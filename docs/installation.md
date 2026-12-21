@@ -86,7 +86,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 Every answer can be given on the command line as well. Then nothing is asked:
 
 ```bash
-export WSCTL_ADMIN_PASSWORD='at least ten characters'
+export WSCTL_ADMIN_PASSWORD='at least twelve characters'
 node src/main.ts install \
   --company 'Example Hosting' --country DE --language en --time-zone Europe/Berlin --currency EUR \
   --name 'Ada Example' --email ada@example.com
@@ -151,7 +151,7 @@ not done stay in the database and are done after the next start.
 
 wsctl listens on `127.0.0.1:8080`. The web server in front of it has three duties: the certificate, to pass on the
 address of the visitor in `X-Forwarded-For`, and to let uploads through. Attachments of tickets can have up to ten files
-of 8 MB, unless you change that in the settings.
+of 8 MB, and files for customers to download up to 100 MB, unless you change that in the settings.
 
 `WSCTL_TRUSTED_PROXIES` has to name the web server, as a network such as `127.0.0.1/32`. Otherwise wsctl ignores the
 header, every visitor seems to come from the same address, and the [limits on sign-in](security.md#limits) count them
@@ -168,8 +168,8 @@ server {
     ssl_certificate     /etc/letsencrypt/live/my.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/my.example.com/privkey.pem;
 
-    # Ten files of 8 MB each, and the message.
-    client_max_body_size 90m;
+    # Ten files of 8 MB each with a message, or one of 100 MB to download.
+    client_max_body_size 110m;
 
     location / {
         proxy_pass http://127.0.0.1:8080;

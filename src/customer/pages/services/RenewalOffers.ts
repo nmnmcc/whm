@@ -53,11 +53,11 @@ export const RenewalOffers = Html.component({
         const name = words.translate(product);
         return domain === null ? name : texts.services.title(name, format.host(domain));
       };
-      const isIn = ({ service }: RenewalOffer) => Array.some(contents.renewals, ({ id }) => id === service.id);
+      const isIn = ({ service }: RenewalOffer) => Array.some(contents.renewedServices, ({ id }) => id === service.id);
       const putting = (offers: ReadonlyArray<RenewalOffer>) =>
         Message.Chosen({
-          change: Change.RenewalsAdded({
-            renewals: Array.map(offers, ({ service }) => ({ id: service.id, name: nameOf(service) })),
+          change: Change.ServicesRenewed({
+            services: Array.map(offers, ({ service }) => ({ id: service.id, name: nameOf(service) })),
           }),
         });
 

@@ -7,11 +7,10 @@ import { Array, Option, pipe, Record, Schema, String } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
+import { inserted, type Selection } from "#components/Insertion";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
 import { lists, Variable } from "#domain/Templates";
-
-import { inserted, type Selection } from "../support/Insertion.ts";
 
 const Part = Schema.Literals(["subject", "body"]);
 type Part = typeof Part.Type;
@@ -220,16 +219,17 @@ export const MailSheet = Html.component({
 
     const wrong = Array.filter([problems.subject, problems.body], (problem) => problem !== null);
     return h.div.class("stack").children(
-      ChipSet(h, {
-        props: {
-          label: own.insert,
-          layout: "scroll",
-          chips: Array.map(insertable, ({ label, variable }) =>
-            ChipSetItem.Assist({ value: variable, label, icon: "add" }),
-          ),
-        },
-        onEmit: (event) => (event._tag === "Pressed" ? Message.Pressed({ value: event.value }) : undefined),
-      }),
+      Array.isReadonlyArrayNonEmpty(insertable) &&
+        ChipSet(h, {
+          props: {
+            label: own.insert,
+            layout: "scroll",
+            chips: Array.map(insertable, ({ label, variable }) =>
+              ChipSetItem.Assist({ value: variable, label, icon: "add" }),
+            ),
+          },
+          onEmit: (event) => (event._tag === "Pressed" ? Message.Pressed({ value: event.value }) : undefined),
+        }),
       h.div.class("letter").children(
         h.label.class("letter-subject").children(
           h.span(own.subject),

@@ -3,9 +3,18 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CatalogChoices } from "../Catalog.ts";
+import { PriceAdoption, RegistrarCosts } from "../Costs.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { ExtensionEdit, ExtensionEntry, ExtensionInput } from "../Extensions.ts";
-import { OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import {
+  ExtensionCategoryInput,
+  ExtensionCategoryView,
+  ExtensionEdit,
+  ExtensionEntry,
+  ExtensionInput,
+  ExtensionsChange,
+} from "../Extensions.ts";
+import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
 import { ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
@@ -20,6 +29,8 @@ const product = { id: ProductId };
 const optionGroup = { id: OptionGroupId };
 const promotion = { id: PromotionId };
 const extension = { extension: Extension };
+const extensionCategory = { id: ExtensionCategoryId };
+const registrar = { registrar: RegistrarName };
 
 /** The order in which things are shown. One that is left out keeps its place. */
 const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).check(Schema.isMaxLength(2000));
@@ -71,6 +82,8 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.get("extensions", "/extensions", { success: Schema.Array(ExtensionEntry), error }),
     HttpApiEndpoint.post("addExtension", "/extensions", { payload: ExtensionInput, error }),
     HttpApiEndpoint.put("arrangeExtensions", "/extensions", { payload: orderOf(Extension), error }),
+    /** Changes the same of several at once. */
+    HttpApiEndpoint.patch("changeExtensions", "/extensions", { payload: ExtensionsChange, error }),
     HttpApiEndpoint.get("extension", "/extensions/:extension", { params: extension, success: ExtensionInput, error }),
     HttpApiEndpoint.put("editExtension", "/extensions/:extension", {
       params: extension,
@@ -78,6 +91,39 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       error,
     }),
     HttpApiEndpoint.delete("removeExtension", "/extensions/:extension", { params: extension, error }),
+
+    /** What customers look for extensions by. */
+    HttpApiEndpoint.get("extensionCategories", "/extension-categories", {
+      success: Schema.Array(ExtensionCategoryView),
+      error,
+    }),
+    HttpApiEndpoint.post("addExtensionCategory", "/extension-categories", {
+      payload: ExtensionCategoryInput,
+      success: ExtensionCategoryId,
+      error,
+    }),
+    HttpApiEndpoint.put("editExtensionCategory", "/extension-categories/:id", {
+      params: extensionCategory,
+      payload: ExtensionCategoryInput,
+      error,
+    }),
+    HttpApiEndpoint.delete("removeExtensionCategory", "/extension-categories/:id", {
+      params: extensionCategory,
+      error,
+    }),
+
+    /** What a registrar asks for each extension at this moment, beside what customers pay for it. */
+    HttpApiEndpoint.get("registrarCosts", "/registrars/:registrar/costs", {
+      params: registrar,
+      success: RegistrarCosts,
+      error,
+    }),
+    /** Makes prices from these costs. Extensions that are not on sale yet are from then on. */
+    HttpApiEndpoint.post("adoptPrices", "/registrars/:registrar/prices", {
+      params: registrar,
+      payload: PriceAdoption,
+      error,
+    }),
   )
   .annotate(NeedsOfStaff, "catalog")
   .middleware(StaffAccess)

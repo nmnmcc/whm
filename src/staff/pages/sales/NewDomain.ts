@@ -1,5 +1,5 @@
 /** A domain that a customer has already, as staff enter it. */
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,6 +15,7 @@ import { NewDomain as Input } from "#domain/Domains";
 import { CustomerId, DomainId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 import type { Assortment } from "#domain/Selling";
+import { HostName } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
@@ -74,7 +75,8 @@ export const NewDomain = Html.component({
               firstAmount: 0,
               isInvoiced: false,
               gateway: null,
-              idProtection: false,
+              language: null,
+              agreedExtras: [],
               nameservers: [],
               notes: "",
               registrant: registrantOf(contact, visit.reading.region),
@@ -93,7 +95,7 @@ export const NewDomain = Html.component({
                 texts,
                 fields,
                 { path: "", value, set: (next) => set({ ...value, ...next }) },
-                currency,
+                { name: Option.getOrNull(Schema.decodeOption(HostName)(value.name)), currency, premium: null },
               ),
               fields.lines(fields.cell("nameservers"), {
                 label: sales.domain.nameservers,

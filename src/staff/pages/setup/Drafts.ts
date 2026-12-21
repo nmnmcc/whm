@@ -1,6 +1,6 @@
 /** What a mail says: a tab for each language, and within it the mail to write and beside it how it arrives. */
 import { Tabs } from "@nmnmcc/material/Tabs";
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -69,13 +69,19 @@ const Preview = Html.component({
             .attr("lang", language)
             .children(
               h.strong(subject),
-              // Nothing in it can do anything, or ask for anything.
-              h.iframe.attrs({ srcdoc: html, sandbox: "", title: h.reads.texts.setup.mails.preview }),
+              // As mail programs show it, light or dark as the reader likes. Nothing in it can do anything,
+              // or ask for anything.
+              h.iframe
+                .class("mail-sample")
+                .attrs({ srcdoc: byDay(html), sandbox: "", title: h.reads.texts.setup.mails.preview }),
             ),
         ),
     });
   },
 });
+
+/** A mail without its style sheet, which no page lets in. It only says what is different at night. */
+const byDay = String.replace(/<style>.*?<\/style>/s, "");
 
 /** What a new mail begins with. */
 export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}}" };
@@ -152,8 +158,8 @@ export const DraftFields = <M, Whole extends object>(
           MailSheet(within, {
             props: {
               draft: draft.value,
-              // What is only there in this mail is what one looks for.
-              insertable: Array.map(Array.reverse(variables), (variable) => ({
+              // What is only there in this mail is what one looks for. Who may not change it inserts nothing.
+              insertable: Array.map(fields.maySend ? Array.reverse(variables) : [], (variable) => ({
                 variable,
                 label: own.short[variable],
                 about: texts.templates.variable[variable],

@@ -3,7 +3,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const logs: StaffTexts["logs"] = {
   when: "Quand",
   activities: {
+    withKey: (key: string) => `Avec la clé « ${key} »`,
     ofOne: "Seules les activités d’un client sont affichées.",
+    ofPerson: "Seules les activités au sujet de la connexion d’une personne sont affichées.",
+    ofKey: "Voici seulement ce que des programmes ont fait avec une clé d’API.",
     ofAll: "Afficher celles de tous les clients",
     by: "Fait par",
     about: (customer: string) => `pour ${customer}`,
@@ -72,6 +75,7 @@ export const logs: StaffTexts["logs"] = {
       empty: "Il ne contient rien d’autre que ce qu’il cite.",
       no_department: "Aucun service d’assistance n’a l’adresse à laquelle il a été envoyé.",
       customers_only: "Ce service d’assistance n’accepte que les e-mails des clients.",
+      replies_only: "Ce service d’assistance n’accepte les nouvelles demandes que sur le site.",
       ticket_closed: "La demande est fermée et les e-mails ne la rouvrent pas.",
     },
   },
@@ -103,6 +107,10 @@ export const logs: StaffTexts["logs"] = {
         "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
       wsctl:
         "Une partie du travail quotidien a échoué. Le journal du programme donne les détails. Rien n’est fait deux fois.",
+      store:
+        "C’est la réponse du stockage d’objets. Vérifiez le compartiment et ses clés. Les fichiers restent où ils sont jusqu’à ce qu’ils puissent être déplacés.",
+      backup:
+        "La sauvegarde n’a pas pu être faite ou déposée. Vérifiez où vont les sauvegardes et que pg_dump est installé sur ce serveur. La suivante est faite demain.",
     },
   },
   daily: {

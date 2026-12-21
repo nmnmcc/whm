@@ -1,13 +1,18 @@
 /** What the operator wants to know about the business: tables that the database computes, and the numbers of today. */
 import { Schema, Struct } from "effect";
 
-import { CalendarDate, max, min } from "./CalendarDate.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { CreditReason } from "./Credit.ts";
+import { Cycle } from "./Cycle.ts";
+import { CertificateState, Leading } from "./Hosted.ts";
+import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { Span, usualSpans } from "./Spans.ts";
+import { Span } from "./Spans.ts";
+import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { CancelKind } from "./Vocabulary.ts";
+import { CancelKind, CustomerStatus, DomainStatus, InvoiceStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** How long an invoice is overdue. */
 export const Age = Schema.Literals(["not_due", "up_to_30", "up_to_60", "up_to_90", "over_90"]);
@@ -32,18 +37,31 @@ export const Cell = Schema.TaggedUnion({
   Country: { value: CountryCode },
   /** The name by which wsctl knows a panel, a registrar or a processor. */
   Module: { value: Schema.String },
+  /** A module that takes payments, or something else that money came from. */
+  Gateway: { value: Schema.String },
+  Registrar: { value: Schema.String },
   Age: { value: Age },
   Cancellation: { value: CancelKind },
   Source: { value: Source },
   Answer: { value: Schema.Boolean },
+  CustomerStatus: { value: CustomerStatus },
+  ServiceStatus: { value: ServiceStatus },
+  DomainStatus: { value: DomainStatus },
+  InvoiceStatus: { value: InvoiceStatus },
+  Cycle: { value: Cycle },
+  Language: { value: Language },
+  Leading: { value: Leading },
+  Certificate: { value: CertificateState },
+  Suspension: { value: Suspension },
+  CreditReason: { value: CreditReason },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
 });
 export type Cell = typeof Cell.Type;
-type Kind = Exclude<Cell["_tag"], "Nothing">;
+export type CellKind = Exclude<Cell["_tag"], "Nothing">;
 
 /** A report about a period, or else about the present. */
-const about = <Columns extends Readonly<Record<string, Kind>>>(isDated: boolean, columns: Columns) => ({
+const about = <Columns extends Readonly<Record<string, CellKind>>>(isDated: boolean, columns: Columns) => ({
   isDated,
   columns,
 });
@@ -84,6 +102,19 @@ export const reports = {
     active: "Count",
     monthly: "Money",
   }),
+  /** The next twelve months, this one included, by the days on which what renews is due. What is to end is not in it. */
+  forecast: about(false, { month: "Month", currency: "Text", renewals: "Count", expected: "Money" }),
+  /** Each month beside the same month a year before. Customers and their orders count in the currency of the customer. */
+  year_on_year: about(true, {
+    month: "Month",
+    currency: "Text",
+    net: "Money",
+    netYearBefore: "Money",
+    newCustomers: "Count",
+    newCustomersYearBefore: "Count",
+    orders: "Count",
+    ordersYearBefore: "Count",
+  }),
   taxes: about(true, {
     month: "Month",
     tax: "Text",
@@ -114,6 +145,21 @@ export const reports = {
   aging: about(false, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
   /** Months in which nobody came are in it too. */
   customers: about(true, { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
+  /** Accounts that are not closed, by the country of their address. */
+  countries: about(false, { country: "Country", customers: "Count", withService: "Count" }),
+  /**
+   * How long services and domains live, from their registration until they
+   * end, or until today if they still live. Add-ons are not in it, as the day
+   * on which one ends is not kept.
+   */
+  lifetimes: about(false, {
+    source: "Source",
+    product: "Text",
+    cycle: "Cycle",
+    live: "Count",
+    ended: "Count",
+    months: "Decimal",
+  }),
   top_customers: about(true, {
     customer: "Text",
     email: "Text",
@@ -147,6 +193,53 @@ export const reports = {
     expiresOn: "Day",
     autoRenew: "Answer",
   }),
+  /** What happened on each day. */
+  daily: about(true, {
+    day: "Day",
+    newOrders: "Count",
+    acceptedOrders: "Count",
+    invoicesIssued: "Count",
+    invoicesPaid: "Count",
+    ticketsOpened: "Count",
+    ticketsAnswered: "Count",
+    cancellations: "Count",
+  }),
+  domain_notices: about(true, {
+    domain: "Domain",
+    customer: "Text",
+    expiresOn: "Day",
+    daysFromExpiry: "Count",
+    recipient: "Text",
+    sentOn: "Day",
+  }),
+  /** Services that are suspended now, those that are so the longest first. */
+  suspended: about(false, {
+    since: "Day",
+    customer: "Text",
+    product: "Text",
+    domain: "Domain",
+    reason: "Suspension",
+  }),
+  /** What came to the credit of accounts, day by day, and why. What was used of it is not in it. */
+  credit_given: about(true, {
+    day: "Day",
+    customer: "Text",
+    reason: "CreditReason",
+    currency: "Text",
+    amount: "Money",
+  }),
+  /** Those that need care first. */
+  hosted_domains: about(false, {
+    domain: "Domain",
+    customer: "Text",
+    server: "Text",
+    leading: "Leading",
+    addresses: "Text",
+    certificate: "Certificate",
+    issuer: "Text",
+    validUntil: "Day",
+    checkedOn: "Day",
+  }),
   servers: about(false, {
     server: "Text",
     module: "Module",
@@ -162,6 +255,36 @@ export const reports = {
     firstReplyHours: "Decimal",
     rating: "Decimal",
   }),
+  tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
+  /** What each administrator answered customers, month by month. Notes among staff are not in it. */
+  answers: about(true, { month: "Month", administrator: "Text", answers: "Count", tickets: "Count" }),
+  scores: about(true, { administrator: "Text", opinions: "Count", rating: "Decimal" }),
+  opinions: about(true, { givenOn: "Day", ticket: "Text", customer: "Text", rating: "Decimal", comment: "Text" }),
+  /** Scores of two or less, each with the last answer of the one who was scored. */
+  low_scores: about(true, {
+    givenOn: "Day",
+    ticket: "Text",
+    administrator: "Text",
+    score: "Count",
+    comment: "Text",
+    answer: "Text",
+  }),
+  /** Projects that were begun in the period, and how far they have come. */
+  projects: about(true, {
+    project: "Text",
+    customer: "Text",
+    responsible: "Text",
+    createdOn: "Day",
+    dueOn: "Day",
+    isDone: "Answer",
+    tasks: "Count",
+    tasksDone: "Count",
+    hours: "Decimal",
+  }),
+  /** Time that was worked in the period, by whom and on what. */
+  project_time: about(true, { administrator: "Text", project: "Text", hours: "Decimal", billedHours: "Decimal" }),
+  /** What was paid in the period for time worked on projects. Credit notes count against it. */
+  project_money: about(true, { project: "Text", customer: "Text", currency: "Text", invoices: "Count", paid: "Money" }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));
@@ -173,19 +296,6 @@ export type ColumnName<Name extends ReportName = ReportName> = {
 }[Name];
 
 /** The first and the last day. Without them it is the last twelve months, the current one included. */
-export const ReportFilter = Schema.Struct({
-  from: Schema.optionalKey(CalendarDate),
-  until: Schema.optionalKey(CalendarDate),
-});
-export type ReportFilter = typeof ReportFilter.Type;
-
-/** The time that a report is about. Two days enclose it, whichever is named first. */
-export const periodOf = (filter: ReportFilter, today: CalendarDate): Span => {
-  const until = filter.until ?? today;
-  const from = filter.from ?? usualSpans(until).twelve_months.from;
-  return { from: min(from, until), until: max(from, until) };
-};
-
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;
 
@@ -205,6 +315,8 @@ export const Overview = Schema.Struct({
   overdueInvoices: Schema.Int,
   cancelRequests: Schema.Int,
   pendingServices: Schema.Int,
+  /** Differences at registrars that staff have not decided about yet. */
+  domainFindings: Schema.Int,
   failures: Schema.Int,
   activeServices: Schema.Int,
   activeDomains: Schema.Int,

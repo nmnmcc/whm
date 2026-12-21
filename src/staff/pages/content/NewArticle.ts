@@ -15,6 +15,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { articleFields } from "./ArticleFields.ts";
+import { ListPictures, newestOf, PictureForm } from "./PictureForm.ts";
 import { ListCategories } from "./Sections.ts";
 
 class AddArticle extends UiHttpApi.CommandService<AddArticle>()("staff/AddArticle", {
@@ -39,7 +40,10 @@ export const NewArticle = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { categories: { query: ListCategories, args: () => ({}) } },
+  queries: {
+    categories: { query: ListCategories, args: () => ({}) },
+    pictures: { query: ListPictures, args: () => ({ query: {} }) },
+  },
 })
   .make({
     init: () => null,
@@ -60,23 +64,32 @@ export const NewArticle = Html.component({
                       own.noCategories,
                       h.a.attr("href", StaffRoute.Categories.href({ search: { edit: "new" } })).children(sections.add),
                     )
-                : AddForm(h, {
-                    props: {
-                      subject: null,
-                      initial: {
-                        title: {},
-                        body: {},
-                        categoryId: categories.length === 1 ? (categories[0]?.id ?? "") : "",
-                        hidden: false,
+                : h.div.class("beside").children(
+                    AddForm(h, {
+                      props: {
+                        subject: null,
+                        initial: {
+                          title: {},
+                          body: {},
+                          categoryId: categories.length === 1 ? (categories[0]?.id ?? "") : "",
+                          readers: "everyone",
+                          position: 0,
+                          tags: [],
+                        },
                       },
-                    },
-                    onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-                    view: (form) =>
-                      articleFields(Fields.of(h, words, form), h.reads, categories, StaffRoute.Articles.href()),
-                  }),
+                      onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+                      view: (form) =>
+                        articleFields(Fields.of(h, words, form), h.reads, {
+                          categories,
+                          pictures: newestOf(h.queries.pictures),
+                          back: StaffRoute.Articles.href(),
+                        }),
+                    }),
+                    h.aside.class("card").children(PictureForm(h, {})),
+                  ),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListCategories.layer, AddArticle.layer]));
+  .pipe(Component.provide([ListCategories.layer, ListPictures.layer, AddArticle.layer]));

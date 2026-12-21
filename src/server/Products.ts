@@ -201,6 +201,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "id",
       "name",
       "description",
+      "searchTexts",
       "kind",
       "suspendsParent",
       "quantities",

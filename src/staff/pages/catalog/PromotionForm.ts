@@ -108,7 +108,7 @@ export const PromotionInputs = <M>(
       );
   };
 
-  return form.root(h.form.class("stack stack-l")).children(
+  return fields.sections(
     h.section.class("form").children(
       fields.text(fields.cell("code"), { label: own.code, hint: own.codeHint }),
       fields.select(

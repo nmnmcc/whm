@@ -2,53 +2,132 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
+import type { Delegation } from "#domain/Domains";
+import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
+import type { ContactsInput } from "#domain/Registrant";
+import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from "#domain/Zone";
 
+import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
+import * as Findings from "../Findings.ts";
 import * as Holdings from "../Holdings.ts";
+import * as Hosted from "../Hosted.ts";
+import * as Management from "../Management.ts";
+import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
+import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
+import * as Renewals from "../Renewals.ts";
+import * as Whois from "../Whois.ts";
 import { changeOwn, readOwn } from "./Account.ts";
-import { explained, wished } from "./Elsewhere.ts";
+import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
 
-const shown = <A>(code: A) => ({ code });
+interface Asked {
+  readonly params: { readonly id: DomainId };
+}
+interface Told<Payload> extends Asked {
+  readonly payload: Payload;
+}
+
+/** What both sides have done at the registrar of a domain. They differ in whose domains they reach, and in what they learn. */
+const atRegistrar = <E2, R2>(
+  subjectOf: (id: DomainId) => Effect.Effect<Subject, E2, R2>,
+  said: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
+) => {
+  const at = <A, E, R>(id: DomainId, run: (subject: Subject) => Effect.Effect<A, E | ModuleError, R>) =>
+    said(Effect.flatMap(subjectOf(id), run));
+  return {
+    information: ({ params: { id } }: Asked) => at(id, Registration.information),
+    setNameservers: ({ params: { id }, payload }: Told<{ readonly nameservers: Delegation | null }>) =>
+      at(id, (subject) => Management.setNameservers(subject, payload.nameservers)),
+    setLock: ({ params: { id }, payload }: Told<{ readonly isLocked: boolean }>) =>
+      at(id, (subject) => Management.setLock(subject, payload.isLocked)),
+    showAuthCode: ({ params: { id } }: Asked) => Effect.map(at(id, Management.authCode), (code) => ({ code })),
+    contacts: ({ params: { id } }: Asked) => at(id, Management.contacts),
+    setContacts: ({ params: { id }, payload }: Told<ContactsInput>) =>
+      at(id, (subject) => Management.setContacts(subject, payload)),
+    verification: ({ params: { id } }: Asked) => at(id, Management.verification),
+    resendVerification: ({ params: { id } }: Asked) => at(id, Management.resendVerification),
+    records: ({ params: { id } }: Asked) => at(id, Management.records),
+    setRecords: ({ params: { id }, payload }: Told<ZoneInput>) =>
+      at(id, (subject) => Management.setRecords(subject, payload)),
+    forwards: ({ params: { id } }: Asked) => at(id, Management.forwards),
+    setForwards: ({ params: { id }, payload }: Told<ForwardsInput>) =>
+      at(id, (subject) => Management.setForwards(subject, payload)),
+    hosts: ({ params: { id } }: Asked) => at(id, Management.hosts),
+    setHost: ({ params: { id }, payload }: Told<HostInput>) =>
+      at(id, (subject) => Management.setHost(subject, payload)),
+    removeHost: ({
+      params: { id, label },
+    }: {
+      readonly params: { readonly id: DomainId; readonly label: HostLabel };
+    }) => at(id, (subject) => Management.removeHost(subject, label)),
+    release: ({ params: { id }, payload }: Told<{ readonly tag: RegistryTag }>) =>
+      at(id, (subject) => Management.release(subject, payload.tag)),
+    remove: ({ params: { id } }: Asked) => at(id, Management.remove),
+  };
+};
 
 export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Domains.list(query)),
     get: ({ params }) => readOwn(Domains.view(params.id)),
-    information: ({ params: { id } }) => wished((customerId) => Registration.information({ customerId, id })),
-    setNameservers: ({ params: { id }, payload }) =>
-      wished((customerId) => Registration.setNameservers({ customerId, id }, payload.nameservers)),
-    setLock: ({ params: { id }, payload }) =>
-      wished((customerId) => Registration.setLock({ customerId, id }, payload.isLocked)),
-    showAuthCode: ({ params: { id } }) =>
-      Effect.map(
-        wished((customerId) => Registration.authCode({ customerId, id })),
-        shown,
-      ),
+    renewals: ({ query }) => readOwn(Renewals.renewable(query)),
+    renewMany: ({ payload }) => readOwn(Renewals.shortest(payload.ids)),
+    ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
+    changeMany: ({ payload }) =>
+      Effect.gen(function* () {
+        const customerId = yield* manyWisher;
+        const domains = yield* inquiry(Domains.subjectsOf(payload.ids, customerId));
+        return yield* Management.changeMany(domains, payload.change, summarized);
+      }),
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
+    extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
+    orderExtra: ({ params, payload }) =>
+      Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), (invoice) => invoice ?? null),
+    endExtra: ({ params }) => changeOwn(DomainExtras.end(params.id, params.extra)),
   }),
 );
 
-/** Has something done at the registrar of a domain, whoever its customer is. */
-const at = <A, E, R>(id: DomainId, run: (subject: Registration.Subject) => Effect.Effect<A, E, R>) =>
-  explained(Effect.flatMap(inquiry(Domains.subjectOf(id)), run));
+const subjectOf = (id: DomainId) => inquiry(Domains.subjectOf(id));
 
 export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Domains.staffList(query)),
+    findings: ({ query }) => inquiry(Findings.list(query)),
+    whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(Domains.staffView(params.id)),
-    edit: ({ params, payload }) => operation(Domains.withOwnerOf(params.id)(Domains.edit(params.id, payload))),
+    edit: ({ params, payload }) =>
+      operation(
+        Domains.withOwnerOf(params.id)(
+          Effect.andThen(Domains.edit(params.id, payload), DomainExtras.settle(params.id, payload.agreedExtras)),
+        ),
+      ),
     handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
-    remove: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
-    work: ({ params, payload }) => at(params.id, (subject) => Registration.run(subject, payload.work)),
-    information: ({ params }) => at(params.id, Registration.information),
-    setNameservers: ({ params, payload }) =>
-      at(params.id, (subject) => Registration.setNameservers(subject, payload.nameservers)),
-    setLock: ({ params, payload }) => at(params.id, (subject) => Registration.setLock(subject, payload.isLocked)),
-    showAuthCode: ({ params }) => Effect.map(at(params.id, Registration.authCode), shown),
+    removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
+    work: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
+    ...atRegistrar(subjectOf, explained),
+    changeMany: ({ payload }) =>
+      Effect.flatMap(inquiry(Domains.subjectsOf(payload.ids)), (domains) =>
+        Management.changeMany(domains, payload.change, explained),
+      ),
     setAutoRenew: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Domains.setAutoRenew(params.id, payload.isAutomatic))),
+  }),
+);
+
+export const HostedLive = HttpApiBuilder.group(Api, "hosted", (handlers) =>
+  handlers.handleAll({
+    look: ({ params }) => readOwn(Hosted.ofService(params.id)),
+  }),
+);
+
+export const StaffHostedLive = HttpApiBuilder.group(Api, "staffHosted", (handlers) =>
+  handlers.handleAll({
+    look: ({ params }) => inquiry(Hosted.staffOfService(params.id)),
+    list: ({ query }) => inquiry(Hosted.list(query)),
+    lookAgain: () => operation(Hosted.lookAgain),
   }),
 );

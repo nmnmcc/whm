@@ -2,6 +2,30 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Renovações previstas",
+      about:
+        "Quanto os serviços, adicionais e domínios ativos que se renovam vão render nos próximos doze meses, pelo mês de vencimento, conforme o combinado e com o desconto dos grupos de clientes. Serviços cujo cancelamento o cliente pediu não estão incluídos.",
+    },
+    year_on_year: {
+      title: "Comparação com o ano anterior",
+      about:
+        "Receita líquida, novos clientes e pedidos de cada mês ao lado do mesmo mês um ano antes. Os clientes e seus pedidos contam na moeda do cliente.",
+    },
+    countries: {
+      title: "Clientes por país",
+      about: "Contas que não estão encerradas, pelo país do endereço, e quantas delas têm um serviço ativo.",
+    },
+    lifetimes: {
+      title: "Duração dos serviços",
+      about:
+        "Quantos serviços e domínios ainda estão ativos e quantos terminaram, e quantos meses duraram em média: do registro até o fim, ou até hoje. Os adicionais não estão incluídos, pois o dia em que um termina não é guardado.",
+    },
+    daily: {
+      title: "Trabalho por dia",
+      about:
+        "Pedidos feitos e aceitos, faturas emitidas e pagas, chamados abertos e respondidos, e pedidos de cancelamento de cada dia.",
+    },
     income: {
       title: "Receita por mês",
       about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento.",
@@ -19,16 +43,20 @@ export const report: Messages["report"] = {
       title: "Receita recorrente mensal",
       about: "Quanto os serviços, adicionais e domínios ativos rendem por mês, seja qual for o ciclo de cobrança.",
     },
-    taxes: { title: "Impostos", about: "Impostos sobre faturas pagas, pela data do pagamento." },
+    taxes: {
+      title: "Impostos",
+      about:
+        "Impostos sobre faturas pagas, pela data do pagamento. O que corrige uma fatura paga conta na sua própria data.",
+    },
     tax_by_country: {
       title: "Impostos por país",
       about:
-        "Impostos sobre faturas pagas no período, por país do comprador e alíquota, como pede o balcão único (OSS) da União Europeia. A autoliquidação tem um relatório próprio.",
+        "Impostos sobre faturas pagas no período, por país do comprador e alíquota, como pede o balcão único (OSS) da União Europeia. A autoliquidação tem um relatório próprio. O que corrige uma fatura paga conta na sua própria data.",
     },
     reverse_charge: {
       title: "Autoliquidação do IVA",
       about:
-        "O que empresas de outros países pagaram no período e cujo imposto elas mesmas devem, por número de IVA, como pede a declaração recapitulativa.",
+        "O que empresas de outros países pagaram no período e cujo imposto elas mesmas devem, por número de IVA, como pede a declaração recapitulativa. O que corrige uma fatura paga conta na sua própria data.",
     },
     aging: { title: "Faturas em aberto", about: "O que ainda falta pagar, conforme o tempo de atraso." },
     customers: {
@@ -45,13 +73,88 @@ export const report: Messages["report"] = {
     affiliates: { title: "Afiliados", about: "Quem seus afiliados trouxeram e quanto ganharam com isso." },
     cancellations: { title: "Cancelamentos", about: "Quais serviços os clientes pediram para encerrar e por quê." },
     domains: { title: "Domínios a expirar", about: "Domínios que expiram em até 60 dias." },
+    domain_notices: {
+      title: "Avisos de expiração",
+      about:
+        "Quem foi avisado, e quando, de que um domínio vai expirar ou expirou, como prova para os registros. Os dias antes da expiração são negativos.",
+    },
+    hosted_domains: {
+      title: "Domínios hospedados",
+      about:
+        "Para onde os nomes dos domínios hospedados levavam e quais certificados os sites apresentavam na última verificação, começando pelos que precisam de atenção.",
+    },
     servers: { title: "Carga dos servidores", about: "Quantos serviços há em cada servidor." },
     support: {
       title: "Suporte por departamento",
       about: "Chamados abertos no período e a rapidez e a qualidade das respostas.",
     },
+    tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas que têm hoje." },
+    scores: {
+      title: "Opiniões sobre a equipe",
+      about: "Como foi a ajuda de cada membro da equipe, segundo os clientes com chamados encerrados.",
+    },
+    opinions: {
+      title: "Opiniões sobre os chamados",
+      about: "O que os clientes disseram depois que os chamados foram encerrados.",
+    },
+    answers: {
+      title: "Respostas por membro da equipe",
+      about:
+        "O que cada membro da equipe respondeu aos clientes em cada mês, e em quantos chamados. Notas internas não contam.",
+    },
+    low_scores: {
+      title: "Notas baixas",
+      about: "Notas um ou dois depois que um chamado foi fechado, com a última resposta do membro da equipe avaliado.",
+    },
+    suspended: {
+      title: "Serviços suspensos",
+      about: "Serviços suspensos agora, com o motivo, os suspensos há mais tempo primeiro.",
+    },
+    credit_given: {
+      title: "Crédito concedido",
+      about: "O que entrou no crédito das contas a cada dia, e por quê. O que foi usado dele não está incluído.",
+    },
+    projects: {
+      title: "Projetos",
+      about: "Projetos iniciados no período, o andamento deles e quanto tempo foi trabalhado neles.",
+    },
+    project_time: {
+      title: "Horas trabalhadas",
+      about: "As horas trabalhadas em projetos no período, por pessoa e por projeto, e quanto delas foi cobrado.",
+    },
+    project_money: {
+      title: "Receita de projetos",
+      about:
+        "O que os clientes pagaram no período pelas horas trabalhadas em projetos, descontado o que as notas de crédito devolveram.",
+    },
   },
   column: {
+    renewals: "Renovações",
+    expected: "Previsto",
+    netYearBefore: "Líquido um ano antes",
+    newCustomersYearBefore: "Novos clientes um ano antes",
+    ordersYearBefore: "Pedidos um ano antes",
+    customers: "Clientes",
+    live: "Ainda ativos",
+    ended: "Encerrados",
+    months: "Meses em média",
+    newOrders: "Pedidos feitos",
+    acceptedOrders: "Pedidos aceitos",
+    invoicesIssued: "Faturas emitidas",
+    invoicesPaid: "Faturas pagas",
+    ticketsOpened: "Chamados abertos",
+    ticketsAnswered: "Chamados respondidos",
+    cancellations: "Pedidos de cancelamento",
+    administrator: "Membro da equipe",
+    opinions: "Opiniões",
+    givenOn: "Data da opinião",
+    comment: "Comentário",
+    since: "Desde",
+    answers: "Respostas",
+    score: "Nota",
+    answer: "Última resposta",
+    ticket: "Chamado",
+    tag: "Etiqueta",
     month: "Mês",
     currency: "Moeda",
     payments: "Pagamentos",
@@ -95,6 +198,9 @@ export const report: Messages["report"] = {
     reason: "Motivo",
     registrar: "Registrador",
     expiresOn: "Expira em",
+    daysFromExpiry: "Dias desde a expiração",
+    recipient: "Destinatário",
+    sentOn: "Enviado em",
     autoRenew: "Renovação automática",
     server: "Servidor",
     module: "Módulo",
@@ -104,8 +210,52 @@ export const report: Messages["report"] = {
     department: "Departamento",
     tickets: "Chamados",
     stillOpen: "Ainda abertos",
+    project: "Projeto",
+    responsible: "Responsável",
+    createdOn: "Iniciado em",
+    isDone: "Concluído",
+    tasks: "Tarefas",
+    tasksDone: "Tarefas concluídas",
+    hours: "Horas",
+    billedHours: "Horas cobradas",
     firstReplyHours: "Tempo mediano até a primeira resposta (horas)",
     rating: "Avaliação média",
+    company: "Empresa",
+    phone: "Telefone",
+    language: "Idioma",
+    group: "Grupo de clientes",
+    status: "Status",
+    marketing: "Quer receber novidades e ofertas",
+    registeredOn: "Registrado em",
+    lastSignIn: "Último acesso",
+    nextDue: "Próximo vencimento",
+    quantity: "Quantidade",
+    endsOn: "Termina em",
+    recurring: "Valor recorrente",
+    number: "Número",
+    issuedOn: "Emitida em",
+    dueOn: "Vencimento",
+    paidOn: "Paga em",
+    subtotal: "Subtotal",
+    taxes: "Impostos",
+    total: "Total",
+    paid: "Pago",
+    cycle: "Ciclo de cobrança",
+    day: "Data",
+    invoice: "Fatura",
+    reference: "Referência",
+    amount: "Valor",
+    fee: "Taxa",
+    description: "Histórico",
+    document: "Documento",
+    debitAccount: "Conta de débito",
+    creditAccount: "Conta de crédito",
+    leading: "Leva a",
+    addresses: "Endereços",
+    certificate: "Certificado",
+    issuer: "Emitido por",
+    validUntil: "Válido até",
+    checkedOn: "Verificado em",
   },
   age: {
     not_due: "A vencer",

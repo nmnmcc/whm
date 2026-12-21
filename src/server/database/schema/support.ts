@@ -17,7 +17,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import type { DownloadAccess } from "#domain/Downloads";
 import type {
+  ActivityId,
   AdminId,
   AnnouncementId,
   ArticleId,
@@ -27,29 +29,54 @@ import type {
   ContactId,
   CustomerId,
   DepartmentId,
+  DownloadId,
   NetworkIssueId,
+  PictureId,
+  ProductId,
   ServerId,
   ServiceId,
   TicketId,
+  TicketPlanId,
   TicketReplyId,
+  TicketRuleId,
 } from "#domain/Ids";
+import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import type { PictureType } from "#domain/Pictures";
+import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import type { TicketNumber } from "#domain/Support";
-import { Email } from "#domain/Text";
+import { Email, Tag } from "#domain/Text";
+import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
-import { IssueKind, IssueStatus, Priority, ReplyAuthor, TicketStatus } from "#domain/Vocabulary";
+import {
+  Closers,
+  type Hue,
+  IssueKind,
+  IssueStatus,
+  type Notation,
+  PlanLimit,
+  PlanState,
+  Priority,
+  Readers,
+  ReplyAuthor,
+  TicketMeaning,
+} from "#domain/Vocabulary";
 
-import { id, instant, json } from "../columns.ts";
-import { servers } from "./catalog.ts";
+import { address, id, instant, json } from "../columns.ts";
+import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
-import { admins } from "./system.ts";
+import { admins, storeOf } from "./system.ts";
 
+export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
 export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
-export const ticketStatus = pgEnum("ticket_status", TicketStatus.literals);
+export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
+export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
+export const closers = pgEnum("closers", Closers.literals);
+export const planState = pgEnum("plan_state", PlanState.literals);
 
 /** Receives tickets, also those that arrive as mail to its address. */
 export const departments = snakeCase.table(
@@ -60,7 +87,11 @@ export const departments = snakeCase.table(
     email: text().$type<Email>(),
     description: json(TranslatedNotes).notNull().default({}),
     customersOnly: boolean().notNull().default(true),
+    opensByMail: boolean().notNull().default(true),
     hidden: boolean().notNull().default(false),
+    confirms: boolean().notNull().default(true),
+    closedBy: closers().notNull().default("requester"),
+    asksOpinion: boolean().notNull().default(false),
     position: integer().notNull().default(0),
   },
   (t) => [
@@ -82,6 +113,36 @@ export const adminDepartments = snakeCase.table(
       .references(() => departments.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.adminId, t.departmentId] })],
+);
+
+/** What can be the matter with a ticket. Those that wsctl gives by itself have words for names, and always exist. */
+export const ticketStatuses = snakeCase.table(
+  "ticket_statuses",
+  {
+    id: text()
+      .$type<TicketStatusId>()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    name: json(TranslatedNotes).notNull(),
+    hue: text().$type<Hue>(),
+    meaning: ticketMeaning().notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [
+    check(
+      "ticket_statuses_name",
+      sql`${t.id} in ('open', 'customer_reply', 'answered', 'closed') or ${t.name} <> '{}'`,
+    ),
+    check(
+      "ticket_statuses_meaning",
+      sql`case ${t.id}
+        when 'open' then ${t.meaning} = 'waiting'
+        when 'customer_reply' then ${t.meaning} = 'waiting'
+        when 'answered' then ${t.meaning} in ('resting', 'held')
+        when 'closed' then ${t.meaning} = 'done'
+        else true end`,
+    ),
+  ],
 );
 
 /** A conversation opened by a customer, a contact, or a guest of whom only name and address are known. */
@@ -115,10 +176,26 @@ export const tickets = snakeCase.table(
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
-    status: ticketStatus().notNull().default("open"),
+    status: text()
+      .$type<TicketStatusId>()
+      .notNull()
+      .default("open")
+      .references(() => ticketStatuses.id),
     priority: priority().notNull().default("medium"),
-    flagged: boolean().notNull().default(false),
+    /** Whether it stands at the top of the list. */
+    pinned: boolean().notNull().default(false),
+    /** Words by which staff find it again. */
+    tags: json(Schema.Array(Tag)).notNull().default([]),
+    /** Who may close it, if that is not as the department says. */
+    closedBy: closers(),
+    /** Whether the requester was asked for an opinion, which happens once. */
+    askedOpinion: boolean().notNull().default(false),
+    /** When somebody has written last, be it who asked or staff. */
     lastReplyAt: instant().notNull(),
+    /** When who asked has written first since staff have answered, or else the same as the last message. */
+    queuedAt: instant()
+      .notNull()
+      .default(sql`now()`),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -127,9 +204,8 @@ export const tickets = snakeCase.table(
     unique().on(t.number),
     index().on(t.customerId, t.lastReplyAt),
     index().on(t.guestEmail),
-    index("tickets_open")
-      .on(t.status, t.lastReplyAt)
-      .where(sql`${t.status} <> 'closed'`),
+    index().on(t.status, t.lastReplyAt),
+    index().using("gin", t.tags),
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null
@@ -137,6 +213,69 @@ export const tickets = snakeCase.table(
         else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 end`,
     ),
   ],
+);
+
+/** A ticket that has become a part of another one. Its number and its key lead there. */
+export const ticketAliases = snakeCase.table(
+  "ticket_aliases",
+  {
+    /** The ID that the ticket had. */
+    id: uuid().$type<TicketId>().primaryKey(),
+    number: text().$type<TicketNumber>().notNull(),
+    /** Only of the guest who has the other ticket now. */
+    accessKey: text(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [unique().on(t.number), index().on(t.ticketId)],
+);
+
+/** What whoever asked says about the help that they got. */
+export const ticketOpinions = snakeCase.table("ticket_opinions", {
+  ticketId: uuid()
+    .$type<TicketId>()
+    .primaryKey()
+    .references(() => tickets.id, { onDelete: "cascade" }),
+  comment: text().notNull(),
+  createdAt: instant().notNull(),
+});
+
+/** How good the help of somebody was who has answered, in the same opinion. */
+export const ticketScores = snakeCase.table(
+  "ticket_scores",
+  {
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => ticketOpinions.ticketId, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    score: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ticketId, t.adminId] }),
+    check("ticket_scores_score", sql`${t.score} between 1 and 5`),
+  ],
+);
+
+/** Who gets a mail about everything that happens to a ticket. */
+export const ticketWatchers = snakeCase.table(
+  "ticket_watchers",
+  {
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
 );
 
 /** One message of a ticket. Who wrote it is the administrator or contact it names, or else the requester. */
@@ -158,6 +297,7 @@ export const ticketReplies = snakeCase.table(
     /** The address of someone who wrote by mail because they get copies, if it was not the requester. */
     sender: text().$type<Email>(),
     message: text().notNull(),
+    notation: text().$type<Notation>().notNull().default("markdown"),
     /** A note among staff. */
     internal: boolean().notNull().default(false),
     /** It came by mail from someone who has no part in the ticket, and waits for staff to let it in. */
@@ -166,6 +306,8 @@ export const ticketReplies = snakeCase.table(
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
+    /** When staff changed what it says. */
+    editedAt: instant(),
   },
   (t) => [
     index().on(t.ticketId, t.id),
@@ -194,18 +336,152 @@ export const attachments = snakeCase.table(
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name in the directory of attachments. */
+    /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
+    storeId: storeOf(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.replyId), unique().on(t.storedAs)],
+  (t) => [index().on(t.replyId), unique().on(t.storedAs), index().on(t.storeId)],
+);
+
+/** What a rule or a plan does with a ticket. Those who are gone cannot be given any, which the two see in their own ways. */
+const action = () => ({
+  departmentId: uuid()
+    .$type<DepartmentId>()
+    .references(() => departments.id),
+  status: text()
+    .$type<TicketStatusId>()
+    .references(() => ticketStatuses.id),
+  priority: priority(),
+  pinned: boolean(),
+  note: text().notNull(),
+  answer: text().notNull(),
+});
+
+/** What is done with every ticket that is left waiting for too long. */
+export const ticketRules = snakeCase.table(
+  "ticket_rules",
+  {
+    id: id<TicketRuleId>(),
+    name: text().notNull(),
+    priorities: json(Schema.Array(Priority)).notNull(),
+    silentMinutes: integer().notNull(),
+    ...action(),
+    /** Somebody to whom a rule gives tickets cannot be deleted before that is settled. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
+    tellsDepartment: boolean().notNull(),
+    /** Tickets that are older are not its matter. */
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`)],
+);
+
+const ofRule = () =>
+  uuid()
+    .$type<TicketRuleId>()
+    .notNull()
+    .references(() => ticketRules.id, { onDelete: "cascade" });
+
+/**
+ * The departments that a rule is about. One of them cannot be deleted without
+ * another in its place, as a rule without any is about all.
+ */
+export const ticketRuleDepartments = snakeCase.table(
+  "ticket_rule_departments",
+  {
+    ruleId: ofRule(),
+    departmentId: uuid()
+      .$type<DepartmentId>()
+      .notNull()
+      .references(() => departments.id),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.departmentId] })],
+);
+
+/** The statuses that a rule is about. */
+export const ticketRuleStatuses = snakeCase.table(
+  "ticket_rule_statuses",
+  {
+    ruleId: ofRule(),
+    status: text()
+      .$type<TicketStatusId>()
+      .notNull()
+      .references(() => ticketStatuses.id),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.status] })],
+);
+
+/** Who gets a mail when a rule has done something. */
+export const ticketRuleReaders = snakeCase.table(
+  "ticket_rule_readers",
+  {
+    ruleId: ofRule(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.adminId] })],
+);
+
+/** The tickets with which a rule is done, until somebody writes in them again. */
+export const ticketRuleRuns = snakeCase.table(
+  "ticket_rule_runs",
+  {
+    ruleId: ofRule(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ruleId, t.ticketId] }), index().on(t.ticketId)],
+);
+
+/** What is done once with one ticket. */
+export const ticketPlans = snakeCase.table(
+  "ticket_plans",
+  {
+    id: id<TicketPlanId>(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    /** Who has planned it, and writes what is written then. */
+    plannerId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    dueAt: instant().notNull(),
+    limit: planLimit().notNull(),
+    /** The last thing that had happened to the ticket when it was planned. */
+    since: uuid().$type<ActivityId>().notNull(),
+    ...action(),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    state: planState().notNull().default("planned"),
+    /** When it was tried first, if it did not work at once. */
+    triedAt: instant(),
+    trouble: json(Trouble),
+  },
+  (t) => [
+    index().on(t.ticketId, t.dueAt),
+    index("ticket_plans_open")
+      .on(t.dueAt)
+      .where(sql`${t.state} = 'planned'`),
+    check("ticket_plans_failed", sql`${t.state} <> 'failed' or ${t.trouble} is not null`),
+  ],
 );
 
 /** An answer staff can insert. */
 export const cannedReplies = snakeCase.table("canned_replies", {
   id: id<CannedReplyId>(),
+  category: text().notNull().default(""),
   name: text().notNull(),
   message: text().notNull(),
 });
@@ -216,6 +492,10 @@ export const announcements = snakeCase.table("announcements", {
   body: json(TranslatedBody).notNull(),
   published: boolean().notNull().default(false),
   publishedAt: instant()
+    .notNull()
+    .default(sql`now()`),
+  /** Feed readers learn by it what has become another text. */
+  updatedAt: instant()
     .notNull()
     .default(sql`now()`),
 });
@@ -229,7 +509,7 @@ export const categories = snakeCase.table(
       .$type<CategoryId>()
       .references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
     name: json(TranslatedLine).notNull(),
-    hidden: boolean().notNull().default(false),
+    readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
   },
   (t) => [index().on(t.parentId)],
@@ -247,14 +527,89 @@ export const articles = snakeCase.table(
     body: json(TranslatedBody).notNull(),
     /** The title and the body in every language, in the form in which texts are compared when someone searches. */
     searchable: text().notNull(),
+    /** What search engines show. */
+    searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     views: bigint({ mode: "number" }).notNull().default(0),
     useful: bigint({ mode: "number" }).notNull().default(0),
-    hidden: boolean().notNull().default(false),
+    useless: bigint({ mode: "number" }).notNull().default(0),
+    readers: readers().notNull().default("everyone"),
+    position: integer().notNull().default(0),
+    tags: json(Schema.Array(Tag)).notNull().default([]),
     updatedAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.categoryId)],
+  (t) => [index().on(t.categoryId), index().using("gin", t.tags)],
+);
+
+/** Files for customers. Each is either in the directory of files or elsewhere. */
+export const downloads = snakeCase.table(
+  "downloads",
+  {
+    id: id<DownloadId>(),
+    categoryId: uuid()
+      .$type<CategoryId>()
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    title: json(TranslatedLine).notNull(),
+    body: json(TranslatedNotes).notNull(),
+    /** The same as for an article. */
+    searchable: text().notNull(),
+    /** For `Owners` the two tables below say of what. */
+    access: text().$type<DownloadAccess["_tag"]>().notNull(),
+    position: integer().notNull().default(0),
+    url: address(),
+    name: text(),
+    size: bigint({ mode: "number" }),
+    storedAs: text(),
+    storeId: storeOf(),
+    downloads: bigint({ mode: "number" }).notNull().default(0),
+    updatedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.categoryId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
+    check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
+    check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}) in (0, 3)`),
+    check("downloads_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
+  ],
+);
+
+/** The products whose customers can have a file. A product is not deleted as long as there is one for it. */
+export const downloadProducts = snakeCase.table(
+  "download_products",
+  {
+    downloadId: uuid()
+      .$type<DownloadId>()
+      .notNull()
+      .references(() => downloads.id, { onDelete: "cascade" }),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
+);
+
+/** Pictures that texts of the operator show. */
+export const pictures = snakeCase.table(
+  "pictures",
+  {
+    id: id<PictureId>(),
+    name: text().notNull(),
+    type: text().$type<PictureType>().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** Tells customers about an outage or maintenance. */
@@ -270,4 +625,7 @@ export const networkIssues = snakeCase.table("network_issues", {
   status: issueStatus().notNull(),
   startsAt: instant().notNull(),
   endsAt: instant(),
+  updatedAt: instant()
+    .notNull()
+    .default(sql`now()`),
 });

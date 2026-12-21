@@ -1,14 +1,16 @@
 /** Who gets a message, and how they read. */
-import { Array, Effect, Option, Predicate } from "effect";
+import { Array, Effect, Option, Order, Predicate } from "effect";
 
-import { grants, noticeNeeds } from "#domain/Access";
-import type { CustomerId, QuoteId } from "#domain/Ids";
+import { noticeNeeds } from "#domain/Access";
+import type { AdminId, ContactId, CustomerId, DomainId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import { kinds, type Message, purposeOf } from "#domain/Message";
+import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
+import { nameOf } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
-import type { StaffNotice } from "#domain/Vocabulary";
+import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -26,6 +28,7 @@ export interface Reader {
 }
 
 type Customer = typeof tables.customers.$inferSelect;
+type User = typeof tables.users.$inferSelect;
 type Contact = typeof tables.contacts.$inferSelect;
 
 const customerReads = ({ address, language, timeZone }: Customer): Reads => ({
@@ -49,6 +52,14 @@ const contactOf = ({ email, name, language, customerId }: Contact, customer: Cus
   customerId,
 });
 
+/** People read for themselves in their own language. They have no other conventions than the operator. */
+const userOf = ({ email, language, name }: User, { companyCountry }: Settings): Reader => ({
+  address: email,
+  name,
+  reads: { language, region: companyCountry, timeZone: null },
+  customerId: null,
+});
+
 const adminOf = (
   { email, name, language, timeZone }: typeof tables.admins.$inferSelect,
   { companyCountry }: Settings,
@@ -70,10 +81,33 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const copied = Array.filter(contacts, ({ copies }) =>
-    Array.some(copies, (kind) => kind === kinds[purposeOf(message)]),
+  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
+  const { settings } = yield* Office;
+  const copied = Array.filter(contacts, ({ copies }) => isAbout(copies));
+  const isWanted =
+    !settings.chooseMails ||
+    isAbout(customer.mailKinds) ||
+    // What staff write to somebody by hand is for them, whatever they have chosen.
+    message._tag === "Custom" ||
+    // A domain can be lost for good if nobody reads what is sent about it.
+    (kinds[purposeOf(message)] === "domain" && Array.isReadonlyArrayEmpty(copied));
+  return [
+    ...(isWanted ? [ownerOf(customer)] : nobody),
+    ...Array.map(copied, (contact) => contactOf(contact, customer)),
+  ];
+});
+
+/** Those who get mails about the domains of a customer, and whoever a domain is registered for. */
+const ofRegistrant = Effect.fnUntraced(function* (customerId: CustomerId, id: DomainId, message: Message) {
+  const { read } = yield* Database;
+  const { customer, registrant } = yield* asked(
+    read.query.domains.findFirst({ where: { id, customerId }, with: { customer: true } }),
   );
-  return [ownerOf(customer), ...Array.map(copied, (contact) => contactOf(contact, customer))];
+  const own = yield* ofCustomer(customerId, message);
+  return [
+    ...own,
+    { address: registrant.email, name: nameOf(registrant), reads: customerReads(customer), customerId: null },
+  ] satisfies ReadonlyArray<Reader>;
 });
 
 /** One person alone, unless they cannot sign in any more. */
@@ -83,23 +117,29 @@ const ofPerson = Person.match({
     const { settings } = yield* Office;
     return [adminOf(yield* asked(read.query.admins.findFirst({ where: { id, disabled: false } })), settings)];
   }),
-  Customer: Effect.fnUntraced(function* ({ id }) {
+  User: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
-    return [ownerOf(yield* asked(read.query.customers.findFirst({ where: { id, status: { ne: "closed" } } })))];
-  }),
-  Contact: Effect.fnUntraced(function* ({ id }) {
-    const { read } = yield* Database;
-    const { customer, ...contact } = yield* asked(
-      read.query.contacts.findFirst({
-        where: { id, canSignIn: true, customer: { status: { ne: "closed" } } },
-        with: { customer: true },
-      }),
-    );
-    return [contactOf(contact, customer)];
+    const { settings } = yield* Office;
+    return [userOf(yield* asked(read.query.users.findFirst({ where: { id } })), settings)];
   }),
 });
 
-/** Whoever is behind some addresses. Those that nobody signs in with are written to as the ticket or the account reads. */
+/** A contact who can still come into the account. */
+const ofContact = Effect.fnUntraced(function* (id: ContactId) {
+  const { read } = yield* Database;
+  const { customer, ...contact } = yield* asked(
+    read.query.contacts.findFirst({
+      where: { id, canSignIn: true, customer: { status: { ne: "closed" } } },
+      with: { customer: true },
+    }),
+  );
+  return [contactOf(contact, customer)];
+});
+
+/**
+ * Whoever is behind some addresses. Those that nobody is known by are written to
+ * as the ticket or the account reads.
+ */
 const ofAddresses = Effect.fnUntraced(function* (
   to: ReadonlyArray<Email>,
   customerId: CustomerId | null,
@@ -108,15 +148,21 @@ const ofAddresses = Effect.fnUntraced(function* (
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const address = { in: [...to] };
-  const owners = yield* read.query.customers.findMany({ where: { email: address } });
-  const contacts = yield* read.query.contacts.findMany({ where: { email: address }, with: { customer: true } });
+  // One address may stand in several accounts. The one that the message is about counts first.
+  const own = Order.mapInput(Order.Boolean, (reader: Reader) => reader.customerId !== customerId);
+  const owners = yield* read.query.customers.findMany({ where: { email: address }, orderBy: { id: "asc" } });
+  const contacts = yield* read.query.contacts.findMany({
+    where: { email: address },
+    orderBy: { id: "asc" },
+    with: { customer: true },
+  });
   const account = Predicate.isNull(customerId)
     ? undefined
     : yield* read.query.customers.findFirst({ where: { id: customerId } });
-  const known = [
-    ...Array.map(owners, ownerOf),
-    ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer)),
-  ];
+  const known = Array.sort(
+    [...Array.map(owners, ownerOf), ...Array.map(contacts, ({ customer, ...contact }) => contactOf(contact, customer))],
+    own,
+  );
   const reads: Reads =
     account === undefined
       ? { language: ticket?.language ?? settings.language, region: null, timeZone: null }
@@ -172,14 +218,19 @@ export const readByPeople = Effect.fnUntraced(function* (address: Email | null) 
  * and the department if it has an address. What nobody would get otherwise
  * goes to the company.
  */
-const ofStaff = Effect.fnUntraced(function* (notice: StaffNotice, ticket: Ticket | undefined) {
+const ofStaff = Effect.fnUntraced(function* (
+  notice: StaffNotice,
+  ticket: Ticket | undefined,
+  also: ReadonlyArray<AdminId>,
+) {
   const { settings } = yield* Office;
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(admin.notices, notice) &&
-      grants(admin.role.permissions, noticeNeeds[notice]) &&
-      (ticket === undefined || handles(admin, ticket)),
+      Array.contains(also, admin.id) ||
+      (Array.contains(admin.notices, notice) &&
+        grants(admin.role.permissions, noticeNeeds[notice]) &&
+        (ticket === undefined || handles(admin, ticket))),
   );
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??
@@ -198,15 +249,22 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   ticket: Ticket | undefined,
 ) {
   // Whoever has such a link gets into the account, so a copy would be a way in for somebody else.
-  if ("link" in message && recipient._tag !== "Person") {
+  if ("link" in message && recipient._tag !== "Person" && recipient._tag !== "Contact") {
     return yield* Effect.die(`${message._tag} is for one person alone.`);
   }
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
+    Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
+    Former: ({ address, person }) =>
+      Effect.map(
+        ofPerson(person),
+        Array.map((reader) => ({ ...reader, address })),
+      ),
+    Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, ticket),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
-    Staff: ({ notice }) => ofStaff(notice, ticket),
+    Staff: ({ also = [], notice }) => ofStaff(notice, ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

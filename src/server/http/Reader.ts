@@ -21,7 +21,7 @@ const modeCookie = "wsctl_mode";
 export interface Preferences {
   readonly language: Language;
   readonly region?: CountryCode | null;
-  readonly timeZone: string | null;
+  readonly timeZone?: string | null;
 }
 
 /** What a link asks for, as those do with which search engines find each translation. */
@@ -48,6 +48,11 @@ export const readingOf = (
   account: Preferences | null,
 ): Reading => {
   const tags = accepted(request.headers["accept-language"]);
+  const ownTime = pipe(
+    Array.make(account?.timeZone, request.cookies[timeZoneCookie]),
+    Array.filter(Predicate.isNotNullish),
+    Array.findFirst(isZone),
+  );
   const language =
     account?.language ??
     pipe(
@@ -58,12 +63,8 @@ export const readingOf = (
   return {
     language,
     region: account?.region ?? regionFor(tags, language),
-    timeZone: pipe(
-      Array.make(account?.timeZone, request.cookies[timeZoneCookie]),
-      Array.filter(Predicate.isNotNullish),
-      Array.findFirst(isZone),
-      Option.getOrElse(() => DateTime.zoneToString(settings.timeZone)),
-    ),
+    timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
+    isOwnTime: Option.isSome(ownTime),
     currency: pipe(
       askedCurrency(request),
       Option.orElse(() => Option.liftPredicate(request.cookies[currencyCookie], isCurrency)),

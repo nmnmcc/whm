@@ -9,7 +9,7 @@ page goes through the rest in an order in which each step finds what it needs. N
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
 
-Sign in at `/admin` first. Under your name there is **Sign-in and security**: switch on two-step sign-in there before you
+Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 
 ## 1. The company and its rules
@@ -19,8 +19,9 @@ Two pages in **Setup** should be right before the first invoice:
 - **Company**: name, address, tax number and country are printed on each invoice as they are on the day when it is issued.
   Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
-- **Invoices**: the **Invoice number prefix** stands before a number that counts up from 1. You can change it later, but the
-  numbers go on from where they are.
+- **Invoices**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
+  [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
+  given stay, and the next ones go on from there.
 
 Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Delete services that stay
@@ -99,9 +100,11 @@ order it, which is how you try one out.
 ## 8. Domains
 
 1. Enter your account in **Setup → Registrars**, and switch on **Use it for domains**.
-2. Add each extension in **Catalog → Domain extensions**, with its **Registrar** and the prices to register, transfer and
-   renew it. Each price is for all the years together.
-3. The **Default name servers** are in **Setup → Automation**.
+2. Choose what you sell in **Catalog → Domain extensions**. The quickest way is to
+   [take the prices over from your registrar](billing.md#prices-from-a-registrar) with a margin. You can also add an extension
+   by hand, with its **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are also prices for [extras](billing.md#extras-of-domains), such as
+   hiding the registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
+3. The **Default name servers** are in **Setup → Domains**.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
 [wsctl tells them to](integrations.md#domains-without-a-registrar).
@@ -109,8 +112,9 @@ An extension can do without a registrar. Then staff register each domain by hand
 ## 9. Colleagues
 
 **Setup → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission lets
-its owner see and change one part of wsctl. Then add people in **Setup → Administrators**. Each gets a mail with a link
-to choose a password. Nobody can give away permissions that they do not have themselves.
+its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
+people in **Setup → Administrators**. Each gets a mail with a link to choose a password. Nobody can give away
+permissions that they do not have themselves.
 
 In **Setup → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.

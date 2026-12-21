@@ -1,18 +1,29 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
-import { ContactId, CustomerGroupId, CustomerId } from "./Ids.ts";
+import { Cart } from "./Cart.ts";
+import { ContactId, CustomerGroupId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
-import { NewPassword } from "./Password.ts";
+import { NewPassword, Password } from "./Password.ts";
 import { Phone } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
-import { ContactMailKind, ContactPermission, CustomerStatus, Hue } from "./Vocabulary.ts";
+import {
+  AccountMailKind,
+  ContactMailKind,
+  ContactPermission,
+  ContactState,
+  CustomerStatus,
+  Hue,
+  LockableField,
+  type ProfileField,
+} from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -32,17 +43,30 @@ const profile = {
 export const Profile = Schema.Struct(profile);
 export type Profile = typeof Profile.Type;
 
+type Told = Pick<Profile, LockableField>;
+
+/** Whether something is known of a customer. */
+export const isTold = (told: Told, field: LockableField): boolean => told[field] !== null && told[field] !== "";
+
+/** Whether nothing is missing that has to be filled in. */
+export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): boolean =>
+  Array.every(required, (field) => isTold(told, field));
+
 /** What someone fills in to become a customer. */
 export const Registration = Schema.Struct({
   ...profile,
-  address: Address,
   email: Email,
   password: NewPassword,
   currency: CurrencyCode,
+  /** What they are about to order, which has to be something where an account comes with an order. */
+  cart: Schema.optionalKey(Cart),
 });
 export type Registration = typeof Registration.Type;
 
-/** An account that staff make. The customer gets a link to choose a password. */
+/**
+ * An account that staff make. Whoever has the address owns it, and gets a link to
+ * choose a password if they have none.
+ */
 export const NewCustomer = Schema.Struct({ ...profile, email: Email, currency: CurrencyCode });
 export type NewCustomer = typeof NewCustomer.Type;
 
@@ -58,6 +82,18 @@ export const CustomerEdit = Schema.Struct({
   overdueExempt: Schema.Boolean,
   /** Whether each service and each domain is renewed with an invoice of its own. */
   separateInvoices: Schema.Boolean,
+  /** Reminded before an invoice is due, and not told of it afterwards. */
+  noticeExempt: Schema.Boolean,
+  /** Pays by hand, even if there is a payment method that could be charged. */
+  chargeExempt: Schema.Boolean,
+  /** Never marked as inactive by itself. */
+  staysActive: Schema.Boolean,
+  /** What is proposed first for paying, unless an order has asked for something else. */
+  gateway: Schema.NullOr(GatewayName),
+  /** Whether a program of the operator may have links that sign in here. */
+  entryLinks: Schema.Boolean,
+  /** Whether lines of an invoice that are alike are shown one by one. */
+  separateLines: Schema.Boolean,
   notes: Notes,
 });
 export type CustomerEdit = typeof CustomerEdit.Type;
@@ -65,16 +101,21 @@ export type CustomerEdit = typeof CustomerEdit.Type;
 /** The account as its customer sees it. */
 export const AccountView = Schema.Struct({
   ...profile,
+  /** The lines of the address in the order of its country, as on a letter. */
+  postal: Schema.Array(Schema.String),
+  /** What only staff can change, as it is known. */
+  locked: Schema.Array(LockableField),
   taxIdState: Schema.NullOr(TaxIdState),
+  /** Where everything about the account is sent. */
   email: Email,
-  isVerified: Schema.Boolean,
   currency: CurrencyCode,
   credit: Amount,
+  /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
+  entryLinks: Schema.NullOr(Schema.Boolean),
+  /** The kinds of mail that go to the address, or nothing if the customer has no choice. */
+  mailKinds: Schema.NullOr(Schema.Array(AccountMailKind)),
   createdAt: Schema.DateTimeUtc,
 });
-
-/** How someone signs in. */
-export const SignInView = Schema.Struct({ email: Email, hasTotp: Schema.Boolean });
 
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
@@ -86,14 +127,42 @@ export const CustomerView = Schema.Struct({
   credit: Money,
   /** What is still to be paid for the invoices that were issued. */
   unpaid: Money,
+  owner: Schema.Struct({ id: UserId, name: Schema.String, email: Email }),
+  /** To whom invoices are written, if that is not the customer. */
+  payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),
+  /** The kinds of mail that the customer does not want at the address of the account. */
+  unwanted: Schema.Array(AccountMailKind),
   /** Nothing if nobody is asked about such a number. */
   taxIdState: Schema.NullOr(TaxIdState),
-  isVerified: Schema.Boolean,
-  hasPassword: Schema.Boolean,
-  hasTotp: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
+  /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/** How staff count invoices: an unpaid one is open until its day is over, and overdue after. */
+export const InvoiceStanding = Schema.Literals(["paid", "open", "overdue", "draft", "cancelled", "refunded"]);
+export type InvoiceStanding = typeof InvoiceStanding.Type;
+
+/** How many records of a kind are still going, such as live services or tickets that are not done, and how many there are. */
+const Going = Schema.Struct({ going: Schema.Int, all: Schema.Int });
+
+/** What an account comes to, for staff. */
+export const CustomerTotals = Schema.Struct({
+  /** Each standing once, in its order, with how many invoices and what they were issued for. */
+  invoices: Schema.Array(Schema.Struct({ standing: InvoiceStanding, count: Schema.Int, sum: Money })),
+  /** Money that came in, went back and was kept by providers. A payment that was struck is in none of them. */
+  received: Money,
+  refunded: Money,
+  fees: Money,
+  net: Money,
+  services: Going,
+  domains: Going,
+  quotes: Going,
+  tickets: Going,
+  /** Whole months since the account was opened. */
+  months: Schema.Int,
+});
+export type CustomerTotals = typeof CustomerTotals.Type;
 
 /** A line in the list of customers. */
 export const CustomerEntry = Schema.Struct({
@@ -115,6 +184,7 @@ export const CustomerCard = Schema.Struct({
   company: Schema.String,
   email: Email,
   currency: Currency,
+  language: Language,
 });
 export type CustomerCard = typeof CustomerCard.Type;
 
@@ -129,10 +199,13 @@ export type CustomerFilter = typeof CustomerFilter.Type;
 
 export const ContactInput = Schema.Struct({
   name: Line,
+  company: OptionalLine,
   email: Email,
   phone: Schema.NullOr(Phone),
+  address: Schema.NullOr(Address),
+  taxId: OptionalCode,
   language: Language,
-  /** The contact gets a link to choose a password. */
+  /** The contact is invited to sign in. */
   canSignIn: Schema.Boolean,
   permissions: Schema.Array(ContactPermission),
   /** The kinds of mail copied to the contact. */
@@ -143,9 +216,27 @@ export type ContactInput = typeof ContactInput.Type;
 export const ContactView = Schema.Struct({
   ...ContactInput.fields,
   id: ContactId,
-  hasTotp: Schema.Boolean,
+  state: ContactState,
+  /** Whether invoices are written to the contact instead of the customer. */
+  isPayer: Schema.Boolean,
+  /** Whether they show more than the password to sign in. */
+  isTwoStep: Schema.Boolean,
+  /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+
+/** The contact to whom invoices are written from now on, or nobody if it is the customer again. */
+export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) });
+
+/** The kinds of mail that a customer wants to get at the address of the account. */
+export const MailChoice = Schema.Struct({ kinds: Schema.Array(AccountMailKind) });
+
+/** To which contact the owner gives the account, who shows the password for that. */
+export const Handover = Schema.Struct({ contactId: ContactId, password: Password });
+export type Handover = typeof Handover.Type;
+
+/** A contact as staff see it, with the person who signs in. */
+export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });
 
 export const GroupInput = Schema.Struct({
   name: Line,
@@ -156,6 +247,7 @@ export const GroupInput = Schema.Struct({
   /** What holds for all customers in the group, whatever their own account says. */
   overdueExempt: Schema.Boolean,
   separateInvoices: Schema.Boolean,
+  separateLines: Schema.Boolean,
 });
 export type GroupInput = typeof GroupInput.Type;
 

@@ -10,9 +10,25 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.admins.id.through(r.adminDepartments.adminId),
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
+    passkeys: r.many.passkeys(),
+  },
+  identityProviders: { identities: r.many.identities() },
+  identities: {
+    provider: r.one.identityProviders({ from: r.identities.providerId, to: r.identityProviders.id, optional: false }),
+    user: r.one.users({ from: r.identities.userId, to: r.users.id, optional: false }),
+  },
+  passkeys: {
+    admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
+    user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
   },
   apiKeys: { admin: r.one.admins({ from: r.apiKeys.adminId, to: r.admins.id, optional: false }) },
   productGroups: { products: r.many.products() },
+  servers: {
+    answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
+    vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
+    services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+  },
+  networkIssues: { server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }) },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id }),
     welcome: r.one.mailTemplates({
@@ -59,12 +75,32 @@ export const relations = defineRelations(schema, (r) => ({
     product: r.one.products({ from: r.prices.productId, to: r.products.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
   },
-  tlds: { prices: r.many.tldPrices() },
+  tlds: {
+    prices: r.many.tldPrices(),
+    fees: r.many.tldFees(),
+    categories: r.many.extensionCategories({
+      from: r.tlds.tld.through(r.tldCategories.tld),
+      to: r.extensionCategories.id.through(r.tldCategories.categoryId),
+    }),
+  },
   tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
+  tldFees: { extension: r.one.tlds({ from: r.tldFees.tld, to: r.tlds.tld, optional: false }) },
   promotions: {
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
+    }),
+  },
+  users: {
+    owned: r.many.customers(),
+    contacts: r.many.contacts(),
+    passkeys: r.many.passkeys(),
+    identities: r.many.identities(),
+  },
+  downloads: {
+    products: r.many.products({
+      from: r.downloads.id.through(r.downloadProducts.downloadId),
+      to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
   mailTemplates: { files: r.many.templateFiles() },
@@ -72,10 +108,15 @@ export const relations = defineRelations(schema, (r) => ({
     template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },
   customers: {
+    owner: r.one.users({ from: r.customers.ownerId, to: r.users.id, optional: false }),
     group: r.one.customerGroups({ from: r.customers.groupId, to: r.customerGroups.id }),
     money: r.one.currencies({ from: r.customers.currency, to: r.currencies.code, optional: false }),
-    contacts: r.many.contacts(),
+    contacts: r.many.contacts({ from: r.customers.id, to: r.contacts.customerId }),
     payMethods: r.many.payMethods(),
+    services: r.many.services(),
+    domains: r.many.domains(),
+    orders: r.many.orders(),
+    invoices: r.many.invoices(),
     taxIdChecks: r.many.taxIdChecks(),
   },
   taxIdChecks: {
@@ -86,33 +127,76 @@ export const relations = defineRelations(schema, (r) => ({
   },
   contacts: {
     customer: r.one.customers({ from: r.contacts.customerId, to: r.customers.id, optional: false }),
+    user: r.one.users({ from: r.contacts.userId, to: r.users.id }),
+    invitation: r.one.tokens({ from: r.contacts.id, to: r.tokens.contactId }),
   },
+  tokens: { contact: r.one.contacts({ from: r.tokens.contactId, to: r.contacts.id }) },
   invoices: {
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
     items: r.many.invoiceItems(),
-    transactions: r.many.transactions(),
-    order: r.one.orders({ from: r.invoices.orderId, to: r.orders.id }),
+    allocations: r.many.allocations(),
+    jointPayments: r.many.jointPayments({
+      from: r.invoices.id.through(r.jointPaymentInvoices.invoiceId),
+      to: r.jointPayments.id.through(r.jointPaymentInvoices.jointPaymentId),
+    }),
+    corrections: r.many.corrections(),
+    orders: r.many.orders(),
+    replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
+    replaces: r.many.invoices({ from: r.invoices.id, to: r.invoices.replacedById }),
+  },
+  corrections: {
+    invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
+    /** What a debit note added. */
+    added: r.many.invoiceItems(),
+    /** What a credit note took back. */
+    credited: r.many.creditedItems(),
+  },
+  creditedItems: {
+    correction: r.one.corrections({ from: r.creditedItems.correctionId, to: r.corrections.id, optional: false }),
+    item: r.one.invoiceItems({ from: r.creditedItems.itemId, to: r.invoiceItems.id, optional: false }),
   },
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
     service: r.one.services({ from: r.invoiceItems.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
+    domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
+    billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
+    correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
   },
   transactions: {
-    invoice: r.one.invoices({ from: r.transactions.invoiceId, to: r.invoices.id, optional: false }),
+    customer: r.one.customers({ from: r.transactions.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.transactions.adminId, to: r.admins.id }),
+    allocations: r.many.allocations(),
+    credit: r.many.creditEntries(),
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
+    refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
+    strike: r.one.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
+    struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
   },
-  creditEntries: { admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }) },
+  allocations: {
+    transaction: r.one.transactions({
+      from: r.allocations.transactionId,
+      to: r.transactions.id,
+      optional: false,
+    }),
+    invoice: r.one.invoices({ from: r.allocations.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  creditEntries: {
+    admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
+    transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
+  },
   activities: {
-    /** Who acted is one of these three. */
+    /** Who acted is one of these two. */
     admin: r.one.admins({ from: r.activities.actorId, to: r.admins.id }),
-    owner: r.one.customers({ from: r.activities.actorId, to: r.customers.id }),
-    contact: r.one.contacts({ from: r.activities.contactId, to: r.contacts.id }),
+    user: r.one.users({ from: r.activities.actorId, to: r.users.id }),
+    /** Whom it concerns, and whose account. */
+    person: r.one.users({ from: r.activities.userId, to: r.users.id }),
     customer: r.one.customers({ from: r.activities.customerId, to: r.customers.id }),
   },
   orders: {
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
-    invoice: r.one.invoices(),
+    invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
     label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     services: r.many.services(),
@@ -141,11 +225,34 @@ export const relations = defineRelations(schema, (r) => ({
   domains: {
     customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
+    tld: r.one.tlds({ from: r.domains.extension, to: r.tlds.tld, optional: false }),
+    lines: r.many.invoiceItems(),
+    notices: r.many.domainNotices(),
+    extras: r.many.domainExtras(),
+  },
+  domainFindings: {
+    domain: r.one.domains({ from: r.domainFindings.domainId, to: r.domains.id, optional: false }),
+  },
+  hostedLooks: {
+    service: r.one.services({ from: r.hostedLooks.serviceId, to: r.services.id, optional: false }),
+  },
+  domainExtras: {
+    domain: r.one.domains({ from: r.domainExtras.domainId, to: r.domains.id, optional: false }),
+    lines: r.many.invoiceItems(),
+  },
+  domainNotices: {
+    domain: r.one.domains({ from: r.domainNotices.domainId, to: r.domains.id, optional: false }),
+    mails: r.many.emailLogs({ from: r.domainNotices.mailId, to: r.emailLogs.mailId }),
+  },
+  billables: {
+    customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),
+    lines: r.many.invoiceItems(),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
     money: r.one.currencies({ from: r.quotes.currency, to: r.currencies.code }),
     invoice: r.one.invoices({ from: r.quotes.invoiceId, to: r.invoices.id }),
+    depositInvoice: r.one.invoices({ from: r.quotes.depositInvoiceId, to: r.invoices.id, alias: "deposit" }),
     items: r.many.quoteItems(),
   },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
@@ -173,7 +280,43 @@ export const relations = defineRelations(schema, (r) => ({
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
     service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
+    opinion: r.one.ticketOpinions({ from: r.tickets.id, to: r.ticketOpinions.ticketId }),
+    watchers: r.many.admins({
+      from: r.tickets.id.through(r.ticketWatchers.ticketId),
+      to: r.admins.id.through(r.ticketWatchers.adminId),
+    }),
     replies: r.many.ticketReplies(),
+    aliases: r.many.ticketAliases(),
+    state: r.one.ticketStatuses({ from: r.tickets.status, to: r.ticketStatuses.id, optional: false }),
+    plans: r.many.ticketPlans(),
+    runs: r.many.ticketRuleRuns(),
+  },
+  ticketRules: {
+    departments: r.many.ticketRuleDepartments(),
+    statuses: r.many.ticketRuleStatuses(),
+    readers: r.many.ticketRuleReaders(),
+  },
+  ticketRuleDepartments: {
+    rule: r.one.ticketRules({ from: r.ticketRuleDepartments.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleStatuses: {
+    rule: r.one.ticketRules({ from: r.ticketRuleStatuses.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleReaders: {
+    rule: r.one.ticketRules({ from: r.ticketRuleReaders.ruleId, to: r.ticketRules.id, optional: false }),
+  },
+  ticketRuleRuns: {
+    ticket: r.one.tickets({ from: r.ticketRuleRuns.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketPlans: {
+    ticket: r.one.tickets({ from: r.ticketPlans.ticketId, to: r.tickets.id, optional: false }),
+    planner: r.one.admins({ from: r.ticketPlans.plannerId, to: r.admins.id }),
+  },
+  ticketAliases: {
+    ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),
+  },
+  ticketOpinions: {
+    scores: r.many.ticketScores({ from: r.ticketOpinions.ticketId, to: r.ticketScores.ticketId }),
   },
   ticketReplies: {
     ticket: r.one.tickets({ from: r.ticketReplies.ticketId, to: r.tickets.id, optional: false }),
@@ -185,6 +328,46 @@ export const relations = defineRelations(schema, (r) => ({
   incomingMails: { ticket: r.one.tickets({ from: r.incomingMails.ticketId, to: r.tickets.id }) },
   attachments: {
     reply: r.one.ticketReplies({ from: r.attachments.replyId, to: r.ticketReplies.id, optional: false }),
+  },
+  projects: {
+    customer: r.one.customers({ from: r.projects.customerId, to: r.customers.id }),
+    assignee: r.one.admins({ from: r.projects.assigneeId, to: r.admins.id }),
+    state: r.one.projectStatuses({ from: r.projects.status, to: r.projectStatuses.id, optional: false }),
+    watchers: r.many.admins({
+      from: r.projects.id.through(r.projectWatchers.projectId),
+      to: r.admins.id.through(r.projectWatchers.adminId),
+    }),
+    tasks: r.many.projectTasks(),
+    time: r.many.timeEntries(),
+    messages: r.many.projectMessages(),
+    files: r.many.projectFiles(),
+    tickets: r.many.tickets({
+      from: r.projects.id.through(r.projectTickets.projectId),
+      to: r.tickets.id.through(r.projectTickets.ticketId),
+    }),
+    invoices: r.many.invoices({
+      from: r.projects.id.through(r.projectInvoices.projectId),
+      to: r.invoices.id.through(r.projectInvoices.invoiceId),
+    }),
+  },
+  projectTasks: {
+    project: r.one.projects({ from: r.projectTasks.projectId, to: r.projects.id, optional: false }),
+    assignee: r.one.admins({ from: r.projectTasks.assigneeId, to: r.admins.id }),
+    time: r.many.timeEntries(),
+  },
+  timeEntries: {
+    project: r.one.projects({ from: r.timeEntries.projectId, to: r.projects.id, optional: false }),
+    task: r.one.projectTasks({ from: r.timeEntries.taskId, to: r.projectTasks.id }),
+    admin: r.one.admins({ from: r.timeEntries.adminId, to: r.admins.id }),
+    billable: r.one.billables({ from: r.timeEntries.billableId, to: r.billables.id }),
+  },
+  projectMessages: {
+    project: r.one.projects({ from: r.projectMessages.projectId, to: r.projects.id, optional: false }),
+    admin: r.one.admins({ from: r.projectMessages.adminId, to: r.admins.id }),
+  },
+  projectFiles: {
+    project: r.one.projects({ from: r.projectFiles.projectId, to: r.projects.id, optional: false }),
+    admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
   },
   categories: { articles: r.many.articles() },
   articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },

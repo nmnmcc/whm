@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cff0c831-0acf-4413-92de-513687ddaf3f",
+  "prevIds": [
+    "2ebc54ee-be46-4bcc-9c98-566ee6b9eb4c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activities",
+        "program"
+      ],
+      "writes": [
+        "s|col|public.activities.program",
+        "n|col|public.activities.program",
+        "e|col|public.activities.program"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "permissions"
+      ],
+      "writes": [
+        "s|col|public.api_keys.permissions",
+        "n|col|public.api_keys.permissions",
+        "e|col|public.api_keys.permissions"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "activities"
+      ],
+      "writes": [
+        "s|ck|public.activities.activities_program",
+        "n|ck|public.activities.activities_program",
+        "e|ck|public.activities.activities_program",
+        "n|con|public.activities.activities_program"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.program",
+        "n|col|public.activities.actor"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "program",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "permissions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "activities_program",
+        "value": "\"program\" is null or \"actor\" = 'admin'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

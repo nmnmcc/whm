@@ -7,7 +7,9 @@ import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 
+import * as Downloads from "../Downloads.ts";
 import * as Holdings from "../Holdings.ts";
+import * as Network from "../Network.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
@@ -21,10 +23,15 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     list: ({ query }) => readOwn(Services.list(query)),
     get: ({ params }) => readOwn(Services.view(params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
+    issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
+    downloads: ({ params, query }) =>
+      own((id) =>
+        inquiry(Downloads.ofService(params.id, { language: query.language, customer: { id, seesServices: true } })),
+      ),
     cancel: ({ params, payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
-        // For a contact who may not see domains there are none.
-        payload.stopDomain && !mayAccess(session, "domains")
+        // For a contact who may not change domains there are none.
+        payload.stopDomain && !mayAccess(session, "domains.change")
           ? Effect.fail(new NotFound())
           : changeOwn(Services.requestCancellation(params.id, payload)),
       ),
@@ -72,6 +79,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
         password,
       })),
 
+    moveDueDay: ({ params, payload }) =>
+      operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
     cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
     cancel: ({ params, payload }) =>
       operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),

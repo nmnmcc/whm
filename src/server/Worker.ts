@@ -12,22 +12,28 @@ import { Job, type ServiceJob, type Trouble } from "#domain/Job";
 import { authorities } from "#domain/Modules";
 
 import { Actor, system } from "./Actor.ts";
+import * as Automation from "./Automation.ts";
+import * as Backups from "./Backups.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
-import { Database, Writer } from "./database/Database.ts";
-import * as tables from "./database/schema/index.ts";
-import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { Database } from "./database/Database.ts";
+import * as Failures from "./Failures.ts";
+import * as Hosted from "./Hosted.ts";
+import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, first, inquiry, known, ofAccount, office, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as Services from "./Services.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import { troubleOf } from "./Trouble.ts";
+import * as Watching from "./Watching.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
 class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique symbol }>()("Unfinished", {
@@ -54,6 +60,7 @@ const onService = {
   suspendWithParent: (subject) => Provisioning.suspend(subject, { _tag: "WithParent" }),
   unsuspendWithParent: (subject) => Provisioning.unsuspend(subject, "withParent"),
   terminateWithParent: (subject) => Provisioning.terminate(subject, "withParent"),
+  links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 
 const perform = Job.match({
@@ -70,6 +77,9 @@ const perform = Job.match({
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
+  Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
+  Move: ({ kind }) => Stores.move(kind),
+  Backup: () => Backups.make,
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -77,6 +87,7 @@ const settled: ReadonlyArray<Rule> = [
   "domain_not_in_state",
   "gateway_disabled",
   "invoice_not_unpaid",
+  "payment_under_way",
   "service_not_in_state",
 ];
 
@@ -89,17 +100,16 @@ type Verdict =
 const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (Schema.is(NotFound)(error)) return { _tag: "Settled" };
+  const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
-    const { rule, detail = null } = error;
-    const trouble: Trouble = { _tag: "Rule", rule, detail };
+    const { rule } = error;
     const isSettled = Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
-    const trouble: Trouble = { _tag: "Elsewhere", detail: error.detail };
     return { _tag: error.reason === "Unreachable" ? "Again" : "GivenUp", trouble };
   }
-  return { _tag: "Again", trouble: { _tag: "Fault", detail: Cause.pretty(cause) } };
+  return { _tag: "Again", trouble };
 };
 
 /** What a job is about, in a word that staff know it by. */
@@ -118,21 +128,30 @@ const subjectOf = Job.match({
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
+  Look: ({ serviceIds }) =>
+    Effect.map(
+      inquiry(
+        Database.use(({ read }) =>
+          read.query.services.findMany({ where: { id: { in: [...serviceIds] } }, columns: { domain: true } }),
+        ),
+      ),
+      (services) =>
+        Array.join(
+          Array.filter(
+            Array.map(services, ({ domain }) => domain ?? ""),
+            (name) => name !== "",
+          ),
+          " ",
+        ),
+    ),
+  Move: ({ kind }) => Effect.succeed(kind),
+  Backup: () => Effect.succeed(""),
 });
 
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
   yield* Effect.logError("A job was given up", { job: job._tag, subject, trouble });
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { id } = yield* known(
-        first(writer.insert(tables.failures).values({ job, subject, trouble }).returning({ id: tables.failures.id })),
-      );
-      // A mail about mail that cannot be sent would not be sent either.
-      if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
-    }),
-  );
+  yield* operation(Failures.record(job, subject, trouble));
 });
 
 /** Does a job. It fails only if it shall be tried again. */
@@ -156,6 +175,7 @@ export const handle = (job: Job, attempt: number) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["files", 2],
   ["intake", 2],
   ["mail", 4],
   ["upkeep", 2],
@@ -184,6 +204,9 @@ export const orderDaily = Effect.gen(function* () {
   yield* jobs.offer({ _tag: "Daily", day }, { id: `daily:${day}`, once: true });
 });
 
+const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -192,9 +215,10 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* Effect.all([
-      orderDaily.pipe(Effect.catchCause((cause) => Effect.logError("The daily work was not ordered", cause))),
-      Collecting.order.pipe(Effect.catchCause((cause) => Effect.logError("No mailbox was ordered to be read", cause))),
-    ]).pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+    yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
+    yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
+    yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
+    yield* everyMinute(Automation.run);
+    yield* everyMinute(Watching.run);
   }),
 );

@@ -1,0 +1,33 @@
+/** The domains of hosting services as the internet sees them: where their names lead, and their certificates. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { NotFound, Refused } from "../Errors.ts";
+import { HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
+import { ServiceId } from "../Ids.ts";
+import { Page } from "../Page.ts";
+import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const params = { id: ServiceId };
+
+/** What was seen of the domain of a service when it was looked at last. Nothing before the first look. */
+const look = HttpApiEndpoint.get("look", "/services/:id/look", { params, success: Schema.NullOr(HostedLook), error });
+
+export class HostedApi extends HttpApiGroup.make("hosted")
+  .add(look)
+  .annotate(NeedsOfCustomer, "services")
+  .middleware(CustomerAccess) {}
+
+export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
+  .add(
+    look,
+    /** The hosted domains, those of the newest services first: all, those that lead `astray`, or whose `certificates` need care. */
+    HttpApiEndpoint.get("list", "/hosted-domains", { query: HostedFilter, success: Page(StaffHostedLook), error }),
+    /** Has all hosted domains looked at again now, at most once an hour. */
+    HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error }),
+  )
+  .annotate(NeedsOfStaff, "services")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity)
+  .prefix("/staff") {}

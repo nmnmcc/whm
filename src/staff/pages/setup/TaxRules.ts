@@ -59,7 +59,11 @@ const filled = Form.filled(TaxRuleInput);
 type Values = typeof TaxRuleInput.Encoded;
 
 const Menu = More.make("Menu", TaxRuleId, {
-  remove: More.doing({ command: RemoveTaxRule, args: (id: TaxRuleId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveTaxRule,
+    needs: "settings.delete",
+    args: (id: TaxRuleId) => ({ params: { id } }),
+  }),
 });
 
 const { TaxRules: address } = Router.navigable(StaffRoute);

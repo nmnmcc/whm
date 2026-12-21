@@ -13,17 +13,18 @@ import { variablesOf } from "#domain/Templates";
 import { find } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
-import { Database, Writer } from "./database/Database.ts";
+import * as Accounts from "./Accounts.ts";
+import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
-import { Account, asked, audit, auditAccount, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, audit, Office, operation, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
-const { customers, domains, invoices, orders, services } = tables;
+const { customers, domains, invoices, orders, projects, services } = tables;
 
 /** Whom something goes to that staff write. */
 const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
@@ -56,6 +57,8 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
           .from(invoices)
           .where(and(eq(invoices.id, id), inArray(invoices.status, IssuedStatus.literals))),
       ),
+    Project: ({ id }) =>
+      inArray(customers.id, read.select({ id: projects.customerId }).from(projects).where(eq(projects.id, id))),
   });
   return yield* read
     .select({ id: customers.id, name: customers.name })
@@ -176,15 +179,5 @@ export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: stri
   const opened = Option.isNone(sealed) ? Option.none() : yield* vault.tryOpen("unsubscribe", sealed.value);
   const id = Option.flatMap(opened, (secret) => Schema.decodeOption(CustomerIds)(Redacted.value(secret)));
   if (Option.isNone(id)) return yield* refuse("link_expired");
-  return yield* operation(
-    withAccount(id.value)(
-      Effect.gen(function* () {
-        const writer = yield* Writer;
-        const { customer } = yield* Account;
-        if (!customer.marketing) return;
-        yield* writer.update(customers).set({ marketing: false }).where(eq(customers.id, customer.id));
-        yield* auditAccount({ _tag: "ProfileChanged" });
-      }),
-    ),
-  );
+  return yield* operation(withAccount(id.value)(Accounts.unsubscribe));
 });

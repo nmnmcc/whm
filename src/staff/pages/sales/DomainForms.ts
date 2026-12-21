@@ -84,13 +84,23 @@ export const DomainForms = Html.component({
 
       const editing = () =>
         EditForm(h, {
-          props: { subject: { id, nextDue: domain.nextDue }, initial: filled(domain) },
+          props: {
+            subject: { id, nextDue: domain.nextDue },
+            initial: filled({
+              ...domain,
+              ...(domain.premium === null ? {} : { premiumRenewal: domain.premium.renewal }),
+            }),
+          },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               h.p(own.editHint),
-              ...DomainFields(h, words, texts, fields, form.whole, domain.recurring.currency),
+              ...DomainFields(h, words, texts, fields, form.whole, {
+                name: domain.name,
+                currency: domain.recurring.currency,
+                premium: domain.premium,
+              }),
               fields.finish(common.save, back),
             );
           },

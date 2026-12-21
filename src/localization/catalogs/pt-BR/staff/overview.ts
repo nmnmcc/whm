@@ -16,4 +16,10 @@ export const overview: StaffTexts["overview"] = {
   income: "Receita",
   today: "Hoje",
   month: "Este mês",
+  newRelease: {
+    title: (version: string) => `O wsctl ${version} foi lançado`,
+    about: (running: string, day: string) =>
+      `Lançado em ${day}. Esta instalação usa a versão ${running}. Quem a opera faz a atualização, como o manual (em inglês) explica em “Updates”.`,
+    whatIsNew: "O que há de novo",
+  },
 };

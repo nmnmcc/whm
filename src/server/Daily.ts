@@ -7,26 +7,42 @@
  * left. Its parts do not depend on each other, and a customer whose records
  * cause trouble does not stop the others.
  */
-import { and, eq, exists, lt, lte, ne, sql } from "drizzle-orm";
-import { Array, Cause, DateTime, Duration, Effect, HashMap, Number, Option, pipe, Predicate } from "effect";
+import { and, eq, exists, lt, lte, ne, or, sql } from "drizzle-orm";
+import { Array, Cause, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Recurring } from "#domain/Cycle";
 import type { CustomerId } from "#domain/Ids";
 import { AuthorityName } from "#domain/Modules";
-import { extensionOf } from "#domain/Text";
-import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
+import {
+  BilledServiceStatus,
+  LiveDomainStatus,
+  LiveServiceStatus,
+  OpenServiceStatus,
+  RunningServiceStatus,
+} from "#domain/Vocabulary";
 
-import * as Attachments from "./Attachments.ts";
+import * as Accounts from "./Accounts.ts";
+import * as Backups from "./Backups.ts";
+import * as Billables from "./Billables.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Findings from "./Findings.ts";
+import * as Holds from "./Holds.ts";
+import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
+import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Stores from "./stores/Stores.ts";
 import * as TaxRules from "./TaxRules.ts";
+import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 
 /** How often something went wrong. */
@@ -82,39 +98,57 @@ const renewals = part(
   "renewals",
   Effect.gen(function* () {
     const { read } = yield* Database;
-    const { settings, today } = yield* Office;
-    const { customers, domains, services } = tables;
-    const last = CalendarDate.addDays(today, settings.invoiceDaysBefore);
+    const { billables, customers, domains, services } = tables;
+    const { today } = yield* Office;
+    const last = yield* Renewals.horizon;
+    const begins = ({ cycle, nextInvoice }: typeof services) =>
+      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(each)))));
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
+    const isRunning = sql`${services.status} in ('active', 'suspended')`;
     return yield* having(
       read
         .select({ one: sql`1` })
         .from(services)
-        .where(
-          and(
-            eq(services.customerId, customers.id),
-            sql`${services.status} in ('active', 'suspended')`,
-            lte(services.nextInvoice, last),
-          ),
-        ),
-    ).union(
-      having(
-        read
-          .select({ one: sql`1` })
-          .from(domains)
-          .where(
-            and(
-              eq(domains.customerId, customers.id),
-              eq(domains.autoRenew, true),
-              sql`${domains.status} in ('active', 'grace')`,
-              lte(domains.nextInvoice, last),
+        .where(and(eq(services.customerId, customers.id), isRunning, begins(services))),
+    )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(domains)
+            .where(
+              and(
+                eq(domains.customerId, customers.id),
+                eq(domains.autoRenew, true),
+                sql`${domains.status} in ('active', 'grace')`,
+                lte(domains.nextInvoice, last("domains")),
+              ),
             ),
-          ),
-      ),
-    );
+        ),
+      )
+      .union(
+        having(
+          read
+            .select({ one: sql`1` })
+            .from(billables)
+            .where(and(eq(billables.customerId, customers.id), Billables.isDue(billables, today))),
+        ),
+      );
   }),
   ({ id }) => onAccount(id, Renewals.invoice),
+);
+
+/** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
+const premiumPrices = part(
+  "premium prices",
+  Database.use(({ read }) =>
+    read.query.domains.findMany({
+      columns: { id: true, customerId: true, premium: true },
+      where: { premium: { isNotNull: true }, status: { in: [...LiveDomainStatus.literals] } },
+    }),
+  ),
+  ({ customerId, ...domain }) => onAccount(customerId, Premiums.reprice(domain)),
 );
 
 /** How many of the days on which something is done about an invoice have come. Each is counted from when it is due. */
@@ -123,6 +157,24 @@ const daysReached = (
   day: CalendarDate.CalendarDate,
   offsets: ReadonlyArray<number>,
 ): number => Array.countBy(offsets, (offset) => CalendarDate.addDays(dueOn, offset) <= day);
+
+/** Invoices about which something is done when they are not paid in time. */
+const pursued = { status: "unpaid", hold: { isNull: true } } as const;
+
+/** Payments that were waited for long enough. */
+const missingPayments = part(
+  "missing payments",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const waiting = yield* read.query.invoices.findMany({
+      columns: { id: true, customerId: true, hold: true },
+      where: { status: "unpaid", hold: { isNotNull: true } },
+    });
+    return Array.filter(waiting, ({ hold }) => hold?._tag === "Payment" && hold.until < today);
+  }),
+  ({ customerId, id }) => onAccount(customerId, Holds.lapse(id)),
+);
 
 /** Tries to charge an invoice before it is due and on each day of a notice, not every day: processors count attempts. */
 const charges = part(
@@ -134,10 +186,10 @@ const charges = part(
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, dueOn: true, chargesTried: true },
       where: {
-        status: "unpaid",
+        ...pursued,
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
-        customer: { payMethods: true },
+        customer: { payMethods: true, chargeExempt: false },
       },
     });
     return pipe(
@@ -166,7 +218,11 @@ const reminders = part(
     const offsets = [...(Predicate.isNull(before) ? [] : [-before]), ...settings.overdueNoticeDays];
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
-      where: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, before ?? 0) } },
+      where: {
+        ...pursued,
+        dueOn: { lte: CalendarDate.addDays(today, before ?? 0) },
+        OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
+      },
     });
     return pipe(
       invoices,
@@ -186,7 +242,7 @@ const reminders = part(
       Effect.gen(function* () {
         const writer = yield* Writer;
         const invoice = yield* Ledger.invoiceOf(id);
-        if (invoice.status !== "unpaid") return;
+        if (invoice.status !== "unpaid" || Predicate.isNotNull(invoice.hold)) return;
         yield* writer.update(tables.invoices).set({ remindersSent: reached }).where(eq(tables.invoices.id, id));
         yield* mailCustomer(customerId, { _tag: isOverdue ? "InvoiceOverdue" : "InvoiceReminder", invoiceId: id });
       }),
@@ -202,7 +258,7 @@ const lateFees = part(
         read.query.invoices.findMany({
           columns: { id: true, customerId: true },
           where: {
-            status: "unpaid",
+            ...pursued,
             owed: true,
             lateFeeAdded: false,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
@@ -211,6 +267,41 @@ const lateFees = part(
       ),
   ),
   ({ customerId, id }) => onAccount(customerId, Invoices.addLateFee(id)),
+);
+
+/**
+ * Invoices for which nothing was paid for long. One for something that goes
+ * on is settled in another way: that is paid for, or it ends, and the invoice
+ * with it.
+ */
+const unpaidInvoices = part(
+  "unpaid invoices",
+  onlyIf(
+    ({ settings }) => settings.cancelInvoicesAfter,
+    (after, { today }) =>
+      Database.use(({ read }) =>
+        read.query.invoices.findMany({
+          columns: { id: true, customerId: true },
+          where: {
+            ...pursued,
+            paid: Amount.zero,
+            credit: Amount.zero,
+            dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
+            NOT: {
+              items: {
+                standing: "billed",
+                OR: [
+                  { serviceId: { isNotNull: true } },
+                  { domainId: { isNotNull: true } },
+                  { upgradeId: { isNotNull: true } },
+                ],
+              },
+            },
+          },
+        }),
+      ),
+  ),
+  ({ customerId, id }) => onAccount(customerId, Invoices.giveUp(id)),
 );
 
 const cancellations = part(
@@ -305,7 +396,7 @@ const unpaidOrders = part(
           columns: { id: true, customerId: true },
           where: {
             status: "pending",
-            invoice: { status: "unpaid", dueOn: { lte: CalendarDate.addDays(today, -after) } },
+            invoice: { ...pursued, dueOn: { lte: CalendarDate.addDays(today, -after) } },
             NOT: { services: { status: { in: [...LiveServiceStatus.literals] } } },
           },
         }),
@@ -320,32 +411,74 @@ const expiries = part(
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
-    const tlds = yield* read.query.tlds.findMany({ columns: { tld: true, graceDays: true } });
-    const grace = HashMap.fromIterable(Array.map(tlds, ({ tld, graceDays }) => [tld, graceDays] as const));
     const domains = yield* read.query.domains.findMany({
       where: { status: { in: [...LiveDomainStatus.literals] }, expiresOn: { lt: today } },
     });
+    return Array.filter(domains, (domain) => !Domains.awaitsRenewal(domain));
+  }),
+  ({ customerId, id }) => onAccount(customerId, Renewals.expire(id)),
+);
+
+const extraEnds = part(
+  "extras of domains",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.domainExtras.findMany({
+      where: { status: "active", endsOn: { lte: today } },
+      with: { domain: { columns: { customerId: true } } },
+    });
+  }),
+  ({ domain, domainId, id }) => onAccount(domain.customerId, DomainExtras.over(domainId, id)),
+);
+
+/**
+ * Notices before and after a domain expires, each on its day. If the work was
+ * not done for some days, only the latest notice that is due then is sent.
+ */
+const expiryNotices = part(
+  "expiry notices",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const offsets = [...Array.map(settings.domainNoticesBefore, (days) => 0 - days), ...settings.domainNoticesAfter];
+    const first = Array.reduce(offsets, 0, Math.min);
+    const domains = yield* read.query.domains.findMany({
+      columns: { id: true, customerId: true, expiresOn: true },
+      where: {
+        status: { in: [...LiveDomainStatus.literals] },
+        expiresOn: { lte: CalendarDate.addDays(today, -first) },
+      },
+      with: { notices: { columns: { expiresOn: true, days: true } } },
+    });
     return pipe(
       domains,
-      Array.filter((domain) => !Domains.awaitsRenewal(domain)),
-      Array.map((domain) => {
-        const days = pipe(
-          extensionOf(domain.name),
-          Option.flatMap((extension) => HashMap.get(grace, extension)),
-          Option.getOrElse(() => 0),
+      Array.filterMap(({ expiresOn, notices, ...domain }) => {
+        if (Predicate.isNull(expiresOn)) return Result.failVoid;
+        const told = Array.filter(notices, (notice) => notice.expiresOn === expiresOn);
+        return pipe(
+          offsets,
+          Array.filter((days) => CalendarDate.addDays(expiresOn, days) <= today),
+          Array.match({
+            onEmpty: () => Result.failVoid,
+            onNonEmpty: (reached) => {
+              const days = Array.max(reached, Order.Number);
+              return Array.every(told, (notice) => notice.days < days)
+                ? Result.succeed({ ...domain, expiresOn, days })
+                : Result.failVoid;
+            },
+          }),
         );
-        const isOver = Predicate.isNull(domain.expiresOn) || CalendarDate.addDays(domain.expiresOn, days) < today;
-        return { id: domain.id, customerId: domain.customerId, was: domain.status, isOver };
       }),
-      Array.filter(({ isOver, was }) => isOver || was === "active"),
     );
   }),
-  ({ customerId, id, isOver }) =>
+  ({ days, expiresOn, ...domain }) =>
     onAccount(
-      customerId,
+      domain.customerId,
       Effect.gen(function* () {
-        const domain = yield* Domains.domainFrom(id);
-        return isOver ? yield* Domains.ended(domain, "expired") : yield* Domains.update(id, { status: "grace" });
+        const { today } = yield* Office;
+        const message = CalendarDate.isBefore(expiresOn, today) ? "DomainExpired" : "DomainExpiring";
+        yield* Domains.notify(domain, message, expiresOn, days);
       }),
     ),
 );
@@ -357,7 +490,7 @@ const missedRenewals = part(
     const { read } = yield* Database;
     const domains = yield* read.query.domains.findMany({
       where: {
-        status: { in: ["active", "grace", "expired"] },
+        status: { in: [...LiveDomainStatus.literals, "expired"] },
         RAW: ({ expiresOn, nextDue }) => sql`${expiresOn} < ${nextDue}`,
       },
     });
@@ -366,47 +499,53 @@ const missedRenewals = part(
   ({ id }) => operation(registrar(id, "renew")),
 );
 
-const domainSyncs = part(
-  "domain syncs",
-  Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { now, settings } = yield* Office;
-    return yield* read.query.domains.findMany({
-      columns: { id: true },
-      where: {
-        status: { in: ["pending_transfer", ...LiveDomainStatus.literals] },
-        registrar: { isNotNull: true },
-        OR: [
-          { syncedAt: { isNull: true } },
-          { syncedAt: { lt: DateTime.subtractDuration(now, Duration.hours(settings.syncDomainsEvery)) } },
-        ],
-      },
-    });
-  }),
-  ({ id }) => operation(registrar(id, "sync")),
-);
-
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
 const taxIds = part("tax numbers", Effect.filter(AuthorityName.literals, Modules.isAsked), (authority) =>
   operation(askAuthorityAll(authority)),
 );
 
-const changeAll = (name: string, change: Effect.Effect<unknown, Failure, Writer | Office>) =>
+const changeAll = <R>(name: string, change: Effect.Effect<unknown, Failure, R>) =>
   reported(operation(change), name).pipe(Effect.withSpan(`Daily.${name}`));
 
-const staleTickets = changeAll(
-  "stale tickets",
-  Effect.gen(function* () {
-    const writer = yield* Writer;
-    const { now, settings } = yield* Office;
-    const { tickets } = tables;
-    if (Predicate.isNull(settings.closeTicketsAfter)) return;
-    const before = DateTime.subtractDuration(now, Duration.hours(settings.closeTicketsAfter));
-    yield* writer
-      .update(tickets)
-      .set({ status: "closed" })
-      .where(and(eq(tickets.status, "answered"), lt(tickets.lastReplyAt, before)));
-  }),
+/** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
+const resting = part(
+  "inactive customers",
+  onlyIf(
+    ({ settings }) => settings.restAfter,
+    (after, { now }) =>
+      Database.use(({ read }) =>
+        read.query.customers.findMany({
+          columns: { id: true },
+          where: {
+            status: "active",
+            staysActive: false,
+            createdAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) },
+            OR: [
+              { lastLoginAt: { isNull: true } },
+              { lastLoginAt: { lt: DateTime.subtractDuration(now, Duration.days(after)) } },
+            ],
+            NOT: {
+              OR: [
+                { services: { status: { in: [...OpenServiceStatus.literals] } } },
+                { domains: { status: { in: ["pending", "pending_transfer", ...LiveDomainStatus.literals] } } },
+                { invoices: { status: { in: ["draft", "unpaid"] } } },
+                { orders: { status: "pending" } },
+              ],
+            },
+          },
+        }),
+      ),
+  ),
+  ({ id }) => onAccount(id, Accounts.mark("inactive")),
+);
+
+const domainFindings = changeAll("findings about domains", Findings.sumUp);
+
+const hostedLooks = changeAll(
+  "looks at hosted domains",
+  Effect.flatMap(Office, ({ settings, today }) =>
+    settings.lookAtHostedDomains ? Hosted.orderLooks(today) : Effect.void,
+  ),
 );
 
 /** Deletes what has no use any more. */
@@ -415,19 +554,38 @@ const leftovers = changeAll(
   Effect.gen(function* () {
     const writer = yield* Writer;
     const { now, settings } = yield* Office;
-    const { changes, failures, incomingMails, leases, moduleLogs, sessions, tokens } = tables;
+    const {
+      accessTokens,
+      authorizationCodes,
+      blocks,
+      changes,
+      domainFindings: findings,
+      failures,
+      incomingMails,
+      leases,
+      moduleLogs,
+      premiumNames,
+      sessions,
+      tokens,
+    } = tables;
     const old = DateTime.subtractDuration(now, Duration.days(settings.keepModuleLogs));
     const read = DateTime.subtractDuration(now, Duration.days(settings.keepIncomingMails));
     yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
     yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
+    yield* writer.delete(blocks).where(lt(blocks.until, now));
     yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
+    yield* writer.delete(authorizationCodes).where(lt(authorizationCodes.expiresAt, now));
+    yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
     yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
+    yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
     yield* writer.delete(moduleLogs).where(lt(moduleLogs.createdAt, old));
     // What waits in a ticket stays until someone has decided about it.
     yield* writer
       .delete(incomingMails)
       .where(and(lt(incomingMails.createdAt, read), ne(incomingMails.outcome, "held")));
     yield* writer.delete(failures).where(lt(failures.createdAt, old));
+    yield* Users.removeIdle;
+    yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
   }),
 );
 
@@ -436,22 +594,31 @@ export const run = Effect.gen(function* () {
   // What is raised first can be charged on the same day.
   const failures = yield* Effect.all([
     taxRates,
+    premiumPrices,
     renewals,
+    // What is not waited for any more is reminded of on the same day.
+    missingPayments,
     charges,
     reminders,
     lateFees,
+    unpaidInvoices,
     cancellations,
     endings,
     suspensions,
     terminations,
     unpaidOrders,
     expiries,
+    extraEnds,
+    expiryNotices,
     missedRenewals,
-    domainSyncs,
+    domainFindings,
+    hostedLooks,
+    resting,
     taxIds,
-    staleTickets,
     leftovers,
-    reported(Attachments.sweep, "attachments"),
+    reported(Stores.sweep, "files"),
+    reported(Stores.resume, "moves"),
+    reported(Backups.order, "backups"),
   ]);
   const total = Number.sumAll(failures);
   yield* operation(audit({ _tag: "DailyWorkDone", failures: total }));

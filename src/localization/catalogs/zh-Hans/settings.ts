@@ -3,14 +3,25 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "公司",
+    look: "外观",
+    front: "首页",
+    frame: "菜单与页脚",
+    web: "搜索、统计与脚本",
+    documents: "单据",
+    maintenance: "维护",
     invoices: "账单",
     services: "订单与服务",
+    domains: "域名",
     taxes: "税费",
     accounts: "账户",
+    security: "登录与安全",
     affiliates: "推广计划",
     support: "支持",
+    content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
+    projects: "项目",
+    books: "账簿",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -22,9 +33,135 @@ export const settings: Messages["settings"] = {
     footerLinks: { label: "页面底部的链接", help: "例如法律要求公示的经营者信息。" },
     timeZone: { label: "时区", help: "决定一天何时开始以及何时到期。" },
     termsUrl: { label: "服务条款", help: "客户下单时所同意的页面的地址。" },
+    privacyUrl: {
+      label: "隐私政策的网址",
+      help: "显示在每个页面的底部，以及征求访客同意的地方。",
+    },
+    brandColor: {
+      label: "颜色",
+      help: "页面和邮件的其他颜色都由它推导而来，因此白天和夜间都清晰易读。",
+    },
+    brandPalette: {
+      label: "色调",
+      help: "如何由它生成其他颜色。",
+    },
+    brandCorners: {
+      label: "边角",
+      help: "按钮、卡片和输入框的边角。",
+    },
+    ownStyles: {
+      label: "自定义样式表",
+      help: "用于客户页面的 CSS，优先级最高。员工的页面不会使用它，因此即使出错也不会把任何人挡在外面。",
+    },
+    startHeadline: {
+      label: "标题",
+      help: "留空时，以贵公司的名义欢迎访客。",
+    },
+    startText: {
+      label: "正文",
+      help: "您最想先说的话。",
+    },
+    startParts: {
+      label: "页面内容",
+      help: "从上到下排列。",
+    },
+    startPanels: {
+      label: "您的板块",
+      help: "例如选择您的理由，每个板块都可以带一个链接。",
+    },
+    menu: {
+      label: "菜单",
+      help: "所有人在页面顶部看到的内容，按此顺序排列。",
+    },
+    socialAccounts: {
+      label: "您的社交账号",
+      help: "每个账号以图标形式显示在页面底部。",
+    },
+    pageHeader: {
+      label: "每页上方的文字",
+      help: "客户和访客都能看到，例如优惠通知。",
+    },
+    pageFooter: {
+      label: "每页下方的文字",
+      help: "位于页脚链接之上。",
+    },
+    indexed: {
+      label: "允许搜索引擎收录页面",
+      help: "仅限所有人都能阅读的页面。wsctl 会为搜索引擎生成站点地图。",
+    },
+    statistics: {
+      label: "访问统计",
+      help: "统计访问量的服务。wsctl 会生成其脚本，并告知每笔已付款的订单，但不透露下单人。",
+    },
+    statisticsAsks: {
+      label: "先征得访客同意",
+      help: "只统计同意的访客。除非在您的客户所在地使用该服务无需征得同意，否则请保持开启。",
+    },
+    ownScript: {
+      label: "其他厂商的脚本",
+      help: "例如在线聊天的脚本。它只在面向客户的页面上运行，绝不会在员工页面上运行。",
+    },
+    websites: {
+      label: "您的网站",
+      help: "例如 https://example.com，每行一个。这些网站的页面可以显示商店中的价格。",
+    },
+    maintenance: {
+      label: "关闭客户页面",
+      help: "已登录的员工仍可看到。API、邮件、任务和付款照常进行。",
+    },
+    maintenanceText: {
+      label: "关闭期间显示的内容",
+      help: "留空时，wsctl 会请访客稍后再来。",
+    },
+    maintenanceUrl: {
+      label: "将所有人转到其他网址",
+      help: "例如您的状态页网址。填写后不再显示上面的文字。",
+    },
+    documentPaper: {
+      label: "纸张",
+      help: "PDF 账单和报价单的纸张大小。",
+    },
+    documentLogoWidth: {
+      label: "徽标宽度",
+      help: "单位为毫米，10 到 120。高度会超过 30 的徽标会相应变窄。",
+    },
+    documentHeader: {
+      label: "页首文字",
+      help: "位于首页的徽标旁边。",
+    },
+    documentFooter: {
+      label: "页脚文字",
+      help: "每一页都有，最多八行。例如法律要求公司信函注明的内容。",
+    },
+    payTo: {
+      label: "收款信息",
+      help: "例如您的银行账户。显示在尚未付款的账单上。",
+    },
+    documentFileName: {
+      label: "文件名",
+      help: "必须包含 {{number}}，还可以使用 {{title}}、{{date}} 和 {{company}}。",
+    },
+    mailsCarryDocuments: {
+      label: "邮件附上 PDF",
+      help: "否则邮件只包含通往账单或报价单页面的链接。",
+    },
 
-    invoicePrefix: { label: "账单编号前缀", help: "其后是连续的编号。" },
+    invoiceNumbers: { label: "账单编号", help: "{NUMBER} 代表连续递增的编号，{YEAR}、{MONTH} 和 {DAY} 代表账单日期。" },
+    proformaNumbers: {
+      label: "形式账单",
+      help: "启用后，客户先收到带有独立编号的形式账单。付款后，它会成为正式账单，使用下一个账单编号和付款日期。",
+    },
+    creditNoteNumbers: {
+      label: "贷项通知单编号",
+      help: "贷项通知单用于冲减账单的全部或部分金额。已开具的账单本身永不更改。",
+    },
+    debitNoteNumbers: { label: "借项通知单编号", help: "借项通知单用于向账单增加金额，例如逾期费用。" },
     invoiceDaysBefore: { label: "为续费开具账单", help: "以便客户有时间付款。" },
+    invoiceDaysFor: { label: "按周期提前出账", help: "留空则采用上面的天数。按年付款的客户往往希望有更多时间。" },
+    onlyOneUnpaid: {
+      label: "每次仅一张未付账单",
+      help: "服务仍有未付账单时，不再为其开具新账单。漏开的周期随后每天补开一个。关闭后，每个周期都会按时开具账单。",
+    },
     remindDaysBefore: { label: "在到期日前提醒", help: "用邮件提醒尚未支付的账单。" },
     billOnRegistrationDay: {
       label: "按注册日计费",
@@ -43,13 +180,36 @@ export const settings: Messages["settings"] = {
       help: "在这些日子（例如 1、3、7）发送通知，并再次从已保存的付款方式扣款。不填则不发送。",
     },
     applyCredit: { label: "使用余额支付", help: "新账单优先从客户的余额中支付，直至余额用完。" },
+    creditMinimum: { label: "单次充值最低金额", help: "客户单次充值的最低金额，以默认货币计。留空则不限制。" },
+    creditMaximum: { label: "单次充值最高金额", help: "客户单次充值的最高金额，以默认货币计。留空则不限制。" },
+    creditLimit: {
+      label: "充值后的余额上限",
+      help: "客户充值后的余额不能超过此金额。退款和多付款项计入余额，但不会被拒绝。留空则不限制。",
+    },
+    creditNeedsOrder: { label: "仅允许有生效订单的客户充值", help: "这样可防止陌生人用它试用盗来的银行卡。" },
+    groupLines: {
+      label: "合并相同的明细",
+      help: "账单上显示“虚拟主机 × 5”，而不是五条明细。可以对个别客户或客户组关闭。",
+    },
+    jointPayments: {
+      label: "允许客户合并支付账单",
+      help: "客户可选择未付账单并一次付清总额。每张账单保持不变，并分得各自的款项。员工始终可以发起合并付款。",
+    },
     chargeDaysBefore: { label: "从已保存的付款方式扣款", help: "填 0 则在到期日当天扣款。" },
     lateFee: { label: "收取逾期费用", help: "对仍未支付的账单加收一次。" },
+    cancelInvoicesAfter: {
+      label: "取消未付账单",
+      help: "仅限分文未付的账单。仍然存在的服务和域名的账单会保留。",
+    },
 
     suspendAfter: { label: "暂停未付费的服务", help: "暂停的服务无法使用，但数据仍会保留。" },
     unsuspendWhenPaid: { label: "付款后恢复服务", help: "因逾期而暂停的服务在付款后立即恢复。" },
     terminateAfter: { label: "删除仍未付费的服务", help: "连同全部数据一起删除。必须晚于暂停的日子。" },
     cancelOrdersAfter: { label: "取消仍未付款的订单", help: "否则，它们会一直等到有人付款或取消。" },
+    restAfter: {
+      label: "将客户标记为未使用（天）",
+      help: "没有运行中的服务、也没有未结事项的客户，在最后一次登录多少天后标记为未使用。下单后会恢复正常。留空则由员工决定。",
+    },
     creditDowngrades: {
       label: "降级时退回余额",
       help: "客户更换为更便宜的方案时，已付费的剩余时间的差额会退回到其余额。",
@@ -78,6 +238,10 @@ export const settings: Messages["settings"] = {
       label: "客户可以取消服务",
       help: "客户可以自行申请终止服务，可选择立即终止或在已付费的周期结束时终止。",
     },
+    panelLinks: {
+      label: "服务控制面板中的链接",
+      help: "cPanel 会按此顺序在每个账户中显示它们，并链接到此处的这些页面。如果允许让客户登录的链接，它们会以账户所有者的身份登录。",
+    },
 
     taxes: { label: "收取税费", help: "按照税务规则计算。" },
     taxInclusive: { label: "价格含税", help: "不缴税的客户按扣除贵国税费后的价格付款。关闭后，税费会另外加到价格上。" },
@@ -90,9 +254,85 @@ export const settings: Messages["settings"] = {
       help: "您在账单或报价单上填写的明细是否默认计税。每条明细都可以单独更改。",
     },
 
-    registration: { label: "开放注册", help: "关闭后，只有员工可以创建客户账户。" },
+    registration: {
+      label: "谁可以创建账户",
+      help: "员工随时可以为客户创建账户。",
+    },
     verifyEmail: { label: "要求验证邮箱", help: "客户打开发送到其邮箱的链接后才能下单。" },
+    requiredFields: {
+      label: "客户必须填写的项目",
+      help: "姓名和电子邮箱始终必填。税费根据地址计算。",
+    },
+    lockedFields: {
+      label: "客户不能自行更改的项目",
+      help: "尚未填写的项目仍可由客户填写，之后只有员工可以更改。",
+    },
+    consentBox: {
+      label: "注册时是否询问接收新闻与优惠",
+      help: "在欧盟等地区，预先勾选不构成同意。",
+    },
+    consentText: {
+      label: "勾选框旁的文字",
+      help: "请说明发送的内容和频率。留空则使用 wsctl 的文字。客户记录中会保留当时显示的文字。",
+    },
+    chooseMails: {
+      label: "客户自行选择接收哪些邮件",
+      help: "账户所有者决定是否接收有关账单、服务等的邮件。有关域名的邮件必须有人接收。有关密码和登录的邮件始终发送。",
+    },
+    staffSecondStep: {
+      label: "要求员工使用两步验证",
+      help: "尚未设置的人（包括您自己）在设置之前无法进行其他操作。API 密钥不受影响。",
+    },
+    customerSecondStep: {
+      label: "要求客户使用两步验证",
+      help: "所有在客户页面登录的用户都必须先完成设置，才能进入账户。",
+    },
+    passwordLength: {
+      label: "密码的最少字符数",
+      help: "12 至 64 个字符。适用于今后设置的密码。",
+    },
+    passwordHistory: {
+      label: "不得重复使用的旧密码数量",
+      help: "始终包括当前密码，以及在它之前的这么多个。wsctl 只保存其哈希值。",
+    },
+    askForLeaks: {
+      label: "向 Have I Been Pwned 查询泄露的密码",
+      help: "它收录的数量远多于 wsctl 自带的列表。它只会收到哈希值的前五个字符（许多密码都相同），绝不会收到密码。如果没有响应，wsctl 将只使用自带的列表。",
+    },
+    entryLinks: {
+      label: "让客户直接登录的链接",
+      help: "您自己的程序（例如门户）可以通过 API 获取让客户免密码登录的链接。客户可以拒绝。",
+    },
+    phonePin: {
+      label: "电话 PIN 码",
+      help: "客户在账户中看到 PIN 码，来电时报出。员工在该人员的页面输入后，只会得知是否正确。",
+    },
+    staffReset: {
+      label: "员工可以申请重置密码的链接",
+      help: "关闭后，仅能读取邮箱的人无法借此登录。同事仍可发送链接，也可以通过命令行生成。",
+    },
+    blockStaffAfter: {
+      label: "员工登录失败多少次后暂停",
+      help: "同一网络在一次暂停的时长内失败达到该次数，即暂停登录。留空则不暂停。",
+    },
+    blockStaffFor: { label: "暂停时长（分钟）", help: "在此期间，任何人都无法从该网络登录员工后台。" },
+    trustedNetworks: {
+      label: "永不屏蔽的网络",
+      help: "每行一个，例如您办公室的网络。无论屏蔽列表如何设置，它们始终可以访问。",
+    },
 
+    projects: {
+      label: "项目",
+      help: "员工在项目中为客户安排工作，包括任务、工时、文件和消息。关闭后，任何人都看不到项目。",
+    },
+    projectRate: {
+      label: "每小时费率",
+      help: "工时计费时每小时工作的价格，除非员工另行输入费率。对于使用其他货币付款的客户，会自动换算。",
+    },
+    projectsShown: {
+      label: "向客户显示其项目",
+      help: "客户可以看到其项目的进展以及您选择的部分。员工之间的消息永远不会显示给客户。",
+    },
     affiliates: { label: "推广计划", help: "他人通过客户的链接下单时，客户可获得佣金。" },
     commission: {
       label: "佣金",
@@ -101,7 +341,22 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等待期", help: "付款有时会被退款，因此佣金在等待期之后才能提取。" },
     minimumPayout: { label: "最低提取金额", help: "佣金达到该金额后，客户才能提取。以默认货币计。" },
 
-    closeTicketsAfter: { label: "关闭已回复的工单", help: "在客户没有回复时关闭。" },
+    closeTicketsAfter: {
+      label: "关闭无回应的工单",
+      help: "状态表示等待客户的工单，在客户没有回应时关闭，并邮件通知客户。",
+    },
+    ticketNumbers: {
+      label: "工单编号",
+      help: "{{code}} 是无法猜测的代码，{{number}} 依次递增。还可以加入 {{year}}、{{month}}、{{day}}、大写字母、数字和连字符，例如 HELP-{{year}}-{{number}}。现有工单的编号不变。",
+    },
+    keepPlaceInQueue: {
+      label: "保留排队位置",
+      help: "等待处理的工单按最早一条未回复的消息排序，客户再次留言不会排到末尾。否则按最后一条消息排序。",
+    },
+    latestMessageFirst: {
+      label: "最新消息在前",
+      help: "工单消息按从新到旧排列，员工和客户看到的顺序相同。否则按书写顺序排列。",
+    },
     reopenByMail: {
       label: "收到邮件时重新打开已关闭的工单",
       help: "关闭此项后，邮件会被拒收，并提示发件人另写一封新邮件。",
@@ -113,6 +368,18 @@ export const settings: Messages["settings"] = {
     attachmentTypes: { label: "允许的文件类型", help: "可以附加到工单的文件扩展名，例如 .pdf。" },
     attachmentMegabytes: { label: "文件大小上限", help: "适用于附加到工单的每个文件。" },
 
+    networkReaders: {
+      label: "谁可以查看网络状态",
+      help: "无论如何设置，客户都会在账户中得知其服务所在服务器的问题。",
+    },
+    shareOn: {
+      label: "新闻分享到",
+      help: "每条新闻下方会显示这些网络的链接。只有读者点击后，对方才会得知。",
+    },
+    downloadMegabytes: {
+      label: "下载文件的大小上限",
+      help: "适用于员工提供给客户的文件。wsctl 前面的 Web 服务器也必须允许这么大的请求通过。",
+    },
     sendMails: { label: "发送邮件", help: "关闭后，wsctl 只把邮件写入日志而不发送，例如在您迁移客户期间。" },
     copyOfAll: {
       label: "所有邮件的副本",
@@ -138,13 +405,111 @@ export const settings: Messages["settings"] = {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
     },
+    domainNoticesBefore: {
+      label: "到期前通知",
+      help: "在域名到期前多少天通知客户和注册人，例如 30 和 7。对于通用域名，ICANN 要求在到期前约一个月和约一周各通知一次。",
+    },
+    domainNoticesAfter: {
+      label: "到期后通知",
+      help: "在域名到期后多少天通知，例如 3。对于通用域名，ICANN 要求在 5 天内通知一次。",
+    },
+    domainsDueBefore: {
+      label: "域名续费的付款日",
+      help: "设为 0 时，付款日就是域名过期当天。提前几天可留出余地，因为续费过晚可能费用更高，甚至失去域名。",
+    },
     syncDomainsEvery: { label: "核对域名的间隔", help: "将每个域名与注册商处的信息核对。" },
+    syncComingEvery: {
+      label: "核对办理中域名的间隔",
+      help: "适用于需要时间的注册和转入。域名到位后，客户会立即收到通知。",
+    },
+    followRegistrars: {
+      label: "采用注册商的信息",
+      help: "如果注册商记录的过期日期、状态或域名服务器不同，此处的记录会随之更新。否则差异会列出，由员工逐一决定。",
+    },
+    internationalNames: {
+      label: "销售其他文字的名称",
+      help: "例如 bücher.example 或 例え.example。仅限域名后缀的注册商支持注册的情况；由于部分注册局需要，客户须注明名称的语言。",
+    },
     nameservers: {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
+    domainContact: {
+      label: "所有域名的联系人",
+      help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
+    },
+    lateRenewals: {
+      label: "过期域名仍可续费",
+      help: "在其后缀规定的期限内可续费，并收取该后缀设定的费用。否则域名在到期次日即视为失效。",
+    },
+    customersRelease: {
+      label: "允许客户自行移交域名",
+      help: "将英国的域名移交到其他注册商的标签。关闭后只有员工可以操作。",
+    },
+    customersRemove: {
+      label: "允许客户自行删除域名",
+      help: "在注册商支持的情况下，由注册局在域名到期前将其删除。关闭后只有员工可以操作。",
+    },
+    premiumDomains: {
+      label: "出售溢价域名",
+      help: "注册局对部分域名收取更高的费用。开启后，商店会显示注册商的报价加上您的加价，客户可逐年订购和续费；关闭后，会请客户与您联系。",
+    },
+    spotlight: {
+      label: "优先显示的后缀",
+      help: "每行一个，最多八个。无论查询什么名称，它们都会连同价格显示在结果最前面。",
+    },
+    suggestions: {
+      label: "推荐域名的数量",
+      help: "客户查询域名时，另外显示多少个可注册的域名。填 0 则不推荐。",
+    },
+    suggestedExtensions: {
+      label: "用于推荐的后缀",
+      help: "每行一个。留空时使用在售的前四个后缀。",
+    },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+    askForReleases: {
+      label: "向 GitHub 查询新版本",
+      help: "在 wsctl 启动时及每天一次。GitHub 只会知道查询来自何处，不会得知其他信息。关闭后，有更新的版本发布时，概览中不会提示。",
+    },
+    watchServers: {
+      label: "每分钟检查服务器",
+      help: "按每台服务器的设置，检查其是否响应以及状态地址报告的内容。关闭后，不会查询任何服务器。",
+    },
+    lookAtHostedDomains: {
+      label: "每天检查托管的域名",
+      help: "检查域名指向何处，以及网站提供的证书。关闭后不会进行任何查询，之前的结果保持不变。",
+    },
+    bookAccounts: {
+      label: "账簿科目",
+      help: "日记账和 DATEV 记录各类款项所用的科目。与您的会计科目表一样，所有科目位数相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "徽标",
+      help: "显示在每个页面顶部，代替公司名称。支持 SVG、PNG 或 JPEG。",
+    },
+    darkLogo: {
+      label: "深色页面的徽标",
+      help: "如未提供，则同样使用普通徽标。",
+    },
+    paperLogo: {
+      label: "邮件和单据中的徽标",
+      help: "请使用 PNG 或 JPEG，因为邮件程序不显示 SVG。如未提供，且页面徽标属于这类格式，则使用页面徽标。",
+    },
+    icon: {
+      label: "图标",
+      help: "显示在浏览器标签页中，以及将页面安装为应用时。请使用正方形的 SVG，或至少 192 像素的 PNG。如未提供，则显示公司名称的第一个字。",
+    },
+    typeface: {
+      label: "字体",
+      help: "用于所有页面的 WOFF2 文件，最好包含所有字重。其中缺少的文字使用其他字体显示。",
+    },
   },
 };
 

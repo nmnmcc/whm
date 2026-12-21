@@ -4,6 +4,9 @@ export const content: CustomerTexts["content"] = {
   news: {
     empty: "暂无新闻。",
     all: "所有新闻",
+    archive: "按月份",
+    share: "分享",
+    feed: "新闻订阅源",
   },
   help: {
     search: "您在找什么？",
@@ -17,6 +20,12 @@ export const content: CustomerTexts["content"] = {
     thanks: "感谢您的反馈。",
     sorry: "很抱歉没能帮到您。请联系我们，我们很乐意为您解答。",
     ask: "没有找到您需要的内容？",
+    files: "文件",
+    elsewhere: "位于其他网站",
+    tags: "标签",
+    related: "相关文章",
+    tagged: (tag) => `带有“${tag}”标签的文章`,
+    votes: (useful, all) => `${all} 位读者中有 ${useful} 位认为有帮助。`,
   },
   status: {
     kind: "类型",
@@ -25,5 +34,14 @@ export const content: CustomerTexts["content"] = {
     past: "过往事件",
     begin: "开始",
     end: "结束",
+    servers: "服务器",
+    server: "服务器",
+    answers: "正常",
+    silent: "无响应",
+    since: (moment: string) => `自 ${moment} 起`,
+    load: "负载",
+    running: "开机时间",
+    feed: "网络状态订阅源",
+    own: "影响您的服务",
   },
 };

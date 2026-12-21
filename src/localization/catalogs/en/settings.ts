@@ -3,14 +3,25 @@ import type { Messages } from "../../Messages.ts";
 export const settings: Messages["settings"] = {
   section: {
     company: "Company",
+    look: "Look",
+    front: "Start page",
+    frame: "Menu and foot",
+    web: "Search, statistics, scripts",
+    documents: "Documents",
+    maintenance: "Maintenance",
     invoices: "Invoices",
     services: "Orders and services",
+    domains: "Domains",
     taxes: "Taxes",
     accounts: "Accounts",
+    security: "Sign-in and security",
     affiliates: "Affiliates",
     support: "Support",
+    content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
+    projects: "Projects",
+    books: "Books",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -34,8 +45,135 @@ export const settings: Messages["settings"] = {
     },
     timeZone: { label: "Time zone", help: "Decides when a day begins and when something is due." },
     termsUrl: { label: "Terms of service", help: "Address of the page that customers agree to when they order." },
+    privacyUrl: {
+      label: "Address of your privacy policy",
+      help: "Stands at the foot of every page, and wherever visitors are asked for their consent.",
+    },
+    brandColor: {
+      label: "Colour",
+      help: "All other colours of pages and mails follow from it, so that everything can be read by day and by night.",
+    },
+    brandPalette: {
+      label: "Shades",
+      help: "How the other colours are made from it.",
+    },
+    brandCorners: {
+      label: "Corners",
+      help: "Of buttons, cards and fields.",
+    },
+    ownStyles: {
+      label: "Style sheet of your own",
+      help: "CSS for the pages for customers, which has the last word. Staff never get it, so a mistake locks nobody out.",
+    },
+    startHeadline: {
+      label: "Headline",
+      help: "Without one, visitors are welcomed by the name of your company.",
+    },
+    startText: {
+      label: "Text",
+      help: "What you want to say first.",
+    },
+    startParts: {
+      label: "What the page has",
+      help: "From top to bottom.",
+    },
+    startPanels: {
+      label: "Your panels",
+      help: "Why one should come to you, for example, each with a link if you like.",
+    },
+    menu: {
+      label: "Menu",
+      help: "What everyone sees at the top of the pages, in this order.",
+    },
+    socialAccounts: {
+      label: "Your accounts elsewhere",
+      help: "Each stands as a sign at the foot of every page.",
+    },
+    pageHeader: {
+      label: "Text above every page",
+      help: "For customers and visitors, such as news about an offer.",
+    },
+    pageFooter: {
+      label: "Text below every page",
+      help: "Above the links at the foot.",
+    },
+    indexed: {
+      label: "Search engines may list the pages",
+      help: "Only those that everyone can read. wsctl makes a map of them for search engines.",
+    },
+    statistics: {
+      label: "Statistics",
+      help: "A service that counts visits. wsctl writes its script, and tells it of each paid order without saying who ordered.",
+    },
+    statisticsAsks: {
+      label: "Ask visitors first",
+      help: "Only those who agree are counted. Leave it on unless the service needs no consent where your customers live.",
+    },
+    ownScript: {
+      label: "A script of another maker",
+      help: "Such as that of a chat. It runs on the pages for customers, never on those of staff.",
+    },
+    websites: {
+      label: "Your websites",
+      help: "Such as https://example.com, one per line. Their pages may show prices from the store.",
+    },
+    maintenance: {
+      label: "Close the pages for customers",
+      help: "Staff who are signed in still see them. The API, mails, jobs and payments go on.",
+    },
+    maintenanceText: {
+      label: "What the pages say then",
+      help: "Without a text, wsctl asks everyone to come back later.",
+    },
+    maintenanceUrl: {
+      label: "Send everyone elsewhere",
+      help: "An address such as that of your status page. Then nobody sees the text.",
+    },
+    documentPaper: {
+      label: "Paper",
+      help: "Of invoices and quotes as PDF.",
+    },
+    documentLogoWidth: {
+      label: "Width of the logo",
+      help: "In millimetres, from 10 to 120. A logo that would be higher than 30 becomes narrower.",
+    },
+    documentHeader: {
+      label: "Text at the top",
+      help: "Beside the logo, on the first page.",
+    },
+    documentFooter: {
+      label: "Text at the foot",
+      help: "On every page, at most eight lines. Such as what the law wants on letters of your company.",
+    },
+    payTo: {
+      label: "Pay to",
+      help: "Your bank account, for example. Stands on invoices that are not paid yet.",
+    },
+    documentFileName: {
+      label: "Name of the file",
+      help: "{{number}} must be in it. It can also have {{title}}, {{date}} and {{company}}.",
+    },
+    mailsCarryDocuments: {
+      label: "Mails carry the PDF",
+      help: "Otherwise they only lead to the page with the invoice or the quote.",
+    },
 
-    invoicePrefix: { label: "Invoice number prefix", help: "Followed by a number that counts up without gaps." },
+    invoiceNumbers: {
+      label: "Invoice numbers",
+      help: "{NUMBER} stands for a number that counts up without gaps, {YEAR}, {MONTH} and {DAY} for the day of the invoice.",
+    },
+    proformaNumbers: {
+      label: "Pro forma invoices",
+      help: "If they are on, customers get a pro forma invoice with a number of its own. Once it is paid, it becomes an invoice with the next invoice number and the date of the payment.",
+    },
+    creditNoteNumbers: {
+      label: "Credit note numbers",
+      help: "A credit note takes back an invoice or a part of it. Issued invoices themselves never change.",
+    },
+    debitNoteNumbers: {
+      label: "Debit note numbers",
+      help: "A debit note adds something to an invoice, such as a late fee.",
+    },
     invoiceDaysBefore: { label: "Invoice renewals", help: "So that there is time to pay them." },
     billOnRegistrationDay: {
       label: "Bill on the day of registration",
@@ -49,6 +187,14 @@ export const settings: Messages["settings"] = {
       label: "How early customers can renew",
       help: "For each billing cycle. 0 means that services with this cycle cannot be renewed early. A product can have limits of its own.",
     },
+    invoiceDaysFor: {
+      label: "Invoice in advance, by cycle",
+      help: "Leave a field empty to use the number of days above. Customers who pay yearly often want more time.",
+    },
+    onlyOneUnpaid: {
+      label: "One unpaid invoice at a time",
+      help: "A service is not invoiced again while an earlier invoice for it is unpaid. What was missed follows one period a day. Otherwise, each period is invoiced when it is due.",
+    },
     remindDaysBefore: {
       label: "Remind before the due date",
       help: "A mail reminds of an invoice that is still unpaid.",
@@ -61,8 +207,36 @@ export const settings: Messages["settings"] = {
       label: "Pay with credit",
       help: "New invoices are paid from the customer’s credit as far as it goes.",
     },
+    creditMinimum: {
+      label: "Smallest purchase of credit",
+      help: "The least that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditMaximum: {
+      label: "Largest purchase of credit",
+      help: "The most that a customer can add at once, in the default currency. Leave it empty for no limit.",
+    },
+    creditLimit: {
+      label: "Highest credit that can be bought up to",
+      help: "Customers can add credit only as long as they have less than this. Refunds and overpayments count, but are never refused. Leave it empty for no limit.",
+    },
+    creditNeedsOrder: {
+      label: "Only customers with an active order can add credit",
+      help: "This keeps strangers from trying stolen cards with it.",
+    },
+    groupLines: {
+      label: "Group lines that are alike",
+      help: "An invoice says “5 × Web hosting” instead of five lines. You can switch it off for a customer or a group.",
+    },
+    jointPayments: {
+      label: "Let customers pay several invoices at once",
+      help: "They choose unpaid invoices and pay the sum once. Each invoice stays and gets its part. Staff can ask for it in any case.",
+    },
     chargeDaysBefore: { label: "Charge saved payment methods", help: "With 0, they are charged on the due date." },
     lateFee: { label: "Charge a late fee", help: "It is added once to an invoice that stays unpaid." },
+    cancelInvoicesAfter: {
+      label: "Cancel unpaid invoices",
+      help: "If nothing was paid for them. Invoices for services and domains that still exist stay.",
+    },
 
     suspendAfter: { label: "Suspend unpaid services", help: "A suspended service stops working and keeps its data." },
     unsuspendWhenPaid: {
@@ -76,6 +250,10 @@ export const settings: Messages["settings"] = {
     cancelOrdersAfter: {
       label: "Cancel orders that stay unpaid",
       help: "Otherwise they wait until somebody pays or cancels them.",
+    },
+    restAfter: {
+      label: "Mark customers as inactive (days)",
+      help: "How many days after the last sign-in customers count as inactive if nothing runs for them and nothing is open. An order makes them active again. Leave it empty to leave that to staff.",
     },
     creditDowngrades: {
       label: "Credit for downgrades",
@@ -105,6 +283,10 @@ export const settings: Messages["settings"] = {
       label: "Customers can cancel services",
       help: "Customers can request the end of a service, either immediately or at the end of the paid period.",
     },
+    panelLinks: {
+      label: "Links in the panels of services",
+      help: "cPanel shows them in each account, in this order, and they lead to these pages here. If links that sign customers in are allowed, they sign in the owner of the account.",
+    },
 
     taxes: { label: "Charge taxes", help: "Taxes are calculated with the tax rules." },
     taxInclusive: {
@@ -126,12 +308,91 @@ export const settings: Messages["settings"] = {
       help: "Whether a line that you write on an invoice or a quote is taxed at first. You can change it at each line.",
     },
 
-    registration: { label: "Open registration", help: "Otherwise, only staff can create customer accounts." },
+    registration: {
+      label: "Who can make an account",
+      help: "Staff can always make accounts for customers.",
+    },
     verifyEmail: {
       label: "Require a confirmed e-mail address",
       help: "Customers can order only after opening the link that was sent to their address.",
     },
+    requiredFields: {
+      label: "What customers have to fill in",
+      help: "Their name and their e-mail address are always needed. Tax is calculated from the address.",
+    },
+    lockedFields: {
+      label: "What customers cannot change by themselves",
+      help: "They can still fill in what is empty. After that, only staff change it.",
+    },
+    consentBox: {
+      label: "Question about news and offers when someone registers",
+      help: "In the European Union, among others, a box that is ticked already is no consent.",
+    },
+    consentText: {
+      label: "Words beside the box",
+      help: "Say what you send and how often. Without any, wsctl asks in its own words. The history of a customer keeps the words that were there.",
+    },
+    chooseMails: {
+      label: "Customers choose their mails",
+      help: "Owners of an account decide what is sent about invoices, services and the rest. Somebody always gets the mails about domains. Mails about passwords and sign-in always go.",
+    },
+    staffSecondStep: {
+      label: "Require two-step sign-in of staff",
+      help: "Whoever has not set it up yet, you included, can do nothing else before. API keys keep working.",
+    },
+    customerSecondStep: {
+      label: "Require two-step sign-in of customers",
+      help: "Everyone who signs in on the side of customers has to set it up before they get into an account.",
+    },
+    passwordLength: {
+      label: "Characters that a password needs",
+      help: "From 12 to 64. It counts for passwords that are chosen from now on.",
+    },
+    passwordHistory: {
+      label: "Earlier passwords that nobody may use again",
+      help: "The present one always counts, and so many before it. wsctl keeps only their hashes.",
+    },
+    askForLeaks: {
+      label: "Ask Have I Been Pwned about leaked passwords",
+      help: "It knows far more than the list that comes with wsctl. It learns the first five characters of a hash, which many passwords share, and never the password. If it does not answer, wsctl goes by its own list.",
+    },
+    entryLinks: {
+      label: "Links that sign customers in",
+      help: "A program of yours, such as a portal, can ask the API for a link with which a customer comes in without a password. Customers can refuse that.",
+    },
+    phonePin: {
+      label: "Telephone PIN",
+      help: "Customers see a PIN in their account and say it when they call. Staff enter it on the page of the person, and learn only whether it is right.",
+    },
+    staffReset: {
+      label: "Staff can have a link sent to choose a new password",
+      help: "Without it, whoever reads a mailbox does not get in by that alone. A colleague can still send a link, and so can the command line.",
+    },
+    blockStaffAfter: {
+      label: "Failed sign-ins of staff before a pause",
+      help: "So many failed attempts from one network within the time of a pause are too many. Leave it empty for no pause.",
+    },
+    blockStaffFor: {
+      label: "Length of the pause (minutes)",
+      help: "For this long nobody can sign in as staff from that network.",
+    },
+    trustedNetworks: {
+      label: "Networks that are never blocked",
+      help: "One on each line, such as the one of your office. They are let in whatever the list of blocked networks says.",
+    },
 
+    projects: {
+      label: "Projects",
+      help: "Staff plan work for customers in projects, with tasks, time worked, files and messages. Switched off, nobody sees anything of them.",
+    },
+    projectRate: {
+      label: "Rate per hour",
+      help: "What an hour of work costs when time is billed, unless staff enter another rate. Customers who pay in another currency get it converted.",
+    },
+    projectsShown: {
+      label: "Show customers their projects",
+      help: "They see how their projects stand, and the parts that you choose. They never see messages that staff write to each other.",
+    },
     affiliates: {
       label: "Affiliate programme",
       help: "Customers earn a commission when someone orders through their link.",
@@ -149,7 +410,22 @@ export const settings: Messages["settings"] = {
       help: "The balance, in the default currency, from which customers can have their commissions paid out.",
     },
 
-    closeTicketsAfter: { label: "Close answered tickets", help: "When the customer does not reply." },
+    closeTicketsAfter: {
+      label: "Close silent tickets",
+      help: "When the customer does not reply to a ticket whose status waits for them. They get a mail about it.",
+    },
+    ticketNumbers: {
+      label: "Numbers of tickets",
+      help: "{{code}} is a code that nobody can guess, and {{number}} counts up. You can add {{year}}, {{month}}, {{day}}, capital letters, digits and hyphens, for example HELP-{{year}}-{{number}}. Tickets that exist keep their numbers.",
+    },
+    keepPlaceInQueue: {
+      label: "Keep the place in the queue",
+      help: "Tickets that wait are sorted by the first message that nobody has answered. Whoever writes again does not go to the end. Otherwise the last message counts.",
+    },
+    latestMessageFirst: {
+      label: "Latest message first",
+      help: "The messages of a ticket stand with the latest at the top, for staff and customers. Otherwise they stand as they were written.",
+    },
     reopenByMail: {
       label: "A mail opens a closed ticket again",
       help: "Otherwise the mail is refused, and its sender is asked to write a new one.",
@@ -164,6 +440,18 @@ export const settings: Messages["settings"] = {
     },
     attachmentMegabytes: { label: "Maximum file size", help: "Applies to each file attached to a ticket." },
 
+    networkReaders: {
+      label: "Who sees the network status",
+      help: "Customers are told in their account in any case what is wrong with a server that has a service of theirs.",
+    },
+    shareOn: {
+      label: "Share news on",
+      help: "Below each piece of news there is a link to these networks. They learn of readers only when somebody follows it.",
+    },
+    downloadMegabytes: {
+      label: "Maximum size of files to download",
+      help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
+    },
     sendMails: {
       label: "Send mails",
       help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
@@ -192,18 +480,116 @@ export const settings: Messages["settings"] = {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
+    domainNoticesBefore: {
+      label: "Notices before expiry",
+      help: "How many days before a domain expires its customer and registrant are told, such as 30 and 7. For generic domains, ICANN demands one notice about a month and one about a week before.",
+    },
+    domainNoticesAfter: {
+      label: "Notices after expiry",
+      help: "How many days after a domain has expired they are told, such as 3. For generic domains, ICANN demands one within 5 days.",
+    },
+    domainsDueBefore: {
+      label: "Renewals of domains are due",
+      help: "With 0 they are due on the day on which the domain expires. A few days earlier leave time, as a domain that is renewed late can cost more or be lost.",
+    },
     syncDomainsEvery: {
       label: "Check domains every",
       help: "Each domain is compared with what its registrar knows of it.",
+    },
+    syncComingEvery: {
+      label: "Check domains on their way every",
+      help: "The same for registrations and transfers that take a while. Customers are told as soon as a domain has arrived.",
+    },
+    followRegistrars: {
+      label: "Take over what registrars say",
+      help: "If a registrar knows another expiry date, state or other name servers, the record follows. Otherwise staff find the differences in a list and decide about each.",
+    },
+    internationalNames: {
+      label: "Sell names in other scripts",
+      help: "Such as bücher.example or 例え.example. Only where the registrar of the extension registers them; customers say the language of the name, as some registries want to know it.",
     },
     nameservers: {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
+    domainContact: {
+      label: "Contact for all domains",
+      help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
+    },
+    lateRenewals: {
+      label: "Expired domains can still be renewed",
+      help: "For as long as their extension says, with the fees that it has. Otherwise a domain is lost here on the day after it expires.",
+    },
+    customersRelease: {
+      label: "Customers hand over domains by themselves",
+      help: "Domains of the United Kingdom go to the tag of another registrar. Otherwise only staff do that.",
+    },
+    customersRemove: {
+      label: "Customers delete domains by themselves",
+      help: "The registry deletes the domain before it expires, where the registrar offers that. Otherwise only staff have it done.",
+    },
+    premiumDomains: {
+      label: "Sell premium names",
+      help: "Registries want more for some names than for others. Customers then see what your registrar asks, with your margin, and can order and renew them year by year. Otherwise they are asked to write to you.",
+    },
+    spotlight: {
+      label: "Extensions that come first",
+      help: "One per line, at most eight. They are at the top of the results for any name, with their prices.",
+    },
+    suggestions: {
+      label: "Number of suggestions",
+      help: "How many other names that are free are shown to somebody who looks for one. 0 for none.",
+    },
+    suggestedExtensions: {
+      label: "Extensions for suggestions",
+      help: "One per line. If this is empty, the first four that are on sale.",
+    },
     keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
+    },
+    askForReleases: {
+      label: "Ask GitHub about new releases",
+      help: "When wsctl starts and once a day. GitHub learns from where it is asked, and nothing else. Without it, the overview does not say when a newer release is out.",
+    },
+    watchServers: {
+      label: "Look at servers every minute",
+      help: "Whether they answer, and what their status address tells, as each is set up under Servers. Without it, no server is asked.",
+    },
+    lookAtHostedDomains: {
+      label: "Look at hosted domains every day",
+      help: "Where their names lead, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
+    },
+    bookAccounts: {
+      label: "Accounts of the books",
+      help: "Where the journal and DATEV put each kind of money. All have the same number of digits, as in your chart of accounts.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
+    },
+  },
+  lookFile: {
+    logo: {
+      label: "Logo",
+      help: "At the top of every page, in the place of the name. SVG, PNG or JPEG.",
+    },
+    darkLogo: {
+      label: "Logo on dark pages",
+      help: "Without one, the other stands there as well.",
+    },
+    paperLogo: {
+      label: "Logo in mails and documents",
+      help: "PNG or JPEG, as mail programs show no SVG. Without one, the logo of the pages is used if it is such a file.",
+    },
+    icon: {
+      label: "Icon",
+      help: "In the tab of the browser, and for whoever keeps the pages as an app. A square SVG, or a PNG with at least 192 pixels. Without one, it is the first letter of your company.",
+    },
+    typeface: {
+      label: "Typeface",
+      help: "A file in WOFF2 for all pages, best one with all weights. Letters that it lacks come from another.",
     },
   },
 };

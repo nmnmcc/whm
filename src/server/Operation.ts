@@ -9,7 +9,7 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { eq } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
+import { Array, Cause, Context, DateTime, Effect, Option, Predicate, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -17,6 +17,7 @@ import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
+import type { Person } from "#domain/Person";
 import { Settings } from "#domain/Settings";
 
 import { Actor, columns } from "./Actor.ts";
@@ -78,6 +79,16 @@ export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Ef
 export const asked = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
   Effect.filterOrFail(query, Predicate.isNotUndefined, () => new NotFound());
 
+/** One of the records that were found, for someone who asked for it by its ID. */
+export const among = <A extends { readonly id: string }>(
+  records: ReadonlyArray<A>,
+  id: A["id"],
+): Effect.Effect<A, NotFound> =>
+  Array.findFirst(records, (record) => record.id === id).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => new NotFound()),
+  );
+
 /** What a query finds because another record refers to it, or because it was just written. */
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>
   Effect.filterOrElse(query, Predicate.isNotUndefined, () => Effect.die(new NotFound()));
@@ -119,12 +130,20 @@ export const ofAccount =
       return yield* Effect.provideServiceEffect(effect, Account, account);
     });
 
-/** Writes into the log what the operation does, and whom it concerns. */
-export const audit = Effect.fn("audit")(function* (activity: Activity, customerId: CustomerId | null = null) {
+type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "userId">;
+
+const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned) {
   const writer = yield* Writer;
   const actor = yield* Actor;
-  yield* writer.insert(tables.activities).values({ ...columns(actor), customerId, activity });
+  yield* writer.insert(tables.activities).values({ ...columns(actor), ...concerned, activity });
 });
+
+/** Writes into the log what the operation does, and whose account it concerns. */
+export const audit = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
+
+/** Writes into the log what the operation does about someone who signs in, and in which account they are. */
+export const auditPerson = (person: Person, activity: Activity, customerId: CustomerId | null = null) =>
+  note(activity, { customerId, userId: person._tag === "User" ? person.id : null });
 
 /** Writes into the log what the operation does to the account. */
 export const auditAccount = (activity: Activity) =>
@@ -145,3 +164,13 @@ export const officeWording = Effect.map(Office, ({ settings }) =>
 /** An amount in the currency of the account. */
 export const accountMoney = (amount: Amount.Amount) =>
   Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));
+
+/**
+ * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
+ * log of the program.
+ */
+export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+  effect.pipe(
+    Effect.asVoid,
+    Effect.catchCause((cause) => (Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.logError(problem, cause))),
+  );

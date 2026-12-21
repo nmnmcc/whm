@@ -5,6 +5,7 @@ import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { OnetimePrices, RecurringPrices } from "./Prices.ts";
 import { DaysAhead } from "./Renewals.ts";
+import { SearchTexts } from "./SearchTexts.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { PayType, ProductKind, Quantities, Setup } from "./Vocabulary.ts";
@@ -58,6 +59,8 @@ export const ProductInput = Schema.Struct({
   place: Schema.NullOr(Place),
   name: TranslatedLine,
   description: TranslatedNotes,
+  /** What search engines show. It stays as it is if it is left out. */
+  searchTexts: Schema.optionalKey(SearchTexts),
   kind: ProductKind,
   delivery: Delivery,
   /** Whether the service that it is for is suspended as well as long as the add-on is not paid. */
@@ -91,6 +94,7 @@ export type ProductInput = typeof ProductInput.Type;
 export const ProductView = Schema.Struct({
   ...ProductInput.fields,
   id: ProductId,
+  searchTexts: SearchTexts,
   stock: Schema.NullOr(Stock),
 });
 export type ProductView = typeof ProductView.Type;

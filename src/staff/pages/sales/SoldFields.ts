@@ -4,6 +4,7 @@ import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { ChoiceField, settingsOf } from "#components/Choices";
+import { nameLanguages } from "#components/domain/NameLanguages";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -13,6 +14,8 @@ import { CustomerId, ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import type { Choosable, OwnDomainFees, OwnFees, Reduction, SellableProduct } from "#domain/Selling";
+import { HostName, isInternational } from "#domain/Text";
+import { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -187,17 +190,19 @@ export const blankDomain: WrittenDomain = {
   kind: "register",
   years: 1,
   authCode: null,
-  idProtection: false,
+  extras: [],
   nameservers: [],
+  language: null,
   fees: null,
 };
 
 export const SoldDomainFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { currency, texts: { sales, titles }, words: { messages } }: Scene,
+  { currency, texts: { sales, titles }, words }: Scene,
   fields: Fields.Fields<M, Whole>,
   domain: Form.Cell<WrittenDomain, Whole>,
 ) => {
+  const { messages } = words;
   const own = sales.sell;
   const { path, set, value: fees } = Form.at(domain, "fees");
   const blankFees: OwnDomain = { first: noNumber, renewal: noNumber };
@@ -213,7 +218,19 @@ export const SoldDomainFields = <M, Whole extends object>(
     fields.integer(Form.at(domain, "years"), { label: own.years }),
     domain.value.kind === "transfer" &&
       fields.optionalText(Form.at(domain, "authCode"), { label: sales.domain.authCode }),
-    fields.checkbox(Form.at(domain, "idProtection"), { label: sales.domain.idProtection }),
+    // What the extension does not offer is refused when the price is asked.
+    fields.checks(Form.at(domain, "extras"), {
+      label: sales.domain.extras,
+      options: Array.map(DomainExtra.literals, (value) => ({ value, label: messages.vocabulary.domainExtra[value] })),
+    }),
+    Option.exists(Schema.decodeOption(HostName)(domain.value.name), isInternational) &&
+      domain.value.kind === "register" &&
+      fields.optionalSelect(Form.at(domain, "language"), {
+        label: sales.domain.language,
+        hint: sales.domain.languageHint,
+        none: sales.domain.noLanguage,
+        options: nameLanguages(words),
+      }),
     fields.checkbox(
       { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },
       { label: own.ownPrice, hint: own.ownDomainPriceHint },

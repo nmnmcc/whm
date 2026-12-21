@@ -81,10 +81,12 @@ const given = ({
   domain,
   invoice,
   orders,
+  project,
   service,
 }: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
   if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
   if (service !== undefined) return { _tag: "Service", id: service };
+  if (project !== undefined) return { _tag: "Project", id: project };
   if (domain !== undefined) return { _tag: "Domain", id: domain };
   if (invoice !== undefined) return { _tag: "Invoice", id: invoice };
   return customer === undefined ? { _tag: "Everyone" } : { _tag: "Customer", id: customer };
@@ -161,6 +163,7 @@ export const Mailings = Html.component({
             Domain: () => null,
             Invoice: () => null,
             Orders: () => null,
+            Project: () => null,
             Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),
             Group: () =>
               Loaded(h, words, h.queries.groups, (groups) =>
@@ -247,7 +250,7 @@ export const Mailings = Html.component({
             );
           });
 
-          return form.root(h.form.class("stack stack-l")).children(
+          return fields.sections(
             Step(h, 1, own.audience, h.div.class("form").children(...audienceFields)),
             Step(
               h,

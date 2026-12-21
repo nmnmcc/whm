@@ -17,13 +17,12 @@ import { CartQuote } from "#domain/Store";
 import { Email } from "#domain/Text";
 import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
 import type { ContactPermission } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, addMember } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
@@ -60,7 +59,7 @@ const statusOf = (...call: Parameters<typeof answerOf>) => Effect.map(answerOf(.
 
 const customer = (id: CustomerId) =>
   Effect.map(
-    operation(Sessions.begin({ _tag: "Customer", id })),
+    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)),
     (token) => `${customerCookie.key}=${Redacted.value(token)}`,
   );
 
@@ -84,6 +83,7 @@ const served = Effect.gen(function* () {
     products: [World.cartProduct(plan)],
     domains: [World.cartDomain("example.com")],
     renewals: [],
+    renewedServices: [],
     promotion: null,
   };
   const quote = yield* read(CartQuote)(
@@ -218,19 +218,9 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const { customerId } = yield* World.serviceNow(service.id);
       const contactWith = (permissions: ReadonlyArray<ContactPermission>) =>
         Effect.gen(function* () {
-          const id = yield* World.onAccount(
-            customerId,
-            Accounts.addContact({
-              name: "Kim",
-              email: Email.make(`kim${permissions.length}@example.org`),
-              phone: null,
-              language: "en",
-              canSignIn: true,
-              permissions,
-              copies: [],
-            }),
-          );
-          const token = yield* operation(Sessions.begin({ _tag: "Contact", id, customerId }));
+          const email = Email.make(`kim${permissions.length}@example.org`);
+          const { userId } = yield* addMember(customerId, { name: "Kim", email, permissions: [...permissions] });
+          const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, customerId));
           return `${customerCookie.key}=${Redacted.value(token)}`;
         });
       const path = `/services/${service.id}`;

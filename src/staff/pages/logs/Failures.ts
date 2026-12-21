@@ -51,16 +51,32 @@ class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDail
 
 const RetryButton = Action.make("RetryButton", FailureId, {
   command: RetryFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
 const RetryAllButton = Action.make("RetryAllButton", Schema.Null, { command: RetryAllFailures, args: () => ({}) });
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
+  needs: "settings.change",
   args: (id) => ({ params: { id } }),
 });
-const DailyButton = Action.make("DailyButton", Schema.Null, { command: OrderDaily, args: () => ({}) });
+const DailyButton = Action.make("DailyButton", Schema.Null, {
+  command: OrderDaily,
+  needs: "settings.change",
+  args: () => ({}),
+});
 
-type Outside = "authority" | "mail" | "mailbox" | "panel" | "processor" | "rates" | "registrar" | "wsctl";
+type Outside =
+  | "authority"
+  | "backup"
+  | "mail"
+  | "mailbox"
+  | "panel"
+  | "processor"
+  | "rates"
+  | "registrar"
+  | "store"
+  | "wsctl";
 
 /** Which other system has a part in a work, and so may be what stands against it. */
 const outside: Readonly<Record<Task, Outside>> = {
@@ -76,21 +92,29 @@ const outside: Readonly<Record<Task, Outside>> = {
   suspendWithParent: "panel",
   unsuspendWithParent: "panel",
   terminateWithParent: "panel",
+  links: "panel",
   register: "registrar",
   transfer: "registrar",
   renew: "registrar",
   sync: "registrar",
+  nameservers: "registrar",
+  contacts: "registrar",
+  idProtection: "registrar",
+  forwards: "registrar",
   charge: "processor",
   mail: "mail",
   taxId: "authority",
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
+  look: "wsctl",
   daily: "wsctl",
+  move: "store",
+  backup: "backup",
 };
 
 interface Place {
-  readonly tag: "Authorities" | "Gateways" | "MailAccounts" | "Registrars" | "Servers";
+  readonly tag: "Authorities" | "Backups" | "Files" | "Gateways" | "MailAccounts" | "Registrars" | "Servers";
   readonly href: string;
 }
 
@@ -101,6 +125,8 @@ const places: Readonly<Record<Outside, Place | null>> = {
   processor: { tag: "Gateways", href: StaffRoute.Gateways.href() },
   authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
+  store: { tag: "Files", href: StaffRoute.Files.href() },
+  backup: { tag: "Backups", href: StaffRoute.Backups.href() },
   mailbox: null,
   rates: null,
   wsctl: null,
@@ -130,7 +156,7 @@ export const Failures = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, rule: rules, vocabulary } = words.messages;
       const { daily, failures: own } = texts.logs;
-      const mayChange = visit.may("settings");
+      const mayChange = visit.may("settings.change");
 
       /** What was said, and what to do about it. */
       const troubleOf = (trouble: Trouble, task: Task) =>
@@ -182,9 +208,9 @@ export const Failures = Html.component({
                 ),
             mayChange &&
               h.div.class("row").children(
-                RetryButton(h, { key: "retry", props: { subject: id, label: common.retry } }),
+                RetryButton(h, { key: `retry:${id}`, props: { subject: id, label: common.retry } }),
                 DismissButton(h, {
-                  key: "dismiss",
+                  key: `dismiss:${id}`,
                   props: {
                     subject: id,
                     label: own.dismiss,

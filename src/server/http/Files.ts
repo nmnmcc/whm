@@ -1,13 +1,14 @@
 /** How files get from a request to where they are kept, and how they are sent. */
-import { Array, ByteSize, Effect, FileSystem, Layer, Stream } from "effect";
+import { Array, ByteSize, Context, Effect, FileSystem, Layer, Stream } from "effect";
 import { HttpServerResponse, Multipart } from "effect/http";
 
-import { UploadLimit } from "#domain/api/Files";
-import { maxAttachments } from "#domain/Support";
+import { FilesFor, UploadLimit } from "#domain/api/Files";
+import { limitsOf } from "#domain/Files";
 
 import { type sending, type StoredFile, type Upload, withFiles } from "../Attachments.ts";
 import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
+import type * as Pictures from "../Pictures.ts";
 
 /**
  * A little more than is accepted can be sent, so that people are told which
@@ -18,26 +19,31 @@ export const layer = Layer.effect(
   UploadLimit,
   Effect.map(
     Effect.context<Database>(),
-    (services) => (httpEffect) =>
-      Effect.gen(function* () {
-        const { settings } = yield* Effect.provideContext(office, services);
-        const limits = Multipart.limitsServices({
-          maxParts: 2 * maxAttachments,
-          maxFieldSize: "1 MiB",
-          maxTotalSize: ByteSize.mebibytes((maxAttachments + 1) * settings.attachmentMegabytes),
-        });
-        return yield* Effect.provideContext(httpEffect, limits);
-      }),
+    (services) =>
+      (httpEffect, { endpoint }) =>
+        Effect.gen(function* () {
+          const { settings } = yield* Effect.provideContext(office, services);
+          const { megabytes, most } = limitsOf(settings)[Context.get(endpoint.annotations, FilesFor)];
+          const limits = Multipart.limitsServices({
+            maxParts: 2 * most,
+            maxFieldSize: "1 MiB",
+            maxTotalSize: ByteSize.mebibytes((most + 1) * megabytes),
+          });
+          return yield* Effect.provideContext(httpEffect, limits);
+        }),
   ),
 );
 
-interface Form<I> {
-  readonly input: I;
-  /** They lie in a temporary directory until the request is answered. */
+/** What lies in a temporary directory until the request is answered. */
+interface Sent {
   readonly files?: ReadonlyArray<Multipart.PersistedFile>;
 }
 
-export const uploadsOf = ({ files = [] }: Form<unknown>) =>
+interface Form<I> extends Sent {
+  readonly input: I;
+}
+
+export const uploadsOf = ({ files = [] }: Sent) =>
   Effect.map(FileSystem.FileSystem, ({ stream }) =>
     Array.map(files, ({ name, path }): Upload => ({ name, content: Stream.orDie(stream(path)) })),
   );
@@ -46,7 +52,8 @@ export const uploadsOf = ({ files = [] }: Form<unknown>) =>
 export const keeping = <I, A, E, R>(
   form: Form<I>,
   record: (input: I, files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E, R>,
-) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files)));
+  kind: Parameters<typeof withFiles>[2],
+) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind));
 
 /** Sends a file such that no browser shows it, or takes it for something else. */
 export const download = ({ content, disposition, mediaType, size }: Effect.Success<ReturnType<typeof sending>>) =>
@@ -56,6 +63,18 @@ export const download = ({ content, disposition, mediaType, size }: Effect.Succe
     headers: {
       "cache-control": "private, no-store",
       "content-disposition": disposition,
+      "content-security-policy": "default-src 'none'; sandbox",
+      "x-content-type-options": "nosniff",
+    },
+  });
+
+/** Shows a picture. The same address always has the same one. */
+export const picture = ({ content, size, type }: Effect.Success<ReturnType<typeof Pictures.sending>>) =>
+  HttpServerResponse.stream(content, {
+    contentType: type,
+    contentLength: size,
+    headers: {
+      "cache-control": "public, max-age=31536000, immutable",
       "content-security-policy": "default-src 'none'; sandbox",
       "x-content-type-options": "nosniff",
     },

@@ -10,31 +10,47 @@ import { monthsOf, Recurring } from "#domain/Cycle";
 import { Language } from "#domain/Language";
 import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
-import { LiveDomainStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as tables from "./database/schema/index.ts";
 import type { Relieved } from "./Taxes.ts";
 
 const {
+  activities,
+  admins,
   affiliates,
   cancelRequests,
   commissions,
+  corrections,
+  creditEntries,
+  creditedItems,
   currencies,
   customerGroups,
   customers,
   departments,
+  domainExtras,
+  domainNotices,
   domains,
+  emailLogs,
+  hostedLooks,
   invoiceItems,
   invoices,
   orders,
   payouts,
   products,
+  projects,
+  projectStatuses,
+  projectTasks,
   promotions,
   referrals,
   servers,
   services,
+  ticketOpinions,
   ticketReplies,
+  ticketScores,
+  ticketStatuses,
   tickets,
+  timeEntries,
   transactions,
   upgrades,
 } = tables;
@@ -66,7 +82,8 @@ export const within = (moment: SQLWrapper, { from, until, zone }: Pick<Question,
   sql`(${moment} >= ${from}::date::timestamp at time zone ${zone}
     and ${moment} < (${until}::date + 1)::timestamp at time zone ${zone})`;
 
-const dayOf = (moment: SQLWrapper, { zone }: Question) => sql`(${moment} at time zone ${zone})::date`;
+export const dayOf = (moment: SQLWrapper, { zone }: Pick<Question, "zone">) =>
+  sql`(${moment} at time zone ${zone})::date`;
 const monthOf = (moment: SQLWrapper, { zone }: Question) =>
   sql`date_trunc('month', ${moment} at time zone ${zone})::date`;
 
@@ -79,7 +96,7 @@ const months = ({ from, until }: Question) =>
   )`;
 
 /** An amount in the currency of the row. Nothing at all is zero. */
-const money = (amount: SQL) =>
+export const money = (amount: SQL) =>
   sql`jsonb_build_object(
     'amount', coalesce(${amount}, 0)::bigint,
     'currency', jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
@@ -88,24 +105,56 @@ const money = (amount: SQL) =>
 /** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
 const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
 
-/** The payments of the period, and what was paid back, as negative amounts. */
+/**
+ * The payments of the period, and what was paid back, as negative amounts.
+ * What takes a payment out of the books makes less of what came in, and is
+ * none that went back.
+ */
 const movements = (question: Question) =>
   sql`movements as (
-    select ${monthOf(transactions.createdAt, question)} as month, ${customers.currency} as currency,
+    select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
-      ${transactions.amount} as amount, ${transactions.fee} as fee
+      ${transactions.amount} as amount, ${transactions.fee} as fee,
+      (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
+      case when ${transactions.strikeOf} is null then 1 else -1 end as count
     from ${transactions}
-    join ${invoices} on ${invoices.id} = ${transactions.invoiceId}
-    join ${customers} on ${customers.id} = ${invoices.customerId}
-    where ${within(transactions.createdAt, question)}
+    join ${customers} on ${customers.id} = ${transactions.customerId}
+    where ${transactions.paidOn} between ${question.from} and ${question.until}
   )`;
 
 const flows = {
-  payments: sql`count(*) filter (where movements.amount > 0)`,
-  received: money(sql`sum(movements.amount) filter (where movements.amount > 0)`),
-  refunded: money(sql`-sum(movements.amount) filter (where movements.amount < 0)`),
+  payments: sql`coalesce(sum(movements.count) filter (where movements.is_income), 0)`,
+  received: money(sql`sum(movements.amount) filter (where movements.is_income)`),
+  refunded: money(sql`-sum(movements.amount) filter (where not movements.is_income)`),
   fees: money(sql`sum(movements.fee)`),
   net: money(sql`sum(movements.amount - movements.fee)`),
+};
+
+/**
+ * The lines of what was paid in the period. What a debit note added or a
+ * credit note took back counts on its own day, but not before the invoice was
+ * paid. So what was reported for a month stays true whatever comes later.
+ */
+const entries = (question: Question) => {
+  const on = sql`greatest(${invoices.paidOn}, ${corrections.issuedOn})`;
+  const isMeant = sql`${invoices.paidOn} is not null and ${on} between ${question.from} and ${question.until}`;
+  const month = sql`date_trunc('month', ${on})::date`;
+  return sql`entries as (
+    select ${invoiceItems.id} as item_id, ${invoiceItems.invoiceId} as invoice_id, ${corrections.id} as correction_id,
+      ${invoiceItems.amount} as amount, ${invoiceItems.taxable} as taxable, ${month} as month
+    from ${invoiceItems}
+    join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+    left join ${corrections} on ${corrections.id} = ${invoiceItems.correctionId}
+    where ${isMeant}
+    union all
+    select ${invoiceItems.id}, ${invoiceItems.invoiceId}, ${corrections.id},
+      -${creditedItems.amount}, ${invoiceItems.taxable}, ${month}
+    from ${creditedItems}
+    join ${corrections} on ${corrections.id} = ${creditedItems.correctionId}
+    join ${invoiceItems} on ${invoiceItems.id} = ${creditedItems.itemId}
+    join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
+    where ${isMeant}
+  )`;
 };
 
 const currency = currencies.code;
@@ -125,30 +174,43 @@ const ownName = (name: SQL, { language }: Question) =>
 /** What the newest of some invoices has. Whoever has renamed something since wants to read the newer name. */
 const newest = (value: SQL) => sql`(array_agg(${value} order by charged.invoice_id desc))[1]`;
 
-/** The taxes on the invoices that were paid in the period, each with the amount that it was charged on. */
-const charged = (question: Question) => sql`charged as (
-    select ${monthOf(invoices.paidAt, question)} as month, ${customers.currency} as currency,
-      ${invoices.id} as invoice_id, ${customers.id} as customer_id, ${invoices.reverseCharge} as reverse_charge,
-      ${invoices.buyer} as buyer, ${invoices.buyer} ->> 'country' as country,
+/**
+ * The taxes on the invoices that were paid in the period, and on what corrected
+ * a paid invoice in it, each with the amount that it was charged on. A credit
+ * note takes its taxes back.
+ */
+const charged = (question: Question) => sql`${entries(question)},
+  papers as (
+    select month, invoice_id, correction_id, coalesce(sum(amount) filter (where taxable), 0) as amount
+    from entries
+    group by month, invoice_id, correction_id
+  ),
+  charged as (
+    select papers.month, ${customers.currency} as currency, papers.invoice_id, ${customers.id} as customer_id,
+      ${invoices.reverseCharge} as reverse_charge, ${invoices.buyer} as buyer, ${invoices.buyer} ->> 'country' as country,
       upper(regexp_replace(${invoices.buyer} ->> 'taxId', '[^[:alnum:]+*]', '', 'g')) as number,
-      level.name, ${ownName(sql`level.name`, question)} as own_name, level.rate, level.amount, lines.amount + level.more
-        - case when ${invoices.taxInclusive} then ${invoices.tax1} + ${invoices.tax2} else 0 end as base
-    from ${invoices}
+      level.name, ${ownName(sql`level.name`, question)} as own_name, level.rate, level.amount,
+      papers.amount + level.more - case when ${invoices.taxInclusive} then tax.one + tax.two else 0 end as base
+    from papers
+    join ${invoices} on ${invoices.id} = papers.invoice_id
     join ${customers} on ${customers.id} = ${invoices.customerId}
+    left join ${corrections} on ${corrections.id} = papers.correction_id
     cross join lateral (
-      select sum(${invoiceItems.amount}) as amount
-      from ${invoiceItems}
-      where ${invoiceItems.invoiceId} = ${invoices.id} and ${invoiceItems.taxable}
-    ) as lines
+      select case ${corrections.kind} when 'credit_note' then -1 else 1 end as sign
+    ) as direction
+    cross join lateral (
+      select sign * coalesce(${corrections.tax1}, ${invoices.tax1}) as one,
+        sign * coalesce(${corrections.tax2}, ${invoices.tax2}) as two
+    ) as tax
     cross join lateral (values
-      (${invoices.tax1Name}, ${invoices.tax1Rate}, ${invoices.tax1}, 0),
-      (${invoices.tax2Name}, ${invoices.tax2Rate}, ${invoices.tax2},
-        case when ${invoices.taxCompound} then ${invoices.tax1} else 0 end)
+      (${invoices.tax1Name}, ${invoices.tax1Rate}, tax.one, 0),
+      (${invoices.tax2Name}, ${invoices.tax2Rate}, tax.two, case when ${invoices.taxCompound} then tax.one else 0 end)
     ) as level (name, rate, amount, more)
-    where ${invoices.status} = 'paid' and level.name <> '{}' and lines.amount > 0 and ${within(invoices.paidAt, question)}
+    where level.name <> '{}' and papers.amount <> 0
   )`;
+
 const theirTaxes = {
-  invoices: sql`count(*)`,
+  invoices: sql`count(distinct charged.invoice_id)`,
   base: money(sql`sum(charged.base)`),
   charged: money(sql`sum(charged.amount)`),
 };
@@ -173,6 +235,39 @@ const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 't
 const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
 
+/** How long a billing cycle is. */
+const every = (cycle: AnyColumn) =>
+  sql`make_interval(months => case ${cycle} ${sql.join(
+    Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
+    sql` `,
+  )} end)`;
+
+/** A service that its customer asked to end. */
+const isEnding = (service: AnyColumn) =>
+  sql`exists (select from ${cancelRequests} where ${cancelRequests.serviceId} = ${service} and not ${cancelRequests.done})`;
+
+/** The days on which something is due again, from its next due date until a day. */
+const renewing = (nextDue: AnyColumn, step: SQL, until: SQL) =>
+  sql`cross join lateral generate_series(${nextDue}::timestamp, ${until}::timestamp, ${step}) as renewal (day)`;
+
+/** The same month a year later. */
+const later = (month: SQL) => sql`(${month} + interval '1 year')::date`;
+
+/** The same question about the year before. */
+const yearBefore = (question: Question): Question => ({
+  ...question,
+  from: CalendarDate.addYears(question.from, -1),
+  until: CalendarDate.addYears(question.until, -1),
+});
+
+/** How many of the tickets are not done. */
+const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
+
+/** Hours of time that has ended, from whole minutes as time is billed. */
+const hoursOf = (isCounted: SQL = sql`true`) =>
+  sql`round(coalesce(sum(round(extract(epoch from ${timeEntries.endedAt} - ${timeEntries.startedAt}) / 60))
+    filter (where ${isCounted}), 0) / 60, 2)`;
+
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
     given: sql`${months(question)}, ${movements(question)}`,
@@ -193,7 +288,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${currencies.code}, sum(movements.amount) desc, movements.gateway`,
   }),
   products: (question) => ({
-    given: sql`sold as (
+    given: sql`${entries(question)},
+      sold as (
         select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
           count(*) as sold, count(*) filter (where ${services.status} in ('active', 'completed')) as active,
           sum(${services.firstAmount}) as amount
@@ -205,14 +301,13 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       ),
       invoiced as (
         select ${services.productId}::text as product_id, ${itemName} as name, ${customers.currency} as currency,
-          sum(${invoiceItems.amount}) as amount
-        from ${invoices}
-        join ${customers} on ${customers.id} = ${invoices.customerId}
-        join ${invoiceItems} on ${invoiceItems.invoiceId} = ${invoices.id}
+          sum(entries.amount) as amount
+        from entries
+        join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
         left join ${upgrades} on ${upgrades.id} = ${invoiceItems.upgradeId}
         join ${services} on ${services.id} = coalesce(${invoiceItems.serviceId}, ${upgrades.serviceId})
+        join ${customers} on ${customers.id} = ${services.customerId}
         left join ${products} on ${products.id} = ${services.productId}
-        where ${invoices.status} = 'paid' and ${within(invoices.paidAt, question)}
         group by 1, 2, 3
       )`,
     columns: {
@@ -239,7 +334,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${isRecurring(services)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+        ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years}) + coalesce((
+          select sum(${due(domainExtras.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}) / 12
+          from ${domainExtras}
+          where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
+        ), 0)
       from ${domains}
       join ${customers} on ${customers.id} = ${domains.customerId}
       ${theirGroup}
@@ -257,6 +356,91 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       group by lines.source, lines.name, ${currencies.code}
       order by ${currencies.code}, sum(lines.amount) desc, lines.name`,
   }),
+  forecast: (question) => {
+    const start = sql`date_trunc('month', ${question.today}::date)::date`;
+    const until = sql`(${start} + interval '12 months' - interval '1 day')::date`;
+    return {
+      given: sql`renewals as (
+        select date_trunc('month', renewal.day)::date as month, ${customers.currency} as currency,
+          ${due(services.recurringAmount, itemTaxable, question.relieved)} as amount
+        from ${services}
+        left join ${products} on ${products.id} = ${services.productId}
+        join ${customers} on ${customers.id} = ${services.customerId}
+        ${theirGroup}
+        ${renewing(services.nextDue, every(services.cycle), until)}
+        -- An add-on ends with the service that it is for.
+        where ${isRecurring(services)} and not ${isEnding(services.id)} and not ${isEnding(services.parentId)}
+          and (${services.completesOn} is null or renewal.day < ${services.completesOn})
+          and (${services.endsOn} is null or renewal.day < ${services.endsOn})
+        union all
+        select date_trunc('month', renewal.day)::date, ${customers.currency},
+          ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}
+        from ${domains}
+        join ${customers} on ${customers.id} = ${domains.customerId}
+        ${theirGroup}
+        ${renewing(domains.nextDue, sql`make_interval(years => ${domains.years})`, until)}
+        where ${domains.status} = 'active' and ${domains.autoRenew}
+      )`,
+      columns: {
+        month: sql`renewals.month`,
+        currency,
+        renewals: sql`count(*)`,
+        expected: money(sql`round(sum(renewals.amount))`),
+      },
+      // What was due before this month is owed already, and among the unpaid invoices.
+      from: sql`from renewals
+        join ${currencies} on ${currencies.code} = renewals.currency
+        where renewals.month >= ${start}
+        group by renewals.month, ${currencies.code}
+        order by renewals.month, ${currencies.code}`,
+    };
+  },
+  year_on_year: (question) => {
+    const before = yearBefore(question);
+    const paidMonth = sql`date_trunc('month', ${transactions.paidOn})::date`;
+    const theirs = (table: typeof transactions | typeof orders) =>
+      sql`join ${customers} on ${customers.id} = ${table.customerId}`;
+    return {
+      given: sql`${months(question)},
+        facts (month, currency, net, net_before, joined, joined_before, placed, placed_before) as (
+          select ${paidMonth}, ${customers.currency}, ${transactions.amount} - ${transactions.fee}, 0, 0, 0, 0, 0
+          from ${transactions} ${theirs(transactions)}
+          where ${transactions.paidOn} between ${question.from} and ${question.until}
+          union all
+          select ${later(paidMonth)}, ${customers.currency}, 0, ${transactions.amount} - ${transactions.fee}, 0, 0, 0, 0
+          from ${transactions} ${theirs(transactions)}
+          where ${transactions.paidOn} between ${before.from} and ${before.until}
+          union all
+          select ${monthOf(customers.createdAt, question)}, ${customers.currency}, 0, 0, 1, 0, 0, 0
+          from ${customers} where ${within(customers.createdAt, question)}
+          union all
+          select ${later(monthOf(customers.createdAt, question))}, ${customers.currency}, 0, 0, 0, 1, 0, 0
+          from ${customers} where ${within(customers.createdAt, before)}
+          union all
+          select ${monthOf(orders.createdAt, question)}, ${customers.currency}, 0, 0, 0, 0, 1, 0
+          from ${orders} ${theirs(orders)} where ${within(orders.createdAt, question)}
+          union all
+          select ${later(monthOf(orders.createdAt, question))}, ${customers.currency}, 0, 0, 0, 0, 0, 1
+          from ${orders} ${theirs(orders)} where ${within(orders.createdAt, before)}
+        )`,
+      columns: {
+        month: sql`month`,
+        currency,
+        net: money(sql`sum(facts.net)`),
+        netYearBefore: money(sql`sum(facts.net_before)`),
+        newCustomers: sql`coalesce(sum(facts.joined), 0)`,
+        newCustomersYearBefore: sql`coalesce(sum(facts.joined_before), 0)`,
+        orders: sql`coalesce(sum(facts.placed), 0)`,
+        ordersYearBefore: sql`coalesce(sum(facts.placed_before), 0)`,
+      },
+      from: sql`from months
+        cross join (select distinct currency from facts) as used
+        join ${currencies} on ${currencies.code} = used.currency
+        left join facts using (month, currency)
+        group by month, ${currencies.code}
+        order by month, ${currencies.code}`,
+    };
+  },
   taxes: (question) => ({
     given: charged(question),
     columns: {
@@ -304,7 +488,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         select case when days <= 0 then 0 when days <= 90 then (days + 29) / 30 else 4 end as place, currency, amount
         from (
           select ${today}::date - ${invoices.dueOn} as days, ${customers.currency} as currency,
-            ${invoices.total} - ${invoices.paid} - ${invoices.credit} as amount
+            ${invoices.payable} - ${invoices.paid} - ${invoices.credit} as amount
           from ${invoices}
           join ${customers} on ${customers.id} = ${invoices.customerId}
           where ${invoices.status} = 'unpaid'
@@ -347,6 +531,48 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       orders: sql`coalesce(placed.orders, 0)`,
     },
     from: sql`from months left join joined using (month) left join placed using (month) order by month`,
+  }),
+  countries: () => {
+    const country = sql`${customers.address} ->> 'country'`;
+    return {
+      columns: {
+        country,
+        customers: sql`count(*)`,
+        withService: sql`count(*) filter (where exists (
+          select from ${services} where ${services.customerId} = ${customers.id} and ${services.status} = 'active'
+        ))`,
+      },
+      from: sql`from ${customers} where ${customers.status} <> 'closed'
+        group by ${country} order by count(*) desc, ${country} nulls last`,
+    };
+  },
+  lifetimes: ({ today }) => ({
+    given: sql`lives (source, name, cycle, is_live, began, ended) as (
+      select 'product', ${itemName}, ${services.cycle}::text, ${inArray(services.status, LiveServiceStatus.literals)},
+        ${services.registeredOn}, ${services.terminatedOn}
+      from ${services}
+      left join ${products} on ${products.id} = ${services.productId}
+      where ${services.registeredOn} is not null
+        and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
+      union all
+      select 'domain', to_jsonb(${domains.extension}), null, ${inArray(domains.status, LiveDomainStatus.literals)},
+        ${domains.registeredOn}, ${domains.expiresOn}
+      from ${domains}
+      where ${domains.registeredOn} is not null and (
+        ${inArray(domains.status, LiveDomainStatus.literals)}
+        or ${inArray(domains.status, ["expired", "cancelled", "transferred_away"])} and ${domains.expiresOn} is not null
+      )
+    )`,
+    columns: {
+      source: sql`lives.source`,
+      product: sql`lives.name`,
+      cycle: sql`lives.cycle`,
+      live: sql`count(*) filter (where lives.is_live)`,
+      ended: sql`count(*) filter (where not lives.is_live)`,
+      months: sql`round(avg((case when lives.is_live then ${today}::date else lives.ended end) - lives.began) / 30.4375, 1)`,
+    },
+    from: sql`from lives group by lives.source, lives.name, lives.cycle
+      order by lives.source desc, count(*) desc, lives.cycle`,
   }),
   top_customers: (question) => ({
     given: movements(question),
@@ -440,6 +666,118 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       )}
       order by ${domains.expiresOn}, ${domains.name}`,
   }),
+  daily: (question) => ({
+    given: sql`days as (
+        select generate_series(${question.from}::date, ${question.until}::date, interval '1 day')::date as day
+      ),
+      events (day, kind) as (
+        select ${dayOf(orders.createdAt, question)}, 'placed' from ${orders} where ${within(orders.createdAt, question)}
+        union all
+        select ${dayOf(activities.createdAt, question)}, 'accepted' from ${activities}
+        where ${activities.activity} ->> '_tag' = 'OrderAccepted' and ${within(activities.createdAt, question)}
+        union all
+        select ${invoices.issuedOn}, 'issued' from ${invoices}
+        where ${invoices.status} <> 'draft' and ${invoices.issuedOn} between ${question.from} and ${question.until}
+        union all
+        select ${invoices.paidOn}, 'paid' from ${invoices}
+        where ${invoices.paidOn} between ${question.from} and ${question.until}
+        union all
+        select ${dayOf(tickets.createdAt, question)}, 'opened' from ${tickets} where ${within(tickets.createdAt, question)}
+        union all
+        select answered.day, 'answered' from (
+          select distinct ${dayOf(ticketReplies.createdAt, question)} as day, ${ticketReplies.ticketId}
+          from ${ticketReplies}
+          where ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+            and ${within(ticketReplies.createdAt, question)}
+        ) as answered
+        union all
+        select ${dayOf(cancelRequests.createdAt, question)}, 'cancellation' from ${cancelRequests}
+        where ${within(cancelRequests.createdAt, question)}
+      )`,
+    columns: {
+      day: sql`day`,
+      newOrders: sql`count(*) filter (where events.kind = 'placed')`,
+      acceptedOrders: sql`count(*) filter (where events.kind = 'accepted')`,
+      invoicesIssued: sql`count(*) filter (where events.kind = 'issued')`,
+      invoicesPaid: sql`count(*) filter (where events.kind = 'paid')`,
+      ticketsOpened: sql`count(*) filter (where events.kind = 'opened')`,
+      ticketsAnswered: sql`count(*) filter (where events.kind = 'answered')`,
+      cancellations: sql`count(*) filter (where events.kind = 'cancellation')`,
+    },
+    from: sql`from days left join events using (day) group by day order by day`,
+  }),
+  domain_notices: (question) => ({
+    columns: {
+      domain: domains.name,
+      customer: customers.name,
+      expiresOn: domainNotices.expiresOn,
+      daysFromExpiry: domainNotices.days,
+      recipient: emailLogs.recipient,
+      sentOn: dayOf(emailLogs.sentAt, question),
+    },
+    from: sql`from ${domainNotices}
+      join ${domains} on ${domains.id} = ${domainNotices.domainId}
+      join ${customers} on ${customers.id} = ${domains.customerId}
+      left join ${emailLogs} on ${emailLogs.mailId} = ${domainNotices.mailId}
+      where ${within(domainNotices.createdAt, question)}
+      order by ${domainNotices.id}, ${emailLogs.recipient}`,
+  }),
+  suspended: (question) => ({
+    columns: {
+      since: dayOf(sql`suspended.at`, question),
+      customer: customers.name,
+      product: itemName,
+      domain: services.domain,
+      reason: services.suspension,
+    },
+    // The last suspension that the log knows of. Services suspended before there was a log have none.
+    from: sql`from ${services}
+      join ${customers} on ${customers.id} = ${services.customerId}
+      left join ${products} on ${products.id} = ${services.productId}
+      cross join lateral (
+        select max(${activities.createdAt}) as at
+        from ${activities}
+        where ${activities.customerId} = ${services.customerId}
+          and ${activities.activity} ->> '_tag' = 'ServiceActed'
+          and ${activities.activity} ->> 'action' = 'suspend'
+          and ${activities.activity} ->> 'serviceId' = ${services.id}::text
+      ) as suspended
+      where ${services.status} = 'suspended'
+      order by suspended.at nulls first, ${services.id}`,
+  }),
+  credit_given: (question) => ({
+    columns: {
+      day: dayOf(creditEntries.createdAt, question),
+      customer: customers.name,
+      reason: creditEntries.reason,
+      currency,
+      amount: money(sql`${creditEntries.amount}`),
+    },
+    from: sql`from ${creditEntries}
+      join ${customers} on ${customers.id} = ${creditEntries.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${creditEntries.amount} > 0 and ${within(creditEntries.createdAt, question)}
+      order by ${creditEntries.createdAt}, ${creditEntries.id}`,
+  }),
+  hosted_domains: (question) => ({
+    columns: {
+      domain: hostedLooks.domain,
+      customer: customers.name,
+      server: servers.name,
+      leading: hostedLooks.leading,
+      addresses: sql`array_to_string(array(select jsonb_array_elements_text(${hostedLooks.addresses})), ' ')`,
+      certificate: hostedLooks.certificateState,
+      issuer: sql`${hostedLooks.certificate}->>'issuer'`,
+      validUntil: dayOf(sql`(${hostedLooks.certificate}->>'validUntil')::timestamptz`, question),
+      checkedOn: dayOf(hostedLooks.checkedAt, question),
+    },
+    // What leads elsewhere comes first, then the certificates that need care.
+    from: sql`from ${hostedLooks}
+      join ${services} on ${services.id} = ${hostedLooks.serviceId}
+      join ${customers} on ${customers.id} = ${services.customerId}
+      left join ${servers} on ${servers.id} = ${services.serverId}
+      order by ${hostedLooks.leading} = 'here', ${hostedLooks.certificateState} = 'valid', ${hostedLooks.domain}`,
+  }),
   servers: () => ({
     columns: {
       server: servers.name,
@@ -458,7 +796,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       department: departments.name,
       tickets: sql`count(*)`,
-      stillOpen: sql`count(*) filter (where ${tickets.status} <> 'closed')`,
+      stillOpen,
       // Half of the first replies came sooner.
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
@@ -467,6 +805,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
       cross join lateral (
         select min(${ticketReplies.createdAt}) as first_at, avg(${ticketReplies.rating}) as rating
         from ${ticketReplies}
@@ -476,5 +815,143 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${within(tickets.createdAt, question)}
       group by ${departments.id}
       order by ${departments.position}, ${departments.id}`,
+  }),
+  tags: (question) => ({
+    columns: { tag: sql`tag`, tickets: sql`count(*)`, stillOpen },
+    from: sql`from ${tickets}
+      join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
+      cross join lateral jsonb_array_elements_text(${tickets.tags}) as tag
+      where ${within(tickets.createdAt, question)}
+      group by tag
+      order by count(*) desc, tag`,
+  }),
+  answers: (question) => ({
+    columns: {
+      month: sql`answered.month`,
+      administrator: admins.name,
+      answers: sql`count(*)`,
+      tickets: sql`count(distinct answered.ticket_id)`,
+    },
+    from: sql`from (
+        select ${monthOf(ticketReplies.createdAt, question)} as month, ${ticketReplies.adminId} as admin_id,
+          ${ticketReplies.ticketId} as ticket_id
+        from ${ticketReplies}
+        where ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+          and ${within(ticketReplies.createdAt, question)}
+      ) as answered
+      join ${admins} on ${admins.id} = answered.admin_id
+      group by answered.month, ${admins.id}
+      order by answered.month, count(*) desc, ${admins.id}`,
+  }),
+  scores: (question) => ({
+    columns: {
+      administrator: admins.name,
+      opinions: sql`count(*)`,
+      rating: sql`round(avg(${ticketScores.score}), 1)`,
+    },
+    from: sql`from ${ticketScores}
+      join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
+      join ${admins} on ${admins.id} = ${ticketScores.adminId}
+      where ${within(ticketOpinions.createdAt, question)}
+      group by ${admins.id}
+      order by avg(${ticketScores.score}) desc, count(*) desc, ${admins.id}`,
+  }),
+  opinions: (question) => ({
+    columns: {
+      givenOn: dayOf(ticketOpinions.createdAt, question),
+      ticket: tickets.number,
+      customer: sql`coalesce(${customers.name}, ${tickets.guestName})`,
+      rating: sql`(select round(avg(${ticketScores.score}), 1) from ${ticketScores}
+        where ${ticketScores.ticketId} = ${tickets.id})`,
+      comment: ticketOpinions.comment,
+    },
+    from: sql`from ${ticketOpinions}
+      join ${tickets} on ${tickets.id} = ${ticketOpinions.ticketId}
+      left join ${customers} on ${customers.id} = ${tickets.customerId}
+      where ${within(ticketOpinions.createdAt, question)}
+      order by ${ticketOpinions.createdAt} desc, ${tickets.id}`,
+  }),
+  low_scores: (question) => ({
+    columns: {
+      givenOn: dayOf(ticketOpinions.createdAt, question),
+      ticket: tickets.number,
+      administrator: admins.name,
+      score: ticketScores.score,
+      comment: ticketOpinions.comment,
+      answer: sql`answered.message`,
+    },
+    from: sql`from ${ticketScores}
+      join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
+      join ${tickets} on ${tickets.id} = ${ticketScores.ticketId}
+      join ${admins} on ${admins.id} = ${ticketScores.adminId}
+      left join lateral (
+        select ${ticketReplies.message} as message
+        from ${ticketReplies}
+        where ${ticketReplies.ticketId} = ${ticketScores.ticketId} and ${ticketReplies.adminId} = ${ticketScores.adminId}
+          and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+          and ${ticketReplies.createdAt} <= ${ticketOpinions.createdAt}
+        order by ${ticketReplies.createdAt} desc, ${ticketReplies.id} desc
+        limit 1
+      ) as answered on true
+      where ${ticketScores.score} <= 2 and ${within(ticketOpinions.createdAt, question)}
+      order by ${ticketOpinions.createdAt} desc, ${tickets.id}, ${admins.id}`,
+  }),
+  projects: (question) => ({
+    columns: {
+      project: projects.title,
+      customer: customers.name,
+      responsible: admins.name,
+      createdOn: dayOf(projects.createdAt, question),
+      dueOn: projects.dueOn,
+      isDone: sql`${projectStatuses.meaning} = 'done'`,
+      tasks: sql`(select count(*) from ${projectTasks} where ${projectTasks.projectId} = ${projects.id})`,
+      tasksDone: sql`(select count(*) from ${projectTasks}
+        where ${projectTasks.projectId} = ${projects.id} and ${projectTasks.doneAt} is not null)`,
+      hours: sql`(select ${hoursOf()} from ${timeEntries} where ${timeEntries.projectId} = ${projects.id})`,
+    },
+    from: sql`from ${projects}
+      join ${projectStatuses} on ${projectStatuses.id} = ${projects.status}
+      left join ${customers} on ${customers.id} = ${projects.customerId}
+      left join ${admins} on ${admins.id} = ${projects.assigneeId}
+      where ${within(projects.createdAt, question)}
+      order by ${projects.createdAt} desc, ${projects.id}`,
+  }),
+  project_time: (question) => ({
+    columns: {
+      administrator: admins.name,
+      project: projects.title,
+      hours: hoursOf(),
+      billedHours: hoursOf(sql`${timeEntries.billableId} is not null`),
+    },
+    from: sql`from ${timeEntries}
+      join ${projects} on ${projects.id} = ${timeEntries.projectId}
+      left join ${admins} on ${admins.id} = ${timeEntries.adminId}
+      where ${timeEntries.endedAt} is not null and ${within(timeEntries.startedAt, question)}
+      group by ${admins.id}, ${projects.id}
+      order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
+  }),
+  project_money: (question) => ({
+    // Each billable item of time belongs to one project.
+    given: sql`${entries(question)},
+      billed as (
+        select distinct ${timeEntries.billableId} as billable_id, ${timeEntries.projectId} as project_id
+        from ${timeEntries}
+        where ${timeEntries.billableId} is not null
+      )`,
+    columns: {
+      project: projects.title,
+      customer: customers.name,
+      currency,
+      invoices: sql`count(distinct entries.invoice_id)`,
+      paid: money(sql`sum(entries.amount)`),
+    },
+    from: sql`from entries
+      join ${invoiceItems} on ${invoiceItems.id} = entries.item_id
+      join billed on billed.billable_id = ${invoiceItems.billableId}
+      join ${projects} on ${projects.id} = billed.project_id
+      join ${customers} on ${customers.id} = ${projects.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      group by ${projects.id}, ${customers.id}, ${currencies.code}
+      order by ${currencies.code}, sum(entries.amount) desc, ${projects.id}`,
   }),
 };

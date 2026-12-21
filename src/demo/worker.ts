@@ -16,7 +16,7 @@ import {
   Struct,
   SubscriptionRef,
 } from "effect";
-import { Cookies, FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { Cookies, FetchHttpClient, Headers, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 
@@ -188,8 +188,9 @@ const play = Effect.gen(function* () {
   yield* next("guests");
   yield* signedIn;
   yield* Effect.gen(function* () {
-    const { account } = browser.customer;
+    const { account, self } = browser.customer;
     yield* account.edit({ payload: { ...(yield* account.get()), language, timeZone } });
+    yield* self.edit({ payload: { ...(yield* self.get()), language } });
     const { staffSelf } = browser.staff;
     yield* staffSelf.edit({ payload: { ...(yield* staffSelf.get()), language, timeZone } });
   }).pipe(Effect.orDie);
@@ -206,15 +207,20 @@ const play = Effect.gen(function* () {
       const response = yield* asked.execute(request);
       return {
         status: response.status,
-        headers: response.headers,
+        // The demo shows the pages in frames of its own, which their policy forbids everywhere else.
+        headers: Headers.remove(response.headers, "content-security-policy"),
         body: new Uint8Array(yield* response.arrayBuffer),
       };
     }, Effect.orDie),
     // Sessions end while nobody is there, so that the visitor signs in each day.
     passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn)),
-    // A guest has no account, and sees what everyone does who is not signed in.
+    // Who is a guest, or only invited so far, sees what everyone does who is not signed in.
     welcome: (email: string) =>
-      Browser.signIn(browser, "customer", email).pipe(Effect.andThen(Ref.set(customer, email)), Effect.ignore),
+      Browser.signIn(browser, "customer", email).pipe(
+        Effect.andThen(Ref.set(customer, email)),
+        Effect.catch(() => browser.shared.entrance.signOut({ params: { realm: "customer" } })),
+        Effect.ignore,
+      ),
   };
 });
 

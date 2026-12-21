@@ -2,15 +2,20 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { BlockInput, BlockView } from "../Blocks.ts";
+import { CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
+import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
+import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import { AuthorityInput, AuthorityView, GatewayInput, GatewayView, RegistrarInput, RegistrarView } from "../Modules.ts";
+import { NextNumber, NumberChange } from "../Numbering.ts";
 import { ServerConnection, ServerEdit, ServerInput, ServerView } from "../Servers.ts";
-import { Settings } from "../Settings.ts";
+import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
-import { CurrencyCode } from "../Text.ts";
+import { CurrencyCode, HostName } from "../Text.ts";
+import { DocumentKind } from "../Vocabulary.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -18,11 +23,22 @@ const server = { id: ServerId };
 const mailAccount = { id: MailAccountId };
 const currency = { code: CurrencyCode };
 const taxRule = { id: TaxRuleId };
+const block = { id: BlockId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
   .add(
-    HttpApiEndpoint.get("settings", "/settings", { success: Settings, error }),
-    HttpApiEndpoint.put("saveSettings", "/settings", { payload: Settings, error }),
+    HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
+    /** Saves the rules that are sent. The others stay as they are. */
+    HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }),
+
+    /** The next number of each kind of document that has numbers of its own. */
+    HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),
+    /** Lets the numbers go on from a higher one. */
+    HttpApiEndpoint.put("advanceNumber", "/numbers/:document", {
+      params: { document: DocumentKind },
+      payload: NumberChange,
+      error,
+    }),
 
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error }),
@@ -86,6 +102,20 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }),
     HttpApiEndpoint.put("editTaxRule", "/tax-rules/:id", { params: taxRule, payload: TaxRuleInput, error }),
     HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }),
+
+    /** The networks from which nothing is answered, and those from which nobody signs in as staff for a while. */
+    HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
+    HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }),
+    HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }),
+    HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }),
+
+    HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
+    HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }),
+    HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", { params: { domain: HostName }, error }),
+
+    HttpApiEndpoint.get("captcha", "/captcha", { success: CaptchaView, error }),
+    /** Makes sure that a service has its keys. */
+    HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error }),
     /** The member states of the European Union for which there is no rule yet, and a name for them in every language. */
     HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
     /** Adds a rule for each of them with the rate that it publishes, which it follows from then on. */

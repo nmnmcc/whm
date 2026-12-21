@@ -1,6 +1,8 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect";
+import { and, eq, exists } from "drizzle-orm";
+import { Array, Effect, Option, pipe, Predicate, Redacted, Result, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain } from "#domain/Cart";
 import { after as daysAfter, isRecurring } from "#domain/Cycle";
@@ -15,15 +17,20 @@ import type {
   StaffOrderFilter,
   StaffOrderView,
 } from "#domain/Orders";
+import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import type { Registrant } from "#domain/Registrant";
+import { resolve } from "#domain/Translated";
 import type { DomainStatus, InvoiceStatus, ServiceStatus, Setup } from "#domain/Vocabulary";
 
+import * as Accounts from "./Accounts.ts";
 import { Actor, columns } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import { isVerified } from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -145,7 +152,7 @@ const addDomain = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, firstAmount, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
   const { id } = yield* known(
     first(
       writer
@@ -162,15 +169,19 @@ const addDomain = Effect.fnUntraced(function* (
           registeredOn: period.start,
           nextDue: isPaid ? period.end : period.start,
           nextInvoice: period.end,
-          idProtection: item.idProtection && tld.idProtection,
           authCode: yield* sealed(item),
+          premium,
           registrant,
           nameservers: item.nameservers,
+          language: item.language,
         })
         .returning({ id: tables.domains.id }),
     ),
   );
-  return { ...line, domainId: id } satisfies Invoices.Line;
+  const extraLines = yield* Effect.forEach(extras, (extra) =>
+    Effect.map(Domains.addExtra(id, extra), (domainExtraId) => ({ ...extra.line, domainExtraId })),
+  );
+  return { id, lines: [{ ...line, domainId: id }, ...extraLines] satisfies ReadonlyArray<Invoices.Line> };
 });
 
 const addDomains = Effect.fnUntraced(function* (
@@ -190,13 +201,13 @@ interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant"> {
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
-  { domains, products, promotion, renewals, totals }: Renewals.PricedCart,
+  { domains, products, promotion, renewals, renewedServices, totals }: Renewals.PricedCart,
   { gateway, isPaid, notes, registrant }: Booking,
 ) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* Stock.take(countedIn(products));
   const order = yield* known(
@@ -211,14 +222,17 @@ export const book = Effect.fn("Orders.book")(function* (
           placedOn: today,
           ip: columns(actor).ip,
           notes,
+          toTell: settings.statistics !== null,
         })
         .returning(),
     ),
   );
+  // Whoever orders is there again.
+  if (customer.status === "inactive") yield* Accounts.mark("active");
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const registered = yield* addDomains(ordered, domains, registrant);
-  yield* Renewals.prepare(renewals);
+  yield* Renewals.prepare({ renewals, renewedServices });
   yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
   if (!(yield* Newcomers.awaitsStaff(order.id))) {
     yield* Effect.forEach(
@@ -230,8 +244,13 @@ export const book = Effect.fn("Orders.book")(function* (
   return {
     order,
     services,
-    domains: Array.map(registered, Struct.get("domainId")),
-    lines: [...Array.flatMap(services, Struct.get("lines")), ...registered, ...Array.map(renewals, Struct.get("line"))],
+    domains: Array.map(registered, Struct.get("id")),
+    lines: [
+      ...Array.flatMap(services, Struct.get("lines")),
+      ...Array.flatMap(registered, Struct.get("lines")),
+      ...Array.flatMap(renewals, Struct.get("lines")),
+      ...Array.map(renewedServices, Struct.get("line")),
+    ],
   };
 });
 
@@ -245,7 +264,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
-  if (actor._tag === "Customer" && settings.verifyEmail && Predicate.isNull(customer.verifiedAt)) {
+  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
@@ -265,10 +284,69 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     lines,
     due: CalendarDate.addDays(today, settings.firstInvoiceDays),
     orderId: order.id,
+    // It takes the place of a bill that would have been charged.
+    owed:
+      priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
+      Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
     announce: settings.mailFirstInvoice,
   });
   return { order, invoice };
+});
+
+/**
+ * The paid orders that the statistics of the operator have yet to learn of,
+ * which they learn of now. A browser that fails to tell them does not try
+ * again, as an order counted twice is worse than one not counted.
+ */
+export const tellPaid = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { invoices, orders } = tables;
+  const paid = writer
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.id, orders.invoiceId), eq(invoices.status, "paid")));
+  const told = yield* writer
+    .update(orders)
+    .set({ toTell: false })
+    .where(and(eq(orders.customerId, customer.id), eq(orders.toTell, true), exists(paid)))
+    .returning({ id: orders.id, number: orders.number, total: orders.total });
+  const ids = Array.map(told, Struct.get("id"));
+  const services = yield* writer.query.services.findMany({
+    columns: { orderId: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+    with: { product: { columns: { id: true, slug: true, name: true, kind: true } } },
+  });
+  const domains = yield* writer.query.domains.findMany({
+    columns: { orderId: true, extension: true, firstAmount: true },
+    where: { orderId: { in: ids } },
+  });
+  const shown = (amount: Amount.Amount) => Amount.format(amount, currency.decimals);
+  return Array.map(told, ({ id, number, total }): PaidOrder => ({
+    number,
+    value: shown(total),
+    currency: currency.code,
+    items: [
+      // What staff gave without a product of the catalog is no item of the store.
+      ...Array.filterMap(services, ({ firstAmount, orderId, product }) =>
+        orderId === id && product !== null
+          ? Result.succeed({
+              id: product.slug ?? product.id,
+              name: resolve(product.name, [settings.language]),
+              category: product.kind,
+              price: shown(firstAmount),
+            })
+          : Result.failVoid,
+      ),
+      ...Array.filterMap(domains, ({ extension, firstAmount, orderId }) =>
+        orderId === id && extension !== null
+          ? Result.succeed({ id: extension, name: extension, category: "domain", price: shown(firstAmount) })
+          : Result.failVoid,
+      ),
+    ],
+  }));
 });
 
 /** An order of the account, with what came of it. */
@@ -287,7 +365,10 @@ export const find = (id: OrderId) =>
             parent: { columns: { id: true, status: true } },
           },
         },
-        domains: { columns: { id: true, kind: true, status: true } },
+        domains: {
+          columns: { id: true, kind: true, status: true },
+          with: { tld: { columns: { acceptanceRequired: true } } },
+        },
       },
     });
   });
@@ -362,9 +443,17 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
           ...ofInvoice,
           with: {
             items: {
-              columns: { periodStart: true, periodEnd: true },
-              where: { kind: "service", service: { OR: [{ orderId: { isNull: true } }, { orderId: { ne: id } }] } },
-              with: { service: { columns: ofService.columns, with: ofService.with } },
+              columns: { kind: true, periodStart: true, periodEnd: true },
+              where: {
+                OR: [
+                  { kind: "service", service: { OR: [{ orderId: { isNull: true } }, { orderId: { ne: id } }] } },
+                  { kind: "domain_renew" },
+                ],
+              },
+              with: {
+                service: { columns: ofService.columns, with: ofService.with },
+                domain: { columns: { id: true, name: true } },
+              },
               orderBy: { id: "asc" },
             },
           },
@@ -397,7 +486,12 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
   const own: OrderView = {
     ...order,
     invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
-    renewals: Array.getSomes(
+    renewals: Array.filterMap(invoice?.items ?? [], ({ domain, periodEnd }) =>
+      Predicate.isNull(domain) || Predicate.isNull(periodEnd)
+        ? Result.failVoid
+        : Result.succeed({ ...domain, until: periodEnd }),
+    ),
+    renewedServices: Array.getSomes(
       Array.map(invoice?.items ?? [], ({ periodEnd: end, periodStart: start, service }) =>
         Predicate.isNull(service) || Predicate.isNull(start) || Predicate.isNull(end)
           ? Option.none()

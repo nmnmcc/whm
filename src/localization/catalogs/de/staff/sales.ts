@@ -127,7 +127,7 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Die Bestellungen bleiben bestehen und behalten den üblichen Status, als der er zählt.",
   },
   order: {
-    renewals: "Verlängerte Dienste",
+    renewedServices: "Verlängerte Dienste",
     period: "Zeitraum",
     title: (number: string) => `Bestellung ${number}`,
     notes: "Nachricht zur Bestellung",
@@ -161,6 +161,11 @@ export const sales: StaffTexts["sales"] = {
       "Das gewählte Partnerkonto erhält die Provision, als wäre die Bestellung über seinen Link gekommen, auch für bereits Bezahltes. Ein bisher eingetragenes verliert sie.",
     cancel: "Bestellung stornieren",
     fraud: "Als Betrug markieren",
+    fraudQuestion: (number: string) => `Bestellung ${number} als Betrug markieren?`,
+    consequence:
+      "Alles, was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung. Was darauf schon gezahlt wurde, wird zu Guthaben. Bereits aktive Dienste und Domains bleiben bestehen und müssen einzeln beendet werden. Das lässt sich nicht rückgängig machen.",
+    until: "Verlängerung bis",
+    renewals: "Verlängerte Domains",
     kind: "Art",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
     time: "Laufzeit",
@@ -223,6 +228,13 @@ export const sales: StaffTexts["sales"] = {
     cancelHint: "Ab jetzt wird nichts mehr dafür berechnet.",
     stopDomain: (domain: string) => `Auch ${domain} nicht mehr verlängern`,
     cancelNow: "Sofort kündigen",
+    move: "Fälligkeit verschieben",
+    moveHint:
+      "Die Tage bis dahin werden in Rechnung gestellt. Sobald sie bezahlt sind, gilt für den Dienst der neue Tag. Um die Fälligkeit kostenlos zu verschieben, bearbeiten Sie den Dienst.",
+    newDay: "Neue Fälligkeit",
+    moveCosts: (price) => `Die Tage bis dahin kosten ${price}.`,
+    moveNow: "Tage in Rechnung stellen",
+    moves: "Neue Fälligkeit nach Zahlung",
     requested: "Gekündigt",
     endsOn: (day: string) => `Der Dienst endet am ${day}.`,
     endsNow: "Der Dienst endet, sobald das Konto auf dem Server gelöscht ist.",
@@ -289,6 +301,31 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Läuft ab am",
     registrar: "Registrar",
   },
+  whois: {
+    name: "Domainname",
+    record: "Eintrag bei der Registrierungsstelle",
+  },
+  hosted: {
+    intro:
+      "Wohin die Namen der Domains laufender Hosting-Services führen und welche Zertifikate ihre Websites zeigen. Sie werden einmal täglich geprüft.",
+    show: "Anzeigen",
+    astray: "Führen woandershin oder nirgendwohin",
+    certificates: "Zertifikate, die Aufmerksamkeit brauchen",
+    none: "Nichts anzuzeigen. Die Domains laufender Services werden einmal täglich geprüft.",
+    lookAgain: "Alle erneut prüfen",
+    ordered: "Beauftragt. Jede Domain wird in wenigen Minuten erneut geprüft.",
+  },
+  findings: {
+    intro:
+      "Hier steht, wo Registrare über eine Domain etwas anderes wussten, als hier eingetragen war. Vor dem Übernehmen hilft eine Nachfrage bei der Person, die die Domain anderswo geändert hat.",
+    none: "Registrare und Einträge stimmen überein.",
+    difference: "Abweichung",
+    onlyOpen: "Noch nicht entschieden",
+    state: "Eintrag",
+    isTaken: "Folgt dem Registrar",
+    take: "Übernehmen",
+    taken: "Der Eintrag folgt jetzt dem Registrar.",
+  },
   domain: {
     autoRenew: "Automatische Verlängerung",
     isOn: "Ein",
@@ -298,17 +335,27 @@ export const sales: StaffTexts["sales"] = {
     turnOffQuestion: (name: string) => `${name} nicht mehr verlängern?`,
     turnOffConsequence:
       "Offene Rechnungen für die Verlängerung werden zurückgezogen, und die Domain läuft zum Ende der Laufzeit ab.",
-    idProtection: "Schutz der Inhaberdaten",
+    extras: "Zusatzleistungen",
+    extra: (name, price) => `${name} für ${price} pro Jahr`,
+    endsOn: (day) => `endet am ${day}`,
+    extraPrice: (name) => `${name}, pro Jahr`,
+    premiumRenewal: "Was Sie eine Verlängerung beim Registrar kostet",
+    premiumHint:
+      "Für diesen Namen verlangt die Registrierungsstelle mehr als für andere. Daraus und aus Ihrem Aufschlag ergibt sich, was die Verlängerung im Kundenkonto kostet.",
+    extraPriceHint:
+      "Vor dem Rabatt der Kundengruppe. Leer, wenn die Domain das nicht hat. Für die laufende Zeit wird nichts berechnet.",
     nameservers: "Nameserver",
     nameserversHint:
       "Mindestens zwei, je Zeile einer. Es kann einige Stunden dauern, bis die neuen überall bekannt sind.",
     registrant: "Domaininhaber",
-    givenName: "Vorname",
-    familyName: "Nachname",
-    organization: "Organisation",
-    phone: "Telefon",
-    email: "E-Mail-Adresse",
     syncedAt: "Zuletzt mit dem Registrar abgeglichen",
+    notices: {
+      title: "Ablaufhinweise",
+      none: "Bisher wurde kein Hinweis gesendet.",
+      message: "Hinweis",
+      days: "Tage ab Ablauf",
+      about: { DomainExpiring: "Läuft bald ab", DomainExpired: "Abgelaufen", DomainEnded: "Nicht mehr verlängerbar" },
+    },
     section: "Beim Registrar",
     noRegistrar:
       "Für diese Domain ist kein Registrar eingetragen. Bitte registrieren und verlängern Sie sie von Hand und tragen Sie das Ergebnis hier ein.",
@@ -334,8 +381,11 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Transfercode anzeigen",
     mailed: "Der Registrar schickt den Code per E-Mail an die eingetragene Person.",
     edit: "Domain bearbeiten",
-    editHint: "Das ändert nur die Angaben hier und nichts beim Registrar.",
+    editHint: "Das ändert nur die Angaben hier. Beim Registrar ändert es nichts außer den Zusatzleistungen.",
     byHand: "Keiner, Verwaltung von Hand",
+    language: "Sprache des Namens",
+    languageHint: "Die Registrierungsstelle erfährt sie bei der Registrierung. Manche wollen sie wissen.",
+    noLanguage: "Keine Angabe",
     years: "Jahre je Verlängerung",
   },
 };
