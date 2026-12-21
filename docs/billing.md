@@ -277,6 +277,8 @@ Credit is money that the customer has with you. It comes from
 - commissions that are paid out as credit,
 - staff, who enter an amount with a reason that the customer reads.
 
+**Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
+
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
 staff decide for each invoice. Credit cannot buy credit.
 
@@ -347,7 +349,7 @@ A service is suspended when
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
-lifted by staff.
+lifted by staff. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due date**. It
 only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the

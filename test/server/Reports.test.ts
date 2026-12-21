@@ -18,10 +18,11 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
 import { wordingFor } from "#server/Wording";
 
-import { addDepartment, addStatus, open } from "../support/desk.ts";
+import { addAdmin, addDepartment, addStatus, answer, open } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const yen = CurrencyCode.make("JPY");
@@ -512,6 +513,52 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("tags"), ["urgent | 2 | 1", "spam | 1 | 0"]);
       const [desks] = yield* tableOf("support");
       assert.match(desks ?? "", /^Desk \| 3 \| 1/);
+    }),
+  );
+
+  test.effect("tell who answered how much, low scores with the answer before them, suspensions and credit given", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const desk = yield* addDepartment("Desk");
+      const grace = yield* addAdmin("Grace", [desk]);
+      const alan = yield* addAdmin("Alan", [desk]);
+      const ticket = yield* open(id, desk);
+      yield* answer(grace, ticket.id, { message: "Have you tried to restart it?" });
+      yield* answer(grace, ticket.id, { message: "Only for us.", internal: true });
+      yield* answer(alan, ticket.id, { message: "Fixed." });
+      yield* answer(grace, (yield* open(id, desk)).id, { message: "Done." });
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.gen(function* () {
+            yield* writer
+              .insert(tables.ticketOpinions)
+              .values({ ticketId: ticket.id, comment: "Slow", createdAt: yield* DateTime.now });
+            yield* writer.insert(tables.ticketScores).values([
+              { ticketId: ticket.id, adminId: grace, score: 1 },
+              { ticketId: ticket.id, adminId: alan, score: 5 },
+            ]);
+          }),
+        ),
+      );
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* Provisioning.suspend({ customerId: id, id: service.id }, { _tag: "Staff", note: "Spam" });
+      yield* World.onAccount(id, Ledger.grant(amount(500), { _tag: "Adjusted", note: "Goodwill" }));
+
+      assert.deepStrictEqual(yield* tableOf("answers"), [
+        "January 2025 | Grace | 2 | 2",
+        "January 2025 | Alan | 1 | 1",
+      ]);
+      assert.deepStrictEqual(yield* tableOf("low_scores"), [
+        `Jan 15, 2025 | ${ticket.number} | Grace | 1 | Slow | Have you tried to restart it?`,
+      ]);
+      // The log says since when, by the clock of the database, as the credit says when it was given.
+      const [suspended, ...more] = yield* tableOf("suspended");
+      assert.match(suspended ?? "", /^\w+ \d+, \d{4} \| Ada \| Plan 1 \| example\.com \| Spam$/u);
+      assert.isEmpty(more);
+      const always = { from: CalendarDate.make("2024-12-01"), until: CalendarDate.make("2099-12-31") };
+      const [given, ...others] = yield* tableOf("credit_given", always);
+      assert.match(given ?? "", /^\w+ \d+, \d{4} \| Ada \| Goodwill \| USD \| \$5\.00$/u);
+      assert.isEmpty(others);
     }),
   );
 

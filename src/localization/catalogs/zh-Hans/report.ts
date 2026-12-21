@@ -63,6 +63,22 @@ export const report: Messages["report"] = {
     tags: { title: "按标签统计的工单", about: "期间内创建的工单，按当前标签统计。" },
     scores: { title: "对员工的评价", about: "工单关闭后，客户对每位员工所提供帮助的评价。" },
     opinions: { title: "对工单的评价", about: "工单关闭后客户留下的评价。" },
+    answers: {
+      title: "按员工统计的回复",
+      about: "每位员工每月回复客户的次数，以及涉及的工单数。员工之间的内部备注不计在内。",
+    },
+    low_scores: {
+      title: "低分评价",
+      about: "工单关闭后给出的 1 分或 2 分评价，以及被评价员工的最后一次回复。",
+    },
+    suspended: {
+      title: "已暂停的服务",
+      about: "当前已暂停的服务及其原因，暂停时间最长的排在最前。",
+    },
+    credit_given: {
+      title: "发放的余额",
+      about: "每天计入账户余额的金额及其原因。已使用的部分不包括在内。",
+    },
   },
   column: {
     renewals: "续费次数",
@@ -85,6 +101,10 @@ export const report: Messages["report"] = {
     opinions: "评价数",
     givenOn: "评价日期",
     comment: "评论",
+    since: "暂停日期",
+    answers: "回复数",
+    score: "评分",
+    answer: "最后一次回复",
     ticket: "工单",
     tag: "标签",
     month: "月份",

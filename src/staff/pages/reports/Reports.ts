@@ -42,10 +42,14 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   domain_notices: { area: "operations", icon: "mark_email_read" },
   hosted_domains: { area: "operations", icon: "travel_explore" },
   servers: { area: "operations", icon: "dns" },
+  suspended: { area: "operations", icon: "pause_circle" },
+  credit_given: { area: "money", icon: "savings" },
   support: { area: "operations", icon: "support_agent" },
   tags: { area: "operations", icon: "label" },
+  answers: { area: "operations", icon: "forum" },
   scores: { area: "operations", icon: "star_half" },
   opinions: { area: "operations", icon: "reviews" },
+  low_scores: { area: "operations", icon: "thumb_down" },
 };
 
 export const Reports = Html.component({

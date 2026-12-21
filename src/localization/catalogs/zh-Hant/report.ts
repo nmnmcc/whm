@@ -63,6 +63,22 @@ export const report: Messages["report"] = {
     tags: { title: "按標籤統計的工單", about: "期間內建立的工單，依目前標籤統計。" },
     scores: { title: "對員工的評價", about: "工單關閉後，客戶對每位員工所提供協助的評價。" },
     opinions: { title: "對工單的評價", about: "工單關閉後客戶留下的評價。" },
+    answers: {
+      title: "按員工統計的回覆",
+      about: "每位員工每月回覆客戶的次數，以及涉及的工單數。員工之間的內部備註不計在內。",
+    },
+    low_scores: {
+      title: "低分評價",
+      about: "工單關閉後給出的 1 分或 2 分評價，以及被評價員工的最後一次回覆。",
+    },
+    suspended: {
+      title: "已暫停的服務",
+      about: "目前已暫停的服務及其原因，暫停時間最長的排在最前。",
+    },
+    credit_given: {
+      title: "發放的餘額",
+      about: "每天計入帳戶餘額的金額及其原因。已使用的部分不包括在內。",
+    },
   },
   column: {
     renewals: "續費次數",
@@ -85,6 +101,10 @@ export const report: Messages["report"] = {
     opinions: "評價數",
     givenOn: "評價日期",
     comment: "評論",
+    since: "暫停日期",
+    answers: "回覆數",
+    score: "評分",
+    answer: "最後一次回覆",
     ticket: "工單",
     tag: "標籤",
     month: "月份",

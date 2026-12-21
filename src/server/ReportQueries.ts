@@ -22,6 +22,7 @@ const {
   cancelRequests,
   commissions,
   corrections,
+  creditEntries,
   creditedItems,
   currencies,
   customerGroups,
@@ -722,6 +723,43 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${within(domainNotices.createdAt, question)}
       order by ${domainNotices.id}, ${emailLogs.recipient}`,
   }),
+  suspended: (question) => ({
+    columns: {
+      since: dayOf(sql`suspended.at`, question),
+      customer: customers.name,
+      product: products.name,
+      domain: services.domain,
+      reason: services.suspension,
+    },
+    // The last suspension that the log knows of. Services suspended before there was a log have none.
+    from: sql`from ${services}
+      join ${customers} on ${customers.id} = ${services.customerId}
+      join ${products} on ${products.id} = ${services.productId}
+      cross join lateral (
+        select max(${activities.createdAt}) as at
+        from ${activities}
+        where ${activities.customerId} = ${services.customerId}
+          and ${activities.activity} ->> '_tag' = 'ServiceActed'
+          and ${activities.activity} ->> 'action' = 'suspend'
+          and ${activities.activity} ->> 'serviceId' = ${services.id}::text
+      ) as suspended
+      where ${services.status} = 'suspended'
+      order by suspended.at nulls first, ${services.id}`,
+  }),
+  credit_given: (question) => ({
+    columns: {
+      day: dayOf(creditEntries.createdAt, question),
+      customer: customers.name,
+      reason: creditEntries.reason,
+      currency,
+      amount: money(sql`${creditEntries.amount}`),
+    },
+    from: sql`from ${creditEntries}
+      join ${customers} on ${customers.id} = ${creditEntries.customerId}
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${creditEntries.amount} > 0 and ${within(creditEntries.createdAt, question)}
+      order by ${creditEntries.createdAt}, ${creditEntries.id}`,
+  }),
   hosted_domains: (question) => ({
     columns: {
       domain: hostedLooks.domain,
@@ -788,6 +826,24 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       group by tag
       order by count(*) desc, tag`,
   }),
+  answers: (question) => ({
+    columns: {
+      month: sql`answered.month`,
+      administrator: admins.name,
+      answers: sql`count(*)`,
+      tickets: sql`count(distinct answered.ticket_id)`,
+    },
+    from: sql`from (
+        select ${monthOf(ticketReplies.createdAt, question)} as month, ${ticketReplies.adminId} as admin_id,
+          ${ticketReplies.ticketId} as ticket_id
+        from ${ticketReplies}
+        where ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+          and ${within(ticketReplies.createdAt, question)}
+      ) as answered
+      join ${admins} on ${admins.id} = answered.admin_id
+      group by answered.month, ${admins.id}
+      order by answered.month, count(*) desc, ${admins.id}`,
+  }),
   scores: (question) => ({
     columns: {
       administrator: admins.name,
@@ -815,5 +871,30 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${customers} on ${customers.id} = ${tickets.customerId}
       where ${within(ticketOpinions.createdAt, question)}
       order by ${ticketOpinions.createdAt} desc, ${tickets.id}`,
+  }),
+  low_scores: (question) => ({
+    columns: {
+      givenOn: dayOf(ticketOpinions.createdAt, question),
+      ticket: tickets.number,
+      administrator: admins.name,
+      score: ticketScores.score,
+      comment: ticketOpinions.comment,
+      answer: sql`answered.message`,
+    },
+    from: sql`from ${ticketScores}
+      join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
+      join ${tickets} on ${tickets.id} = ${ticketScores.ticketId}
+      join ${admins} on ${admins.id} = ${ticketScores.adminId}
+      left join lateral (
+        select ${ticketReplies.message} as message
+        from ${ticketReplies}
+        where ${ticketReplies.ticketId} = ${ticketScores.ticketId} and ${ticketReplies.adminId} = ${ticketScores.adminId}
+          and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
+          and ${ticketReplies.createdAt} <= ${ticketOpinions.createdAt}
+        order by ${ticketReplies.createdAt} desc, ${ticketReplies.id} desc
+        limit 1
+      ) as answered on true
+      where ${ticketScores.score} <= 2 and ${within(ticketOpinions.createdAt, question)}
+      order by ${ticketOpinions.createdAt} desc, ${tickets.id}, ${admins.id}`,
   }),
 };

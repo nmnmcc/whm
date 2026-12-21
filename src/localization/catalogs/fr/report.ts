@@ -102,6 +102,24 @@ export const report: Messages["report"] = {
       about: "Qualité de l’aide de chaque membre de l’équipe, d’après les clients dont la demande est fermée.",
     },
     opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
+    answers: {
+      title: "Réponses par membre de l’équipe",
+      about:
+        "Ce que chaque membre de l’équipe a répondu aux clients chaque mois, et dans combien de demandes. Les notes internes ne comptent pas.",
+    },
+    low_scores: {
+      title: "Notes basses",
+      about:
+        "Notes de un ou deux après la fermeture d’une demande, avec la dernière réponse du membre de l’équipe noté.",
+    },
+    suspended: {
+      title: "Services suspendus",
+      about: "Services suspendus en ce moment, avec le motif, les plus anciennement suspendus en premier.",
+    },
+    credit_given: {
+      title: "Crédit accordé",
+      about: "Ce qui est venu au crédit des comptes chaque jour, et pourquoi. Ce qui en a été utilisé n’y figure pas.",
+    },
   },
   column: {
     renewals: "Renouvellements",
@@ -124,6 +142,10 @@ export const report: Messages["report"] = {
     opinions: "Avis",
     givenOn: "Donné le",
     comment: "Commentaire",
+    since: "Depuis le",
+    answers: "Réponses",
+    score: "Note",
+    answer: "Dernière réponse",
     ticket: "Demande",
     tag: "Étiquette",
     month: "Mois",

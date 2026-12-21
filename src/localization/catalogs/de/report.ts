@@ -106,6 +106,25 @@ export const report: Messages["report"] = {
       about: "Wie gut die Hilfe jedes Teammitglieds war, nach den Angaben der Kundschaft zu geschlossenen Anfragen.",
     },
     opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
+    answers: {
+      title: "Antworten pro Teammitglied",
+      about:
+        "Was jedes Teammitglied der Kundschaft in jedem Monat geantwortet hat, und in wie vielen Anfragen. Interne Notizen zählen nicht.",
+    },
+    low_scores: {
+      title: "Schlechte Bewertungen",
+      about:
+        "Bewertungen von eins oder zwei nach dem Schließen einer Anfrage, mit der letzten Antwort des bewerteten Teammitglieds.",
+    },
+    suspended: {
+      title: "Gesperrte Dienste",
+      about: "Dienste, die jetzt gesperrt sind, mit dem Grund, die am längsten gesperrten zuerst.",
+    },
+    credit_given: {
+      title: "Gutgeschriebenes Guthaben",
+      about:
+        "Was an jedem Tag dem Guthaben von Konten zugeflossen ist, und warum. Was davon verwendet wurde, ist nicht enthalten.",
+    },
   },
   column: {
     renewals: "Verlängerungen",
@@ -128,6 +147,10 @@ export const report: Messages["report"] = {
     opinions: "Meinungen",
     givenOn: "Abgegeben am",
     comment: "Kommentar",
+    since: "Seit",
+    answers: "Antworten",
+    score: "Bewertung",
+    answer: "Letzte Antwort",
     ticket: "Anfrage",
     tag: "Schlagwort",
     month: "Monat",
