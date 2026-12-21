@@ -11,7 +11,15 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { fieldsOf, GatewayInput, GatewayName, gateways, notifications, notificationsPath } from "#domain/Modules";
+import {
+  fieldsOf,
+  GatewayInput,
+  GatewayName,
+  gateways,
+  notifications,
+  notificationsPath,
+  type SettingName,
+} from "#domain/Modules";
 import { WaySettings } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 
@@ -72,6 +80,12 @@ const inputs: Readonly<Record<GatewayName, Inputs>> = {
 
 /** Nobody notifies wsctl of a bank transfer. */
 const events: Readonly<Partial<Record<GatewayName, ReadonlyArray<string>>>> = notifications;
+
+/** The setting above which the address for notifications stands: the one that the processor gives for them, else what follows the keys. */
+const noticeBefore: Readonly<Partial<Record<GatewayName, SettingName>>> = {
+  authorizenet: "sandbox",
+  paypal: "webhookId",
+};
 
 const { Gateways: address } = Router.navigable(StaffRoute);
 
@@ -185,7 +199,7 @@ export const Gateways = Html.component({
                             enabled: { label: own.offer },
                             href: StaffRoute.Gateways.href(),
                             before: {
-                              setting: account.name === "paypal" ? "webhookId" : "webhookSecret",
+                              setting: noticeBefore[account.name] ?? "webhookSecret",
                               view: told(account.name),
                             },
                           }),
