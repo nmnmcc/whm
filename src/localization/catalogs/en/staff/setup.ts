@@ -392,6 +392,10 @@ export const setup = {
     interworxKeyHint: "Made in NodeWorx under NodeWorx › API Key, with its first and last line.",
     accessKey: "Access key",
     hestiaKeyHint: "Made by the first administrator under Access Keys, for all commands.",
+    masterAdministrator: "The master administrator, such as root. Virtualmin lets nobody else use its remote API.",
+    organisationId: "Organisation ID",
+    organisationIdHint: "The ID of your own organisation in Enhance, to which the customers belong.",
+    enhanceTokenHint: "An access token with the role SuperAdmin, made in the control panel of Enhance.",
     verified: "Check its certificate",
     verifiedHint:
       "Switch this off only for a certificate that the server made itself. wsctl then asks you whether you trust the one that it shows.",

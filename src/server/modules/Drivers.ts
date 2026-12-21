@@ -21,6 +21,7 @@ import { stripe } from "./gateways/Stripe.ts";
 import { Panels } from "./Panel.ts";
 import { cpanel } from "./panels/CPanel.ts";
 import { directadmin } from "./panels/DirectAdmin.ts";
+import { enhance } from "./panels/Enhance.ts";
 import { hestiacp } from "./panels/HestiaCP.ts";
 import { hetzner } from "./panels/Hetzner.ts";
 import { interworx } from "./panels/InterWorx.ts";
@@ -30,6 +31,7 @@ import { pterodactyl } from "./panels/Pterodactyl.ts";
 import { solusvm1 } from "./panels/SolusVm1.ts";
 import { solusvm2 } from "./panels/SolusVm2.ts";
 import { virtualizor } from "./panels/Virtualizor.ts";
+import { virtualmin } from "./panels/Virtualmin.ts";
 import { Probe } from "./Probe.ts";
 import { Registrars } from "./Registrar.ts";
 import { namecheap } from "./registrars/Namecheap.ts";
@@ -43,6 +45,7 @@ export const layer = Layer.mergeAll(
     Effect.all({
       cpanel,
       directadmin,
+      enhance,
       hestiacp,
       hetzner,
       interworx,
@@ -52,6 +55,7 @@ export const layer = Layer.mergeAll(
       solusvm1,
       solusvm2,
       virtualizor,
+      virtualmin,
     }),
   ),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),

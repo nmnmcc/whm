@@ -225,7 +225,13 @@ const panels = Effect.map(
       directadmin: Panel.define("directadmin", {
         ...definition,
         ...listing,
+        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
         open: (_, settings) => panelOf(settings.package),
+      }),
+      enhance: Panel.define("enhance", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.plan),
       }),
       hestiacp: Panel.define("hestiacp", {
         ...definition,
@@ -237,7 +243,17 @@ const panels = Effect.map(
         ...listing,
         open: (_, settings) => panelOf(settings.package),
       }),
-      plesk: Panel.define("plesk", { ...definition, ...listing, open: (_, settings) => panelOf(settings.plan) }),
+      plesk: Panel.define("plesk", {
+        ...definition,
+        ...listing,
+        signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))),
+        open: (_, settings) => panelOf(settings.plan),
+      }),
+      virtualmin: Panel.define("virtualmin", {
+        ...definition,
+        ...listing,
+        open: (_, settings) => panelOf(settings.plan),
+      }),
       proxmox: Panel.define("proxmox", {
         ...definition,
         open: (_, settings) => ({

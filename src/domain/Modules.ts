@@ -150,6 +150,7 @@ export const panels = {
   directadmin: {
     label: "DirectAdmin",
     lists: true,
+    signsIn: true,
     plan: "package",
     settings: Schema.Struct({ package: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: [
@@ -175,6 +176,14 @@ export const panels = {
       "dnsControl",
       "systemInfo",
     ],
+    actions: [],
+  },
+  enhance: {
+    label: "Enhance",
+    lists: true,
+    plan: "plan",
+    settings: Schema.Struct({ plan: Line }),
+    options: ["plan"],
     actions: [],
   },
   hestiacp: {
@@ -213,10 +222,19 @@ export const panels = {
   plesk: {
     label: "Plesk",
     lists: true,
+    signsIn: true,
     keyAlone: true,
     plan: "plan",
     settings: Schema.Struct({ plan: Line, ip: OptionalLine, reseller: Schema.Boolean }).check(unaddressedReseller),
     options: ["plan", addonPrefix],
+    actions: [],
+  },
+  virtualmin: {
+    label: "Virtualmin",
+    lists: true,
+    plan: "plan",
+    settings: Schema.Struct({ plan: Line }),
+    options: ["plan", "disk", "traffic", "domains", "parkedDomains", "mailboxes", "forwarders", "databases"],
     actions: [],
   },
   proxmox: {
@@ -403,9 +421,11 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
       },
     },
     directadmin: { name: "directadmin", settings: { package: name, ip: "", reseller: false } },
+    enhance: { name: "enhance", settings: { plan: name } },
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "", reseller: false } },
+    virtualmin: { name: "virtualmin", settings: { plan: name } },
     proxmox: null,
     virtualizor: null,
     solusvm1: null,
@@ -557,6 +577,7 @@ export const notificationsPath = (gateway: string): `/${string}` => `/api/gatewa
 export const PanelName = Schema.Literals([
   "cpanel",
   "directadmin",
+  "enhance",
   "hestiacp",
   "hetzner",
   "interworx",
@@ -566,6 +587,7 @@ export const PanelName = Schema.Literals([
   "solusvm1",
   "solusvm2",
   "virtualizor",
+  "virtualmin",
 ]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
@@ -726,6 +748,7 @@ export type ExplainedSetting =
   | "cpanel.reseller"
   | "directadmin.ip"
   | "directadmin.reseller"
+  | "enhance.plan"
   | "gocardless.accessToken"
   | "gocardless.sandbox"
   | "gocardless.webhookSecret"
@@ -778,7 +801,8 @@ export type ExplainedSetting =
   | "virtualizor.memoryMegabytes"
   | "virtualizor.osId"
   | "virtualizor.planId"
-  | "virtualizor.serverId";
+  | "virtualizor.serverId"
+  | "virtualmin.plan";
 
 const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });
@@ -787,6 +811,7 @@ const planOf = <Name extends PanelName>(name: Name) =>
 export const PanelPlan = Schema.Union([
   planOf("cpanel"),
   planOf("directadmin"),
+  planOf("enhance"),
   planOf("hestiacp"),
   planOf("hetzner"),
   planOf("interworx"),
@@ -796,6 +821,7 @@ export const PanelPlan = Schema.Union([
   planOf("solusvm1"),
   planOf("solusvm2"),
   planOf("virtualizor"),
+  planOf("virtualmin"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

@@ -17,18 +17,18 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 ## What it does
 
-| Area          | What there is                                                                                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store         | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                       |
-| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl       |
-| Panels        | Hosting with cPanel & WHM, DirectAdmin, HestiaCP, InterWorx and Plesk; machines with Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud; game servers with Pterodactyl                        |
-| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
-| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
-| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                              |
-| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                |
-| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                    |
-| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                      |
+| Area          | What there is                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store         | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                           |
+| Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents     |
+| Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer, paid on your own pages, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl           |
+| Panels        | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl |
+| Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                                   |
+| Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                               |
+| Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                  |
+| People        | One sign-in for several accounts, contacts with permissions of their own, groups with terms, affiliates, staff with roles, a log of who did what                                                    |
+| Languages     | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters                                                                                        |
+| [API](api.md) | What staff can do on the pages, a program can do over HTTP                                                                                                                                          |
 
 ## What it does not do
 

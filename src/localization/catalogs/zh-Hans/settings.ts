@@ -636,6 +636,7 @@ export const modules: Messages["modules"] = {
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
     "directadmin.reseller": "客户可以创建并管理自己的账户。此时套餐须为代理商套餐，IP 地址留空。",
+    "enhance.plan": "您的组织在 Enhance 中的托管方案名称。订阅的所有限制均由该方案决定。",
     "gocardless.accessToken": "具有读写权限的 GoCardless 访问令牌。",
     "gocardless.sandbox": "使用 api-sandbox.gocardless.com，需要单独的账户。",
     "gocardless.webhookSecret": "在 GoCardless 使用上方的地址创建 Webhook 端点，然后复制其密钥。",
@@ -692,6 +693,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "用于创建和重装机器的操作系统模板。",
     "virtualizor.planId": "Virtualizor 中的方案。产品未设置的各项均取自该方案。",
     "virtualizor.serverId": "新机器所在的服务器。主服务器为 0。",
+    "virtualmin.plan":
+      "Virtualmin 中账户方案（Account Plan）的名称。新服务器会获得该方案的功能和限制，更改时只应用其限制。",
   },
   guest: { lxc: "容器（LXC）", qemu: "虚拟机（QEMU）", openvz: "OpenVZ", xen: "Xen", "xen hvm": "Xen HVM", kvm: "KVM" },
   limit: {

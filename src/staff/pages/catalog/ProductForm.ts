@@ -138,6 +138,7 @@ const blankPayments = {
 const inputs: Readonly<Record<PanelName, Inputs>> = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
+  enhance: fieldsOf(panels.enhance.settings),
   hestiacp: fieldsOf(panels.hestiacp.settings),
   interworx: fieldsOf(panels.interworx.settings),
   plesk: fieldsOf(panels.plesk.settings),
@@ -147,6 +148,7 @@ const inputs: Readonly<Record<PanelName, Inputs>> = {
   solusvm2: fieldsOf(panels.solusvm2.settings),
   hetzner: fieldsOf(panels.hetzner.settings),
   pterodactyl: fieldsOf(panels.pterodactyl.settings),
+  virtualmin: fieldsOf(panels.virtualmin.settings),
 };
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>

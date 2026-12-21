@@ -131,8 +131,11 @@ export interface PanelDriver {
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
   /** All accounts of the server, those of resellers too. */
   readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
-  /** A link that signs staff in to the panel itself as the user of wsctl, once. */
-  readonly signIn?: (server: Server) => Effect.Effect<URL, ModuleError>;
+  /**
+   * A link that signs staff in to the panel itself as the user of wsctl, once.
+   * A panel may bind it to the address of whoever asked for it.
+   */
+  readonly signIn?: (server: Server, address: string) => Effect.Effect<URL, ModuleError>;
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 

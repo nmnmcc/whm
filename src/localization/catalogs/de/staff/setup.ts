@@ -398,6 +398,10 @@ export const setup: StaffTexts["setup"] = {
     interworxKeyHint: "In NodeWorx unter NodeWorx › API Key erstellt, mit der ersten und der letzten Zeile.",
     accessKey: "Zugriffsschlüssel",
     hestiaKeyHint: "Mit dem ersten Administrationskonto unter „Access Keys“ erstellt, für alle Befehle.",
+    masterAdministrator: "Das Master-Administrationskonto, etwa root. Nur ihm erlaubt Virtualmin die Remote-API.",
+    organisationId: "Organisations-ID",
+    organisationIdHint: "Die ID Ihrer eigenen Organisation in Enhance, zu der die Kundschaft gehört.",
+    enhanceTokenHint: "Ein Zugriffstoken mit der Rolle SuperAdmin, im Control Panel von Enhance erstellt.",
     verified: "Zertifikat prüfen",
     verifiedHint:
       "Schalten Sie das nur aus, wenn der Server sein Zertifikat selbst erstellt hat. wsctl fragt Sie dann, ob Sie dem Zertifikat vertrauen, das er zeigt.",

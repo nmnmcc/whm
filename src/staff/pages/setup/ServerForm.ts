@@ -103,6 +103,10 @@ export const ServerInputs = <M>(
   const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
     directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
+    enhance: {
+      username: { label: own.organisationId, hint: own.organisationIdHint },
+      secret: { label: own.token, hint: own.enhanceTokenHint },
+    },
     hestiacp: {
       username: { label: own.accessKey, hint: own.hestiaKeyHint },
       secret: { label: own.secretKey },
@@ -121,6 +125,7 @@ export const ServerInputs = <M>(
     solusvm2: { username: null, secret: { label: own.token } },
     hetzner: { username: null, secret: { label: own.token } },
     pterodactyl: { username: null, secret: { label: own.apiKey } },
+    virtualmin: { username: { label: own.username, hint: own.masterAdministrator }, secret: { label: own.password } },
   }[module];
 
   return fields.sheet(

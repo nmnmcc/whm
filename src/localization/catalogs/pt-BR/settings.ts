@@ -751,6 +751,8 @@ export const modules: Messages["modules"] = {
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
     "directadmin.reseller":
       "Os clientes podem criar e administrar as próprias contas. O pacote passa a ser um pacote de revenda, e o endereço IP fica em branco.",
+    "enhance.plan":
+      "Nome de um plano de hospedagem da sua organização no Enhance. Ele define todos os limites da assinatura.",
     "gocardless.accessToken": "Um token de acesso da GoCardless com permissão de leitura e escrita.",
     "gocardless.sandbox": "Usa api-sandbox.gocardless.com, que exige uma conta separada.",
     "gocardless.webhookSecret":
@@ -817,6 +819,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "O modelo de sistema operacional com o qual as máquinas são criadas e reinstaladas.",
     "virtualizor.planId": "O plano no Virtualizor. A máquina recebe dele tudo o que o produto não define.",
     "virtualizor.serverId": "O servidor em que as máquinas são criadas. O servidor mestre é o 0.",
+    "virtualmin.plan":
+      "Nome de um plano de conta (Account Plan) no Virtualmin. Um servidor novo recebe os recursos e os limites dele; uma alteração, só os limites.",
   },
   guest: {
     lxc: "Contêiner (LXC)",

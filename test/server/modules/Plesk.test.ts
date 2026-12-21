@@ -34,7 +34,7 @@ const contentOf = ({ body }: { readonly body: string }) => String.slice(start.le
 
 /** The operator and the operation of a request. */
 const nameOf = (content: string): readonly [operator: string, operation: string] => {
-  const [, operator = "", operation = ""] = /^<([a-z-]+)><([a-z-]+)>/.exec(content) ?? [];
+  const [, operator = "", operation = ""] = /^<([a-z_-]+)><([a-z_-]+)>/.exec(content) ?? [];
   return [operator, operation];
 };
 
@@ -178,6 +178,42 @@ describe("Plesk", () => {
     Effect.gen(function* () {
       const { driver } = yield* answering({ body });
       assert.deepStrictEqual(yield* failureOf(driver.test(server)), { reason: "Unreachable", detail });
+    }),
+  );
+
+  it.effect("signs staff in with a session of its user, for the address of whoever asks", () =>
+    Effect.gen(function* () {
+      const session = "<id>ede520d0fc93ae7aa0524076d631fba2</id>";
+      const { driver, packets } = yield* answeringWith({ "server create_session": done(session) });
+      const url = yield* driver.signIn?.(server, "198.51.100.7") ?? Effect.die("There is no sign-in.");
+      assert.strictEqual(
+        url.href,
+        "https://panel.example.net:8443/enterprise/rsession_init.php?PLESKSESSID=ede520d0fc93ae7aa0524076d631fba2",
+      );
+      assert.deepStrictEqual(yield* packets, [
+        "<server><create_session><login>reseller</login><data><user_ip>MTk4LjUxLjEwMC43</user_ip>" +
+          "<source_server></source_server></data></create_session></server>",
+      ]);
+
+      const keyed = yield* answeringWith({
+        "secret_key get_info": done(
+          "<key_info><key>17</key><ip_address>192.0.2.1</ip_address><description/><login>admin</login></key_info>",
+        ),
+        "server create_session": done(session),
+      });
+      const keyAlone = { ...server, username: "" };
+      yield* keyed.driver.signIn?.(keyAlone, "2001:db8::7") ?? Effect.die("There is no sign-in.");
+      assert.deepStrictEqual(yield* keyed.packets, [
+        "<secret_key><get_info><filter><key>TOKEN123</key></filter></get_info></secret_key>",
+        "<server><create_session><login>admin</login><data><user_ip>MjAwMTpkYjg6Ojc=</user_ip>" +
+          "<source_server></source_server></data></create_session></server>",
+      ]);
+
+      const unknown = yield* answeringWith({ "secret_key get_info": failed(1013, "Key is not found") });
+      assert.deepStrictEqual(
+        yield* failureOf(unknown.driver.signIn?.(keyAlone, "") ?? Effect.die("There is no sign-in.")),
+        { reason: "Refused", detail: "Key is not found (error 1013)" },
+      );
     }),
   );
 

@@ -515,6 +515,7 @@ const outer = Layer.mergeAll(
       return {
         cpanel: panel(outside),
         directadmin: other,
+        enhance: other,
         hestiacp: other,
         hetzner: cloud(outside),
         interworx: other,
@@ -524,6 +525,7 @@ const outer = Layer.mergeAll(
         solusvm1: other,
         solusvm2: other,
         virtualizor: other,
+        virtualmin: other,
       };
     }),
   ),

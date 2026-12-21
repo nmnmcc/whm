@@ -387,6 +387,10 @@ export const setup: StaffTexts["setup"] = {
     interworxKeyHint: "NodeWorx の「NodeWorx › API Key」で作成します。最初の行と最後の行も含めて入力します。",
     accessKey: "アクセスキー",
     hestiaKeyHint: "最初の管理者が「Access Keys」で、すべてのコマンドを許可して作成します。",
+    masterAdministrator: "root などのマスター管理者です。Virtualmin のリモート API はマスター管理者しか使えません。",
+    organisationId: "組織 ID",
+    organisationIdHint: "Enhance でのご自身の組織の ID です。顧客はこの組織に属します。",
+    enhanceTokenHint: "Enhance のコントロールパネルで、SuperAdmin ロールを付けて作成したアクセストークンです。",
     verified: "証明書を確認する",
     verifiedHint:
       "サーバーが自己署名証明書を使う場合にのみオフにしてください。オフにすると、サーバーが提示する証明書を信頼するかどうかを wsctl が確認します。",
