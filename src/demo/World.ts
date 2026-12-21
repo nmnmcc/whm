@@ -41,6 +41,7 @@ import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
 import { refused, unreachable, unsupported } from "#server/modules/ModuleError";
 import * as Program from "#server/Program";
+import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -126,10 +127,11 @@ const storage = Layer.sync(Storage, () => {
   });
 });
 
-/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. */
-const copies = Layer.merge(
+/** The demo has neither a server to send copies to, nor a database that `pg_dump` could read. It asks nobody for releases. */
+const copies = Layer.mergeAll(
   Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
   Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
+  Releases.none,
 );
 
 export class World extends Context.Service<

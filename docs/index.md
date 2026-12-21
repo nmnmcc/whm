@@ -47,7 +47,8 @@ If you come from another billing system, look here first.
   at the first address of a name only. It neither changes records nor renews certificates.
 - **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates, and customers read their [projects](projects.md) but do not write in them.
-- **There is no release, no package and no container image.** You run it from the source.
+- **There is no release, no package and no container image.** You run it from the source. It does not update itself:
+  once there are releases, the overview [says when a newer one is out](operating.md#updates), and you update by hand.
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server or in a bucket, but
   [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
 - **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub

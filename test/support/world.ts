@@ -88,6 +88,7 @@ import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { Postman } from "#server/Postman";
 import * as Registration from "#server/Registration";
+import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -593,6 +594,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       limits,
       storage,
       Ssh.layer,
+      Releases.none,
       printer,
       Layer.succeed(Actor, system),
     ).pipe(

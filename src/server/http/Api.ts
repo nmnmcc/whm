@@ -27,6 +27,7 @@ import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
 import { PlacesLive } from "./Places.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
+import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
 import { ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
@@ -91,6 +92,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     LookLive,
     StoresLive,
     BackupsLive,
+    ReleasesLive,
     ProjectsLive,
     ProjectSetupLive,
     OwnProjectsLive,

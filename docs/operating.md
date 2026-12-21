@@ -274,6 +274,12 @@ systemctl start wsctl
 `migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself. There is no way
 back from a migration but the backup.
 
+Once releases are published, the **Overview** tells those who may do everything when one is newer than the version that
+runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
+`nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
+installation. What it answers is kept in memory, not in the database. wsctl does not update itself: that stays the steps
+above.
+
 Until the first release nothing is promised to stay as it is, neither the API nor the database. A migration that is already
 there may be changed as well.
 
