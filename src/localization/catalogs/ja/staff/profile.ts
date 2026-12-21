@@ -21,6 +21,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "顧客による登録情報の変更",
       failures: "失敗した処理",
       security: "スタッフのログイン失敗の多発",
+      domains: "レジストラとの差異",
     },
   },
   keys: {

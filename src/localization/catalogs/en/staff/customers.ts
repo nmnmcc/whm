@@ -178,6 +178,42 @@ export const customers = {
     date: "Date",
     reason: "Reason",
     by: "Changed by",
+    invoice: "Invoice credit",
+    invoiceAbout:
+      "An invoice for the amount, which becomes credit once it is paid, such as for a customer who pays in advance. It is mailed to the customer.",
+    invoiceSubmit: "Issue the invoice",
+  },
+  statement: {
+    download: "Download (PDF)",
+    send: "Send by mail",
+    sent: "It is on its way to the customer.",
+  },
+  data: {
+    about:
+      "Everything that is kept about the customer, as one JSON file, such as for a customer who asks what you know about them. Passwords, secrets and the files of tickets are not in it. Each download is in the activity log of the customer.",
+    parts: "What it has",
+    download: "Download (JSON)",
+    nothing: "Choose at least one part.",
+  },
+  totals: {
+    title: "Totals",
+    standing: {
+      paid: "Paid",
+      open: "Unpaid, not due yet",
+      overdue: "Overdue",
+      draft: "Drafts",
+      cancelled: "Cancelled",
+      refunded: "Refunded",
+    },
+    count: "Number",
+    sum: "Sum",
+    received: "Received",
+    refunded: "Paid back",
+    fees: "Fees of payment providers",
+    net: "Net income",
+    months: "Months as a customer",
+    live: (going: Count, all: Count) => `${going.text} active, ${all.text} in all`,
+    open: (going: Count, all: Count) => `${going.text} open, ${all.text} in all`,
   },
   groups: {
     intro: "What holds for customers who belong together, such as a discount on everything that they order.",

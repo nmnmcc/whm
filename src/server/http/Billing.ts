@@ -86,7 +86,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
     holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
-    resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
+    resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Billing.resend(params.id)))),
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
     charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
@@ -101,6 +101,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     credit: (request) => read(Billing.staffCreditList(request.query))(request),
     adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
+    invoiceCredit: (request) =>
+      change(Effect.map(Invoices.sellCredit(request.payload.amount, true), ({ id }) => id))(request),
     payMethods: read(Payments.methods),
   }),
 );

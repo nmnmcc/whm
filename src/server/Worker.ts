@@ -15,13 +15,14 @@ import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
-import { Database, Writer } from "./database/Database.ts";
-import * as tables from "./database/schema/index.ts";
-import { Jobs, type Lane, mailStaff, maxAttempts } from "./Jobs.ts";
+import { Database } from "./database/Database.ts";
+import * as Failures from "./Failures.ts";
+import * as Hosted from "./Hosted.ts";
+import { Jobs, type Lane, maxAttempts } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, first, inquiry, known, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -69,6 +70,7 @@ const perform = Job.match({
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Daily: () =>
     Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
+  Look: ({ serviceIds }) => operation(Hosted.look(serviceIds)),
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -117,21 +119,28 @@ const subjectOf = Job.match({
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   Daily: ({ day }) => Effect.succeed(day),
+  Look: ({ serviceIds }) =>
+    Effect.map(
+      inquiry(
+        Database.use(({ read }) =>
+          read.query.services.findMany({ where: { id: { in: [...serviceIds] } }, columns: { domain: true } }),
+        ),
+      ),
+      (services) =>
+        Array.join(
+          Array.filter(
+            Array.map(services, ({ domain }) => domain ?? ""),
+            (name) => name !== "",
+          ),
+          " ",
+        ),
+    ),
 });
 
 const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
   yield* Effect.logError("A job was given up", { job: job._tag, subject, trouble });
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { id } = yield* known(
-        first(writer.insert(tables.failures).values({ job, subject, trouble }).returning({ id: tables.failures.id })),
-      );
-      // A mail about mail that cannot be sent would not be sent either.
-      if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
-    }),
-  );
+  yield* operation(Failures.record(job, subject, trouble));
 });
 
 /** Does a job. It fails only if it shall be tried again. */
@@ -195,6 +204,7 @@ export const layer = Layer.effectDiscard(
       { discard: true },
     );
     yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
+    yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
     yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
     yield* everyMinute(Automation.run);
     yield* everyMinute(Watching.run);

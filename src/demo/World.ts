@@ -46,6 +46,7 @@ import { Passwords } from "#server/security/Passwords";
 
 import * as Counter from "./Counter.ts";
 import * as Elsewhere from "./Elsewhere.ts";
+import * as Internet from "./Internet.ts";
 
 /** Nothing in the demo is secret, so this is not either. */
 const secretKey = "VGhpcyBpcyBubyBzZWNyZXQgYXQgYWxsLCByZWFsbHk=";
@@ -176,7 +177,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.background),
     Layer.provide([Backend.layer, Changes.layer]),
     Layer.provideMerge(Program.mails),
-    Layer.provideMerge(Elsewhere.layer),
+    Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
     Layer.provideMerge(Layer.mergeAll(passwords, leaks, openId, http, storage, database)),
     Layer.provide(uploads),

@@ -19,7 +19,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
-  const { item, sample } = messages.mail;
+  const { item, renewal, sample } = messages.mail;
   const money = (whole: number) =>
     format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
   const { product } = sample;
@@ -35,6 +35,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     balance,
+    closing: money(-8),
     actor: sample.customer,
     change: messages.vocabulary.signInChange.password,
     changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
@@ -62,9 +63,12 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     order: "4820175536",
     owner: sample.customer,
     password: "Example-Password-1",
+    period: format.span({ from: addDays(today, -30), until: today }),
     product,
     quote: "Q-1024",
     reason: sample.reason,
+    renewableUntil: format.day(addDays(today, 395)),
+    renewal: renewal.automatic(money(12)),
     rule: sample.rule,
     server: "server1.example.net",
     services: [{ product, domain, link }],

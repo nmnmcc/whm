@@ -77,7 +77,7 @@ export const Extension = Html.component({
                 props: { subject: extension, initial: filled(edited) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  return fields.sections(...ExtensionInputs(h, words, texts, form, fields, data));
+                  return fields.sections(...ExtensionInputs(h, words, texts, form, fields, { ...data, extension }));
                 },
               }),
             ),

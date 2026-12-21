@@ -128,16 +128,49 @@ A service [entered by hand](first-steps.md#customers-you-already-have) is found 
 DirectAdmin, and by its domain at Plesk. Guests of Proxmox VE that wsctl did not make cannot be taken over: wsctl would
 not touch them.
 
+### Where hosted domains lead
+
+Once a day wsctl asks for the addresses of the domain of every hosting service that runs, and compares them with the
+address of the service, of its server and of the host name of its server. A domain that leads elsewhere or nowhere does
+not reach the account: its name servers or its records of the kinds A and AAAA are wrong, or its websites are somewhere
+else on purpose. wsctl also reads the certificate that the website shows at the first of the addresses, and tells whether
+browsers trust it and until when it is valid.
+
+The page of the service shows both to staff and to its customer. **Sales → Hosted domains** has all of them, or those that
+lead astray or whose certificates need care, and **Look at all again** has them looked at within minutes, at most once an
+hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on port 443,
+and nothing is changed anywhere: the certificates themselves come from the panels.
+
 ## Registrars
 
 A registrar is entered in **Setup → Registrars**, and chosen for each extension in **Catalog → Domain extensions**.
 
-| What wsctl does there                                  | Namecheap               | NameSilo                 | ResellerClub   |
-| ------------------------------------------------------ | ----------------------- | ------------------------ | -------------- |
-| Look up, register, transfer, renew                     | yes                     | yes                      | yes            |
-| Name servers, transfer lock, private registration data | yes                     | yes                      | yes            |
-| Transfer code                                          | only on its own website | mailed to the registrant | shown in wsctl |
-| Test environment                                       | an account of its own   | a key of its own         | a demo account |
+| What wsctl does there                                                          | Namecheap                                     | NameSilo                            | ResellerClub                                      |
+| ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| Look up, register, transfer, renew                                             | yes                                           | yes                                 | yes                                               |
+| Name servers, transfer lock                                                    | yes                                           | yes                                 | yes                                               |
+| Contacts                                                                       | yes                                           | yes                                 | yes                                               |
+| Confirmation of the registrant’s address                                       | no                                            | yes                                 | yes                                               |
+| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                           | yes                                 | yes                                               |
+| Getting a domain back from redemption                                          | yes                                           | yes, but not names that are premium | yes, but not names that are premium               |
+| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV                      |
+| E-mail forwarding ([an extra](billing.md#extras-of-domains))                   | yes                                           | up to 5 targets per address         | no                                                |
+| Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
+| Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
+| Deleting a domain                                                              | no                                            | no                                  | yes                                               |
+| Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
+| [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                           | no                                  | yes                                               |
+| Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
+| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
+| Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
+| Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
+
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
+
+Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
+other name servers or another registrant, or to put their renewals into the cart. Each is changed as if it were alone, one
+registrar question after the other, and the page says which were not changed and why. Up to a hundred are ticked at once, and
+staff do the same over the API.
 
 **All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
 whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
@@ -150,20 +183,90 @@ enter it in wsctl as well.
   postcode, the city for a missing province, the only name for a missing family name.
 - **ResellerClub** wants to know more about the registrant for some extensions of countries than wsctl asks for.
   Register those domains by hand.
-- Names that the registrar calls premium cannot be ordered. Customers are asked to write to you.
+- Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
+  ResellerClub. NameSilo has no way to order them.
 
-Once a day, or as often as **Check domains every** says, wsctl compares each domain with its registrar and takes over
-the day when it expires, its name servers, and whether it left. So it notices by itself when a transfer has arrived. A
-renewal that was paid and did not happen is ordered again with each daily work.
+### What registrars know
+
+wsctl asks the registrar about each domain once in so many hours, as **Check domains every** says, and about those
+that are on their way more often: **Check domains on their way every**. A transfer takes days, and some registries
+take hours or days with a registration too; customers get their mail when the domain has come. A renewal that was paid
+and did not happen is ordered again with each daily work.
+
+If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
+elsewhere or moved it away, the record follows, with **Take over what registrars say**. Without it the differences wait
+for staff in **Sales → Differences at registrars**, and **Take over** there brings the record in line. Either way the
+list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once a day. A
+year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
+
+If a registration or a transfer comes to nothing, **Reports → Failed work** has an entry with the reason that the registrar gives,
+and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the previous registrar, and choose **Try
+again** there.
+
+### Contacts
+
+A registry keeps four contacts of a domain: the registrant, and those who look after its administration, its technology and its
+bills. Customers enter the registrant when they order, and change all of them at the domain later. What they see there is what
+the registry has at that moment.
+
+If you would rather look after the domains yourself, enter **Setup → Domains → Contact for all domains**. Then you
+are the other three contacts of every domain that is registered or transferred from then on, and customers only see and change
+the registrant. Staff can still enter someone else for a single domain.
+
+Registries of generic domains want registrants to confirm their e-mail address, and take a domain out of service if they do
+not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
+
+### Leaving
+
+A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
+the new one. Customers can do that by themselves, unless you switch off **Customers hand over domains by themselves**.
+
+Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Customers
+delete domains by themselves** allows it to customers as well.
+
+### Notices of expiry
+
+Registrars, and whoever sells for them, have to tell people before a domain of theirs expires and after it has. For
+generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
+expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
+**Setup → Domains** has other days. When nobody can renew a domain any more, wsctl says that as well.
+
+The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody else.
+Each is written down with who got it and when: at the domain, and for all domains in the report **Notices of expiry** in **Reports**, which
+you can download as a file if a registry asks for proof. There is no exception for domains that cost nothing, as the duty has
+none. If you switch off one of the messages in **Setup → Mail templates**, it is not sent and not written down.
+
+### DNS records and e-mail forwarding
+
+A domain that is not hosted with you needs somewhere that says where it leads. With the extra **DNS records**, customers keep
+the records of their domain at your registrar, and with **E-mail forwarding** they have the mail for `info@` and other names
+sent on. Both are on pages of their own at the domain, for staff as well.
+
+They only have an effect while the domain uses the name servers of the registrar. If it uses others, the pages say so and
+offer to switch. At Namecheap nothing can be prepared before that.
+
+wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
+It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
+
+- **Namecheap** forwards mail only for domains that have no MX records.
+- **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.
 
 ### Domains without a registrar
 
-If an extension has no registrar, or wsctl cannot do what it takes, staff do it. wsctl cannot tell whether a name is
-free, and takes the order all the same.
+If an extension has no registrar, or wsctl cannot do what it takes, staff do it. Whether a name is free is then asked of
+the registry itself: at the RDAP server that IANA lists for the extension, or at the server that you enter for it in
+**Where names are looked up**. That is an RDAP server, or a WHOIS server together with what its answers say about a free
+name, such as `No match for`. If the registry does not answer, or answers neither that the name is free nor with a
+record of it, the name is shown as one that staff check, and the order is taken all the same.
+
+wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked.
 
 When such a domain is paid, **Reports → Failed work** has an entry that says that the registrar cannot do this, and the staff
 get a mail. Register the domain, then choose **Edit the domain**, enter the status and the day when it expires, and dismiss
 the entry. For a renewal that was paid, the entry comes back every day until the new day is entered.
+
+Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the
+entry that staff get is for them to have it done.
 
 ## Payment providers
 

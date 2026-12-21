@@ -28,6 +28,7 @@ import { ListGroups } from "./Groups.ts";
 import * as Records from "./Records.ts";
 import { Standing } from "./Standing.ts";
 import { TaxIdBadge } from "./TaxIdBadge.ts";
+import { Totals } from "./Totals.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   ...commands,
@@ -227,6 +228,7 @@ export const Customer = Html.component({
           h.div
             .class("columns columns-l")
             .children(h.section.class("stack").children(h.h2(own.about), about(found)), Standing(h, { props: found })),
+          Totals(h, { props: { id: params.id } }),
           h.div.class("columns columns-l").children(
             visit.sees("Services") &&
               Brief(h, words, services, {

@@ -2,6 +2,7 @@
 import type { PartName } from "#domain/Places";
 import type { Problem, Shape } from "#domain/Problem";
 import type { Mode } from "#domain/Site";
+import type { SpanName } from "#domain/Spans";
 
 import type { Format } from "../../Format.ts";
 import type { Cases } from "../../Messages.ts";
@@ -10,6 +11,7 @@ import { pluralOf } from "../../Plural.ts";
 const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Use 4 to 8 digits.",
   area_with_country: "Choose a country for this state or province.",
   whole_member_state: "Only the rates of whole member states of the European Union are published.",
   cart_filled: "There is nothing to order yet.",
@@ -18,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Use {{number}} in the name, and otherwise only {{title}}, {{date}} and {{company}}.",
   country: "Choose a country or region.",
   currency: "Enter the three letters of a currency, such as EUR or JPY.",
+  data_parts: "Choose the parts among those offered.",
   date: "Enter a date.",
   email: "This is not an e-mail address.",
   end_after_start: "The end must come after the beginning.",
@@ -25,8 +28,14 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Enter a file extension, such as .pdf.",
   file_size: "This file is too large.",
   file_type: "This type of file is not accepted.",
+  idn_language: "Only a new name in other letters than a to z has a language.",
   host: "Enter a name such as example.com.",
   ip_address: "Enter an IP address, such as 203.0.113.10.",
+  alias_alone: "A name with a CNAME record cannot have any other record.",
+  ipv4_address: "Enter an IPv4 address, such as 203.0.113.10.",
+  ipv6_address: "Enter an IPv6 address, such as 2001:db8::10.",
+  mailbox: "Enter what stands before the @ of an address, or * for all addresses.",
+  registry_tag: "Enter a tag of letters, digits and hyphens, such as EXAMPLE-TAG.",
   mail_read: "Nothing can be read there. Enter a server for reading first.",
   mail_sent: "Nothing can be sent from there. Enter a server for sending first.",
   maximum_after_minimum: "The maximum must not be less than the minimum.",
@@ -42,6 +51,7 @@ const shape: Readonly<Record<Shape, string>> = {
   return_address:
     "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",
   second_code: "Enter the six digits of your authenticator, or a recovery code of 16 characters.",
+  same_length: "All accounts need the same number of digits.",
   share: "Enter a percentage from 0 to 100.",
   single_line: "This must be a single line.",
   slug: "Use only letters and digits, with hyphens between them.",
@@ -55,6 +65,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "This key does not work any more. Please start again.",
   two_decimals: "Enter a number with at most two decimals.",
   unique: "Nothing may appear twice.",
+  secure_address: "Enter an address that begins with https://.",
   word: "Use a single word without spaces and commas.",
   number_pattern:
     "Use capital letters, digits and hyphens, and {{number}} or {{code}}. Numbers can have up to 20 characters.",
@@ -102,6 +113,20 @@ export const common = {
   pages: "Pages of this list",
   newest: "Newest",
   older: "Older",
+  /** Which days something is about. */
+  spans: {
+    label: "Period",
+    names: {
+      this_month: "This month",
+      last_month: "Last month",
+      this_quarter: "This quarter",
+      this_year: "This year",
+      twelve_months: "Last 12 months",
+    } satisfies Readonly<Record<SpanName, string>>,
+    byDays: "Choose days",
+    from: "From",
+    until: "Until",
+  },
   retry: "Try again",
   loading: "Loading…",
   yes: "Yes",

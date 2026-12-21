@@ -5,14 +5,16 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DataPart } from "./CustomerData.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
+import { Span } from "./Spans.ts";
 import { CountryCode, HostName } from "./Text.ts";
-import { CancelKind, CustomerStatus, DocumentKind, PlanState, TicketField } from "./Vocabulary.ts";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState, TicketField } from "./Vocabulary.ts";
 
 /** What is done to the account of a service at its panel. */
 export const ServiceAction = Schema.Literals([
@@ -36,6 +38,14 @@ export const DomainAction = Schema.Literals([
   "lock",
   "unlock",
   "authCode",
+  "contacts",
+  "verification",
+  "records",
+  "forwards",
+  "idProtection",
+  "hosts",
+  "release",
+  "removal",
 ]);
 export type DomainAction = typeof DomainAction.Type;
 
@@ -61,7 +71,9 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "extensionCategory",
   "download",
+  "export",
   "gateway",
   "mailAccount",
   "mailFilter",
@@ -138,6 +150,9 @@ export const Activity = Schema.TaggedUnion({
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
+  StatementSent: { span: Span },
+  /** Staff took what is kept about the customer as a file. */
+  CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },
   /** It is the one that is charged by itself from now on. */
   PayMethodPreferred: { label: Text },
@@ -161,6 +176,8 @@ export const Activity = Schema.TaggedUnion({
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
+  DomainExtraOrdered: { ...Domain, extra: DomainExtra },
+  DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
 
   AffiliateJoined: {},
   CommissionPaid: { amount: Money },
@@ -262,6 +279,10 @@ export const Activity = Schema.TaggedUnion({
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
+  /** Staff made the prices of extensions from what a registrar asks for them. */
+  PricesAdopted: { registrar: Text, extensions: Schema.Int },
+  /** Staff changed the same of several extensions at once. */
+  ExtensionsChanged: { extensions: Schema.Int },
   /** Rules for the member states of the European Union that had none. */
   UnionRulesAdded: { rules: Schema.Int },
   /** A rule has followed the rate that its state publishes. */
@@ -271,5 +292,7 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text },
   DailyWorkOrdered: {},
   DailyWorkDone: { failures: Schema.Int },
+  /** Staff had the hosted domains looked at before their day. */
+  HostedLooksOrdered: { services: Schema.Int },
 });
 export type Activity = typeof Activity.Type;

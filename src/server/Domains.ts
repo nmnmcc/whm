@@ -1,39 +1,50 @@
 /** The records of domains. The registrars are spoken to by jobs. */
-import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { and, eq, ne } from "drizzle-orm";
+import { Array, BigDecimal, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
-import type {
-  DomainEdit,
-  DomainFilter,
-  DomainView,
-  StaffDomainEntry,
-  StaffDomainFilter,
-  StaffDomainView,
+import {
+  type DomainEdit,
+  type DomainFilter,
+  type DomainView,
+  type StaffDomainEntry,
+  type StaffDomainFilter,
+  type StaffDomainView,
+  TogetherAction,
 } from "#domain/Domains";
-import type { CustomerId, DomainId } from "#domain/Ids";
+import type { LateTerm } from "#domain/Extensions";
+import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
+import type { ExpiryMessage } from "#domain/Message";
+import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
-import { toAscii } from "#domain/Text";
-import { isLiveDomain } from "#domain/Vocabulary";
+import type { Settings } from "#domain/Settings";
+import { isInternational, toAscii } from "#domain/Text";
+import { type DomainExtra, isComingDomain, isLiveDomain } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
-import { registrar } from "./Jobs.ts";
-import { Account, accountWording, asked, auditAccount, known, Office, withAccount } from "./Operation.ts";
+import { mail, registrar } from "./Jobs.ts";
+import { refuse } from "./Ledger.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { addressLines } from "./Places.ts";
+import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
-export type Domain = typeof tables.domains.$inferSelect;
+/** What a domain has beside its name. Those that have ended are left out. */
+export type Extra = typeof tables.domainExtras.$inferSelect;
+export type Domain = typeof tables.domains.$inferSelect & { readonly extras: ReadonlyArray<Extra> };
+
+export const withExtras = { extras: { where: { status: { ne: "ended" } }, orderBy: { id: "asc" } } } as const;
 
 const find = (id: DomainId) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { customer } = yield* Account;
-    return yield* read.query.domains.findFirst({ where: { id, customerId: customer.id } });
+    return yield* read.query.domains.findFirst({ where: { id, customerId: customer.id }, with: withExtras });
   });
 
 /** A domain of the account. */
@@ -59,12 +70,33 @@ export const yearsOwed = (expiresOn: CalendarDate.CalendarDate, nextDue: Calenda
 export const awaitsRenewal = ({ status, expiresOn, nextDue }: Pick<Domain, "expiresOn" | "nextDue" | "status">) =>
   (isLiveDomain(status) || status === "expired") && Predicate.isNotNull(expiresOn) && yearsOwed(expiresOn, nextDue) > 0;
 
+/** Whether a domain has something beside its name that is paid for. */
+export const has = (
+  { extras }: { readonly extras: ReadonlyArray<Pick<Extra, "extra" | "status">> },
+  wanted: DomainExtra,
+) => Array.some(extras, ({ extra, status }) => extra === wanted && status === "active");
+
 /** A domain and whose it is, for whoever knows only its ID. */
 export const subjectOf = Effect.fn("Domains.subjectOf")((id: DomainId) =>
   Database.use(({ read }) =>
     asked(read.query.domains.findFirst({ where: { id }, columns: { id: true, customerId: true } })),
   ),
 );
+
+/** Domains by their IDs, in this order, with whose they are. One that is not there, or not of the customer, is not found. */
+export const subjectsOf = Effect.fn("Domains.subjectsOf")(function* (
+  ids: ReadonlyArray<DomainId>,
+  customerId?: CustomerId,
+) {
+  const { read } = yield* Database;
+  const found = yield* read.query.domains.findMany({
+    where: { id: { in: [...ids] }, customerId: given(customerId) },
+    columns: { id: true, name: true, customerId: true },
+  });
+  return yield* Effect.forEach(ids, (id) =>
+    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(found, (one) => one.id === id)))),
+  );
+});
 
 /** Runs an effect on the locked account of the customer whose domain it is. */
 export const withOwnerOf =
@@ -73,23 +105,60 @@ export const withOwnerOf =
     Effect.flatMap(subjectOf(id), ({ customerId }) => withAccount(customerId)(effect));
 
 /** Whether an action makes sense for a domain as it is now. */
-export const isPossible = (
+export const isInState = (
   action: DomainAction,
-  domain: Pick<Domain, "expiresOn" | "kind" | "nextDue" | "status">,
+  domain: Pick<Domain, "expiresOn" | "kind" | "name" | "nextDue" | "status">,
 ): boolean => {
-  const { kind, status } = domain;
+  const { kind, name, status } = domain;
   const isLive = isLiveDomain(status);
+  // In redemption the registry lets nobody change anything.
+  const isOpen = isLive && status !== "redemption";
   return {
     register: status === "pending" && kind === "register",
     transfer: status === "pending" && kind === "transfer",
     renew: awaitsRenewal(domain),
-    sync: isLive || status === "expired" || status === "pending_transfer",
-    nameservers: isLive,
-    lock: isLive,
-    unlock: isLive,
-    authCode: isLive,
+    sync: isLive || status === "expired" || isComingDomain(status),
+    nameservers: isOpen,
+    lock: isOpen,
+    unlock: isOpen,
+    authCode: isOpen,
+    contacts: isOpen,
+    verification: isOpen,
+    records: isOpen,
+    forwards: isOpen,
+    idProtection: isOpen,
+    hosts: isOpen,
+    release: isOpen && String.endsWith(".uk")(name),
+    removal: isOpen,
   }[action];
 };
+
+/** What customers do with their domains by themselves, as far as the operator lets them. */
+export const forCustomers = ({ customersRelease, customersRemove }: Settings): ReadonlyArray<DomainAction> => [
+  ...DomainAction.pick([
+    "nameservers",
+    "lock",
+    "unlock",
+    "authCode",
+    "contacts",
+    "verification",
+    "records",
+    "forwards",
+    "hosts",
+  ]).literals,
+  ...(customersRelease ? ["release" as const] : []),
+  ...(customersRemove ? ["removal" as const] : []),
+];
+
+/** What can be changed of a domain without a registrar. Staff then do it by hand. */
+const recorded: ReadonlyArray<DomainAction> = ["nameservers", "contacts"];
+
+/** Records and forwards are only for domains that have them as an extra. */
+export const isPaidFor = (action: DomainAction, domain: Parameters<typeof has>[0]): boolean =>
+  !(action === "records" || action === "forwards") || has(domain, action);
+
+const isOffered = (action: DomainAction, at: RegistrarName | null): boolean =>
+  at === null ? Array.contains(recorded, action) : !Schema.is(Ability)(action) || isAble(at, action);
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts
@@ -104,6 +173,32 @@ export const expiring = (
     ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
     : { expiresOn };
 
+/** The domains of an order that are paid for, and are ordered at their registrars only now that staff accept it. */
+export const accepted = Effect.fn("Domains.accepted")(function* (orderId: OrderId) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.domains.findMany({
+    columns: { id: true, kind: true },
+    where: {
+      orderId,
+      status: "pending",
+      tld: { acceptanceRequired: true },
+      lines: Invoices.settled,
+    },
+    orderBy: { id: "asc" },
+  });
+  yield* Effect.forEach(waiting, ({ id, kind }) => registrar(id, kind), { discard: true });
+});
+
+/** Whether a new domain has to wait for staff to accept its order. */
+const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.domains.findFirst({
+    columns: { id: true },
+    where: { id, tld: { acceptanceRequired: true }, order: { status: "pending" } },
+  });
+  return Predicate.isNotUndefined(waiting);
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
@@ -111,7 +206,7 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
-  if (domain.status === "pending") yield* registrar(id, domain.kind);
+  if (domain.status === "pending" && !(yield* awaitsStaff(id))) yield* registrar(id, domain.kind);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
 
@@ -123,15 +218,93 @@ export const retract = ({ id, nextDue }: Pick<Domain, "id" | "nextDue">, lines: 
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/** Takes the unpaid renewals of a domain off their invoices. */
-const unbill = Effect.fnUntraced(function* (domain: Domain) {
+/** Whether a renewal was billed by itself, or ordered by the customer. */
+type Origin = "any" | "automatic";
+
+/** The lines of invoices for renewals that are not paid yet: the domain, its extras, and the fee for being late. */
+export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, "id">, origin: Origin) {
   const { read } = yield* Database;
-  const lines = yield* read.query.invoiceItems.findMany({
-    where: { domainId: domain.id, kind: "domain_renew", ...Invoices.unpaid },
+  return yield* read.query.invoiceItems.findMany({
+    where: {
+      ...Invoices.unpaid,
+      // A renewal that the customer ordered stays when the automatic one is switched off.
+      ...(origin === "automatic" ? { invoice: { ...Invoices.unpaid.invoice, orders: false } } : {}),
+      OR: [
+        { domainId: id, kind: { in: ["domain_renew", "domain_late"] } },
+        { domainExtra: { domainId: id, status: "active" } },
+      ],
+    },
   });
+});
+
+/** Takes the unpaid renewals of a domain off their invoices. */
+export const unbill = Effect.fnUntraced(function* (domain: Domain, origin: Origin) {
+  const lines = yield* unpaidRenewals(domain, origin);
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(lines, messages.invoice.notRenewed);
-  yield* rebill(domain, lines);
+  yield* rebill(
+    domain,
+    Array.filter(lines, ({ domainId }) => domainId === domain.id),
+  );
+});
+
+/** What a domain goes through once it has expired, with the fees before any discount. */
+export const lateTerms = (
+  { registrar: at }: Pick<Domain, "registrar">,
+  { late }: Pick<Pricing.OfferedExtension, "late">,
+): ReadonlyArray<LateTerm> =>
+  Array.filter(late, ({ stage }) => stage === "grace" || Predicate.isNull(at) || isAble(at, "restore"));
+
+/** Adds an extra to a domain, which waits for its payment unless it is given away. */
+export const addExtra = Effect.fnUntraced(function* (
+  domainId: DomainId,
+  { extra, recurringAmount }: Pick<Extra, "extra" | "recurringAmount">,
+  status: "active" | "pending" = "pending",
+) {
+  const writer = yield* Writer;
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(tables.domainExtras)
+        .values({ domainId, extra, recurringAmount, status })
+        .returning({ id: tables.domainExtras.id }),
+    ),
+  );
+  return id;
+});
+
+/** Ends all extras of a domain that is not here any more. */
+export const endExtras = Effect.fnUntraced(function* (id: DomainId) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { domainExtras } = tables;
+  const lines = yield* read.query.invoiceItems.findMany({
+    where: { ...Invoices.unpaid, domainExtra: { domainId: id } },
+  });
+  const { messages } = yield* accountWording;
+  yield* Invoices.unbill(lines, messages.invoice.extraEnds);
+  yield* writer
+    .update(domainExtras)
+    .set({ status: "ended" })
+    .where(and(eq(domainExtras.domainId, id), ne(domainExtras.status, "ended")));
+});
+
+/**
+ * Tells everyone concerned of the expiry of a domain, and writes down that
+ * they were told: registries demand it, and may ask for the proof.
+ */
+export const notify = Effect.fn("Domains.notify")(function* (
+  { id: domainId, customerId }: Pick<Domain, "customerId" | "id">,
+  message: ExpiryMessage,
+  expiresOn: CalendarDate.CalendarDate,
+  days: number,
+) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  // What staff do not want to be sent is not written down as sent.
+  if (yield* read.query.mailTemplates.findFirst({ where: { message, disabled: true } })) return;
+  const mailId = yield* mail({ _tag: "Registrant", customerId, domainId }, { _tag: message, domainId });
+  yield* writer.insert(tables.domainNotices).values({ domainId, mailId, message, expiresOn, days });
 });
 
 /** Records that a domain cannot be renewed here any more. Nothing more is billed for it. */
@@ -139,25 +312,43 @@ export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
   status: "cancelled" | "expired" | "transferred_away",
 ) {
-  yield* unbill(domain);
+  yield* unbill(domain, "any");
+  yield* endExtras(domain.id);
   yield* update(domain.id, { status });
+  if (status === "expired" && Predicate.isNotNull(domain.expiresOn)) {
+    const { today } = yield* Office;
+    const days = CalendarDate.daysUntil(domain.expiresOn, today);
+    yield* notify(domain, "DomainEnded", domain.expiresOn, days);
+  }
 });
 
-/** Turns the renewal of a domain on or off. A renewal that is not paid yet is withdrawn. */
+/** Turns the renewal of a domain on or off. One that is billed but not paid yet is withdrawn, unless it was ordered. */
 export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: DomainId, on: boolean) {
   const domain = yield* domainOf(id);
   if (domain.autoRenew === on) return;
   yield* update(id, { autoRenew: on });
-  if (!on) yield* unbill(domain);
+  if (!on) yield* unbill(domain, "automatic");
   yield* auditAccount({ _tag: "AutoRenewChanged", ...reference(domain), on });
 });
 
 /** Changes the record of a domain, and nothing at its registrar. */
-export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, { agreed, nextDue, ...values }: DomainEdit) {
+export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: DomainEdit) {
+  const { agreed, agreedExtras: _, nextDue, premiumRenewal, ...values } = input;
   const domain = yield* domainOf(id);
+  const { premium } = domain;
+  yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
+  yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
   yield* update(id, {
     ...values,
     recurringAmount: agreed,
+    ...(Predicate.isNull(premium) || premiumRenewal === undefined
+      ? {}
+      : {
+          premium: {
+            ...premium,
+            renew: { ...premium.renew, amount: BigDecimal.fromNumberUnsafe(premiumRenewal) },
+          },
+        }),
     ...(nextDue === undefined ? {} : { nextDue, nextInvoice: nextDue }),
   });
   yield* auditAccount({ _tag: "DomainEdited", ...reference(domain) });
@@ -181,13 +372,17 @@ const select = Effect.fnUntraced(function* ({
       OR: given(
         endsBefore === undefined
           ? undefined
-          : [{ status: "grace" }, { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } }],
+          : [
+              { status: { in: ["grace", "redemption"] } },
+              { status: "active", autoRenew: false, expiresOn: { lt: endsBefore } },
+            ],
       ),
       RAW: (domains) => given(matching(search === undefined ? undefined : toAscii(search), [domains.name])),
     },
     columns: {
       id: true,
       name: true,
+      kind: true,
       status: true,
       expiresOn: true,
       nextDue: true,
@@ -207,29 +402,35 @@ type Found = Effect.Success<ReturnType<typeof select>>[number];
 /** Domains are taxed all or none. */
 const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomains }));
 
-const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
+/** Entries of the list, with what whoever may do these actions can have done with each together with other domains. */
+const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>, allowed: ReadonlyArray<DomainAction>) {
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
-  return Array.map(found, ({ recurringAmount, customer: payer, ...domain }): StaffDomainEntry => {
+  return Array.map(found, ({ recurringAmount, customer: payer, kind, ...domain }): StaffDomainEntry => {
     const { customer, due } = payerFrom(payer, taxation);
-    return { ...domain, recurring: due(recurringAmount, what), customer };
+    const together = Array.filter(
+      TogetherAction.literals,
+      (action) =>
+        Array.contains(allowed, action) &&
+        isOffered(action, domain.registrar) &&
+        isInState(action, { ...domain, kind }),
+    );
+    return { ...domain, recurring: due(recurringAmount, what), customer, together };
   });
 });
 
 /** The domains that match, the newest first. */
 export const staffList = Effect.fn("Domains.staffList")(function* (filter: StaffDomainFilter) {
-  return pageOf(yield* entriesOf(yield* select(filter)));
+  return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
 });
 
 /** The domains of the account, the newest first. */
 export const list = Effect.fn("Domains.list")(function* (filter: DomainFilter) {
   const { customer } = yield* Account;
-  const entries = yield* entriesOf(yield* select({ ...filter, customerId: customer.id }));
+  const { settings } = yield* Office;
+  const entries = yield* entriesOf(yield* select({ ...filter, customerId: customer.id }), forCustomers(settings));
   return pageOf(Array.map(entries, Struct.omit(["customer", "registrar"])));
 });
-
-/** What customers do with their domains by themselves. */
-const forCustomers = DomainAction.pick(["nameservers", "lock", "unlock", "authCode"]);
 
 const details = Effect.fnUntraced(function* (
   id: DomainId,
@@ -241,10 +442,20 @@ const details = Effect.fnUntraced(function* (
     read.query.domains.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { authCode: false, customerId: false, orderId: false },
-      with: { customer: ofPayer, order: ofOrder },
+      with: {
+        ...withExtras,
+        customer: ofPayer,
+        order: ofOrder,
+        notices: {
+          columns: { domainId: false, mailId: false },
+          with: { mails: { columns: { recipient: true, sentAt: true, error: true }, orderBy: { id: "asc" } } },
+          orderBy: { id: "desc" },
+        },
+      },
     }),
   );
   const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
+  const what = yield* taxed;
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -259,11 +470,20 @@ const details = Effect.fnUntraced(function* (
       "registeredOn",
       "registrant",
       "nameservers",
-      "idProtection",
     ]),
+    extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
+      extra,
+      status,
+      yearly: due(recurringAmount, what),
+      endsOn,
+    })),
+    isPremium: Predicate.isNotNull(domain.premium),
     postal: addressLines(domain.registrant.address),
-    recurring: due(domain.recurringAmount, yield* taxed),
-    actions: Predicate.isNull(domain.registrar) ? [] : Array.filter(actions, (action) => isPossible(action, domain)),
+    recurring: due(domain.recurringAmount, what),
+    actions: Array.filter(
+      actions,
+      (action) => isOffered(action, domain.registrar) && isInState(action, domain) && isPaidFor(action, domain),
+    ),
   };
   return { own, domain, customer, first: money(domain.firstAmount) };
 });
@@ -271,17 +491,25 @@ const details = Effect.fnUntraced(function* (
 /** A domain of the account as its customer sees it. */
 export const view = Effect.fn("Domains.view")(function* (id: DomainId) {
   const { customer } = yield* Account;
-  return (yield* details(id, forCustomers.literals, customer.id)).own;
+  const { settings } = yield* Office;
+  return (yield* details(id, forCustomers(settings), customer.id)).own;
 });
 
 /** A domain as staff see it. */
 export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId) {
-  const { own, domain, customer, first } = yield* details(id, DomainAction.literals);
+  const { own, domain, customer, first: begun } = yield* details(id, DomainAction.literals);
   return {
     ...own,
-    ...Struct.pick(domain, ["registrar", "syncedAt", "notes"]),
+    ...Struct.pick(domain, ["registrar", "syncedAt", "notes", "notices", "language"]),
     customer,
-    first,
+    first: begun,
     agreed: domain.recurringAmount,
+    agreedExtras: Array.map(domain.extras, ({ extra, recurringAmount }) => ({ extra, agreed: recurringAmount })),
+    premium: Predicate.isNull(domain.premium)
+      ? null
+      : {
+          renewal: BigDecimal.toNumberUnsafe(domain.premium.renew.amount),
+          currency: domain.premium.renew.currency,
+        },
   } satisfies StaffDomainView;
 });

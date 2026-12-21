@@ -21,6 +21,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "Dados que os clientes alteram",
       failures: "Tarefas com falha",
       security: "Tentativas demais de acesso da equipe",
+      domains: "Diferenças nos registradores",
     },
   },
   keys: {

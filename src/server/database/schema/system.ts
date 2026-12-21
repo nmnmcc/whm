@@ -16,10 +16,12 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import type {
   AdminId,
   ApiKeyId,
   BlockId,
+  ExportId,
   FailureId,
   ModuleLogId,
   RoleId,
@@ -231,6 +233,15 @@ export const failures = snakeCase.table("failures", {
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
+});
+
+/** A table that staff put together for their spreadsheets, to be run again whenever they want it. */
+export const exports = snakeCase.table("exports", {
+  id: id<ExportId>(),
+  name: text().notNull(),
+  kind: text().$type<ExportKind>().notNull(),
+  columns: json(Schema.Array(ExportColumn)).notNull(),
+  filters: json(Schema.Array(Filter)).notNull(),
 });
 
 /** A call to a panel, registrar or gateway, without its secrets. */

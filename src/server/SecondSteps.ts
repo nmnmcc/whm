@@ -38,7 +38,7 @@ export const isDemanded = (settings: Settings, realm: Realm): boolean =>
 
 /** Tells someone what was changed about how they sign in, in case that it was not them. */
 export const tell = (person: Person, change: SignInChange) =>
-  mail({ _tag: "Person", person }, { _tag: "SignInChanged", change });
+  Effect.asVoid(mail({ _tag: "Person", person }, { _tag: "SignInChanged", change }));
 
 const failed = Effect.fnUntraced(function* (login: Logins.Login, rule: "passkey_refused" | "totp_wrong") {
   yield* operation(Blocks.noteFailure(login));

@@ -77,10 +77,13 @@ is set up**:
 | **When the order is accepted** | when the order is accepted                                                       |
 | **By staff**                   | when staff press **Set up now**                                                  |
 
-Domains are registered and transferred as soon as they are paid. With **Accept paid orders automatically**, which is on at
-first, payment accepts the order. Without it staff accept each order, which holds back only products that wait for that. If
-you want to look at every order before something happens, choose **When the order is accepted** for your products, switch
-this setting off, and bear in mind that domains do not wait.
+Domains are registered and transferred as soon as they are paid, and never before. With **Accept paid orders automatically**,
+which is on at first, payment accepts the order. Without it staff accept each order, which holds back only what waits for that.
+
+Some extensions need a look first, such as those whose registry asks for papers. Switch **Wait until the order is accepted** on for
+them: an order with such a domain is then not accepted by its payment but always waits for staff, and the domain with it. If you
+want to look at every order before something happens, do this for all extensions with **Change several extensions**, choose **When
+the order is accepted** for your products, and switch the automatic acceptance off.
 
 **Cancel orders that stay unpaid** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
@@ -280,7 +283,8 @@ staff decide for each invoice. Credit cannot buy credit.
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
 a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
-refused.
+refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
+customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Stored cards
 
@@ -349,8 +353,139 @@ lifted by staff.
 only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than the
 suspension.
 
-Domains are not suspended. One that is not renewed expires at the registrar. wsctl then shows it as in its grace period
-for as many days as its extension says, in which it can still be renewed, and as expired after that.
+Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
+
+## Prices of domains
+
+**Catalog → Domain extensions** has what you sell. Each extension has prices to register, transfer and renew a domain, for one to
+ten years and in each of your currencies. What has no price is not offered. **Work out further years** fills in the years after
+the first: a new domain costs a registration and then renewals.
+
+**Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
+write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
+names that their registry has already, of any length.
+
+A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
+customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
+
+### Names in other scripts
+
+Names such as `bücher.example` or `例え.example` are sold with **Sell names in other scripts** in **Setup → Domains**, where the registrar of the extension registers them, and by hand where there is none. Elsewhere the search marks them
+as **Letters a to z only**. Transfers of such names need only the setting.
+
+Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
+for `bücher`, and can change it or leave it out. Staff correct it at the domain until it is registered; the registrar is told
+it with the registration.
+
+### Prices from a registrar
+
+**Prices from registrars** asks a registrar what it charges you at this moment, for everything that it sells, and shows it beside
+your own prices. What you sell for less than it costs is marked as a **Loss**. Choose some extensions, or all that are shown, and
+take the prices over:
+
+- The **Margin** is a percentage of the cost, or an amount for each year.
+- Prices can be raised to the next one with an ending, such as 95 for 12.95. A currency without cents is raised to whole units.
+- All your currencies get a price, by their [exchange rates](#several-currencies). wsctl needs the currency of the
+  registrar for that: add it if you are told that it is missing.
+- Extensions that you do not sell yet come to the end of the store. New domains are registered at that registrar from then on,
+  also those of extensions that were elsewhere before.
+- The prices of [customer groups](#customer-groups) stay as they are. Renewals that were agreed cost what was agreed.
+
+wsctl does this only when you ask for it. Look in again when your registrar tells you about new prices.
+
+### Several extensions at once
+
+**Change several extensions** sets the same for many of them: their registrar, label and categories, whether a transfer needs a
+code and a registration an accepted order, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
+at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
+
+### Names that cost more
+
+For some names, registries want more than for others, sometimes much more. wsctl calls them premium. Unless you sell
+them, they are shown as such, and customers are asked to write to you.
+
+With **Setup → Domains → Sell premium names**, the store shows what your registrar asks for the name at that moment,
+with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin
+of that range, and all others have the last one. wsctl asks the registrar again when the order is placed, and refuses it
+if the price has changed, so that nobody pays less than you do.
+
+- Such a name is ordered and renewed for one year at a time, also where others can be had for longer.
+- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
+  and the exchange rates of that day.
+- If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
+- Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
+- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
+
+## What the search shows
+
+Whoever looks for a name sees it with the extensions that you sell, twelve names at most. **Extensions that come first** are at
+the top. Below them are other names that are free, with words before or after what was typed. **Number of
+suggestions** and **Extensions for suggestions** say how many there are and how they end. Extensions without a registrar have
+none, as their registries would have to be asked about each.
+
+Before an order is placed, wsctl asks the registrar once more whether its names are free. If the registrar does not
+answer, the order is taken all the same.
+
+**Who has it?** beside a name that is taken shows what its registry says: its registrar, when it was registered and when
+it expires, its status and its name servers. Registries show little about the people who have domains, and so does
+wsctl. The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
+server](integrations.md#domains-without-a-registrar). Staff look up any name in **Sales → Look up a domain**.
+
+## Extras of domains
+
+A domain can have more than its name: its registrant can be hidden (**ID protection**), and where your registrar offers it,
+customers can keep **DNS records** there and have mail forwarded (**E-mail forwarding**). **Catalog → Domain extensions** has a
+price per year for each. 0 gives an extra away, and one without a price is not offered.
+
+- Customers choose extras when they order a domain, or later at the domain. Later, they pay the share of the price, by days,
+  until the domain is renewed. An extra is switched on once it is paid.
+- From then on it is invoiced with each renewal of the domain, at the price that was agreed when it was ordered.
+- A customer who cancels an extra has it until the domain is renewed the next time, and one that is free ends at once.
+- When forwarding ends, wsctl deletes the forwards at the registrar. Records stay as they are, so that nothing breaks,
+  but they cannot be changed any more.
+
+Staff give a domain extras at a price of their own with **Edit the domain**. Nothing is invoiced for the time until the next
+renewal then.
+
+## Domains paid ahead
+
+A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which it
+expires, or some days before with **Renewals of domains are due**: the invoice comes that much earlier too,
+so that a late payment still leaves time. Customers can also renew it whenever they like:
+the page **Renew domains** among their domains lists what they have, those that expire first before the others, and each can be put in the cart for
+as many years as its extension has a price for.
+
+- It costs what the price list says **today**, for the group of the customer. What each later renewal costs stays as agreed.
+- The [extras](#extras-of-domains) of the domain are renewed with it, and so is the fee if it
+  [has expired](#domains-that-expire).
+- Nobody can pay for more than ten years from today.
+- Some registries only renew for a while before the expiry, such as 180 days for `.uk` and 90 days for `.au`. wsctl
+  knows these, and each extension can have another number in **Renewal in advance**.
+
+A renewal that was invoiced already is withdrawn when the customer orders another one, so that nothing is paid twice. When the
+order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
+its invoice is charged to a [stored card](#stored-cards) like that of any renewal.
+
+## Domains that expire
+
+A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. wsctl knows how
+long they usually are, and each extension can have other days:
+
+| Period       | What it means                                             | What wsctl charges                                       |
+| ------------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| Grace period | The domain is renewed like any other                      | The renewal, and the **Fee in the grace period**, if any |
+| Redemption   | The registry is about to delete it, and wants more for it | The renewal, and the **Fee in redemption**               |
+
+Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
+
+When a period with a fee begins, wsctl takes the unpaid renewal off its invoice, and writes a new one for it with the
+fee. Where there is no invoice, because the domain does not renew automatically, the customer can still [renew
+it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the
+domain. When the last day is over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is
+on it, the domain is **Expired**, and the customer gets a mail.
+
+**Setup → Domains → Expired domains can still be renewed** switches all of that off. The store shows until when and
+for which fee a domain can still be renewed beside the prices of its extension, as ICANN demands.
 
 ## Refunds
 
@@ -383,6 +518,33 @@ A payment that was none, such as one that was entered at the wrong invoice or th
 **Take out of the books** on the page of the transaction books it out again, and its invoices are unpaid as they were before. The
 time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
 the reports of its day. What a payment provider told counts as gone today.
+
+## Statement of account
+
+A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** among their billing pages, and
+keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
+in their language.
+
+It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
+
+- An invoice counts from the day on which it is issued, without what it sells of credit, which is paid in advance. A
+  draft or a pro forma invoice is in no books: a pro forma counts once it is paid and has become an invoice.
+- A credit note takes back, and a debit note adds, on the day on which it is issued.
+- Money counts on the day on which it moved, once, however many invoices it paid; what no invoice got counts if it
+  became credit. Money that you only noted is nobody's, and is not on the statement.
+- Credit that pays an invoice, or that an invoice gives back, changes nothing, as it is the customer's.
+- A payment that is taken out of the books, as it never arrived, counts again with the opposite sign.
+
+Days are those of your time zone.
+
+### Totals of a customer
+
+**Totals** on the page of a customer count their invoices by standing, with the sums that they were issued for: paid,
+unpaid and not due yet, overdue, drafts, cancelled and refunded. Below them are the money received, paid back and kept by
+payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
+the customer has been one.
 
 ## Correcting an invoice
 
@@ -524,6 +686,20 @@ Reports show each currency by itself.
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
 and a refund lowers those of the month in which it was given.
+
+Some reports look ahead or compare:
+
+- **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
+  add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that its
+  customer asked to end is not in it, nor is what was due before this month, as that is among the unpaid invoices.
+- **Compared with the year before** puts the net income, the new customers and the orders of each month beside those of
+  the same month a year earlier.
+- **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
+  cancellation requests on each day.
+- **Customers by country** counts the accounts that are not closed by the country of their address.
+- **How long services last** gives, by product and billing cycle, how many services still live, how many have ended, and
+  for how many months they lived on average; domains by their ending. Add-ons are not in it, as the day on which an add-on
+  ends is not kept. Where customers found you is in no report, as wsctl asks nobody about it.
 
 ## Quotes
 

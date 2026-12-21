@@ -1,18 +1,20 @@
 /** The forms about one domain: its record, and its name servers. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
+import { nameLanguages } from "#components/domain/NameLanguages";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
-import { RegistrarName } from "#domain/Modules";
-import type { Registrant } from "#domain/Registrant";
-import { DomainStatus } from "#domain/Vocabulary";
+import { canHave, RegistrarName } from "#domain/Modules";
+import { noNumber } from "#domain/Problem";
+import { isInternational } from "#domain/Text";
+import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -72,26 +74,15 @@ export const DomainForms = Html.component({
       const back = StaffRoute.Domain.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
 
-      const registrantFields = <M, Whole extends object>(
-        fields: Fields.Fields<M, Whole>,
-        registrant: Form.Cell<typeof Registrant.Encoded, Whole>,
-        at: Html.H<M>,
-      ) =>
-        at.fieldset
-          .class("stack")
-          .children(
-            at.legend(own.registrant),
-            fields.text(Form.at(registrant, "givenName"), { label: own.givenName }),
-            fields.text(Form.at(registrant, "familyName"), { label: own.familyName, isExpected: true }),
-            fields.text(Form.at(registrant, "organization"), { label: own.organization }),
-            fields.text(Form.at(registrant, "email"), { label: own.email, type: "email" }),
-            fields.text(Form.at(registrant, "phone"), { label: own.phone, type: "tel" }),
-            AddressFields(at, words, fields, Form.at(registrant, "address")),
-          );
-
       const editing = () =>
         EditForm(h, {
-          props: { subject: { id, nextDue: domain.nextDue }, initial: filled(domain) },
+          props: {
+            subject: { id, nextDue: domain.nextDue },
+            initial: filled({
+              ...domain,
+              ...(domain.premium === null ? {} : { premiumRenewal: domain.premium.renewal }),
+            }),
+          },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -112,16 +103,59 @@ export const DomainForms = Html.component({
                   label: moduleName(value, words.messages),
                 })),
               }),
+              isInternational(domain.name) &&
+                fields.optionalSelect(fields.cell("language"), {
+                  label: own.language,
+                  hint: own.languageHint,
+                  none: own.noLanguage,
+                  options: nameLanguages(words),
+                }),
               fields.optionalDay(fields.cell("expiresOn"), { label: domains.expiresOn }),
               fields.day(fields.cell("nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-              fields.integer(fields.cell("years"), { label: own.years }),
+              domain.premium === null && fields.integer(fields.cell("years"), { label: own.years }),
               fields.amount(fields.cell("agreed"), domain.recurring.currency, {
                 label: sales.price,
                 hint: sales.agreedHint,
               }),
-              fields.checkbox(fields.cell("idProtection"), { label: own.idProtection }),
+              domain.premium !== null &&
+                fields.decimal(
+                  {
+                    path: "premiumRenewal",
+                    value: form.whole.value.premiumRenewal ?? noNumber,
+                    set: (premiumRenewal) => ({ ...form.whole.value, premiumRenewal }),
+                  },
+                  { label: own.premiumRenewal, hint: own.premiumHint, unit: domain.premium.currency },
+                ),
+              ...Array.map(
+                Array.filter(
+                  DomainExtra.literals,
+                  (extra) =>
+                    canHave(form.whole.value.registrar, extra) ||
+                    Array.some(form.whole.value.agreedExtras, (held) => held.extra === extra),
+                ),
+                (extra) => {
+                  const cell = fields.cell("agreedExtras");
+                  const others = Array.filter(cell.value, (held) => held.extra !== extra);
+                  return fields.optionalAmount(
+                    {
+                      path: `${cell.path}.${extra}`,
+                      value: Option.getOrNull(
+                        Option.map(
+                          Array.findFirst(cell.value, (held) => held.extra === extra),
+                          ({ agreed }) => agreed,
+                        ),
+                      ),
+                      set: (agreed) => cell.set(agreed === null ? others : [...others, { extra, agreed }]),
+                    },
+                    domain.recurring.currency,
+                    { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: own.extraPriceHint },
+                  );
+                },
+              ),
               fields.area(fields.cell("notes"), { label: sales.notes, hint: sales.notesHint }),
-              registrantFields(fields, fields.cell("registrant"), h),
+              h.fieldset
+                .class("stack")
+                .children(h.legend(own.registrant), RegistrantFields(h, words, fields, fields.cell("registrant"))),
               fields.finish(common.save, back),
             );
           },

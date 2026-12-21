@@ -1,0 +1,245 @@
+/**
+ * Tables that staff put together for their own spreadsheets: a kind of record,
+ * the columns they want and up to five filters, kept under a name to be run
+ * again. Each kind is described once here, by its columns and what is in them;
+ * the form, the query and the file follow from that.
+ */
+import { Array, Option, Predicate, Record, Schema, Struct } from "effect";
+
+import { CalendarDate } from "./CalendarDate.ts";
+import { Cycle } from "./Cycle.ts";
+import { ExportId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { GatewayName, RegistrarName } from "./Modules.ts";
+import type { Permission } from "./Permission.ts";
+import type { Problem } from "./Problem.ts";
+import type { CellKind } from "./Reports.ts";
+import { CountryCode, Line } from "./Text.ts";
+import { CustomerStatus, DomainStatus, InvoiceStatus, ServiceStatus } from "./Vocabulary.ts";
+
+/** What can be asked of a column, by what is in it. */
+const asked = {
+  Text: "words",
+  Domain: "words",
+  Count: "number",
+  Money: "number",
+  Day: "day",
+  Country: "choice",
+  Language: "choice",
+  Answer: "choice",
+  CustomerStatus: "choice",
+  ServiceStatus: "choice",
+  DomainStatus: "choice",
+  InvoiceStatus: "choice",
+  Cycle: "choice",
+  Gateway: "choice",
+  Registrar: "choice",
+} as const satisfies Partial<Record<CellKind, string>>;
+
+/** What a column can hold. Every one of them can be filtered. */
+export type Filterable = keyof typeof asked;
+
+/** The values among which a filter chooses. A country is any of them. */
+const choices: Partial<Record<Filterable, ReadonlyArray<string>>> = {
+  Language: Language.literals,
+  Answer: ["true", "false"],
+  CustomerStatus: CustomerStatus.literals,
+  ServiceStatus: ServiceStatus.literals,
+  DomainStatus: DomainStatus.literals,
+  InvoiceStatus: InvoiceStatus.literals,
+  Cycle: Cycle.literals,
+  Gateway: GatewayName.literals,
+  Registrar: RegistrarName.literals,
+};
+
+/** The values among which a filter of a column chooses, unless it is a country or nothing to choose. */
+export const choicesOf = (kind: Filterable): ReadonlyArray<string> => choices[kind] ?? [];
+
+export const tests = {
+  words: ["contains"],
+  number: ["atLeast", "atMost"],
+  day: ["from", "until"],
+  choice: ["is"],
+} as const;
+
+/** What sort of value a filter of a column of some kind asks for. */
+export const askedOf = (kind: Filterable) => asked[kind];
+
+/** What a filter can ask of a column of some kind. */
+export const testsOf = (kind: Filterable): ReadonlyArray<Filter["test"]> => tests[asked[kind]];
+
+/** Every kind of record that can be exported, with its columns in their order. */
+export const kinds = {
+  customers: {
+    customer: "Text",
+    company: "Text",
+    email: "Text",
+    phone: "Text",
+    country: "Country",
+    language: "Language",
+    group: "Text",
+    vatNumber: "Text",
+    status: "CustomerStatus",
+    currency: "Text",
+    credit: "Money",
+    marketing: "Answer",
+    registeredOn: "Day",
+    lastSignIn: "Day",
+  },
+  domains: {
+    domain: "Domain",
+    customer: "Text",
+    email: "Text",
+    status: "DomainStatus",
+    registrar: "Registrar",
+    registeredOn: "Day",
+    expiresOn: "Day",
+    nextDue: "Day",
+    autoRenew: "Answer",
+    currency: "Text",
+    recurring: "Money",
+  },
+  invoices: {
+    number: "Text",
+    customer: "Text",
+    email: "Text",
+    country: "Country",
+    vatNumber: "Text",
+    status: "InvoiceStatus",
+    issuedOn: "Day",
+    dueOn: "Day",
+    paidOn: "Day",
+    currency: "Text",
+    subtotal: "Money",
+    taxes: "Money",
+    total: "Money",
+    paid: "Money",
+  },
+  services: {
+    product: "Text",
+    domain: "Domain",
+    customer: "Text",
+    email: "Text",
+    status: "ServiceStatus",
+    server: "Text",
+    cycle: "Cycle",
+    currency: "Text",
+    recurring: "Money",
+    registeredOn: "Day",
+    nextDue: "Day",
+  },
+  transactions: {
+    day: "Day",
+    customer: "Text",
+    email: "Text",
+    invoice: "Text",
+    gateway: "Gateway",
+    reference: "Text",
+    currency: "Text",
+    amount: "Money",
+    fee: "Money",
+  },
+} as const satisfies Readonly<Record<string, Readonly<Record<string, Filterable>>>>;
+
+export const ExportKind = Schema.Literals(Struct.keys(kinds));
+export type ExportKind = typeof ExportKind.Type;
+
+/** Whoever may see the records of a kind may export them, and nobody else, as an export holds them all. */
+export const neededFor: Readonly<Record<ExportKind, Permission>> = {
+  customers: "customers",
+  domains: "services",
+  invoices: "billing",
+  services: "services",
+  transactions: "billing",
+};
+
+/** The kinds that someone may export, by what they may do. */
+export const kindsFor = (may: (needed: Permission) => boolean): ReadonlyArray<ExportKind> =>
+  Array.filter(ExportKind.literals, (kind) => may(neededFor[kind]));
+
+/** The columns of a kind, and of all of them if none is named. */
+export type ExportColumn<Kind extends ExportKind = ExportKind> = {
+  readonly [K in Kind]: keyof (typeof kinds)[K];
+}[Kind];
+
+const unknown: Problem = { _tag: "Unknown" };
+
+const columnSets: ReadonlyArray<Readonly<Record<string, Filterable>>> = Record.values(kinds);
+
+const isExportColumn = (name: string): name is ExportColumn =>
+  Array.some(columnSets, (columns) => Predicate.hasProperty(columns, name));
+
+/** A column of any kind. Whether it belongs to the kind is told by the export. */
+export const ExportColumn = Schema.String.pipe(
+  Schema.refine(isExportColumn, { expected: "a column", problem: unknown }),
+);
+
+const columnSetOf = (kind: ExportKind): Readonly<Record<string, Filterable>> => kinds[kind];
+
+/** What is in a column of a kind of record, if the kind has it. */
+export const columnOf = (kind: ExportKind, column: string): Option.Option<Filterable> =>
+  Record.get(columnSetOf(kind), column);
+
+/** The columns of a kind in their order, with what is in them. */
+export const columnsIn = (kind: ExportKind): ReadonlyArray<readonly [ExportColumn, Filterable]> =>
+  Array.filter(Record.toEntries(columnSetOf(kind)), (entry): entry is [ExportColumn, Filterable] =>
+    isExportColumn(entry[0]),
+  );
+
+/** The columns of a kind that are among some, in the order of the kind. */
+export const columnsOf = (
+  kind: ExportKind,
+  chosen: ReadonlyArray<string>,
+): ReadonlyArray<readonly [ExportColumn, Filterable]> =>
+  Array.filter(columnsIn(kind), ([column]) => Array.contains(chosen, column));
+
+/** At most so many filters, as more are hardly ever wanted and a long form helps nobody. */
+export const mostFilters = 5;
+
+/** A filter chooses among what the column can hold; whether the column belongs to the kind is told by the export. */
+export const Filter = Schema.Union([
+  Schema.Struct({ column: ExportColumn, test: Schema.Literal("contains"), value: Line }),
+  Schema.Struct({ column: ExportColumn, test: Schema.Literal("is"), value: Schema.String }),
+  Schema.Struct({ column: ExportColumn, test: Schema.Literals(tests.number), value: Schema.Finite }),
+  Schema.Struct({ column: ExportColumn, test: Schema.Literals(tests.day), value: CalendarDate }),
+]);
+export type Filter = typeof Filter.Type;
+
+const isCountry = Schema.is(CountryCode);
+
+/** Whether a filter asks what the column can answer. */
+const fits = (kind: ExportKind, { column, test, value }: Filter): boolean =>
+  Option.exists(
+    columnOf(kind, column),
+    (filterable) =>
+      Array.contains(testsOf(filterable), test) &&
+      (test !== "is" || (filterable === "Country" ? isCountry(value) : Array.contains(choicesOf(filterable), value))),
+  );
+
+export const ExportInput = Schema.Struct({
+  name: Line,
+  kind: ExportKind,
+  columns: Schema.Array(ExportColumn).check(Schema.isMinLength(1), Schema.isUnique()),
+  filters: Schema.Array(Filter).check(Schema.isMaxLength(mostFilters)),
+}).check(
+  Schema.makeFilter(
+    ({ columns, kind }) =>
+      Array.every(columns, (column) => Option.isSome(columnOf(kind, column))) || {
+        path: ["columns"],
+        issue: "only columns of the kind",
+      },
+    { expected: "only columns of the kind", problem: unknown },
+  ),
+  Schema.makeFilter(
+    ({ filters, kind }) =>
+      Array.every(filters, (filter) => fits(kind, filter)) || {
+        path: ["filters"],
+        issue: "filters that the columns of the kind can answer",
+      },
+    { expected: "filters that the columns of the kind can answer", problem: unknown },
+  ),
+);
+export type ExportInput = typeof ExportInput.Type;
+
+export const ExportView = Schema.Struct({ ...ExportInput.fields, id: ExportId });
+export type ExportView = typeof ExportView.Type;

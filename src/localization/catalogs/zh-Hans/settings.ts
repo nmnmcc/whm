@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "维护",
     invoices: "账单",
     services: "订单与服务",
+    domains: "域名",
     taxes: "税费",
     accounts: "账户",
     security: "登录与安全",
@@ -19,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "帮助、新闻与网络",
     mails: "邮件",
     automation: "自动化",
+    books: "账簿",
   },
   setting: {
     companyName: { label: "公司名称", help: "显示在账单、邮件和每个页面的顶部。" },
@@ -362,13 +364,77 @@ export const settings: Messages["settings"] = {
       label: "每日任务的时间（时）",
       help: "续费、提醒、暂停等任务每天执行一次，从您所在时区的这个钟点开始。",
     },
+    domainNoticesBefore: {
+      label: "到期前通知",
+      help: "在域名到期前多少天通知客户和注册人，例如 30 和 7。对于通用域名，ICANN 要求在到期前约一个月和约一周各通知一次。",
+    },
+    domainNoticesAfter: {
+      label: "到期后通知",
+      help: "在域名到期后多少天通知，例如 3。对于通用域名，ICANN 要求在 5 天内通知一次。",
+    },
+    domainsDueBefore: {
+      label: "域名续费的付款日",
+      help: "设为 0 时，付款日就是域名过期当天。提前几天可留出余地，因为续费过晚可能费用更高，甚至失去域名。",
+    },
     syncDomainsEvery: { label: "核对域名的间隔", help: "将每个域名与注册商处的信息核对。" },
+    syncComingEvery: {
+      label: "核对办理中域名的间隔",
+      help: "适用于需要时间的注册和转入。域名到位后，客户会立即收到通知。",
+    },
+    followRegistrars: {
+      label: "采用注册商的信息",
+      help: "如果注册商记录的过期日期、状态或域名服务器不同，此处的记录会随之更新。否则差异会列出，由员工逐一决定。",
+    },
+    internationalNames: {
+      label: "销售其他文字的名称",
+      help: "例如 bücher.example 或 例え.example。仅限域名后缀的注册商支持注册的情况；由于部分注册局需要，客户须注明名称的语言。",
+    },
     nameservers: {
       label: "默认域名服务器",
       help: "客户未填写时用于新域名。如果留空，则使用注册商的域名服务器。",
     },
+    domainContact: {
+      label: "所有域名的联系人",
+      help: "在注册局负责所有域名的管理、技术和付款事宜的人。如果留空，则由各域名的注册人负责。",
+    },
+    lateRenewals: {
+      label: "过期域名仍可续费",
+      help: "在其后缀规定的期限内可续费，并收取该后缀设定的费用。否则域名在到期次日即视为失效。",
+    },
+    customersRelease: {
+      label: "允许客户自行移交域名",
+      help: "将英国的域名移交到其他注册商的标签。关闭后只有员工可以操作。",
+    },
+    customersRemove: {
+      label: "允许客户自行删除域名",
+      help: "在注册商支持的情况下，由注册局在域名到期前将其删除。关闭后只有员工可以操作。",
+    },
+    premiumDomains: {
+      label: "出售溢价域名",
+      help: "注册局对部分域名收取更高的费用。开启后，商店会显示注册商的报价加上您的加价，客户可逐年订购和续费；关闭后，会请客户与您联系。",
+    },
+    spotlight: {
+      label: "优先显示的后缀",
+      help: "每行一个，最多八个。无论查询什么名称，它们都会连同价格显示在结果最前面。",
+    },
+    suggestions: {
+      label: "推荐域名的数量",
+      help: "客户查询域名时，另外显示多少个可注册的域名。填 0 则不推荐。",
+    },
+    suggestedExtensions: {
+      label: "用于推荐的后缀",
+      help: "每行一个。留空时使用在售的前四个后缀。",
+    },
     keepModuleLogs: { label: "保留模块日志", help: "对控制面板、注册商和支付平台的调用。" },
     keepIncomingMails: { label: "保留收到的邮件", help: "人们写给各部门的邮件。工单中的内容会一直保留。" },
+    bookAccounts: {
+      label: "账簿科目",
+      help: "日记账和 DATEV 记录各类款项所用的科目。与您的会计科目表一样，所有科目位数相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的税务顾问用来识别您的编号，以及您的会计年度开始的月份。",
+    },
   },
   lookFile: {
     logo: {

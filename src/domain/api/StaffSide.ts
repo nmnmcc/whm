@@ -4,9 +4,11 @@ import { HttpApi, HttpApiMiddleware } from "effect/http-api";
 import { SameOrigin } from "./Access.ts";
 import { ApplicationsApi } from "./Applications.ts";
 import { CatalogApi } from "./Catalog.ts";
+import { CustomerDataApi } from "./CustomerData.ts";
 import { CustomersApi } from "./Customers.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
+import { StaffHostedApi } from "./Hosted.ts";
 import { IdentityProvidersApi } from "./Identities.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
@@ -23,6 +25,7 @@ import { StaffOrdersApi } from "./StaffOrders.ts";
 import { StaffQuotesApi } from "./StaffQuotes.ts";
 import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
+import { StaffStatementsApi } from "./Statements.ts";
 import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
@@ -48,16 +51,8 @@ export class StaffSide extends HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi)
-  .add(
-    StaffOrdersApi,
-    StaffServicesApi,
-    StaffDomainsApi,
-    CatalogApi,
-    SetupApi,
-    LookApi,
-    IdentityProvidersApi,
-    ApplicationsApi,
-  )
+  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi)
+  .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi)
   .middleware(SameOrigin)
   .middleware(HttpApiMiddleware.ProblemDetails)
   .prefix("/api") {}

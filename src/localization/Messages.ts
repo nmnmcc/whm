@@ -7,11 +7,17 @@
  */
 import type { Activity } from "#domain/Activity";
 import type { Scope } from "#domain/Applications";
+import type { JournalColumn } from "#domain/Books";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { CreditReason } from "#domain/Credit";
+import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { Ideas } from "#domain/DomainIdeas";
 import type { Rule } from "#domain/Errors";
+import type { ExportColumn } from "#domain/Exports";
+import type { LateStage } from "#domain/Extensions";
 import type { HoldKind } from "#domain/Hold";
+import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
@@ -19,6 +25,7 @@ import type { ExplainedSetting, SettingName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
+import type { Change } from "#domain/Statements";
 import type { Suspension } from "#domain/Suspension";
 import type { TemplateName, Variable } from "#domain/Templates";
 import type {
@@ -28,9 +35,12 @@ import type {
   ContactPermission,
   ContactState,
   CustomerStatus,
+  DomainExtra,
   DomainKind,
   DomainStatus,
   DocumentKind,
+  ExtensionLabel,
+  ExtraStatus,
   InvoiceStatus,
   Restart,
   Standing,
@@ -61,6 +71,7 @@ import type {
 
 import type { Common } from "./catalogs/en/common.ts";
 import type { Entrance } from "./catalogs/en/entrance.ts";
+import type { RegistryWords } from "./catalogs/en/registry.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
 
@@ -94,6 +105,8 @@ export interface InvoiceWords {
   readonly deposit: (share: string, what: string) => string;
   readonly rest: (share: string, what: string) => string;
   readonly lateFee: string;
+  /** The fee for a domain that is renewed after its expiry. */
+  readonly late: Readonly<Record<LateStage, (domain: string) => string>>;
   readonly funds: string;
   /** Why a credit note or debit note was issued that nobody has written by hand. */
   readonly refunded: string;
@@ -103,6 +116,7 @@ export interface InvoiceWords {
   readonly neverPaid: string;
   readonly serviceEnds: string;
   readonly notRenewed: string;
+  readonly extraEnds: string;
   readonly changeWithdrawn: string;
   readonly orderWithdrawn: string;
 }
@@ -175,11 +189,33 @@ export interface DocumentWords {
   readonly numbered: (kind: string, number: string) => string;
 }
 
+/** The words of a statement of account, on paper and on the pages. */
+export interface StatementWords {
+  readonly title: string;
+  /** Stands above whose account it is. */
+  readonly addressee: string;
+  readonly period: string;
+  /** What was owed before the period, and at its end. */
+  readonly opening: string;
+  readonly closing: string;
+  /** The columns of what adds to what is owed, of what takes from it, and of what is owed after each line. */
+  readonly debit: string;
+  readonly credit: string;
+  readonly balance: string;
+  /** Says what a negative balance means. */
+  readonly inFavour: string;
+  readonly empty: string;
+  readonly change: (format: Format) => Cases<Change>;
+  /** What a payment provider kept of a payment. */
+  readonly fee: (payment: string) => string;
+}
+
 /** A name for each of the words that records use for their kinds and states. */
 type Names<Word extends string> = Readonly<Record<Word, string>>;
 
 export interface Vocabulary {
   readonly cycle: Names<Cycle>;
+  readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
   readonly contactState: Names<ContactState>;
   /** Whole sentences, as they stand in a mail. */
@@ -206,6 +242,9 @@ export interface Vocabulary {
   readonly cancelKind: Names<CancelKind>;
   readonly domainKind: Names<DomainKind>;
   readonly domainStatus: Names<DomainStatus>;
+  readonly domainExtra: Names<DomainExtra>;
+  readonly extensionLabel: Names<ExtensionLabel>;
+  readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<UsualTicketStatus>;
   readonly ticketMeaning: Names<TicketMeaning>;
   readonly planLimit: Names<PlanLimit>;
@@ -224,6 +263,9 @@ export interface Vocabulary {
   readonly actorKind: Names<ActorKind>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
+  readonly leading: Names<Leading>;
+  readonly certificateState: Names<CertificateState>;
+  readonly unread: Names<Unread>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */
@@ -247,6 +289,14 @@ export interface MailWords {
   readonly item: (description: string, amount: string) => string;
   /** What something was and what it is now. */
   readonly changed: (what: string, before: string, after: string) => string;
+  /** What becomes of a domain that expires if nobody does anything. */
+  readonly renewal: {
+    readonly automatic: (price: string) => string;
+    readonly paid: string;
+    readonly off: string;
+  };
+  /** What registrars know differently, in two lists. */
+  readonly findings: Names<"more" | "open" | "taken">;
   /** Says why someone gets news and offers. The link that stops them follows. */
   readonly unsubscribe: string;
   /** Made-up words for a look at a template. */
@@ -280,7 +330,8 @@ interface FeedWords {
 /** The words of reports, which only staff read. */
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
-  readonly column: Names<ColumnName>;
+  /** The titles of the columns of reports and exports. */
+  readonly column: Names<ColumnName | ExportColumn | JournalColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;
@@ -292,9 +343,12 @@ export interface ReportWords {
 
 export interface Messages {
   readonly vocabulary: Vocabulary;
+  /** Words from which names are made for whoever finds the one that they wanted taken. */
+  readonly ideas: Ideas;
   readonly mail: MailWords;
   readonly invoice: InvoiceWords;
   readonly document: DocumentWords;
+  readonly statement: StatementWords;
   readonly feed: FeedWords;
   readonly report: ReportWords;
   /** The names of what a new installation begins with: the role that may do everything, two departments, and two statuses of tickets. */
@@ -326,8 +380,9 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages
   extends
-    Pick<Messages, "credit" | "document" | "rule" | "suspension" | "vocabulary">,
+    Pick<Messages, "credit" | "document" | "rule" | "statement" | "suspension" | "vocabulary">,
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  readonly registry: RegistryWords;
 }

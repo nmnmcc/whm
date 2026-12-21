@@ -48,6 +48,8 @@ export const sales: StaffTexts["sales"] = {
     fraudQuestion: (number: string) => `Signaler la commande ${number} comme fraude ?`,
     consequence:
       "Tout ce qui n’est pas encore en place est annulé, ainsi que la facture impayée. Ce qui a déjà été versé devient du crédit. Les services et les domaines déjà actifs restent en place et doivent être résiliés un par un. Cette action est définitive.",
+    until: "Renouvellement jusqu’au",
+    renewals: "Domaines renouvelés",
     kind: "Type",
     years: (count: Count) =>
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),
@@ -127,6 +129,31 @@ export const sales: StaffTexts["sales"] = {
     expiresOn: "Expire le",
     registrar: "Bureau d’enregistrement",
   },
+  whois: {
+    name: "Nom de domaine",
+    record: "Fiche au registre",
+  },
+  hosted: {
+    intro:
+      "Où mènent les noms des domaines des services d’hébergement actifs, et quels certificats leurs sites web présentent. Ils sont vérifiés une fois par jour.",
+    show: "Afficher",
+    astray: "Menant ailleurs ou nulle part",
+    certificates: "Certificats à surveiller",
+    none: "Rien à afficher. Les domaines des services actifs sont vérifiés une fois par jour.",
+    lookAgain: "Tout vérifier à nouveau",
+    ordered: "C’est demandé. Chaque domaine est vérifié à nouveau d’ici quelques minutes.",
+  },
+  findings: {
+    intro:
+      "Cette liste montre où un bureau d’enregistrement avait d’autres données sur un domaine que celles qui figurent ici. Avant de les reprendre, mieux vaut interroger la personne qui a modifié le domaine ailleurs.",
+    none: "Les bureaux d’enregistrement et les fiches concordent.",
+    difference: "Écart",
+    onlyOpen: "À décider",
+    state: "Fiche",
+    isTaken: "Suit le bureau d’enregistrement",
+    take: "Reprendre",
+    taken: "La fiche suit désormais le bureau d’enregistrement.",
+  },
   domain: {
     autoRenew: "Renouvellement automatique",
     isOn: "Activé",
@@ -135,16 +162,26 @@ export const sales: StaffTexts["sales"] = {
     turnOff: "Désactiver",
     turnOffQuestion: (name: string) => `Ne plus renouveler ${name} ?`,
     turnOffConsequence: "Les factures de renouvellement impayées sont retirées, et le domaine expire à l’échéance.",
-    idProtection: "Protection des données du titulaire",
+    extras: "Options supplémentaires",
+    extra: (name, price) => `${name} pour ${price} par an`,
+    endsOn: (day) => `fin le ${day}`,
+    extraPrice: (name) => `${name}, par an`,
+    premiumRenewal: "Ce que vous coûte un renouvellement auprès du bureau d’enregistrement",
+    premiumHint:
+      "Le registre demande davantage pour ce nom que pour les autres. Le prix du renouvellement pour le client découle de ce montant et de votre marge.",
+    extraPriceHint:
+      "Avant la remise du groupe de clients. Vide si le domaine n’a pas cette option. Rien n’est facturé pour la période en cours.",
     nameservers: "Serveurs de noms",
     nameserversHint: "Au moins deux, un par ligne. Il peut falloir quelques heures avant qu’ils soient connus partout.",
     registrant: "Titulaire",
-    givenName: "Prénom",
-    familyName: "Nom de famille",
-    organization: "Organisation",
-    phone: "Téléphone",
-    email: "Adresse e-mail",
     syncedAt: "Dernière synchronisation",
+    notices: {
+      title: "Avis d’expiration",
+      none: "Aucun avis n’a encore été envoyé.",
+      message: "Avis",
+      days: "Jours depuis l’expiration",
+      about: { DomainExpiring: "Expire bientôt", DomainExpired: "Expiré", DomainEnded: "Non renouvelable" },
+    },
     section: "Chez le bureau d’enregistrement",
     noRegistrar:
       "Aucun bureau d’enregistrement n’est défini pour ce domaine. Veuillez l’enregistrer et le renouveler à la main, puis noter le résultat ici.",
@@ -170,8 +207,12 @@ export const sales: StaffTexts["sales"] = {
     showAuthCode: "Afficher le code de transfert",
     mailed: "Le bureau d’enregistrement envoie le code au titulaire par e-mail.",
     edit: "Modifier le domaine",
-    editHint: "Cela ne modifie que les données d’ici, et rien chez le bureau d’enregistrement.",
+    editHint:
+      "Cela ne modifie que les données d’ici. Chez le bureau d’enregistrement, seules les options supplémentaires changent.",
     byHand: "Aucun, gestion manuelle",
+    language: "Langue du nom",
+    languageHint: "Elle est indiquée au registre lors de l’enregistrement. Certains la demandent.",
+    noLanguage: "Non indiquée",
     years: "Années par renouvellement",
   },
 };

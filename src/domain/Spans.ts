@@ -1,11 +1,18 @@
 /** The periods that people ask about, and the one before each, with which it is compared. */
 import { Schema, String } from "effect";
 
-import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil } from "./CalendarDate.ts";
+import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, max, min } from "./CalendarDate.ts";
 
 /** From the first day to the last, both included. */
 export const Span = Schema.Struct({ from: CalendarDate, until: CalendarDate });
 export type Span = typeof Span.Type;
+
+/** The days that someone asks about. Without them, it is the last twelve months. */
+export const SpanFilter = Schema.Struct({
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
+});
+export type SpanFilter = typeof SpanFilter.Type;
 
 /** Years and months as one number, to count the months between two days. */
 const monthOf = (day: CalendarDate): number =>
@@ -25,6 +32,13 @@ export const usualSpans = (today: CalendarDate): Readonly<Record<SpanName, Span>
     this_year: since(month % 12),
     twelve_months: since(11),
   };
+};
+
+/** The span that was asked for. Two days enclose it, whichever is named first. */
+export const spanOf = (filter: SpanFilter, today: CalendarDate): Span => {
+  const until = filter.until ?? today;
+  const from = filter.from ?? usualSpans(until).twelve_months.from;
+  return { from: min(from, until), until: max(from, until) };
 };
 
 /**

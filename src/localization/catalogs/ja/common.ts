@@ -6,6 +6,7 @@ import type { Cases } from "../../Messages.ts";
 import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "4～8 桁の数字で入力してください。",
   area_with_country: "この地域の国を選択してください。",
   whole_member_state: "税率が公表されるのは、EU 加盟国の国単位のものだけです。",
   cart_filled: "注文するものがまだありません。",
@@ -14,6 +15,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "{{number}} を含めてください。ほかに使えるのは {{title}}、{{date}}、{{company}} だけです。",
   country: "国・地域を選択してください。",
   currency: "通貨をアルファベット3文字で入力してください（例：EUR、JPY）。",
+  data_parts: "表示されている項目から選んでください。",
   date: "日付を入力してください。",
   email: "メールアドレスの形式が正しくありません。",
   end_after_start: "終了は開始より後にしてください。",
@@ -21,8 +23,14 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "ファイルの拡張子を入力してください（例：.pdf）。",
   file_size: "ファイルサイズが大きすぎます。",
   file_type: "この形式のファイルは添付できません。",
+  idn_language: "言語を指定できるのは、a～z 以外の文字を含む新しい名前だけです。",
   host: "example.com のような名前を入力してください。",
   ip_address: "203.0.113.10 のような IP アドレスを入力してください。",
+  alias_alone: "CNAME レコードのある名前には、ほかのレコードを登録できません。",
+  ipv4_address: "203.0.113.10 のような IPv4 アドレスを入力してください。",
+  ipv6_address: "2001:db8::10 のような IPv6 アドレスを入力してください。",
+  mailbox: "メールアドレスの @ より前の部分を入力してください。すべてのアドレスを対象にするには * と入力します。",
+  registry_tag: "EXAMPLE-TAG のように、英字、数字、ハイフンからなるタグを入力してください。",
   mail_read: "このアカウントではメールを読み込めません。先に受信サーバーを入力してください。",
   mail_sent: "このアカウントからは送信できません。先に送信サーバーを入力してください。",
   maximum_after_minimum: "最大値は最小値以上にしてください。",
@@ -38,6 +46,7 @@ const shape: Readonly<Record<Shape, string>> = {
   return_address:
     "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",
   second_code: "認証アプリの 6 桁の数字、または 16 文字のリカバリーコードを入力してください。",
+  same_length: "すべての勘定科目を同じ桁数にしてください。",
   share: "0 から 100 までのパーセントを入力してください。",
   single_line: "1行で入力してください。",
   slug: "文字と数字、その間のハイフンだけが使えます。",
@@ -51,6 +60,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "このキーはもう使えません。最初からやり直してください。",
   two_decimals: "小数点以下 2 桁までの数を入力してください。",
   unique: "同じものを2回入力することはできません。",
+  secure_address: "https:// で始まるアドレスを入力してください。",
   word: "スペースや読点を含まない 1 語を入力してください。",
   number_pattern: "英大文字、数字、ハイフンと、{{number}} または {{code}} を使用してください。番号は 20 文字までです。",
   web_address: "https://example.com のようなウェブアドレスを入力してください。",
@@ -96,6 +106,20 @@ export const common: Common = {
   pages: "一覧のページ",
   newest: "最新",
   older: "以前の項目",
+  /** Which days something is about. */
+  spans: {
+    label: "期間",
+    names: {
+      this_month: "今月",
+      last_month: "先月",
+      this_quarter: "今四半期",
+      this_year: "今年",
+      twelve_months: "過去 12 か月",
+    },
+    byDays: "日付を指定",
+    from: "開始日",
+    until: "終了日",
+  },
   retry: "再試行",
   loading: "読み込み中…",
   yes: "はい",

@@ -23,6 +23,7 @@ import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
 import type { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
+import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
 import type { Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
@@ -97,6 +98,7 @@ export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.pr
 export const panelEntrance = call("/panel/entrance");
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
+export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
 
 /** Where several invoices are paid at once. */
 export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
@@ -148,6 +150,7 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
+export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 

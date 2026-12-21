@@ -2,11 +2,20 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEdit, StaffDomainEntry, StaffDomainFilter, StaffDomainView } from "../Domains.ts";
+import {
+  DomainEdit,
+  DomainFinding,
+  DomainFindingFilter,
+  StaffDomainEntry,
+  StaffDomainFilter,
+  StaffDomainView,
+} from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
+import { HostName } from "../Text.ts";
+import { DomainRecord } from "../Whois.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { registrarEndpoints, showAuthCode } from "./Registrar.ts";
 
@@ -25,6 +34,14 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       payload: Schema.Struct({ work: DomainJob }),
       error,
     }).annotate(NeedsOfStaff, "services.commands"),
+    /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
+    HttpApiEndpoint.get("findings", "/domain-findings", {
+      query: DomainFindingFilter,
+      success: Page(DomainFinding),
+      error,
+    }),
+    /** What the registry of its extension says of any name, whoever has it. */
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     ...registrarEndpoints,
     showAuthCode.annotate(NeedsOfStaff, "services.passwords"),
   )

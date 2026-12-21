@@ -214,7 +214,8 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
   something**.
 - Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
-  about income.
+  about income. An export is for whoever may see the records that it holds, such as invoices with **See** of billing, and the
+  books belong to billing too.
 
 **Everything** is also what comes with later versions. What a role does not allow is not offered on the pages, and the API refuses
 it. [The reference](api.md) says for each call which permission it needs.
@@ -355,8 +356,11 @@ wsctl sends nothing to its makers.
 
 If a customer asks for their data or for its deletion, you have to know this:
 
-- **There is no export of all that is stored about a person.** Customers see most of it in their account, and can save
-  invoices as PDF. The rest can be read [through the API](api.md).
+- **Data** among the pages of a customer gives all that is stored about them as one JSON file: profile, owner and
+  contacts, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity
+  log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
+  and the tokens of payment providers are never in it, nor are the files of tickets, only their names. It needs the
+  permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
 - **There is no deletion of a customer.** **Close the account** lets nobody in any more and keeps the records. In most countries
   invoices have to be kept for years anyway. What you have to remove before that can be overwritten in the account by hand.
   The invoices keep what they were issued with.

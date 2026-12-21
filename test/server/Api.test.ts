@@ -116,6 +116,8 @@ describe("The contract", () => {
       "store.product",
       "store.extensions",
       "store.findDomains",
+      "store.suggestDomains",
+      "store.whois",
       "store.quote",
       "elsewhere.setOut",
       "elsewhere.arrive",
@@ -374,6 +376,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* status("/api/staff/reports/income"), 403);
       assert.strictEqual(yield* status("/api/staff/reports/income/file"), 403);
       assert.strictEqual(yield* status("/api/staff/income"), 403);
+    }),
+  );
+
+  test.effect("gives exports and the books only to whom may see what they hold", () =>
+    Effect.gen(function* () {
+      const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };
+      const add = (headers: Readonly<Record<string, string>>) =>
+        Effect.map(send("/api/staff/exports", { method: "POST", body: invoices, headers }), ({ status }) => status);
+      const reader = yield* staffSession(yield* makeAdmin("reader", ["reports.income"]));
+      assert.strictEqual(yield* add(reader), 403);
+      assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing"]));
+      assert.strictEqual(yield* add(clerk), 200);
+      assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", clerk.cookie)));
+      const listed = yield* send("/api/staff/exports", { headers: reader });
+      assert.deepStrictEqual(yield* Effect.promise(() => listed.json()), []);
     }),
   );
 

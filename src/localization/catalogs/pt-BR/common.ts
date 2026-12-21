@@ -9,6 +9,7 @@ import type { Common } from "../en/common.ts";
 const plural = pluralOf("pt-BR");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Use de 4 a 8 dígitos.",
   area_with_country: "Escolha um país para este estado ou província.",
   whole_member_state: "Só são publicadas as alíquotas de Estados-membros inteiros da União Europeia.",
   cart_filled: "Ainda não há nada para pedir.",
@@ -17,6 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "O nome precisa de {{number}} e, além disso, só pode ter {{title}}, {{date}} e {{company}}.",
   country: "Escolha um país ou uma região.",
   currency: "Digite as três letras de uma moeda, como EUR ou JPY.",
+  data_parts: "Escolha as partes entre as oferecidas.",
   date: "Digite uma data.",
   email: "Este não é um endereço de e-mail.",
   end_after_start: "O fim precisa vir depois do início.",
@@ -24,8 +26,14 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Digite uma extensão de arquivo, como .pdf.",
   file_size: "Este arquivo é grande demais.",
   file_type: "Este tipo de arquivo não é aceito.",
+  idn_language: "Só um novo nome com letras além de a a z tem idioma.",
   host: "Digite um nome como example.com.",
   ip_address: "Informe um endereço IP, como 203.0.113.10.",
+  alias_alone: "Um nome com registro CNAME não pode ter nenhum outro registro.",
+  ipv4_address: "Informe um endereço IPv4, como 203.0.113.10.",
+  ipv6_address: "Informe um endereço IPv6, como 2001:db8::10.",
+  mailbox: "Informe o que vem antes do @ de um endereço, ou * para todos os endereços.",
+  registry_tag: "Informe uma tag de letras, dígitos e hifens, como EXEMPLO-TAG.",
   mail_read: "Não há nada para ler ali. Informe antes um servidor de leitura.",
   mail_sent: "Não é possível enviar dali. Informe antes um servidor de envio.",
   maximum_after_minimum: "O máximo não pode ser menor que o mínimo.",
@@ -41,6 +49,7 @@ const shape: Readonly<Record<Shape, string>> = {
   return_address:
     "Informe um endereço que comece com https://, ou com http://localhost no seu próprio computador, e que não contenha #.",
   second_code: "Digite os seis números do seu aplicativo autenticador ou um código de recuperação de 16 caracteres.",
+  same_length: "Todas as contas precisam ter o mesmo número de dígitos.",
   share: "Digite uma porcentagem de 0 a 100.",
   single_line: "Só é possível usar uma linha aqui.",
   slug: "Use apenas letras e números, com hifens entre eles.",
@@ -54,6 +63,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "Esta chave não é mais válida. Comece de novo, por favor.",
   two_decimals: "Digite um número com no máximo duas casas decimais.",
   unique: "Nada pode aparecer duas vezes.",
+  secure_address: "Informe um endereço que comece com https://.",
   word: "Use uma só palavra, sem espaços nem vírgulas.",
   number_pattern:
     "Use letras maiúsculas, algarismos e hifens, além de {{number}} ou {{code}}. Os números podem ter até 20 caracteres.",
@@ -100,6 +110,20 @@ export const common: Common = {
   pages: "Páginas desta lista",
   newest: "Mais recentes",
   older: "Mais antigos",
+  /** Which days something is about. */
+  spans: {
+    label: "Período",
+    names: {
+      this_month: "Este mês",
+      last_month: "Mês passado",
+      this_quarter: "Este trimestre",
+      this_year: "Este ano",
+      twelve_months: "Últimos 12 meses",
+    },
+    byDays: "Escolher os dias",
+    from: "De",
+    until: "Até",
+  },
   retry: "Tentar de novo",
   loading: "Carregando…",
   yes: "Sim",

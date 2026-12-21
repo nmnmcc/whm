@@ -5,9 +5,12 @@
  */
 import {
   Array,
+  BigDecimal,
   Effect,
+  HashMap,
   HashSet,
   Option,
+  Order,
   pipe,
   Predicate,
   Record,
@@ -21,43 +24,85 @@ import { Xml } from "effect/encoding";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
-import type { Registrant } from "#domain/Registrant";
-import { HostName } from "#domain/Text";
+import type { Contacts, RecordedContacts, Registrant, Role } from "#domain/Registrant";
+import { CurrencyCode, Extension, HostName, type NameLanguage } from "#domain/Text";
+import { Forward, Ipv4, type RecordKind, ZoneRecord } from "#domain/Zone";
 
 import { type Answer, exchange, Http } from "../Http.ts";
 import { isRefusal, ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
 import { define, type RegistrarDriver } from "../Registrar.ts";
-import { contactOf, findOrAwait, isRenewed, orderOnce, split } from "./Common.ts";
+import {
+  contactOf,
+  didNotCome,
+  findOrAwait,
+  haveSame,
+  isRenewed,
+  onItsWay,
+  orderOnce,
+  recordedOf,
+  split,
+} from "./Common.ts";
 
 /** How many names may be checked at once. */
 const mostNames = 50;
+/** For how many seconds others may remember a record at most. */
+const longestTtl = 60_000;
+
+/** Namecheap charges in no other currency, and names none for the prices of single names. */
+const usDollar = CurrencyCode.make("USD");
 
 /** The numbers of errors within Namecheap, which may pass. */
 const passing = HashSet.make("3050900", "5019169", "5050169", "5050900");
 
-/**
- * The elements that a path in an answer leads to, each with its attributes as
- * fields and its text as `text`. The fields are in lower case, because
- * Namecheap does not always use the same capitals.
- */
+/** An element of an answer, with its attributes as fields. */
+interface Found {
+  readonly [attribute: string]: unknown;
+  readonly tag: string;
+  readonly text: string;
+  readonly within: ReadonlyArray<Found>;
+  /** The texts of the elements in it, by their names. */
+  readonly texts: Readonly<Record<string, string>>;
+}
+
+const textOf = ({ children }: Xml.Element): string => Array.join(Array.filter(children, Predicate.isString), "");
+
+/** The attributes are in lower case, because Namecheap does not always use the same capitals. */
+const contentOf = (element: Xml.Element): Found => {
+  const inner = Array.filter(element.children, (child): child is Xml.Element => !Predicate.isString(child));
+  return {
+    ...Record.mapKeys(element.attributes, String.toLowerCase),
+    tag: element.name,
+    text: textOf(element),
+    within: Array.map(inner, contentOf),
+    texts: Record.fromEntries(Array.map(inner, (child) => [child.name, String.trim(textOf(child))])),
+  };
+};
+
+/** The elements that a path in an answer leads to. */
 const elements =
   <S extends Schema.Constraint>(path: ReadonlyArray<string>, schema: S) =>
   ({ status, text }: Answer) =>
     Stream.make(text).pipe(
       Stream.pipeThroughChannel(Xml.decodeString()),
       Stream.pipeThroughChannel(Xml.elements(["ApiResponse", ...path])),
-      Stream.map(({ attributes, children }) => ({
-        ...Record.mapKeys(attributes, String.toLowerCase),
-        text: Array.join(Array.filter(children, Predicate.isString), ""),
-      })),
+      Stream.map(contentOf),
       Stream.runCollect,
       Effect.flatMap(Schema.decodeUnknownEffect(schema)),
       Effect.mapError(
         () => new ModuleError({ reason: "Unreachable", detail: `The answer makes no sense (status ${status}).` }),
       ),
     );
+
+const Any = Schema.Array(Schema.Unknown);
+
+/** Those of several elements that make sense. */
+const sound =
+  <S extends Schema.ConstraintDecoder<unknown>>(schema: S) =>
+  (found: ReadonlyArray<unknown>): ReadonlyArray<S["Type"]> =>
+    Array.getSomes(Array.map(found, (one) => Schema.decodeUnknownOption(schema)(one)));
 
 const Flag = Schema.Literals(["true", "True", "false", "False"]).pipe(
   Schema.decodeTo(
@@ -80,18 +125,70 @@ const Day = Schema.Trim.pipe(
   ),
 );
 
+/** The registries of some extensions take days, about which the last one tells. */
+const Creation = Schema.Tuple([Schema.Struct({ registered: Flag, nonrealtimedomain: Schema.optionalKey(Flag) })]);
 const Outcome = Schema.Tuple([Schema.Struct({ status: Schema.Literals(["OK", "ERROR"]) })]);
 const Errors = Schema.NonEmptyArray(Schema.Struct({ number: Schema.String, text: Schema.Trim }));
-const Checks = Schema.Array(Schema.Struct({ domain: HostName, available: Flag, ispremiumname: Flag }));
+const maybeMissing = Schema.optionalKey(Schema.String);
+const Check = Schema.Struct({
+  domain: HostName,
+  available: Flag,
+  ispremiumname: Flag,
+  premiumregistrationprice: maybeMissing,
+  premiumrenewalprice: maybeMissing,
+  eapfee: maybeMissing,
+});
 const Transfer = Schema.Tuple([
   Schema.Struct({ transfer: Schema.optionalKey(Flag), statusdescription: Schema.optionalKey(Schema.String) }),
 ]);
-const Transfers = Schema.Array(Schema.Struct({ domainname: HostName }));
+const ListedTransfer = Schema.Struct({
+  domainname: HostName,
+  status: Schema.String,
+  statusdescription: Schema.String,
+});
 /** A domain that is shared with the account may come without a status. */
 const Details = Schema.Tuple([Schema.Struct({ status: Schema.optionalKey(Schema.String) })]);
 const Expiry = Schema.Tuple([Schema.Struct({ text: Day })]);
-const Nameservers = Schema.Array(Schema.Struct({ text: HostName }));
+const Nameserver = Schema.Struct({ text: HostName });
 const Lock = Schema.Tuple([Schema.Struct({ registrarlockstatus: Flag })]);
+const Delegation = Schema.Tuple([Schema.Struct({ isusingourdns: Flag })]);
+
+/** A record as Namecheap has it. All of them have a priority, which means something for mail only. */
+const Row = Schema.Struct({
+  name: Schema.String,
+  type: Schema.String,
+  address: Schema.String,
+  mxpref: maybeMissing,
+  ttl: maybeMissing,
+});
+type Row = typeof Row.Type;
+/**
+ * All records of a domain, and where its mail goes. The records are replaced
+ * together, so none of them may get lost in reading.
+ */
+const Hosts = Schema.Tuple([
+  Schema.Struct({ isusingourdns: Flag, emailtype: maybeMissing, within: Schema.Array(Row) }),
+]);
+
+const Privacy = Schema.Tuple([
+  Schema.Struct({ enabled: Schema.String, texts: Schema.Struct({ ID: Schema.optionalKey(Schema.String) }) }),
+]);
+const FreePrivacy = Schema.Struct({ id: Schema.String, expires: maybeMissing });
+const ContactParts = Schema.Array(
+  Schema.Struct({ tag: Schema.String, texts: Schema.Record(Schema.String, Schema.String) }),
+);
+const HostAddress = Schema.Tuple([Schema.Struct({ ip: maybeMissing })]);
+
+const PriceCategory = Schema.Struct({ name: Schema.String, within: Any });
+const PricedExtension = Schema.Struct({ name: Extension, within: Any });
+const PriceOfYear = Schema.Struct({
+  duration: Schema.Literal("1"),
+  durationtype: Schema.Literal("YEAR"),
+  price: Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.BigDecimalFromString)),
+  /** What comes on top, such as the fee of ICANN. */
+  additionalcost: Schema.optionalKey(Schema.BigDecimalFromString),
+  currency: CurrencyCode,
+});
 
 const noReason = "Namecheap did not do it and gives no reason.";
 
@@ -99,28 +196,262 @@ type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
 const yesOrNo = (answer: boolean): string => (answer ? "yes" : "no");
 
-/** The registrant in each of the four roles that a domain has. */
-const contacts = (registrant: Registrant): Parameters => {
+/** Several things as `HostName1`, `Address1`, `HostName2` and so on. */
+const numbered = (all: ReadonlyArray<Parameters>): Parameters =>
+  Record.fromEntries(
+    Array.flatMap(all, (fields, index) =>
+      Array.map(Record.toEntries(fields), ([field, value]) => [`${field}${index + 1}`, value] as const),
+    ),
+  );
+
+/** What Namecheap calls the roles of contacts. */
+const roleNames = {
+  registrant: "Registrant",
+  tech: "Tech",
+  admin: "Admin",
+  billing: "AuxBilling",
+} as const satisfies Record<Role, string>;
+
+const fieldsOf = (registrant: Registrant): Readonly<Record<string, string>> => {
   const contact = contactOf(registrant);
-  const fields = {
-    FirstName: contact.givenName,
-    LastName: contact.familyName,
-    OrganizationName: contact.organization,
-    Address1: contact.street,
-    Address2: contact.streetMore,
-    City: contact.city,
-    StateProvince: contact.state,
-    PostalCode: contact.postcode,
-    Country: contact.country,
-    Phone: contact.phone,
-    EmailAddress: contact.email,
-  };
-  const inRole = (role: string) =>
-    pipe(
-      Record.filter(fields, String.isNonEmpty),
-      Record.mapKeys((field) => `${role}${field}`),
-    );
-  return { ...inRole("Registrant"), ...inRole("Tech"), ...inRole("Admin"), ...inRole("AuxBilling") };
+  return Record.filter(
+    {
+      FirstName: contact.givenName,
+      LastName: contact.familyName,
+      OrganizationName: contact.organization,
+      Address1: contact.street,
+      Address2: contact.streetMore,
+      City: contact.city,
+      StateProvince: contact.state,
+      PostalCode: contact.postcode,
+      Country: contact.country,
+      Phone: contact.phone,
+      EmailAddress: contact.email,
+    },
+    String.isNonEmpty,
+  );
+};
+
+const contactsIn = (contacts: Contacts): Parameters => {
+  const inRole = (role: Role) => Record.mapKeys(fieldsOf(contacts[role]), (field) => `${roleNames[role]}${field}`);
+  return { ...inRole("registrant"), ...inRole("tech"), ...inRole("admin"), ...inRole("billing") };
+};
+
+/** What is told of the contacts of a domain: the fields of each by what Namecheap calls its role. */
+type Told = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+const recordedIn = (told: Told, role: Role): Effect.Effect<RecordedContacts["registrant"], ModuleError> =>
+  Option.match(Record.get(told, roleNames[role]), {
+    onNone: () => unreachable(`Namecheap does not tell the contact ${roleNames[role]}.`),
+    onSome: (fields) => {
+      const of = (field: string) => fields[field] ?? "";
+      return Effect.succeed(
+        recordedOf({
+          givenName: of("FirstName"),
+          familyName: of("LastName"),
+          organization: of("OrganizationName"),
+          email: of("EmailAddress"),
+          phone: of("Phone"),
+          street: of("Address1"),
+          streetMore: of("Address2"),
+          city: of("City"),
+          state: of("StateProvince"),
+          postcode: of("PostalCode"),
+          country: of("Country"),
+        }),
+      );
+    },
+  });
+
+/** An amount in US dollars. Zero stands for a price that there is not. */
+const costOf = (text = ""): Cost | null =>
+  pipe(
+    BigDecimal.fromString(text),
+    Option.filter(BigDecimal.isPositive),
+    Option.match({ onNone: () => null, onSome: (amount) => ({ amount, currency: usDollar }) }),
+  );
+
+/** Says which price is accepted. Namecheap refuses an order if it wants another. */
+const priceOf = (premium: Cost | null) =>
+  Predicate.isNull(premium)
+    ? Effect.succeed({})
+    : premium.currency === usDollar
+      ? Effect.succeed({ IsPremiumDomain: "true", PremiumPrice: BigDecimal.format(premium.amount) })
+      : refused(`Namecheap sells premium names for US dollars, not for ${premium.currency}.`);
+
+/**
+ * What Namecheap calls the languages of names, which is the three letters of
+ * ISO 639-2 in their bibliographic form, and for some an older code.
+ */
+const languageCodes: Readonly<Record<NameLanguage, string>> = {
+  ae: "ave",
+  af: "afr",
+  an: "arg",
+  ar: "ara",
+  as: "asm",
+  az: "aze",
+  ba: "bak",
+  be: "bel",
+  bg: "bul",
+  bn: "ben",
+  bo: "tib",
+  bs: "bos",
+  ca: "cat",
+  ce: "che",
+  co: "cos",
+  cs: "cze",
+  cv: "chv",
+  cy: "wel",
+  da: "dan",
+  de: "ger",
+  dv: "div",
+  el: "gre",
+  en: "eng",
+  es: "spa",
+  et: "est",
+  eu: "baq",
+  fa: "per",
+  fi: "fin",
+  fj: "fij",
+  fo: "fao",
+  fr: "fre",
+  fy: "fry",
+  ga: "gle",
+  gd: "gla",
+  gu: "guj",
+  he: "heb",
+  hi: "hin",
+  hr: "scr",
+  hu: "hun",
+  hy: "arm",
+  id: "ind",
+  is: "isl",
+  it: "ita",
+  ja: "jpn",
+  jv: "jav",
+  ka: "geo",
+  kk: "kaz",
+  km: "khm",
+  ko: "kor",
+  ks: "kas",
+  ku: "kur",
+  ky: "kir",
+  lb: "ltz",
+  lo: "lao",
+  lt: "lit",
+  lv: "lav",
+  mi: "mri",
+  mk: "mkd",
+  ml: "mal",
+  mn: "mon",
+  ms: "msa",
+  mt: "mlt",
+  my: "bur",
+  ne: "nep",
+  nl: "dut",
+  no: "nor",
+  or: "ori",
+  os: "oss",
+  pa: "pan",
+  pl: "pol",
+  ps: "pus",
+  pt: "por",
+  ro: "rum",
+  ru: "rus",
+  sa: "san",
+  sc: "srd",
+  sd: "snd",
+  si: "sin",
+  sk: "slo",
+  sl: "slv",
+  sm: "smo",
+  so: "som",
+  sq: "alb",
+  sr: "srp",
+  sv: "swe",
+  sw: "swa",
+  ta: "tam",
+  te: "tel",
+  tg: "tgk",
+  th: "tha",
+  tr: "tur",
+  uk: "ukr",
+  ur: "urd",
+  uz: "uzb",
+  vi: "vie",
+  yi: "yid",
+  zh: "chi",
+  // These have no code of two letters.
+  ast: "ast",
+  awa: "awa",
+  bal: "bal",
+  ban: "ban",
+  bas: "bas",
+  bho: "bho",
+  car: "car",
+  cop: "cop",
+  doi: "doi",
+  gon: "gon",
+  inh: "inh",
+  raj: "raj",
+  syr: "syr",
+};
+
+const kinds: Readonly<Record<string, RecordKind>> = {
+  A: "A",
+  AAAA: "AAAA",
+  CNAME: "CNAME",
+  MX: "MX",
+  TXT: "TXT",
+  URL: "Redirect",
+  URL301: "Redirect",
+  FRAME: "Frame",
+};
+
+/** What wsctl makes of a record, if it knows its kind. */
+const recordOf = ({ address, mxpref, name, ttl = "1800", type }: Row): Option.Option<ZoneRecord> =>
+  Schema.decodeUnknownOption(ZoneRecord)({
+    _tag: kinds[type],
+    host: name,
+    ttl: Number(ttl),
+    address,
+    target: String.replace(/\.$/, "")(address),
+    text: address,
+    url: address,
+    isPermanent: type === "URL301",
+    priority: Number(mxpref),
+  });
+
+const rowOf = (record: ZoneRecord): Effect.Effect<Row, ModuleError> => {
+  const row = (type: string, address: string, mail: Pick<Row, "mxpref"> = {}) =>
+    Effect.succeed({
+      name: record.host,
+      type,
+      address,
+      ttl: globalThis.String(Math.min(record.ttl, longestTtl)),
+      ...mail,
+    });
+  return ZoneRecord.match(record, {
+    A: ({ address }) => row("A", address),
+    AAAA: ({ address }) => row("AAAA", address),
+    CNAME: ({ target }) => row("CNAME", `${target}.`),
+    MX: ({ priority, target }) => row("MX", `${target}.`, { mxpref: globalThis.String(priority) }),
+    TXT: ({ text }) => row("TXT", text),
+    SRV: () => unsupported("Namecheap cannot be told of records of the kind SRV."),
+    Redirect: ({ isPermanent, url }) => row(isPermanent ? "URL301" : "URL", url.href),
+    Frame: ({ url }) => row("FRAME", url.href),
+  });
+};
+
+const lineOf = ({ address, name, type }: Row): string => `${name} ${type} ${address}`;
+
+/** With these the records of a domain say where its mail goes. With any other a mail service has it. */
+const ownMail = HashSet.make("NONE", "MX", "MXE");
+const isForMail = ({ type }: Row): boolean => type === "MX" || type === "MXE";
+
+const inParts = (name: HostName): Parameters => {
+  const [SLD, TLD] = split(name);
+  return { SLD, TLD };
 };
 
 const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">) => {
@@ -135,7 +466,7 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
           ApiKey: settings.apiKey,
           UserName: settings.account || settings.apiUser,
           ClientIp: settings.clientIp,
-          Command: `namecheap.domains.${command}`,
+          Command: `namecheap.${command}`,
           ...parameters,
         }),
       ),
@@ -167,31 +498,41 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
     );
 
   const details = Effect.fn("Namecheap.details")(function* (name: HostName) {
-    const answer = yield* run("getInfo", { DomainName: name });
+    const answer = yield* run("domains.getInfo", { DomainName: name });
     const read = <S extends Schema.Constraint>(path: ReadonlyArray<string>, schema: S) =>
       elements(["CommandResponse", "DomainGetInfoResult", ...path], schema)(answer);
     const [{ status }] = yield* read([], Details);
     const [{ text: expiresOn }] = yield* read(["DomainDetails", "ExpiredDate"], Expiry);
-    const nameservers = yield* read(["DnsDetails", "Nameserver"], Nameservers);
+    const nameservers = yield* read(["DnsDetails", "Nameserver"], Any);
     return {
       status: status === "Expired" ? "expired" : "active",
       expiresOn,
-      nameservers: Array.map(nameservers, Struct.get("text")),
+      nameservers: Array.map(sound(Nameserver)(nameservers), Struct.get("text")),
     } satisfies Partial<Information>;
   });
 
-  /** Whether a transfer to the account has begun and not ended. */
-  const isOnItsWay = (name: HostName) =>
+  /** How the latest transfer to the account stands, unless it has brought the domain. */
+  const transferOf = (name: HostName) =>
     ask(
-      "transfer.getList",
-      { ListType: "INPROGRESS", SearchTerm: name, PageSize: 100 },
+      "domains.transfer.getList",
+      { ListType: "ALL", SearchTerm: name, SortBy: "TRANSFERDATE_DESC", PageSize: 100 },
       ["TransferGetListResult", "Transfer"],
-      Transfers,
-    ).pipe(Effect.map(Array.some(({ domainname }) => domainname === name)));
+      Any,
+    ).pipe(
+      Effect.map((transfers) =>
+        pipe(
+          Array.findFirst(sound(ListedTransfer)(transfers), ({ domainname }) => domainname === name),
+          Option.filter(({ status }) => status !== "COMPLETED"),
+          Option.map(({ status, statusdescription }) =>
+            status === "CANCELLED" ? didNotCome(statusdescription) : onItsWay,
+          ),
+        ),
+      ),
+    );
 
   /** Not every registry has such a lock. */
   const isLocked = (name: HostName) =>
-    ask("getRegistrarLock", { DomainName: name }, ["DomainGetRegistrarLockResult"], Lock).pipe(
+    ask("domains.getRegistrarLock", { DomainName: name }, ["DomainGetRegistrarLockResult"], Lock).pipe(
       Effect.map(([{ registrarlockstatus }]) => registrarlockstatus),
       Effect.catchIf(isRefusal, () => Effect.succeed(null)),
     );
@@ -201,44 +542,216 @@ const connect = (http: Http["Service"], settings: RegistrarSettings<"namecheap">
       Effect.flatMap(details(name), (known) =>
         Effect.map(isLocked(name), (locked) => ({ ...known, isLocked: locked })),
       ),
-      isOnItsWay(name),
+      transferOf(name),
     );
 
-  return { ask, order, details, find };
+  const hostsOf = (name: HostName) =>
+    ask("domains.dns.getHosts", inParts(name), ["DomainDNSGetHostsResult"], Hosts).pipe(
+      Effect.map(([{ emailtype, isusingourdns, within }]) => ({
+        isServed: isusingourdns,
+        emailType: emailtype,
+        rows: within,
+      })),
+    );
+
+  /** Replaces all records. Where the mail goes stays as it is if it is not told. */
+  const setHosts = (name: HostName, rows: ReadonlyArray<Row>, emailType: string | undefined) =>
+    order(
+      "domains.dns.setHosts",
+      {
+        ...inParts(name),
+        EmailType: emailType,
+        ...numbered(
+          Array.map(rows, (row) => ({
+            HostName: row.name,
+            RecordType: row.type,
+            Address: row.address,
+            MXPref: row.mxpref,
+            TTL: row.ttl,
+          })),
+        ),
+      },
+      "DomainDNSSetHostsResult",
+      "issuccess",
+    );
+
+  /** Namecheap keeps nothing for a domain that uses other name servers, and may refuse to say so. */
+  const unlessElsewhere = <A, B>(name: HostName, asked: Effect.Effect<A, ModuleError>, otherwise: B) =>
+    Effect.catchIf(asked, isRefusal, (refusal) =>
+      Effect.flatMap(
+        ask("domains.dns.getList", inParts(name), ["DomainDNSGetListResult"], Delegation),
+        ([{ isusingourdns }]) => (isusingourdns ? Effect.fail(refusal) : Effect.succeed(otherwise)),
+      ),
+    );
+
+  const forwardsOf = (name: HostName) =>
+    Effect.map(
+      ask(
+        "domains.dns.getEmailForwarding",
+        { DomainName: name },
+        ["DomainDNSGetEmailForwardingResult", "Forward"],
+        Schema.Array(Schema.Struct({ mailbox: Schema.Unknown, text: Schema.Unknown })),
+      ),
+      (found) => sound(Forward)(Array.map(found, ({ mailbox, text }) => ({ mailbox, target: text }))),
+    );
+
+  /**
+   * Has the mail of a domain go to the servers that forward it, as forwards
+   * have no effect before. That would delete records for mail, and leave a
+   * mailbox without its mail, which nobody has asked for.
+   */
+  const leadToForwards = Effect.fn("Namecheap.leadToForwards")(function* (name: HostName) {
+    const { emailType = "NONE", rows } = yield* hostsOf(name);
+    if (emailType === "FWD") return;
+    yield* Array.some(rows, isForMail) || !HashSet.has(ownMail, emailType)
+      ? refused(
+          `The mail of the domain goes elsewhere (${emailType}). Namecheap can only forward it if there are no MX records and no other mail service.`,
+        )
+      : setHosts(name, rows, "FWD");
+  });
+
+  /** The contacts, and beside them what some registries want to know. */
+  const contactsOf = (name: HostName) =>
+    ask("domains.getContacts", { DomainName: name }, ["DomainContactsResult", "*"], ContactParts).pipe(
+      Effect.map((parts): Told => Record.fromEntries(Array.map(parts, ({ tag, texts }) => [tag, texts]))),
+    );
+
+  /** The number of the privacy that a domain has or, as it has none, of a free one that it is given. */
+  const privacyFor = Effect.fn("Namecheap.privacyFor")(function* (name: HostName, known: string) {
+    if (known !== "" && known !== "0") return known;
+    const free = yield* ask(
+      "whoisguard.getList",
+      { ListType: "FREE", PageSize: 100 },
+      ["WhoisguardGetListResult", "Whoisguard"],
+      Any,
+    );
+    // Some have expired. One that has no end yet was never used.
+    const last = pipe(
+      sound(FreePrivacy)(free),
+      Array.sortWith(
+        ({ expires = "" }) => Option.getOrElse(Schema.decodeOption(Day)(expires), () => "9999-12-31"),
+        Order.flip(Order.String),
+      ),
+      Array.head,
+    );
+    if (Option.isNone(last)) {
+      return yield* refused("The domain has no privacy at Namecheap, and the account has none that is free.");
+    }
+    const { id } = last.value;
+    yield* order("whoisguard.allot", { WhoisguardID: id, DomainName: name }, "WhoisguardAllotResult", "issuccess");
+    return id;
+  });
+
+  /** The address of a name server below a domain. Empty if it has none, for which Namecheap has no word of its own. */
+  const addressOf = (domain: HostName, server: HostName) =>
+    ask("domains.ns.getInfo", { ...inParts(domain), Nameserver: server }, ["DomainNSInfoResult"], HostAddress).pipe(
+      Effect.map(([{ ip = "" }]) => ip),
+      Effect.catchIf(isRefusal, () => Effect.succeed("")),
+    );
+
+  /** What a year costs below each extension. All at once would be too long an answer. */
+  const costsOf = (action: string) =>
+    ask(
+      "users.getPricing",
+      { ProductType: "DOMAIN", ActionName: action },
+      ["UserGetPricingResult", "ProductType", "ProductCategory"],
+      Any,
+    ).pipe(
+      Effect.map((categories) =>
+        pipe(
+          sound(PriceCategory)(categories),
+          Array.filter(({ name }) => String.toUpperCase(name) === action),
+          Array.flatMap(({ within }) => sound(PricedExtension)(within)),
+          Array.flatMap(({ name, within }) =>
+            Array.map(
+              Array.take(sound(PriceOfYear)(within), 1),
+              ({ additionalcost = BigDecimal.fromBigInt(0n), currency, price }): readonly [Extension, Cost] => [
+                name,
+                { amount: BigDecimal.sum(price, additionalcost), currency },
+              ],
+            ),
+          ),
+          HashMap.fromIterable,
+        ),
+      ),
+    );
+
+  return {
+    ask,
+    order,
+    details,
+    find,
+    hostsOf,
+    setHosts,
+    unlessElsewhere,
+    forwardsOf,
+    leadToForwards,
+    contactsOf,
+    privacyFor,
+    addressOf,
+    costsOf,
+  };
 };
 
 export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map(Http, (http) =>
   define("namecheap", (settings) => {
-    const { ask, details, find, order } = connect(http, settings);
+    const account = connect(http, settings);
+    const { addressOf, ask, contactsOf, costsOf, details, find, forwardsOf, hostsOf, order } = account;
     return {
       check: Effect.fn("Namecheap.check")(function* (names) {
         const answers = yield* Effect.forEach(Array.chunksOf(names, mostNames), (some) =>
-          ask("check", { DomainList: Array.join(some, ",") }, ["DomainCheckResult"], Checks),
+          ask("domains.check", { DomainList: Array.join(some, ",") }, ["DomainCheckResult"], Any),
         );
+        const checks = sound(Check)(Array.flatten(answers));
         return Array.map(names, (name) => {
-          const found = Array.findFirst(Array.flatten(answers), ({ domain }) => domain === name);
+          const found = Array.findFirst(checks, ({ domain }) => domain === name);
           return {
             name,
-            isAvailable: Option.exists(found, Struct.get("available")),
-            isPremium: Option.exists(found, Struct.get("ispremiumname")),
+            // In the first days of an extension names cost a fee that no order here can pay.
+            isAvailable: Option.exists(found, ({ available, eapfee }) => available && costOf(eapfee) === null),
+            premium: pipe(
+              found,
+              Option.filter(Struct.get("ispremiumname")),
+              Option.match({
+                onNone: () => null,
+                onSome: ({ premiumregistrationprice, premiumrenewalprice }) => ({
+                  register: costOf(premiumregistrationprice),
+                  renew: costOf(premiumrenewalprice),
+                }),
+              }),
+            ),
           };
         });
       }),
-      register: ({ idProtection, name, nameservers, registrant, years }) =>
-        orderOnce(
-          find(name),
-          order(
-            "create",
-            {
-              DomainName: name,
-              Years: years,
-              Nameservers: Array.isReadonlyArrayEmpty(nameservers) ? undefined : Array.join(nameservers, ","),
-              AddFreeWhoisguard: yesOrNo(idProtection),
-              WGEnabled: yesOrNo(idProtection),
-              ...contacts(registrant),
-            },
-            "DomainCreateResult",
-            "registered",
+      register: ({ contacts, idProtection, language, name, nameservers, premium, years }) =>
+        Effect.flatMap(priceOf(premium), (price) =>
+          orderOnce(
+            find(name),
+            ask(
+              "domains.create",
+              {
+                DomainName: name,
+                Years: years,
+                Nameservers: Array.isReadonlyArrayEmpty(nameservers) ? undefined : Array.join(nameservers, ","),
+                AddFreeWhoisguard: yesOrNo(idProtection),
+                WGEnabled: yesOrNo(idProtection),
+                IdnCode: language === null ? undefined : languageCodes[language],
+                ...price,
+                ...contactsIn(contacts),
+              },
+              ["DomainCreateResult"],
+              Creation,
+            ),
+          ),
+        ).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.succeed("active" as const),
+              onSome: ([{ nonrealtimedomain: isLater, registered }]) =>
+                registered
+                  ? Effect.succeed(isLater === true ? ("pending_registration" as const) : ("active" as const))
+                  : refused(noReason),
+            }),
           ),
         ),
       // The domain keeps its contacts and nameservers, and gets one year, whatever was ordered.
@@ -246,7 +759,7 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
         orderOnce(
           find(name),
           ask(
-            "transfer.create",
+            "domains.transfer.create",
             {
               DomainName: name,
               Years: 1,
@@ -261,30 +774,178 @@ export const namecheap: Effect.Effect<RegistrarDriver, never, Http> = Effect.map
               transfer === false ? refused(statusdescription ?? noReason) : Effect.void,
             ),
           ),
-        ),
-      renew: Effect.fn("Namecheap.renew")(function* (name, years, expiresOn) {
+        ).pipe(Effect.asVoid),
+      renew: Effect.fn("Namecheap.renew")(function* ({ expiresOn, name, premium, years }) {
         const known = yield* details(name);
         if (isRenewed(expiresOn, known.expiresOn)) return;
-        yield* order("renew", { DomainName: name, Years: years }, "DomainRenewResult", "renew");
+        const price = yield* priceOf(premium);
+        yield* order("domains.renew", { DomainName: name, Years: years, ...price }, "DomainRenewResult", "renew");
       }),
       find,
-      setNameservers: (name, nameservers) => {
-        const [SLD, TLD] = split(name);
-        return order(
-          "dns.setCustom",
-          { SLD, TLD, Nameservers: Array.join(nameservers, ",") },
-          "DomainDNSSetCustomResult",
-          "updated",
-        );
-      },
+      setNameservers: (name, nameservers) =>
+        Array.isReadonlyArrayEmpty(nameservers)
+          ? order("domains.dns.setDefault", inParts(name), "DomainDNSSetDefaultResult", "updated")
+          : order(
+              "domains.dns.setCustom",
+              { ...inParts(name), Nameservers: Array.join(nameservers, ",") },
+              "DomainDNSSetCustomResult",
+              "updated",
+            ),
       setLock: (name, isLocked) =>
         order(
-          "setRegistrarLock",
+          "domains.setRegistrarLock",
           { DomainName: name, LockAction: isLocked ? "LOCK" : "UNLOCK" },
           "DomainSetRegistrarLockResult",
           "issuccess",
         ),
-      authCode: () => unsupported("Namecheap gives the code on its website only."),
+      contacts: {
+        get: (name) =>
+          Effect.flatMap(contactsOf(name), (told) =>
+            Effect.all({
+              registrant: recordedIn(told, "registrant"),
+              admin: recordedIn(told, "admin"),
+              tech: recordedIn(told, "tech"),
+              billing: recordedIn(told, "billing"),
+            }),
+          ),
+        set: Effect.fn("Namecheap.contacts.set")(function* (name, contacts) {
+          // Some registries want more than contacts, such as a reason to have the domain. That stays.
+          const { CurrentAttributes: more = {} } = yield* contactsOf(name);
+          yield* order(
+            "domains.setContacts",
+            { DomainName: name, ...Record.filter(more, String.isNonEmpty), ...contactsIn(contacts) },
+            "DomainSetContactResult",
+            "issuccess",
+          );
+        }),
+      },
+      records: {
+        get: (name) =>
+          account.unlessElsewhere(
+            name,
+            Effect.map(hostsOf(name), ({ isServed, rows }) => ({
+              isServed,
+              records: isServed ? Array.getSomes(Array.map(rows, recordOf)) : null,
+              others: pipe(
+                Array.filter(rows, (row) => Option.isNone(recordOf(row))),
+                Array.map(lineOf),
+              ),
+            })),
+            { isServed: false, records: null, others: [] },
+          ),
+        set: Effect.fn("Namecheap.records.set")(function* (name, records: ReadonlyArray<ZoneRecord>) {
+          const wanted = Array.dedupe(yield* Effect.forEach(records, rowOf));
+          const { emailType, rows } = yield* hostsOf(name);
+          const present = yield* Effect.forEach(Array.getSomes(Array.map(rows, recordOf)), rowOf);
+          if (haveSame(wanted, present)) return;
+          const others = Array.filter(rows, (row) => Option.isNone(recordOf(row)));
+          // Namecheap drops records for mail unless the mail goes where they say.
+          const isMailNew = Array.some(Array.difference(wanted, present), isForMail);
+          yield* account.setHosts(name, [...wanted, ...others], isMailNew ? "MX" : emailType);
+        }),
+      },
+      forwards: {
+        get: (name) =>
+          account.unlessElsewhere(
+            name,
+            Effect.map(Effect.all([hostsOf(name), forwardsOf(name)]), ([{ isServed }, forwards]) => ({
+              isServed,
+              forwards: isServed ? forwards : null,
+            })),
+            { isServed: false, forwards: null },
+          ),
+        set: Effect.fn("Namecheap.forwards.set")(function* (name, forwards: ReadonlyArray<Forward>) {
+          if (Array.isReadonlyArrayNonEmpty(forwards)) yield* account.leadToForwards(name);
+          const present = yield* account.unlessElsewhere(name, forwardsOf(name), []);
+          if (haveSame(forwards, present)) return;
+          yield* order(
+            "domains.dns.setEmailForwarding",
+            {
+              DomainName: name,
+              ...numbered(Array.map(forwards, ({ mailbox, target }) => ({ mailbox, ForwardTo: target }))),
+            },
+            "DomainDNSSetEmailForwardingResult",
+            "issuccess",
+          );
+        }),
+      },
+      idProtection: Effect.fn("Namecheap.idProtection")(function* (name, isOn) {
+        const [{ enabled, texts }] = yield* ask(
+          "domains.getInfo",
+          { DomainName: name },
+          ["DomainGetInfoResult", "Whoisguard"],
+          Privacy,
+        );
+        if ((String.toLowerCase(enabled) === "true") === isOn) return;
+        const { ID = "" } = texts;
+        if (!isOn) {
+          yield* order("whoisguard.disable", { WhoisguardID: ID }, "WhoisguardDisableResult", "issuccess");
+          return;
+        }
+        // Mail to the address that others see instead goes on to the registrant.
+        const { email } = yield* recordedIn(yield* contactsOf(name), "registrant");
+        yield* order(
+          "whoisguard.enable",
+          { WhoisguardID: yield* account.privacyFor(name, ID), ForwardedToEmail: email },
+          "WhoisguardEnableResult",
+          "issuccess",
+        );
+      }),
+      hosts: {
+        list: () => Effect.succeed(null),
+        put: Effect.fn("Namecheap.hosts.put")(function* (domain, { addresses, name }) {
+          const [first, ...others] = addresses;
+          const IP =
+            Schema.is(Ipv4)(first) && Array.isReadonlyArrayEmpty(others)
+              ? first
+              : yield* unsupported("A name server has exactly one address at Namecheap, and that is an IPv4 address.");
+          const known = yield* addressOf(domain, name);
+          if (known === IP) return;
+          const wanted = { ...inParts(domain), Nameserver: name, IP };
+          yield* known === ""
+            ? order("domains.ns.create", wanted, "DomainNSCreateResult", "issuccess")
+            : order("domains.ns.update", { ...wanted, OldIP: known }, "DomainNSUpdateResult", "issuccess");
+        }),
+        remove: (domain, host) =>
+          order(
+            "domains.ns.delete",
+            { ...inParts(domain), Nameserver: host },
+            "DomainNSDeleteResult",
+            "issuccess",
+          ).pipe(
+            // It may be gone already. The domain is asked for as well, as without it there is no name server either.
+            Effect.catchIf(isRefusal, (refusal) =>
+              details(domain).pipe(
+                Effect.andThen(addressOf(domain, host)),
+                Effect.flatMap((known) => (known === "" ? Effect.void : Effect.fail(refusal))),
+              ),
+            ),
+          ),
+      },
+      restore: (name, premium) =>
+        Effect.flatMap(priceOf(premium), (price) =>
+          orderOnce(
+            find(name),
+            order("domains.reactivate", { DomainName: name, ...price }, "DomainReactivateResult", "issuccess"),
+          ),
+        ),
+      prices: Effect.map(
+        Effect.all({
+          register: costsOf("REGISTER"),
+          transfer: costsOf("TRANSFER"),
+          renew: costsOf("RENEW"),
+          restore: costsOf("REACTIVATE"),
+        }),
+        (costs) => {
+          const extensions = Array.dedupe(
+            Array.flatMap(Record.values(costs), (some) => Array.fromIterable(HashMap.keys(some))),
+          );
+          return Array.map(extensions, (extension) => ({
+            extension,
+            ...Record.map(costs, (some) => Option.getOrNull(HashMap.get(some, extension))),
+          }));
+        },
+      ),
     };
   }),
 );

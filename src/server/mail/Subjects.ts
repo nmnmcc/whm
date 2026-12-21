@@ -7,7 +7,9 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, String, Struct } from
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
+import { daysOf } from "#domain/Extensions";
 import type {
   CorrectionId,
   CustomerId,
@@ -28,26 +30,33 @@ import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type VariableOf, usualDelivery } from "#domain/Templates";
 import {
+  type DomainStatus,
   type InvoiceStatus,
   LiveDomainStatus,
   LiveServiceStatus,
   type ReplyAuthor,
   ServiceStatus,
 } from "#domain/Vocabulary";
+import { differencesOf } from "#localization/Cells";
 
 import type { StoredFile } from "../Attachments.ts";
+import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Domains from "../Domains.ts";
 import { shown } from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
-import { asked, Office } from "../Operation.ts";
+import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
+import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
+import { ofPayer, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
+import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import type { Fact, Facts, FactsFor } from "./Letter.ts";
 import { passageOf } from "./Passage.ts";
@@ -109,6 +118,9 @@ const costOf = (
     ),
   };
 };
+
+/** How many differences at registrars a mail tells. The page has all of them. */
+const mostFindings = 50;
 
 const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
@@ -259,6 +271,44 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
     }),
   };
 });
+
+/** What becomes of a domain that expires, unless someone does something. */
+const prospectOf = (
+  domain: Pick<typeof tables.domains.$inferSelect, "autoRenew" | "expiresOn" | "nextDue" | "status">,
+  price: string,
+  { renewal }: Wording["messages"]["mail"],
+): string => (Domains.awaitsRenewal(domain) ? renewal.paid : domain.autoRenew ? renewal.automatic(price) : renewal.off);
+
+/** The expiry of a domain. Whoever it is registered for may not have the account that its page belongs to. */
+const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
+  Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
+    const { read } = yield* Database;
+    const { settings } = yield* Office;
+    const { customer: payer, ...domain } = yield* asked(
+      read.query.domains.findFirst({
+        where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
+        with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } } },
+      }),
+    );
+    const prices = { currency: payer.money.code, groupId: payer.groupId };
+    const late = Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
+    const { href } = yield* Site.domainPage(id);
+    const { due } = payerFrom(payer, yield* Taxes.now);
+    const renewal = due(domain.recurringAmount, { taxable: settings.taxDomains });
+    return {
+      facts: (wording: Wording, { customerId }: Reader) => {
+        const { format, messages } = wording;
+        const day = (one: CalendarDate | null) => (Predicate.isNull(one) ? "" : format.day(one));
+        return {
+          domain: format.host(domain.name),
+          expiresOn: day(domain.expiresOn),
+          renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
+          renewal: prospectOf(domain, format.money(renewal), messages.mail),
+          link: customerId === domain.customerId ? href : "",
+        };
+      },
+    };
+  });
 
 type Conversation = typeof tables.tickets.$inferSelect & Pick<Ticket, "department">;
 
@@ -473,8 +523,14 @@ const abouts = {
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService("active")(serviceId), ({ factsOf }) => ({ facts: factsOf })),
   DomainRegistered: aboutDomain,
+  DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
+  DomainTransferFailed: ({ domainId, reason }) =>
+    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
   DomainRenewed: aboutDomain,
+  DomainExpiring: aboutExpiry(...LiveDomainStatus.literals),
+  DomainExpired: aboutExpiry(...LiveDomainStatus.literals),
+  DomainEnded: aboutExpiry("expired"),
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
   TicketClosed: ({ asksOpinion, ticketId }) =>
@@ -513,6 +569,11 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  Statement: Effect.fnUntraced(function* ({ customerId, span }) {
+    const { closing } = yield* ofAccount(customerId)(Books.statement(span));
+    const { href } = yield* Site.statementPage(span);
+    return { facts: ({ format }) => ({ period: format.span(span), closing: format.money(closing), link: href }) };
+  }),
   TaxIdUnknown: Effect.fnUntraced(function* ({ checkId: id }) {
     const { read } = yield* Database;
     const { customer, number } = yield* asked(
@@ -581,6 +642,48 @@ const abouts = {
         ),
         link,
       }),
+    };
+  }),
+  StaffDomains: Effect.fnUntraced(function* ({ day }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.domainFindings.findMany({
+      where: { toldOn: day },
+      columns: { found: true, isTaken: true, recorded: true },
+      with: { domain: { columns: { name: true } } },
+      orderBy: { id: "asc" },
+      limit: mostFindings + 1,
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    const { href: link } = yield* Site.staffFindingsPage;
+    const told = Array.take(found, mostFindings);
+    const [open, taken] = [Array.filter(told, (one) => !one.isTaken), Array.filter(told, (one) => one.isTaken)];
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const { findings, item } = messages.mail;
+        const listed = (title: string, some: typeof open) =>
+          some.length === 0
+            ? []
+            : [
+                Array.join(
+                  [
+                    title,
+                    ...Array.flatMap(some, ({ domain, ...finding }) =>
+                      Array.map(differencesOf(finding, wording), ({ change }) =>
+                        item(format.host(domain.name), change),
+                      ),
+                    ),
+                  ],
+                  "\n",
+                ),
+              ];
+        const parts = [
+          ...listed(findings.open, open),
+          ...listed(findings.taken, taken),
+          ...(found.length > mostFindings ? [findings.more] : []),
+        ];
+        return { items: Array.join(parts, "\n\n"), link };
+      },
     };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {

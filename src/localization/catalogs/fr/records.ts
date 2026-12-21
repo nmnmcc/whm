@@ -28,6 +28,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `Acompte (${share}) : ${what}`,
   rest: (share, what) => `Solde (${share}) : ${what}`,
   lateFee: "Frais de retard de paiement",
+  late: {
+    grace: (domain) => `Frais pour le renouvellement tardif de ${domain}`,
+    redemption: (domain) => `Frais pour la récupération de ${domain}`,
+  },
   funds: "Crédit du compte",
   refunded: "Paiement remboursé",
   withdrawn: "Facture annulée",
@@ -36,6 +40,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "Non payée",
   serviceEnds: "Service non poursuivi",
   notRenewed: "Nom de domaine non renouvelé",
+  extraEnds: "Option supplémentaire du domaine arrêtée",
   changeWithdrawn: "Modification retirée",
   orderWithdrawn: "Commande annulée",
 };
@@ -87,7 +92,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "client",
   customerGroup: "groupe de clients",
   department: "service d’assistance",
+  extensionCategory: "catégorie d’extensions",
   download: "fichier à télécharger",
+  export: "export",
   gateway: "moyen de paiement",
   mailAccount: "compte de messagerie",
   mailFilter: "filtre d’e-mails",
@@ -151,6 +158,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `${invoices} réunies pour un seul paiement de ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `Le paiement attendu pour la facture ${number} n’est pas arrivé à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
+  StatementSent: ({ span }) => `Envoi du relevé de compte pour ${format.span(span)}`,
+  CustomerDataExported: ({ parts }) =>
+    `Données du compte extraites dans un fichier : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,
   PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
@@ -191,9 +201,21 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Verrouillage du domaine ${format.host(domain)} contre les transferts`,
       unlock: `Déverrouillage du domaine ${format.host(domain)} pour un transfert`,
       authCode: `Obtention du code de transfert du domaine ${format.host(domain)}`,
+      contacts: `Modification des contacts du domaine ${format.host(domain)}`,
+      verification: `Demande au titulaire du domaine ${format.host(domain)} de confirmer son adresse e-mail`,
+      records: `Modification des enregistrements DNS du domaine ${format.host(domain)}`,
+      forwards: `Modification de la redirection d’e-mails du domaine ${format.host(domain)}`,
+      idProtection: `Réglage de la protection des données du titulaire du domaine ${format.host(domain)}`,
+      hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
+      release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
+      removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `Commande de l’option « ${vocabulary.domainExtra[extra]} » pour le domaine ${format.host(domain)}`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `Fin de l’option « ${vocabulary.domainExtra[extra]} » du domaine ${format.host(domain)} le ${format.day(endsOn)}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
@@ -284,6 +306,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
   TextReworded: ({ language, text }) => `Texte des pages modifié (${endonyms[language]}) : ${text}`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Reprise des prix de ${registrar} pour ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })}`,
+  ExtensionsChanged: ({ extensions }) =>
+    `Modification groupée de ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })} de domaine`,
   UnionRulesAdded: ({ rules }) =>
     `Ajout de ${format.number(rules)} ${plural(format.count(rules), { one: "règle de taxe", many: "de règles de taxe", other: "règles de taxe" })} pour l’Union européenne`,
   TaxRateChanged: ({ before, country, rate }) =>
@@ -299,6 +325,8 @@ export const activity: Messages["activity"] = (format) => ({
           many: `${format.number(failures)} d’échecs`,
           other: `${format.number(failures)} échecs`,
         })}`,
+  HostedLooksOrdered: ({ services }) =>
+    `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
 });
 
 export const installation: Messages["installation"] = {

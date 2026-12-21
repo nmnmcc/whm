@@ -28,6 +28,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `Anzahlung (${share}): ${what}`,
   rest: (share, what) => `Restbetrag (${share}): ${what}`,
   lateFee: "Gebühr für verspätete Zahlung",
+  late: {
+    grace: (domain) => `Gebühr für die verspätete Verlängerung von ${domain}`,
+    redemption: (domain) => `Gebühr für die Wiederherstellung von ${domain}`,
+  },
   funds: "Kontoguthaben",
   refunded: "Zahlung erstattet",
   withdrawn: "Rechnung storniert",
@@ -36,6 +40,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "Nicht bezahlt",
   serviceEnds: "Dienst wird nicht fortgesetzt",
   notRenewed: "Domain wird nicht verlängert",
+  extraEnds: "Zusatzleistung der Domain beendet",
   changeWithdrawn: "Änderung zurückgenommen",
   orderWithdrawn: "Bestellung storniert",
 };
@@ -87,7 +92,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "Kundenkonto",
   customerGroup: "Kundengruppe",
   department: "Abteilung",
+  extensionCategory: "Kategorie von Endungen",
   download: "Datei zum Herunterladen",
+  export: "Export",
   gateway: "Zahlungsart",
   mailAccount: "E-Mail-Konto",
   mailFilter: "E-Mail-Filter",
@@ -153,6 +160,9 @@ export const activity: Messages["activity"] = (format) => ({
     `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentMissing: ({ invoice: number }) => `Die erwartete Zahlung für Rechnung ${number} ist nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
+  StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
+  CustomerDataExported: ({ parts }) =>
+    `Daten des Kontos als Datei abgerufen: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
   PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} entfernt`,
@@ -193,9 +203,21 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Domain ${format.host(domain)} gegen Transfer gesperrt`,
       unlock: `Transfersperre der Domain ${format.host(domain)} aufgehoben`,
       authCode: `Transfercode der Domain ${format.host(domain)} abgerufen`,
+      contacts: `Kontakte der Domain ${format.host(domain)} geändert`,
+      verification: `Inhaber der Domain ${format.host(domain)} um Bestätigung der E-Mail-Adresse gebeten`,
+      records: `DNS-Einträge der Domain ${format.host(domain)} geändert`,
+      forwards: `E-Mail-Weiterleitung der Domain ${format.host(domain)} geändert`,
+      idProtection: `Inhaberschutz der Domain ${format.host(domain)} gesetzt`,
+      hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
+      release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
+      removal: `Domain ${format.host(domain)} löschen lassen`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `${vocabulary.domainExtra[extra]} für die Domain ${format.host(domain)} bestellt`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `${vocabulary.domainExtra[extra]} der Domain ${format.host(domain)} endet am ${format.day(endsOn)}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   CommissionPaid: ({ amount }) => `${format.money(amount)} Provision als Guthaben ausgezahlt`,
   CommissionApproved: ({ amount }) => `${format.money(amount)} Provision freigegeben`,
@@ -283,6 +305,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
   TextReworded: ({ language, text }) => `Text der Seiten geändert (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Preise von ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} von ${registrar} übernommen`,
+  ExtensionsChanged: ({ extensions }) =>
+    `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} auf einmal geändert`,
   UnionRulesAdded: ({ rules }) =>
     `${plural(format.count(rules), { one: `${format.number(rules)} Steuerregel`, other: `${format.number(rules)} Steuerregeln` })} für die Europäische Union angelegt`,
   TaxRateChanged: ({ before, country, rate }) =>
@@ -294,6 +320,8 @@ export const activity: Messages["activity"] = (format) => ({
     failures === 0
       ? "Tägliche Arbeiten abgeschlossen"
       : `Tägliche Arbeiten mit ${format.number(failures)} Fehlern abgeschlossen`,
+  HostedLooksOrdered: ({ services }) =>
+    `Erneute Prüfung ${plural(format.count(services), { one: `der Domain von ${format.number(services)} Hosting-Dienst`, other: `der Domains von ${format.number(services)} Hosting-Diensten` })} angestoßen`,
 });
 
 export const installation: Messages["installation"] = {

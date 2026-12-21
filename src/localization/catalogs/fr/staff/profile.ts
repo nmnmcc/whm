@@ -21,6 +21,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "Informations modifiées par les clients",
       failures: "Tâches en échec",
       security: "Trop de connexions échouées de l’équipe",
+      domains: "Écarts avec les bureaux d’enregistrement",
     },
   },
   keys: {

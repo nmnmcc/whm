@@ -5,13 +5,17 @@ import { Api } from "#domain/api/Api";
 
 import { inquiry, operation } from "../Operation.ts";
 import * as Orders from "../Orders.ts";
+import * as Store from "../Store.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 
 export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Orders.list(query)),
     place: ({ payload }) =>
-      Effect.map(changeOwn(Orders.place(payload)), ({ invoice, order: { id, number } }) => ({ id, number, invoice })),
+      Store.confirm(payload.cart).pipe(
+        Effect.andThen(changeOwn(Orders.place(payload))),
+        Effect.map(({ invoice, order: { id, number } }) => ({ id, number, invoice })),
+      ),
     get: ({ params }) => readOwn(Orders.view(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),
   }),

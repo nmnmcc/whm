@@ -34,6 +34,12 @@ export const pages = {
   CustomerCredit: Component.lazy("CustomerCredit", () =>
     import("./pages/customers/CustomerCredit.ts").then((file) => file.CustomerCredit),
   ),
+  CustomerStatement: Component.lazy("CustomerStatement", () =>
+    import("./pages/customers/CustomerStatement.ts").then((file) => file.CustomerStatement),
+  ),
+  CustomerData: Component.lazy("CustomerData", () =>
+    import("./pages/customers/CustomerData.ts").then((file) => file.CustomerData),
+  ),
   CustomerMails: Component.lazy("CustomerMails", () =>
     import("./pages/customers/CustomerMails.ts").then((file) => file.CustomerMails),
   ),
@@ -55,7 +61,15 @@ export const pages = {
   ),
   Upgrades: Component.lazy("Upgrades", () => import("./pages/sales/Upgrades.ts").then((file) => file.Upgrades)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
+  DomainFindings: Component.lazy("DomainFindings", () =>
+    import("./pages/sales/DomainFindings.ts").then((file) => file.DomainFindings),
+  ),
+  HostedDomains: Component.lazy("HostedDomains", () =>
+    import("./pages/sales/HostedDomains.ts").then((file) => file.HostedDomains),
+  ),
+  Whois: Component.lazy("Whois", () => import("./pages/sales/Whois.ts").then((file) => file.Whois)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
+  DomainPart: Component.lazy("DomainPart", () => import("./pages/sales/DomainPart.ts").then((file) => file.DomainPart)),
   InvoicesFile: Component.lazy("InvoicesFile", () =>
     import("./pages/billing/InvoicesFile.ts").then((file) => file.InvoicesFile),
   ),
@@ -171,6 +185,15 @@ export const pages = {
   NewExtension: Component.lazy("NewExtension", () =>
     import("./pages/catalog/NewExtension.ts").then((file) => file.NewExtension),
   ),
+  ExtensionCosts: Component.lazy("ExtensionCosts", () =>
+    import("./pages/catalog/ExtensionCosts.ts").then((file) => file.ExtensionCosts),
+  ),
+  ChangeExtensions: Component.lazy("ChangeExtensions", () =>
+    import("./pages/catalog/ChangeExtensions.ts").then((file) => file.ChangeExtensions),
+  ),
+  ExtensionCategories: Component.lazy("ExtensionCategories", () =>
+    import("./pages/catalog/ExtensionCategories.ts").then((file) => file.ExtensionCategories),
+  ),
   Extension: Component.lazy("Extension", () => import("./pages/catalog/Extension.ts").then((file) => file.Extension)),
   Setup: Component.lazy("Setup", () => import("./pages/setup/Setup.ts").then((file) => file.Setup)),
   Settings: Component.lazy("Settings", () => import("./pages/setup/Settings.ts").then((file) => file.Settings)),
@@ -228,6 +251,10 @@ export const pages = {
   ApiKeys: Component.lazy("ApiKeys", () => import("./pages/setup/ApiKeys.ts").then((file) => file.ApiKeys)),
   Reports: Component.lazy("Reports", () => import("./pages/reports/Reports.ts").then((file) => file.Reports)),
   Report: Component.lazy("Report", () => import("./pages/reports/Report.ts").then((file) => file.Report)),
+  Exports: Component.lazy("Exports", () => import("./pages/reports/Exports.ts").then((file) => file.Exports)),
+  Books: Component.lazy("Books", () => import("./pages/reports/Books.ts").then((file) => file.Books)),
+  NewExport: Component.lazy("NewExport", () => import("./pages/reports/NewExport.ts").then((file) => file.NewExport)),
+  Export: Component.lazy("Export", () => import("./pages/reports/Export.ts").then((file) => file.Export)),
   Activities: Component.lazy("Activities", () => import("./pages/logs/Activities.ts").then((file) => file.Activities)),
   ModuleCalls: Component.lazy("ModuleCalls", () =>
     import("./pages/logs/ModuleCalls.ts").then((file) => file.ModuleCalls),
@@ -258,6 +285,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerProfile: (route) => pages.CustomerProfile(h, of(route)),
     CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),
     CustomerCredit: (route) => pages.CustomerCredit(h, of(route)),
+    CustomerStatement: (route) => pages.CustomerStatement(h, of(route)),
+    CustomerData: (route) => pages.CustomerData(h, of(route)),
     CustomerTaxId: (route) => pages.CustomerTaxId(h, of(route)),
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),
@@ -272,7 +301,11 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CancelRequests: (route) => pages.CancelRequests(h, of(route)),
     Upgrades: (route) => pages.Upgrades(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
+    DomainFindings: (route) => pages.DomainFindings(h, of(route)),
+    HostedDomains: (route) => pages.HostedDomains(h, of(route)),
+    Whois: (route) => pages.Whois(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
+    DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
@@ -328,6 +361,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Promotion: (route) => pages.Promotion(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
     NewExtension: (route) => pages.NewExtension(h, of(route)),
+    ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),
+    ChangeExtensions: (route) => pages.ChangeExtensions(h, of(route)),
+    ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),
     Settings: (route) => pages.Settings(h, of(route)),
@@ -359,6 +395,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),
     Reports: (route) => pages.Reports(h, of(route)),
     Report: (route) => pages.Report(h, of(route)),
+    Exports: (route) => pages.Exports(h, of(route)),
+    Books: (route) => pages.Books(h, of(route)),
+    NewExport: (route) => pages.NewExport(h, of(route)),
+    Export: (route) => pages.Export(h, of(route)),
     Activities: (route) => pages.Activities(h, of(route)),
     ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
     Mails: (route) => pages.Mails(h, of(route)),

@@ -9,15 +9,17 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Leaving } from "#components/domain/Leaving";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { Delegation, DomainView } from "#domain/Domains";
+import { Delegation, type DomainPart, DomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 
 import { commands, outside } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 class GetInformation extends UiHttpApi.QueryService<GetInformation>()("customer/GetInformation", {
@@ -63,7 +65,13 @@ export const Registrar = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { information: { query: GetInformation, args: ({ props: { id } }) => ({ params: { id } }) } },
+  queries: {
+    information: {
+      query: GetInformation,
+      // Where there is no registrar, nobody could tell.
+      args: ({ props: { actions, id } }) => (Array.contains(actions, "lock") ? { params: { id } } : undefined),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -77,6 +85,7 @@ export const Registrar = Html.component({
       const known = Option.match(found, { onNone: () => nameservers, onSome: Struct.get("nameservers") });
       const isLocked = Option.getOrNull(Option.map(found, Struct.get("isLocked")));
       const host = words.format.host(name);
+      const partOf = (part: DomainPart) => CustomerRoute.DomainPart.href({ params: { id, part } });
 
       const lock = LockButton(h, { key: "lock", props: { subject: { id, isLocked: true }, label: moving.lock } });
       const unlock = LockButton(h, {
@@ -105,6 +114,7 @@ export const Registrar = Html.component({
                 );
               },
             }),
+            may("hosts") && h.p(h.a.attr("href", partOf("hosts")).children(words.messages.registry.part.hosts)),
           ),
         (may("lock") || may("authCode")) &&
           h.section.class("stack").children(
@@ -129,6 +139,7 @@ export const Registrar = Html.component({
                 ],
               ]),
           ),
+        (may("release") || may("removal")) && Leaving(h, { props: { id, name, actions } }),
       );
     },
   })

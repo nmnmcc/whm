@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "維護",
     invoices: "帳單",
     services: "訂單與服務",
+    domains: "網域",
     taxes: "稅項",
     accounts: "帳戶",
     security: "登入與安全",
@@ -19,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "說明、最新消息與網路",
     mails: "郵件",
     automation: "自動化",
+    books: "帳簿",
   },
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
@@ -362,13 +364,77 @@ export const settings: Messages["settings"] = {
       label: "每日工作的時間（時）",
       help: "續約、提醒、暫停等工作每天執行一次，從您所在時區的這個鐘點開始。",
     },
+    domainNoticesBefore: {
+      label: "到期前通知",
+      help: "在網域到期前多少天通知客戶和註冊人，例如 30 和 7。對於通用網域，ICANN 要求在到期前約一個月和約一週各通知一次。",
+    },
+    domainNoticesAfter: {
+      label: "到期後通知",
+      help: "在網域到期後多少天通知，例如 3。對於通用網域，ICANN 要求在 5 天內通知一次。",
+    },
+    domainsDueBefore: {
+      label: "網域續約的付款期限",
+      help: "設為 0 時，付款期限就是網域過期當天。提前幾天可留出餘地，因為續費過晚可能費用更高，甚至失去網域。",
+    },
     syncDomainsEvery: { label: "核對網域的間隔", help: "將每個網域與註冊商處的資料核對。" },
+    syncComingEvery: {
+      label: "核對辦理中網域的間隔",
+      help: "適用於需要時間的註冊和轉入。網域到位後，客戶會立即收到通知。",
+    },
+    followRegistrars: {
+      label: "採用註冊商的資料",
+      help: "如果註冊商記錄的過期日期、狀態或名稱伺服器不同，此處的記錄會隨之更新。否則差異會列出，由員工逐一決定。",
+    },
+    internationalNames: {
+      label: "銷售其他文字的名稱",
+      help: "例如 bücher.example 或 例え.example。僅限網域後綴的註冊商支援註冊的情況；由於部分註冊局需要，客戶須註明名稱的語言。",
+    },
     nameservers: {
       label: "預設名稱伺服器",
       help: "客戶沒有填寫時用於新的網域。如留空，則使用註冊商的名稱伺服器。",
     },
+    domainContact: {
+      label: "所有網域的聯絡人",
+      help: "在註冊局負責所有網域的管理、技術和付款事宜的人。如留空，則由各網域的註冊人負責。",
+    },
+    lateRenewals: {
+      label: "過期網域仍可續費",
+      help: "在其後綴規定的期限內可續費，並收取該後綴設定的費用。否則網域在到期隔日即視為失效。",
+    },
+    customersRelease: {
+      label: "允許客戶自行移交網域",
+      help: "將英國的網域移交至其他註冊商的標籤。關閉後只有員工可以操作。",
+    },
+    customersRemove: {
+      label: "允許客戶自行刪除網域",
+      help: "在註冊商支援的情況下，由註冊局在網域到期前將其刪除。關閉後只有員工可以操作。",
+    },
+    premiumDomains: {
+      label: "販售溢價網域",
+      help: "註冊局對部分網域收取較高的費用。開啟後，商店會顯示註冊商的報價加上您的加價，客戶可逐年訂購與續約；關閉後，會請客戶與您聯絡。",
+    },
+    spotlight: {
+      label: "優先顯示的網域後綴",
+      help: "每行一個，最多八個。無論查詢什麼名稱，它們都會連同價格顯示在結果最前面。",
+    },
+    suggestions: {
+      label: "推薦網域的數量",
+      help: "客戶查詢網域時，另外顯示多少個可註冊的網域。填 0 則不推薦。",
+    },
+    suggestedExtensions: {
+      label: "用於推薦的網域後綴",
+      help: "每行一個。留空時使用販售中的前四個後綴。",
+    },
     keepModuleLogs: { label: "保留模組紀錄", help: "對控制面板、註冊商及付款平台的呼叫。" },
     keepIncomingMails: { label: "保留收到的郵件", help: "人們寫給各部門的郵件。工單中的內容會一直保留。" },
+    bookAccounts: {
+      label: "帳簿科目",
+      help: "日記帳和 DATEV 記錄各類款項所用的科目。與您的會計科目表一樣，所有科目位數相同。",
+    },
+    datev: {
+      label: "DATEV",
+      help: "您的稅務顧問用來識別您的編號，以及您的會計年度開始的月份。",
+    },
   },
   lookFile: {
     logo: {

@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "Profil et contacts",
+    orders: "Commandes",
+    services: "Services",
+    domains: "Domaines",
+    billing: "Factures, devis et paiements",
+    support: "Demandes",
+    mails: "E-mails",
+    activity: "Journal d’activité",
+  },
   cycle: {
     free: "Gratuit",
     onetime: "Paiement unique",
@@ -162,13 +172,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "En attente",
+    pending_registration: "Enregistrement en cours",
     pending_transfer: "Transfert en cours",
     active: "Actif",
     grace: "Expiré, renouvelable",
+    redemption: "Expiré, en rédemption",
     expired: "Expiré",
     cancelled: "Annulé",
     transferred_away: "Transféré ailleurs",
     fraud: "Fraude",
+  },
+  extensionLabel: {
+    hot: "Populaire",
+    new: "Nouveau",
+    sale: "En promotion",
+  },
+  domainExtra: {
+    idProtection: "Protection des données du titulaire",
+    records: "Enregistrements DNS",
+    forwards: "Redirection d’e-mails",
+  },
+  extraStatus: {
+    pending: "En attente de paiement",
+    active: "Active",
+    ended: "Terminée",
   },
   ticketStatus: {
     open: "Ouvert",
@@ -270,6 +297,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transférer un domaine",
     renew: "Renouveler un domaine",
     sync: "Interroger un domaine",
+    nameservers: "Définir les serveurs de noms d’un domaine",
+    contacts: "Définir les contacts d’un domaine",
+    idProtection: "Régler la protection des données du titulaire d’un domaine",
+    forwards: "Arrêter la redirection d’e-mails d’un domaine",
     charge: "Prélever une facture",
     taxId: "Vérifier un numéro fiscal",
     taxIds: "Vérifier à nouveau les numéros fiscaux",
@@ -277,5 +308,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte aux lettres",
     daily: "Travaux quotidiens",
+    look: "Examiner les domaines hébergés",
+  },
+  leading: {
+    here: "Vers son serveur",
+    elsewhere: "Ailleurs",
+    nowhere: "Nulle part",
+    unknown: "Inconnu",
+  },
+  certificateState: {
+    valid: "Valide",
+    expiring: "Expire bientôt",
+    invalid: "Non approuvé",
+    missing: "Aucun",
+  },
+  unread: {
+    no_address: "Le nom n’a pas d’adresse.",
+    not_public: "Le nom mène à une adresse qui n’est pas sur Internet.",
+    no_answer: "Le site web n’a pas répondu à temps.",
+    no_certificate: "Le site web ne présente aucun certificat.",
+    no_end: "Le certificat n’indique pas jusqu’à quand il est valide.",
+    failed: "La connexion au site web a échoué.",
   },
 };

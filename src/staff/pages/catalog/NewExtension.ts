@@ -49,7 +49,10 @@ export const NewExtension = Html.component({
                     h.div
                       .class("form")
                       .children(fields.text(fields.cell("extension"), { label: texts.catalog.extensions.extension })),
-                    ...ExtensionInputs(h, words, texts, form, fields, data),
+                    ...ExtensionInputs(h, words, texts, form, fields, {
+                      ...data,
+                      extension: form.whole.value.extension,
+                    }),
                   );
                 },
               }),

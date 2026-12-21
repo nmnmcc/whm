@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "资料和联系人",
+    orders: "订单",
+    services: "服务",
+    domains: "域名",
+    billing: "账单、报价和付款",
+    support: "工单",
+    mails: "邮件",
+    activity: "活动日志",
+  },
   cycle: {
     free: "免费",
     onetime: "一次性",
@@ -151,13 +161,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "待注册",
+    pending_registration: "注册中",
     pending_transfer: "转入中",
     active: "正常",
     grace: "已过期，可续费",
+    redemption: "已过期，可赎回",
     expired: "已过期",
     cancelled: "已取消",
     transferred_away: "已转出",
     fraud: "欺诈",
+  },
+  extensionLabel: {
+    hot: "热门",
+    new: "新品",
+    sale: "特价",
+  },
+  domainExtra: {
+    idProtection: "注册信息保护",
+    records: "DNS 记录",
+    forwards: "邮件转发",
+  },
+  extraStatus: {
+    pending: "等待付款",
+    active: "正常",
+    ended: "已结束",
   },
   ticketStatus: {
     open: "新建",
@@ -259,6 +286,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "转入域名",
     renew: "续费域名",
     sync: "查询域名状态",
+    nameservers: "设置域名的域名服务器",
+    contacts: "设置域名的联系信息",
+    idProtection: "设置域名的注册信息保护",
+    forwards: "停止域名的邮件转发",
     charge: "自动扣款",
     taxId: "核验税号",
     taxIds: "重新核验税号",
@@ -266,5 +297,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "发送邮件",
     mailbox: "读取邮箱",
     daily: "每日任务",
+    look: "检查托管的域名",
+  },
+  leading: {
+    here: "指向其服务器",
+    elsewhere: "指向别处",
+    nowhere: "未指向任何地址",
+    unknown: "未知",
+  },
+  certificateState: {
+    valid: "有效",
+    expiring: "即将过期",
+    invalid: "不受信任",
+    missing: "无",
+  },
+  unread: {
+    no_address: "该名称没有地址。",
+    not_public: "该名称指向的地址不在互联网上。",
+    no_answer: "网站未及时响应。",
+    no_certificate: "网站未提供证书。",
+    no_end: "证书未注明有效期至何时。",
+    failed: "连接网站失败。",
   },
 };

@@ -9,6 +9,7 @@ import type { Common } from "../en/common.ts";
 const plural = pluralOf("fr");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Utilisez de 4 à 8 chiffres.",
   area_with_country: "Choisissez un pays pour cette région.",
   whole_member_state: "Seuls les taux des États membres de l’Union européenne entiers sont publiés.",
   cart_filled: "Il n’y a encore rien à commander.",
@@ -17,6 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Le nom doit contenir {{number}} et sinon seulement {{title}}, {{date}} et {{company}}.",
   country: "Choisissez un pays ou une région.",
   currency: "Saisissez les trois lettres d’une devise, par exemple EUR ou JPY.",
+  data_parts: "Choisissez les parties parmi celles proposées.",
   date: "Saisissez une date.",
   email: "Ce n’est pas une adresse e-mail.",
   end_after_start: "La fin doit venir après le début.",
@@ -24,8 +26,14 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Saisissez une extension de fichier, par exemple .pdf.",
   file_size: "Ce fichier est trop volumineux.",
   file_type: "Ce type de fichier n’est pas accepté.",
+  idn_language: "Seul un nouveau nom écrit avec d’autres lettres que a à z a une langue.",
   host: "Saisissez un nom comme example.com.",
   ip_address: "Saisissez une adresse IP, par exemple 203.0.113.10.",
+  alias_alone: "Un nom qui a un enregistrement CNAME ne peut en avoir aucun autre.",
+  ipv4_address: "Saisissez une adresse IPv4, par exemple 203.0.113.10.",
+  ipv6_address: "Saisissez une adresse IPv6, par exemple 2001:db8::10.",
+  mailbox: "Saisissez ce qui précède le @ d’une adresse, ou * pour toutes les adresses.",
+  registry_tag: "Saisissez un tag composé de lettres, de chiffres et de traits d’union, par exemple EXEMPLE-TAG.",
   mail_read: "Rien ne peut y être relevé. Indiquez d’abord un serveur de réception.",
   mail_sent: "Rien ne peut en être envoyé. Indiquez d’abord un serveur d’envoi.",
   maximum_after_minimum: "Le maximum ne peut pas être inférieur au minimum.",
@@ -43,6 +51,7 @@ const shape: Readonly<Record<Shape, string>> = {
     "Saisissez une adresse qui commence par https://, ou par http://localhost sur votre propre ordinateur, et qui ne contient pas de #.",
   second_code:
     "Saisissez les six chiffres de votre application d’authentification ou un code de récupération de 16 caractères.",
+  same_length: "Tous les comptes doivent avoir le même nombre de chiffres.",
   share: "Saisissez un pourcentage de 0 à 100.",
   single_line: "Une seule ligne est possible ici.",
   slug: "Utilisez uniquement des lettres et des chiffres, séparés par des traits d’union.",
@@ -56,6 +65,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "Cette clé n’est plus valable. Veuillez recommencer.",
   two_decimals: "Saisissez un nombre avec deux décimales au maximum.",
   unique: "Rien ne peut figurer deux fois.",
+  secure_address: "Saisissez une adresse qui commence par https://.",
   word: "Utilisez un seul mot, sans espace ni virgule.",
   number_pattern:
     "Utilisez des majuscules, des chiffres et des traits d’union, ainsi que {{number}} ou {{code}}. Un numéro compte au plus 20 caractères.",
@@ -102,6 +112,20 @@ export const common: Common = {
   pages: "Pages de cette liste",
   newest: "Les plus récents",
   older: "Plus anciens",
+  /** Which days something is about. */
+  spans: {
+    label: "Période",
+    names: {
+      this_month: "Ce mois-ci",
+      last_month: "Le mois dernier",
+      this_quarter: "Ce trimestre",
+      this_year: "Cette année",
+      twelve_months: "12 derniers mois",
+    },
+    byDays: "Choisir les dates",
+    from: "Du",
+    until: "Au",
+  },
   retry: "Réessayer",
   loading: "Chargement…",
   yes: "Oui",

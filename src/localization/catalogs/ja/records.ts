@@ -24,6 +24,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `${what}（前払い金 ${share}）`,
   rest: (share, what) => `${what}（残金 ${share}）`,
   lateFee: "支払遅延手数料",
+  late: {
+    grace: (domain) => `${domain} の期限後更新の手数料`,
+    redemption: (domain) => `${domain} の請戻手数料`,
+  },
   funds: "アカウント残高のチャージ",
   refunded: "お支払いの返金",
   withdrawn: "請求書の取消",
@@ -32,6 +36,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "未入金",
   serviceEnds: "サービスの終了",
   notRenewed: "ドメインの更新なし",
+  extraEnds: "ドメインの追加オプションを終了",
   changeWithdrawn: "変更の取下げ",
   orderWithdrawn: "注文の取消",
 };
@@ -83,7 +88,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  extensionCategory: "拡張子のカテゴリ",
   download: "ダウンロード",
+  export: "エクスポート",
   gateway: "お支払い方法",
   mailAccount: "メールアカウント",
   mailFilter: "メールフィルター",
@@ -147,6 +154,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いにまとめました`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに確認できませんでした`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
+  StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
+  CustomerDataExported: ({ parts }) =>
+    `アカウントのデータをファイルに書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
@@ -186,8 +196,20 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `ドメイン ${format.host(domain)} の移管をロック`,
       unlock: `ドメイン ${format.host(domain)} の移管ロックを解除`,
       authCode: `ドメイン ${format.host(domain)} の認証コードを取得`,
+      contacts: `ドメイン ${format.host(domain)} の連絡先を変更`,
+      verification: `ドメイン ${format.host(domain)} の登録者にメールアドレスの確認を依頼`,
+      records: `ドメイン ${format.host(domain)} の DNS レコードを変更`,
+      forwards: `ドメイン ${format.host(domain)} のメール転送を変更`,
+      idProtection: `ドメイン ${format.host(domain)} の登録者情報の非公開を設定`,
+      hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
+      release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
+      removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
+  DomainExtraOrdered: ({ domain, extra }) =>
+    `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `ドメイン ${format.host(domain)} の「${vocabulary.domainExtra[extra]}」は ${format.day(endsOn)} に終了`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,
@@ -266,6 +288,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
+  ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
@@ -274,6 +299,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: () => "日次処理を手動で開始",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
+  HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
 });
 
 export const installation: Messages["installation"] = {

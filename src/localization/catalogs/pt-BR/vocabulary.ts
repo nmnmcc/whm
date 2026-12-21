@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "Perfil e contatos",
+    orders: "Pedidos",
+    services: "Serviços",
+    domains: "Domínios",
+    billing: "Faturas, orçamentos e pagamentos",
+    support: "Chamados",
+    mails: "E-mails",
+    activity: "Registro de atividades",
+  },
   cycle: {
     free: "Grátis",
     onetime: "Pagamento único",
@@ -166,13 +176,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "Pendente",
+    pending_registration: "Registro em andamento",
     pending_transfer: "Transferência em andamento",
     active: "Ativo",
     grace: "Expirado, renovável",
+    redemption: "Expirado, em resgate",
     expired: "Expirado",
     cancelled: "Cancelado",
     transferred_away: "Transferido para outro",
     fraud: "Fraude",
+  },
+  extensionLabel: {
+    hot: "Popular",
+    new: "Novidade",
+    sale: "Em promoção",
+  },
+  domainExtra: {
+    idProtection: "Proteção de identidade",
+    records: "Registros DNS",
+    forwards: "Encaminhamento de e-mails",
+  },
+  extraStatus: {
+    pending: "Aguarda pagamento",
+    active: "Ativo",
+    ended: "Encerrado",
   },
   ticketStatus: {
     open: "Aberto",
@@ -274,6 +301,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transferir um domínio",
     renew: "Renovar um domínio",
     sync: "Consultar um domínio",
+    nameservers: "Definir os servidores de nomes de um domínio",
+    contacts: "Definir os contatos de um domínio",
+    idProtection: "Definir a proteção de identidade de um domínio",
+    forwards: "Encerrar o encaminhamento de e-mails de um domínio",
     charge: "Cobrar uma fatura",
     taxId: "Verificar um número de registro fiscal",
     taxIds: "Verificar novamente os números de registro fiscal",
@@ -281,5 +312,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de correio",
     daily: "Tarefas diárias",
+    look: "Verificar domínios hospedados",
+  },
+  leading: {
+    here: "Para o servidor dele",
+    elsewhere: "Para outro lugar",
+    nowhere: "Para lugar nenhum",
+    unknown: "Desconhecido",
+  },
+  certificateState: {
+    valid: "Válido",
+    expiring: "Expira em breve",
+    invalid: "Não confiável",
+    missing: "Nenhum",
+  },
+  unread: {
+    no_address: "O nome não tem endereço.",
+    not_public: "O nome leva a um endereço que não está na internet.",
+    no_answer: "O site não respondeu a tempo.",
+    no_certificate: "O site não apresenta nenhum certificado.",
+    no_end: "O certificado não informa até quando é válido.",
+    failed: "A conexão com o site falhou.",
   },
 };

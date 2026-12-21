@@ -10,6 +10,7 @@ import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
 import { within } from "#components/Leave";
+import { RegistrarClient } from "#components/RegistrarClient";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
@@ -255,7 +256,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   answer({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
-    clients: Layer.merge(CustomerClient.layer, SharedClient.layer),
+    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       return {
@@ -322,7 +323,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   answer({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.merge(StaffClient.layer, SharedClient.layer),
+    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer),
     viewer: HttpApiBuilder.securityDecode(staffCookie).pipe(
       Effect.flatMap(Sessions.staffOf),
       Effect.map((found) => ({ session: Option.getOrNull(found) })),

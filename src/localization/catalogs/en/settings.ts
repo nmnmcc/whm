@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "Maintenance",
     invoices: "Invoices",
     services: "Orders and services",
+    domains: "Domains",
     taxes: "Taxes",
     accounts: "Accounts",
     security: "Sign-in and security",
@@ -19,6 +20,7 @@ export const settings: Messages["settings"] = {
     content: "Help, news and network",
     mails: "Mails",
     automation: "Automation",
+    books: "Books",
   },
   setting: {
     companyName: { label: "Company name", help: "Appears on invoices, in mails and at the top of every page." },
@@ -437,18 +439,82 @@ export const settings: Messages["settings"] = {
       label: "Hour of the daily tasks",
       help: "Renewals, reminders, suspensions and the like run once a day from this hour on, in your time zone.",
     },
+    domainNoticesBefore: {
+      label: "Notices before expiry",
+      help: "How many days before a domain expires its customer and registrant are told, such as 30 and 7. For generic domains, ICANN demands one notice about a month and one about a week before.",
+    },
+    domainNoticesAfter: {
+      label: "Notices after expiry",
+      help: "How many days after a domain has expired they are told, such as 3. For generic domains, ICANN demands one within 5 days.",
+    },
+    domainsDueBefore: {
+      label: "Renewals of domains are due",
+      help: "With 0 they are due on the day on which the domain expires. A few days earlier leave time, as a domain that is renewed late can cost more or be lost.",
+    },
     syncDomainsEvery: {
       label: "Check domains every",
       help: "Each domain is compared with what its registrar knows of it.",
+    },
+    syncComingEvery: {
+      label: "Check domains on their way every",
+      help: "The same for registrations and transfers that take a while. Customers are told as soon as a domain has arrived.",
+    },
+    followRegistrars: {
+      label: "Take over what registrars say",
+      help: "If a registrar knows another expiry date, state or other name servers, the record follows. Otherwise staff find the differences in a list and decide about each.",
+    },
+    internationalNames: {
+      label: "Sell names in other scripts",
+      help: "Such as bücher.example or 例え.example. Only where the registrar of the extension registers them; customers say the language of the name, as some registries want to know it.",
     },
     nameservers: {
       label: "Default name servers",
       help: "For new domains if the customer enters none. If this is empty, the registrar uses its own.",
     },
+    domainContact: {
+      label: "Contact for all domains",
+      help: "Whoever looks after the administration, the technology and the bills of all domains, for registries. If nobody is entered, the registrant of each domain does so.",
+    },
+    lateRenewals: {
+      label: "Expired domains can still be renewed",
+      help: "For as long as their extension says, with the fees that it has. Otherwise a domain is lost here on the day after it expires.",
+    },
+    customersRelease: {
+      label: "Customers hand over domains by themselves",
+      help: "Domains of the United Kingdom go to the tag of another registrar. Otherwise only staff do that.",
+    },
+    customersRemove: {
+      label: "Customers delete domains by themselves",
+      help: "The registry deletes the domain before it expires, where the registrar offers that. Otherwise only staff have it done.",
+    },
+    premiumDomains: {
+      label: "Sell premium names",
+      help: "Registries want more for some names than for others. Customers then see what your registrar asks, with your margin, and can order and renew them year by year. Otherwise they are asked to write to you.",
+    },
+    spotlight: {
+      label: "Extensions that come first",
+      help: "One per line, at most eight. They are at the top of the results for any name, with their prices.",
+    },
+    suggestions: {
+      label: "Number of suggestions",
+      help: "How many other names that are free are shown to somebody who looks for one. 0 for none.",
+    },
+    suggestedExtensions: {
+      label: "Extensions for suggestions",
+      help: "One per line. If this is empty, the first four that are on sale.",
+    },
     keepModuleLogs: { label: "Keep the module log for", help: "Calls to panels, registrars and payment providers." },
     keepIncomingMails: {
       label: "Keep received mails for",
       help: "What people write to the departments. What is in a ticket stays there.",
+    },
+    bookAccounts: {
+      label: "Accounts of the books",
+      help: "Where the journal and DATEV put each kind of money. All have the same number of digits, as in your chart of accounts.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "The numbers by which your tax consultant knows you, and the month in which your fiscal year begins.",
     },
   },
   lookFile: {

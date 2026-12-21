@@ -1,7 +1,7 @@
 /** What a view says of another record: what it is called, and the ID that leads to it. */
 import { Schema } from "effect";
 
-import { CustomerId, InvoiceId, OrderId, ProductId, ServiceId, UserId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, OrderId, ProductId, ServiceId, UserId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { Hue, InvoiceStatus } from "./Vocabulary.ts";
@@ -17,6 +17,7 @@ export const CustomerName = Schema.Struct({
 /** Someone who signs in to accounts. */
 export const UserName = Schema.Struct({ id: UserId, name: Schema.String });
 
+export const DomainName = Schema.Struct({ id: DomainId, name: HostName });
 export const OrderName = Schema.Struct({ id: OrderId, number: Schema.String });
 export const ProductName = Schema.Struct({ id: ProductId, name: TranslatedLine });
 

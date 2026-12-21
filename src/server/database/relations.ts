@@ -67,8 +67,16 @@ export const relations = defineRelations(schema, (r) => ({
     addon: r.one.addons({ from: r.prices.addonId, to: r.addons.id }),
     value: r.one.optionValues({ from: r.prices.valueId, to: r.optionValues.id }),
   },
-  tlds: { prices: r.many.tldPrices() },
+  tlds: {
+    prices: r.many.tldPrices(),
+    fees: r.many.tldFees(),
+    categories: r.many.extensionCategories({
+      from: r.tlds.tld.through(r.tldCategories.tld),
+      to: r.extensionCategories.id.through(r.tldCategories.categoryId),
+    }),
+  },
   tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
+  tldFees: { extension: r.one.tlds({ from: r.tldFees.tld, to: r.tlds.tld, optional: false }) },
   promotions: {
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
@@ -146,6 +154,8 @@ export const relations = defineRelations(schema, (r) => ({
   invoiceItems: {
     invoice: r.one.invoices({ from: r.invoiceItems.invoiceId, to: r.invoices.id, optional: false }),
     upgrade: r.one.upgrades({ from: r.invoiceItems.upgradeId, to: r.upgrades.id }),
+    domain: r.one.domains({ from: r.invoiceItems.domainId, to: r.domains.id }),
+    domainExtra: r.one.domainExtras({ from: r.invoiceItems.domainExtraId, to: r.domainExtras.id }),
     billable: r.one.billables({ from: r.invoiceItems.billableId, to: r.billables.id }),
     correction: r.one.corrections({ from: r.invoiceItems.correctionId, to: r.corrections.id }),
   },
@@ -212,6 +222,24 @@ export const relations = defineRelations(schema, (r) => ({
   domains: {
     customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
+    tld: r.one.tlds({ from: r.domains.extension, to: r.tlds.tld, optional: false }),
+    lines: r.many.invoiceItems(),
+    notices: r.many.domainNotices(),
+    extras: r.many.domainExtras(),
+  },
+  domainFindings: {
+    domain: r.one.domains({ from: r.domainFindings.domainId, to: r.domains.id, optional: false }),
+  },
+  hostedLooks: {
+    service: r.one.services({ from: r.hostedLooks.serviceId, to: r.services.id, optional: false }),
+  },
+  domainExtras: {
+    domain: r.one.domains({ from: r.domainExtras.domainId, to: r.domains.id, optional: false }),
+    lines: r.many.invoiceItems(),
+  },
+  domainNotices: {
+    domain: r.one.domains({ from: r.domainNotices.domainId, to: r.domains.id, optional: false }),
+    mails: r.many.emailLogs({ from: r.domainNotices.mailId, to: r.emailLogs.mailId }),
   },
   billables: {
     customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
-import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
+import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
@@ -22,6 +22,7 @@ import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
 import * as Drivers from "#server/modules/Drivers";
+import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
@@ -42,7 +43,7 @@ const core = Program.core.pipe(
 
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.merge(Program.mails, Drivers.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer)),
+  Layer.provideMerge(Layer.mergeAll(Imap.layer, Smtp.layer, Thread.layer, Undici.layer, Internet.layer, NodeDns.layer)),
   Layer.provideMerge(core),
 );
 

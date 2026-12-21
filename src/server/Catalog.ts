@@ -91,5 +91,6 @@ export const choices = Effect.gen(function* () {
       columns: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
+    extensionCategories: yield* read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } }),
   } satisfies CatalogChoices;
 }).pipe(Effect.withSpan("Catalog.choices"));

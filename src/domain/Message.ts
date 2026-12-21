@@ -4,6 +4,7 @@
  */
 import { Array, Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   ContactId,
@@ -22,6 +23,7 @@ import {
   TicketReplyId,
 } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
 import { LockableField, type MailKind, RefusedMail, SignInChange, type StaffNotice } from "./Vocabulary.ts";
@@ -88,8 +90,15 @@ export const Message = Schema.TaggedUnion({
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
+  DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
+  /** It did not come, for a reason in the words of the registrar. */
+  DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
+  /** Before a domain expires, after it has, and when nobody can renew it any more. */
+  DomainExpiring: { domainId: DomainId },
+  DomainExpired: { domainId: DomainId },
+  DomainEnded: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
   /** wsctl has closed a ticket because nobody answered any more. */
@@ -100,6 +109,8 @@ export const Message = Schema.TaggedUnion({
   MailRefused: { subject: Schema.String, reason: RefusedMail },
   QuoteDelivered: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** The statement of the account for some days. */
+  Statement: { customerId: CustomerId, span: Span },
   /** An authority says that the tax number of the customer is not valid. */
   TaxIdUnknown: { checkId: TaxIdCheckId },
   /** Written by staff for one occasion. */
@@ -132,11 +143,17 @@ export const Message = Schema.TaggedUnion({
   StaffFailure: { failureId: FailureId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
+  /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
+  StaffDomains: { day: CalendarDate },
 });
 export type Message = typeof Message.Type;
 
 export const MessageName = Schema.Literals(Struct.keys(Message.cases));
 export type MessageName = typeof MessageName.Type;
+
+/** The messages that tell of the expiry of a domain. Registrars have to prove that they were sent. */
+export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired", "DomainEnded"]);
+export type ExpiryMessage = typeof ExpiryMessage.Type;
 
 /** A message whose link lets its reader into an account. Nobody else may get it. */
 export type PrivateMessage = Extract<Message, { readonly link: string }>;
@@ -150,6 +167,7 @@ export const noticeOf = {
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
   StaffVisitorBlocked: "security",
+  StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -183,8 +201,13 @@ export const kinds: Record<Purpose, MailKind> = {
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   DomainRegistered: "domain",
+  DomainTransferBegun: "domain",
   DomainTransferred: "domain",
+  DomainTransferFailed: "domain",
   DomainRenewed: "domain",
+  DomainExpiring: "domain",
+  DomainExpired: "domain",
+  DomainEnded: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
   TicketClosed: "support",
@@ -192,6 +215,7 @@ export const kinds: Record<Purpose, MailKind> = {
   MailRefused: "support",
   QuoteDelivered: "invoice",
   CommissionPaid: "affiliate",
+  Statement: "invoice",
   TaxIdUnknown: "invoice",
   Customer: "general",
   Service: "product",
@@ -207,6 +231,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffMention: "staff",
   StaffFailure: "staff",
   StaffVisitorBlocked: "staff",
+  StaffDomains: "staff",
 };
 
 /**

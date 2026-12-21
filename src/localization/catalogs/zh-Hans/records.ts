@@ -24,6 +24,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `预付款（${share}）：${what}`,
   rest: (share, what) => `余款（${share}）：${what}`,
   lateFee: "逾期付款费用",
+  late: {
+    grace: (domain) => `${domain} 逾期续费的费用`,
+    redemption: (domain) => `${domain} 的赎回费用`,
+  },
   funds: "账户余额充值",
   refunded: "付款已退还",
   withdrawn: "账单已取消",
@@ -32,6 +36,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "未付款",
   serviceEnds: "服务不再继续",
   notRenewed: "域名不再续费",
+  extraEnds: "域名附加服务已结束",
   changeWithdrawn: "变更已撤回",
   orderWithdrawn: "订单已取消",
 };
@@ -83,7 +88,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  extensionCategory: "后缀分类",
   download: "下载文件",
+  export: "导出",
   gateway: "付款方式",
   mailAccount: "邮件账户",
   mailFilter: "邮件过滤条件",
@@ -146,6 +153,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
+  StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
+  CustomerDataExported: ({ parts }) =>
+    `将账户数据导出为文件：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
@@ -185,8 +195,19 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `锁定域名 ${format.host(domain)}，禁止转移`,
       unlock: `解锁域名 ${format.host(domain)}，允许转移`,
       authCode: `获取域名 ${format.host(domain)} 的转移码`,
+      contacts: `修改域名 ${format.host(domain)} 的联系信息`,
+      verification: `请域名 ${format.host(domain)} 的注册人验证电子邮箱`,
+      records: `修改域名 ${format.host(domain)} 的 DNS 记录`,
+      forwards: `修改域名 ${format.host(domain)} 的邮件转发`,
+      idProtection: `设置域名 ${format.host(domain)} 的注册信息保护`,
+      hosts: `更改域名 ${format.host(domain)} 下的域名服务器`,
+      release: `将域名 ${format.host(domain)} 移交给其他注册商`,
+      removal: `申请删除域名 ${format.host(domain)}`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `${on ? "开启" : "关闭"}域名 ${format.host(domain)} 的自动续费`,
+  DomainExtraOrdered: ({ domain, extra }) => `为域名 ${format.host(domain)} 订购“${vocabulary.domainExtra[extra]}”`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `域名 ${format.host(domain)} 的“${vocabulary.domainExtra[extra]}”将于 ${format.day(endsOn)} 结束`,
   AffiliateJoined: () => "加入推广计划",
   CommissionPaid: ({ amount }) => `将佣金 ${format.money(amount)} 转为余额`,
   CommissionApproved: ({ amount }) => `批准佣金 ${format.money(amount)}`,
@@ -261,6 +282,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了页面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) => `从 ${registrar} 导入了 ${format.number(extensions)} 个后缀的价格`,
+  ExtensionsChanged: ({ extensions }) => `批量修改了 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加了 ${format.number(rules)} 条税务规则`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
@@ -269,6 +292,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: () => "手动启动每日任务",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
+  HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
 });
 
 export const installation: Messages["installation"] = {

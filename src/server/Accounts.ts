@@ -191,7 +191,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* (prof
   yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
   return Array.isReadonlyArrayNonEmpty(changes)
-    ? yield* mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes })
+    ? yield* Effect.asVoid(mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes }))
     : undefined;
 });
 

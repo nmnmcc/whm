@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Renouvellements attendus",
+      about:
+        "Ce que les services, options supplémentaires et domaines actifs qui se renouvellent rapporteront au cours des douze prochains mois, par mois d’échéance, au montant convenu et après remise des groupes de clients. Les services dont le client a demandé la résiliation n’y figurent pas.",
+    },
+    year_on_year: {
+      title: "Comparaison avec l’année précédente",
+      about:
+        "Revenu net, nouveaux clients et commandes de chaque mois, à côté du même mois un an plus tôt. Les clients et leurs commandes comptent dans la devise du client.",
+    },
+    countries: {
+      title: "Clients par pays",
+      about:
+        "Les comptes qui ne sont pas fermés, par pays de leur adresse, et combien d’entre eux ont un service actif.",
+    },
+    lifetimes: {
+      title: "Durée de vie des services",
+      about:
+        "Combien de services et de domaines sont encore actifs et combien ont pris fin, et combien de mois ils ont duré en moyenne : de leur enregistrement jusqu’à leur fin, ou jusqu’à aujourd’hui. Les options supplémentaires n’y figurent pas, car le jour où l’une d’elles prend fin n’est pas conservé.",
+    },
+    daily: {
+      title: "Activité par jour",
+      about:
+        "Commandes passées et acceptées, factures émises et payées, demandes ouvertes et traitées, et demandes de résiliation de chaque jour.",
+    },
     income: {
       title: "Revenus par mois",
       about: "Paiements reçus, remboursements et frais des prestataires de paiement.",
@@ -53,6 +78,16 @@ export const report: Messages["report"] = {
     affiliates: { title: "Affiliation", about: "Clients apportés par vos affiliés, et ce que cela leur a rapporté." },
     cancellations: { title: "Résiliations", about: "Services dont la résiliation a été demandée, et pourquoi." },
     domains: { title: "Domaines arrivant à expiration", about: "Domaines qui expirent dans les 60 jours." },
+    domain_notices: {
+      title: "Avis d’expiration",
+      about:
+        "Qui a été prévenu, et quand, qu’un domaine expire ou a expiré, comme preuve pour les registres. Les jours avant l’expiration sont négatifs.",
+    },
+    hosted_domains: {
+      title: "Domaines hébergés",
+      about:
+        "Où menaient les noms des domaines hébergés et quels certificats présentaient leurs sites web lors du dernier examen, en commençant par ceux qui demandent une intervention.",
+    },
     servers: { title: "Charge des serveurs", about: "Nombre de services sur chaque serveur." },
     support: {
       title: "Assistance par service",
@@ -69,6 +104,22 @@ export const report: Messages["report"] = {
     opinions: { title: "Avis sur les demandes", about: "Ce que les clients ont dit une fois leur demande fermée." },
   },
   column: {
+    renewals: "Renouvellements",
+    expected: "Attendu",
+    netYearBefore: "Net un an plus tôt",
+    newCustomersYearBefore: "Nouveaux clients un an plus tôt",
+    ordersYearBefore: "Commandes un an plus tôt",
+    customers: "Clients",
+    live: "Encore actifs",
+    ended: "Terminés",
+    months: "Mois en moyenne",
+    newOrders: "Commandes passées",
+    acceptedOrders: "Commandes acceptées",
+    invoicesIssued: "Factures émises",
+    invoicesPaid: "Factures payées",
+    ticketsOpened: "Demandes ouvertes",
+    ticketsAnswered: "Demandes traitées",
+    cancellations: "Demandes de résiliation",
     administrator: "Membre de l’équipe",
     opinions: "Avis",
     givenOn: "Donné le",
@@ -118,6 +169,9 @@ export const report: Messages["report"] = {
     reason: "Motif",
     registrar: "Bureau d’enregistrement",
     expiresOn: "Expire le",
+    daysFromExpiry: "Jours depuis l’expiration",
+    recipient: "Destinataire",
+    sentOn: "Envoyé le",
     autoRenew: "Renouvellement automatique",
     server: "Serveur",
     module: "Module",
@@ -129,6 +183,40 @@ export const report: Messages["report"] = {
     stillOpen: "Encore ouverts",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
+    company: "Société",
+    phone: "Téléphone",
+    language: "Langue",
+    group: "Groupe de clients",
+    status: "Statut",
+    marketing: "Souhaite recevoir actualités et offres",
+    registeredOn: "Enregistré le",
+    lastSignIn: "Dernière connexion",
+    nextDue: "Prochaine échéance",
+    recurring: "Montant récurrent",
+    number: "Numéro",
+    issuedOn: "Émise le",
+    dueOn: "Échéance",
+    paidOn: "Payée le",
+    subtotal: "Sous-total",
+    taxes: "Taxes",
+    total: "Total",
+    paid: "Payé",
+    cycle: "Périodicité",
+    day: "Date",
+    invoice: "Facture",
+    reference: "Référence",
+    amount: "Montant",
+    fee: "Frais",
+    description: "Libellé",
+    document: "Pièce",
+    debitAccount: "Compte débité",
+    creditAccount: "Compte crédité",
+    leading: "Mène vers",
+    addresses: "Adresses",
+    certificate: "Certificat",
+    issuer: "Émis par",
+    validUntil: "Valide jusqu’au",
+    checkedOn: "Examiné le",
   },
   age: {
     not_due: "Non échu",

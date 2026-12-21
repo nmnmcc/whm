@@ -2,6 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import type { HoldKind } from "#domain/Hold";
+import type { CertificateState, Leading } from "#domain/Hosted";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
   ContactState,
@@ -79,9 +80,11 @@ export const ServiceBadge = badge<ServiceStatus>((names) => names.serviceStatus,
 
 export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   pending: "warn",
+  pending_registration: "warn",
   pending_transfer: "warn",
   active: "good",
   grace: "bad",
+  redemption: "bad",
   expired: "bad",
   cancelled: "quiet",
   transferred_away: "quiet",
@@ -104,6 +107,21 @@ export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatu
 /** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
 export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
   TicketBadge(h, words, status.id === "customer_reply" ? { ...status, id: "open" } : status);
+
+/** A domain that leads elsewhere may do so on purpose, as its websites are elsewhere. */
+export const LeadingBadge = badge<Leading>((names) => names.leading, {
+  here: "good",
+  elsewhere: "warn",
+  nowhere: "bad",
+  unknown: "quiet",
+});
+
+export const CertificateBadge = badge<CertificateState>((names) => names.certificateState, {
+  valid: "good",
+  expiring: "warn",
+  invalid: "bad",
+  missing: "bad",
+});
 
 export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
   reported: "bad",

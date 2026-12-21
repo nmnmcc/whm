@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
       customers: "客戶變更資料",
       failures: "失敗的工作",
       security: "員工登入失敗次數過多",
+      domains: "與註冊商的差異",
     },
   },
   keys: {

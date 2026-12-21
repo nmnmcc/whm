@@ -28,6 +28,7 @@ import { isVerified } from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -35,6 +36,7 @@ import * as Limits from "./Limits.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofProduct } from "./Reference.ts";
+import * as Renewals from "./Renewals.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -133,7 +135,7 @@ const sealed = (domain: CartDomain) =>
 const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing.PricedDomain, registrant: Registrant) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, firstAmount, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
   const { id } = yield* known(
     first(
       writer
@@ -150,15 +152,19 @@ const addDomain = Effect.fnUntraced(function* (orderId: OrderId, priced: Pricing
           registeredOn: period.start,
           nextDue: period.start,
           nextInvoice: period.end,
-          idProtection: item.idProtection && tld.idProtection,
           authCode: yield* sealed(item),
+          premium,
           registrant,
           nameservers: item.nameservers,
+          language: item.language,
         })
         .returning({ id: tables.domains.id }),
     ),
   );
-  return { ...line, domainId: id } satisfies Invoices.Line;
+  const extraLines = yield* Effect.forEach(extras, (extra) =>
+    Effect.map(Domains.addExtra(id, extra), (domainExtraId) => ({ ...extra.line, domainExtraId })),
+  );
+  return [{ ...line, domainId: id }, ...extraLines] satisfies ReadonlyArray<Invoices.Line>;
 });
 
 const addDomains = Effect.fnUntraced(function* (
@@ -168,7 +174,7 @@ const addDomains = Effect.fnUntraced(function* (
 ) {
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
-  return yield* Effect.forEach(domains, (domain) => addDomain(orderId, domain, registrant));
+  return Array.flatten(yield* Effect.forEach(domains, (domain) => addDomain(orderId, domain, registrant)));
 });
 
 /**
@@ -187,7 +193,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     return yield* Ledger.refuse("email_not_verified");
   }
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
-  const priced = yield* Pricing.cart(cart, yield* Pricing.buyerOf(customer));
+  const buyer = yield* Pricing.buyerOf(customer);
+  const renewals = yield* Renewals.priced(cart.renewals, buyer);
+  const priced = yield* Pricing.cart(cart, buyer, renewals);
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   yield* takeStock(
@@ -215,6 +223,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   if (customer.status === "inactive") yield* Accounts.mark("active");
   const services = yield* Effect.forEach(priced.products, (product) => addService(order.id, product));
   const domains = yield* addDomains(order.id, priced.domains, registrant);
+  yield* Renewals.take(renewals);
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) yield* Affiliates.refer(affiliate.id, Array.map(services, Struct.get("id")));
 
@@ -227,9 +236,16 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
     { discard: true },
   );
   const invoice = yield* Invoices.raise({
-    lines: [...Array.flatMap(services, Struct.get("lines")), ...domains],
+    lines: [
+      ...Array.flatMap(services, Struct.get("lines")),
+      ...domains,
+      ...Array.flatMap(renewals, Struct.get("lines")),
+    ],
     due: today,
     orderId: order.id,
+    // It takes the place of a bill that would have been charged.
+    owed:
+      priced.products.length + priced.domains.length === 0 && Array.every(renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
     announce: true,
   });
@@ -300,7 +316,7 @@ const find = (id: OrderId) =>
         invoice: { columns: { id: true, status: true } },
         services: { columns: { id: true, productId: true, status: true }, with: { product: true } },
         addons: { columns: { id: true } },
-        domains: { columns: { id: true } },
+        domains: { columns: { id: true, status: true }, with: { tld: { columns: { acceptanceRequired: true } } } },
       },
     });
   });
@@ -333,6 +349,7 @@ const activate = Effect.fnUntraced(function* (order: Found) {
     (service) => provision(service.id, "create"),
     { discard: true },
   );
+  yield* Domains.accepted(order.id);
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
 });
 
@@ -341,11 +358,12 @@ export const accept = Effect.fn("Orders.accept")(function* (id: OrderId) {
   return order.status === "pending" ? yield* activate(order) : yield* Ledger.refuse("order_not_pending");
 });
 
-/** Accepts an order because it is paid, if the operator wants that. */
+/** Accepts an order because it is paid, if the operator wants that and none of its domains has to wait for staff. */
 export const paid = Effect.fn("Orders.paid")(function* (id: OrderId) {
   const { settings } = yield* Office;
   const order = yield* known(find(id));
-  if (settings.acceptPaidOrders && order.status === "pending") yield* activate(order);
+  const waits = Array.some(order.domains, ({ status, tld }) => status === "pending" && tld.acceptanceRequired);
+  if (settings.acceptPaidOrders && order.status === "pending" && !waits) yield* activate(order);
 });
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
@@ -366,26 +384,29 @@ export const withdraw = Effect.fn("Orders.withdraw")(function* (id: OrderId, sta
     .update(serviceAddons)
     .set({ status })
     .where(and(eq(serviceAddons.orderId, id), eq(serviceAddons.status, "pending")));
-  yield* writer
+  const unregistered = yield* writer
     .update(domains)
     .set({ status })
-    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])));
+    .where(and(eq(domains.orderId, id), inArray(domains.status, ["pending", "pending_transfer"])))
+    .returning({ id: domains.id });
+  yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* takeStock(Array.map(ended, Struct.get("productId")), -1);
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "unpaid") {
     const idle = Array.filter(order.services, (service) => !isRunning(service));
-    const withdrawn = new Set<string | null>(
-      Array.map([...idle, ...order.addons, ...order.domains], ({ id: each }) => each),
-    );
+    const withdrawn = new Set<string | null>(Array.map([...idle, ...order.addons], ({ id: each }) => each));
     const { items } = yield* Ledger.invoiceOf(order.invoice.id);
     const { messages } = yield* accountWording;
-    yield* Invoices.unbill(
-      Array.filter(
-        items,
-        ({ domainId, serviceAddonId, serviceId, standing }) =>
-          standing === "billed" && withdrawn.has(serviceId ?? serviceAddonId ?? domainId),
-      ),
-      messages.invoice.orderWithdrawn,
+    // Every line about a domain belongs to this order alone: what it registers, renews or adds to one.
+    const dropped = Array.filter(
+      items,
+      ({ domainExtraId, domainId, serviceAddonId, serviceId, standing }) =>
+        standing === "billed" &&
+        (Predicate.isNotNull(domainId) ||
+          Predicate.isNotNull(domainExtraId) ||
+          withdrawn.has(serviceId ?? serviceAddonId)),
     );
+    yield* Invoices.unbill(dropped, messages.invoice.orderWithdrawn);
+    yield* Renewals.resume(dropped);
   }
   return yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
 });
@@ -430,13 +451,23 @@ export const list = Effect.fn("Orders.list")(function* (filter: OrderFilter) {
 
 const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  const { ip, customer, promotion, services, total, ...order } = yield* asked(
+  const { ip, customer, invoice, promotion, services, total, ...order } = yield* asked(
     read.query.orders.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { id: true, number: true, status: true, total: true, placedOn: true, notes: true, ip: true },
       with: {
         customer: ofCustomer,
-        invoice: ofInvoice,
+        invoice: {
+          ...ofInvoice,
+          with: {
+            items: {
+              columns: { periodEnd: true },
+              where: { kind: "domain_renew" },
+              with: { domain: { columns: { id: true, name: true } } },
+              orderBy: { id: "asc" },
+            },
+          },
+        },
         promotion: { columns: { code: true } },
         services: {
           columns: { id: true, domain: true, status: true },
@@ -454,8 +485,14 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
   const { money: currency, ...owner } = customer;
   const own: OrderView = {
     ...order,
+    invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
     total: { amount: total, currency },
     promotion: promotion?.code ?? null,
+    renewals: Array.filterMap(invoice?.items ?? [], ({ domain, periodEnd }) =>
+      Predicate.isNull(domain) || Predicate.isNull(periodEnd)
+        ? Result.failVoid
+        : Result.succeed({ ...domain, until: periodEnd }),
+    ),
     services: Array.map(services, ({ product, ...service }) => ({ ...service, product: product.name })),
   };
   return { own, customer: owner, ip };

@@ -74,6 +74,7 @@ export const noticeNeeds: Record<StaffNotice, Permission> = {
   customers: "customers",
   failures: "logs",
   security: "all",
+  domains: "services",
 };
 
 /** Whether these permissions include all of those. */

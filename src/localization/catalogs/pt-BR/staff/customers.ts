@@ -180,6 +180,47 @@ export const customers: StaffTexts["customers"] = {
     date: "Data",
     reason: "Motivo",
     by: "Alterado por",
+    invoice: "Faturar crédito",
+    invoiceAbout:
+      "Uma fatura do valor, que vira crédito quando for paga, por exemplo para um cliente que paga adiantado. Ela é enviada ao cliente por e-mail.",
+    invoiceSubmit: "Emitir a fatura",
+  },
+  statement: {
+    download: "Baixar (PDF)",
+    send: "Enviar por e-mail",
+    sent: "Está a caminho do cliente.",
+  },
+  data: {
+    about:
+      "Tudo o que é guardado sobre o cliente, em um único arquivo JSON, por exemplo para um cliente que pergunta o que você sabe sobre ele. Senhas, segredos e os arquivos dos chamados não estão nele. Cada download fica no registro de atividades do cliente.",
+    parts: "O que contém",
+    download: "Baixar (JSON)",
+    nothing: "Escolha pelo menos uma parte.",
+  },
+  totals: {
+    title: "Totais",
+    standing: {
+      paid: "Pagas",
+      open: "Em aberto, ainda não vencidas",
+      overdue: "Vencidas",
+      draft: "Rascunhos",
+      cancelled: "Canceladas",
+      refunded: "Reembolsadas",
+    },
+    count: "Quantidade",
+    sum: "Valor",
+    received: "Recebido",
+    refunded: "Devolvido",
+    fees: "Taxas dos provedores de pagamento",
+    net: "Receita líquida",
+    months: "Meses como cliente",
+    live: (going: Count, all: Count) =>
+      plural(going, {
+        one: `${going.text} ativo, ${all.text} no total`,
+        many: `${going.text} ativos, ${all.text} no total`,
+        other: `${going.text} ativos, ${all.text} no total`,
+      }),
+    open: (going: Count, all: Count) => `${going.text} em aberto, ${all.text} no total`,
   },
   groups: {
     intro: "O que vale para clientes que pertencem ao mesmo conjunto, como um desconto em tudo o que pedem.",

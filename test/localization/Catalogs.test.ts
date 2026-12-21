@@ -11,7 +11,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, CustomerStatus, DocumentKind, PlanState } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -33,6 +33,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
   email: ["ada@example.org"],
+  endsOn: ["2026-03-01"],
+  extensions: [1, 340],
+  extra: DomainExtra.literals,
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
@@ -52,6 +55,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   on: [true, false],
   order: ["ORD-17"],
   owner: ["Grace Hopper"],
+  parts: [["billing", "mails"]],
   payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
   quote: ["QUO-3"],
@@ -60,10 +64,13 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
+  registrar: ["Namecheap"],
   rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
+  services: [1, 75],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
   status: CustomerStatus.literals,
   state: PlanState.literals,
   subject: ["Maintenance"],
@@ -103,9 +110,11 @@ const inWords = HashSet.make(
   "_tag",
   "action",
   "document",
+  "extra",
   "hold",
   "kind",
   "language",
+  "parts",
   "record",
   "state",
   "status",

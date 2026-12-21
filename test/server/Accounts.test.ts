@@ -118,7 +118,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ registration: "order" });
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const cart = { products: [World.cartProduct(product)], domains: [], promotion: null };
+      const cart = { products: [World.cartProduct(product)], domains: [], renewals: [], promotion: null };
       assert.strictEqual(yield* answer(register()), "registration_with_order");
       const gone = { ...World.cartProduct(product), cycle: "annually" } as const;
       assert.strictEqual(yield* answer(register({ cart: { ...cart, products: [gone] } })), "cycle_not_offered");

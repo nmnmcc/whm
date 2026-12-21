@@ -160,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
         World.onAccount(
           id,
           Orders.place({
-            cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+            cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], promotion: null },
             registrant: null,
             gateway: null,
             notes: "",

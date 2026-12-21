@@ -19,6 +19,7 @@ export const profile = {
       customers: "Details that customers change",
       failures: "Failed tasks",
       security: "Too many failed sign-ins of staff",
+      domains: "Differences at registrars",
     },
   },
   keys: {

@@ -139,6 +139,31 @@ export const CustomerView = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 
+/** How staff count invoices: an unpaid one is open until its day is over, and overdue after. */
+export const InvoiceStanding = Schema.Literals(["paid", "open", "overdue", "draft", "cancelled", "refunded"]);
+export type InvoiceStanding = typeof InvoiceStanding.Type;
+
+/** How many records of a kind are still going, such as live services or tickets that are not done, and how many there are. */
+const Going = Schema.Struct({ going: Schema.Int, all: Schema.Int });
+
+/** What an account comes to, for staff. */
+export const CustomerTotals = Schema.Struct({
+  /** Each standing once, in its order, with how many invoices and what they were issued for. */
+  invoices: Schema.Array(Schema.Struct({ standing: InvoiceStanding, count: Schema.Int, sum: Money })),
+  /** Money that came in, went back and was kept by providers. A payment that was struck is in none of them. */
+  received: Money,
+  refunded: Money,
+  fees: Money,
+  net: Money,
+  services: Going,
+  domains: Going,
+  quotes: Going,
+  tickets: Going,
+  /** Whole months since the account was opened. */
+  months: Schema.Int,
+});
+export type CustomerTotals = typeof CustomerTotals.Type;
+
 /** A line in the list of customers. */
 export const CustomerEntry = Schema.Struct({
   id: CustomerId,
