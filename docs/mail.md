@@ -46,6 +46,7 @@ sent later. The links to reset a password are held back as well.
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
+| To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
 services, domains and support. Mails with a link to a password go to the person alone.

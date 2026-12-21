@@ -13,9 +13,10 @@ import {
 } from "../Billables.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
+import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
-import { BillableId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
+import { BillableId, CorrectionId, CustomerId, DisputeId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
   Deferral,
   InvoiceEdit,
@@ -219,6 +220,28 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
+    HttpApiEndpoint.get("disputes", "/disputes", {
+      query: DisputeFilter,
+      success: Page(DisputeEntry),
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** A dispute, with a first draft of its evidence until staff write their own. */
+    HttpApiEndpoint.get("dispute", "/disputes/:id", {
+      params: { id: DisputeId },
+      success: DisputeView,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** Gives the payment provider evidence for the bank. Submitted, it can change no more. */
+    HttpApiEndpoint.put("answerDispute", "/disputes/:id/evidence", {
+      params: { id: DisputeId },
+      payload: Answer,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.answer"),
+    /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
+    HttpApiEndpoint.post("acceptDispute", "/disputes/:id/acceptance", {
+      params: { id: DisputeId },
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.close"),
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {
       params: customer,
       query: CreditFilter,

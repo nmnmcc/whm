@@ -146,6 +146,13 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
   PayMethodChanged: ({ label }) => `修改付款方式 ${label}`,
+  PayMethodLapsed: ({ label }) => `付款方式 ${label} 已無法扣款，已移除`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `客戶對付款 ${payment} 中的 ${format.money(amount)} 提出爭議（${reference}）`,
+  DisputeChanged: ({ reference, state }) => `爭議 ${reference}：${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `提交爭議 ${reference} 的證據` : `撰寫爭議 ${reference} 的證據`,
+  DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,
   OrderPlaced: ({ order }) => `送出訂單 ${order}`,
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,

@@ -308,6 +308,14 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Aufgabe wiederholen oder verwerfen:\n{{link}}",
       ),
     },
+    StaffDispute: {
+      subject: "Angefochten: {{amount}} von {{customer}}",
+      body: paragraphs(
+        "{{customer}} ficht {{amount}} der Zahlung {{payment}} über {{gateway}} an. Grund: {{reason}}",
+        "{{#dueBy}}Sie können bis {{dueBy}} antworten.{{/dueBy}}{{^dueBy}}Vorerst ist keine Antwort nötig.{{/dueBy}}",
+        "Hier finden Sie den Streitfall:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,

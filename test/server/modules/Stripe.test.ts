@@ -1,6 +1,6 @@
 import { NodeCrypto } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Context, Effect, Layer, pipe, Record, Redacted, String, Struct } from "effect";
+import { Array, Context, DateTime, Effect, Layer, Option, pipe, Record, Redacted, String, Struct } from "effect";
 import { Mac } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { Headers } from "effect/http";
@@ -1040,6 +1040,169 @@ describe("Keeping a payment method with Stripe", () => {
           { "card[exp_month]": "11", "card[exp_year]": "2030", "billing_details[address]": "" },
         ],
       );
+    }),
+  );
+});
+
+/** A dispute as Stripe describes it, with what is changed of it. */
+const dispute = (changes: Readonly<Record<string, string>> = {}): string =>
+  pipe(
+    {
+      id: '"du_1"',
+      object: '"dispute"',
+      amount: "12345",
+      currency: '"usd"',
+      charge: '"ch_1"',
+      payment_intent: '"pi_1"',
+      reason: '"fraudulent"',
+      status: '"needs_response"',
+      evidence_details: `{"due_by":${now + 7 * 86_400},"has_evidence":false,"past_due":false,"submission_count":0}`,
+      balance_transactions: '[{"id":"txn_2","amount":-12345,"fee":1500,"currency":"usd"}]',
+      is_charge_refundable: "false",
+      livemode: "false",
+      metadata: "{}",
+      ...changes,
+    },
+    Record.toEntries,
+    Array.map(([name, value]) => `"${name}":${value}`),
+    Array.join(","),
+    (fields) => `{${fields}}`,
+  );
+
+const disputed: Event = {
+  _tag: "Disputed",
+  payment: "pi_1",
+  reference: "du_1",
+  amount: money(123_45, "USD", 2),
+  reason: "fraudulent",
+  state: "answer",
+  dueBy: DateTime.makeUnsafe((now + 7 * 86_400) * 1000),
+  fee: null,
+  takesBack: true,
+};
+
+const evidence = {
+  productDescription: "Web hosting, plan S, set up on order",
+  customerName: "Lena Weber",
+  customerEmailAddress: "lena@example.com",
+  billingAddress: "",
+  serviceDate: "2026-11",
+  accessActivityLog: "",
+  cancellationPolicyDisclosure: "",
+  refundPolicyDisclosure: "",
+  uncategorizedText: "",
+};
+
+/** Where a dispute stands, as the driver reports it after Stripe changed it so. */
+const stateAfter = (changes: Readonly<Record<string, string>>) =>
+  Effect.map(
+    notify(about("charge.dispute.closed", dispute(changes)), {
+      "GET /v1/disputes/du_1": ok(dispute(changes)),
+      "GET /v1/payment_intents/pi_1": ok(intent()),
+    }),
+    ({ events }) => Array.map(events, (event) => (event._tag === "Disputed" ? [event.state, event.fee] : [])),
+  );
+
+const mandate = (status: string) =>
+  `{"id":"mandate_1","object":"mandate","payment_method":"pm_1","status":"${status}","type":"multi_use"}`;
+
+describe("Disputes at Stripe", () => {
+  it.effect("are reported as Stripe tells them when it is asked, if their payment is ours", () =>
+    Effect.gen(function* () {
+      const asked = {
+        "GET /v1/disputes/du_1": ok(dispute()),
+        "GET /v1/payment_intents/pi_1": ok(intent()),
+      };
+      // What the notification says of the dispute does not count.
+      const told = yield* notify(about("charge.dispute.created", dispute({ status: '"lost"' })), asked);
+      assert.deepStrictEqual(told, {
+        calls: ["GET /v1/disputes/du_1", "GET /v1/payment_intents/pi_1"],
+        events: [disputed],
+      });
+      const strangers = yield* notify(about("charge.dispute.updated", dispute()), {
+        ...asked,
+        "GET /v1/payment_intents/pi_1": ok(intent(foreign)),
+      });
+      assert.deepStrictEqual(strangers.events, []);
+    }),
+  );
+
+  it.effect("are where Stripe says, and a lost one tells the fee", () =>
+    Effect.gen(function* () {
+      const noAnswer = '{"due_by":0,"has_evidence":false,"past_due":false,"submission_count":0}';
+      const states = yield* Effect.forEach(
+        [
+          { status: '"warning_needs_response"' },
+          // A bank debit that the bank lets nobody answer.
+          { status: '"needs_response"', evidence_details: noAnswer },
+          { status: '"under_review"' },
+          { status: '"won"' },
+          { status: '"warning_closed"' },
+          { status: '"lost"' },
+        ],
+        stateAfter,
+      );
+      assert.deepStrictEqual(states, [
+        [["answer", null]],
+        [["waits", null]],
+        [["waits", null]],
+        [["won", null]],
+        [["won", null]],
+        [["lost", money(15_00, "USD", 2)]],
+      ]);
+    }),
+  );
+
+  it.effect("are answered with evidence, which Stripe sends to the bank if asked to", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, {
+        "POST /v1/disputes/du_1": ok(dispute({ status: '"under_review"' })),
+        "GET /v1/payment_intents/pi_1": ok(intent()),
+      });
+      const events = yield* gateway.answer("du_1", evidence, true);
+      assert.deepStrictEqual(events, [{ ...disputed, state: "waits", dueBy: null }]);
+      const sent = Array.findFirst(yield* calls, ([command]) => command === "POST /v1/disputes/du_1");
+      assert.deepInclude(Option.getOrUndefined(sent)?.[1], {
+        "evidence[product_description]": "Web hosting, plan S, set up on order",
+        "evidence[customer_name]": "Lena Weber",
+        "evidence[customer_email_address]": "lena@example.com",
+        "evidence[service_date]": "2026-11",
+        "evidence[uncategorized_text]": "",
+        submit: "true",
+      });
+    }),
+  );
+
+  it.effect("are given up by closing them", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, {
+        "POST /v1/disputes/du_1/close": ok(dispute({ status: '"lost"' })),
+        "GET /v1/payment_intents/pi_1": ok(intent()),
+      });
+      const events = yield* gateway.accept("du_1");
+      assert.deepStrictEqual(events, [{ ...disputed, state: "lost", dueBy: null, fee: money(15_00, "USD", 2) }]);
+      assert.include(
+        Array.map(yield* calls, ([command]) => command),
+        "POST /v1/disputes/du_1/close",
+      );
+      const wrong = yield* Effect.flip(gateway.accept("../charges"));
+      assert.strictEqual(wrong._tag, "ModuleError");
+    }),
+  );
+});
+
+describe("Mandates at Stripe", () => {
+  it.effect("that end make the bank account that they belong to lapse", () =>
+    Effect.gen(function* () {
+      const answers = (status: string) => ({
+        "GET /v1/mandates/mandate_1": ok(mandate(status)),
+        "GET /v1/payment_methods/pm_1": ok(sepa),
+        "GET /v1/customers/cus_1": ok(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`),
+      });
+      const ended = yield* notify(about("mandate.updated", mandate("active")), answers("inactive"));
+      assert.deepStrictEqual(ended.events, [{ _tag: "Lapsed", token: Redacted.make("cus_1|pm_1") }]);
+      const going = yield* notify(about("mandate.updated", mandate("inactive")), answers("active"));
+      assert.deepStrictEqual(going.events, []);
     }),
   );
 });

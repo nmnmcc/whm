@@ -8,6 +8,7 @@ import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
@@ -17,14 +18,15 @@ import {
   AffiliateId,
   AnnouncementId,
   ArticleId,
+  BillableId,
   CannedReplyId,
   CategoryId,
   CommissionId,
-  BillableId,
   ContactId,
   CustomerGroupId,
   CustomerId,
   DepartmentId,
+  DisputeId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -46,11 +48,11 @@ import {
   ServerId,
   ServiceId,
   TaxRuleId,
+  TemplateId,
   TicketId,
   TicketReplyId,
   TicketRuleId,
   TransactionId,
-  TemplateId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -184,6 +186,11 @@ export const StaffRoute = Route.union({
   Transaction: Route.make("/admin/transactions/:id", {
     params: { id: TransactionId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
+  }),
+  Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Dispute: Route.make("/admin/disputes/:id", {
+    params: { id: DisputeId },
+    search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
   }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
@@ -361,6 +368,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Transactions: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
+  Disputes: "billing.disputes",
+  Dispute: "billing.disputes",
   Quotes: "billing",
   NewQuote: "billing",
   Quote: "billing",

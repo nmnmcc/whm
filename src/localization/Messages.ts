@@ -8,6 +8,7 @@
 import type { Activity } from "#domain/Activity";
 import type { CreditReason } from "#domain/Credit";
 import type { Cycle } from "#domain/Cycle";
+import type { DisputeState } from "#domain/Disputes";
 import type { Rule } from "#domain/Errors";
 import type { HoldKind } from "#domain/Hold";
 import type { Task } from "#domain/Job";
@@ -186,6 +187,7 @@ export interface Vocabulary {
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
+  readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;

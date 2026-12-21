@@ -40,6 +40,8 @@ export const titles: StaffTexts["titles"] = {
   Corrections: "貸項與借項通知單",
   Transactions: "交易紀錄",
   NewTransaction: "登記付款",
+  Disputes: "爭議",
+  Dispute: "爭議",
   Quotes: "報價單",
   NewQuote: "新增報價單",
   Quote: "報價單",

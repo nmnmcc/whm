@@ -35,6 +35,7 @@ import {
   type ReplyAuthor,
   ServiceStatus,
 } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
 import type { StoredFile } from "../Attachments.ts";
 import { policyOf } from "../Corrections.ts";
@@ -567,6 +568,31 @@ const abouts = {
     const { settings } = yield* Office;
     const actor = reply.admin?.name ?? settings.companyName;
     return { ticket: about, facts: () => ({ actor, ticket: ticket.number, subject: ticket.subject, message, link }) };
+  }),
+  StaffDispute: Effect.fnUntraced(function* ({ disputeId: id }) {
+    const { read } = yield* Database;
+    const dispute = yield* asked(
+      read.query.disputes.findFirst({
+        where: { id },
+        with: {
+          customer: { columns: { name: true }, with: { money: true } },
+          payment: { columns: { reference: true } },
+        },
+      }),
+    );
+    const { href: link } = yield* Site.staffDisputePage(id);
+    const { code, decimals } = dispute.customer.money;
+    return {
+      facts: ({ format, messages }) => ({
+        customer: dispute.customer.name,
+        amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
+        payment: dispute.payment.reference,
+        gateway: moduleName(dispute.gateway, messages.modules),
+        reason: dispute.reason,
+        dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
+        link,
+      }),
+    };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;

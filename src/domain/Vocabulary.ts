@@ -16,6 +16,9 @@ export const Permission = Schema.Literals([
   "orders",
   "billing",
   "billing.refunds",
+  "billing.disputes",
+  "billing.disputes.answer",
+  "billing.disputes.close",
   "services",
   "support",
   "support.delete",
@@ -244,7 +247,7 @@ export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subje
 export type MailFilterKind = typeof MailFilterKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "disputes"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

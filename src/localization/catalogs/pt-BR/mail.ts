@@ -300,6 +300,14 @@ export const mail: Messages["mail"] = {
         "Você pode repeti-la ou descartá-la aqui:\n{{link}}",
       ),
     },
+    StaffDispute: {
+      subject: "Contestado: {{amount}} de {{customer}}",
+      body: paragraphs(
+        "{{customer}} contesta {{amount}} do pagamento {{payment}} via {{gateway}}. Motivo: {{reason}}",
+        "{{#dueBy}}Você pode responder até {{dueBy}}.{{/dueBy}}{{^dueBy}}Por enquanto, não é preciso responder.{{/dueBy}}",
+        "A disputa está aqui:\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,

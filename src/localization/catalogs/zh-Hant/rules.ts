@@ -84,6 +84,7 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "此操作僅適用於草稿。",
   invoice_not_final: "它還不是帶有正式編號的帳單。請直接修改。",
   invoice_not_unpaid: "僅能對未付帳單執行此操作。",
+  dispute_not_answerable: "無法在此答覆或放棄該爭議。",
   invoice_on_hold: "該帳單已擱置，因為付款正在處理中或已委託催收。請先解除擱置。",
   invoice_renewal_exists: "此項目已有未付帳單，需先付清。",
   invoice_sells_credit: "不能向購買餘額的帳單新增任何內容。",

@@ -13,7 +13,6 @@ import * as Amount from "#domain/Amount";
 import { type NotFound, Refused } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, PayableId, PayMethodId, TransactionId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
-import { inDecimals, type Money } from "#domain/Money";
 import type {
   Checkout,
   Keepers,
@@ -31,6 +30,7 @@ import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
+import * as Disputes from "./Disputes.ts";
 import * as Holds from "./Holds.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
@@ -61,27 +61,6 @@ export interface Subject {
   readonly customerId: CustomerId;
   readonly id: PayableId;
 }
-
-/** Amounts in the books have the decimals that the operator chose for the currency. */
-const inAccountCurrency = Effect.fnUntraced(function* (money: Money) {
-  const { currency } = yield* Account;
-  const amount = money.currency.code === currency.code ? inDecimals(money, currency.decimals) : Option.none();
-  return Option.isSome(amount) ? amount.value : yield* Ledger.refuse("payment_currency_wrong");
-});
-
-/**
- * What the processor kept for itself. That is only told to the staff, so a
- * payment is not refused for a fee in another currency or in fractions that
- * the books do not have.
- */
-const feeOf = ({ fee, reference }: Extract<Event, { _tag: "Paid" }>) =>
-  fee === null
-    ? Effect.undefined
-    : inAccountCurrency(fee).pipe(
-        Effect.catchTag("Refused", () =>
-          Effect.as(Effect.logWarning("The fee of a payment cannot be booked", { reference, fee }), undefined),
-        ),
-      );
 
 /** Keeps a payment method for later. The first one of a customer is charged by default. */
 const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, expires }: Kept) {
@@ -128,6 +107,23 @@ const renew = Effect.fnUntraced(function* (gateway: GatewayName, { expires, labe
   );
 });
 
+/** Forgets a kept payment method that its processor can charge no more. */
+const lapse = Effect.fnUntraced(function* (gateway: GatewayName, token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const { payMethods } = tables;
+  const found = yield* inquiry(read.query.payMethods.findFirst({ where: { gateway, token: Redacted.value(token) } }));
+  if (found === undefined) return;
+  yield* operation(
+    withAccount(found.customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.delete(payMethods).where(eq(payMethods.id, found.id));
+        yield* auditAccount({ _tag: "PayMethodLapsed", label: found.label });
+      }),
+    ),
+  );
+});
+
 /** The invoices that an event is about. */
 const aboutOf = Effect.fnUntraced(function* (id: PayableId) {
   const { customer } = yield* Account;
@@ -139,8 +135,8 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
   const payment = {
     gateway,
     reference,
-    amount: yield* inAccountCurrency(event.amount),
-    fee: yield* feeOf(event),
+    amount: yield* Ledger.inAccountCurrency(event.amount),
+    fee: yield* Ledger.feeIn(event.fee, event.reference),
   };
   const ids = yield* aboutOf(payableId);
   const only = Array.findFirst(ids, (id) => id === payableId);
@@ -211,7 +207,7 @@ const bookRefund = Effect.fnUntraced(function* (
   yield* operation(
     withAccount(customerId)(
       Effect.gen(function* () {
-        yield* payBack(id, yield* inAccountCurrency(event.amount), event.reference, terms);
+        yield* payBack(id, yield* Ledger.inAccountCurrency(event.amount), event.reference, terms);
       }),
     ),
   );
@@ -222,6 +218,8 @@ const bookEvent = Effect.fnUntraced(
     if (event._tag === "Refunded") return yield* bookRefund(gateway, event, terms);
     if (event._tag === "Kept") return yield* operation(withAccount(event.customerId)(keep(gateway, event.kept)));
     if (event._tag === "Renewed") return yield* renew(gateway, event.kept);
+    if (event._tag === "Lapsed") return yield* lapse(gateway, event.token);
+    if (event._tag === "Disputed") return yield* Disputes.record(gateway, event);
     const { payableId } = event;
     const named = { gateway, reference: event.reference };
     return yield* operation(
@@ -242,7 +240,10 @@ const bookEvent = Effect.fnUntraced(
 );
 
 /** What an event is about, as the staff find it at the processor. */
-const referenceOf = (event: Event) => ("reference" in event ? event.reference : event.kept.label);
+const referenceOf = (event: Event) => {
+  if ("reference" in event) return event.reference;
+  return "kept" in event ? event.kept.label : "lapsed";
+};
 
 /** Tells the staff what cannot be booked, because the money has moved all the same. */
 const unbooked = (gateway: GatewayName, event: Event) => (error: NotFound | Refused) =>
@@ -594,7 +595,9 @@ export const refund = Effect.fn("Payments.refund")(
 export const strike = Effect.fn("Payments.strike")(
   function* (id: TransactionId) {
     const customerId = yield* ownerOf(id);
-    yield* operation(withAccount(customerId)(Effect.flatMap(Ledger.movementOf(id), Ledger.strike)));
+    yield* operation(
+      withAccount(customerId)(Effect.flatMap(Ledger.movementOf(id), (payment) => Ledger.strike(payment))),
+    );
   },
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );

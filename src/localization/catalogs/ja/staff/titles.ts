@@ -40,6 +40,8 @@ export const titles: StaffTexts["titles"] = {
   Corrections: "返還請求書・追加請求書",
   Transactions: "入出金",
   NewTransaction: "入出金を登録する",
+  Disputes: "異議申し立て",
+  Dispute: "異議申し立て",
   Quotes: "見積書",
   NewQuote: "見積書の作成",
   Quote: "見積書",

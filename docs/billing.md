@@ -410,6 +410,32 @@ A payment that was none, such as one that was entered at the wrong invoice or th
 time that they were for counts as unpaid, and credit that came of it is taken back. What staff entered by mistake disappears from
 the reports of its day. What a payment provider told counts as gone today.
 
+## Disputes and payments taken back
+
+A customer can dispute a payment at their bank or at PayPal. Stripe and PayPal tell wsctl, and **Billing → Disputes** lists each
+dispute with where it stands: **To be answered**, **Waiting** for the bank or the customer, **Won** or **Lost**. Staff who get
+mails about **Disputed payments** hear of each new one.
+
+- A dispute at Stripe is answered on its page with **Answer**. wsctl fills in what the account says, such as the name, the
+  address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and your terms
+  for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send it to the bank now** it goes to the bank,
+  after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
+- **Give up** ends the dispute at Stripe at once: the customer keeps the money.
+- A dispute at PayPal is answered at PayPal. Its page leads there.
+
+When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
+with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
+and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
+payment went back before, or the customer took back only a part, wsctl leaves the payment as it is and says so on the
+dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
+which wsctl books as any other.
+
+A bank debit that fails days after Stripe said it was paid, or that the customer has their bank call back, arrives as a dispute
+that is lost at once. Banks give no way to answer those.
+
+Who sees disputes, who answers them and who gives them up are three permissions of their own: **Disputes**, **Answer
+disputes** and **Give up disputes**.
+
 ## Correcting an invoice
 
 A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two

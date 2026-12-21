@@ -292,4 +292,48 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `全額（${amount}）を残高に入れる`,
     wayExternal: "すでに自分で支払った",
   },
+  disputes: {
+    title: (reference: string) => `異議申し立て ${reference}`,
+    state: "状態",
+    reason: "理由",
+    opened: "申し立て日時",
+    none: "異議が申し立てられた支払いはありません。",
+    until: (moment: string) => `${moment} まで`,
+    payment: "支払い",
+    dueBy: "回答期限",
+    submitted: "証拠の提出日時",
+    answer: "回答する",
+    answerHint:
+      "この内容は決済サービスを通じて銀行に届きます。顧客が支払った内容を注文し、利用したことを示してください。アカウントの記録から分かることは入力済みです。",
+    submit: "今すぐ銀行に送る",
+    submitHint: "送ると、以後は変更できません。送らない場合は保存のみ行い、後から追記できます。",
+    atProvider: "決済サービスで回答する",
+    accept: "受け入れる",
+    acceptQuestion: (amount: string) => `${amount} の異議申し立てを受け入れますか？`,
+    acceptConsequence: "顧客がお金を受け取り、支払いは帳簿から外れます。元に戻すことはできません。",
+    takenBack: "支払いは帳簿から外れました。この支払いで支払われた請求書は、再度お支払いが必要です。",
+    notTakenBack:
+      "異議申し立ては敗訴しましたが、一部が返金済みであるか、顧客が一部のみを取り戻したため、支払いは帳簿に残っています。支払いの画面で扱いを決めてください。",
+    evidenceTitle: "証拠",
+    evidence: {
+      productDescription: { label: "販売した内容", hint: "サービス、プラン、提供方法。" },
+      serviceDate: { label: "提供した時期", hint: "日付、または支払われた期間。" },
+      accessActivityLog: {
+        label: "サービスの利用状況",
+        hint: "顧客が利用したことを示すサインインや利用の記録（日時とアドレス）。",
+      },
+      customerName: { label: "顧客の名前" },
+      customerEmailAddress: { label: "顧客のメールアドレス" },
+      billingAddress: { label: "請求先住所" },
+      cancellationPolicyDisclosure: {
+        label: "解約の条件",
+        hint: "解約に関する規約と、顧客がそれを確認した場所。",
+      },
+      refundPolicyDisclosure: {
+        label: "返金の条件",
+        hint: "返金に関する規約と、顧客がそれを確認した場所。",
+      },
+      uncategorizedText: { label: "その他", hint: "支払いが正当であることを示すその他の情報。" },
+    },
+  },
 };

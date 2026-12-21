@@ -142,6 +142,9 @@ export const notifications = {
     "PAYMENT.CAPTURE.DENIED",
     "PAYMENT.CAPTURE.DECLINED",
     "PAYMENT.CAPTURE.REFUNDED",
+    "CUSTOMER.DISPUTE.CREATED",
+    "CUSTOMER.DISPUTE.UPDATED",
+    "CUSTOMER.DISPUTE.RESOLVED",
   ],
   stripe: [
     "checkout.session.completed",
@@ -155,6 +158,12 @@ export const notifications = {
     "refund.updated",
     "setup_intent.succeeded",
     "payment_method.automatically_updated",
+    "mandate.updated",
+    "charge.dispute.created",
+    "charge.dispute.updated",
+    "charge.dispute.closed",
+    "charge.dispute.funds_withdrawn",
+    "charge.dispute.funds_reinstated",
   ],
 } as const;
 

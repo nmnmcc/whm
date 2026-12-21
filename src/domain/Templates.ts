@@ -18,10 +18,12 @@ export const Variable = Schema.Literals([
   "description",
   "domain",
   "domains",
+  "dueBy",
   "dueOn",
   "email",
   "event",
   "expiresOn",
+  "gateway",
   "greeting",
   "invoice",
   "invoices",
@@ -36,6 +38,7 @@ export const Variable = Schema.Literals([
   "opinion",
   "order",
   "password",
+  "payment",
   "product",
   "quote",
   "reason",
@@ -118,6 +121,7 @@ const ofMessages = {
   StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
+  StaffDispute: ["customer", "amount", "payment", "gateway", "reason", "dueBy", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /** A message that has a template. */

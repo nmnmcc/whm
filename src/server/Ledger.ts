@@ -18,6 +18,7 @@ import { restOf } from "#domain/Corrections";
 import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
+import { inDecimals, type Money } from "#domain/Money";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
@@ -270,6 +271,27 @@ export interface Payment {
   /** The day on which the money moved, if that is not today. */
   readonly paidOn?: CalendarDate | undefined;
 }
+
+/** Amounts in the books have the decimals that the operator chose for the currency. */
+export const inAccountCurrency = Effect.fnUntraced(function* (money: Money) {
+  const { currency } = yield* Account;
+  const amount = money.currency.code === currency.code ? inDecimals(money, currency.decimals) : Option.none();
+  return Option.isSome(amount) ? amount.value : yield* refuse("payment_currency_wrong");
+});
+
+/**
+ * What a processor kept for itself. That is only told to the staff, so
+ * nothing is refused for a fee in another currency or in fractions that the
+ * books do not have.
+ */
+export const feeIn = (fee: Money | null, about: string) =>
+  fee === null
+    ? Effect.undefined
+    : inAccountCurrency(fee).pipe(
+        Effect.catchTag("Refused", () =>
+          Effect.as(Effect.logWarning("The fee of a processor cannot be booked", { reference: about, fee }), undefined),
+        ),
+      );
 
 /** Enters money that moved into the books. What became of it is entered next. */
 const enter = Effect.fn("Ledger.enter")(function* ({
@@ -563,15 +585,17 @@ const retakeRest = Effect.fnUntraced(function* (payment: Transaction, strike: Tr
 
 /**
  * Takes money out of the books that never moved, such as a transfer that staff
- * noted at the wrong invoice.
+ * noted at the wrong invoice, or that the payer took back. What the processor
+ * kept for taking it back is the `fee`. Answers the entry that does it.
  */
-export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked) {
+export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee: Amount.Amount = Amount.zero) {
   const { parts, rest, total } = leftOf(payment);
   if (total === 0) return yield* refuse("amount_exceeds_balance");
   const struck = yield* enter({
     gateway: payment.gateway,
     reference: payment.reference,
     amount: Amount.negate(total),
+    fee,
     // What staff noted by mistake never moved. What a processor told of did, and has gone today.
     paidOn: payment.adminId === null ? undefined : payment.paidOn,
     strikeOf: payment.id,
@@ -579,7 +603,8 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked) {
   for (const { amount, invoiceId } of parts) {
     if (amount > 0) yield* retake(yield* invoiceOf(invoiceId), payment, struck, amount);
   }
-  return rest === 0 ? undefined : yield* retakeRest(payment, struck, rest);
+  if (rest !== 0) yield* retakeRest(payment, struck, rest);
+  return struck;
 });
 
 /** Money of the account that moved by itself, and neither pays back another nor takes it out of the books. */

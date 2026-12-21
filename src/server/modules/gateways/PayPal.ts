@@ -5,11 +5,12 @@
  *
  * PayPal signs notifications in a way that it verifies for us.
  */
-import { Array, Clock, Effect, Option, pipe, Record, Schema, String } from "effect";
+import { Array, Clock, DateTime, Effect, Option, pipe, Record, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
+import type { DisputeState } from "#domain/Disputes";
 import type { Language } from "#domain/Language";
 import type { GatewaySettings } from "#domain/Modules";
 import { inDecimals, type Money } from "#domain/Money";
@@ -76,6 +77,28 @@ const Order = Schema.Struct({
 const Refund = Schema.Struct({ id: Name, status: Schema.String, amount: Sum });
 
 const AboutPayment = Schema.Struct({ resource: Capture });
+
+const DisputeName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]{1,255}$/));
+
+const AboutDispute = Schema.Struct({ resource: Schema.Struct({ dispute_id: DisputeName }) });
+
+const Dispute = Schema.Struct({
+  dispute_id: DisputeName,
+  disputed_transactions: Schema.Array(Schema.Struct({ seller_transaction_id: Schema.optionalKey(Name) })),
+  reason: Schema.String,
+  status: Schema.String,
+  dispute_amount: Sum,
+  dispute_outcome: Schema.optionalKey(Schema.Struct({ outcome_code: Schema.optionalKey(Schema.String) })),
+  seller_response_due_date: Schema.optionalKey(Schema.String),
+});
+
+/** Outcomes in which the customer got the money. The others leave it with the operator, or PayPal pays. */
+const lostIn = ["RESOLVED_BUYER_FAVOUR", "ACCEPTED"];
+
+const stateOf = ({ dispute_outcome: outcome, status }: typeof Dispute.Type): DisputeState => {
+  if (status === "RESOLVED") return Array.contains(lostIn, outcome?.outcome_code) ? "lost" : "won";
+  return status === "WAITING_FOR_SELLER_RESPONSE" ? "answer" : "waits";
+};
 
 /** The refund is told with links, of which the one up leads to its payment. */
 const AboutRefund = Schema.Struct({
@@ -229,7 +252,35 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
       return Option.isNone(payableIn(capture.custom_id)) ? [] : yield* refundedBy(capture.id, refund);
     });
 
+    /** A dispute, if the payment that it is about is ours. */
+    const disputed = Effect.fn("PayPal.disputed")(function* (name: string) {
+      const dispute = yield* ask(Dispute, HttpClientRequest.get(`${base}/v1/customer/disputes/${name}`));
+      const [disputedOne] = dispute.disputed_transactions;
+      const payment = disputedOne?.seller_transaction_id;
+      if (payment === undefined) return [];
+      const capture = yield* ask(Capture, HttpClientRequest.get(`${base}/v2/payments/captures/${payment}`));
+      if (Option.isNone(payableIn(capture.custom_id))) return [];
+      const state = stateOf(dispute);
+      const due = dispute.seller_response_due_date;
+      const event: Event = {
+        _tag: "Disputed",
+        payment,
+        reference: dispute.dispute_id,
+        amount: yield* moneyOf(dispute.dispute_amount),
+        reason: dispute.reason,
+        state,
+        dueBy: state === "answer" && due !== undefined ? Option.getOrNull(DateTime.make(due)) : null,
+        fee: null,
+        // PayPal pays the customer back with a refund, of which it tells as of any other.
+        takesBack: false,
+      };
+      return [event];
+    });
+
     return {
+      disputesPage: new URL(
+        settings.sandbox ? "https://www.sandbox.paypal.com/disputes" : "https://www.paypal.com/disputes",
+      ),
       // It also finds out whether the webhook is one of this account.
       trial: Effect.gen(function* () {
         const id = yield* named(Name, settings.webhookId);
@@ -306,6 +357,8 @@ export const paypal: Effect.Effect<GatewayDriver, never, Digest.Digest | Http> =
           return yield* outcomeOf((yield* notice(AboutPayment)(notification)).resource);
         if (type === "PAYMENT.CAPTURE.REFUNDED")
           return yield* refundOf((yield* notice(AboutRefund)(notification)).resource);
+        if (String.startsWith("CUSTOMER.DISPUTE.")(type))
+          return yield* disputed((yield* notice(AboutDispute)(notification)).resource.dispute_id);
         return [];
       }),
 

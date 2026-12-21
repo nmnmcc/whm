@@ -111,6 +111,13 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
   PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
+  PayMethodLapsed: ({ label }) => `The payment method ${label} can be charged no more and was removed`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `The customer disputes ${format.money(amount)} of payment ${payment} (${reference})`,
+  DisputeChanged: ({ reference, state }) => `Dispute ${reference}: ${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `Submitted evidence for dispute ${reference}` : `Wrote evidence for dispute ${reference}`,
+  DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,

@@ -23,6 +23,7 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
+import { DisputeState, Evidence } from "#domain/Disputes";
 import { Hold } from "#domain/Hold";
 import type {
   AddonId,
@@ -34,6 +35,7 @@ import type {
   CorrectionId,
   CreditEntryId,
   CustomerId,
+  DisputeId,
   DomainId,
   InvoiceId,
   InvoiceItemId,
@@ -655,6 +657,49 @@ export const transactions = snakeCase.table(
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
     check("transactions_kind", sql`${t.refundOf} is null or ${t.strikeOf} is null`),
+  ],
+);
+
+export const disputeState = pgEnum("dispute_state", DisputeState.literals);
+
+/** A payment that its payer questions at their bank or at the provider. */
+export const disputes = snakeCase.table(
+  "disputes",
+  {
+    id: id<DisputeId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    /** The payment that it is about. */
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id),
+    gateway: text().$type<GatewayName>().notNull(),
+    /** The provider's name for it, which makes a repeated notification harmless. */
+    reference: text().notNull(),
+    /** In the currency of the payment. */
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    reason: text().notNull(),
+    state: disputeState().notNull(),
+    dueBy: instant(),
+    /** What was written for the bank. */
+    evidence: json(Evidence),
+    submittedAt: instant(),
+    /** What took the payment out of the books when the dispute was lost. */
+    strikeId: uuid()
+      .$type<TransactionId>()
+      .references(() => transactions.id),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    unique().on(t.gateway, t.reference),
+    index().on(t.customerId, t.id),
+    index().on(t.transactionId),
+    check("disputes_amount", sql`${t.amount} > 0`),
   ],
 );
 

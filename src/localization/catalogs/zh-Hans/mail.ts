@@ -275,6 +275,14 @@ export const mail: Messages["mail"] = {
         "您可以在此重试或放弃该任务：\n{{link}}",
       ),
     },
+    StaffDispute: {
+      subject: "争议：{{customer}} 的 {{amount}}",
+      body: paragraphs(
+        "{{customer}} 对通过 {{gateway}} 的付款 {{payment}} 中的 {{amount}} 提出争议。原因：{{reason}}",
+        "{{#dueBy}}您可以在 {{dueBy}} 之前答复。{{/dueBy}}{{^dueBy}}目前无需答复。{{/dueBy}}",
+        "争议详情：\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "您好！" : `${name}，您好！`),
   signature: (company) => `此致\n${company}`,

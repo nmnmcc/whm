@@ -8,12 +8,13 @@ import {
   ActivityId,
   CorrectionId,
   CustomerId,
+  DisputeId,
   DomainId,
   FailureId,
   InvoiceId,
   OrderId,
-  PayableId,
   PayMethodId,
+  PayableId,
   QuoteId,
   ServiceId,
   TaxIdCheckId,
@@ -121,6 +122,7 @@ export const Message = Schema.TaggedUnion({
   StaffMention: { replyId: TicketReplyId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
+  StaffDispute: { disputeId: DisputeId },
 });
 export type Message = typeof Message.Type;
 
@@ -137,6 +139,7 @@ export const noticeOf = {
   StaffTicket: "tickets",
   StaffHeldMail: "tickets",
   StaffFailure: "failures",
+  StaffDispute: "disputes",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
@@ -190,6 +193,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffTicketNews: "staff",
   StaffMention: "staff",
   StaffFailure: "staff",
+  StaffDispute: "staff",
 };
 
 /**

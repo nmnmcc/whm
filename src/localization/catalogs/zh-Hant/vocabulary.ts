@@ -31,6 +31,9 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "訂單",
     billing: "帳務",
     "billing.refunds": "退款",
+    "billing.disputes": "爭議",
+    "billing.disputes.answer": "答覆爭議",
+    "billing.disputes.close": "放棄爭議",
     services: "服務與網域",
     support: "支援",
     "support.delete": "刪除工單和訊息",
@@ -74,6 +77,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "沖銷" },
   standing: { billed: "已計費", withdrawn: "已撤回", waived: "已免除" },
   hold: { Payment: "付款處理中", Collections: "已委託催收" },
+  disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },
   restart: { never: "一直累計", yearly: "每年從 1 開始", monthly: "每月從 1 開始" },
   quoteStage: {
     draft: "草稿",

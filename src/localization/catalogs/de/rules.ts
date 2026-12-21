@@ -96,6 +96,7 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Das geht nur mit einem Entwurf.",
   invoice_not_final: "Das ist noch keine Rechnung mit endgültiger Nummer. Bearbeiten Sie sie stattdessen.",
   invoice_not_unpaid: "Das ist nur möglich, solange die Rechnung unbezahlt ist.",
+  dispute_not_answerable: "Dieser Streitfall kann hier nicht beantwortet oder aufgegeben werden.",
   invoice_on_hold:
     "Die Rechnung ist zurückgestellt, weil eine Zahlung unterwegs ist oder sie im Inkasso ist. Beenden Sie das zuerst.",
   invoice_renewal_exists: "Dafür gibt es eine unbezahlte Rechnung. Sie muss zuerst bezahlt werden.",

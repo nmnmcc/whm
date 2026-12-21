@@ -93,6 +93,7 @@ export const rule: Messages["rule"] = {
   invoice_not_draft: "Cela n’est possible qu’avec un brouillon.",
   invoice_not_final: "Ce n’est pas encore une facture avec un numéro définitif. Modifiez-la plutôt.",
   invoice_not_unpaid: "Cette opération n’est possible que tant que la facture est impayée.",
+  dispute_not_answerable: "Ce litige ne peut pas être traité ou abandonné ici.",
   invoice_on_hold:
     "La facture est en attente, car un paiement est en cours ou elle est en recouvrement. Mettez-y d’abord fin.",
   invoice_renewal_exists: "Une facture impayée existe déjà pour cela. Elle doit d’abord être payée.",

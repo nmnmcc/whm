@@ -7,10 +7,11 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Context, Effect, type Redacted, Schema } from "effect";
+import { Context, type DateTime, Effect, type Redacted, Schema } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
+import type { DisputeState, Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type GatewayName, gateways, type GatewaySettings } from "#domain/Modules";
@@ -117,6 +118,34 @@ export type Event =
       /** The processor knows something new of a kept payment method, such as the end of a card that the bank sent anew. */
       readonly _tag: "Renewed";
       readonly kept: Kept;
+    }
+  | {
+      /** A kept payment method can be charged no more, such as a bank account whose mandate its holder revoked. */
+      readonly _tag: "Lapsed";
+      readonly token: Redacted.Redacted;
+    }
+  | {
+      /**
+       * The payer questions a payment at their bank or at the processor, or
+       * where that stands now. A bank debit that fails after it was paid is one
+       * that is lost at once.
+       */
+      readonly _tag: "Disputed";
+      /** The payment it is about. */
+      readonly payment: string;
+      /** The processor's name for the dispute. */
+      readonly reference: string;
+      readonly amount: Money;
+      readonly reason: string;
+      readonly state: DisputeState;
+      readonly dueBy: DateTime.Utc | null;
+      /** What the processor kept for it, once it is lost. */
+      readonly fee: Money | null;
+      /**
+       * Whether losing it takes the payment back. Where the processor tells
+       * of a refund instead, the books learn of it from that.
+       */
+      readonly takesBack: boolean;
     };
 
 /** Where the customer goes to pay at the processor, or to have something kept there. */
@@ -172,6 +201,16 @@ export interface Gateway {
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Tells the processor what the holder changed of a kept payment method. */
   readonly change?: (token: Redacted.Redacted, change: Change) => Effect.Effect<void, ModuleError>;
+  /** Gives the processor evidence for a dispute, which goes to the bank if `submit` is set. */
+  readonly answer?: (
+    dispute: string,
+    evidence: Evidence,
+    submit: boolean,
+  ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /** Gives up a dispute, so that the payer keeps the money. */
+  readonly accept?: (dispute: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /** Where staff answer disputes at the processor, if they do so there. */
+  readonly disputesPage?: URL;
 }
 
 /** How the core reaches a processor of any kind. */

@@ -310,4 +310,48 @@ export const billing = {
     wayCredit: (amount: string) => `As credit of the customer, all ${amount}`,
     wayExternal: "I have already paid it",
   },
+  disputes: {
+    title: (reference: string) => `Dispute ${reference}`,
+    state: "Status",
+    reason: "Reason",
+    opened: "Opened",
+    none: "No payment is disputed.",
+    until: (moment: string) => `until ${moment}`,
+    payment: "Payment",
+    dueBy: "Can be answered until",
+    submitted: "Evidence sent",
+    answer: "Answer",
+    answerHint:
+      "This goes to the bank through the payment provider. Show that the customer ordered and used what they paid for. What the account says is filled in already.",
+    submit: "Send it to the bank now",
+    submitHint: "After that, it can change no more. Otherwise it is only saved, and you can add to it.",
+    atProvider: "Answer at the payment provider",
+    accept: "Give up",
+    acceptQuestion: (amount: string) => `Give up the dispute of ${amount}?`,
+    acceptConsequence: "The customer keeps the money, and the payment leaves the books. This cannot be undone.",
+    takenBack: "The payment has left the books. The invoices that it paid are to be paid again.",
+    notTakenBack:
+      "The dispute is lost, but the payment is still in the books, as some of it went back before or the customer took back only a part. Decide on the payment what becomes of it.",
+    evidenceTitle: "Evidence",
+    evidence: {
+      productDescription: { label: "What was sold", hint: "The service, its plan and how it was delivered." },
+      serviceDate: { label: "When it was given", hint: "A day, or the time that was paid for." },
+      accessActivityLog: {
+        label: "Use of the service",
+        hint: "Sign-ins and uses, with times and addresses, that show the customer used it.",
+      },
+      customerName: { label: "Name of the customer" },
+      customerEmailAddress: { label: "E-mail address of the customer" },
+      billingAddress: { label: "Billing address" },
+      cancellationPolicyDisclosure: {
+        label: "How cancelling works",
+        hint: "Your terms for cancelling, and where the customer saw them.",
+      },
+      refundPolicyDisclosure: {
+        label: "How refunds work",
+        hint: "Your terms for refunds, and where the customer saw them.",
+      },
+      uncategorizedText: { label: "Anything else", hint: "What else shows that the payment is right." },
+    },
+  },
 };

@@ -21,7 +21,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Store         | Products with options and add-ons, domains to register and transfer, promotions, prices in several currencies                                                                                   |
 | Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents |
-| Payments      | Stripe, PayPal and bank transfer, paid on your own pages, with cards and bank accounts kept through Stripe                                                                                      |
+| Payments      | Stripe, PayPal and bank transfer, paid on your own pages, with cards and bank accounts kept through Stripe, SEPA and ACH debits, and disputes answered from wsctl                               |
 | Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                    |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                               |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                           |
@@ -43,6 +43,7 @@ If you come from another billing system, look here first.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
+- **Evidence for a dispute is text.** Files, such as a signed contract, are attached at Stripe.
 - **There is no release, no package and no container image.** You run it from the source.
 - **It is no accounting software.** It exports reports as CSV files. It does not know ledgers, electronic invoices such as
   those of EN 16931, or the tax return of any country.

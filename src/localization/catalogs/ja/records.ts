@@ -149,6 +149,13 @@ export const activity: Messages["activity"] = (format) => ({
   PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
   PayMethodChanged: ({ label }) => `お支払い方法 ${label} を変更`,
+  PayMethodLapsed: ({ label }) => `お支払い方法 ${label} は決済できなくなったため削除`,
+  DisputeOpened: ({ reference, payment, amount }) =>
+    `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
+  DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
+  DisputeAnswered: ({ reference, isSubmitted }) =>
+    isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
+  DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,

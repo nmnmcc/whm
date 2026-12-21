@@ -309,4 +309,48 @@ export const billing: StaffTexts["billing"] = {
     wayCredit: (amount: string) => `Tudo como crédito do cliente: ${amount}`,
     wayExternal: "Eu já paguei",
   },
+  disputes: {
+    title: (reference: string) => `Disputa ${reference}`,
+    state: "Situação",
+    reason: "Motivo",
+    opened: "Aberta em",
+    none: "Nenhum pagamento é contestado.",
+    until: (moment: string) => `até ${moment}`,
+    payment: "Pagamento",
+    dueBy: "Pode ser respondida até",
+    submitted: "Provas enviadas",
+    answer: "Responder",
+    answerHint:
+      "Isto chega ao banco pelo provedor de pagamento. Mostre que o cliente pediu e usou o que pagou. O que a conta registra já está preenchido.",
+    submit: "Enviar ao banco agora",
+    submitHint: "Depois disso, nada mais pode mudar. Caso contrário, apenas é salvo e você pode completar.",
+    atProvider: "Responder no provedor de pagamento",
+    accept: "Desistir",
+    acceptQuestion: (amount: string) => `Desistir da disputa de ${amount}?`,
+    acceptConsequence: "O cliente fica com o dinheiro e o pagamento sai dos livros. Isso não pode ser desfeito.",
+    takenBack: "O pagamento saiu dos livros. As faturas que ele pagou devem ser pagas novamente.",
+    notTakenBack:
+      "A disputa foi perdida, mas o pagamento continua nos livros, porque uma parte já foi devolvida ou o cliente recuperou só uma parte. Decida no pagamento o que fazer com ele.",
+    evidenceTitle: "Provas",
+    evidence: {
+      productDescription: { label: "O que foi vendido", hint: "O serviço, o plano e como foi entregue." },
+      serviceDate: { label: "Quando foi prestado", hint: "Um dia, ou o período pago." },
+      accessActivityLog: {
+        label: "Uso do serviço",
+        hint: "Acessos e usos, com horários e endereços, que mostram que o cliente o usou.",
+      },
+      customerName: { label: "Nome do cliente" },
+      customerEmailAddress: { label: "E-mail do cliente" },
+      billingAddress: { label: "Endereço de cobrança" },
+      cancellationPolicyDisclosure: {
+        label: "Regras de cancelamento",
+        hint: "Seus termos de cancelamento e onde o cliente os viu.",
+      },
+      refundPolicyDisclosure: {
+        label: "Regras de reembolso",
+        hint: "Seus termos de reembolso e onde o cliente os viu.",
+      },
+      uncategorizedText: { label: "Outras informações", hint: "O que mais mostra que o pagamento está correto." },
+    },
+  },
 };

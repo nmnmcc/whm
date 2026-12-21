@@ -32,6 +32,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import * as CalendarDates from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Recurring } from "#domain/Cycle";
+import { DisputeState } from "#domain/Disputes";
 import type { Information } from "#domain/Domains";
 import {
   type AddonId,
@@ -300,6 +301,17 @@ export const Reported = Schema.fromJsonString(
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
       Schema.TaggedStruct("Kept", { customerId: CustomerId, kept: Kept }),
       Schema.TaggedStruct("Renewed", { kept: Kept }),
+      Schema.TaggedStruct("Lapsed", { token: Schema.RedactedFromValue(Schema.String) }),
+      Schema.TaggedStruct("Disputed", {
+        payment: Schema.String,
+        reference: Schema.String,
+        amount: Money,
+        reason: Schema.String,
+        state: DisputeState,
+        dueBy: Schema.NullOr(Schema.DateTimeUtcFromString),
+        fee: Schema.NullOr(Money),
+        takesBack: Schema.Boolean,
+      }),
     ]),
   ),
 );
@@ -351,6 +363,11 @@ const gateway = (outside: Outer) =>
             ],
       ),
     change: (token, { expires }) => called(outside, `change ${Redacted.value(token)} to ${expires}`),
+    // What becomes of a dispute is told later.
+    answer: (dispute, { productDescription }, submit) =>
+      Effect.as(called(outside, `answer ${dispute}${submit ? " for good" : ""}: ${productDescription}`), []),
+    accept: (dispute) => Effect.as(called(outside, `accept ${dispute}`), []),
+    disputesPage: new URL("https://pay.example/disputes"),
   }));
 
 const authority = (outside: Outer) =>

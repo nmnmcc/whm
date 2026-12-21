@@ -306,6 +306,14 @@ export const mail: Messages["mail"] = {
         "Vous pouvez la relancer ou l’abandonner ici :\n{{link}}",
       ),
     },
+    StaffDispute: {
+      subject: "Contestation : {{amount}} de {{customer}}",
+      body: paragraphs(
+        "{{customer}} conteste {{amount}} du paiement {{payment}} via {{gateway}}. Motif : {{reason}}",
+        "{{#dueBy}}Vous pouvez répondre jusqu’au {{dueBy}}.{{/dueBy}}{{^dueBy}}Aucune réponse n’est nécessaire pour le moment.{{/dueBy}}",
+        "Le litige se trouve ici :\n{{link}}",
+      ),
+    },
   },
   greeting: (name) => (name === null ? "Bonjour," : `Bonjour ${name},`),
   signature: (company) => `Cordialement,\n${company}`,

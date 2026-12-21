@@ -184,6 +184,12 @@ notification, or because wsctl asked. If a payment cannot be booked, for example
    refund.updated
    setup_intent.succeeded
    payment_method.automatically_updated
+   mandate.updated
+   charge.dispute.created
+   charge.dispute.updated
+   charge.dispute.closed
+   charge.dispute.funds_withdrawn
+   charge.dispute.funds_reinstated
    ```
 
 3. Enter its **Webhook signing secret**, which begins with `whsec_`.
@@ -202,12 +208,22 @@ and your bank's to decide.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
 
+#### Bank debits
+
+SEPA Direct Debit and ACH Direct Debit come with Stripe once you switch them on there; the form of Stripe shows the mandate
+and keeps the consent. Such a payment takes some days, during which the invoice shows **Payment under way**. If the bank
+refuses it, the invoice is unpaid again and the customer gets a mail. Stripe tells of a debit that fails after it was paid,
+and of one that the customer takes back at their bank, as a dispute that is lost at once, which [takes the payment
+back](billing.md#disputes-and-payments-taken-back). When a mandate ends, the bank account is removed from the kept
+payment methods, here and at Stripe.
+
 ### PayPal
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
 2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`
-   and `PAYMENT.CAPTURE.REFUNDED`. Enter its **Webhook ID**.
+   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
+   `PAYMENT.CAPTURE.REFUNDED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and `CUSTOMER.DISPUTE.RESOLVED`.
+   Enter its **Webhook ID**.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 

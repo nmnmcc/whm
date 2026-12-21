@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, String, Struct } from "effect";
+import { Array, DateTime, Effect, String, Struct } from "effect";
 import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -644,6 +644,67 @@ describe("Refunds through PayPal", () => {
       const { reason } = yield* failureOf(gateway.refund("CAP1", money(150, "TWD", 2), "key"));
       assert.strictEqual(reason, "Refused");
       assert.deepStrictEqual(yield* received, []);
+    }),
+  );
+});
+
+/** A dispute as PayPal describes it, about the payment `CAP1`. */
+const dispute = (status: string, outcome = "") =>
+  `{"dispute_id":"PP-D-1","create_time":"2026-11-02T10:00:00.000Z","update_time":"2026-11-03T10:00:00.000Z",` +
+  `"disputed_transactions":[{"seller_transaction_id":"CAP1"}],"reason":"MERCHANDISE_OR_SERVICE_NOT_RECEIVED",` +
+  `"status":"${status}","dispute_amount":${sum("123.45")},"seller_response_due_date":"2026-11-12T10:00:00.000Z",` +
+  `${outcome === "" ? "" : `"dispute_outcome":{"outcome_code":"${outcome}"},`}"dispute_life_cycle_stage":"INQUIRY",` +
+  `"links":[{"href":"https://api-m.paypal.com/v1/customer/disputes/PP-D-1","rel":"self","method":"GET"}]}`;
+
+const showDispute = "GET /v1/customer/disputes/PP-D-1";
+
+describe("Disputes at PayPal", () => {
+  it.effect("are reported as PayPal tells them when it is asked, and are answered at PayPal", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* open({
+        ...genuine,
+        [showDispute]: [
+          ok(dispute("WAITING_FOR_SELLER_RESPONSE")),
+          ok(dispute("UNDER_REVIEW")),
+          ok(dispute("RESOLVED", "RESOLVED_BUYER_FAVOUR")),
+          ok(dispute("RESOLVED", "RESOLVED_WITH_PAYOUT")),
+        ],
+        [payment]: ok(capture("COMPLETED")),
+      });
+      // What the notification says of the dispute does not count.
+      const notification = about("CUSTOMER.DISPUTE.UPDATED", dispute("RESOLVED", "RESOLVED_SELLER_FAVOUR"));
+      const told = yield* Effect.forEach([1, 2, 3, 4], () => gateway.notified(notification));
+      const disputed: Event = {
+        _tag: "Disputed",
+        payment: "CAP1",
+        reference: "PP-D-1",
+        amount: money(123_45, "USD", 2),
+        reason: "MERCHANDISE_OR_SERVICE_NOT_RECEIVED",
+        state: "answer",
+        dueBy: DateTime.makeUnsafe("2026-11-12T10:00:00.000Z"),
+        fee: null,
+        takesBack: false,
+      };
+      assert.deepStrictEqual(told, [
+        [disputed],
+        [{ ...disputed, state: "waits", dueBy: null }],
+        [{ ...disputed, state: "lost", dueBy: null }],
+        [{ ...disputed, state: "won", dueBy: null }],
+      ]);
+      assert.deepStrictEqual(Array.take(yield* commandsOf(calls), 3), [verify, showDispute, payment]);
+      assert.strictEqual(gateway.disputesPage.href, "https://www.paypal.com/disputes");
+    }),
+  );
+
+  it.effect("of payments that are not ours are no news", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* open({
+        ...genuine,
+        [showDispute]: ok(dispute("WAITING_FOR_SELLER_RESPONSE")),
+        [payment]: ok(capture("COMPLETED", sum("123.45"), foreign)),
+      });
+      const notification = about("CUSTOMER.DISPUTE.CREATED", dispute("WAITING_FOR_SELLER_RESPONSE"));
+      assert.deepStrictEqual(yield* gateway.notified(notification), []);
     }),
   );
 });

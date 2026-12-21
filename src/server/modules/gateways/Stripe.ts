@@ -14,6 +14,7 @@
 import {
   Array,
   Clock,
+  DateTime,
   Effect,
   identity,
   Match,
@@ -32,6 +33,7 @@ import { Headers, HttpClientRequest, type UrlParams } from "effect/http";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
+import type { DisputeState, Evidence } from "#domain/Disputes";
 import { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Element, StripeLocale } from "#domain/Payments";
@@ -82,6 +84,8 @@ const IntentId = Schema.String.check(Schema.isPattern(/^pi_\w+$/));
 const SetupId = Schema.String.check(Schema.isPattern(/^seti_\w+$/));
 const SessionId = Schema.String.check(Schema.isPattern(/^cs_\w+$/));
 const MethodId = Schema.String.check(Schema.isPattern(/^pm_\w+$/));
+const DisputeId = Schema.String.check(Schema.isPattern(/^du_\w+$/));
+const MandateId = Schema.String.check(Schema.isPattern(/^mandate_\w+$/));
 
 const Token = Schema.TemplateLiteralParser([
   Schema.String.check(Schema.isPattern(/^cus_\w+$/)),
@@ -292,6 +296,63 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => 
   ];
 };
 
+const Dispute = Schema.Struct({
+  id: DisputeId,
+  amount: Schema.Int,
+  currency: Currency,
+  payment_intent: Schema.NullOr(IntentId),
+  reason: Schema.String,
+  status: Schema.String,
+  evidence_details: Schema.Struct({ due_by: Schema.NullOr(Schema.Int) }),
+  balance_transactions: Schema.Array(Schema.Struct({ fee: Schema.Int, currency: Currency })),
+});
+
+const Mandate = Schema.Struct({ payment_method: MethodId, status: Schema.String });
+
+/** Where a dispute stands. One that the bank lets nobody answer waits for its end. */
+const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.Type): DisputeState => {
+  if (status === "needs_response" || status === "warning_needs_response") return (due ?? 0) > 0 ? "answer" : "waits";
+  if (status === "lost") return "lost";
+  return status === "won" || status === "warning_closed" || status === "prevented" ? "won" : "waits";
+};
+
+/** What Stripe kept of the operator for a dispute, in the currency of the payment. */
+const disputeFee = ({ balance_transactions: moves, currency }: typeof Dispute.Type) => {
+  const fees = Array.filter(moves, (move) => move.currency === currency && move.fee > 0);
+  return Array.isReadonlyArrayNonEmpty(fees)
+    ? fromStripe(Amount.make(Array.reduce(fees, 0, (sum, { fee }) => sum + fee)), currency)
+    : null;
+};
+
+const disputedBy = (payment: string, dispute: typeof Dispute.Type): Event => {
+  const state = stateOf(dispute);
+  const due = dispute.evidence_details.due_by;
+  return {
+    _tag: "Disputed",
+    payment,
+    reference: dispute.id,
+    amount: fromStripe(Amount.make(dispute.amount), dispute.currency),
+    reason: dispute.reason,
+    state,
+    dueBy: state === "answer" && due !== null ? DateTime.makeUnsafe(due * 1000) : null,
+    fee: state === "lost" ? disputeFee(dispute) : null,
+    takesBack: true,
+  };
+};
+
+/** The evidence as Stripe names it. */
+const evidenceOf = (evidence: Evidence) => ({
+  product_description: evidence.productDescription,
+  customer_name: evidence.customerName,
+  customer_email_address: evidence.customerEmailAddress,
+  billing_address: evidence.billingAddress,
+  service_date: evidence.serviceDate,
+  access_activity_log: evidence.accessActivityLog,
+  cancellation_policy_disclosure: evidence.cancellationPolicyDisclosure,
+  refund_policy_disclosure: evidence.refundPolicyDisclosure,
+  uncategorized_text: evidence.uncategorizedText,
+});
+
 const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Type): Event => ({
   _tag: "Refunded",
   payment,
@@ -384,6 +445,8 @@ const aboutOne = <S extends Schema.Constraint>(id: S) =>
 const AboutPayment = aboutOne(IntentId);
 const AboutSetup = aboutOne(SetupId);
 const AboutMethod = aboutOne(MethodId);
+const AboutDispute = aboutOne(DisputeId);
+const AboutMandate = aboutOne(MandateId);
 const AboutOther = Schema.Struct({
   data: Schema.Struct({ object: Schema.Struct({ payment_intent: Schema.NullOr(IntentId) }) }),
 });
@@ -431,6 +494,22 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
       return Option.isSome(Schema.decodeUnknownOption(CustomerId)(metadata["wsctl"]))
         ? [{ _tag: "Renewed", kept } satisfies Event]
         : [];
+    });
+
+    /** A dispute, if the payment that it is about is ours. */
+    const disputed = Effect.fn("Stripe.disputed")(function* (dispute: typeof Dispute.Type) {
+      const payment = dispute.payment_intent;
+      if (payment === null) return [];
+      const { metadata } = yield* get(Intent, `/payment_intents/${payment}`);
+      return Option.isNone(payableIn(metadata["wsctl"])) ? [] : [disputedBy(payment, dispute)];
+    });
+
+    /** A bank account whose mandate ended, if it is kept for a customer of ours. */
+    const lapsed = Effect.fn("Stripe.lapsed")(function* (id: string) {
+      const mandate = yield* get(Mandate, `/mandates/${id}`);
+      if (mandate.status !== "inactive") return [];
+      const kept = yield* renewed(mandate.payment_method);
+      return Array.map(kept, (event): Event => ({ _tag: "Lapsed", token: event.kept.token }));
     });
 
     /** The customer as Stripe knows them, to whom the methods that it keeps belong. */
@@ -532,6 +611,20 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
           Match.when("payment_method.automatically_updated", () =>
             Effect.flatMap(notice(AboutMethod)(notification), ({ data }) => renewed(data.object.id)),
           ),
+          Match.whenOr(
+            "charge.dispute.created",
+            "charge.dispute.updated",
+            "charge.dispute.closed",
+            "charge.dispute.funds_withdrawn",
+            "charge.dispute.funds_reinstated",
+            () =>
+              Effect.flatMap(notice(AboutDispute)(notification), ({ data }) =>
+                Effect.flatMap(get(Dispute, `/disputes/${data.object.id}`), disputed),
+              ),
+          ),
+          Match.when("mandate.updated", () =>
+            Effect.flatMap(notice(AboutMandate)(notification), ({ data }) => lapsed(data.object.id)),
+          ),
           Match.orElse((): Events => Effect.succeed([])),
         );
       }),
@@ -605,6 +698,17 @@ export const stripe: Effect.Effect<GatewayDriver, never, Http | Mac.Mac> = Effec
           // An empty address takes the one that Stripe had away.
           billing_details: { address: address === null ? "" : addressOf(address) },
         });
+      }),
+
+      answer: Effect.fn("Stripe.answer")(function* (reference, evidence, submit) {
+        const id = yield* named(DisputeId, reference);
+        const dispute = yield* post(Dispute, `/disputes/${id}`, { evidence: evidenceOf(evidence), submit });
+        return yield* disputed(dispute);
+      }),
+
+      accept: Effect.fn("Stripe.accept")(function* (reference) {
+        const id = yield* named(DisputeId, reference);
+        return yield* disputed(yield* post(Dispute, `/disputes/${id}/close`, {}));
       }),
 
       charge: Effect.fn("Stripe.charge")(function* (payable, token) {

@@ -31,6 +31,9 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Orders",
     billing: "Billing",
     "billing.refunds": "Refunds",
+    "billing.disputes": "Disputes",
+    "billing.disputes.answer": "Answer disputes",
+    "billing.disputes.close": "Give up disputes",
     services: "Services and domains",
     support: "Support",
     "support.delete": "Delete tickets and messages",
@@ -79,6 +82,7 @@ export const vocabulary: Messages["vocabulary"] = {
   transactionKind: { payment: "Payment", payout: "Paid out", refund: "Refund", strike: "Reversal" },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
   hold: { Payment: "Payment under way", Collections: "In collection" },
+  disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Count on for ever", yearly: "Begin at 1 each year", monthly: "Begin at 1 each month" },
   quoteStage: {
     draft: "Draft",

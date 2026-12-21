@@ -8,6 +8,7 @@ import { CustomerSide } from "#domain/api/CustomerSide";
 import type {
   AnnouncementId,
   CustomerId,
+  DisputeId,
   DomainId,
   InvoiceId,
   JointPaymentId,
@@ -150,6 +151,7 @@ export const networkFeed = (language: Language) => call(addresses.content.networ
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
 
 /** Where a link leads that lets someone choose a password, or verify an address. */
 export const tokenPage = (purpose: "reset" | "verify", token: Redacted.Redacted) =>

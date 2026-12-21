@@ -112,6 +112,9 @@ export type OrderId = typeof OrderId.Type;
 export const OwnTicketStatusId = id.pipe(Schema.brand("OwnTicketStatusId"));
 export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
+export const DisputeId = id.pipe(Schema.brand("DisputeId"));
+export type DisputeId = typeof DisputeId.Type;
+
 export const PayMethodId = id.pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 

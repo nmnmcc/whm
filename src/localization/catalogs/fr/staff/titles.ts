@@ -40,6 +40,8 @@ export const titles: StaffTexts["titles"] = {
   Corrections: "Avoirs et notes de débit",
   Transactions: "Transactions",
   NewTransaction: "Saisir un paiement",
+  Disputes: "Litiges",
+  Dispute: "Litige",
   Quotes: "Devis",
   NewQuote: "Nouveau devis",
   Quote: "Devis",

@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
@@ -140,6 +141,13 @@ export const Activity = Schema.TaggedUnion({
   PayMethodRemoved: { label: Text },
   /** Its name, its end or the address of its bills, or what its processor knows of it. */
   PayMethodChanged: { label: Text },
+  /** Its processor can charge it no more, such as a bank account whose mandate was revoked. */
+  PayMethodLapsed: { label: Text },
+  DisputeOpened: { reference: Text, payment: Text, amount: Money },
+  DisputeChanged: { reference: Text, state: DisputeState },
+  /** Evidence was written down. Until it is submitted, it can still change. */
+  DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
+  DisputeAccepted: { reference: Text },
 
   OrderPlaced: Order,
   OrderAccepted: Order,

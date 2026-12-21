@@ -1,5 +1,5 @@
 /** Made-up facts, with which staff see what a template makes of them. */
-import { Array, Effect } from "effect";
+import { Array, DateTime, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
@@ -39,10 +39,12 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     customer: sample.customer,
     domain,
     domains: [{ domain, expiresOn, link }],
+    dueBy: format.instantWithZone(DateTime.makeUnsafe(`${addDays(today, 7)}T12:00:00Z`)),
     dueOn,
     email: "reader@example.com",
     event: sample.event,
     expiresOn,
+    gateway: "Stripe",
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
@@ -58,6 +60,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     opinion: link,
     order: "4820175536",
     password: "Example-Password-1",
+    payment: "pi_1024",
     product,
     quote: "Q-1024",
     reason: sample.reason,
