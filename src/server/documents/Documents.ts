@@ -44,21 +44,11 @@ import * as Stores from "../stores/Stores.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { cii } from "./Cii.ts";
-import { type Han, hanOf } from "./Fonts.ts";
 import { Printer } from "./Printer.ts";
 import type { Sheet } from "./Sheet.ts";
 
 /** Where paper has the format “Letter”, by the data of Unicode. Everywhere else it is A4. */
 const lettered = HashSet.fromIterable(String.split("BZ CA CL CO CR GT MX NI PA PH PR SV US VE", " "));
-
-/** The shapes of characters in a document. Where its language does not decide, the place of the reader does. */
-const shapesOf = (language: Language, country: Party["country"]): Han => {
-  const local = hanOf(country);
-  if (language === "ja") return "jp";
-  if (language === "zh-Hans") return "sc";
-  if (language === "zh-Hant") return local === "hk" ? "hk" : "tc";
-  return local ?? "sc";
-};
 
 const papers = { A4: "A4", Letter: "LETTER" } as const;
 
@@ -76,11 +66,9 @@ const letterhead = ({
   readonly language: Language;
   readonly wording: Wording;
 }) => {
-  const han = shapesOf(language, buyer.country);
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
   const written = (party: Party, names: ReadonlyArray<string>) => ({
-    han: hanOf(party.country) ?? han,
     name: names[0] ?? "",
     lines: [
       ...Array.drop(names, 1),
@@ -93,7 +81,6 @@ const letterhead = ({
   const { company, name } = buyer;
   return {
     language,
-    han,
     paper:
       documentPaper !== "reader"
         ? papers[documentPaper]

@@ -392,7 +392,6 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
         sheets: [
           {
             language: "de",
-            han: "sc",
             paper: "A4",
             day: CalendarDate.make("2026-12-01"),
             header: "",
@@ -400,9 +399,9 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             title: "Rechnung",
             number: description.number,
             status: null,
-            seller: { han: "sc", name: "Beispiel GmbH", lines: ["Weg 1", "10115 Berlin"] },
+            seller: { name: "Beispiel GmbH", lines: ["Weg 1", "10115 Berlin"] },
             addressee: "An",
-            buyer: { han: "sc", name: "Stadt Musterhausen", lines: ["Rathausplatz 1", "12345 Musterhausen"] },
+            buyer: { name: "Stadt Musterhausen", lines: ["Rathausplatz 1", "12345 Musterhausen"] },
             facts: [],
             subject: "",
             introduction: "",

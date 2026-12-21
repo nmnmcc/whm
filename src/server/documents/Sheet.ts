@@ -4,10 +4,8 @@ import { Schema } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
 
-import { Han } from "./Fonts.ts";
-
-/** Lines about one of the parties. Their characters have the shapes of the place they are in. */
-const Party = Schema.Struct({ han: Han, name: Schema.String, lines: Schema.Array(Schema.String) });
+/** Lines about one of the parties. */
+const Party = Schema.Struct({ name: Schema.String, lines: Schema.Array(Schema.String) });
 export type Party = typeof Party.Type;
 
 const Column = Schema.Struct({
@@ -25,7 +23,6 @@ export type Fact = typeof Fact.Type;
 
 export const Sheet = Schema.Struct({
   language: Language,
-  han: Han,
   paper: Schema.Literals(["A4", "LETTER"]),
   /** The day that the file says it was made on, so that printing it again gives the same file. */
   day: CalendarDate,

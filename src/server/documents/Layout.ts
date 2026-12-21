@@ -11,10 +11,10 @@ import Pdf from "pdfkit";
 
 import { catalogs } from "#localization/Catalogs";
 
-import { Han, type Library } from "./Fonts.ts";
+import type { Library } from "./Fonts.ts";
 import { type Block, type Group, joined, paginate, totalOf } from "./Pages.ts";
 import type { Fact, Party, Printable, Sheet, Stationery, Table } from "./Sheet.ts";
-import { type Line, type Reading, typeset, wrap } from "./Typesetting.ts";
+import { type Line, typeset, wrap } from "./Typesetting.ts";
 
 const papers = { A4: { width: 595.28, height: 841.89 }, LETTER: { width: 612, height: 792 } } as const;
 const margin = 51;
@@ -94,17 +94,11 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       Number.sumAll(Array.map(line, ({ font, text }) => doc.font(font.name, size).widthOfString(text)));
   /** How wide a text is that stands in one line. */
   const widthOf = (text: string, style: Style): number =>
-    Number.sumAll(Array.map(wrap(set(text, sheet), Infinity, measure(style)), measure(style)));
+    Number.sumAll(Array.map(wrap(set(text, sheet.language), Infinity, measure(style)), measure(style)));
   /** The lines of a text. An empty one takes its room as well. */
-  const write = (
-    text: string,
-    style: Style,
-    room: number,
-    into: Element | undefined,
-    reading: Reading = sheet,
-  ): ReadonlyArray<Entry> =>
+  const write = (text: string, style: Style, room: number, into: Element | undefined): ReadonlyArray<Entry> =>
     Array.flatMap(Array.fromIterable(String.linesIterator(text)), (paragraph) => {
-      const lines = wrap(set(paragraph, reading), room, measure(style));
+      const lines = wrap(set(paragraph, sheet.language), room, measure(style));
       return Array.map(lines.length === 0 ? [[]] : lines, (line) => ({ line, style, element: into }));
     });
 
@@ -158,12 +152,11 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       }),
   });
 
-  const party = ({ han, name, lines }: Party, style: Style, room: number) => {
-    const reading = { language: sheet.language, han };
+  const party = ({ name, lines }: Party, style: Style, room: number) => {
     const paragraph = element("P");
     return [
-      ...write(name, style, room, paragraph, reading),
-      ...Array.flatMap(lines, (line) => write(line, quiet, room, paragraph, reading)),
+      ...write(name, style, room, paragraph),
+      ...Array.flatMap(lines, (line) => write(line, quiet, room, paragraph)),
     ];
   };
 
@@ -475,7 +468,7 @@ export const print = ({ facturX, sheets, stationery }: Printable, library: Libra
     });
     doc.appendXML(facturXMetadata);
   }
-  Array.forEach([library.base, ...Array.map(Han.literals, library.eastAsian), ...library.others], (font) => {
+  Array.forEach([library.base, library.eastAsian, ...library.others], (font) => {
     doc.registerFont(font.name, font.source, font.face);
   });
   Array.forEach(sheets, (sheet) => {

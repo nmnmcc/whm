@@ -61,8 +61,8 @@ A tax number is stored as it was entered. If it is a VAT number of a European co
 ## Documents
 
 Invoices and quotes are PDF files in the language of the customer, on A4, or on Letter where that is usual. They can hold
-names in every script for which the server has a font of the Noto family. Chinese characters have the shapes of the region
-that the reader is used to.
+names in every script for which the server has a font of the Noto family. Each character is drawn with the first font that
+has it: Noto Sans, then Noto Sans CJK, then the others.
 
 ## Writing from right to left
 
