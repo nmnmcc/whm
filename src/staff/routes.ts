@@ -77,7 +77,7 @@ import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
-import { AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
+import { AccessPointName, AuthorityName, GatewayName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission } from "#domain/Permission";
@@ -401,6 +401,7 @@ export const StaffRoute = Route.union({
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
+  AccessPoints: Route.make("/admin/access-points", { search: { edit: Schema.optionalKey(AccessPointName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
@@ -581,6 +582,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Plugins: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",
+  AccessPoints: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",

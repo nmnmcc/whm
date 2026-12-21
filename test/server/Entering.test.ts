@@ -139,7 +139,7 @@ layer(World.layer, { buildPerTest: true })("What staff enter without an order", 
     }),
   );
 
-  test.effect("is a domain too, once and with an extension that is on sale", () =>
+  test.effect("is a domain too, once, with an extension that is on sale and a registrant whose area is known", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const entered = yield* enterDomain(id);
@@ -147,6 +147,10 @@ layer(World.layer, { buildPerTest: true })("What staff enter without an order", 
       World.isWith(yield* World.domainNow(entered), { status: "active", nextDue: "2025-03-01", orderId: null });
       yield* refusal(enterDomain(id), { rule: "domains_name_taken" });
       yield* refusal(enterDomain(id, { name: "ada.unknown" }), { rule: "domain_not_offered" });
+      const tokyo = { ...World.registrant.address, country: "JP", area: "JP-13" };
+      yield* refusal(enterDomain(id, { name: "grace.com", registrant: { ...World.registrant, address: tokyo } }), {
+        rule: "address_area_unknown",
+      });
       yield* enterDomain(id, { name: "grace.com", isInvoiced: true });
       const [invoice] = yield* World.unpaid(id);
       assert.strictEqual(invoice?.total, 1200);

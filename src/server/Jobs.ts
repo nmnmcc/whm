@@ -11,6 +11,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import {
   type AdminId,
   type CustomerId,
+  type DeliveryId,
   type DomainId,
   type InvoiceId,
   type MailAccountId,
@@ -34,6 +35,7 @@ const laneOf = Job.match({
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
   TaxRates: (): Lane => "upkeep",
+  Deliver: (): Lane => "work",
   Mailbox: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
   Daily: (): Lane => "upkeep",
@@ -140,6 +142,10 @@ export const askUsage = (serverId: ServerId, day: CalendarDate) =>
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
+/** Has a delivery through Peppol go on, unless that is about to happen already. */
+export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Deliver", deliveryId, invoiceId }, { id: `deliver:${deliveryId}` }));
+
 /** Reads a mailbox, unless that is about to happen already. */
 export const readMailbox = (accountId: MailAccountId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));

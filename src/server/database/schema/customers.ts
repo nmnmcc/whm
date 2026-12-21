@@ -22,6 +22,7 @@ import { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
+import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import type {
   ActivityId,
   AdminId,
@@ -151,6 +152,8 @@ export const customers = snakeCase.table(
     /** Whether the operator's programs may have links that sign in here. */
     entryLinks: boolean().notNull().default(true),
     separateLines: boolean().notNull().default(false),
+    /** What it receives of its documents besides the PDF, and what electronic ones name. */
+    receiving: json(Receiving).notNull().default(receivesAsUsual),
     marketing: boolean().notNull().default(false),
     /** When its owner or a contact last came in. */
     lastLoginAt: instant(),

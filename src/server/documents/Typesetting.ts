@@ -8,7 +8,7 @@ import { Array, HashSet, Option, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
 
-import type { Font, Han, Library } from "./Fonts.ts";
+import type { Font, Library } from "./Fonts.ts";
 
 /** What a reader sees as one character, with the font that has it. */
 interface Cluster {
@@ -67,18 +67,13 @@ const replacement = "\ufffd";
 /** The characters of a cluster that leave a mark on paper. */
 const visible = String.replace(/\p{Default_Ignorable_Code_Point}/gu, "");
 
-export interface Reading {
-  readonly language: Language;
-  readonly han: Han;
-}
-
 /** Finds a font and the possible line ends for one line or paragraph of text. */
 export const typeset =
   (library: Library) =>
-  (given: string, { language, han }: Reading): Text => {
+  (given: string, language: Language): Text => {
     const text = String.replace(/\p{Cc}/gu, " ")(given);
     const starts = wordStarts(text, language);
-    const wide = library.eastAsian(han);
+    const wide = library.eastAsian;
     const fonts = [library.base, wide, ...library.others];
     const segments = Array.fromIterable(graphemes.segment(text));
     const textAt = (index: number) => segments[index]?.segment ?? "";
@@ -99,7 +94,7 @@ export const typeset =
 
 /** The characters in a text that no font has. */
 export const unknownIn = ({ base, eastAsian: wide, others }: Library) => {
-  const fonts = [base, wide("sc"), ...others];
+  const fonts = [base, wide, ...others];
   return (text: string): ReadonlyArray<string> =>
     pipe(
       Array.dedupe(Array.fromIterable(visible(String.replace(/\p{Cc}/gu, "")(text)))),

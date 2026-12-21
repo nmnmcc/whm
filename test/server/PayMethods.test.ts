@@ -53,7 +53,7 @@ const loggedOf = (customerId: CustomerId) =>
 
 const tokyo = Address.make({
   country: CountryCode.make("JP"),
-  area: "JP-13",
+  area: "13",
   locality: "Chiyoda-ku",
   district: "Marunouchi",
   postcode: "100-0005",

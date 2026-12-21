@@ -3,6 +3,7 @@ import { Array, Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -13,6 +14,7 @@ import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { type AccountView, Handover, MailChoice, Profile } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
+import { Receiving } from "#domain/Electronic";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
@@ -31,6 +33,18 @@ class EditAccount extends UiHttpApi.CommandService<EditAccount>()("customer/Edit
   group: "account",
   endpoint: "edit",
 }) {}
+
+class ChooseReceiving extends UiHttpApi.CommandService<ChooseReceiving>()("customer/ChooseReceiving", {
+  ...commands,
+  group: "account",
+  endpoint: "chooseReceiving",
+}) {}
+const ReceivingForm = Form.make("ReceivingForm", {
+  input: Receiving,
+  command: ChooseReceiving,
+  args: (payload) => ({ payload }),
+});
+const receivingOf = Form.filled(Receiving);
 
 class ListHeirs extends UiHttpApi.QueryService<ListHeirs>()("customer/ListHeirs", {
   ...queries,
@@ -198,6 +212,21 @@ export const Account = Html.component({
         );
       };
 
+      const receivingSection = (receiving: Receiving) =>
+        h.section.class("stack").children(
+          h.h2(words.messages.common.einvoice.title),
+          ReceivingForm(h, {
+            props: { subject: null, initial: receivingOf(receiving) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                ReceivingFields(h, words, fields, form.whole, visit.site.einvoices),
+                fields.submit(words.messages.common.save),
+              );
+            },
+          }),
+        );
+
       const addressSection = (email: string) =>
         h.section.class("stack").children(
           h.h2(addressTexts.title),
@@ -301,6 +330,7 @@ export const Account = Html.component({
                 .class("stack-l stack")
                 .children(
                   profileSection(account),
+                  receivingSection(account.receiving),
                   isOwner && addressSection(account.email),
                   isOwner && account.mailKinds !== null && mails(account.mailKinds),
                   isOwner && account.entryLinks !== null && entryLinks(account.entryLinks),
@@ -315,6 +345,7 @@ export const Account = Html.component({
     Component.provide([
       GetAccount.layer,
       EditAccount.layer,
+      ChooseReceiving.layer,
       ListHeirs.layer,
       ChangeAddress.layer,
       ChooseMails.layer,

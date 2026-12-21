@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -25,6 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { CorrectionForms } from "./CorrectionForms.ts";
+import { Deliveries } from "./Deliveries.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState } from "./InvoiceState.ts";
@@ -174,6 +176,18 @@ export const Invoice = Html.component({
               },
               { name: document.issuedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
               { name: billing.corrections.reason, cell: ({ reason }) => reason },
+              ...(Array.some(all, ({ einvoice }) => einvoice !== null)
+                ? [
+                    {
+                      name: words.messages.common.einvoice.file,
+                      cell: ({ einvoice, id }: (typeof all)[number]) =>
+                        einvoice !== null &&
+                        ElectronicLinks(h, words, (syntax) =>
+                          addressIn(visit.site, addresses.staffDocuments.correctionXml({ params: { id, syntax } })),
+                        ),
+                    },
+                  ]
+                : []),
               { name: document.amount, isNumber: true, cell: ({ total }) => format.money({ amount: total, currency }) },
             ],
           }),
@@ -281,6 +295,7 @@ export const Invoice = Html.component({
           }),
           Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
           Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
+          invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
           notes !== "" && h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
           h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, invoice.buyer)),
           ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
@@ -288,7 +303,7 @@ export const Invoice = Html.component({
       };
 
       return LoadedPage(h, words, h.queries.invoice, (invoice) => {
-        const { dueOn, hold, id, isProforma, number, status } = invoice;
+        const { dueOn, einvoice, hold, id, isProforma, number, status } = invoice;
         const open = openOf(invoice);
         const title = isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
@@ -313,6 +328,11 @@ export const Invoice = Html.component({
                     href: addressIn(visit.site, addresses.staffDocuments.invoice({ params: { id } })),
                     color: "outlined",
                   }).attr("rel", "external"),
+                  ...(einvoice === null
+                    ? []
+                    : ElectronicButtons(h, words, (syntax) =>
+                        addressIn(visit.site, addresses.staffDocuments.invoiceXml({ params: { id, syntax } })),
+                      )),
                 ],
               }),
               ...(open === undefined

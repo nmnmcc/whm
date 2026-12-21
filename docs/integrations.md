@@ -1,12 +1,12 @@
 ---
 title: Panels, registrars and payments
-description: What each panel, registrar, payment provider and tax authority can do, what to set up on its side, and what happens when one does not answer.
+description: What each panel, registrar, payment provider, tax authority and access point can do, what to set up on its side, and what happens when one does not answer.
 order: 6
 ---
 
-wsctl speaks to ten panels and three registrars, and its plugins bring the payment providers and tax authorities below,
-bank transfers among them. [Contributing](contributing.md#add-a-panel) says what a new panel or registrar takes, and
-[Writing a plugin](plugins.md) what a new payment provider or tax authority takes.
+wsctl speaks to ten panels, three registrars and one access point of Peppol, and its plugins bring the payment providers
+and tax authorities below, bank transfers among them. [Contributing](contributing.md#add-a-panel) says what a new panel,
+registrar or access point takes, and [Writing a plugin](plugins.md) what a new payment provider or tax authority takes.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -863,3 +863,17 @@ For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk)
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
 each application before it opens production to it. The **Test environment** only knows
 invented numbers.
+
+## Peppol access points
+
+They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one up
+in **Setup → Peppol access points**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose API is
+documented in public.
+
+At e-invoice.be, sign in to its app, open the company, and copy the key from **API settings**. Its Peppol IDs have to
+include the **Peppol ID** in **Setup → E-invoices**, or it refuses each document. A sandbox company there has a key of
+its own and sends each document by mail to its own address instead of through Peppol: try that first.
+
+wsctl keeps the name that e-invoice.be gives a document before it sends it, so that it is never sent twice. If the
+answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
+tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.

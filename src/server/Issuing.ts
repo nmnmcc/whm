@@ -1,18 +1,21 @@
 /** How a document becomes final: it gets its number, and names who issues and who pays it as they are then. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, String } from "effect";
+import { Effect, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { ContactId, InvoiceId } from "#domain/Ids";
+import type { ContactId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
 import type { Prospect } from "#domain/Quotes";
 import type { Settings } from "#domain/Settings";
+import type * as Tax from "#domain/Tax";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Electronic from "./Electronic.ts";
+import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { addressLines } from "./Places.ts";
+import { addressLines, companyLines } from "./Places.ts";
 
 /** The operator as a document names them now. */
 export const sellerOf = (settings: Settings): Party => ({
@@ -20,7 +23,7 @@ export const sellerOf = (settings: Settings): Party => ({
   company: "",
   taxId: settings.companyTaxId,
   country: settings.companyCountry,
-  address: Array.fromIterable(String.linesIterator(settings.companyAddress)),
+  address: companyLines(settings),
 });
 
 export type Payer = Pick<Prospect, "address" | "company" | "name" | "taxId">;
@@ -55,53 +58,66 @@ export const payerOf = Effect.fn("Issuing.payerOf")(function* ({
   );
 });
 
+/** Who pays for the account now. */
+const payer = Effect.flatMap(Account, ({ customer }) => payerOf(customer));
+
 /** Who sells and who buys, as they are now. */
 export const parties = Effect.gen(function* () {
-  const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return { seller: sellerOf(settings), buyer: buyerOf(yield* payerOf(customer)) };
+  return { seller: sellerOf(settings), buyer: buyerOf(yield* payer) };
 });
 
-interface Open {
-  readonly id: InvoiceId;
-  readonly dueOn: CalendarDate.CalendarDate;
-}
-
-/** Asks for the payment of a proforma, which becomes an invoice when it is paid. */
-export const propose = Effect.fn("Issuing.propose")(function* ({ dueOn, id }: Open) {
+/**
+ * Asks for the payment of a proforma, which becomes an invoice when it is paid. An invoice that could not be described
+ * for its account is refused now, and not when the money has come.
+ */
+export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const number = yield* Numbers.take("proforma");
+  const dueOn = CalendarDate.max(invoice.dueOn, today);
+  const paying = yield* payer;
+  yield* Electronic.ofInvoice(invoice, policy, paying, { number, issuedOn: today, dueOn });
   yield* writer
     .update(tables.invoices)
     .set({
-      ...(yield* parties),
+      seller: sellerOf(settings),
+      buyer: buyerOf(paying),
       number,
       proforma: number,
       status: "unpaid",
       issuedOn: today,
-      dueOn: CalendarDate.max(dueOn, today),
+      dueOn,
     })
-    .where(eq(tables.invoices.id, id));
+    .where(eq(tables.invoices.id, invoice.id));
   return number;
 });
 
-/** Makes a draft or a proforma an invoice of today, which nothing changes any more. */
-export const issue = Effect.fn("Issuing.issue")(function* ({ dueOn, id }: Open) {
+/** Makes a draft or a proforma an invoice of today, which nothing changes any more, with its description. */
+export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const number = yield* Numbers.take("invoice");
-  const due = CalendarDate.max(dueOn, today);
+  const due = CalendarDate.max(invoice.dueOn, today);
+  const paying = yield* payer;
+  const electronic = yield* Electronic.ofInvoice(invoice, policy, paying, {
+    number,
+    issuedOn: today,
+    dueOn: due,
+  });
   yield* writer
     .update(tables.invoices)
     .set({
-      ...(yield* parties),
+      seller: sellerOf(settings),
+      buyer: buyerOf(paying),
       number,
       status: "unpaid",
       issuedOn: today,
       dueOn: due,
       dueAsIssued: due,
+      electronic,
     })
-    .where(eq(tables.invoices.id, id));
+    .where(eq(tables.invoices.id, invoice.id));
+  yield* Electronic.orderDelivery(electronic, invoice.id, null);
   return number;
 });

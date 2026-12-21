@@ -1,6 +1,7 @@
 /**
  * The other systems that wsctl speaks to, as the demo plays them: a panel, a
- * registrar, a payment processor, mailboxes and tax authorities. They remember
+ * registrar, a payment processor, mailboxes, tax authorities and an access
+ * point to Peppol. They remember
  * what they were told in the same database, so that a world that was put away
  * comes back as a whole. Payment providers and tax authorities are those of
  * the plugins that come with wsctl, as an installation has them. Alipay and
@@ -36,6 +37,7 @@ import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
+import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
@@ -381,6 +383,16 @@ const plugins = Loader.playing(
   })),
 );
 
+/** An access point through which every document arrives at once. */
+const accessPoints = AccessPoint.AccessPoints.of({
+  einvoicebe: AccessPoint.define("einvoicebe", () => ({
+    trial: Effect.void,
+    upload: (ubl) => Effect.succeed(`DEMO-${Hash.string(ubl)}`),
+    send: () => Effect.void,
+    progress: () => Effect.succeed({ state: "delivered" }),
+  })),
+});
+
 /** The usual rates of the European Union, as if no state ever changed its own. */
 const percentages = {
   AT: 20,
@@ -515,6 +527,7 @@ export const layer = Layer.mergeAll(
   Layer.effect(Registries, Effect.map(registry, registriesOf)),
   Layer.provide(plugins, http),
   Layer.succeed(Probe, probe),
+  Layer.succeed(AccessPoint.AccessPoints, accessPoints),
   Layer.succeed(StandardRates, { on: () => Effect.succeed(rates) }),
   Layer.succeed(ExchangeRates, exchangeRates),
 ).pipe(Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)));

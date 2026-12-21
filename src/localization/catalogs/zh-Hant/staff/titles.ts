@@ -129,6 +129,7 @@ export const titles: StaffTexts["titles"] = {
   Plugins: "擴充功能",
   UnionTaxRules: "歐盟的規則",
   Authorities: "稅務機關",
+  AccessPoints: "Peppol 存取點",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
   OwnTemplates: "自訂郵件範本",

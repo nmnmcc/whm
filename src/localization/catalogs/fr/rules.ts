@@ -68,6 +68,8 @@ export const rule: Messages["rule"] = {
   account_in_use:
     "Ce compte a encore des services, des domaines ou des factures impayées. Veuillez d’abord y mettre fin.",
   action_in_progress: "Cette opération est en cours. Veuillez réessayer dans quelques minutes.",
+  address_area_unknown:
+    "Cet État, cette province ou cette région n’appartient pas au pays de l’adresse. Choisissez une entrée de la liste.",
   address_unknown:
     "Ni adresse e-mail ni domaine ne sont connus pour ce compte : il ne peut être rattaché à aucun client.",
   addon_not_offered: "Cette option supplémentaire n’est pas disponible pour ce service.",
@@ -262,4 +264,30 @@ export const rule: Messages["rule"] = {
     "Le montant déjà payé pour ce service dépasse le prix de cette formule. Veuillez en changer à la fin de la période en cours.",
   work_not_fitting: "Cela ne s’y applique pas.",
   upgrade_changes_nothing: "Le service est déjà configuré ainsi.",
+  einvoice_currency: "Les factures électroniques ne sont possibles que dans des devises d’au plus deux décimales.",
+  einvoice_second_tax:
+    "Une facture électronique ne peut pas indiquer de seconde taxe. Utilisez une règle de taxation à une seule taxe, ou choisissez le PDF seul pour ce compte.",
+  einvoice_untaxed_category:
+    "Les factures électroniques doivent indiquer pourquoi les lignes sans taxe ne sont pas taxées.",
+  einvoice_seller_address: "Les factures électroniques exigent l’adresse du vendeur, avec ville et code postal.",
+  einvoice_buyer_address: "Les factures électroniques exigent une adresse de facturation avec ville et code postal.",
+  einvoice_seller_identity:
+    "Les factures électroniques exigent le numéro de TVA du vendeur ou son numéro au registre du commerce.",
+  einvoice_seller_tax_id:
+    "Les factures électroniques avec taxe exigent le numéro de TVA ou le numéro fiscal du vendeur.",
+  einvoice_untaxed_mixed:
+    "Sur une facture électronique, les lignes hors du champ de la TVA ne peuvent pas côtoyer d’autres lignes.",
+  einvoice_undelivered:
+    "Le point d’accès n’a pas pu remettre la facture électronique par Peppol. Vérifiez l’identifiant Peppol du compte, puis réessayez.",
+  einvoice_no_access_point:
+    "Aucun point d’accès Peppol n’est utilisé. Configurez-en un dans Configuration → Points d’accès Peppol, puis réessayez.",
+  einvoice_tax_mismatch:
+    "La taxe de ce document ne correspond pas assez exactement à son taux pour une facture électronique.",
+  einvoice_seller_contact:
+    "XRechnung exige un contact chez le vendeur, avec nom, numéro de téléphone et adresse e-mail.",
+  einvoice_buyer_reference:
+    "Les factures électroniques de ce compte exigent une référence acheteur ou, pour les acheteurs publics en Allemagne, un Leitweg-ID.",
+  einvoice_payment: "XRechnung doit indiquer comment payer, par exemple sur quel compte bancaire.",
+  einvoice_seller_peppol: "Le vendeur a besoin d’un identifiant Peppol pour envoyer par Peppol.",
+  einvoice_buyer_peppol: "Le compte a besoin d’un identifiant Peppol pour recevoir par Peppol.",
 };

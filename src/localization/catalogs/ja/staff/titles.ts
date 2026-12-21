@@ -129,6 +129,7 @@ export const titles: StaffTexts["titles"] = {
   Plugins: "プラグイン",
   UnionTaxRules: "EU 向けのルール",
   Authorities: "税務当局",
+  AccessPoints: "Peppol アクセスポイント",
   MailTemplates: "メールテンプレート",
   MailTemplate: "メールテンプレート",
   OwnTemplates: "独自のメールテンプレート",

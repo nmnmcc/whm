@@ -427,6 +427,11 @@ export const registrars = {
   ),
 } as const;
 
+/** Access points to Peppol, through which the operator sends e-invoices from the Peppol ID that one registered for them. */
+export const accessPoints = {
+  einvoicebe: connection("e-invoice.be", {}, { apiKey: Secret }),
+} as const;
+
 /** Where a processor sends them. */
 export const notificationsPath = (gateway: string): `/${string}` => `/api/gateways/${gateway}/notifications`;
 
@@ -465,6 +470,8 @@ export type GatewayName = ModuleName;
 /** A tax authority, by the name that its plugin gives it. */
 export const AuthorityName = ModuleName;
 export type AuthorityName = ModuleName;
+export const AccessPointName = Schema.Literals(["einvoicebe"]);
+export type AccessPointName = typeof AccessPointName.Type;
 
 /** What some registrars can do and others cannot. */
 export const Ability = Schema.Literals([
@@ -581,13 +588,14 @@ export const optionNamesOf = (panel: PanelName) => described[panel].options;
 
 export const isLimit = (name: string): name is Limit => Array.contains(Struct.keys(limits), name);
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];
+export type AccessPointSettings<Name extends AccessPointName> = (typeof accessPoints)[Name]["settings"]["Type"];
 
 type Keys<Kind extends Record<string, { readonly settings: { readonly fields: object } }>> = {
   [Name in keyof Kind]: keyof Kind[Name]["settings"]["fields"];
 }[keyof Kind];
 
-/** Every setting of every panel and registrar, each of which has a label in every language. */
-export type SettingName = Keys<typeof panels> | Keys<typeof registrars>;
+/** Every setting of every panel, registrar and access point, each of which has a label in every language. */
+export type SettingName = Keys<typeof panels> | Keys<typeof registrars> | Keys<typeof accessPoints>;
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
@@ -598,6 +606,7 @@ export type ExplainedSetting =
   | "cpanel.reseller"
   | "directadmin.ip"
   | "directadmin.reseller"
+  | "einvoicebe.apiKey"
   | "hestiacp.ip"
   | "hestiacp.package"
   | "hetzner.image"
@@ -683,6 +692,14 @@ export type RegistrarInput = typeof RegistrarInput.Type;
 export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, resellerclub.whole]);
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
+
+const einvoicebe = accountOf("einvoicebe", accessPoints.einvoicebe);
+export const AccessPointInput = Schema.Union([einvoicebe.given]);
+export type AccessPointInput = typeof AccessPointInput.Type;
+/** An access point with everything that it has to be told. */
+export const AccessPointAccount = Schema.Union([einvoicebe.whole]);
+export const AccessPointView = Schema.Union([einvoicebe.shown]);
+export type AccessPointView = typeof AccessPointView.Type;
 
 /** How a setting is entered. Text and secrets of several lines, such as keys in PEM, are entered into a box. */
 export const Input = Schema.Union([

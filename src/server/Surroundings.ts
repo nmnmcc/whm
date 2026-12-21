@@ -2,6 +2,7 @@
 import { Array, Effect } from "effect";
 
 import type { StaffSession } from "#domain/Access";
+import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
@@ -55,6 +56,7 @@ export const siteView = (settings: Settings) =>
       signInWith,
       staffReset: settings.staffReset,
       modules,
+      einvoices: { usual: settings.invoiceFormat, offered: offeredFormats(settings) },
     }),
   );
 

@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "价格是否含税，以及税额如何取整。",
       TaxRules: "在哪里征收哪种税，税率是多少。",
       Authorities: "由谁核实增值税号。",
+      AccessPoints: "通过哪个接入点将电子账单送达通过 Peppol 接收的客户。",
       Currencies: "客户可以使用的货币和汇率。",
       Files: "文件保存在本服务器上，还是保存到 S3 等对象存储的存储桶中。",
       Backups: "每天备份全部数据，保存到 SFTP 服务器或存储桶中，保留时长由您决定。",
@@ -55,6 +56,7 @@ export const setup: StaffTexts["setup"] = {
       TicketRules: "工单符合条件或等待过久时自动执行的操作。",
       books: "账簿中各类款项所用的科目，以及 DATEV 所需的信息。",
       Departments: "由谁回答哪类问题，邮件寄到哪里。",
+      einvoicing: "客户除 PDF 外收到的内容，以及电子账单中关于贵公司的信息：登记号、联系人、银行账户和 Peppol 标识。",
       mails: "是否发送邮件、由谁发送，以及每封邮件的固定页眉和页脚。",
       MailTemplates: "每封邮件在各种语言中的文字。",
       OwnTemplates: "您自己的邮件：服务开通或结束时客户收到的内容，以及手写邮件的开头。",
@@ -180,6 +182,10 @@ export const setup: StaffTexts["setup"] = {
       expiry: "到期前后",
       registrars: "与注册商同步",
       names: "出售的域名",
+      receiving: "客户收到的内容",
+      seller: "电子账单上的贵公司信息",
+      paying: "转账付款",
+      untaxed: "不征税的内容",
     },
     accountNames: { domain: "取自域名，并附加四个随机字符", random: "八个随机字符" },
     units: {
@@ -193,6 +199,12 @@ export const setup: StaffTexts["setup"] = {
       afterExpiry: (count: Count) => plural(count, { other: `天（过期之后）` }),
     },
     megabytes: "MB",
+    untaxed: {
+      E: "免征增值税",
+      Z: "零税率",
+      O: "不属于增值税征收范围",
+    },
+    untaxedNone: "未选择",
     books: {
       groups: { owed: "客户", revenue: "收入与税", money: "款项", datev: "DATEV" },
       receivable: "应收账款",
@@ -657,6 +669,17 @@ export const setup: StaffTexts["setup"] = {
       "它们告知客户的增值税号是否有效。税号已确认的外国企业自行承担纳税义务，因此您不向其收税，其账单上会注明这一点。",
     use: "向它查询增值税号",
     useHint: "新税号会立即核验，所有税号每 30 天重新核验一次。",
+  },
+  accessPoints: {
+    intro:
+      "通过 Peppol 接收单据的账户，其每份账单、贷项通知单和借项通知单都经由正在使用的接入点送达。它从“配置”→“电子账单”中的 Peppol 标识发送，该标识须由接入点为您注册。每次送达的情况都显示在相应账单上。",
+    use: "通过它送达电子账单",
+    useHint:
+      "每份单据在开具时即被移交。之后会一直查询是否已送达，直到送达为止。未能送达的单据列在“失败的任务”中，可从那里重新发送。",
+    about: {
+      einvoicebe:
+        "位于比利时、API 有公开文档的接入点。那里的沙盒公司会把每份单据发送到自己的电子邮件地址，而不是通过 Peppol 发送。",
+    },
   },
   registration: {
     open: "所有人",

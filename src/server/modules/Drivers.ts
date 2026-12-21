@@ -1,10 +1,12 @@
 /**
- * Every panel and registrar that wsctl speaks to, the sources of rates, and
- * how it asks servers whether they work. Payment providers and tax
- * authorities come from plugins.
+ * Every panel, registrar and access point to Peppol that wsctl speaks to, the
+ * sources of rates, and how it asks servers whether they work. Payment
+ * providers and tax authorities come from plugins.
  */
 import { Effect, Layer } from "effect";
 
+import { AccessPoints } from "./AccessPoint.ts";
+import { einvoicebe } from "./accessPoints/EInvoiceBe.ts";
 import { ecb } from "./authorities/Ecb.ts";
 import { tedb } from "./authorities/Tedb.ts";
 import { dialing } from "./Dialing.ts";
@@ -45,6 +47,7 @@ export const layer = Layer.mergeAll(
   ),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),
   Layer.effect(Probe, dialing),
+  Layer.effect(AccessPoints, Effect.all({ einvoicebe })),
   Layer.effect(StandardRates, tedb),
   Layer.effect(ExchangeRates, ecb),
 );

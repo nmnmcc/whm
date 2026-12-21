@@ -55,6 +55,7 @@ const site: SiteView = {
   signInWith: [],
   staffReset: false,
   modules: {},
+  einvoices: { usual: "pdf", offered: ["pdf"] },
 };
 
 /** Who looks at the pages reads German. */

@@ -1,6 +1,6 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import { Array, Effect, Function, Order, pipe, Predicate, Record, Result, Struct } from "effect";
+import { Array, Effect, Function, Order, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -23,7 +23,6 @@ import * as Rate from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import type { Standing } from "#domain/Vocabulary";
-import { counted } from "#localization/Counted";
 
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
@@ -35,7 +34,6 @@ import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
-import type { Wording } from "./Wording.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
@@ -76,35 +74,6 @@ export interface Bill {
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
 }
-
-interface Shown {
-  readonly description: string;
-  readonly amount: Amount.Amount;
-  readonly taxable: boolean;
-}
-
-/** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
-export const shown = <L extends Shown>(
-  { groupsLines }: Pick<typeof tables.invoices.$inferSelect, "groupsLines">,
-  lines: ReadonlyArray<L>,
-  wording: Wording,
-): ReadonlyArray<L> =>
-  groupsLines
-    ? pipe(
-        lines,
-        Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
-        Record.values,
-        Array.map((alike) =>
-          alike.length === 1
-            ? alike[0]
-            : {
-                ...alike[0],
-                description: counted(wording, alike[0].description, alike.length),
-                amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
-              },
-        ),
-      )
-    : lines;
 
 const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId, lines: ReadonlyArray<Line>) {
   if (!Array.isReadonlyArrayNonEmpty(lines)) return;
@@ -152,7 +121,7 @@ const present = Effect.fn("Invoices.present")(function* (
 const issue = Effect.fnUntraced(function* (draft: Ledger.Invoice) {
   const { settings } = yield* Office;
   const isProforma = Predicate.isNotNull(settings.proformaNumbers) && draft.total > 0;
-  yield* (isProforma ? Issuing.propose : Issuing.issue)(draft);
+  yield* (isProforma ? Issuing.propose : Issuing.issue)(draft, Corrections.policyOf(draft));
   return yield* Ledger.again(draft);
 });
 
@@ -431,7 +400,7 @@ const lateFeeOf = Effect.fnUntraced(function* (
 /** Adds the fee for paying late to what is unpaid, once. */
 export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: InvoiceId) {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isPursued = invoice.status === "unpaid" && Predicate.isNull(invoice.hold);
   if (Predicate.isNull(settings.lateFee) || !isPursued || invoice.lateFeeAdded) return;
@@ -448,7 +417,8 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   } as const;
   yield* auditAccount({ _tag: "LateFeeAdded", ...Ledger.reference(invoice), fee: yield* accountMoney(amount) });
   if (invoice.isFinal) {
-    yield* announce("DebitNoteIssued", yield* Corrections.debit(invoice, [line], messages.invoice.paidLate));
+    // The invoice is overdue already, so the fee is due at once.
+    yield* announce("DebitNoteIssued", yield* Corrections.debit(invoice, [line], messages.invoice.paidLate, today));
   } else {
     yield* addLines(id, [line]);
     yield* recompute(invoice);

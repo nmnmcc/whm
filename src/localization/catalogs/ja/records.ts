@@ -86,6 +86,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "ログイン用サービス",
   captcha: "ボット対策",
   application: "アプリケーション",
+  accessPoint: "Peppol アクセスポイント",
   authority: "税務当局",
   billable: "請求項目",
   cannedReply: "定型文",
@@ -187,6 +188,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `顧客が支払い ${payment} のうち ${format.money(amount)} に異議を申し立て（${reference}）`,
   DisputeChanged: ({ reference, state }) => `異議申し立て ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Peppol での請求書 ${number}：${vocabulary.deliveryState[state]}`
+      : `Peppol での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
@@ -331,6 +336,7 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "請求書の宛名を顧客に戻しました" : `請求書の宛名を ${payer} に変更しました`,
   MailsChosen: () => "受け取るメールを選びました",
+  ReceivingChosen: () => "請求書の受け取り方法を選びました",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,

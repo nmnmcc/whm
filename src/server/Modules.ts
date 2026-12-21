@@ -1,8 +1,9 @@
 /**
- * The settings of registrars, payment providers and tax authorities, and the
- * log of what modules were asked to do. Settings hold secrets and are sealed as
- * a whole. Payment providers and tax authorities come from plugins, which are
- * on or off as a whole, and each of their modules is in use or not.
+ * The settings of registrars, payment providers, tax authorities and access
+ * points to Peppol, and the log of what modules were asked to do. Settings hold
+ * secrets and are sealed as a whole. Payment providers and tax authorities come
+ * from plugins, which are on or off as a whole, and each of their modules is in
+ * use or not.
  */
 import { eq, like, or } from "drizzle-orm";
 import { Array, Effect, Function, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
@@ -10,6 +11,11 @@ import { Array, Effect, Function, Option, Record, Redacted, Result, Schema, Stri
 import { NotFound, Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
 import {
+  AccessPointAccount,
+  AccessPointInput,
+  AccessPointName,
+  accessPoints,
+  AccessPointView,
   type AuthorityName,
   type AuthorityView,
   type GatewayName,
@@ -32,6 +38,7 @@ import { HostName } from "#domain/Text";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import { AccessPoints } from "./modules/AccessPoint.ts";
 import { Authorities } from "./modules/Authority.ts";
 import { type Gateway, Gateways } from "./modules/Gateway.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
@@ -43,7 +50,11 @@ import { Vault } from "./security/Vault.ts";
 const Stored = Schema.Struct({ enabled: Schema.Boolean, sealed: Schema.Uint8ArrayFromBase64 });
 const Settings = Schema.fromJsonString(Schema.JsonObject);
 
-type Key = `authority:${AuthorityName}` | `gateway:${GatewayName}` | `registrar:${RegistrarName}`;
+type Key =
+  | `accessPoint:${AccessPointName}`
+  | `authority:${AuthorityName}`
+  | `gateway:${GatewayName}`
+  | `registrar:${RegistrarName}`;
 
 /** The settings in a row, unsealed. */
 const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
@@ -70,6 +81,11 @@ const RegistrarJson = {
   shown: Schema.toCodecJson(RegistrarView),
 };
 
+const AccessPointJson = {
+  given: Schema.toCodecJson(AccessPointInput),
+  whole: Schema.toCodecJson(AccessPointAccount),
+  shown: Schema.toCodecJson(AccessPointView),
+};
 const WithSettings = Schema.Struct({ settings: Schema.JsonObject });
 
 /** The settings of a module as they are stored. */
@@ -130,7 +146,7 @@ const save = Effect.fnUntraced(function* <Whole, E, R>(
     record,
     trial,
   }: {
-    readonly record: "authority" | "gateway" | "registrar";
+    readonly record: "accessPoint" | "authority" | "gateway" | "registrar";
     readonly label: (language: Language) => string;
     readonly trial: (settings: Schema.Json) => Effect.Effect<void, E, R>;
   },
@@ -220,10 +236,20 @@ export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input
   yield* saveModule("authority", module, input, ({ trial = Effect.void }) => trial);
 });
 
+export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: AccessPointInput) {
+  const drivers = yield* AccessPoints;
+  const whole = { whole: AccessPointJson.whole, named: () => [] };
+  yield* save(`accessPoint:${input.name}`, input, yield* settingsIn(AccessPointJson.given, input), whole, {
+    record: "accessPoint",
+    label: () => accessPoints[input.name].label,
+    trial: (settings) => Effect.flatMap(drivers[input.name].open(settings), ({ trial }) => trial),
+  });
+});
+
 /** What a form shows of a module: its secrets only by name. */
 const shown = Effect.fnUntraced(function* <A, E>(
   key: Key,
-  name: RegistrarName,
+  name: AccessPointName | RegistrarName,
   secrets: ReadonlyArray<string>,
   decode: (view: Schema.Json) => Effect.Effect<A, E>,
 ) {
@@ -327,6 +353,10 @@ const isOffered = <Nature, Opened>(module: Module<Nature, Opened>, record: "auth
     Effect.all([isOn(module.plugin), settingsOf(`${record}:${module.name}`)]),
     ([on, found]) => on && Option.exists(found, Struct.get("enabled")),
   );
+/** Every access point there is, in use or not. */
+export const accessPointList = Effect.forEach(AccessPointName.literals, (name) =>
+  shown(`accessPoint:${name}`, name, accessPoints[name].secrets, Schema.decodeEffect(AccessPointJson.shown)),
+).pipe(Effect.withSpan("Modules.accessPointList"));
 
 const openGateway = Effect.fnUntraced(function* (
   name: GatewayName,
@@ -422,6 +452,27 @@ export const named = Effect.gen(function* () {
 
 /** The name of something of a plugin in a language, or else in English, which every plugin has. */
 export const labelOf = (words: Words, name: string, language: Language): string => words[language] ?? words.en ?? name;
+/** The access point that is in use. Of several, the first one is. */
+export const accessPoint = Effect.gen(function* () {
+  const drivers = yield* AccessPoints;
+  const found = yield* Effect.forEach(AccessPointName.literals, (name) =>
+    Effect.map(
+      settingsInUse(`accessPoint:${name}`),
+      Option.map(({ settings }) => ({ name, settings })),
+    ),
+  );
+  const used = Array.getSomes(found);
+  if (!Array.isReadonlyArrayNonEmpty(used)) return yield* refuse("einvoice_no_access_point");
+  const { name, settings } = Array.headNonEmpty(used);
+  return { name, accessPoint: yield* drivers[name].open(settings) };
+}).pipe(Effect.withSpan("Modules.accessPoint"));
+
+/** An access point that was set up, for what it has been given: switching it off ends only new deliveries. */
+export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function* (name: AccessPointName) {
+  const drivers = yield* AccessPoints;
+  const found = yield* settingsOf(`accessPoint:${name}`);
+  return Option.isSome(found) ? yield* drivers[name].open(found.value.settings) : yield* refuse("module_unavailable");
+});
 
 /** Writes into the log what a module was asked to do, or has told. */
 export const log = (entry: Omit<typeof tables.moduleLogs.$inferInsert, "createdAt" | "id">) =>

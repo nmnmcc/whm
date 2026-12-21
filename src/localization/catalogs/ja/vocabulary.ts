@@ -311,6 +311,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",
+    deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     usage: "サービスの使用量を取得",
@@ -347,6 +348,18 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "ウェブサイトが証明書を提示していません。",
     no_end: "証明書に有効期限が記載されていません。",
     failed: "ウェブサイトへの接続に失敗しました。",
+  },
+  einvoiceFormat: {
+    pdf: "PDF のみ",
+    facturx: "Factur-X 付き PDF",
+    xrechnung: "XRechnung",
+    peppol: "Peppol",
+  },
+  deliveryState: {
+    waiting: "待機中",
+    transit: "送信中",
+    delivered: "配信済み",
+    failed: "失敗",
   },
   machineAction: {
     start: "起動",

@@ -90,6 +90,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "service de connexion",
   captcha: "protection contre les robots",
   application: "application",
+  accessPoint: "point d’accès Peppol",
   authority: "administration fiscale",
   billable: "élément à facturer",
   cannedReply: "réponse type",
@@ -189,6 +190,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `Le client conteste ${format.money(amount)} du paiement ${payment} (${reference})`,
   DisputeChanged: ({ reference, state }) => `Litige ${reference} : ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ correction, invoice: number, state }) =>
+    correction === null
+      ? `Facture ${number} par Peppol : ${vocabulary.deliveryState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} par Peppol : ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Envoi des preuves pour le litige ${reference}` : `Rédaction des preuves pour le litige ${reference}`,
   DisputeAccepted: ({ reference }) => `Abandon du litige ${reference}`,
@@ -358,6 +363,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Fait de nouveau établir les factures au nom du client"
       : `Fait établir les factures au nom de ${payer}`,
   MailsChosen: () => "A choisi les e-mails à recevoir",
+  ReceivingChosen: () => "A choisi comment les factures arrivent",
   ConsentGiven: ({ words }) =>
     words === null
       ? "Souhaite recevoir les actualités et les offres"

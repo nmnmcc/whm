@@ -67,6 +67,7 @@ const DailyButton = Action.make("DailyButton", Schema.Null, {
 });
 
 type Outside =
+  | "accessPoint"
   | "authority"
   | "backup"
   | "mail"
@@ -102,6 +103,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   idProtection: "registrar",
   forwards: "registrar",
   charge: "processor",
+  deliver: "accessPoint",
   mail: "mail",
   taxId: "authority",
   taxIds: "authority",
@@ -115,7 +117,15 @@ const outside: Readonly<Record<Task, Outside>> = {
 };
 
 interface Place {
-  readonly tag: "Authorities" | "Backups" | "Files" | "Gateways" | "MailAccounts" | "Registrars" | "Servers";
+  readonly tag:
+    | "AccessPoints"
+    | "Authorities"
+    | "Backups"
+    | "Files"
+    | "Gateways"
+    | "MailAccounts"
+    | "Registrars"
+    | "Servers";
   readonly href: string;
 }
 
@@ -125,6 +135,7 @@ const places: Readonly<Record<Outside, Place | null>> = {
   registrar: { tag: "Registrars", href: StaffRoute.Registrars.href() },
   processor: { tag: "Gateways", href: StaffRoute.Gateways.href() },
   authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
+  accessPoint: { tag: "AccessPoints", href: StaffRoute.AccessPoints.href() },
   mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },

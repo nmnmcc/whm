@@ -98,6 +98,8 @@ export const logs = {
         "That is the answer of the registrar. Check your balance there, and whether wsctl may use your account.",
       processor:
         "That is the answer of the payment provider. Check the access to it. The customer can still pay the invoice in another way.",
+      accessPoint:
+        "That is the answer of the access point. Check its key there, and the Peppol IDs of your company and of the account.",
       authority:
         "That is the answer of the tax authority. Until it confirms the number, tax is charged as without one.",
       rates:

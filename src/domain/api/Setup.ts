@@ -10,6 +10,8 @@ import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import {
+  AccessPointInput,
+  AccessPointView,
   AuthorityView,
   GatewayName,
   GatewayView,
@@ -110,8 +112,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.delete("forgetRemains", "/plugin-remains/:kind/:name", { params: Remains.fields, error }),
 
     /**
-     * All payment providers that the plugins bring, registrars and tax authorities, whether or not they are in use.
-     * Their secrets are only named. One that is to be used is only saved if it works.
+     * All payment providers and tax authorities that the plugins bring, registrars and access points, whether or not
+     * they are in use. Their secrets are only named. One that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
     HttpApiEndpoint.put("saveGateway", "/gateways", { payload: ModuleInput, error }),
@@ -123,6 +125,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
     HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error }),
+    HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(AccessPointView), error }),
+    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error }),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(

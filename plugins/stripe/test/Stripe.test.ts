@@ -1110,7 +1110,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
       });
       const address = {
         country: Domain.CountryCode.make("JP"),
-        area: "JP-13",
+        area: "13",
         locality: "Chiyoda-ku",
         district: "Marunouchi",
         postcode: "100-0005",
@@ -1129,7 +1129,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
             "billing_details[address][line1]": "1-1-1",
             "billing_details[address][line2]": "Marunouchi",
             "billing_details[address][city]": "Chiyoda-ku",
-            "billing_details[address][state]": "JP-13",
+            "billing_details[address][state]": "13",
             "billing_details[address][postal_code]": "100-0005",
             "billing_details[address][country]": "JP",
           },
