@@ -502,14 +502,13 @@ const abouts = {
     Effect.map(Site.signInPage, ({ href: link }) => ({
       facts: (_: Wording, { address }: Reader) => ({ email: address, link }),
     })),
-  VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
-  ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link: Redacted.make(link) }) }),
-  Invitation: ({ link }) =>
-    Effect.succeed({ facts: (_, { address }) => ({ email: address, link: Redacted.make(link) }) }),
+  VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
+  ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
+  Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
   AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
     const { read } = yield* Database;
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
-    return { facts: () => ({ customer: customer.name, link: Redacted.make(link) }) };
+    return { facts: () => ({ customer: customer.name, link }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   SignInChanged: ({ change }) =>

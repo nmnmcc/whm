@@ -9,7 +9,7 @@ import { mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { first, known } from "./Operation.ts";
 
-/** Writes down a job that came to nothing, and what it was about in a word that staff know it by. */
+/** Writes down a job that came to nothing, and what it was about in a word that staff know it by. Answers with its ID. */
 export const record = Effect.fn("Failures.record")(function* (job: Job, subject: string, trouble: Trouble) {
   const writer = yield* Writer;
   const sealed = yield* JobStore.seal(job);
@@ -23,4 +23,5 @@ export const record = Effect.fn("Failures.record")(function* (job: Job, subject:
   );
   // A mail about mail that cannot be sent would not be sent either.
   if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
+  return id;
 });

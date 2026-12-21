@@ -40,7 +40,7 @@ const Stage = Schema.TaggedUnion({
     slug: Slug,
     state: Schema.String,
     nonce: Schema.String,
-    verifier: Schema.String,
+    verifier: Schema.RedactedFromValue(Schema.String),
     next: Schema.String,
     /** Who connects the account there to themselves. Nobody, if someone signs in with it. */
     userId: Schema.NullOr(UserId),

@@ -1,5 +1,5 @@
 /** What wsctl asks of a company that registers domains. */
-import { Context, Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, type Schema } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
@@ -9,8 +9,8 @@ import type { Contacts, RecordedContacts } from "#domain/Registrant";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, Zone, ZoneRecord } from "#domain/Zone";
 
+import { discreet, settingsIn } from "./Discretion.ts";
 import type { ModuleError } from "./ModuleError.ts";
-import { refused } from "./ModuleError.ts";
 
 export interface Registration {
   readonly name: HostName;
@@ -153,11 +153,7 @@ export const define = <Name extends RegistrarName>(
   name: Name,
   open: (settings: RegistrarSettings<Name>) => Able<Name>,
 ): RegistrarDriver => ({
-  open: (settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(registrars[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
-      Effect.map(open),
-    ),
+  open: (settings) => Effect.map(settingsIn(registrars[name].settings, settings), (own) => discreet(open(own), own)),
 });
 
 export class Registrars extends Context.Service<Registrars, Readonly<Record<RegistrarName, RegistrarDriver>>>()(

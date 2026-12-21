@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, Effect, Ref, Schema, Struct } from "effect";
+import { Array, Cause, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { InvoiceId, MailId } from "#domain/Ids";
 import { type Job, matterOf, taskOf } from "#domain/Job";
@@ -72,7 +72,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     Effect.gen(function* () {
       const { waiting } = yield* World.Outside;
       const { ownerId } = yield* World.addCustomer();
-      const link = "https://my.example/reset/one-time-secret";
+      const link = Redacted.make("https://my.example/reset/one-time-secret");
       const job: Job = {
         _tag: "Mail",
         id: MailId.make("01948a3e-0000-7000-8000-000000000002"),

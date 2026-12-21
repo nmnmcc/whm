@@ -1,10 +1,11 @@
 /** What wsctl asks of a tax authority. */
-import { Context, Effect, Schema } from "effect";
+import { Context, Effect, type Schema } from "effect";
 
 import { authorities, type AuthorityName, type AuthoritySettings } from "#domain/Modules";
 import type { TaxIdCheck, VatNumber } from "#domain/TaxId";
 
-import { type ModuleError, refused } from "./ModuleError.ts";
+import { discreet, settingsIn } from "./Discretion.ts";
+import type { ModuleError } from "./ModuleError.ts";
 
 export type Finding = Pick<TaxIdCheck, "address" | "isValid" | "name" | "reference">;
 
@@ -33,11 +34,7 @@ export const define = <Name extends AuthorityName>(
   name: Name,
   open: (settings: AuthoritySettings<Name>) => Authority,
 ): AuthorityDriver => ({
-  open: (settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(authorities[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) => refused(`The settings are incomplete: ${error.message}`)),
-      Effect.map(open),
-    ),
+  open: (settings) => Effect.map(settingsIn(authorities[name].settings, settings), (own) => discreet(open(own), own)),
 });
 
 export class Authorities extends Context.Service<Authorities, Readonly<Record<AuthorityName, AuthorityDriver>>>()(

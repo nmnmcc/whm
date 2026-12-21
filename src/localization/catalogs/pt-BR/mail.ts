@@ -498,7 +498,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}: ${amount}`,
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
-  fault: "Algo deu errado no wsctl.",
+  fault: "Algo deu errado no wsctl. O log do programa traz a causa.",
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",

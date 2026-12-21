@@ -1,4 +1,4 @@
-/** Jobs wait in the database, so their whole payload is sealed there, including one-time links in mails. */
+/** Jobs wait in the database, so all of what they say is sealed there, including one-time links in mails. */
 import { Effect, Option, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 

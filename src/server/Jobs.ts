@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Cause, Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
+import { Context, type DateTime, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
@@ -93,15 +93,10 @@ const backlog = Effect.map(SqlClient.SqlClient, (sql) => {
   );
 });
 
-type Queue = PersistedQueue.PersistedQueue<Job>;
-
-/** The store writes `Cause.pretty` into `last_failure`; no decrypted value may cross this boundary. */
-const concealed = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.catchCauseIf(
-    effect,
-    (cause) => !Cause.hasInterruptsOnly(cause),
-    () => Effect.die("A job failed; its details are not persisted."),
-  );
+/** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
+export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: unique symbol }>()("Unsettled", {}) {
+  override readonly message = "The log says why.";
+}
 
 export class Jobs extends Context.Service<
   Jobs,
@@ -119,7 +114,11 @@ export class Jobs extends Context.Service<
     /** What is still to be done. */
     readonly backlog: Effect.Effect<Backlog>;
     /** Waits for a job of a lane and runs it. */
-    readonly take: (lane: Lane) => Queue["take"];
+    readonly take: (
+      lane: Lane,
+    ) => <A, R>(
+      does: (job: Job, attempt: number) => Effect.Effect<A, Unsettled, R>,
+    ) => Effect.Effect<A, Unsettled | PersistedQueue.PersistedQueueError, R>;
   }
 >()("wsctl/server/Jobs") {
   static readonly layer = Layer.effect(
@@ -145,12 +144,10 @@ export class Jobs extends Context.Service<
             ),
           ).pipe(Effect.orDie, Effect.asVoid),
         backlog: yield* backlog,
-        take: (lane) => (handler) =>
-          queues[lane].take((stored, metadata) =>
-            concealed(
-              Effect.flatMap(JobStore.decode(stored).pipe(Effect.provideService(Vault, vault)), (job) =>
-                handler(job, metadata),
-              ),
+        take: (lane) => (does) =>
+          queues[lane].take((stored, { attempts }) =>
+            Effect.flatMap(JobStore.decode(stored).pipe(Effect.provideService(Vault, vault)), (job) =>
+              does(job, attempts),
             ),
           ),
       });

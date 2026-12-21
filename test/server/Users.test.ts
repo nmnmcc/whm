@@ -58,7 +58,9 @@ const contact: ContactInput = {
 const lastLink = Effect.gen(function* () {
   yield* World.work;
   const { mails } = yield* World.Outside;
-  const links = Array.flatMap(yield* Ref.get(mails), (message) => ("link" in message ? [message.link] : []));
+  const links = Array.flatMap(yield* Ref.get(mails), (message) =>
+    "link" in message ? [Redacted.value(message.link)] : [],
+  );
   return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
 });
 

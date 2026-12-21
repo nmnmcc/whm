@@ -92,7 +92,7 @@ export const logs = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Change what stands against it, then try again.",
-      fault: "Something in wsctl went wrong. Try again. If it comes back, report it.",
+      fault: "Something in wsctl went wrong. The log of the program says what. Try again. If it comes back, report it.",
       panel:
         "That is the answer of the server. Check whether it runs, whether wsctl gets in, and whether the account is there.",
       registrar:

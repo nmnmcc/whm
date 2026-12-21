@@ -2,7 +2,7 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Array, Schema, Struct } from "effect";
+import { Array, type Redacted, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import {
@@ -65,7 +65,8 @@ export type Matter = typeof Matter.Type;
 export const Topic = Schema.Literals(Struct.keys(Matter.cases));
 export type Topic = typeof Topic.Type;
 
-const Link = Schema.String;
+/** It lets its reader in, so it is as secret as a password. */
+const Link = Schema.RedactedFromValue(Schema.String);
 const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
 export type Returned = typeof Returned.Type;
 
@@ -195,7 +196,7 @@ export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired"
 export type ExpiryMessage = typeof ExpiryMessage.Type;
 
 /** A message whose link lets its reader into an account. Nobody else may get it. */
-export type PrivateMessage = Extract<Message, { readonly link: string }>;
+export type PrivateMessage = Extract<Message, { readonly link: Redacted.Redacted }>;
 export type OpenMessage = Exclude<Message, PrivateMessage>;
 
 /** The messages that go to whoever among the staff wants them, and what that is. */

@@ -513,7 +513,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description} : ${amount}`,
   changed: (what, before, after) => `${what} : ${before} → ${after}`,
   findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
-  fault: "Une erreur s’est produite dans wsctl.",
+  fault: "Une erreur s’est produite dans wsctl. Le journal du programme en donne la cause.",
   renewal: {
     automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
     paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",

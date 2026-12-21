@@ -196,7 +196,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const link = "https://my.example/password/secret-token";
       const person = { _tag: "User", id: kim.userId } as const;
-      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link });
+      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link: Redacted.make(link) });
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "kim@example.com");
       assert.strictEqual(letter.language, "ja");
@@ -208,7 +208,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
       const owner = { _tag: "User", id: customer.ownerId } as const;
       const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
-      yield* Post.deliver({ _tag: "Person", person: owner }, { _tag: "VerifyEmail", link }, another);
+      yield* Post.deliver(
+        { _tag: "Person", person: owner },
+        { _tag: "VerifyEmail", link: Redacted.make(link) },
+        another,
+      );
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
     }),
   );
@@ -216,7 +220,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("with such a link never go to anyone else", () =>
     Effect.gen(function* () {
       const { email: address, id } = yield* World.addCustomer();
-      const message = { _tag: "Invitation", link: "https://my.example/password/token" } as const;
+      const message = { _tag: "Invitation", link: Redacted.make("https://my.example/password/token") } as const;
       const recipients: ReadonlyArray<Recipient> = [
         toCustomer(id),
         { _tag: "Addresses", customerId: id, to: [address] },
@@ -231,7 +235,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("do not let in who may not sign in any more", () =>
     Effect.gen(function* () {
-      const message = { _tag: "ResetPassword", link: "https://my.example/password/token" } as const;
+      const message = { _tag: "ResetPassword", link: Redacted.make("https://my.example/password/token") } as const;
       const gone = UserId.make("01948a3e-0000-7000-8000-000000000000");
       const other = yield* Post.addAdmin({ email: email("joan@example.com"), name: "Joan", language: "zh-Hans" });
       const admin = yield* Post.addAdmin({ email: email("grace@example.com"), disabled: true });

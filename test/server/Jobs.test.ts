@@ -1,10 +1,10 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Layer, Ref } from "effect";
+import { Array, Effect, Layer, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
-import { Jobs } from "#server/Jobs";
+import { Jobs, Unsettled } from "#server/Jobs";
 import { queue } from "#server/Program";
 
 import * as World from "../support/world.ts";
@@ -16,7 +16,7 @@ const job: Job = {
     _tag: "Person",
     person: { _tag: "User", id: UserId.make("01948a3e-0000-7000-8000-000000000000") },
   },
-  message: { _tag: "ResetPassword", link: "https://my.example/reset/one-time-secret" },
+  message: { _tag: "ResetPassword", link: Redacted.make("https://my.example/reset/one-time-secret") },
 };
 
 /** Everything that the queue has written down about its jobs. */
@@ -45,13 +45,12 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
       }),
     );
 
-    real.effect("does not write down why a job failed", () =>
+    real.effect("is only told that a job is to be tried again, and never why", () =>
       Effect.gen(function* () {
         const jobs = yield* Jobs;
         yield* jobs.offer(job);
-        const exit = yield* Effect.exit(jobs.take("mail")(() => Effect.die("one-time-secret")));
-        assert.isTrue(Exit.isFailure(exit));
-        assert.notInclude(yield* stored, "one-time-secret");
+        assert.instanceOf(yield* Effect.flip(jobs.take("mail")(() => new Unsettled())), Unsettled);
+        assert.include(yield* stored, "The log says why.");
       }),
     );
   });

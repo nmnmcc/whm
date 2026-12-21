@@ -95,7 +95,8 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Ändern Sie, was dagegensteht, und versuchen Sie es dann erneut.",
-      fault: "In wsctl ist etwas schiefgegangen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es.",
+      fault:
+        "In wsctl ist etwas schiefgegangen. Was genau, steht im Protokoll des Programms. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es.",
       panel:
         "Das ist die Antwort des Servers. Prüfen Sie, ob er läuft, ob wsctl Zugang hat und ob das Konto dort vorhanden ist.",
       registrar: "Das ist die Antwort des Registrars. Prüfen Sie Ihr Guthaben dort und ob wsctl Ihr Konto nutzen darf.",

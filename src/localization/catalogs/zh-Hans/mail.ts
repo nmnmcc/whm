@@ -463,7 +463,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
-  fault: "wsctl 内部出错。",
+  fault: "wsctl 内部出错，原因见程序日志。",
   renewal: {
     automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",

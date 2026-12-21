@@ -92,7 +92,7 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
     advice: {
       rule: "请先解决上述限制，再重试。",
-      fault: "wsctl 内部出错。请重试；若再次出现，请反馈。",
+      fault: "wsctl 内部出错，原因见程序日志。请重试；若再次出现，请反馈。",
       panel: "这是服务器的返回内容。请检查服务器是否运行、wsctl 能否登录，以及账户是否存在。",
       registrar: "这是注册商的返回内容。请检查您在那里的余额，以及 wsctl 是否有权使用您的账户。",
       processor: "这是支付服务商的返回内容。请检查访问设置。客户仍可用其他方式支付账单。",

@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Number, Redacted, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -270,7 +270,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const enclosuresOf = yield* Enclosures;
       const enclosed = [
         yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }),
-        yield* enclosuresOf({ _tag: "VerifyEmail", link: "" }),
+        yield* enclosuresOf({ _tag: "VerifyEmail", link: Redacted.make("") }),
       ];
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 0]);
       yield* World.setRules({ mailsCarryDocuments: false });

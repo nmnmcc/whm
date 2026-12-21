@@ -96,7 +96,8 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Mude o que impede e tente de novo.",
-      fault: "Algo deu errado no wsctl. Tente de novo. Se acontecer outra vez, relate o problema.",
+      fault:
+        "Algo deu errado no wsctl. O log do programa traz a causa. Tente de novo. Se acontecer outra vez, relate o problema.",
       panel: "É a resposta do servidor. Verifique se ele está no ar, se o wsctl consegue entrar e se a conta existe.",
       registrar: "É a resposta do registrador. Verifique seu saldo e se o wsctl pode usar sua conta.",
       processor:
