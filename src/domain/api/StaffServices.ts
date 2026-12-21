@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
+import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -17,16 +18,19 @@ import {
   PanelWork,
   ServiceEdit,
   ServicePlaces,
+  SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
   StaffServiceView,
   Usage,
+  UsageDay,
 } from "../Services.ts";
 import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ServiceId };
+const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
 
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
@@ -48,12 +52,21 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       "services.commands",
     ),
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
-    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
-    /** Answers with a link that signs in to the panel, once. */
-    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", { params, success: Schema.URLFromString, error }).annotate(
+    /** Does to the machine what its module offers, such as restarting it. */
+    HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
       NeedsOfStaff,
-      "services.passwords",
+      "services.commands",
     ),
+    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
+    /** What it used on each of the last 30 days on which its panel was asked. */
+    HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
+    /** Answers with a link that signs in to the panel, or a part of it, once. */
+    HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
+      params,
+      query: SignInTo,
+      success: Schema.URLFromString,
+      error,
+    }).annotate(NeedsOfStaff, "services.passwords"),
     /** Changes the password at the panel. */
     HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
       NeedsOfStaff,

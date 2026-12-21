@@ -37,6 +37,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.create": "建立專案",
     "projects.edit": "編輯專案、其關聯及他人的工時",
     "projects.bill": "按工時計費",
+    "settings.panels": "登入伺服器的控制面板",
   },
   granted: (area: string, what: string) => `${area}：${what}`,
 };

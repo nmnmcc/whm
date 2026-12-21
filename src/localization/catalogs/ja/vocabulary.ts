@@ -314,6 +314,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
+    usage: "サービスの使用量を取得",
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",
@@ -359,5 +360,17 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "送信中",
     delivered: "配信済み",
     failed: "失敗",
+  },
+  machineAction: {
+    start: "起動",
+    shutdown: "シャットダウン",
+    reboot: "再起動",
+    reinstall: "再インストール",
+  },
+  machineActed: {
+    start: "マシンが起動しました。",
+    shutdown: "マシンをシャットダウンしました。",
+    reboot: "マシンを再起動しました。",
+    reinstall: "マシンを再インストールしました。",
   },
 };

@@ -22,7 +22,7 @@ import {
 } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
-import { ServerConnection, ServerEdit, ServerInput, ServerView } from "../Servers.ts";
+import { ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
@@ -56,6 +56,17 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
     HttpApiEndpoint.put("editServer", "/servers/:id", { params: server, payload: ServerEdit, error }),
     HttpApiEndpoint.delete("removeServer", "/servers/:id", { params: server, error }),
+    /** A link that signs whoever asks in to the panel of the server, as the user of wsctl there. */
+    HttpApiEndpoint.post("enterServer", "/servers/:id/sign-ins", {
+      params: server,
+      success: Schema.URLFromString,
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings.panels")
+      .middleware(StaffInPerson),
+    /** The groups that servers name, and how each of them fills. */
+    HttpApiEndpoint.get("serverGroups", "/server-groups", { success: Schema.Array(ServerGroup), error }),
+    HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }),
     /** Finds out whether the panel can be reached and lets wsctl in. */
     HttpApiEndpoint.get("serverConnection", "/servers/:id/connection", {
       params: server,

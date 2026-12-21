@@ -1,0 +1,248 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "96f4e203-b5ad-4651-9202-17d8c87d0ddc",
+  "prevIds": [
+    "ae2eca51-7728-4515-8d5d-d947a24a3d6f",
+    "ed700b74-ccbf-40a4-92b1-38cac49d5b75"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_days"
+      ],
+      "writes": [
+        "s|tbl|public.usage_days",
+        "n|tbl|public.usage_days",
+        "e|tbl|public.usage_days",
+        "n|rel|public.usage_days",
+        "n|type|public.usage_days",
+        "n|rel|public.usage_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "usage_days",
+        "usage_days_day_index"
+      ],
+      "writes": [
+        "s|idx|public.usage_days_day_index",
+        "n|idx|public.usage_days_day_index",
+        "e|idx|public.usage_days_day_index",
+        "n|rel|public.usage_days_day_index"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|col|public.usage_days.day"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "usage_days"
+      ],
+      "writes": [
+        "s|fk|public.usage_days.usage_days_service_id_services_id_fkey",
+        "n|fk|public.usage_days.usage_days_service_id_services_id_fkey",
+        "e|fk|public.usage_days.usage_days_service_id_services_id_fkey",
+        "n|con|public.usage_days.usage_days_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.usage_days.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "usage_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "disk_megabytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "disk_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "traffic_megabytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "traffic_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "usage_days_day_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "usage_days_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "usage_days_pkey",
+        "columns": [
+          "service_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "usage_days_sizes",
+        "value": "\"disk_megabytes\" >= 0 and \"traffic_megabytes\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

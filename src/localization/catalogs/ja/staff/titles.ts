@@ -114,6 +114,7 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "メールアカウント",
   NewServer: "サーバーの登録",
   Server: "サーバー",
+  ServerAccounts: "サーバー上のアカウント",
   Gateways: "決済サービス",
   Registrars: "レジストラ",
   Currencies: "通貨",

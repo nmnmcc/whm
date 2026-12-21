@@ -60,6 +60,7 @@ export const blank: Values = {
   maxAccounts: null,
   disabled: false,
   groupName: "",
+  location: "",
   publicName: "",
   checks: [],
   statusUrl: null,
@@ -94,15 +95,27 @@ export const ServerInputs = <M>(
   const fields = Fields.of(h, words, form);
   const own = setup.servers;
   const { module, secret, username } = form.whole.value;
-  /** What each panel lets a program in with. */
-  const access = {
+  /** What each panel lets a program in with. A token alone needs no user name. */
+  const access: { readonly username: Fields.Labelled | null; readonly secret: Fields.Labelled } = {
     cpanel: { username: { label: own.username }, secret: { label: own.token } },
     directadmin: { username: { label: own.username }, secret: { label: own.password, hint: own.passwordHint } },
+    hestiacp: {
+      username: { label: own.accessKey, hint: own.hestiaKeyHint },
+      secret: { label: own.secretKey },
+    },
+    interworx: {
+      username: { label: own.email, hint: own.apiKeyInstead },
+      secret: username === "" ? { label: own.apiKey, hint: own.interworxKeyHint } : { label: own.password },
+    },
     plesk: {
       username: { label: own.username, hint: own.keyInstead },
       secret: username === "" ? { label: own.secretKey, hint: own.secretKeyHint } : { label: own.password },
     },
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
+    virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
+    solusvm2: { username: null, secret: { label: own.token } },
+    hetzner: { username: null, secret: { label: own.token } },
+    pterodactyl: { username: null, secret: { label: own.apiKey } },
   }[module];
 
   return fields.sheet(
@@ -117,7 +130,7 @@ export const ServerInputs = <M>(
         }),
       fields.text(fields.cell("hostname"), { label: own.hostname }),
       fields.optionalInteger(fields.cell("port"), { label: own.port, none: own.usualPort }),
-      fields.text(fields.cell("username"), access.username),
+      access.username !== null && fields.text(fields.cell("username"), access.username),
       fields.secret(
         {
           path: "secret",
@@ -134,6 +147,7 @@ export const ServerInputs = <M>(
       { label: own.room },
       fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
       fields.text(fields.cell("groupName"), { label: own.group, hint: own.groupHint }),
+      fields.text(fields.cell("location"), { label: own.location, hint: own.locationHint }),
       fields.switched(fields.cell("maxAccounts"), { label: own.limited, start: 200 }, (cell) =>
         fields.integer(cell, { label: own.maxAccounts }),
       ),

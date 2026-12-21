@@ -235,6 +235,9 @@ export const pages = {
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
   NewServer: Component.lazy("NewServer", () => import("./pages/setup/NewServer.ts").then((file) => file.NewServer)),
   Server: Component.lazy("Server", () => import("./pages/setup/Server.ts").then((file) => file.Server)),
+  ServerAccounts: Component.lazy("ServerAccounts", () =>
+    import("./pages/setup/ServerAccounts.ts").then((file) => file.ServerAccounts),
+  ),
   MailAccounts: Component.lazy("MailAccounts", () =>
     import("./pages/setup/MailAccounts.ts").then((file) => file.MailAccounts),
   ),
@@ -427,6 +430,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Servers: (route) => pages.Servers(h, of(route)),
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
+    ServerAccounts: (route) => pages.ServerAccounts(h, of(route)),
     MailAccounts: (route) => pages.MailAccounts(h, of(route)),
     NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
     MailAccount: (route) => pages.MailAccount(h, of(route)),

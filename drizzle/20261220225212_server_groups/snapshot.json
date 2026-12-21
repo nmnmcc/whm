@@ -1,0 +1,185 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5c7aeb60-f241-43c6-834e-b7638b2c2596",
+  "prevIds": [
+    "96f4e203-b5ad-4651-9202-17d8c87d0ddc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "filling"
+      ],
+      "writes": [
+        "s|enum|public.filling",
+        "n|enum|public.filling",
+        "e|enum|public.filling",
+        "n|type|public.filling"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_groups"
+      ],
+      "writes": [
+        "s|tbl|public.server_groups",
+        "n|tbl|public.server_groups",
+        "e|tbl|public.server_groups",
+        "n|rel|public.server_groups",
+        "n|type|public.server_groups",
+        "n|rel|public.server_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.filling"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_groups"
+      ],
+      "writes": [
+        "s|fk|public.server_groups.server_groups_latest_server_id_servers_id_fkey",
+        "n|fk|public.server_groups.server_groups_latest_server_id_servers_id_fkey",
+        "e|fk|public.server_groups.server_groups_latest_server_id_servers_id_fkey",
+        "n|con|public.server_groups.server_groups_latest_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_groups",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_groups.latest_server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "filling",
+        "values": [
+          "emptiest",
+          "inTurn"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "filling",
+        "type": "filling",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "latest_server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_latest_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "latest_server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_pkey",
+        "columns": [
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_name",
+        "value": "\"name\" <> ''",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

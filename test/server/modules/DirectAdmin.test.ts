@@ -1,7 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, type Schema } from "effect";
+import { Array, Effect, type Schema } from "effect";
 
-import type { Account } from "#server/modules/Panel";
+import { CalendarDate } from "#domain/CalendarDate";
+import { Email, HostName } from "#domain/Text";
+import type { Account, Listed } from "#server/modules/Panel";
 import { directadmin } from "#server/modules/panels/DirectAdmin";
 
 import type { Reply } from "../../support/http.ts";
@@ -11,11 +13,31 @@ const done: Reply = { body: "error=0&text=Done&details=\n" };
 const denied: Reply = { body: "error=1&text=Unable%20to%20do%20this&details=That%20is%20not%20possible" };
 const refused = { reason: "Refused", detail: "Unable to do this: That is not possible" };
 
-const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = { package: "basic", ip: "" }) =>
+const users = { package: "basic", ip: "", reseller: false };
+const resellers = { package: "agency", ip: "", reseller: true };
+
+const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = users) =>
   Effect.gen(function* () {
     const { calls, driver } = yield* play(directadmin, answers);
     return { calls, panel: yield* driver.open(server, settings) };
   });
+
+/** An account that tells little more than its name. */
+const listedAs = (username: string, values: Partial<Listed>): Listed => ({
+  id: username,
+  username,
+  domain: null,
+  name: "",
+  company: "",
+  email: null,
+  plan: "",
+  ip: "",
+  suspended: false,
+  since: null,
+  reseller: null,
+  data: {},
+  ...values,
+});
 
 describe("DirectAdmin", () => {
   it.effect("signs in with a name and a password", () =>
@@ -81,7 +103,7 @@ describe("DirectAdmin", () => {
           },
         ],
       ]);
-      const other = yield* open(answers, { package: "basic", ip: "192.0.2.99" });
+      const other = yield* open(answers, { ...users, ip: "192.0.2.99" });
       yield* other.panel.create(account);
       assert.deepInclude((yield* other.calls)[0]?.[1], { ip: "192.0.2.99" });
     }),
@@ -90,10 +112,9 @@ describe("DirectAdmin", () => {
   it.effect("creates nothing without a domain or an address", () =>
     Effect.gen(function* () {
       const { calls, driver } = yield* play(directadmin, { CMD_API_ACCOUNT_USER: done });
-      const settings = { package: "basic", ip: "" };
-      const homeless = yield* driver.open(server, settings);
+      const homeless = yield* driver.open(server, users);
       assert.strictEqual((yield* failureOf(homeless.create({ ...account, domain: null }))).reason, "Refused");
-      const nowhere = yield* driver.open({ ...server, ip: "" }, settings);
+      const nowhere = yield* driver.open({ ...server, ip: "" }, users);
       assert.strictEqual((yield* failureOf(nowhere.create(account))).reason, "Refused");
       assert.deepStrictEqual(yield* calls, []);
     }),
@@ -107,24 +128,27 @@ describe("DirectAdmin", () => {
         assert.deepStrictEqual((yield* calls)[1], ["CMD_API_SHOW_USER_CONFIG", { user: "joshop" }]);
         return created;
       });
-      assert.deepStrictEqual(yield* create({ body: "domain=example.com&email=jo%40example.org&suspended=no" }), {
-        username: "joshop",
-        data: {},
-      });
-      const someone = { body: "domain=example.com&email=someone%40example.net" };
+      const own = "domain=example.com&email=jo%40example.org&suspended=no&usertype=user";
+      assert.deepStrictEqual(yield* create({ body: own }), { username: "joshop", data: {} });
+      const someone = { body: "domain=example.com&email=someone%40example.net&usertype=user" };
       assert.deepStrictEqual(yield* failureOf(create(someone)), refused);
+      const reseller = { body: "domain=example.com&email=jo%40example.org&usertype=reseller" };
+      assert.deepStrictEqual(yield* failureOf(create(reseller)), refused);
       assert.deepStrictEqual(yield* failureOf(create({ body: "error=1&text=No%20such%20user" })), refused);
     }),
   );
 
-  it.effect("suspends an account and lifts the suspension", () =>
+  it.effect("suspends an account and lifts the suspension, each as often as it is asked", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_SELECT_USERS: done });
       yield* panel.suspend(account, "Overdue");
+      yield* panel.suspend(account, "Overdue");
       yield* panel.unsuspend(account);
+      const suspend = { location: "CMD_SELECT_USERS", dosuspend: "yes", select0: "joshop" };
       assert.deepStrictEqual(yield* calls, [
-        ["CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", suspend: "Suspend", select0: "joshop" }],
-        ["CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", suspend: "Unsuspend", select0: "joshop" }],
+        ["CMD_API_SELECT_USERS", suspend],
+        ["CMD_API_SELECT_USERS", suspend],
+        ["CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", dounsuspend: "yes", select0: "joshop" }],
       ]);
     }),
   );
@@ -178,6 +202,50 @@ describe("DirectAdmin", () => {
     }),
   );
 
+  it.effect("customizes the limits that options set, and keeps the others as the user has them", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        CMD_API_MODIFY_USER: done,
+        CMD_API_SHOW_USER_CONFIG: {
+          body: "quota=1000&bandwidth=unlimited&vdomains=1&nemails=10&mysql=2&ssh=OFF&cgi=ON&domain=example.com",
+        },
+      });
+      yield* panel.change({
+        ...account,
+        options: { package: "pro", traffic: "50", nemails: "x", mailboxes: "unlimited", ssh: "1", shell: "on" },
+      });
+      const [packaged, read, customized] = yield* calls;
+      assert.deepStrictEqual(packaged, ["CMD_API_MODIFY_USER", { action: "package", user: "joshop", package: "pro" }]);
+      assert.deepStrictEqual(read, ["CMD_API_SHOW_USER_CONFIG", { user: "joshop" }]);
+      assert.deepStrictEqual(customized, [
+        "CMD_API_MODIFY_USER",
+        {
+          action: "customize",
+          user: "joshop",
+          quota: "1000",
+          uquota: "OFF",
+          bandwidth: "51200",
+          ubandwidth: "OFF",
+          vdomains: "1",
+          uvdomains: "OFF",
+          unemails: "ON",
+          mysql: "2",
+          umysql: "OFF",
+          cgi: "ON",
+          ssh: "ON",
+        },
+      ]);
+    }),
+  );
+
+  it.effect("changes only the package if no option sets a limit", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_MODIFY_USER: done });
+      yield* panel.change({ ...account, options: { package: "pro", ip: "1.2.3.4" } });
+      assert.strictEqual((yield* calls).length, 1);
+    }),
+  );
+
   it.effect("sets a password", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done });
@@ -185,6 +253,60 @@ describe("DirectAdmin", () => {
       assert.deepStrictEqual(yield* calls, [
         ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
       ]);
+    }),
+  );
+
+  it.effect("lists all accounts but those of administrators, and tells those of resellers", () =>
+    Effect.gen(function* () {
+      const configs: Readonly<Record<string, string>> = {
+        joshop:
+          "usertype=user&domain=example.com&email=jo%40example.org&ip=192.0.2.10&package=basic&suspended=no&date_created=Thu%20Oct%2012%2015%3A18%3A50%202023&creator=reseller",
+        agency:
+          "usertype=reseller&domain=agency.example&email=&ip=192.0.2.11&package=custom&suspended=yes&creator=admin",
+        bo: "usertype=user&domain=bo.example&package=small&suspended=no&creator=agency",
+        admin: "usertype=admin&domain=&creator=root",
+        studio: "usertype=reseller&domain=studio.example&package=gold&suspended=no&creator=admin",
+      };
+      const { calls, driver } = yield* play(directadmin, {
+        CMD_API_SHOW_ALL_USERS: { body: "list[]=joshop&list[]=agency&list[]=bo&list[]=admin" },
+        CMD_API_SHOW_RESELLERS: { body: "list[]=agency&list[]=studio" },
+        CMD_API_SHOW_USER_CONFIG: ({ url }) => ({ body: configs[url.searchParams.get("user") ?? ""] ?? "" }),
+      });
+      const listed = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual((yield* calls).slice(0, 2), [
+        ["CMD_API_SHOW_ALL_USERS", {}],
+        ["CMD_API_SHOW_RESELLERS", {}],
+      ]);
+      assert.deepStrictEqual(listed, [
+        listedAs("joshop", {
+          domain: HostName.make("example.com"),
+          email: Email.make("jo@example.org"),
+          ip: "192.0.2.10",
+          plan: "basic",
+          since: CalendarDate.make("2023-10-12"),
+        }),
+        listedAs("agency", { domain: HostName.make("agency.example"), ip: "192.0.2.11", suspended: true }),
+        listedAs("bo", { domain: HostName.make("bo.example"), plan: "small", reseller: "agency" }),
+        // Resellers have packages of their own, which are none for users.
+        listedAs("studio", { domain: HostName.make("studio.example") }),
+      ]);
+    }),
+  );
+
+  it.effect("lists only its own accounts for a reseller", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(directadmin, {
+        CMD_API_SHOW_ALL_USERS: { status: 403, body: "" },
+        CMD_API_SHOW_RESELLERS: { status: 403, body: "" },
+        CMD_API_SHOW_USERS: { body: "list[]=joshop" },
+        CMD_API_SHOW_USER_CONFIG: { body: "usertype=user&domain=example.com&package=basic&creator=reseller" },
+      });
+      const listed = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual(
+        Array.map(yield* calls, ([command]) => command),
+        ["CMD_API_SHOW_ALL_USERS", "CMD_API_SHOW_USERS", "CMD_API_SHOW_RESELLERS", "CMD_API_SHOW_USER_CONFIG"],
+      );
+      assert.deepStrictEqual(listed, [listedAs("joshop", { domain: HostName.make("example.com"), plan: "basic" })]);
     }),
   );
 
@@ -212,6 +334,201 @@ describe("DirectAdmin", () => {
       assert.strictEqual((yield* failureOf(usage("bandwidth=1&quota=lots", limits))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(usage("bandwidth=1&quota=", limits))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(usage("bandwidth=1", limits))).reason, "Unreachable");
+    }),
+  );
+});
+
+/** What the newer interface of DirectAdmin tells of what a reseller uses, as its description has it. */
+const usageOf = (quota: string, bandwidth: string) =>
+  `{"quotaBytes":{${quota}},"bandwidthBytes":{${bandwidth}},"users":{"allocation":0,"limit":10,"usage":3}}`;
+
+describe("A reseller at DirectAdmin", () => {
+  const created: Reply = { body: "error=0&text=Reseller%20Created&details=" };
+
+  it.effect("is made with the package of the product, or the one that was chosen, at the main address", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_ACCOUNT_RESELLER: created }, resellers);
+      assert.deepStrictEqual(yield* panel.create(account), { username: "joshop", data: {} });
+      yield* panel.create({ ...account, options: { package: "agency-pro" } });
+      const parameters = {
+        action: "create",
+        add: "Submit",
+        username: "joshop",
+        email: "jo@example.org",
+        passwd: "s3cret&=x",
+        passwd2: "s3cret&=x",
+        domain: "example.com",
+        package: "agency",
+        ip: "shared",
+        notify: "no",
+      };
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_ACCOUNT_RESELLER", parameters],
+        ["CMD_API_ACCOUNT_RESELLER", { ...parameters, package: "agency-pro" }],
+      ]);
+      const elsewhere = yield* play(directadmin, { CMD_API_ACCOUNT_RESELLER: created });
+      const homeless = yield* elsewhere.driver.open({ ...server, ip: "" }, resellers);
+      yield* homeless.create(account);
+      assert.deepInclude((yield* elsewhere.calls)[0]?.[1], { ip: "shared" });
+    }),
+  );
+
+  it.effect("is found if it was made already, but not a user of the same name", () =>
+    Effect.gen(function* () {
+      const create = Effect.fnUntraced(function* (config: string) {
+        const { calls, panel } = yield* open(
+          { CMD_API_ACCOUNT_RESELLER: denied, CMD_API_SHOW_USER_CONFIG: { body: config } },
+          resellers,
+        );
+        const made = yield* panel.create(account);
+        assert.deepStrictEqual((yield* calls)[1], ["CMD_API_SHOW_USER_CONFIG", { user: "joshop" }]);
+        return made;
+      });
+      const own = "domain=example.com&email=jo%40example.org&usertype=reseller";
+      assert.deepStrictEqual(yield* create(own), { username: "joshop", data: {} });
+      const user = "domain=example.com&email=jo%40example.org&usertype=user";
+      assert.deepStrictEqual(yield* failureOf(create(user)), refused);
+    }),
+  );
+
+  it.effect("needs a domain, and no address of the product", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(directadmin, { CMD_API_ACCOUNT_RESELLER: created });
+      const panel = yield* driver.open(server, resellers);
+      assert.strictEqual((yield* failureOf(panel.create({ ...account, domain: null }))).reason, "Refused");
+      assert.strictEqual((yield* failureOf(driver.open(server, { ...resellers, ip: "192.0.2.99" }))).reason, "Refused");
+      assert.deepStrictEqual(yield* calls, []);
+    }),
+  );
+
+  it.effect("gets disk space and traffic from options, each on its own", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open(
+        { CMD_API_ACCOUNT_RESELLER: created, CMD_API_MODIFY_RESELLER: done },
+        resellers,
+      );
+      yield* panel.create({ ...account, options: { disk: "20", traffic: "unlimited" } });
+      assert.deepStrictEqual(Array.drop(yield* calls, 1), [
+        ["CMD_API_MODIFY_RESELLER", { action: "single", user: "joshop", quota: "20480" }],
+        ["CMD_API_MODIFY_RESELLER", { action: "single", user: "joshop", ubandwidth: "unlimited" }],
+      ]);
+    }),
+  );
+
+  it.effect("gets no other limit from options, and is not made if one is asked for", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_ACCOUNT_RESELLER: created }, resellers);
+      assert.deepStrictEqual(
+        yield* failureOf(panel.create({ ...account, options: { disk: "20", mailboxes: "50", shell: "1" } })),
+        {
+          reason: "Unsupported",
+          detail: "DirectAdmin takes only the disk space and the traffic of a reseller, not mailboxes, shell.",
+        },
+      );
+      assert.deepStrictEqual(yield* failureOf(panel.change({ ...account, options: { cgi: "0" } })), {
+        reason: "Unsupported",
+        detail: "DirectAdmin takes only the disk space and the traffic of a reseller, not cgi.",
+      });
+      assert.deepStrictEqual(yield* calls, []);
+    }),
+  );
+
+  it.effect("is suspended and its suspension lifted as a user is", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_SELECT_USERS: done }, resellers);
+      yield* panel.suspend(account, "Overdue");
+      yield* panel.unsuspend(account);
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", dosuspend: "yes", select0: "joshop" }],
+        ["CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", dounsuspend: "yes", select0: "joshop" }],
+      ]);
+    }),
+  );
+
+  it.effect("is deleted, also if it is gone, but not if it is still among the resellers", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_SELECT_USERS: done }, resellers);
+      yield* panel.terminate(account);
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_SELECT_USERS", { confirmed: "Confirm", delete: "yes", select0: "joshop" }],
+      ]);
+      const gone = yield* open(
+        { CMD_API_SELECT_USERS: denied, CMD_API_SHOW_RESELLERS: { body: "list[]=studio" } },
+        resellers,
+      );
+      yield* gone.panel.terminate(account);
+      assert.deepStrictEqual(
+        Array.map(yield* gone.calls, ([command]) => command),
+        ["CMD_API_SELECT_USERS", "CMD_API_SHOW_RESELLERS"],
+      );
+      const kept = yield* open(
+        { CMD_API_SELECT_USERS: denied, CMD_API_SHOW_RESELLERS: { body: "list[]=studio&list[]=joshop" } },
+        resellers,
+      );
+      assert.deepStrictEqual(yield* failureOf(kept.panel.terminate(account)), refused);
+    }),
+  );
+
+  it.effect("gets another reseller package, and then the limits of its options", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_MODIFY_RESELLER: done }, resellers);
+      yield* panel.change(account);
+      yield* panel.change({ ...account, options: { package: "agency-pro", disk: "unlimited" } });
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_MODIFY_RESELLER", { action: "package", user: "joshop", package: "agency" }],
+        ["CMD_API_MODIFY_RESELLER", { action: "package", user: "joshop", package: "agency-pro" }],
+        ["CMD_API_MODIFY_RESELLER", { action: "single", user: "joshop", uquota: "unlimited" }],
+      ]);
+    }),
+  );
+
+  it.effect("gets a password as a user does", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ CMD_API_USER_PASSWD: done }, resellers);
+      yield* panel.setPassword(account);
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_USER_PASSWD", { username: "joshop", passwd: "s3cret&=x", passwd2: "s3cret&=x" }],
+      ]);
+    }),
+  );
+
+  it.effect("tells what it and its users use together, of how much", () =>
+    Effect.gen(function* () {
+      const usage = Effect.fnUntraced(function* (reply: Reply) {
+        const { driver, received } = yield* play(directadmin, { usage: reply });
+        const panel = yield* driver.open(server, resellers);
+        const answer = yield* panel.usage?.(account) ?? Effect.die("There is no usage.");
+        const [request] = yield* received;
+        assert.strictEqual(request?.method, "GET");
+        assert.strictEqual(request?.url.href, "https://panel.example.net:2222/api/resellers/joshop/usage");
+        assert.strictEqual(request?.headers["authorization"], "Basic cmVzZWxsZXI6VE9LRU4xMjM=");
+        return answer;
+      });
+      assert.deepStrictEqual(
+        yield* usage({
+          body: usageOf(
+            '"allocation":9993456,"limit":-1,"unlimited":true,"usage":265265',
+            '"allocation":0,"limit":10737418240,"unlimited":false,"usage":1572864000',
+          ),
+        }),
+        { diskMegabytes: 0, diskLimit: null, trafficMegabytes: 1500, trafficLimit: 10240 },
+      );
+      assert.deepStrictEqual(
+        yield* usage({
+          body: usageOf('"allocation":0,"limit":-1,"usage":5242880', '"allocation":0,"limit":1048576,"usage":0'),
+        }),
+        { diskMegabytes: 5, diskLimit: null, trafficMegabytes: 0, trafficLimit: 1 },
+      );
+      assert.deepStrictEqual(yield* failureOf(usage({ status: 404, body: '{"type":"NOT_FOUND"}' })), {
+        reason: "Refused",
+        detail: "DirectAdmin does not know this account.",
+      });
+      assert.strictEqual(
+        (yield* failureOf(usage({ status: 403, body: '{"type":"ACCESS_DENIED"}' }))).reason,
+        "Refused",
+      );
+      assert.strictEqual((yield* failureOf(usage({ status: 500, body: "{}" }))).reason, "Unreachable");
+      assert.strictEqual((yield* failureOf(usage({ body: usageOf("", "") }))).reason, "Unreachable");
     }),
   );
 });

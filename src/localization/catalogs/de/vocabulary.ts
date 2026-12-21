@@ -335,6 +335,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "E-Rechnung über Peppol zustellen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
+    usage: "Verbrauch der Dienste abfragen",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",
@@ -380,5 +381,17 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "Unterwegs",
     delivered: "Zugestellt",
     failed: "Fehlgeschlagen",
+  },
+  machineAction: {
+    start: "Starten",
+    shutdown: "Herunterfahren",
+    reboot: "Neu starten",
+    reinstall: "Neu installieren",
+  },
+  machineActed: {
+    start: "Die Maschine läuft.",
+    shutdown: "Die Maschine ist heruntergefahren.",
+    reboot: "Die Maschine wurde neu gestartet.",
+    reinstall: "Die Maschine wurde neu aufgesetzt.",
   },
 };

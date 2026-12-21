@@ -44,6 +44,7 @@ import type { PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
+import { Filling } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -129,6 +130,7 @@ export const servers = snakeCase.table(
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
+    location: text().notNull().default(""),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -142,6 +144,22 @@ export const servers = snakeCase.table(
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
   ],
+);
+
+export const filling = pgEnum("filling", Filling.literals);
+
+/** How the servers of a group take new services. A group without a row here fills the emptiest first. */
+export const serverGroups = snakeCase.table(
+  "server_groups",
+  {
+    name: text().primaryKey(),
+    filling: filling().notNull(),
+    /** The server that took the latest service, after which the next one comes in turn. */
+    latestServerId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "set null" }),
+  },
+  (t) => [check("server_groups_name", sql`${t.name} <> ''`)],
 );
 
 /** What is asked of each server whether it answers, and what came of it as soon as that is known. */

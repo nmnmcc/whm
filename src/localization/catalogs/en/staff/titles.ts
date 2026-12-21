@@ -113,6 +113,7 @@ export const titles = {
   MailAccount: "Mail account",
   NewServer: "New server",
   Server: "Server",
+  ServerAccounts: "Accounts on the server",
   Gateways: "Payment providers",
   Registrars: "Registrars",
   Currencies: "Currencies",

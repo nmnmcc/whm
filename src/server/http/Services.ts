@@ -15,6 +15,7 @@ import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
+import * as Usage from "../Usage.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
 
@@ -38,9 +39,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
-    signIn: ({ params: { id } }) => wished((customerId) => Provisioning.login({ customerId, id })),
+    addMailbox: ({ params: { id }, payload }) =>
+      wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
+    signIn: ({ params: { id }, query }) =>
+      wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.setPassword({ customerId, id }, payload.password)),
+    act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
 
     upgrades: ({ query }) => readOwn(Upgrades.list(query)),
     changes: ({ params }) => readOwn(Upgrades.offers(params.id)),
@@ -70,8 +75,12 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.work(subject, payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
+    act: ({ params }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
-    signIn: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.login)),
+    usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
+    signIn: ({ params, query }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.login(subject, query.to ?? null))),
     setPassword: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.setPassword(subject, payload.password))),
     showPassword: ({ params }) =>

@@ -114,6 +114,7 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "邮件账户",
   NewServer: "新建服务器",
   Server: "服务器",
+  ServerAccounts: "服务器上的账户",
   Gateways: "支付平台",
   Registrars: "注册商",
   Currencies: "货币",

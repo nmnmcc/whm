@@ -1,5 +1,5 @@
 /** What can be done with a service now: at its panel, or only with its state if it has none. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -16,6 +16,7 @@ import { PanelWork, StaffServiceView } from "#domain/Services";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Machine } from "./Machine.ts";
 import { Usage } from "./Usage.ts";
 
 export class WorkAtPanel extends UiHttpApi.CommandService<WorkAtPanel>()("staff/WorkAtPanel", {
@@ -42,7 +43,7 @@ const WorkButton = Action.make("WorkButton", Schema.Struct({ id: ServiceId, work
 const SignInButton = Action.make("SignInButton", ServiceId, {
   command: SignInToPanel,
   needs: "services.passwords",
-  args: (id) => ({ params: { id } }),
+  args: (id) => ({ params: { id }, query: {} }),
 });
 
 const Message = UiSchema.TaggedEnum({ SignedIn: { url: Schema.URLFromString } });
@@ -122,7 +123,7 @@ export const Panel = Html.component({
       }
       return h.section.class("card stack").children(
         h.h2(own.server),
-        Loaded(h, words, h.queries.abilities, ({ login, password, usage }) =>
+        Loaded(h, words, h.queries.abilities, ({ actions: machine, login, password, usage }) =>
           h.div.class("stack").children(
             mayWork && may.has("create") && h.p(own.createHint),
             h.div.class("row").children(
@@ -157,6 +158,9 @@ export const Panel = Html.component({
                 }),
             ),
             mayWork && may.has("change") && h.p.class("faint small").children(own.changeHint),
+            mayWork &&
+              Array.isReadonlyArrayNonEmpty(machine) &&
+              Machine(h, { props: { id, title: name, actions: machine } }),
             // It can only be asked of an account that runs, and those are the ones one can sign in to.
             may.has("login") && usage && Usage(h, { props: { id } }),
           ),

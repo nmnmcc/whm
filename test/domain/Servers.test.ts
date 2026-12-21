@@ -17,6 +17,7 @@ const problemsOf = (ip: string) =>
       maxAccounts: null,
       disabled: false,
       groupName: "",
+      location: "",
       publicName: "",
       checks: [],
       statusUrl: null,

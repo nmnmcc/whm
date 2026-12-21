@@ -46,7 +46,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
   WithParent: () => "対象のサービスとともに停止",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -116,6 +116,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "レジストラ",
   role: "役割",
   server: "サーバー",
+  serverGroup: "サーバーグループ",
   service: "サービス",
   store: "バケット",
   settings: "設定",
@@ -204,6 +205,7 @@ export const activity: Messages["activity"] = (format) => ({
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,
@@ -213,6 +215,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      start: `サービス ${service} のマシンを起動`,
+      shutdown: `サービス ${service} のマシンをシャットダウン`,
+      reboot: `サービス ${service} のマシンを再起動`,
+      reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -222,6 +228,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
+  ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
+  ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
+  ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
   PricesChanged: ({ of, count }) =>
@@ -356,6 +365,7 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) => `ログイン失敗が続いたため、${network} からのスタッフのログインを一時的に停止`,
   ActingBegun: () => "顧客の代理操作を開始",
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
+  ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更しました（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
@@ -402,4 +412,16 @@ export const installation: Messages["installation"] = {
   billing: "お支払い",
   onHold: "保留",
   inProgress: "対応中",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `要セットアップ：${service}`,
+      suspend: `要停止：${service}`,
+      unsuspend: `要再開：${service}`,
+      terminate: `要削除：${service}`,
+      change: `要変更：${service}`,
+    })[action],
+  note: "このサービスにはコントロールパネルがないため、wsctl はサーバー上でこの作業を行っていません。サービスのページの内容に従って手作業で行い、その後お客様に返信するか、チケットをクローズしてください。",
 };

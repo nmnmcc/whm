@@ -5,7 +5,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity } from "#domain/Activity";
+import type { Activity, HandAction } from "#domain/Activity";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
@@ -23,7 +23,7 @@ import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
-import type { ExplainedSetting, SettingName } from "#domain/Modules";
+import type { ExplainedSetting, Limit, MachineAction, SettingName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
@@ -286,6 +286,9 @@ export interface Vocabulary {
   readonly actorKind: Names<ActorKind>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
+  readonly machineAction: Names<MachineAction>;
+  /** What is said when it has been done. */
+  readonly machineActed: Names<MachineAction>;
   readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
@@ -346,6 +349,10 @@ export interface ModuleWords {
   readonly help: Names<ExplainedSetting>;
   /** The kinds of guests of a hypervisor. */
   readonly guest: Names<"lxc" | "qemu">;
+  /** What options can limit at panels, with the unit in which they tell it. */
+  readonly limit: Names<Limit>;
+  /** Options whose name at the panel begins with this give a subscription add-on plans. */
+  readonly addons: string;
 }
 
 /** The names by which people know what they follow in a feed reader. */
@@ -402,6 +409,13 @@ export interface Messages {
   readonly activity: (format: Format) => Cases<Activity>;
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
+  /** The ticket that tells staff what to do by hand for a service without a panel. */
+  readonly handWork: {
+    /** In the language of the customer, who sees the ticket. */
+    readonly subject: (action: HandAction, service: string) => string;
+    /** A note that only staff see. */
+    readonly note: string;
+  };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
 }
@@ -413,5 +427,11 @@ export interface SharedMessages
     Pick<ModuleWords, "bankTransfer"> {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** What can be done to a virtual machine. */
+  readonly machine: {
+    readonly title: string;
+    readonly reinstallQuestion: (name: string) => string;
+    readonly reinstallConsequence: string;
+  };
   readonly registry: RegistryWords;
 }

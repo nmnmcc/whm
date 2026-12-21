@@ -1,17 +1,24 @@
 /**
- * DirectAdmin accounts, through its older interface of commands. Those that
- * change something are posted, so that no password is part of an address.
- * Answers are written like the fields of a form. One whose `error` is not 0
- * is a refusal. Lists and settings have no `error`.
+ * DirectAdmin accounts of users and of resellers, through its older interface
+ * of commands. Those that change something are posted, so that no password is
+ * part of an address. Answers are written like the fields of a form. One whose
+ * `error` is not 0 is a refusal. Lists and settings have no `error`. What a
+ * reseller uses is told only by the newer interface, in JSON.
+ *
+ * A reseller is suspended and deleted with all users that it made.
  */
-import { Array, Effect, pipe, Predicate, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
-import { type Answer, exchange, Http, isSuccess } from "../Http.ts";
-import { ModuleError, refused, unreachable } from "../ModuleError.ts";
-import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
+import { CalendarDate } from "#domain/CalendarDate";
+
+import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
+import { isRefusal, ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { type Account, define, type Listed, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
+import { type Limits, limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
+import { emailIn, hostIn } from "./Reading.ts";
 
 const usualPort = 2222;
 
@@ -26,7 +33,24 @@ const Done = Schema.Struct({ error: Schema.Literal("0") });
 /** The accounts of the user that is signed in. There is no list if there are none. */
 const Users = Schema.Struct({ list: Schema.optionalKey(Schema.Array(Schema.String)) });
 
-const Config = Schema.Struct({ domain: Schema.String, email: Schema.String });
+const Usertype = Schema.Literals(["user", "reseller", "admin"]);
+
+const Config = Schema.Struct({ domain: Schema.String, email: Schema.String, usertype: Usertype });
+
+/** The same of an account that anyone may have made, at any time. */
+const Listing = Schema.Struct({
+  domain: Schema.optionalKey(Schema.String),
+  email: Schema.optionalKey(Schema.String),
+  ip: Schema.optionalKey(Schema.String),
+  package: Schema.optionalKey(Schema.String),
+  suspended: Schema.optionalKey(Schema.String),
+  date_created: Schema.optionalKey(Schema.String),
+  creator: Schema.optionalKey(Schema.String),
+  usertype: Usertype,
+});
+
+/** The name of the package of an account whose limits somebody has changed. */
+const changed = "custom";
 
 /** In megabytes, with a fraction. */
 const Size = Schema.NonEmptyString.pipe(
@@ -38,6 +62,113 @@ const Used = Schema.Struct({ quota: Size, bandwidth: Size });
 const Limits = Schema.Struct({ quota: Limit, bandwidth: Limit });
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : Math.round(limit));
+
+/** What a reseller and its users use together, in bytes, and how much the reseller may. */
+const Allocation = Schema.Struct({
+  usage: Schema.Int,
+  limit: Schema.Int,
+  unlimited: Schema.optionalKey(Schema.Boolean),
+});
+const ResellerUsage = Schema.Struct({ quotaBytes: Allocation, bandwidthBytes: Allocation });
+
+const megabytesOf = (bytes: number): number => Math.round(bytes / 1024 / 1024);
+
+/** A limit that is less than nothing is none. */
+const allocatedOf = ({ limit, unlimited }: typeof Allocation.Type): number | null =>
+  unlimited === true || limit < 0 ? null : megabytesOf(limit);
+
+/** The commands that differ between the accounts of users and those of resellers. */
+const commands = {
+  user: { create: "CMD_API_ACCOUNT_USER", modify: "CMD_API_MODIFY_USER", list: "CMD_API_SHOW_USERS" },
+  reseller: { create: "CMD_API_ACCOUNT_RESELLER", modify: "CMD_API_MODIFY_RESELLER", list: "CMD_API_SHOW_RESELLERS" },
+} as const;
+
+/**
+ * What DirectAdmin calls the limits that it counts, in its configuration of a
+ * user and where it customizes one. Each has a switch for no limit, such as
+ * `uquota` for `quota`.
+ */
+const counted = {
+  disk: "quota",
+  traffic: "bandwidth",
+  domains: "vdomains",
+  subdomains: "nsubdomains",
+  parkedDomains: "domainptr",
+  mailboxes: "nemails",
+  forwarders: "nemailf",
+  mailingLists: "nemailml",
+  autoresponders: "nemailr",
+  databases: "mysql",
+  ftpAccounts: "ftp",
+} as const;
+
+/** The same of what a user may do or not, which is ON or OFF. */
+const allowed = {
+  anonymousFtp: "aftp",
+  cgi: "cgi",
+  php: "php",
+  shell: "ssh",
+  cron: "cron",
+  ssl: "ssl",
+  spamFilter: "spam",
+  dnsControl: "dnscontrol",
+  systemInfo: "sysinfo",
+} as const;
+
+const Configuration = Schema.Record(Schema.String, Schema.String);
+
+/**
+ * The limits of a reseller that DirectAdmin sets one at a time. All others are
+ * set only together, with everything else that the reseller may do, and so are
+ * left to its package.
+ */
+const alone = { disk: "quota", traffic: "bandwidth" } as const;
+
+const isAlone = (name: string): name is keyof typeof alone => name in alone;
+
+/**
+ * The limits that options set for a reseller. Those that DirectAdmin sets only
+ * with all others cannot be set, as it does not say what all others are.
+ */
+const resellerLimitsOf = (options: Readonly<Record<string, string>>) =>
+  Effect.flatMap(limitsOf(options), (limited) => {
+    const others = Array.filter(Struct.keys(limited), (name) => !isAlone(name));
+    return Array.isReadonlyArrayEmpty(others)
+      ? Effect.succeed(limited)
+      : unsupported(
+          `DirectAdmin takes only the disk space and the traffic of a reseller, not ${Array.join(others, ", ")}.`,
+        );
+  });
+
+/**
+ * All limits of a user as customizing one sets them: those that options set,
+ * and the rest as the user has them, as what is left out may be taken away.
+ */
+const customization = (limited: Limits, configuration: typeof Configuration.Type): Readonly<Record<string, string>> => {
+  type Fields = ReadonlyArray<readonly [string, string]>;
+  const count = (name: keyof typeof counted): Fields => {
+    const field = counted[name];
+    const value = limited[name];
+    const text = value === undefined ? configuration[field] : value === null ? "unlimited" : `${value}`;
+    if (text === undefined) return [];
+    return text === "unlimited"
+      ? [[`u${field}`, "ON"]]
+      : [
+          [field, text],
+          [`u${field}`, "OFF"],
+        ];
+  };
+  const allow = (name: keyof typeof allowed): Fields => {
+    const field = allowed[name];
+    const value = limited[name];
+    const text = value === undefined ? configuration[field] : value === true ? "ON" : "OFF";
+    return text === undefined ? [] : [[field, text]];
+  };
+  return Record.fromEntries([
+    ...Array.flatMap(Struct.keys(counted), count),
+    ...Array.flatMap(Struct.keys(allowed), allow),
+  ]);
+};
 
 const fields =
   <S extends Schema.Constraint>(schema: S) =>
@@ -56,12 +187,17 @@ const isTurnedAway = ({ headers, status, text }: Answer): boolean =>
 const connect = (http: Http["Service"], server: Server) => {
   const { base, client } = endpoint(http, server, usualPort);
 
+  const answer = Effect.fn("DirectAdmin.answer")(function* (request: HttpClientRequest.HttpClientRequest) {
+    const answered = yield* exchange(client, HttpClientRequest.basicAuth(request, server.username, server.secret));
+    if (isTurnedAway(answered)) return yield* refused("DirectAdmin does not let this user in, or not do this.");
+    return answered;
+  });
+
   const send = Effect.fn("DirectAdmin.send")(function* (request: HttpClientRequest.HttpClientRequest) {
-    const answer = yield* exchange(client, HttpClientRequest.basicAuth(request, server.username, server.secret));
-    if (isTurnedAway(answer)) return yield* refused("DirectAdmin does not let this user in, or not do this.");
-    if (!isSuccess(answer)) return yield* unreachable(`DirectAdmin answered with status ${answer.status}.`);
-    const { details = "", error = "0", text = "" } = yield* fields(Verdict)(answer);
-    if (error === "0") return answer;
+    const answered = yield* answer(request);
+    if (!isSuccess(answered)) return yield* unreachable(`DirectAdmin answered with status ${answered.status}.`);
+    const { details = "", error = "0", text = "" } = yield* fields(Verdict)(answered);
+    if (error === "0") return answered;
     return yield* refused(
       pipe([text, details], Array.map(String.trim), Array.filter(String.isNonEmpty), Array.join(": ")) ||
         `Error ${error}.`,
@@ -77,27 +213,114 @@ const connect = (http: Http["Service"], server: Server) => {
   const read = <S extends Schema.Constraint>(command: string, urlParams: UrlParams.Input, schema: S) =>
     Effect.flatMap(send(HttpClientRequest.get(`${base}/${command}`, { urlParams })), fields(schema));
 
-  return { run, read };
+  const users = (command: string) => Effect.map(read(command, {}, Users), ({ list = [] }) => list);
+
+  /** What the newer interface answers at a path. It answers an account that it does not know with 404. */
+  const ask = <S extends Schema.Constraint>(path: string, schema: S) =>
+    Effect.flatMap(answer(HttpClientRequest.get(`${base}${path}`)), (answered) => {
+      if (answered.status === 404) return refused("DirectAdmin does not know this account.");
+      return isSuccess(answered)
+        ? json(schema)(answered)
+        : unreachable(`DirectAdmin answered with status ${answered.status}.`);
+    });
+
+  return { ask, run, read, users };
 };
+
+/** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
+const madeOn = (text: string) =>
+  Option.getOrNull(Option.map(DateTime.make(`${text} UTC`), (at) => CalendarDate.make(DateTime.formatIsoDateUtc(at))));
+
+const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http["Service"], server: Server) {
+  const { read, users } = connect(http, server);
+  // A reseller may not ask for all accounts, and has only their own.
+  const names = yield* Effect.catchIf(users("CMD_API_SHOW_ALL_USERS"), isRefusal, () => users("CMD_API_SHOW_USERS"));
+  const resellers = yield* Effect.catchIf(users("CMD_API_SHOW_RESELLERS"), isRefusal, () => Effect.succeed([]));
+  const accounts = yield* Effect.forEach(
+    // Resellers are accounts too, whether or not the list of all users names them.
+    Array.union(names, resellers),
+    (username) =>
+      Effect.map(read("CMD_API_SHOW_USER_CONFIG", { user: username }, Listing), (config) => ({ ...config, username })),
+    { concurrency: 5 },
+  );
+  return pipe(
+    accounts,
+    Array.filter(({ usertype }) => usertype !== "admin"),
+    Array.map(({ username, ...config }): Listed => {
+      const { creator = "", date_created: created, domain = "", email = "", ip = "", package: plan = "" } = config;
+      return {
+        id: username,
+        username,
+        domain: hostIn(domain),
+        name: "",
+        company: "",
+        email: emailIn(email),
+        // A product that wsctl made from the package of a reseller would make users.
+        plan: plan === changed || config.usertype === "reseller" ? "" : plan,
+        ip,
+        suspended: config.suspended === "yes",
+        since: created === undefined ? null : madeOn(created),
+        reseller: creator !== server.username && Array.contains(resellers, creator) ? creator : null,
+        data: {},
+      };
+    }),
+  );
+});
 
 export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
   define("directadmin", {
     // The longest that DirectAdmin allows, unless its operator has raised it.
     usernameLength: 10,
     // Both administrators and resellers may ask for their accounts.
-    test: (server) => Effect.asVoid(connect(http, server).read("CMD_API_SHOW_USERS", {}, Users)),
+    test: (server) => Effect.asVoid(connect(http, server).users("CMD_API_SHOW_USERS")),
+    accounts: (server) => accountsOf(http, server),
     open: (server, settings) => {
-      const { read, run } = connect(http, server);
-      const ip = settings.ip || server.ip;
+      const { ask, read, run, users } = connect(http, server);
+      const { reseller } = settings;
+      const kind = reseller ? "reseller" : "user";
+      const command = commands[kind];
+      // The domain of a reseller is at the main address of the server, as DirectAdmin takes no other for it.
+      const ip = reseller ? "shared" : settings.ip || server.ip;
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
-      const setSuspended = ({ username }: Account, suspend: "Suspend" | "Unsuspend") =>
-        run("CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", suspend, select0: username });
+      const limitsFor = ({ options }: Account) => (reseller ? resellerLimitsOf(options) : limitsOf(options));
+      // Without the definite commands, the one to suspend would switch between suspended and not.
+      const setSuspended = ({ username }: Account, action: "dosuspend" | "dounsuspend") =>
+        run("CMD_API_SELECT_USERS", { location: "CMD_SELECT_USERS", [action]: "yes", select0: username });
+      /** Gives a user the limits that its options set instead of those of its package, which it then no longer has. */
+      const customize = Effect.fn("DirectAdmin.customize")(function* (username: string, limited: Limits) {
+        if (Array.isReadonlyArrayEmpty(Struct.keys(limited))) return;
+        const configuration = yield* read("CMD_API_SHOW_USER_CONFIG", { user: username }, Configuration);
+        yield* run("CMD_API_MODIFY_USER", {
+          action: "customize",
+          user: username,
+          ...customization(limited, configuration),
+        });
+      });
+      /** Gives a reseller the limits that its options set, each on its own, and leaves the others to its package. */
+      const single = (username: string, limited: Limits) =>
+        Effect.forEach(
+          Struct.keys(alone),
+          (name) => {
+            const value = limited[name];
+            const field = alone[name];
+            return value === undefined
+              ? Effect.void
+              : run("CMD_API_MODIFY_RESELLER", {
+                  action: "single",
+                  user: username,
+                  ...(value === null ? { [`u${field}`]: "unlimited" } : { [field]: `${value}` }),
+                });
+          },
+          { discard: true },
+        );
+      const limit = reseller ? single : customize;
       return {
         create: Effect.fn("DirectAdmin.create")(function* (account) {
           const { domain, owner, password, username } = account;
           if (Predicate.isNull(domain)) return yield* refused("An account of DirectAdmin needs a domain.");
           if (ip === "") return yield* refused("Neither the product nor the server has an IP address.");
-          const request = run("CMD_API_ACCOUNT_USER", {
+          const limited = yield* limitsFor(account);
+          const request = run(command.create, {
             action: "create",
             add: "Submit",
             username,
@@ -109,39 +332,54 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
             ip,
             notify: "no",
           });
-          // An account of the same name may be someone else's.
+          // An account of the same name may be someone else's, or of another kind.
           const isCreated = Effect.map(
             read("CMD_API_SHOW_USER_CONFIG", { user: username }, Config),
-            (found) => found.domain === domain && found.email === owner.email,
+            (found) => found.domain === domain && found.email === owner.email && found.usertype === kind,
           );
           yield* once(request, isCreated);
+          yield* limit(username, limited);
           return { username, data: {} };
         }),
         // There is no place for the reason.
-        suspend: (account) => setSuspended(account, "Suspend"),
-        unsuspend: (account) => setSuspended(account, "Unsuspend"),
+        suspend: (account) => setSuspended(account, "dosuspend"),
+        unsuspend: (account) => setSuspended(account, "dounsuspend"),
         terminate: ({ username }) =>
           once(
             run("CMD_API_SELECT_USERS", { confirmed: "Confirm", delete: "yes", select0: username }),
-            Effect.map(read("CMD_API_SHOW_USERS", {}, Users), ({ list = [] }) => !Array.contains(list, username)),
+            Effect.map(users(command.list), (names) => !Array.contains(names, username)),
           ),
-        change: (account) =>
-          run("CMD_API_MODIFY_USER", { action: "package", user: account.username, package: packageOf(account) }),
+        // The package brings its own limits, and the options then set theirs.
+        change: Effect.fn("DirectAdmin.change")(function* (account) {
+          const limited = yield* limitsFor(account);
+          yield* run(command.modify, { action: "package", user: account.username, package: packageOf(account) });
+          yield* limit(account.username, limited);
+        }),
         setPassword: ({ password, username }) =>
           run("CMD_API_USER_PASSWD", { username, passwd: password, passwd2: password }),
         usage: ({ username }) =>
-          Effect.map(
-            Effect.all([
-              read("CMD_API_SHOW_USER_USAGE", { user: username }, Used),
-              read("CMD_API_SHOW_USER_CONFIG", { user: username }, Limits),
-            ]),
-            ([used, limits]) => ({
-              diskMegabytes: Math.round(used.quota),
-              diskLimit: limitOf(limits.quota),
-              trafficMegabytes: Math.round(used.bandwidth),
-              trafficLimit: limitOf(limits.bandwidth),
-            }),
-          ),
+          reseller
+            ? Effect.map(
+                ask(`/api/resellers/${encodeURIComponent(username)}/usage`, ResellerUsage),
+                ({ bandwidthBytes, quotaBytes }) => ({
+                  diskMegabytes: megabytesOf(quotaBytes.usage),
+                  diskLimit: allocatedOf(quotaBytes),
+                  trafficMegabytes: megabytesOf(bandwidthBytes.usage),
+                  trafficLimit: allocatedOf(bandwidthBytes),
+                }),
+              )
+            : Effect.map(
+                Effect.all([
+                  read("CMD_API_SHOW_USER_USAGE", { user: username }, Used),
+                  read("CMD_API_SHOW_USER_CONFIG", { user: username }, Limits),
+                ]),
+                ([used, limits]) => ({
+                  diskMegabytes: Math.round(used.quota),
+                  diskLimit: limitOf(limits.quota),
+                  trafficMegabytes: Math.round(used.bandwidth),
+                  trafficLimit: limitOf(limits.bandwidth),
+                }),
+              ),
       };
     },
   }),

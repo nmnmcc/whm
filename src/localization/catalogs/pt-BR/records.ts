@@ -50,7 +50,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Pagamento em atraso",
   WithParent: () => "Suspenso junto com o serviço a que pertence",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "Decisão da nossa equipe" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -120,6 +120,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrador",
   role: "função",
   server: "servidor",
+  serverGroup: "grupo de servidores",
   service: "serviço",
   store: "bucket",
   settings: "configurações",
@@ -206,6 +207,7 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} da fatura ${number} convertido em crédito com o cancelamento do pedido ${order}`,
   ServiceEdited: ({ service }) => `Serviço ${service} editado`,
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
+  MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Serviço ${service} instalado`,
@@ -215,6 +217,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `Plano do serviço ${service} alterado no painel`,
       password: `Senha do serviço ${service} alterada`,
       login: `Acesso ao painel do serviço ${service}`,
+      start: `Máquina do serviço ${service} iniciada`,
+      shutdown: `Máquina do serviço ${service} desligada`,
+      reboot: `Máquina do serviço ${service} reiniciada`,
+      reinstall: `Máquina do serviço ${service} reinstalada`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -224,6 +230,9 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} descartado`,
   DueDayMoved: ({ service, due }) => `Dias do serviço ${service} faturados até o novo vencimento, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Plano do serviço ${service} alterado`,
+  ServiceTakenOver: ({ service }) => `Serviço ${service} trazido do servidor`,
+  ServiceLost: ({ service }) => `Serviço ${service} encerrado, pois o servidor não tem mais a conta`,
+  ServiceCorrected: ({ service }) => `Serviço ${service} ajustado ao que diz o servidor`,
   ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   ServiceHandedOver: ({ service, from, to }) => `Serviço ${service} transferido de ${from} para ${to}`,
   PricesChanged: ({ of, count }) =>
@@ -377,6 +386,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Acesso da equipe bloqueado por um tempo a partir de ${network} após tentativas demais sem sucesso`,
   ActingBegun: () => "Início de ações em nome do cliente",
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
+  ServerEntered: ({ name }) => `Login no painel do servidor “${name}”`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   TextReworded: ({ language, text }) => `Texto das páginas alterado (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
@@ -436,4 +446,16 @@ export const installation: Messages["installation"] = {
   billing: "Financeiro",
   onHold: "Em espera",
   inProgress: "Em andamento",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `A configurar: ${service}`,
+      suspend: `A suspender: ${service}`,
+      unsuspend: `A reativar: ${service}`,
+      terminate: `A excluir: ${service}`,
+      change: `A alterar: ${service}`,
+    })[action],
+  note: "Este serviço não tem painel, então o wsctl não fez isso em nenhum servidor. Faça manualmente como indica a página do serviço e depois responda ao cliente ou feche o ticket.",
 };

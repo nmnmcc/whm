@@ -37,6 +37,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.create": "Projekte anlegen",
     "projects.edit": "Projekte, ihre Verknüpfungen und die Zeit anderer bearbeiten",
     "projects.bill": "Arbeitszeit abrechnen",
+    "settings.panels": "Anmeldung an den Panels der Server",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,
 };

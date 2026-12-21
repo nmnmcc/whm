@@ -3,7 +3,7 @@
  * option and each of its values has a price table of its own, so those that
  * are there already are opened one by one.
  */
-import { Array, Match } from "effect";
+import { Array, Match, pipe } from "effect";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -13,6 +13,7 @@ import { Badge } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { CurrencyView } from "#domain/Currencies";
 import { OptionGroupId } from "#domain/Ids";
+import { addonPrefix, isLimit, optionNamesOf, PanelName } from "#domain/Modules";
 import { OptionGroupInput, type OptionInput, type ValueInput } from "#domain/Options";
 import type { InEach } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -73,7 +74,7 @@ export const OptionGroupInputs = <M>(
   { open, toggled }: Opening<M>,
 ) => {
   const fields = Fields.of(h, words, form);
-  const { catalog } = texts;
+  const { catalog, modules } = texts;
   const own = catalog.options;
   const { remove, save } = words.messages.common;
 
@@ -204,19 +205,53 @@ export const OptionGroupInputs = <M>(
     );
   };
 
+  /**
+   * What the modules of the chosen products take, or of all if none is chosen.
+   * Each option can give one add-on plan, so there is a name for each.
+   */
+  const names = (current: string) => {
+    const products = fields.cell("products").value;
+    const panels = pipe(
+      shelves.products,
+      Array.filter(({ id }) => Array.contains(products, id)),
+      Array.flatMap(({ module }) => (module === null ? [] : [module])),
+      Array.dedupe,
+    );
+    const offered = pipe(
+      Array.isReadonlyArrayNonEmpty(panels) ? panels : PanelName.literals,
+      Array.flatMap(optionNamesOf),
+      Array.dedupe,
+      Array.flatMap((name) =>
+        name === addonPrefix
+          ? Array.makeBy(fields.cell("options").value.length, (index) => ({
+              value: `${addonPrefix}${index + 1}`,
+              label: `${modules.addons} ${words.format.number(index + 1)}`,
+            }))
+          : [{ value: name, label: isLimit(name) ? modules.limit[name] : modules.setting[name] }],
+      ),
+    );
+    // A name that was given before stays possible.
+    const kept = current === "" || Array.some(offered, (offer) => offer.value === current) ? [] : [current];
+    return [
+      { value: "", label: own.keyNone },
+      ...Array.map(kept, (name) => ({ value: name, label: name })),
+      ...offered,
+    ];
+  };
+
   const option = (cell: Form.Cell<Option, Values>) =>
-    h.div
-      .class("stack")
-      .children(
-        h.div
-          .class("form")
-          .children(
-            fields.translated(Form.at(cell, "name"), { label: catalog.name }),
-            fields.text(Form.at(cell, "moduleKey"), { label: own.key, hint: own.keyHint }),
-          ),
-        particulars(cell),
-        fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden, hint: own.hiddenHint }),
-      );
+    h.div.class("stack").children(
+      h.div.class("form").children(
+        fields.translated(Form.at(cell, "name"), { label: catalog.name }),
+        fields.select(Form.at(cell, "moduleKey"), {
+          label: own.key,
+          hint: own.keyHint,
+          options: names(cell.value.moduleKey),
+        }),
+      ),
+      particulars(cell),
+      fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden, hint: own.hiddenHint }),
+    );
 
   const options = fields.cell("options");
   const add = (kind: Option["kind"], label: string) =>

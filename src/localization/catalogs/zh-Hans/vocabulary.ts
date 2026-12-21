@@ -314,6 +314,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "通过 Peppol 送达电子账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",
+    usage: "读取服务用量",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",
@@ -359,5 +360,17 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "传送中",
     delivered: "已送达",
     failed: "失败",
+  },
+  machineAction: {
+    start: "启动",
+    shutdown: "关机",
+    reboot: "重启",
+    reinstall: "重装",
+  },
+  machineActed: {
+    start: "机器已启动。",
+    shutdown: "机器已关机。",
+    reboot: "机器已重启。",
+    reinstall: "机器已重装。",
   },
 };

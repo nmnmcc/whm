@@ -144,13 +144,15 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
 
 /**
  * Makes an account for someone. It belongs to whoever signs in with the
- * address. Who does not yet gets a link to choose a password.
+ * address. Who does not yet gets a link to choose a password, unless staff
+ * send it later, as they may for accounts taken over from a panel.
  */
-export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer) {
+export const create = Effect.fn("Accounts.create")(function* (values: NewCustomer, tells = true) {
   const { read } = yield* Database;
   const before = yield* read.query.users.findFirst({ where: { email: values.email } });
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id });
+  if (!tells) return id;
   if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
   else yield* mailCustomer(id, { _tag: "Welcome" });
   return id;

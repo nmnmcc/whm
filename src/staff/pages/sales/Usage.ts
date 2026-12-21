@@ -1,5 +1,6 @@
 /** What a service uses of its server. The panel tells it, which may take a while or fail. */
-import { Schema } from "effect";
+import { Array, Option, Order, pipe, Predicate, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,9 +9,14 @@ import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 
-import { outside } from "../../Client.ts";
+import { outside, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 
+class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
+  ...queries,
+  group: "staffServices",
+  endpoint: "usageDays",
+}) {}
 class GetUsage extends UiHttpApi.QueryService<GetUsage>()("staff/GetUsage", {
   ...outside,
   group: "staffServices",
@@ -24,7 +30,10 @@ export const Usage = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { usage: { query: GetUsage, args: ({ props: { id } }) => ({ params: { id } }) } },
+  queries: {
+    usage: { query: GetUsage, args: ({ props: { id } }) => ({ params: { id } }) },
+    days: { query: GetUsageDays, args: ({ props: { id } }) => ({ params: { id } }) },
+  },
 })
   .make({
     init: () => null,
@@ -39,6 +48,11 @@ export const Usage = Html.component({
           : limit === null
             ? own.unlimited(size(megabytes))
             : own.ofLimit(size(megabytes), size(limit));
+      const most = (sizes: ReadonlyArray<number | null>) =>
+        pipe(
+          Array.filter(sizes, Predicate.isNotNull),
+          Array.match({ onEmpty: () => null, onNonEmpty: (all) => size(Array.max(all, Order.Number)) }),
+        );
       return h.section.class("stack").children(
         h.h3(own.usage),
         Loaded(h, words, h.queries.usage, ({ diskLimit, diskMegabytes, trafficLimit, trafficMegabytes }) =>
@@ -47,7 +61,16 @@ export const Usage = Html.component({
             [own.traffic, used(trafficMegabytes, trafficLimit)],
           ]),
         ),
+        // What was kept day by day is known even while the panel does not answer.
+        Option.match(AsyncResult.value(h.queries.days), {
+          onNone: () => null,
+          onSome: (days) =>
+            Facts(h, [
+              [own.mostDisk, most(Array.map(days, ({ diskMegabytes }) => diskMegabytes))],
+              [own.mostTraffic, most(Array.map(days, ({ trafficMegabytes }) => trafficMegabytes))],
+            ]),
+        }),
       );
     },
   })
-  .pipe(Component.provide(GetUsage.layer));
+  .pipe(Component.provide([GetUsage.layer, GetUsageDays.layer]));
