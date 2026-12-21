@@ -784,6 +784,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "マシンの作成と再インストールに使う OS テンプレートです。",
     "virtualizor.planId": "Virtualizor のプランです。商品で設定していない項目は、すべてこのプランから取られます。",
     "virtualizor.serverId": "マシンを作成するサーバーです。マスターは 0 です。",
+    "virtualmin.plan":
+      "Virtualmin のアカウントプランの名前です。新しいサーバーにはその機能と制限が、変更時には制限だけが適用されます。",
   },
   guest: { lxc: "コンテナ（LXC）", qemu: "仮想マシン（QEMU）" },
   limit: {

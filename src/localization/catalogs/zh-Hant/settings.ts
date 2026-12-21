@@ -686,6 +686,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "用於建立及重新安裝機器的作業系統範本。",
     "virtualizor.planId": "Virtualizor 中的方案。產品未設定的各項均取自該方案。",
     "virtualizor.serverId": "新機器所在的伺服器。主伺服器為 0。",
+    "virtualmin.plan":
+      "Virtualmin 中帳戶方案（Account Plan）的名稱。新伺服器會取得該方案的功能與限制，變更時只套用其限制。",
   },
   guest: { lxc: "容器（LXC）", qemu: "虛擬機器（QEMU）" },
   limit: {

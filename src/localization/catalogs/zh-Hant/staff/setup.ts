@@ -380,6 +380,7 @@ export const setup: StaffTexts["setup"] = {
     interworxKeyHint: "在 NodeWorx 的「NodeWorx › API Key」中產生，請連同第一行和最後一行一起填寫。",
     accessKey: "存取金鑰",
     hestiaKeyHint: "由第一位管理員在「Access Keys」中產生，並允許所有指令。",
+    masterAdministrator: "主管理員，例如 root。Virtualmin 的遠端 API 僅限主管理員使用。",
     verified: "驗證憑證",
     verifiedHint: "只有伺服器使用自簽憑證時才關閉。",
     forCustomers: "客戶會得到的資訊",

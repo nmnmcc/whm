@@ -29,6 +29,7 @@ import { proxmox } from "./panels/Proxmox.ts";
 import { pterodactyl } from "./panels/Pterodactyl.ts";
 import { solusvm2 } from "./panels/SolusVm2.ts";
 import { virtualizor } from "./panels/Virtualizor.ts";
+import { virtualmin } from "./panels/Virtualmin.ts";
 import { Probe } from "./Probe.ts";
 import { Registrars } from "./Registrar.ts";
 import { namecheap } from "./registrars/Namecheap.ts";
@@ -50,6 +51,7 @@ export const layer = Layer.mergeAll(
       pterodactyl,
       solusvm2,
       virtualizor,
+      virtualmin,
     }),
   ),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),

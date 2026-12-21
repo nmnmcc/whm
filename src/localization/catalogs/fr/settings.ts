@@ -816,6 +816,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "Le modèle de système d’exploitation à partir duquel les machines sont créées et réinstallées.",
     "virtualizor.planId": "Le plan dans Virtualizor. Une machine en reçoit tout ce que le produit ne définit pas.",
     "virtualizor.serverId": "Le serveur sur lequel les machines sont créées. Le serveur maître porte le numéro 0.",
+    "virtualmin.plan":
+      "Nom d’un plan de compte (Account Plan) dans Virtualmin. Un nouveau serveur en reçoit les fonctionnalités et les limites ; une modification, les limites seulement.",
   },
   guest: { lxc: "Conteneur (LXC)", qemu: "Machine virtuelle (QEMU)" },
   limit: {

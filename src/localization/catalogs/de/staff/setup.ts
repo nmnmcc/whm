@@ -393,6 +393,7 @@ export const setup: StaffTexts["setup"] = {
     interworxKeyHint: "In NodeWorx unter NodeWorx › API Key erstellt, mit der ersten und der letzten Zeile.",
     accessKey: "Zugriffsschlüssel",
     hestiaKeyHint: "Mit dem ersten Administrationskonto unter „Access Keys“ erstellt, für alle Befehle.",
+    masterAdministrator: "Das Master-Administrationskonto, etwa root. Nur ihm erlaubt Virtualmin die Remote-API.",
     verified: "Zertifikat prüfen",
     verifiedHint: "Schalten Sie das nur aus, wenn der Server sein Zertifikat selbst erstellt hat.",
     forCustomers: "Was die Kundschaft bekommt",

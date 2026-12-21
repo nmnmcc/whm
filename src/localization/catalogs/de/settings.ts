@@ -814,6 +814,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "Die Betriebssystemvorlage, aus der Maschinen erstellt und neu installiert werden.",
     "virtualizor.planId": "Der Plan in Virtualizor. Eine Maschine erhält daraus alles, was das Produkt nicht festlegt.",
     "virtualizor.serverId": "Der Server, auf dem Maschinen erstellt werden. Der Master hat die 0.",
+    "virtualmin.plan":
+      "Name eines Kontoplans (Account Plan) in Virtualmin. Ein neuer Server erhält seine Funktionen und Limits, eine Änderung nur seine Limits.",
   },
   guest: { lxc: "Container (LXC)", qemu: "Virtuelle Maschine (QEMU)" },
   limit: {

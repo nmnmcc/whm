@@ -493,6 +493,7 @@ const outer = Layer.mergeAll(
         pterodactyl: other,
         solusvm2: other,
         virtualizor: other,
+        virtualmin: other,
       };
     }),
   ),

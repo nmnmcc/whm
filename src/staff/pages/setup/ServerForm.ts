@@ -116,6 +116,7 @@ export const ServerInputs = <M>(
     solusvm2: { username: null, secret: { label: own.token } },
     hetzner: { username: null, secret: { label: own.token } },
     pterodactyl: { username: null, secret: { label: own.apiKey } },
+    virtualmin: { username: { label: own.username, hint: own.masterAdministrator }, secret: { label: own.password } },
   }[module];
 
   return fields.sheet(

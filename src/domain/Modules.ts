@@ -220,6 +220,14 @@ export const panels = {
     options: ["plan", addonPrefix],
     actions: [],
   },
+  virtualmin: {
+    label: "Virtualmin",
+    lists: true,
+    plan: "plan",
+    settings: Schema.Struct({ plan: Line }),
+    options: ["plan", "disk", "traffic", "domains", "parkedDomains", "mailboxes", "forwarders", "databases"],
+    actions: [],
+  },
   proxmox: {
     label: "Proxmox VE",
     lists: false,
@@ -379,6 +387,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     hestiacp: { name: "hestiacp", settings: { package: name, ip: "" } },
     interworx: { name: "interworx", settings: { package: name, ip: "" } },
     plesk: { name: "plesk", settings: { plan: name, ip: "", reseller: false } },
+    virtualmin: { name: "virtualmin", settings: { plan: name } },
     proxmox: null,
     virtualizor: null,
     solusvm2: null,
@@ -537,6 +546,7 @@ export const PanelName = Schema.Literals([
   "pterodactyl",
   "solusvm2",
   "virtualizor",
+  "virtualmin",
 ]);
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
@@ -744,7 +754,8 @@ export type ExplainedSetting =
   | "virtualizor.memoryMegabytes"
   | "virtualizor.osId"
   | "virtualizor.planId"
-  | "virtualizor.serverId";
+  | "virtualizor.serverId"
+  | "virtualmin.plan";
 
 const planOf = <Name extends PanelName>(name: Name) =>
   Schema.Struct({ name: Schema.Literal(name), settings: panels[name].settings });
@@ -761,6 +772,7 @@ export const PanelPlan = Schema.Union([
   planOf("pterodactyl"),
   planOf("solusvm2"),
   planOf("virtualizor"),
+  planOf("virtualmin"),
 ]);
 export type PanelPlan = typeof PanelPlan.Type;
 

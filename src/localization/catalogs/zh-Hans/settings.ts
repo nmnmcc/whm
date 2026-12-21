@@ -684,6 +684,8 @@ export const modules: Messages["modules"] = {
     "virtualizor.osId": "用于创建和重装机器的操作系统模板。",
     "virtualizor.planId": "Virtualizor 中的方案。产品未设置的各项均取自该方案。",
     "virtualizor.serverId": "新机器所在的服务器。主服务器为 0。",
+    "virtualmin.plan":
+      "Virtualmin 中账户方案（Account Plan）的名称。新服务器会获得该方案的功能和限制，更改时只应用其限制。",
   },
   guest: { lxc: "容器（LXC）", qemu: "虚拟机（QEMU）" },
   limit: {
