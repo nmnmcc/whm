@@ -97,5 +97,8 @@ Copyright © the wsctl contributors.
 wsctl is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
 License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
 
+A plugin runs in wsctl and forms one program with it, so it is under the same license or one compatible with it, as
+[Writing a plugin](docs/plugins.md#the-license) says.
+
 If you let people use a changed wsctl over a network, section 13 of the license asks you to offer them its source. Every
 page links to the source for this reason: point that link at yours with `WSCTL_SOURCE_URL`.

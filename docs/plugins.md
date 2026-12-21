@@ -268,10 +268,17 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does.
 
-## The licence
+## The license
 
-wsctl is under the GNU AGPL, version 3, and so are the plugins that come with it. Whether a plugin that wsctl loads has to
-be under the AGPL as well is not settled here.
+wsctl is under the GNU AGPL, version 3, and grants no exception for plugins. A plugin runs in wsctl's process, calls it
+and shares its data, so the two form one program, as the Free Software Foundation [reads
+it](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins). A plugin is therefore under the AGPL, version 3, or under a
+license that is compatible with it, such as the GPL, version 3, Apache 2.0 or MIT. One under a permissive license keeps
+it, and the whole that it forms with wsctl is under the AGPL. The plugins that come with wsctl are under the AGPL, as
+their `package.json` says.
+
+Software under another license works with wsctl as a separate program, through the [API](api.md) and [web
+hooks](notifications.md).
 
 ## Reference
 
