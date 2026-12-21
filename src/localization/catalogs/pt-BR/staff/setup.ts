@@ -694,7 +694,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "Plugins trazem provedores de pagamento e autoridades fiscais. Os que acompanham o wsctl fazem parte dele; outros são instalados no servidor por quem o administra. Um plugin roda com todos os direitos do wsctl, então instale apenas aqueles cujos autores são da sua confiança.",
+      "Os que acompanham o wsctl fazem parte dele; outros são instalados no servidor por quem o administra. Um plugin roda com todos os direitos do wsctl, então instale apenas aqueles cujos autores são da sua confiança.",
     source: { bundled: "Acompanha o wsctl", npm: "Do npm", directory: "De um diretório" },
     version: (version: string) => `Versão ${version}`,
     on: "Ativado",

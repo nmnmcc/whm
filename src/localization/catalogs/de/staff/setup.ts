@@ -647,7 +647,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "Erweiterungen bringen Zahlungsanbieter und Steuerbehörden mit. Die mit wsctl gelieferten gehören dazu; weitere installiert, wer den Server betreibt. Eine Erweiterung läuft mit allen Rechten von wsctl. Installieren Sie daher nur solche, deren Herausgebern Sie vertrauen.",
+      "Die mit wsctl gelieferten gehören dazu; weitere installiert, wer den Server betreibt. Eine Erweiterung läuft mit allen Rechten von wsctl. Installieren Sie daher nur solche, deren Herausgebern Sie vertrauen.",
     source: { bundled: "Mit wsctl geliefert", npm: "Von npm", directory: "Aus einem Verzeichnis" },
     version: (version: string) => `Version ${version}`,
     on: "Ein",

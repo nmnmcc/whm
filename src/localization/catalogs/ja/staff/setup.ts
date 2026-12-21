@@ -624,7 +624,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "プラグインは決済サービスや税務当局を追加します。wsctl に同梱のものは wsctl の一部です。そのほかのものは、サーバーの運用者がインストールします。プラグインは wsctl と同じ権限で動作するため、作成者を信頼できるものだけをインストールしてください。",
+      "wsctl に同梱のものは wsctl の一部です。そのほかのものは、サーバーの運用者がインストールします。プラグインは wsctl と同じ権限で動作するため、作成者を信頼できるものだけをインストールしてください。",
     source: { bundled: "wsctl に同梱", npm: "npm から", directory: "ディレクトリから" },
     version: (version: string) => `バージョン ${version}`,
     on: "有効",

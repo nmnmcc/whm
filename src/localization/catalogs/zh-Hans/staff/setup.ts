@@ -613,7 +613,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "插件用于添加支付平台和税务机关。随 wsctl 提供的插件是其组成部分；其他插件由服务器的运维人员安装。插件拥有与 wsctl 相同的全部权限，因此请只安装您信任其开发者的插件。",
+      "随 wsctl 提供的插件是其组成部分；其他插件由服务器的运维人员安装。插件拥有与 wsctl 相同的全部权限，因此请只安装您信任其开发者的插件。",
     source: { bundled: "随 wsctl 提供", npm: "来自 npm", directory: "来自目录" },
     version: (version: string) => `版本 ${version}`,
     on: "已启用",

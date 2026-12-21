@@ -74,9 +74,9 @@ Arabic or Thai.
 
 ## Plugins
 
-| Variable        | Without it                    | Meaning                                                                                                   |
-| --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `WSCTL_PLUGINS` | the plugins that come with it | Other plugins to load, separated by commas: npm packages with a version, or absolute paths of directories |
+| Variable        | Without it                    | Meaning                                                                                                              |
+| --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_PLUGINS` | the plugins that come with it | Other plugins to load, separated by commas: npm packages with a version or a range, or absolute paths of directories |
 
 `wsctl plugins install` installs the npm packages into `plugins` in `WSCTL_DATA_DIR`. [Writing a
 plugin](plugins.md#installing-one) says how plugins are installed, and what to trust.

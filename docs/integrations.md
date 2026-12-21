@@ -286,8 +286,8 @@ wsctl never sees the number of a card. It books a payment only when the provider
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
 **Reports → Module calls** has it as `booking`, since the money has moved.
 
-A provider that takes only some currencies says so in its form, and can be switched on only once one of them is among
-yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
+A provider that takes only some currencies says which in its form once it is set up, and can be switched on only once one
+of them is among yours. Customers see it for an invoice in another currency only if its way of payment converts to one that it takes.
 When a provider tells later that a refund failed, the history of the account says so once, with the provider's reason.
 What was booked for the refund stays, and staff settle it.
 

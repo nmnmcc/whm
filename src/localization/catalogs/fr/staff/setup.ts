@@ -699,7 +699,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "Les extensions apportent des prestataires de paiement et des administrations fiscales. Celles fournies avec wsctl en font partie ; les autres sont installées sur le serveur par la personne qui l’administre. Une extension s’exécute avec tous les droits de wsctl : n’installez que celles dont vous faites confiance aux auteurs.",
+      "Celles fournies avec wsctl en font partie ; les autres sont installées sur le serveur par la personne qui l’administre. Une extension s’exécute avec tous les droits de wsctl : n’installez que celles dont vous faites confiance aux auteurs.",
     source: { bundled: "Fournie avec wsctl", npm: "Depuis npm", directory: "Depuis un répertoire" },
     version: (version: string) => `Version ${version}`,
     on: "Activée",

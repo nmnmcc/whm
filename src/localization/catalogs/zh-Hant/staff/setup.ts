@@ -613,7 +613,7 @@ export const setup: StaffTexts["setup"] = {
   },
   plugins: {
     intro:
-      "擴充功能用於新增付款平台與稅務機關。隨 wsctl 提供的擴充功能是其一部分；其他擴充功能由伺服器的維運人員安裝。擴充功能擁有與 wsctl 相同的全部權限，因此請只安裝您信任其開發者的擴充功能。",
+      "隨 wsctl 提供的擴充功能是其一部分；其他擴充功能由伺服器的維運人員安裝。擴充功能擁有與 wsctl 相同的全部權限，因此請只安裝您信任其開發者的擴充功能。",
     source: { bundled: "隨 wsctl 提供", npm: "來自 npm", directory: "來自目錄" },
     version: (version: string) => `版本 ${version}`,
     on: "已啟用",

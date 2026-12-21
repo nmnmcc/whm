@@ -636,7 +636,7 @@ export const setup = {
   },
   plugins: {
     intro:
-      "Plugins bring payment providers and tax authorities. Those that come with wsctl are part of it; others are installed on the server by whoever runs it. A plugin runs with all the rights of wsctl, so install only those whose makers you trust.",
+      "Those that come with wsctl are part of it; others are installed on the server by whoever runs it. A plugin runs with all the rights of wsctl, so install only those whose makers you trust.",
     source: { bundled: "Comes with wsctl", npm: "From npm", directory: "From a directory" },
     version: (version: string) => `Version ${version}`,
     on: "On",
