@@ -15,7 +15,7 @@ import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
-import { isPublic } from "../security/Reach.ts";
+import { isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, missing } from "./Certificates.ts";
 import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
 import { exchange, isSuccess, json } from "./Http.ts";
@@ -23,8 +23,8 @@ import { unreachable } from "./ModuleError.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
 import { clientOf } from "./Undici.ts";
 
-/** Registries and websites are on the internet, and nowhere else: some of them are asked without encryption. */
-const onTheInternet: Admits = (address) => isPublic(address);
+/** Registries and websites are on the internet, and nowhere else. */
+const { admits: onTheInternet } = Reach.within([]);
 
 /** IANA's list of RDAP servers (RFC 9224). */
 const bootstrap = "https://data.iana.org/rdap/dns.json";
@@ -71,7 +71,7 @@ export const whoisOver =
       ? unreachable(`The connection failed (${barring}).`)
       : asked(admits, port, server, name);
 
-/** Registries where a rule admits them, which is on the internet for wsctl itself. */
+/** Registries whose RDAP servers a rule admits, which are those on the internet for wsctl itself. */
 export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
   const client = HttpClient.followRedirects(yield* clientOf({ connect: connector(admits) }, yield* Effect.scope), 3);
   const get = (address: URL, accept: string) =>
@@ -97,7 +97,8 @@ export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
   return Registries.of({
     rdapServer: (topLevel) => Effect.map(listed, HashMap.get(topLevel)),
     rdap: (server, name) => get(rdapAddress(server, name), "application/rdap+json"),
-    whois: whoisOver({ admits, port: 43 }),
+    // WHOIS knows no encryption.
+    whois: whoisOver({ admits: isPublic, port: 43 }),
   });
 });
 

@@ -68,6 +68,31 @@ layer(internet, { excludeTestServices: true })("Registries on the internet", (te
         "::ffff:10.0.0.1",
         "2001:db8::1",
         "224.0.0.1",
+        "192.88.99.1",
+        "255.255.255.255",
+        // Ways to write an address of IPv4, or to reach one through a gateway.
+        "::127.0.0.1",
+        "::8.8.8.8",
+        "::ffff:8.8.8.8",
+        "::ffff:7f00:1",
+        "64:ff9b::808:808",
+        "64:ff9b:1::a00:1",
+        "2002:7f00:1::",
+        // Set aside, or not given out at all.
+        "100::1",
+        "100:0:0:1::1",
+        "2001:1::1",
+        "3fff::1",
+        "4000::1",
+        "5f00::1",
+        "fec0::1",
+        "fe80::1%eth0",
+        "ff02::1",
+        // Only whole addresses are ones.
+        "127.1",
+        "2130706433",
+        "0x7f.0.0.1",
+        "[::1]",
         "not an address",
       ];
       assert.deepStrictEqual(Array.filter([...inward, ...alsoInward], isPublic), []);
@@ -92,12 +117,24 @@ layer(internet, { excludeTestServices: true })("Registries on the internet", (te
         const { heard, port } = yield* listening;
         const whois = whoisOver({ admits: isPublic, port });
         assert.strictEqual((yield* Effect.flip(whois("localhost", name))).reason, "Unreachable");
-        assert.strictEqual((yield* Effect.flip(whois("127.0.0.1", name))).detail, barred);
+        for (const written of ["127.0.0.1", "::1", "[::1]"])
+          assert.strictEqual((yield* Effect.flip(whois(written, name))).detail, barred, written);
+        // The system knows these as addresses too, and finds the same one for them.
+        for (const written of ["127.1", "2130706433", "0x7f.0.0.1"])
+          assert.strictEqual((yield* Effect.flip(whois(written, name))).reason, "Unreachable", written);
         assert.deepStrictEqual(heard, []);
         const registries = yield* Registries;
         const rdap = yield* Effect.flip(registries.rdap(new URL(`https://localhost:${port}/`), name));
         // Without the guard, the server would have been reached and failed the handshake.
         assert.deepStrictEqual({ reason: rdap.reason, detail: rdap.detail }, { reason: "Unreachable", detail: barred });
+        // Nor is one on the internet asked without encryption, to which a registry may redirect.
+        for (const address of [
+          "http://8.8.8.8/",
+          "http://127.1/",
+          "https://2130706433/",
+          "https://[::ffff:127.0.0.1]/",
+        ])
+          assert.strictEqual((yield* Effect.flip(registries.rdap(new URL(address), name))).detail, barred, address);
         assert.deepStrictEqual(heard, []);
       }),
     ),
