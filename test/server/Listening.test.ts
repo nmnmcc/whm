@@ -29,6 +29,7 @@ const attentive = (heard: Heard["Service"]) =>
       InvoicePaid: (entry) => Queue.offer(heard, entry),
       AccountCreated: () => Failure.refused("There is no room for more accounts."),
       DailyWorkOrdered: (entry) => Effect.andThen(Queue.offer(heard, entry), Effect.never),
+      HostedLooksOrdered: () => Effect.interrupt,
     },
   });
 
@@ -155,6 +156,14 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
         _tag: "Elsewhere",
         detail: "There is no room for more accounts.",
       });
+    }),
+  );
+
+  test.effect("do not end the worker that tells them if they interrupt themselves", () =>
+    Effect.gen(function* () {
+      yield* happens({ _tag: "HostedLooksOrdered", services: 1 });
+      yield* Worker.handle(yield* onlyFor("attentive"), 8);
+      assert.lengthOf(yield* failures, 1);
     }),
   );
 

@@ -192,12 +192,15 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   );
 });
 
-/** Does a job. It fails only if it shall be tried again. */
+/**
+ * Does a job. It fails only if it shall be tried again. A worker that is
+ * stopped comes to none of the handlers, so an interruption that one sees is
+ * the job's own, as what a plugin gives may interrupt itself.
+ */
 export const handle = (job: Job, attempt: number) =>
   perform(job).pipe(
     Effect.as("done" as const),
-    Effect.catchCauseIf(
-      (cause) => !Cause.hasInterruptsOnly(cause),
+    Effect.catchCause(
       Effect.fnUntraced(function* (cause) {
         const verdict = judge(job, cause);
         if (verdict._tag === "Settled") return "done" as const;
@@ -227,9 +230,8 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
   return yield* jobs
     .take(lane)((job, { attempts }) => handle(job, attempts))
     .pipe(
-      Effect.catchCauseIf(
-        (cause) => !Cause.hasInterruptsOnly(cause),
-        (cause) => Effect.andThen(Effect.logWarning("A job will be tried again", cause), Effect.sleep("1 second")),
+      Effect.catchCause((cause) =>
+        Effect.andThen(Effect.logWarning("A job will be tried again", cause), Effect.sleep("1 second")),
       ),
       Effect.forever,
     );
