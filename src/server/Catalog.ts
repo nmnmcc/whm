@@ -4,7 +4,7 @@ import { Array, Effect, Option, pipe, Struct } from "effect";
 
 import type { RecordKind } from "#domain/Activity";
 import type { CatalogChoices } from "#domain/Catalog";
-import type { AddonId, OptionValueId, ProductId } from "#domain/Ids";
+import type { OptionValueId, ProductId } from "#domain/Ids";
 import type { Prices } from "#domain/Prices";
 import type { Translated } from "#domain/Translated";
 
@@ -35,10 +35,9 @@ export const placeIn = (ids: ReadonlyArray<string>, id: AnyColumn) =>
     sql`, `,
   )}]::text[], ${id}::text)`;
 
-/** Something that has prices: a product, an add-on or a value of an option. */
+/** Something that has prices: a product or a value of an option. */
 export interface Owner {
   readonly productId?: ProductId;
-  readonly addonId?: AddonId;
   readonly valueId?: OptionValueId;
 }
 
@@ -59,13 +58,7 @@ export const savePrices = Effect.fn("Catalog.savePrices")(function* (priced: Rea
     );
   yield* writer
     .delete(prices)
-    .where(
-      or(
-        inArray(prices.productId, idsOf("productId")),
-        inArray(prices.addonId, idsOf("addonId")),
-        inArray(prices.valueId, idsOf("valueId")),
-      ),
-    );
+    .where(or(inArray(prices.productId, idsOf("productId")), inArray(prices.valueId, idsOf("valueId"))));
   const rows = Array.flatMap(priced, ({ owner, prices: own }) => Array.map(own, (price) => ({ ...owner, ...price })));
   if (rows.length > 0) yield* writer.insert(prices).values(rows);
 });

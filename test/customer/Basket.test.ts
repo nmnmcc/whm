@@ -13,25 +13,27 @@ import { HostName, Line, Slug } from "#domain/Text";
 const encoded = `{
   "product": {
     "productId": "0198f000-0000-7000-8000-000000000001",
+    "parentId": null,
+    "quantity": 1,
     "cycle": "monthly",
     "domain": null,
     "choices": [],
     "addons": []
   },
-  "group": "hosting",
-  "slug": "starter",
+  "shelf": { "group": "hosting", "product": "starter" },
   "name": { "text": "Starter", "language": "en" }
 }`;
 const plan: Item = {
   product: {
     productId: ProductId.make("0198f000-0000-7000-8000-000000000001"),
+    parentId: null,
+    quantity: 1,
     cycle: "monthly",
     domain: null,
     choices: [],
     addons: [],
   },
-  group: Slug.make("hosting"),
-  slug: Slug.make("starter"),
+  shelf: { group: Slug.make("hosting"), product: Slug.make("starter") },
   name: { text: "Starter", language: "en" },
 };
 

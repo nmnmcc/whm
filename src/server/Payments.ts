@@ -665,6 +665,39 @@ export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, m
   return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id }, methodId, "unscheduled");
 });
 
+/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
+export const returnable = Effect.fn("Payments.returnable")(function* (invoice: Ledger.Invoice, amount: Amount.Amount) {
+  const { read } = yield* Database;
+  const shares = yield* read.query.allocations.findMany({
+    where: { invoiceId: invoice.id },
+    with: { transaction: { with: Ledger.withShares } },
+    orderBy: { transactionId: "asc" },
+  });
+  const payments = Array.filter(
+    Array.map(shares, Struct.get("transaction")),
+    (payment) => payment.amount > 0 && payment.refundOf === null && payment.strikeOf === null,
+  );
+  const able = yield* Effect.filter(payments, ({ gateway }) =>
+    Schema.is(GatewayName)(gateway)
+      ? Effect.map(Modules.formerGateway(gateway), ({ refund }) => refund !== undefined)
+      : Effect.succeed(false),
+  );
+  const open = Array.map(able, (payment) => ({
+    payment: payment.id,
+    rest: Amount.sumAll(
+      Array.map(
+        Array.filter(Ledger.leftOf(payment).parts, ({ invoiceId }) => invoiceId === invoice.id),
+        Struct.get("amount"),
+      ),
+    ),
+  }));
+  const [, parts] = Array.mapAccum(open, amount, (left, { payment, rest }) => {
+    const part = Amount.min(left, rest);
+    return [Amount.subtract(left, part), { payment, amount: part }];
+  });
+  return Array.filter(parts, (part) => part.amount > 0);
+});
+
 const refundThroughGateway = Effect.fnUntraced(function* (
   customerId: CustomerId,
   id: TransactionId,

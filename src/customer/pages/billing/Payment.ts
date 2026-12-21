@@ -21,13 +21,8 @@ import { ownWayName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { CheckOut } from "./CheckOut.ts";
 
-class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/CheckOut", {
-  ...commands,
-  group: "billing",
-  endpoint: "checkOut",
-  invalidates: () => [],
-}) {}
 class Pay extends UiHttpApi.CommandService<Pay>()("customer/Pay", {
   ...commands,
   group: "billing",

@@ -25,11 +25,6 @@ export class ListProductGroups extends UiHttpApi.QueryService<ListProductGroups>
   group: "catalog",
   endpoint: "groups",
 }) {}
-export class ListAddons extends UiHttpApi.QueryService<ListAddons>()("staff/ListAddons", {
-  ...queries,
-  group: "catalog",
-  endpoint: "addons",
-}) {}
 export class ListOptionGroups extends UiHttpApi.QueryService<ListOptionGroups>()("staff/ListOptionGroups", {
   ...queries,
   group: "catalog",
@@ -57,11 +52,11 @@ export interface Shelves {
   readonly products: ReadonlyArray<ProductEntry>;
 }
 
-/** The products of each group, without the groups that have none. */
-const filledShelves = ({ groups, products }: Shelves) =>
+/** The products of each group, and the add-ons after them. Where there are none is left out. */
+const filledShelves = ({ groups, products }: Shelves, { translate }: Wording, { titles }: StaffTexts) =>
   pipe(
-    groups,
-    Array.map((group) => ({ group, products: Array.filter(products, ({ groupId }) => groupId === group.id) })),
+    [...Array.map(groups, ({ id, name }) => ({ id, name: translate(name) })), { id: undefined, name: titles.Addons }],
+    Array.map(({ id, name }) => ({ name, products: Array.filter(products, ({ place }) => place?.groupId === id) })),
     Array.filter((shelf) => shelf.products.length > 0),
   );
 
@@ -82,39 +77,32 @@ export const ProductState = <M>(
 /** A choice of products, which stand below their groups as in the store. */
 export const ProductChecks = <M, Whole extends object>(
   h: Html.H<M>,
-  { translate }: Wording,
+  words: Wording,
+  texts: StaffTexts,
   fields: Fields<M, Whole>,
   cell: Form.Cell<ReadonlyArray<string>, Whole>,
   shelves: Shelves,
-  { hint, label }: { readonly label: string; readonly hint?: string },
+  { hint, label: legend }: { readonly label: string; readonly hint?: string },
 ) => {
   // What is not sold any more is no choice, but one that was made before can be taken back.
   const products = Array.filter(shelves.products, ({ id, retired }) => !retired || Array.contains(cell.value, id));
   return h.fieldset.class("field").children(
-    h.legend(label),
+    h.legend(legend),
     hint !== undefined && h.p.class("field-hint").children(hint),
     h.div.class("columns").children(
-      ...Array.map(filledShelves({ ...shelves, products }), ({ group, products: own }) =>
+      ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ name: label, products: own }) =>
         fields.checks(cell, {
-          label: translate(group.name),
-          options: Array.map(own, ({ id, name }) => ({ value: id, label: translate(name) })),
+          label,
+          options: Array.map(own, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
       ),
     ),
   );
 };
 
-/** The name of something that has a page in the store. The address of the page follows it until someone changes that. */
-export const followedName = <Whole extends { readonly name: InEach<string>; readonly slug: string }>(
-  { path, value }: Form.Cell<InEach<string>, Whole>,
-  whole: Whole,
+/** The address of a page in the store. It follows the name until someone changes it. */
+export const followingSlug = (
+  slug: string,
+  { from, to }: { readonly from: InEach<string>; readonly to: InEach<string> },
   { house }: Wording,
-): Form.Cell<InEach<string>, Whole> => ({
-  path,
-  value,
-  set: (name) => ({
-    ...whole,
-    name,
-    slug: whole.slug === slugOf(value[house] ?? "") ? slugOf(name[house] ?? "") : whole.slug,
-  }),
-});
+): string => (slug === slugOf(from[house] ?? "") ? slugOf(to[house] ?? "") : slug);

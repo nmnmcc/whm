@@ -26,20 +26,137 @@ export const sales: StaffTexts["sales"] = {
   endedOn: "Beendet am",
   username: "Benutzername",
   ip: "IP-Adresse",
+  /** Work on several things at once. */
+  several: {
+    all: "Alle auswählen",
+    none: "Keine auswählen",
+    nothing: "Bitte wählen Sie zuerst etwas aus der Liste aus.",
+    done: "Alles ist erledigt.",
+    refused: "Diese blieben unverändert, alles andere ist erledigt:",
+    write: "E-Mail an die Konten schreiben",
+  },
+  /** Records of services and domains that have ended. */
+  record: {
+    remove: "Eintrag löschen",
+    question: (name: string) => `Eintrag „${name}“ löschen?`,
+    consequence:
+      "Er verschwindet mitsamt seinen Zusatzleistungen aus allen Listen. Was damit geschehen ist, bleibt im Protokoll. Das lässt sich nicht rückgängig machen.",
+  },
   notes: "Interne Notizen",
   notesHint: "Nur das Team sieht sie.",
   reason: "Grund",
   shownHint: "Das Aktivitätsprotokoll hält fest, wer das angesehen hat.",
+  handover: {
+    link: "Auf ein anderes Kundenkonto übertragen",
+    customer: "Neues Kundenkonto",
+    service:
+      "Der Dienst geht mit seinen Zusatzleistungen und der bezahlten Zeit über. Rechnungen bleiben beim bisherigen Kundenkonto. Unbezahlte Verlängerungen werden aber von ihnen genommen und dem neuen Kundenkonto berechnet. Niemand erhält darüber eine E-Mail.",
+    domain:
+      "Die Domain geht mit der bezahlten Zeit über. Rechnungen bleiben beim bisherigen Kundenkonto. Unbezahlte Verlängerungen werden aber von ihnen genommen und dem neuen Kundenkonto berechnet. Inhaberdaten und Nameserver bleiben: Ändern Sie sie, falls die Domain jemand anderem gehört. Niemand erhält darüber eine E-Mail.",
+    submit: "Übertragen",
+  },
+  sell: {
+    addProduct: "Produkt hinzufügen",
+    addDomain: "Domain hinzufügen",
+    hidden: (name: string) => `${name} (verborgen)`,
+    noPrice: (cycle: string) => `${cycle} (kein Preis)`,
+    ownPrice: "Anderer Preis",
+    ownPriceHint:
+      "Für ein Stück je Zeitraum, mit seinen Optionen und vor dem Rabatt der Kundengruppe. Der Katalog zählt dann nicht.",
+    ownDomainPriceHint: "Vor dem Rabatt der Kundengruppe. Der Katalog zählt dann nicht.",
+    years: "Jahre",
+    eachRenewal: "Jede Verlängerung",
+    noDiscount: "Keiner",
+    ownDiscount: "Ein Rabatt nur für diese Bestellung",
+    off: "Was abgezogen wird",
+    offHint: "Von jedem Produkt. Zusatzleistungen und Domains behalten ihren Preis.",
+    notesHint: "Die Kundschaft liest das auch.",
+    accepted: "Bestellung sofort annehmen",
+    acceptedHint: "Produkte, die darauf warten, werden gleich eingerichtet.",
+    confirmed: "Bestellbestätigung senden",
+    invoicings: {
+      sent: "Rechnung stellen und per E-Mail senden",
+      silent: "Rechnung ohne E-Mail stellen",
+      none: "Keine Rechnung",
+    },
+    invoicingHint: "Das Bestellte gilt bis zur ersten Verlängerung als bezahlt und wird gleich eingerichtet.",
+    sum: "Was es kostet",
+    incomplete: "Sobald alles ausgefüllt ist, sehen Sie hier, was es kostet.",
+    submit: "Bestellung aufgeben",
+  },
+  enter: {
+    addon: "Zusatzleistung eintragen",
+    service:
+      "Für alles, was es schon gibt, etwa aus einem anderen System, oder was keines Ihrer Produkte ist. Nichts wird eingerichtet, und es entsteht keine Bestellung. Läuft es auf einem Panel, tragen Sie Server und Benutzernamen so ein, wie sie dort sind.",
+    domain:
+      "Für eine Domain, die schon registriert ist. Der Registrar erfährt nichts davon, und es entsteht keine Bestellung. Die Domainendung muss im Angebot sein.",
+    firstHint: "Was es bis zur Fälligkeit oder einmalig kostet.",
+    registeredOn: "Registriert am",
+    isInvoiced: "Erste Zahlung jetzt berechnen",
+    isInvoicedHint:
+      "Dazu geht eine E-Mail an das Kundenkonto. Sonst gilt alles bis zur nächsten Fälligkeit als bezahlt.",
+    submit: "Eintragen",
+  },
   orders: {
     search: "Bestellnummer",
+    choose: (number: string) => `Bestellung ${number} auswählen`,
+    deed: "Mit den ausgewählten Bestellungen",
+    go: "Ausführen",
+    deeds: { accept: "Annehmen", cancelled: "Stornieren", fraud: "Als Betrug markieren", remove: "Löschen" },
+    withdrawHint:
+      "Was noch nicht eingerichtet ist, wird mit ihnen storniert, ebenso ihre offenen Rechnungen. Was bereits läuft, läuft weiter.",
+    removeHint:
+      "Nur stornierte oder als Betrug markierte Bestellungen werden gelöscht, samt allem, was nie eingerichtet wurde.",
+  },
+  /** Statuses of the operator. */
+  labels: {
+    intro:
+      "Eigene Status sagen genauer, wie weit eine Bestellung ist, etwa „Wartet auf Unterlagen“. Jeder zählt als einer der üblichen.",
+    add: "Neuer Status",
+    edit: "Status bearbeiten",
+    name: "Name",
+    status: "Zählt als",
+    statusHint: "Er lässt sich Bestellungen mit diesem Status geben.",
+    position: "Position",
+    positionHint: "Kleine Zahlen stehen zuerst.",
+    orders: "Bestellungen anzeigen",
+    question: (name: string) => `Status „${name}“ entfernen?`,
+    consequence: "Die Bestellungen bleiben bestehen und behalten den üblichen Status, als der er zählt.",
   },
   order: {
+    renewedServices: "Verlängerte Dienste",
+    period: "Zeitraum",
     title: (number: string) => `Bestellung ${number}`,
     notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
-    acceptHint: "Produkte, die darauf warten, werden sofort eingerichtet.",
+    acceptHint:
+      "Was angehakt ist, wird jetzt eingerichtet. Alles andere wartet, bis es bezahlt ist oder Sie es einrichten.",
+    welcome: "Begrüßungs-E-Mail senden",
+    anyServer: "Wie beim Produkt eingestellt",
+    madeUp: "Ist das Feld leer, wird ein Wert erzeugt.",
+    withdrawHint:
+      "Was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung der Bestellung. Was darauf schon gezahlt wurde, wird zu Guthaben.",
+    endsRunning: "Bereits laufende Dienste löschen",
+    endsRunningHint:
+      "Ihre Konten werden mit allen Inhalten von den Servern gelöscht. Andernfalls laufen sie weiter und werden wie bisher berechnet. Registrierte Domains bleiben in jedem Fall bestehen.",
+    money: "Was dafür gezahlt wurde",
+    moneyHint:
+      "Es geht um die Teile der Bestellung, die jetzt enden. Was nicht über einen Zahlungsanbieter kam, kann nur zu Guthaben werden.",
+    ways: { keep: "Behalten", credit: "In Guthaben umwandeln", provider: "Über den Zahlungsanbieter erstatten" },
+    reopen: "Auf „Ausstehend“ zurücksetzen",
+    reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen?`,
+    reopenConsequence:
+      "Was mit der Bestellung endete, wartet wieder auf die Einrichtung und wird erneut berechnet, sofern es nicht bezahlt ist. Was bereits läuft, läuft weiter.",
+    remove: "Bestellung löschen",
+    removeQuestion: (number: string) => `Bestellung ${number} löschen?`,
+    removeConsequence:
+      "Sie verschwindet mitsamt den Diensten und Domains, die nie eingerichtet wurden. Rechnungen bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+    label: "Eigener Status",
+    labelHint:
+      "Nur das Team sieht ihn. Er entfällt, wenn die Bestellung angenommen, storniert oder zurückgesetzt wird.",
+    affiliateHint:
+      "Das gewählte Partnerkonto erhält die Provision, als wäre die Bestellung über seinen Link gekommen, auch für bereits Bezahltes. Ein bisher eingetragenes verliert sie.",
     cancel: "Bestellung stornieren",
-    cancelQuestion: (number: string) => `Bestellung ${number} stornieren?`,
     fraud: "Als Betrug markieren",
     fraudQuestion: (number: string) => `Bestellung ${number} als Betrug markieren?`,
     consequence:
@@ -96,9 +213,19 @@ export const sales: StaffTexts["sales"] = {
     editHint: "Das ändert nur die Angaben hier und nichts auf dem Server.",
     cycle: "Abrechnungszeitraum",
     overdueExempt: "Bei Zahlungsverzug nicht sperren",
+    spareUntil: "Nicht sperren bis einschließlich",
+    spareUntilHint: "Damit es bis dahin weiterläuft, wenn jemand später bezahlt.",
+    subscription: "Abonnementnummer",
+    subscriptionHint: "Die Nummer, unter der der Zahlungsanbieter dafür selbstständig abbucht.",
+    firstHint: "Das ändert keine Rechnung.",
+    completesOn: "Vollständig bezahlt ab",
+    completesOnHint: "Zeiträume ab diesem Tag werden nicht in Rechnung gestellt. Der Dienst läuft weiter.",
+    lastDay: "Endet von selbst am",
+    lastDayHint: "An diesem Tag wird der Dienst gelöscht, unabhängig von Zahlungen. Ab dann wird nichts berechnet.",
     cancel: "Dienst kündigen",
     when: "Wann endet er?",
     cancelHint: "Ab jetzt wird nichts mehr dafür berechnet.",
+    stopDomain: (domain: string) => `Auch ${domain} nicht mehr verlängern`,
     cancelNow: "Sofort kündigen",
     move: "Fälligkeit verschieben",
     moveHint:
@@ -113,11 +240,55 @@ export const sales: StaffTexts["sales"] = {
     dismiss: "Kündigung zurücknehmen",
     dismissQuestion: (name: string) => `Kündigung von ${name} zurücknehmen?`,
     dismissConsequence: "Der Dienst bleibt, wie er ist, und wird wieder berechnet.",
+    parent: "Zusatzleistung für",
+    noProduct: "Etwas anderes",
   },
   cancelRequests: {
     requestedOn: "Eingegangen am",
     end: "Ende",
     empty: "Zurzeit liegt keine Kündigung vor.",
+  },
+  change: {
+    link: "Tarif oder Optionen ändern",
+    now: (plan: string, cycle: string, amount: string) => `Zurzeit ${plan} (${cycle}, ${amount}).`,
+    asInvoice: (amount: string) =>
+      `Es wird eine Rechnung über ${amount} gestellt. Sobald sie bezahlt ist, wird die Änderung wirksam.`,
+    asCredit: (amount: string) =>
+      `Die Änderung wird sofort wirksam, und dem Kundenkonto werden ${amount} gutgeschrieben.`,
+    apply: "Änderung vornehmen",
+  },
+  priceChange: {
+    intro:
+      "Wenn Sie den Katalog ändern, behalten laufende Dienste den vereinbarten Preis. Hier ändern Sie die Preise vieler Dienste auf einmal. Ein neuer Preis gilt ab der nächsten Rechnung. Was schon berechnet ist, bleibt, wie es ist.",
+    of: "Was einen anderen Preis bekommt",
+    all: "Ohne Auswahl sind alle gemeint.",
+    products: "Produkte",
+    cycles: "Abrechnungszeiträume",
+    extensions: "Endungen",
+    years: "Jahre je Verlängerung",
+    currency: "Währung",
+    present: "Bisheriger Preis",
+    presentHint:
+      "Nur, was je Zeitraum genau so viel kostet, vor dem Rabatt der Gruppe. Ohne Angabe ist alles gemeint, was etwas kostet.",
+    price: "Neuer Preis",
+    kinds: {
+      RaisedByShare: "Um einen Prozentsatz erhöhen",
+      Raised: "Um einen Betrag erhöhen",
+      LoweredByShare: "Um einen Prozentsatz senken",
+      Lowered: "Um einen Betrag senken",
+      Exactly: "Auf einen Betrag setzen",
+    },
+    rate: "Prozentsatz",
+    amount: "Betrag",
+    check: "Prüfen",
+    nothing: "Nichts davon bekäme einen anderen Preis.",
+    now: "Bisheriger Preis",
+    next: "Neuer Preis",
+    count: "Anzahl",
+    make: "Preise ändern",
+    question: "Diese Preise ändern?",
+    consequence:
+      "Die alten Preise werden nicht aufbewahrt, das lässt sich also nicht rückgängig machen. Ihre Kundschaft erfährt davon nichts. Falls sie es wissen muss, schreiben Sie ihr vorher.",
   },
   upgrades: {
     to: "Wechselt zu",

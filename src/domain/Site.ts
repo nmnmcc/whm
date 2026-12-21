@@ -13,7 +13,7 @@ import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { FoundText, inEach } from "./Translated.ts";
-import { ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
+import { AfterOrder, ConsentBox, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
 export const Mode = Schema.Literals(["system", "light", "dark"]);
@@ -64,6 +64,10 @@ export const SiteView = Schema.Struct({
   /** Whether customers can take part in the affiliate programme, and cancel services. */
   affiliates: Schema.Boolean,
   cancellation: Schema.Boolean,
+  /** What customers see first when they have ordered. */
+  afterOrder: AfterOrder,
+  /** Whether customers can renew services before they are invoiced. */
+  renewAhead: Schema.Boolean,
   /** Whether customers have to show that their address is theirs before they can order. */
   verification: Schema.Boolean,
   /** How long a password has to be that someone chooses. */

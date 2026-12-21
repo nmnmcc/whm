@@ -5,7 +5,6 @@
 import { Array, DateTime, Effect, Redacted, Schema, Struct } from "effect";
 
 import { ContactInput, CustomerEdit, GroupInput, Registration } from "#domain/Accounts";
-import { AddonInput } from "#domain/Addons";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -166,6 +165,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       companyEmail: "hello@example.com",
       companyAddress: "千代田区丸の内1-1-1",
       affiliates: true,
+      renewAhead: true,
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
@@ -280,26 +280,35 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   const product = {
-    plan: null,
-    serverGroup: "",
+    delivery: { _tag: "Staff" },
+    suspendsParent: false,
+    quantities: "one",
     setup: "payment",
     requireDomain: false,
     taxable: true,
     hidden: false,
     retired: false,
     welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
     upgrades: [],
     addons: [],
+    parents: [],
     optionGroups: [],
     stock: null,
   } as const;
-  const recurring = { _tag: "Recurring", billingDay: null, chargeNextDays: 0 } as const;
+  const recurring = {
+    _tag: "Recurring",
+    billingDay: null,
+    chargeNextDays: 0,
+    periods: null,
+    renewAhead: null,
+  } as const;
   const business = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "business" },
       name: { en: "Business", ja: "ビジネス" },
-      slug: "business",
       description: {
         en: "50 GB of storage\n20 mail accounts\nDaily backups",
         de: "50 GB Speicher\n20 E-Mail-Konten\nTägliche Sicherungen",
@@ -312,9 +321,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const starter = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "starter" },
       name: { en: "Starter", ja: "スターター" },
-      slug: "starter",
       description: {
         en: "10 GB of storage\n3 mail accounts",
         de: "10 GB Speicher\n3 E-Mail-Konten",
@@ -329,9 +337,24 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: hosting,
+      place: { groupId: hosting, slug: "trial" },
+      name: { en: "Trial", de: "Testphase", ja: "お試し" },
+      description: {
+        en: "Starter for 14 days, without charge",
+        de: "Starter für 14 Tage, kostenlos",
+        ja: "スターターを 14 日間無料で",
+      },
+      kind: "hosting",
+      payment: { _tag: "Free" },
+      termDays: 14,
+      upgrades: [starter],
+    }),
+  });
+  yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...product,
+      place: { groupId: hosting, slug: "site-migration" },
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
-      slug: "site-migration",
       description: { en: "We move your site from another provider to us." },
       kind: "other",
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
@@ -341,25 +364,28 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const machine = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
-      groupId: machines,
+      place: { groupId: machines, slug: "vps-s" },
       name: { en: "VPS S" },
-      slug: "vps-s",
       description: { en: "2 cores, 4 GB of memory, 80 GB of storage" },
       kind: "server",
-      plan: {
-        name: "cpanel",
-        settings: {
-          package: "vps-s",
-          dedicatedIp: true,
-          reseller: false,
-          resellerAccounts: null,
-          resellerDiskGigabytes: null,
-          resellerTrafficGigabytes: null,
-          oversell: false,
-          keepDns: false,
+      delivery: {
+        _tag: "Account",
+        plan: {
+          name: "cpanel",
+          settings: {
+            package: "vps-s",
+            dedicatedIp: true,
+            reseller: false,
+            resellerAccounts: null,
+            resellerDiskGigabytes: null,
+            resellerTrafficGigabytes: null,
+            oversell: false,
+            keepDns: false,
+          },
         },
+        serverGroup: "shared",
       },
-      serverGroup: "shared",
+      quantities: "several",
       payment: { ...recurring, prices: inEuros(900) },
     }),
   });
@@ -408,14 +434,23 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ],
     }),
   });
-  yield* catalog.addAddon({
-    payload: yield* given(AddonInput, {
+  const extra = { ...product, place: null, kind: "other", parents: [starter, business] } as const;
+  yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...extra,
       name: { en: "Hourly backups", de: "Stündliche Sicherungen" },
-      description: { en: "Kept for 30 days." },
-      taxable: true,
-      retired: false,
-      products: [starter, business],
-      prices: inEuros(300),
+      description: { en: "Kept for 30 days.", de: "30 Tage aufbewahrt" },
+      delivery: { _tag: "Feature", feature: { key: "feature.backup", value: "1" } },
+      payment: { ...recurring, prices: inEuros(300) },
+    }),
+  });
+  const storage = yield* catalog.addProduct({
+    payload: yield* given(ProductInput, {
+      ...extra,
+      name: { en: "More storage, 10 GB", de: "10 GB mehr Speicher" },
+      description: {},
+      quantities: "scaling",
+      payment: { ...recurring, prices: inEuros(100) },
     }),
   });
   const everywhere = yield* catalog.addExtensionCategory({
@@ -505,7 +540,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       notes: "",
     }),
   });
-  return { starter, machine };
+  return { starter, storage, machine };
 });
 
 const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
@@ -612,7 +647,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, starter } = yield* catalogue(office);
+  const { machine, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(office);
 
   const visitors = yield* Effect.forEach(people, (person) =>
@@ -705,7 +740,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       registrant,
       notes: "Please start on Monday.",
       cart: {
-        products: [{ productId: starter, cycle: "monthly", domain: "toechter.example", choices: [], addons: [] }],
+        products: [
+          {
+            productId: starter,
+            parentId: null,
+            quantity: 1,
+            cycle: "monthly",
+            domain: "toechter.example",
+            choices: [],
+            addons: [{ productId: storage, quantity: 3 }],
+          },
+        ],
         domains: Array.map(["toechter.de", "schmidt-und-toechter.org"], (name) => ({
           name,
           kind: "register" as const,
@@ -716,6 +761,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           language: null,
         })),
         renewals: [],
+        renewedServices: [],
         promotion: "WELCOME",
       },
     }),
@@ -749,9 +795,12 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(Placement, {
       ...placement,
       cart: {
-        products: [{ productId: machine, cycle: "annually", domain: null, choices: [], addons: [] }],
+        products: [
+          { productId: machine, parentId: null, quantity: 1, cycle: "annually", domain: null, choices: [], addons: [] },
+        ],
         domains: [],
         renewals: [],
+        renewedServices: [],
         promotion: null,
       },
     }),

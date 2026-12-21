@@ -23,7 +23,6 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
   quote: (number, subject) => `見積書 ${number}：${subject}`,
-  times: (count, what) => `${what} × ${count}`,
   deposit: (share, what) => `${what}（前払い金 ${share}）`,
   rest: (share, what) => `${what}（残金 ${share}）`,
   lateFee: "支払遅延手数料",
@@ -46,6 +45,7 @@ export const invoice: Messages["invoice"] = {
 
 export const suspension: Messages["suspension"] = {
   Overdue: () => "お支払い期限を過ぎているため",
+  WithParent: () => "対象のサービスとともに停止",
   Staff: ({ note }) => (note === "" ? "当社スタッフの判断によるため" : note),
 };
 
@@ -58,6 +58,7 @@ export const credit: Messages["credit"] = () => ({
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} の取消による返還`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} の減額による返還`,
   PaymentCredited: ({ payment }) => `支払い ${payment} の残高への返金`,
+  OrderWithdrawn: ({ order }) => `取り消された注文 ${order} のお支払い分`,
   RefundTaken: ({ refund }) => `返金 ${refund} に伴う差引き`,
   PaymentStruck: ({ payment }) => `支払い ${payment} の記録取消`,
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
@@ -75,7 +76,6 @@ const projectChanged = ({ field, from, to }: ProjectChange): string =>
   `${vocabulary.projectField[field]}：${from === null ? "" : `${from} → `}${to ?? "–"}`;
 
 const records: Readonly<Record<RecordKind, string>> = {
-  addon: "追加オプション",
   admin: "管理者",
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
@@ -95,6 +95,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  domain: "ドメイン",
   extensionCategory: "拡張子のカテゴリ",
   download: "ダウンロード",
   export: "エクスポート",
@@ -103,6 +104,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   mailFilter: "メールフィルター",
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
+  order: "注文",
+  orderLabel: "注文ステータス",
   picture: "画像",
   product: "商品",
   productGroup: "商品グループ",
@@ -113,6 +116,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   role: "役割",
   server: "サーバー",
   serverGroup: "サーバーグループ",
+  service: "サービス",
   store: "バケット",
   settings: "設定",
   taskList: "タスクリスト",
@@ -187,6 +191,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
+  OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
+  OrderLabelled: ({ order, label }) =>
+    label === null ? `注文 ${order} のステータスを解除` : `注文 ${order} のステータスを「${label}」に設定`,
+  OrderReferred: ({ order, affiliate }) => `注文 ${order} の紹介者を「${affiliate}」に設定`,
+  OrderNotReferred: ({ order }) => `注文 ${order} の紹介者を解除`,
+  OrderCredited: ({ invoice: number, order, amount }) =>
+    `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
@@ -212,11 +223,16 @@ export const activity: Messages["activity"] = (format) => ({
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   DueDayMoved: ({ service, due }) => `サービス ${service} の新しい支払期限 ${format.day(due)} までの日数を請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
-  AddonOrdered: ({ service, addon }) => `サービス ${service} に追加オプション ${addon} を注文`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
+  ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
+  ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
+  PricesChanged: ({ of, count }) =>
+    `${format.number(count)} 件の${of === "Services" ? "サービス" : "ドメイン"}の料金を変更`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
+  DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,

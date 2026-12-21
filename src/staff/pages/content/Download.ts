@@ -17,7 +17,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListAddons, ListProductGroups, ListProducts } from "../catalog/Parts.ts";
+import { ListProductGroups, ListProducts } from "../catalog/Parts.ts";
 import { DownloadFields, goodsIn, Input } from "./DownloadFields.ts";
 import { ListCategories } from "./Sections.ts";
 
@@ -70,7 +70,6 @@ export const Download = Html.component({
     categories: { query: ListCategories, args: () => ({}) },
     groups: { query: ListProductGroups, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
     products: { query: ListProducts, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
-    addons: { query: ListAddons, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
   },
 })
   .make({
@@ -79,7 +78,7 @@ export const Download = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { articles, downloads: own } = texts.content;
-      const { addons, groups, products } = h.queries;
+      const { groups, products } = h.queries;
       return LoadedPage(h, words, h.queries.download, (download) => {
         const { downloads, file, id, title, updatedAt, url } = download;
         const name = words.translate(title);
@@ -101,7 +100,7 @@ export const Download = Html.component({
                     view: (form) =>
                       DownloadFields(h, h.reads, form, {
                         categories,
-                        goods: goodsIn({ addons, groups, products }),
+                        goods: goodsIn({ groups, products }),
                         stored: file?.name ?? null,
                         back: StaffRoute.Downloads.href(),
                       }),
@@ -142,7 +141,6 @@ export const Download = Html.component({
       ListCategories.layer,
       ListProductGroups.layer,
       ListProducts.layer,
-      ListAddons.layer,
       EditDownload.layer,
       RemoveDownload.layer,
     ]),

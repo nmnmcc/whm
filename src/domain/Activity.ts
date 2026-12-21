@@ -67,7 +67,6 @@ export type DomainAction = typeof DomainAction.Type;
 
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
-  "addon",
   "admin",
   "affiliate",
   "announcement",
@@ -91,10 +90,13 @@ export const RecordKind = Schema.Literals([
   "download",
   "export",
   "gateway",
+  "domain",
   "mailAccount",
   "mailFilter",
   "networkIssue",
   "optionGroup",
+  "order",
+  "orderLabel",
   "picture",
   "product",
   "productGroup",
@@ -105,6 +107,7 @@ export const RecordKind = Schema.Literals([
   "role",
   "server",
   "serverGroup",
+  "service",
   "settings",
   "store",
   "taskList",
@@ -204,6 +207,11 @@ export const Activity = Schema.TaggedUnion({
   OrderAccepted: Order,
   OrderCancelled: Order,
   OrderMarkedFraud: Order,
+  OrderReopened: Order,
+  OrderLabelled: { ...Order, label: Schema.NullOr(Text) },
+  OrderReferred: { ...Order, affiliate: Text },
+  OrderNotReferred: Order,
+  OrderCredited: { ...Invoice, order: Text, amount: Money },
 
   ServiceEdited: Service,
   /** Staff looked up its password. */
@@ -215,16 +223,22 @@ export const Activity = Schema.TaggedUnion({
   CancellationDismissed: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
-  AddonOrdered: { ...Service, addon: Text },
   /** It was made for an account that its server had already. */
   ServiceTakenOver: Service,
   /** It has ended, as its server had no account for it any more. */
   ServiceLost: Service,
   /** It says what its server says of its account. */
   ServiceCorrected: Service,
+  ServiceEntered: Service,
+  /** Another customer has it now. The names are those of the two. */
+  ServiceHandedOver: { ...Service, from: Text, to: Text },
+  /** How many services or domains of one customer got another price at once. */
+  PricesChanged: { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int },
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
+  DomainEntered: Domain,
+  DomainHandedOver: { ...Domain, from: Text, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },

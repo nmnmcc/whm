@@ -26,6 +26,18 @@ export const store: CustomerTexts["store"] = {
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Rythme de paiement",
   atLeast: (least: string): string => `Au moins ${least}`,
+  payments: (n: Count): string =>
+    plural(n, {
+      one: `${n.text} paiement, puis il est entièrement payé`,
+      many: `${n.text} paiements, puis il est entièrement payé`,
+      other: `${n.text} paiements, puis il est entièrement payé`,
+    }),
+  endsAfter: (n: Count): string =>
+    plural(n, {
+      one: `Prend fin de lui-même après ${n.text} jour`,
+      many: `Prend fin de lui-même après ${n.text} jours`,
+      other: `Prend fin de lui-même après ${n.text} jours`,
+    }),
   between: (least: string, most: string): string => `De ${least} à ${most}`,
   addons: "Options supplémentaires",
   put: "Ajouter au panier",
@@ -128,6 +140,7 @@ export const store: CustomerTexts["store"] = {
     checkOut: "Passer la commande",
     code: "Code promotionnel",
     codeUsed: (code: string): string => `Code promotionnel ${code}`,
+    renewal: "Renouvellement",
     apply: "Appliquer",
   },
   checkout: {

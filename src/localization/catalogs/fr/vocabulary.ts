@@ -113,6 +113,11 @@ export const vocabulary: Messages["vocabulary"] = {
     onetime: "Paiement unique",
     recurring: "Récurrent",
   },
+  quantities: {
+    one: "Un seul",
+    several: "Plusieurs, chacun étant un service à part",
+    scaling: "Plusieurs en un seul service",
+  },
   setup: {
     order: "À la commande",
     payment: "Au paiement",
@@ -159,6 +164,7 @@ export const vocabulary: Messages["vocabulary"] = {
   serviceStatus: {
     pending: "En attente",
     active: "Actif",
+    completed: "Entièrement payé",
     suspended: "Suspendu",
     terminated: "Supprimé",
     cancelled: "Résilié",
@@ -292,12 +298,17 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Créer un service",
+    createSilently: "Créer un service sans e-mail de bienvenue",
     change: "Changer l’offre d’un service",
     suspendOverdue: "Suspendre un service en retard de paiement",
     unsuspendPaid: "Rétablir un service payé",
     terminateOverdue: "Supprimer un service en retard de paiement",
     terminateRequested: "Supprimer un service résilié",
     terminateWithdrawn: "Supprimer le service d’une commande annulée",
+    terminateOnDay: "Supprimer un service au jour fixé",
+    suspendWithParent: "Suspendre une option supplémentaire avec son service",
+    unsuspendWithParent: "Rétablir une option supplémentaire avec son service",
+    terminateWithParent: "Supprimer une option supplémentaire avec son service",
     links: "Placer les liens dans le panneau d’un service",
     register: "Enregistrer un domaine",
     transfer: "Transférer un domaine",

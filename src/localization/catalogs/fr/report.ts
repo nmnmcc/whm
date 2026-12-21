@@ -38,12 +38,12 @@ export const report: Messages["report"] = {
     products: {
       title: "Ventes par produit",
       about:
-        "Services commandés pendant la période, et montants payés pour les services du produit, avec leurs services complémentaires et changements de formule. Les taxes ajoutées au prix ne sont pas comprises.",
+        "Services commandés pendant la période, et montants payés pour les services du produit, avec leurs options supplémentaires et changements de formule. Les taxes ajoutées au prix ne sont pas comprises.",
     },
     recurring: {
       title: "Revenu mensuel récurrent",
       about:
-        "Ce que les services, services complémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
+        "Ce que les services, options supplémentaires et domaines actifs rapportent par mois, quelle que soit leur période de facturation.",
     },
     taxes: {
       title: "Taxes",
@@ -245,6 +245,8 @@ export const report: Messages["report"] = {
     registeredOn: "Enregistré le",
     lastSignIn: "Dernière connexion",
     nextDue: "Prochaine échéance",
+    quantity: "Quantité",
+    endsOn: "Prend fin le",
     recurring: "Montant récurrent",
     number: "Numéro",
     issuedOn: "Émise le",

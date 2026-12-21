@@ -1,4 +1,5 @@
 /** The services of the customer. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,7 +12,8 @@ import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
+import { ServiceStatus } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -50,12 +52,19 @@ export const Services = Html.component({
         props: { title: texts.titles.Services },
         view: (page) =>
           h.section.class("stack").children(
-            h.div
-              .class("row-apart")
-              .children(
-                page.title(h.h1),
-                mayOrder && h.a.class("button").attr("href", CustomerRoute.Store.href()).children(own.order),
-              ),
+            h.div.class("row-apart").children(
+              page.title(h.h1),
+              mayOrder &&
+                h.div.class("row").children(
+                  visit.site.renewAhead &&
+                    LinkButton(h, {
+                      label: texts.titles.ServiceRenewals,
+                      href: CustomerRoute.ServiceRenewals.href(),
+                      color: "outlined",
+                    }),
+                  LinkButton(h, { label: own.order, href: CustomerRoute.Store.href() }),
+                ),
+            ),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),
@@ -78,11 +87,11 @@ export const Services = Html.component({
                   columns: [
                     {
                       name: own.service,
-                      cell: ({ domain, id, product }) =>
+                      cell: ({ domain, id, product, quantity }) =>
                         h.div(
                           h.a
                             .attr("href", CustomerRoute.Service.href({ params: { id } }))
-                            .children(words.translate(product)),
+                            .children(counted(words, words.translate(product), quantity)),
                           domain !== null && h.div.class("small faint").children(format.host(domain)),
                         ),
                     },
@@ -90,8 +99,7 @@ export const Services = Html.component({
                     {
                       name: own.nextPayment,
                       needsName: true,
-                      cell: ({ nextDue, status }) =>
-                        nextDue !== null && isLiveService(status) ? Day(h, words, nextDue) : null,
+                      cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
                     },
                     {
                       name: own.price,

@@ -90,9 +90,11 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      right for most. With **When ordered**, people get the account before you have their money.
    - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
-3. Add-ons and configurable options are in the same part of the menu. An option can change a setting of the product at the
-   panel, such as the memory of a virtual machine: give it the **Name at the panel** that
-   [its panel expects](integrations.md#options-that-change-a-setting).
+3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
+   as the memory of a virtual machine: give it the **Name at the panel** that [its panel
+   expects](integrations.md#options-that-change-a-setting).
+4. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+   add-on has an account of its own or changes that of the service.
 
 A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
 order it, which is how you try one out.
@@ -156,25 +158,20 @@ The accounts of resellers stay out, as their customers are the resellers'. Nothi
 invoiced at once. From then on such a service is like any other: wsctl invoices it before its next due date, and can
 suspend, change and delete its account.
 
-Domains, guests of Proxmox VE, and whatever else is not on such a server can be entered by hand, or by a program [through
-the API](api.md) in the same steps:
+Domains, and whatever else is not on such a server, can be entered by hand, or by a program [through the
+API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **Act for this customer** and order what they have: the product, or the domain as a transfer. Do not pay. The
-   customer gets the mails about the order and the invoice, unless you switch off these two in **Setup → Mail templates**
-   meanwhile.
-3. Cancel the invoice as staff, and choose **Invoice it again** for its time.
-4. Open the service and choose **Edit the service**: status **Active**, its server, user name and password, the price that
-   was agreed, and the first day that is not paid for in **Next due date**. For a domain, choose **Edit the domain** and
-   enter the status, the day when it expires and the next due date.
+2. Choose **Enter a service** on the page of the customer: the product, its options, its server, user name and password as
+   they are there, the price that was agreed, and the first day that is not paid for in **Next due date**. What is none of
+   your products gets a name of its own. Add-ons follow from the page of the service with **Enter an add-on**.
+3. Choose **Enter a domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+   due date.
 
-5. Accept the order, so that it no longer waits for anybody.
-
-This changes only what wsctl knows, and nothing at the panel or the registrar. From then on the service is like any
-other: wsctl invoices it before the next due date, and can suspend, change and delete the account that has this name on
-the server. So check the user name twice. It works for the panels that [list their accounts](integrations.md#panels), but
-not for machines and game servers, as [their panels do not](integrations.md#accounts-that-wsctl-did-not-make).
-
-Use a product that is set up **When paid**, **When the order is accepted** or **By staff** for this, as wsctl would
-otherwise make a new account at once.
+There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.
+If the time before it has not been paid yet, choose **Invoice the first payment now**, and the customer gets a mail with
+the invoice. From then on the service is like any other: wsctl invoices it before the next due date, and can suspend,
+change and delete the account that has this name on the server. So check the user name twice. It works for the
+panels that [list their accounts](integrations.md#panels), but not for machines and game servers, as [their panels do
+not](integrations.md#accounts-that-wsctl-did-not-make).

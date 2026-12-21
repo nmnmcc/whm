@@ -1,5 +1,5 @@
 /** An order, with what came of it. */
-import { Array, pipe, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,6 +10,7 @@ import { DomainBadge, InvoiceBadge, OrderBadge, ServiceBadge } from "#components
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { OrderView } from "#domain/Orders";
+import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -55,29 +56,23 @@ export const Order = Html.component({
       };
 
       /** Everything that was ordered: each add-on below the service that it is for. */
-      const items = ({ addons, domains, renewals, services }: OrderView) =>
+      const items = ({ domains, renewals, renewedServices, services }: OrderView) =>
         h.ul.class("brief").children(
-          ...Array.map(services, ({ domain, id, product, status }) => {
-            const name = words.translate(product);
-            return h.li.key(id).children(
-              h.div(
-                may("services")
-                  ? h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)
-                  : name,
-                domain !== null && h.div.class("small faint").children(format.host(domain)),
-                ...pipe(
-                  addons,
-                  Array.filter(({ serviceId }) => serviceId === id),
-                  Array.map((addon) =>
-                    h.div
-                      .key(addon.id)
-                      .class("small")
-                      .children(`+ ${words.translate(addon.name)}`),
-                  ),
+          ...Array.map(services, ({ domain, id, parentId, product, quantity, status }) => {
+            const name = counted(words, words.translate(product), quantity);
+            const isBelow = Array.some(services, (other) => other.id === parentId);
+            const shown = isBelow ? `+ ${name}` : name;
+            return h.li
+              .key(id)
+              .children(
+                h.div(
+                  may("services")
+                    ? h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(shown)
+                    : shown,
+                  !isBelow && domain !== null && h.div.class("small faint").children(format.host(domain)),
                 ),
-              ),
-              ServiceBadge(h, words, status),
-            );
+                ServiceBadge(h, words, status),
+              );
           }),
           ...Array.map(domains, ({ id, kind, name, status, years }) =>
             h.li
@@ -94,6 +89,20 @@ export const Order = Html.component({
                 DomainBadge(h, words, status),
               ),
           ),
+          ...Array.map(renewedServices, ({ domain, id, period, product }) => {
+            const name = words.translate(product);
+            return h.li
+              .key(`renewed ${id}`)
+              .children(
+                h.div(
+                  may("services")
+                    ? h.a.attr("href", CustomerRoute.Service.href({ params: { id } })).children(name)
+                    : name,
+                  domain !== null && h.div.class("small faint").children(format.host(domain)),
+                ),
+                own.renewed(format.period(period)),
+              );
+          }),
           ...Array.map(renewals, ({ id, name, until }) =>
             h.li
               .key(`renewal ${id}`)

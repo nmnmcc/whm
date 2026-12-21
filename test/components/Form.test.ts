@@ -44,6 +44,8 @@ const site: SiteView = {
   consent: { box: "unticked", text: {} },
   affiliates: true,
   cancellation: true,
+  afterOrder: "invoice",
+  renewAhead: false,
   verification: false,
   jointPayments: true,
   projects: false,

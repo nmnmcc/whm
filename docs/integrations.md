@@ -325,8 +325,9 @@ A configurable option can change what the panel is told. Its **Name at the panel
 or an add-on plan, and the form offers those that the modules of its products know. The **Value at the panel** of each
 choice is the value. For a quantity, the panel is told the number.
 
-- **cPanel & WHM**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
-  mailing lists, databases, FTP accounts, CGI and shell.
+- **cPanel & WHM**: the package, as limits disk space, traffic, domains, subdomains, parked domains, mailboxes, mailing
+  lists, databases, FTP accounts, CGI and shell, and `feature.` with the name of a feature in WHM, such as
+  `feature.backup`: `1` switches it on and `0` off.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
   spam filter, DNS records and system information. Of a reseller, only the package, disk space and traffic.
@@ -347,8 +348,23 @@ switched on or off is `1` or `0`. A limit from an option counts instead of the o
 is made and when it changes. DirectAdmin then calls the package `custom`. An **Add-on plan** is named by its value as in
 Plesk; each option can give one, and Plesk takes away those that no option gives any more.
 
-If the customer changes an option later, only the package or plan, the limits, the add-on plans, the cores, the memory
-and, for containers, the disk can change with it. Proxmox refuses to make a disk smaller.
+If the customer changes an option later, only the package or plan, the limits, the features of cPanel, the add-on plans,
+the cores, the memory and, for containers, the disk can change with it. Proxmox refuses to make a disk smaller.
+
+### Add-ons that change an account
+
+An add-on with **It changes the account of its service** does what an option does, with the same names: a **Setting at the
+panel**, and what it is **Set to** as long as the customer has the add-on. So what used to be in a plan can be sold apart
+from it. Left empty, the panel is told the quantity, and the sum if the customer has several add-ons for one name.
+
+For backups at cPanel, for example, take them off the feature list of the package, and add an add-on with the
+setting `feature.backup`, set to `1`.
+
+### Quantities
+
+Where a product has several in one service, Proxmox VE multiplies cores, memory and disk by their number. The other panels
+have nothing to multiply. There the quantity is on the page of the service and on the invoice, or an add-on gives it to the
+panel as above.
 
 ### Accounts that wsctl did not make
 

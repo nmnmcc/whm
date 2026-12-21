@@ -192,11 +192,7 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
           eq(prices.currency, to.code),
           eq(product.currency, from.code),
           eq(product.cycle, prices.cycle),
-          same(
-            [product.productId, prices.productId],
-            [product.addonId, prices.addonId],
-            [product.valueId, prices.valueId],
-          ),
+          same([product.productId, prices.productId], [product.valueId, prices.valueId]),
           differs(from, to, [prices.price, product.price], [prices.setupFee, product.setupFee]),
         ),
       )

@@ -26,6 +26,8 @@ const putAccount = (username: string, account: Partial<World.PanelAccount> = {})
       HashMap.set(username, {
         domain: `${username}.example`,
         package: "gold",
+        quantity: 1,
+        options: {},
         password: "",
         isSuspended: false,
         links: [],
@@ -184,7 +186,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       });
       World.isWith(shop, { username: "nomail", status: "suspended", cycle: "monthly", recurringAmount: 400 });
       World.isWith(shop?.customer, { email: "postmaster@shop.example", name: "shop.example" });
-      World.isWith(shop?.product, { name: { en: "silver" }, hidden: true });
+      World.isWith(shop?.product ?? undefined, { name: { en: "silver" }, hidden: true });
       assert.deepStrictEqual(summary(yield* compare(id)).stray, [["skipped", "postmaster@skipped.example", null]]);
       assert.includeMembers(yield* trail, ["AccountCreated", "RecordSaved", "ServiceTakenOver"]);
       // Nobody was invited.

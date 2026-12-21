@@ -46,7 +46,13 @@ export interface Account {
   /** Chosen by wsctl before the account is created: lower-case letters and digits, a letter first. */
   readonly username: string;
   readonly password: Redacted.Redacted;
-  /** What the customer chose, by the keys that the operator gave the options. They go before the product's settings. */
+  /** How many of the product it is, for panels where an account can be a multiple of another. */
+  readonly quantity: number;
+  /**
+   * What the customer chose, by the keys that the operator gave the options.
+   * They go before the product's settings. What could be chosen and was not is
+   * empty.
+   */
   readonly options: Readonly<Record<string, string>>;
   /** What the driver asked to be kept when it created the account. */
   readonly data: Readonly<Record<string, string>>;

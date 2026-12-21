@@ -4,7 +4,6 @@ import { Array, Effect, Predicate, Stream, Struct } from "effect";
 
 import type { DownloadAccess, DownloadInput } from "#domain/Downloads";
 import type { CustomerId, DownloadId, ServiceId } from "#domain/Ids";
-import * as Addons from "#server/Addons";
 import * as Attachments from "#server/Attachments";
 import * as Content from "#server/Content";
 import { Writer } from "#server/database/Database";
@@ -12,6 +11,7 @@ import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import { inquiry, operation } from "#server/Operation";
 import * as Pictures from "#server/Pictures";
+import * as Products from "#server/Products";
 import type { Reader } from "#server/Readers";
 import * as Stores from "#server/stores/Stores";
 
@@ -113,10 +113,10 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const { id: other } = yield* World.addCustomer("Grace");
       const service = yield* World.running(owner, productId);
       const own = yield* add(category, "With product", {
-        access: { _tag: "Owners", products: [productId], addons: [] },
+        access: { _tag: "Owners", products: [productId] },
       });
       const extra = yield* add(category, "With add-on", {
-        access: { _tag: "Owners", products: [], addons: [addonId] },
+        access: { _tag: "Owners", products: [addonId] },
       });
 
       assert.deepStrictEqual(yield* seenBy(customer(owner)), ["With product"]);
@@ -138,7 +138,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       assert.deepStrictEqual(yield* ofService(customer(other)), []);
 
       // As long as it is there, a product that has files is not gone.
-      assert.strictEqual(yield* answerOf(operation(Addons.remove(addonId))), "in_use");
+      assert.strictEqual(yield* answerOf(operation(Products.remove(addonId))), "in_use");
 
       yield* suspend(service.id);
       assert.deepStrictEqual(yield* seenBy(customer(owner)), []);

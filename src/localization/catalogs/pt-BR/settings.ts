@@ -178,6 +178,18 @@ export const settings: Messages["settings"] = {
       help: "Uma nota de débito acrescenta algo a uma fatura, como uma multa por atraso.",
     },
     invoiceDaysBefore: { label: "Faturar renovações", help: "Para que haja tempo de pagar." },
+    billOnRegistrationDay: {
+      label: "Cobrar no dia do cadastro",
+      help: "Cada cliente paga os serviços no dia do mês em que se cadastrou. Isso prevalece sobre o dia de cobrança de um produto e não vale para domínios e adicionais.",
+    },
+    renewAhead: {
+      label: "Renovação antecipada",
+      help: "Os clientes podem pagar o próximo período de um serviço antes de receber a fatura. Isso não é possível enquanto houver uma fatura do serviço em aberto ou um pedido de cancelamento.",
+    },
+    renewAheadDays: {
+      label: "Antecedência da renovação",
+      help: "Para cada ciclo de cobrança. 0 significa que os serviços desse ciclo não podem ser renovados antes. Um produto pode ter limites próprios.",
+    },
     invoiceDaysFor: {
       label: "Faturar com antecedência, por ciclo",
       help: "Deixe um campo em branco para usar o número de dias acima. Quem paga por ano costuma querer mais tempo.",
@@ -302,6 +314,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido. Os produtos que são ativados depois da aceitação esperam por ela.",
+    },
+    checkNewCustomers: {
+      label: "Verificar pedidos de novos clientes",
+      help: "Pedidos de clientes sem serviço ativo esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
+    },
+    afterOrder: {
+      label: "Depois do pedido, mostrar",
+      help: "O que o cliente vê primeiro. Ele só é levado ao provedor de pagamento se tiver escolhido um; caso contrário, vê a fatura.",
+    },
+    mailFirstInvoice: {
+      label: "Enviar a primeira fatura por e-mail",
+      help: "Define se a fatura do pedido também é enviada por e-mail. Sem isso, ela fica na sua página e na confirmação do pedido.",
+    },
+    firstInvoiceDays: {
+      label: "Prazo para pagar um pedido",
+      help: "Quantos dias depois do pedido vence a sua fatura.",
     },
     cancellation: {
       label: "Cancelamento pelos clientes",

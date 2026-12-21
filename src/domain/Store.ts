@@ -7,7 +7,7 @@ import { pipe, Schema, SchemaTransformation, String } from "effect";
 import { Amount, Price } from "./Amount.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
-import { AddonId, DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId } from "./Ids.ts";
+import { DomainId, ExtensionCategoryId, OptionId, OptionValueId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -16,7 +16,7 @@ import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Slug, toAscii } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
-import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
@@ -38,7 +38,12 @@ const product = {
   payType: PayType,
   /** The cycles in which it can be ordered, the shortest first. */
   offers: Schema.NonEmptyArray(Offer),
+  quantities: Quantities,
   isSoldOut: Schema.Boolean,
+  /** After how many periods it is paid for in full, unless it never is. */
+  periods: Schema.NullOr(Schema.Int),
+  /** After how many days it ends by itself, unless it goes on. */
+  termDays: Schema.NullOr(Schema.Int),
 };
 
 /** A section of the store with what is sold there. */
@@ -72,9 +77,10 @@ const StoreOption = Schema.Struct({
 });
 
 const StoreAddon = Schema.Struct({
-  id: AddonId,
+  id: ProductId,
   name: FoundText,
   description: FoundText,
+  quantities: Quantities,
   /** For each cycle of the product in which it can be had, in which cycle it is billed and what it costs. */
   offers: Schema.NonEmptyArray(Schema.Struct({ with: Cycle, ...Offer.fields })),
 });
@@ -201,6 +207,7 @@ export const CartQuote = Schema.Struct({
     }),
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
+  renewedServices: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
   promotion: Schema.NullOr(PromotionCode),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,

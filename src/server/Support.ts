@@ -90,7 +90,7 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
 import { Account, asked, audit, first, known, Office, officeWording, operation, withAccount } from "./Operation.ts";
-import { ofName } from "./Reference.ts";
+import { itemName, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { serviceOf } from "./Services.ts";
 import { wordingFor } from "./Wording.ts";
@@ -141,7 +141,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
         contact: named,
         customer: named,
         department: named,
-        service: { columns: { domain: true }, with: { product: named } },
+        service: ofService,
       },
     }),
   );
@@ -155,7 +155,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
     ticket: number,
     subject,
     department: translate(department.name),
-    product: Predicate.isNull(service) ? "" : translate(service.product.name),
+    product: Predicate.isNull(service) ? "" : translate(itemName(service)),
     domain: Predicate.isNull(domain) ? "" : format.host(domain),
     staff: admin?.name ?? settings.companyName,
     company: settings.companyName,
@@ -747,7 +747,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         assignee: { columns: { id: true, name: true } },
         aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
         watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
-        service: { columns: { id: true, domain: true }, with: { product: named } },
+        service: ofService,
         replies: {
           where: side === "for staff" ? {} : shared,
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
@@ -766,8 +766,7 @@ type Loaded = Effect.Success<ReturnType<typeof load>>;
 
 const formerNumbers = ({ aliases }: Loaded) => Array.map(aliases, Struct.get("number"));
 
-const serviceIn = ({ service }: Loaded) =>
-  Predicate.isNull(service) ? null : { ...service, product: service.product.name };
+const serviceIn = ({ service }: Loaded) => (Predicate.isNull(service) ? null : serviceName(service));
 
 /** A message with the name of its author. */
 const replyOf =

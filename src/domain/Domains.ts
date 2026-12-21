@@ -2,15 +2,16 @@
 import { Array, Equal, Order, Schema, Struct } from "effect";
 
 import { DomainAction } from "./Activity.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { Price } from "./Amount.ts";
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { Rule } from "./Errors.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "./Ids.ts";
 import { ExpiryMessage } from "./Message.ts";
-import { RegistrarName } from "./Modules.ts";
+import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
@@ -111,9 +112,31 @@ export const DomainEdit = Schema.Struct({
       expects("unique"),
     ),
   ),
+  /** How its customer likes to pay for it. Each invoice still leaves the choice. */
+  gateway: Schema.NullOr(GatewayName),
   notes: Notes,
 });
 export type DomainEdit = typeof DomainEdit.Type;
+
+/** Enters a domain that the customer has already. The registrar is told nothing. */
+export const NewDomain = Schema.Struct({
+  ...DomainEdit.fields,
+  name: HostName,
+  nextDue: CalendarDate,
+  nameservers: Nameservers,
+  registeredOn: CalendarDate,
+  /** What it costs until it is due. */
+  firstAmount: Price,
+  /** Whether that is invoiced now. If not, it counts as paid. */
+  isInvoiced: Schema.Boolean,
+}).check(
+  fitting(
+    "registeredOn",
+    "end_after_start",
+    ({ isInvoiced, nextDue, registeredOn }) => !isInvoiced || isBefore(registeredOn, nextDue),
+  ),
+);
+export type NewDomain = typeof NewDomain.Type;
 
 /** What the registrar knows of a domain. A registration or transfer that came to nothing is `cancelled`. */
 export const Information = Schema.Struct({
@@ -223,6 +246,7 @@ export const StaffDomainEntry = Schema.Struct({
   ...DomainEntry.fields,
   customer: CustomerName,
   registrar: Schema.NullOr(RegistrarName),
+  gateway: Schema.NullOr(GatewayName),
 });
 export type StaffDomainEntry = typeof StaffDomainEntry.Type;
 
@@ -260,6 +284,7 @@ export const StaffDomainView = Schema.Struct({
   premium: Schema.NullOr(Schema.Struct({ renewal: Schema.Finite, currency: CurrencyCode })),
   /** When its records were last brought up to date with the registrar. */
   syncedAt: Schema.NullOr(Schema.DateTimeUtc),
+  gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,
   /** The latest first. */
   notices: Schema.Array(DomainNotice),

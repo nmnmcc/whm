@@ -30,6 +30,7 @@ export const titles = {
   Services: "Services",
   Service: "Service",
   ServiceUpgrade: "Change service",
+  ServiceRenewals: "Renew services",
   Orders: "Orders",
   Order: "Order",
   Projects: "Projects",

@@ -250,6 +250,8 @@ export const report: Messages["report"] = {
     registeredOn: "Registriert am",
     lastSignIn: "Letzte Anmeldung",
     nextDue: "Nächste Fälligkeit",
+    quantity: "Menge",
+    endsOn: "Endet am",
     recurring: "Wiederkehrender Betrag",
     number: "Nummer",
     issuedOn: "Ausgestellt am",

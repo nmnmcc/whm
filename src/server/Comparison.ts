@@ -45,7 +45,7 @@ import * as Pricing from "./Pricing.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
-import { ofName, ofProduct } from "./Reference.ts";
+import { itemName, ofName, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
 const Stored = Schema.Record(Schema.String, Schema.Unknown);
@@ -71,6 +71,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
       id: true,
       customerId: true,
       productId: true,
+      custom: true,
       domain: true,
       username: true,
       ip: true,
@@ -104,7 +105,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
       ),
       Option.match({
-        onNone: () => planOfProduct(server.module, product.moduleSettings),
+        onNone: () => (product === null ? "" : planOfProduct(server.module, product.moduleSettings)),
         onSome: Struct.get("moduleValue"),
       }),
     );
@@ -248,7 +249,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
     isLiveService(service.status)
       ? [
           {
-            service: { id: service.id, product: service.product.name, domain: service.domain },
+            service: { id: service.id, product: itemName(service), domain: service.domain },
             customer: service.customer,
             username: service.username,
             status: service.status,
@@ -257,7 +258,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
       : [],
   );
   const compared = Array.map(pairing.pairs, ([account, service]) => ({
-    service: { id: service.id, product: service.product.name, domain: service.domain },
+    service: { id: service.id, product: itemName(service), domain: service.domain },
     customer: service.customer,
     username: service.username,
     differences: differencesOf(account, service, records),
@@ -366,20 +367,23 @@ const productFor = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { code } = yield* Currencies.standard;
   const fees = [{ currency: code, price, setupFee: Amount.zero }];
+  const named = planNamed(module, plan);
   return yield* Products.add({
-    groupId,
+    place: { groupId, slug: yield* Products.freeSlug(yield* slugFor(plan)) },
     name: { [settings.language]: plan },
-    slug: yield* Products.freeSlug(yield* slugFor(plan)),
     description: {},
     kind: "hosting",
-    plan: planNamed(module, plan),
-    serverGroup: "",
+    delivery: named === null ? { _tag: "Staff" } : { _tag: "Account", plan: named, serverGroup: "" },
+    suspendsParent: false,
+    quantities: "one",
     payment: Cycle.isRecurring(cycle)
       ? {
           _tag: "Recurring",
           prices: Array.map(fees, (fee) => ({ ...fee, cycle })),
           billingDay: null,
           chargeNextDays: 0,
+          periods: null,
+          renewAhead: null,
         }
       : cycle === "onetime"
         ? { _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) }
@@ -391,8 +395,11 @@ const productFor = Effect.fnUntraced(function* (
     hidden: true,
     retired: false,
     welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
     upgrades: [],
     addons: [],
+    parents: [],
     optionGroups: [],
   });
 });
@@ -435,7 +442,7 @@ const enter = Effect.fnUntraced(function* (
   if (customer.status === "closed") return yield* refuse("account_closed");
   const product = yield* known(Pricing.findProduct(productId, customer.currency));
   const buyer = yield* Pricing.buyerOf(customer);
-  const listed = yield* Pricing.list(product, buyer, cycle, []);
+  const listed = yield* Pricing.list(product, buyer, { choices: [], cycle, quantity: 1 });
   const since = account.since ?? today;
   const nextDue = dueOf(listed.cycle, since, due, today);
   const writer = yield* Writer;

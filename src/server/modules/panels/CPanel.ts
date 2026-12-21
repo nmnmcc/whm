@@ -135,6 +135,20 @@ const counted = {
 const said = (value: number | boolean | null): string =>
   value === null ? "unlimited" : typeof value === "boolean" ? (value ? "1" : "0") : `${value}`;
 
+/** Which of the features of cPanel are switched on or off for one account, whatever its package says. */
+const Features = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Literals([0, 1])));
+
+const featureKey = "feature.";
+
+/** The options that are about a feature: one that is empty or zero was not chosen. */
+const featuresIn = ({ options }: Account) =>
+  Record.fromEntries(
+    Array.flatMap(Record.toEntries(options), ([key, value]) =>
+      String.startsWith(featureKey)(key)
+        ? [[String.slice(featureKey.length)(key), value === "" || value === "0" ? 0 : 1] as const]
+        : [],
+    ),
+  );
 /** The beginning of the names of the links of wsctl, which tells them from those of other programs. */
 const ours = "billing_";
 
@@ -239,6 +253,14 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
               enable_overselling_bandwidth: oversold,
             })
           : Effect.void;
+      const setFeatures = Effect.fn("CPanel.setFeatures")(function* (account: Account) {
+        const features = featuresIn(account);
+        if (Record.isEmptyRecord(features)) return;
+        yield* run("add_override_features_for_user", {
+          user: account.username,
+          features: yield* Effect.orDie(Schema.encodeEffect(Features)(features)),
+        });
+      });
       return {
         create: Effect.fn("CPanel.create")(function* (account) {
           const { domain, owner, password, username } = account;
@@ -262,6 +284,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           yield* once(request, isCreated);
           yield* limit(username, limited);
           yield* limitReseller(username);
+          yield* setFeatures(account);
           return { username, data: {} };
         }),
         suspend: ({ username }, reason) =>
@@ -291,6 +314,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           yield* run("changepackage", { user: account.username, pkg: packageOf(account) });
           yield* limit(account.username, limited);
           yield* limitReseller(account.username);
+          yield* setFeatures(account);
         }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
         addMailbox: ({ domain, username }, { name, password, quotaMegabytes }) =>

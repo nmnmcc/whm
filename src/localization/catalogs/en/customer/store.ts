@@ -26,6 +26,13 @@ export const store = {
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "How you pay",
   atLeast: (least: string): string => `At least ${least}`,
+  payments: (n: Count): string =>
+    plural(n, {
+      one: `${n.text} payment, then it is paid in full`,
+      other: `${n.text} payments, then it is paid in full`,
+    }),
+  endsAfter: (n: Count): string =>
+    plural(n, { one: `Ends by itself after ${n.text} day`, other: `Ends by itself after ${n.text} days` }),
   between: (least: string, most: string): string => `From ${least} to ${most}`,
   addons: "Add-ons",
   put: "Add to cart",
@@ -117,6 +124,7 @@ export const store = {
     checkOut: "Go to checkout",
     code: "Promotion code",
     codeUsed: (code: string): string => `Promotion code ${code}`,
+    renewal: "Renewal",
     apply: "Redeem",
   },
   checkout: {

@@ -24,11 +24,13 @@ import { minimumLength } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Registrant } from "./Registrant.ts";
+import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import {
+  AfterOrder,
   ConsentBox,
   type DocumentKind,
   LockableField,
@@ -221,6 +223,11 @@ const rules = {
   creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
   debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
   invoiceDaysBefore: setting(Days, 14),
+  /** Whether every customer pays for everything on the day of the month on which they have registered. */
+  billOnRegistrationDay: setting(Schema.Boolean, false),
+  /** Whether customers can renew their services before they get the invoice for it, and how early. */
+  renewAhead: setting(Schema.Boolean, false),
+  renewAheadDays: setting(DaysAhead, earliest),
   invoiceDaysFor: setting(OwnDays, noOwnDays),
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
@@ -277,6 +284,13 @@ const rules = {
   panelPasswordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
   panelPasswordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
+  /** Whether orders of customers without a running service wait until staff have looked at them. */
+  checkNewCustomers: setting(Schema.Boolean, false),
+  /** What customers see first when they have ordered: the order, its invoice, or the page of the payment provider. */
+  afterOrder: setting(AfterOrder, "invoice"),
+  mailFirstInvoice: setting(Schema.Boolean, true),
+  /** How many days customers have for the first invoice of an order. */
+  firstInvoiceDays: setting(Days, 0),
 
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
@@ -528,6 +542,9 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   creditNoteNumbers: "invoices",
   debitNoteNumbers: "invoices",
   invoiceDaysBefore: "invoices",
+  billOnRegistrationDay: "invoices",
+  renewAhead: "invoices",
+  renewAheadDays: "invoices",
   invoiceDaysFor: "invoices",
   onlyOneUnpaid: "invoices",
   remindDaysBefore: "invoices",
@@ -559,6 +576,10 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   panelPasswordLength: "services",
   panelPasswordSigns: "services",
   acceptPaidOrders: "services",
+  checkNewCustomers: "services",
+  afterOrder: "services",
+  mailFirstInvoice: "services",
+  firstInvoiceDays: "services",
   cancellation: "services",
   panelLinks: "services",
   taxes: "taxes",

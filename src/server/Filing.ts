@@ -25,6 +25,7 @@ import * as Incoming from "./Incoming.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
+import { itemName, ofService } from "./Reference.ts";
 import {
   askOpinion,
   asStaff,
@@ -79,11 +80,11 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
         contact: named,
         customer: named,
         department: named,
-        service: { columns: { domain: true }, with: { product: named } },
+        service: ofService,
       },
     }),
   );
-  const product = Predicate.isNull(service) ? null : translate(service.product.name);
+  const product = Predicate.isNull(service) ? null : translate(itemName(service));
   const domain = service?.domain ?? null;
   return {
     requester: contact?.name ?? customer?.name ?? guestName,

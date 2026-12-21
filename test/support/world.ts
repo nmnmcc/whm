@@ -40,15 +40,7 @@ import type { SignIn } from "#domain/Credentials";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
-import {
-  type AddonId,
-  CustomerId,
-  type DomainId,
-  type InvoiceId,
-  PayableId,
-  type ProductId,
-  type ServiceId,
-} from "#domain/Ids";
+import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { MachineAction } from "#domain/Modules";
@@ -117,6 +109,9 @@ export const dollars = (cents: number): Money => ({
 export interface PanelAccount {
   readonly domain: string | null;
   readonly package: string;
+  readonly quantity: number;
+  /** What was chosen, and what add-ons set. */
+  readonly options: Panel.Account["options"];
   readonly password: string;
   readonly isSuspended: boolean;
   /** What only accounts have that wsctl did not make. */
@@ -213,6 +208,13 @@ const changeAccount = Effect.fnUntraced(function* (
   return yield* putAccount(outside, account.username, { ...before.value, ...values });
 });
 
+/** What a panel makes of an account for a plan. */
+const limitsOf = ({ options, quantity }: Panel.Account, plan: string) => ({
+  package: options["package"] ?? plan,
+  quantity,
+  options,
+});
+
 /** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
 const played = (outside: Outer, plan: string): Panel.Panel => ({
   create: (account) =>
@@ -220,7 +222,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
       yield* called(outside, `create ${account.domain}`);
       yield* putAccount(outside, account.username, {
         domain: account.domain,
-        package: account.options["package"] ?? plan,
+        ...limitsOf(account, plan),
         password: Redacted.value(account.password),
         isSuspended: false,
         links: [],
@@ -234,7 +236,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
       called(outside, `terminate ${account.domain}`),
       Ref.update(outside.accounts, HashMap.remove(account.username)),
     ),
-  change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
+  change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
 });
@@ -893,6 +895,8 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
 
 export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"): CartProduct => ({
   productId,
+  parentId: null,
+  quantity: 1,
   cycle,
   domain: HostName.make("example.com"),
   choices: [],
@@ -915,7 +919,7 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
   onAccount(
     id,
     Orders.place({
-      cart: { products: [], domains: [], renewals: [], promotion: null, ...cart },
+      cart: { products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart },
       registrant,
       gateway: null,
       notes: "",
@@ -1007,7 +1011,9 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     if (invoice.status === "unpaid") yield* pay(invoice, `order-${placed.number}`);
     yield* work;
     const { read } = yield* Database;
-    const service = yield* known(read.query.services.findFirst({ where: { orderId: placed.id } }));
+    const service = yield* known(
+      read.query.services.findFirst({ where: { orderId: placed.id, parentId: { isNull: true } } }),
+    );
     assert.strictEqual(service.status, "active");
     return service;
   });
@@ -1052,29 +1058,34 @@ export const runningMachine = Effect.gen(function* () {
   return { customerId, id };
 });
 
-/** Puts an add-on on sale for a product. */
-export const addAddon = (productId: ProductId, price: number, setupFee: number, cycle: PaidCycle = "monthly") =>
+/** Puts an add-on on sale for a product. Nothing sets it up, unless the values say so. */
+export const addAddon = (
+  productId: ProductId,
+  price: number,
+  setupFee: number,
+  cycle: PaidCycle = "monthly",
+  values: Partial<typeof tables.products.$inferInsert> = {},
+) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { id } = yield* known(
         first(
           writer
-            .insert(tables.addons)
-            .values({ name: { en: "Backups" } })
-            .returning({ id: tables.addons.id }),
+            .insert(tables.products)
+            .values({ name: { en: "Backups" }, kind: "other", payType: "recurring", setup: "payment", ...values })
+            .returning({ id: tables.products.id }),
         ),
       );
-      const addonId: AddonId = id;
-      yield* writer.insert(tables.addonProducts).values({ addonId, productId });
+      yield* writer.insert(tables.productAddons).values({ addonId: id, productId });
       yield* writer.insert(tables.prices).values({
-        addonId,
+        productId: id,
         currency: usd,
         cycle,
         price: Amount.Amount.make(price),
         setupFee: Amount.Amount.make(setupFee),
       });
-      return addonId;
+      return id;
     }),
   );
 

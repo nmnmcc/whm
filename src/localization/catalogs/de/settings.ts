@@ -184,6 +184,18 @@ export const settings: Messages["settings"] = {
       help: "Eine Nachbelastung fügt einer Rechnung etwas hinzu, etwa eine Mahngebühr.",
     },
     invoiceDaysBefore: { label: "Verlängerungen berechnen", help: "Damit Zeit bleibt, sie zu bezahlen." },
+    billOnRegistrationDay: {
+      label: "Am Tag der Registrierung abrechnen",
+      help: "Alle bezahlen ihre Dienste an dem Tag des Monats, an dem sie sich registriert haben. Das geht dem Abrechnungstag eines Produkts vor und gilt nicht für Domains und Zusatzleistungen.",
+    },
+    renewAhead: {
+      label: "Vorzeitige Verlängerung",
+      help: "Kundinnen und Kunden können den nächsten Zeitraum eines Dienstes bezahlen, bevor die Rechnung dafür kommt. Das geht nicht, solange eine Rechnung für den Dienst offen oder seine Kündigung beantragt ist.",
+    },
+    renewAheadDays: {
+      label: "Wie früh verlängert werden kann",
+      help: "Für jeden Abrechnungszeitraum. 0 bedeutet, dass Dienste mit diesem Zeitraum nicht vorzeitig verlängert werden können. Ein Produkt kann eigene Grenzen haben.",
+    },
     invoiceDaysFor: {
       label: "Rechnung im Voraus je Zeitraum",
       help: "Lassen Sie ein Feld leer, damit die Zahl der Tage oben gilt. Wer jährlich zahlt, möchte oft mehr Zeit haben.",
@@ -299,6 +311,22 @@ export const settings: Messages["settings"] = {
     acceptPaidOrders: {
       label: "Bezahlte Bestellungen automatisch annehmen",
       help: "Andernfalls nimmt das Team jede Bestellung selbst an. Produkte, die nach der Annahme eingerichtet werden, warten darauf.",
+    },
+    checkNewCustomers: {
+      label: "Bestellungen neuer Kundschaft prüfen",
+      help: "Bestellungen von Konten ohne laufenden Dienst warten, bis das Team sie annimmt, auch wenn sie bezahlt sind. Vorher wird nichts eingerichtet oder registriert.",
+    },
+    afterOrder: {
+      label: "Nach dem Bestellen anzeigen",
+      help: "Was nach dem Bestellen zuerst erscheint. Zum Zahlungsanbieter geht es nur, wenn einer gewählt wurde, sonst zur Rechnung.",
+    },
+    mailFirstInvoice: {
+      label: "Erste Rechnung per E-Mail senden",
+      help: "Ob die Rechnung einer Bestellung auch per E-Mail kommt. Sonst steht sie auf ihrer Seite und in der Bestellbestätigung.",
+    },
+    firstInvoiceDays: {
+      label: "Zeit zum Bezahlen einer Bestellung",
+      help: "Wie viele Tage nach der Bestellung ihre Rechnung fällig ist.",
     },
     cancellation: {
       label: "Kündigung im Kundenkonto",

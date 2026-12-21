@@ -65,7 +65,7 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
     yield* World.makeExchangeable(product, big);
     const addon = yield* World.addAddon(product, 1190, 0, "annually");
     const cart = {
-      products: [{ ...World.cartProduct(product, "annually"), addons: [addon] }],
+      products: [{ ...World.cartProduct(product, "annually"), addons: [{ productId: addon, quantity: 1 }] }],
       domains: [World.cartDomain("example.com")],
     };
     const service = yield* World.running(id, product, cart, "annually");
@@ -85,7 +85,7 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       assert(first !== undefined);
       World.isWith(yield* World.invoiceNow(first.id), { total: 12_008, tax1: 0, taxInclusive: false });
 
-      const change = { productId: big, cycle: "annually", choices: [] } as const;
+      const change = { productId: big, cycle: "annually", choices: [], quantity: 1 } as const;
       const { due, recurring } = yield* World.onAccount(id, Upgrades.quote(service.id, change));
       assert.deepStrictEqual([recurring, due], [World.dollars(20_000), World.dollars(10_000)]);
 

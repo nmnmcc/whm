@@ -35,6 +35,14 @@ export const next = (
 ): Option.Option<CalendarDate.CalendarDate> =>
   isRecurring(cycle) ? Option.some(CalendarDate.addMonths(due, months[cycle], anchorFrom(due, anchor))) : Option.none();
 
+/** The day on which so many periods are over that follow each other from `start`. */
+export const after = (
+  cycle: Recurring,
+  start: CalendarDate.CalendarDate,
+  periods: number,
+  anchor: number,
+): CalendarDate.CalendarDate => CalendarDate.addMonths(start, months[cycle] * periods, anchor);
+
 /** The days from `start` up to, but without, `end`. */
 export const Period = Schema.Struct({ start: CalendarDate.CalendarDate, end: CalendarDate.CalendarDate }).check(
   fitting("end", "end_after_start", ({ start, end }) => CalendarDate.isBefore(start, end)),
