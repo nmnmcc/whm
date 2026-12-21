@@ -9,6 +9,13 @@
  *
  * Hetzner does what it is asked in actions that end after it has answered.
  * They are waited for, as only their end tells whether something was done.
+ *
+ * Hetzner chooses a new password of root itself, which wsctl keeps as the
+ * password of the service. It can do so only while the machine runs.
+ *
+ * What a machine uses is its traffic in the current billing period of Hetzner.
+ * Hetzner does not tell how full a disk is, and the traffic that it includes
+ * is a matter between Hetzner and the operator, not a limit of the service.
  */
 import { Array, Effect, Option, Record, Redacted, Schedule, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -17,7 +24,7 @@ import type { ServiceId } from "#domain/Ids";
 import { panels, type PanelSettings } from "#domain/Modules";
 
 import { exchange, Http, isSuccess, json } from "../Http.ts";
-import { type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
@@ -41,11 +48,17 @@ const Machine = Schema.Struct({
   status: Schema.String,
   labels: Schema.Record(Schema.String, Schema.String),
   server_type: Schema.Struct({ id: Schema.Int, name: Schema.String }),
+  /** In bytes, in the current billing period. Nothing while Hetzner has not counted yet. */
+  outgoing_traffic: Schema.NullOr(Schema.Finite),
+  ingoing_traffic: Schema.NullOr(Schema.Finite),
 });
 type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ server: Machine });
 const Several = Schema.Struct({ servers: Schema.Array(Machine) });
+/** A new password of root, which counts once the action has succeeded. */
+const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
+
 /** A new machine, with what makes it and then starts it. */
 const Made = Schema.Struct({ server: Machine, action: Action, next_actions: Schema.Array(Action) });
 
@@ -249,7 +262,26 @@ export const hetzner: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
             on(machine, "change_type").pipe(bodyJsonUnsafe({ server_type: serverType, upgrade_disk: true })),
           );
         }),
-        setPassword: () => unsupported("Hetzner sets a password of its own choice when it is asked for a new one."),
+        usage: Effect.fn("Hetzner.usage")(function* (account) {
+          const { ingoing_traffic, outgoing_traffic } = yield* existing(account);
+          if (ingoing_traffic === null || outgoing_traffic === null) {
+            return yield* unreachable("Hetzner does not tell yet what the machine uses.");
+          }
+          return {
+            diskMegabytes: null,
+            diskLimit: null,
+            trafficMegabytes: Math.round((ingoing_traffic + outgoing_traffic) / 1024 ** 2),
+            trafficLimit: null,
+          };
+        }),
+        newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
+          const machine = yield* existing(account);
+          if (machine.status !== "running")
+            return yield* refused("Hetzner makes a new password only while the machine runs.");
+          const { action, root_password } = yield* ask(on(machine, "reset_password"), Reset);
+          yield* settle(action);
+          return root_password;
+        }),
         act: {
           start,
           shutdown: Effect.fn("Hetzner.shutdown")(function* (account) {

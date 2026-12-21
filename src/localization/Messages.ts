@@ -22,7 +22,7 @@ import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
-import type { ExplainedSetting, Limit, MachineAction, SettingName } from "#domain/Modules";
+import type { ExplainedSetting, Limit, MachineAction, PanelSettings, SettingName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { RuleName, Section } from "#domain/Settings";
@@ -342,8 +342,8 @@ export interface ModuleWords {
   readonly bankTransfer: string;
   readonly setting: Names<SettingName>;
   readonly help: Names<ExplainedSetting>;
-  /** The kinds of guests of a hypervisor. */
-  readonly guest: Names<"lxc" | "qemu">;
+  /** The kinds of guests of a hypervisor, and of virtualization. */
+  readonly guest: Names<PanelSettings<"proxmox">["guest"] | PanelSettings<"solusvm1">["virtualization"]>;
   /** What options can limit at panels, with the unit in which they tell it. */
   readonly limit: Names<Limit>;
   /** Options whose name at the panel begins with this give a subscription add-on plans. */

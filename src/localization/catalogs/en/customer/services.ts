@@ -67,6 +67,10 @@ export const services = {
       `At least ${least} characters. Programs that use the old one, such as for FTP, need the new one too.`,
     passwordSave: "Change password",
     passwordDone: "The new password is valid now.",
+    newPassword: "Make a new password",
+    newPasswordHint: "It is chosen for you and shown here only once.",
+    newPasswordQuestion: (name: string) => `Make a new password for ${name}?`,
+    newPasswordConsequence: "The old password stops working. Note the new one down, as it is shown only once.",
   },
   addons: {
     title: "Add-ons",

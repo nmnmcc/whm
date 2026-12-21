@@ -7,7 +7,7 @@ import type { Account } from "#server/modules/Panel";
 import { plesk } from "#server/modules/panels/Plesk";
 
 import { type Reply, simulate } from "../../support/http.ts";
-import { failureOf, server, account as shop } from "../../support/panels.ts";
+import { account as shop, failureOf, givePassword, server } from "../../support/panels.ts";
 
 const account: Account = {
   ...shop,
@@ -574,7 +574,7 @@ describe("An account of Plesk", () => {
         "webspace set": done("<id>12</id>"),
         "customer set": done("<id>7</id>"),
       });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* packets, [
         "<webspace><set><filter><id>12</id></filter><values><hosting><vrt_hst><property><name>ftp_password</name>" +
           "<value>s3cret&lt;&amp;&gt;</value></property></vrt_hst></hosting></values></set></webspace>",
@@ -587,7 +587,7 @@ describe("An account of Plesk", () => {
   it.effect("cannot have a password that XML cannot hold", () =>
     Effect.gen(function* () {
       const { packets, panel } = yield* open({});
-      assert.deepStrictEqual(yield* failureOf(panel.setPassword({ ...account, password: Redacted.make("a\0b") })), {
+      assert.deepStrictEqual(yield* failureOf(givePassword(panel, { ...account, password: Redacted.make("a\0b") })), {
         reason: "Refused",
         detail: "The account has characters that Plesk cannot be told.",
       });
@@ -694,7 +694,7 @@ describe("A reseller at Plesk", () => {
   it.effect("is known by its login if wsctl did not make it", () =>
     Effect.gen(function* () {
       const { packets, panel } = yield* open({ "reseller del": changed, "reseller set": changed }, { reseller: true });
-      yield* panel.setPassword(fresh);
+      yield* givePassword(panel, fresh);
       yield* panel.terminate(fresh);
       assert.deepStrictEqual(yield* packets, [
         resellerSet("<login>jo</login>", "<passwd>s3cret&lt;&amp;&gt;</passwd>"),
@@ -730,7 +730,7 @@ describe("A reseller at Plesk", () => {
   it.effect("gets a new password", () =>
     Effect.gen(function* () {
       const { packets, panel } = yield* open({ "reseller set": changed }, { reseller: true });
-      yield* panel.setPassword(agency);
+      yield* givePassword(panel, agency);
       assert.deepStrictEqual(yield* packets, [resellerSet("<id>3</id>", "<passwd>s3cret&lt;&amp;&gt;</passwd>")]);
     }),
   );

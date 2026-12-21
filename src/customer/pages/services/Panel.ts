@@ -12,6 +12,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
+import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -53,6 +54,12 @@ class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("cus
   endpoint: "setPassword",
   invalidates: () => [],
 }) {}
+class NewPanelPassword extends UiHttpApi.CommandService<NewPanelPassword>()("customer/NewPanelPassword", {
+  ...commands,
+  group: "services",
+  endpoint: "newPassword",
+  invalidates: () => [],
+}) {}
 
 /** Signs in to the first page of the panel, or directly to a part of it. */
 const OpenButton = Action.make("OpenButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
@@ -70,6 +77,13 @@ const PasswordForm = Form.about("PasswordForm", ServiceId, {
   command: SetPanelPassword,
   args: (payload, id) => ({ params: { id }, payload }),
   isOnceOnly: true,
+});
+
+/** A password that the panel chooses, which is shown once. */
+const PanelPassword = Revealed.make("PanelPassword", ServiceId, {
+  command: NewPanelPassword,
+  args: (id) => ({ params: { id } }),
+  secretOf: ({ password }) => password,
 });
 
 const Usage = Html.component({
@@ -136,13 +150,13 @@ export const Panel = Html.component({
         login: abilities.login && mayOpen,
         shortcuts: mayOpen ? abilities.shortcuts : [],
         mailboxes: abilities.mailboxes && mayOpen,
-        password: abilities.password && mayChange,
+        password: mayChange ? abilities.password : null,
         actions: mayChange ? abilities.actions : [],
       }));
       const hasNone = Option.exists(
         found,
         ({ actions, login, mailboxes, password, usage }) =>
-          !(login || mailboxes || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
+          !(login || mailboxes || password !== null || usage || Array.isReadonlyArrayNonEmpty(actions)),
       );
       const signedIn = { Done: ({ result }: { readonly result: URL }) => Message.SignedIn({ url: result }) };
       if (hasNone) return h.section.attr("hidden", "");
@@ -204,7 +218,19 @@ export const Panel = Html.component({
                     },
                   }),
                 ),
-              password &&
+              password === "panel" &&
+                h.details(
+                  h.summary(own.changePassword),
+                  PanelPassword(h, {
+                    props: {
+                      id,
+                      label: own.newPassword,
+                      hint: own.newPasswordHint,
+                      doubt: { question: own.newPasswordQuestion(title), consequence: own.newPasswordConsequence },
+                    },
+                  }),
+                ),
+              password === "reader" &&
                 h.details(
                   h.summary(own.changePassword),
                   PasswordForm(h, {
@@ -234,5 +260,6 @@ export const Panel = Html.component({
       SignInToPanel.layer,
       AddMailbox.layer,
       SetPanelPassword.layer,
+      NewPanelPassword.layer,
     ]),
   );

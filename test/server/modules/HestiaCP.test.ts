@@ -7,7 +7,7 @@ import type { Listed } from "#server/modules/Panel";
 import { hestiacp } from "#server/modules/panels/HestiaCP";
 
 import type { Received, Reply } from "../../support/http.ts";
-import { account, failureOf, play, server } from "../../support/panels.ts";
+import { account, failureOf, givePassword, play, server } from "../../support/panels.ts";
 
 /** How a command ended, as the API tells it: in a header, with the status that follows from it. */
 const exit = (code: number, body = ""): Reply => ({
@@ -194,7 +194,7 @@ describe("HestiaCP", () => {
       const { commands, panel } = yield* open({});
       const file = { ...account, password: Redacted.make("/tmp/secret") };
       assert.strictEqual((yield* failureOf(panel.create(file))).reason, "Refused");
-      assert.strictEqual((yield* failureOf(panel.setPassword(file))).reason, "Refused");
+      assert.strictEqual((yield* failureOf(givePassword(panel, file))).reason, "Refused");
       assert.deepStrictEqual(yield* commands, []);
     }),
   );
@@ -314,7 +314,7 @@ describe("HestiaCP", () => {
   it.effect("gives a user a new password", () =>
     Effect.gen(function* () {
       const { commands, panel } = yield* open({ "v-change-user-password": done });
-      yield* panel.setPassword(account);
+      yield* givePassword(panel, account);
       assert.deepStrictEqual(yield* commands, [["v-change-user-password", "joshop", "s3cret&=x"]]);
     }),
   );

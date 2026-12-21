@@ -69,6 +69,10 @@ export const services: CustomerTexts["services"] = {
       `Pelo menos ${least} caracteres. Programas que usam a antiga, como os de FTP, precisarão da nova.`,
     passwordSave: "Alterar senha",
     passwordDone: "A nova senha já está valendo.",
+    newPassword: "Gerar uma nova senha",
+    newPasswordHint: "Ela é escolhida para você e mostrada aqui apenas uma vez.",
+    newPasswordQuestion: (name: string) => `Gerar uma nova senha para ${name}?`,
+    newPasswordConsequence: "A senha antiga deixa de funcionar. Anote a nova, pois ela é mostrada apenas uma vez.",
   },
   addons: {
     title: "Adicionais",

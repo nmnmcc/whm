@@ -146,7 +146,8 @@ export const PanelAbilities = Schema.Struct({
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
-  password: Schema.Boolean,
+  /** Who chooses a new password: the reader or the panel. Nothing if it cannot be changed there. */
+  password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
   actions: Schema.Array(MachineAction),
 });
@@ -156,7 +157,8 @@ const Megabytes = Schema.Finite;
 
 /** What a service uses of its server. */
 export const Usage = Schema.Struct({
-  diskMegabytes: Megabytes,
+  /** Nothing if the panel does not tell. */
+  diskMegabytes: Schema.NullOr(Megabytes),
   /** Nothing if there is no limit. */
   diskLimit: Schema.NullOr(Megabytes),
   /** Nothing if the panel does not tell. */

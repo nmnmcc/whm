@@ -34,11 +34,22 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
   group: "staffServices",
   endpoint: "signIn",
 }) {}
+class NewPassword extends UiHttpApi.CommandService<NewPassword>()("staff/NewServicePassword", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "newPassword",
+}) {}
 
 const WorkButton = Action.make("WorkButton", Schema.Struct({ id: ServiceId, work: PanelWork }), {
   command: WorkAtPanel,
   needs: "services.commands",
   args: ({ id, work }) => ({ params: { id }, payload: work }),
+});
+/** Has the panel choose a password, where it does that itself. */
+const NewPasswordButton = Action.make("NewPasswordButton", ServiceId, {
+  command: NewPassword,
+  needs: "services.passwords",
+  args: (id) => ({ params: { id } }),
 });
 const SignInButton = Action.make("SignInButton", ServiceId, {
   command: SignInToPanel,
@@ -139,7 +150,18 @@ export const Panel = Html.component({
                   props: { subject: id, label: own.signIn },
                   onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
                 }),
-              may.has("password") && password && opening("password", own.password),
+              may.has("password") && password === "reader" && opening("password", own.password),
+              may.has("password") &&
+                password === "panel" &&
+                NewPasswordButton(h, {
+                  key: "newPassword",
+                  props: {
+                    subject: id,
+                    label: own.newPassword,
+                    doubt: { question: own.newPasswordQuestion(name), consequence: own.newPasswordConsequence },
+                    success: own.newPasswordDone,
+                  },
+                }),
               may.has("change") &&
                 WorkButton(h, {
                   key: "change",
@@ -168,4 +190,4 @@ export const Panel = Html.component({
       );
     },
   })
-  .pipe(Component.provide([WorkAtPanel.layer, GetAbilities.layer, SignInToPanel.layer]));
+  .pipe(Component.provide([WorkAtPanel.layer, GetAbilities.layer, SignInToPanel.layer, NewPassword.layer]));

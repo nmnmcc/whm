@@ -105,7 +105,8 @@ const resourcesTogether = Schema.makeFilter(
  * with the services, and where `signsIn` is, staff can be signed in to the
  * panel; `plan` is the setting that names the plan of an account. Where
  * `keyAlone` is, a secret key lets a program in, which elsewhere belongs to
- * a user.
+ * a user. Where `choosesPasswords` is, the panel chooses a new password when
+ * it is asked for one, and takes none from outside.
  * Options of a product may set what `options` names: settings, which they
  * override, and `limits`. `actions` is what staff, and customers where the
  * operator allows it, can do to a machine.
@@ -285,10 +286,37 @@ export const panels = {
       memoryMegabytes: Schema.NullOr(Whole),
     }),
   },
+  solusvm1: {
+    label: "SolusVM 1",
+    lists: false,
+    plan: null,
+    options: ["planName", "osTemplate"],
+    actions: ["start", "shutdown", "reboot", "reinstall"],
+    settings: Schema.Struct({
+      /** The kind of machines. The node, the plan and the template are of the same kind. */
+      virtualization: Schema.Literals(["openvz", "xen", "xen hvm", "kvm"]),
+      /** The node where machines are made, by its name, or else a group of nodes, of which SolusVM chooses one. */
+      node: OptionalLine,
+      nodeGroup: Schema.NullOr(Whole),
+      /** SolusVM knows plans by their names. */
+      planName: Line,
+      /** The file name of the template, without its extension. */
+      osTemplate: Line,
+      /** How many IPv4 addresses a machine gets. */
+      ips: Whole,
+    }).check(
+      Schema.makeFilter(
+        ({ node, nodeGroup }) =>
+          node !== "" || nodeGroup !== null || { path: ["node"], issue: new SchemaIssue.MissingKey(undefined) },
+        { expected: "a node or a group of nodes", problem: { _tag: "Missing" } },
+      ),
+    ),
+  },
   solusvm2: {
     label: "SolusVM 2",
     lists: false,
     keyAlone: true,
+    choosesPasswords: true,
     plan: null,
     options: ["planId", "locationId", "osId"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -305,6 +333,7 @@ export const panels = {
     label: "Hetzner Cloud",
     lists: false,
     keyAlone: true,
+    choosesPasswords: true,
     plan: null,
     options: ["serverType", "image", "location"],
     actions: ["start", "shutdown", "reboot", "reinstall"],
@@ -379,6 +408,7 @@ export const planNamed = (panel: PanelName, name: string): PanelPlan | null => {
     plesk: { name: "plesk", settings: { plan: name, ip: "", reseller: false } },
     proxmox: null,
     virtualizor: null,
+    solusvm1: null,
     solusvm2: null,
     hetzner: null,
     pterodactyl: null,
@@ -533,6 +563,7 @@ export const PanelName = Schema.Literals([
   "plesk",
   "proxmox",
   "pterodactyl",
+  "solusvm1",
   "solusvm2",
   "virtualizor",
 ]);
@@ -641,6 +672,7 @@ const described: {
     readonly actions: ReadonlyArray<MachineAction>;
     readonly signsIn?: boolean;
     readonly keyAlone?: boolean;
+    readonly choosesPasswords?: boolean;
     readonly shortcuts?: ReadonlyArray<Shortcut>;
   };
 } = panels;
@@ -732,6 +764,10 @@ export type ExplainedSetting =
   | "resellerclub.customerId"
   | "resellerclub.resellerId"
   | "resellerclub.sandbox"
+  | "solusvm1.node"
+  | "solusvm1.nodeGroup"
+  | "solusvm1.osTemplate"
+  | "solusvm1.planName"
   | "solusvm2.osId"
   | "solusvm2.projectId"
   | "stripe.keepMethods"
@@ -757,6 +793,7 @@ export const PanelPlan = Schema.Union([
   planOf("plesk"),
   planOf("proxmox"),
   planOf("pterodactyl"),
+  planOf("solusvm1"),
   planOf("solusvm2"),
   planOf("virtualizor"),
 ]);

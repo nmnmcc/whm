@@ -11,9 +11,9 @@ import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** The SHA-256 fingerprint of a certificate, as Node.js writes it: pairs of hexadecimal digits with colons between them. */
-export const Fingerprint = Schema.String.check(Schema.isPattern(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/)).pipe(
-  Schema.brand("Fingerprint"),
-);
+export const Fingerprint = Schema.String.check(
+  Schema.isPattern(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/, expects("certificate_fingerprint")),
+).pipe(Schema.brand("Fingerprint"));
 export type Fingerprint = typeof Fingerprint.Type;
 
 const server = {

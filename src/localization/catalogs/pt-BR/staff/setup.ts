@@ -424,6 +424,8 @@ export const setup: StaffTexts["setup"] = {
     apiKey: "Chave de API",
     apiKeyHint: "No Virtualizor, em API Credentials > List API Pairs.",
     apiPassword: "Senha da API",
+    apiId: "ID da API",
+    apiIdHint: "No SolusVM, em Configuration > API Access, adicionado para o endereço IP deste servidor.",
     password: "Senha",
     passwordHint: "De preferência uma chave de login em vez da senha da conta.",
     email: "Endereço de e-mail",

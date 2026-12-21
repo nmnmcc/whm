@@ -1,5 +1,5 @@
 /** A secret that people see when they ask for it. It is gone as soon as they leave the page. */
-import { Redacted, Schema } from "effect";
+import { Redacted, Schema, Struct } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,6 +7,7 @@ import type { Need } from "#domain/Permission";
 
 import * as Action from "./Action.ts";
 import { Copyable } from "./Copyable.ts";
+import { Doubt } from "./Doubt.ts";
 import type * as Form from "./Form.ts";
 import { Rights } from "./Rights.ts";
 
@@ -38,6 +39,8 @@ export const make = <Id, IdCode, Args, Sent, R>(
       hint: Schema.String,
       /** What is said if the answer is nothing. */
       nothing: Schema.optionalKey(Schema.String),
+      /** What is asked before, where asking makes a new secret and the old one is lost. */
+      doubt: Schema.optionalKey(Doubt),
     }),
     model: Schema.Struct({ answer: Schema.optionalKey(Schema.NullOr(Schema.Redacted(Schema.String))) }),
     message: Message,
@@ -50,7 +53,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
         answer === undefined
           ? h.div.class("stack").children(
               Button(h, {
-                props: { subject: h.props.id, label: h.props.label, look: "plain" },
+                props: { subject: h.props.id, label: h.props.label, look: "plain", ...Struct.pick(h.props, ["doubt"]) },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),
               h.reads.rights.may(needs) && h.p.class("faint small").children(h.props.hint),

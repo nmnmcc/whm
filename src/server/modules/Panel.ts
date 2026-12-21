@@ -104,7 +104,10 @@ export interface Panel {
   readonly terminate: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;
-  readonly setPassword: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Gives the account the password that it carries. */
+  readonly setPassword?: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Has the panel choose a new password, which it tells. */
+  readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** Makes a mailbox for the domain of the account. */
   readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
@@ -143,8 +146,8 @@ type Signing<Name extends PanelName> = (typeof panels)[Name] extends { readonly 
 
 /** A panel does what its description says can be done to its machines. */
 type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
-  ? Omit<Panel, "act">
-  : Omit<Panel, "act"> & {
+  ? unknown
+  : {
       readonly act: {
         readonly [Action in (typeof panels)[Name]["actions"][number]]: (
           account: Account,
@@ -152,11 +155,19 @@ type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends r
       };
     };
 
+/** A panel that is said to choose passwords itself has to, and takes none from outside. Others choose none. */
+type Renewing<Name extends PanelName> = (typeof panels)[Name] extends { readonly choosesPasswords: true }
+  ? Required<Pick<Panel, "newPassword">>
+  : Pick<Panel, "setPassword">;
+
 export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
   Listing<Name> &
   Signing<Name> & {
     readonly reservedPrefixes?: ReadonlyArray<string>;
-    readonly open: (server: Server, settings: PanelSettings<Name>) => Acting<Name>;
+    readonly open: (
+      server: Server,
+      settings: PanelSettings<Name>,
+    ) => Omit<Panel, "act" | "setPassword" | "newPassword"> & Acting<Name> & Renewing<Name>;
   };
 
 /** Makes a driver whose settings are checked before it sees them. */

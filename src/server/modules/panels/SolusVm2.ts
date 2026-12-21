@@ -10,6 +10,9 @@
  * SolusVM documents its failures by their status alone, and does its work in
  * tasks after it has answered. They are not waited for, as the states of a
  * task are not documented.
+ *
+ * SolusVM chooses a new password of root itself, which wsctl keeps as the
+ * password of the service.
  */
 import { Array, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
@@ -18,7 +21,7 @@ import type { ServiceId } from "#domain/Ids";
 import { panels, type PanelSettings } from "#domain/Modules";
 
 import { type Answer, exchange, Http, isSuccess, json } from "../Http.ts";
-import { type ModuleError, refused, unreachable, unsupported } from "../ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "../ModuleError.ts";
 import { type Account, define, type PanelDriver, type Server } from "../Panel.ts";
 import { endpoint } from "./Endpoint.ts";
 import { once } from "./Once.ts";
@@ -50,6 +53,7 @@ const Machine = Schema.Struct({
 type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ data: Machine });
+const Reset = Schema.Struct({ data: Schema.Struct({ password: Schema.RedactedFromValue(Schema.String) }) });
 const Made = Schema.Struct({ data: Named });
 const Several = Schema.Struct({ data: Schema.Array(Named) });
 
@@ -194,7 +198,14 @@ export const solusvm2: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http
           if (machine.plan.id === planId) return;
           yield* order(on(machine, "resize").pipe(bodyJsonUnsafe({ plan_id: planId, preserve_disk: false })));
         }),
-        setPassword: () => unsupported("SolusVM sets a password of its own choice when it is asked for a new one."),
+        newPassword: Effect.fn("SolusVm2.newPassword")(function* (account) {
+          const machine = yield* existing(account);
+          const { data } = yield* ask(
+            on(machine, "reset_password").pipe(bodyJsonUnsafe({ send_password_to_current_user: false })),
+            Reset,
+          );
+          return data.password;
+        }),
         usage: Effect.fn("SolusVm2.usage")(function* (account) {
           const { specifications, usage } = yield* existing(account);
           if (specifications === undefined || usage === undefined) {

@@ -285,10 +285,19 @@ describe("A machine of SolusVM 2", () => {
     }),
   );
 
-  it.effect("does not get a password from outside, nor a link to sign in", () =>
+  it.effect("gets a new password of root that SolusVM chooses, and no link to sign in", () =>
     Effect.gen(function* () {
-      const { assertHeard, hypervisor } = yield* converse([]);
-      assert.strictEqual((yield* failureOf(hypervisor.setPassword(account))).reason, "Unsupported");
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn("POST /servers/42/reset_password", one({ password: "q7Vb2kLm9Rt4" }), {
+          send_password_to_current_user: false,
+        }),
+        reading(machine({ description: "someone else's" })),
+      ]);
+      const renew = hypervisor.newPassword ?? (() => Effect.die("SolusVM chooses passwords."));
+      assert.strictEqual(Redacted.value(yield* renew(account)), "q7Vb2kLm9Rt4");
+      assert.strictEqual((yield* failureOf(renew(account))).reason, "Refused");
+      assert.isUndefined(hypervisor.setPassword);
       assert.isUndefined(hypervisor.login);
       yield* assertHeard;
     }),

@@ -117,6 +117,7 @@ export const ServerInputs = <M>(
     },
     proxmox: { username: { label: own.tokenName, hint: own.tokenNameHint }, secret: { label: own.token } },
     virtualizor: { username: { label: own.apiKey, hint: own.apiKeyHint }, secret: { label: own.apiPassword } },
+    solusvm1: { username: { label: own.apiId, hint: own.apiIdHint }, secret: { label: own.apiKey } },
     solusvm2: { username: null, secret: { label: own.token } },
     hetzner: { username: null, secret: { label: own.token } },
     pterodactyl: { username: null, secret: { label: own.apiKey } },

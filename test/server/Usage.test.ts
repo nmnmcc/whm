@@ -11,6 +11,7 @@ import * as World from "../support/world.ts";
 
 const first = CalendarDate.make("2025-03-01");
 const second = CalendarDate.make("2025-03-02");
+const third = CalendarDate.make("2025-03-03");
 
 layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
   test.effect("is kept day by day, the latest answer of a day counting", () =>
@@ -39,6 +40,18 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
           trafficMegabytes: 60,
           trafficLimit: null,
         }),
+      );
+      // A panel may tell the traffic alone.
+      yield* operation(
+        Usage.record(id, third, { diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
+      );
+      assert.deepStrictEqual(
+        yield* Usage.highest(id, { from: first, until: third }),
+        Option.some({ diskMegabytes: 400, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
+      );
+      assert.deepStrictEqual(
+        yield* Usage.highest(id, { from: third, until: third }),
+        Option.some({ diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null }),
       );
       assert.isTrue(
         Option.isNone(

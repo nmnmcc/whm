@@ -27,6 +27,7 @@ import { interworx } from "./panels/InterWorx.ts";
 import { plesk } from "./panels/Plesk.ts";
 import { proxmox } from "./panels/Proxmox.ts";
 import { pterodactyl } from "./panels/Pterodactyl.ts";
+import { solusvm1 } from "./panels/SolusVm1.ts";
 import { solusvm2 } from "./panels/SolusVm2.ts";
 import { virtualizor } from "./panels/Virtualizor.ts";
 import { Probe } from "./Probe.ts";
@@ -48,6 +49,7 @@ export const layer = Layer.mergeAll(
       plesk,
       proxmox,
       pterodactyl,
+      solusvm1,
       solusvm2,
       virtualizor,
     }),
