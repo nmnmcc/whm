@@ -121,6 +121,7 @@ export const titles: StaffTexts["titles"] = {
   Applications: "应用",
   UnionTaxRules: "欧盟的规则",
   Authorities: "税务机关",
+  AccessPoints: "Peppol 接入点",
   MailTemplates: "邮件模板",
   MailTemplate: "邮件模板",
   OwnTemplates: "自定义邮件模板",

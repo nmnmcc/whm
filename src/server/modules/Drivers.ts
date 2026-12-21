@@ -1,9 +1,11 @@
 /**
- * Every panel, registrar, payment processor and tax authority that wsctl speaks
- * to, and how it asks servers whether they work.
+ * Every panel, registrar, payment processor, tax authority and access point to
+ * Peppol that wsctl speaks to, and how it asks servers whether they work.
  */
 import { Effect, Layer } from "effect";
 
+import { AccessPoints } from "./AccessPoint.ts";
+import { einvoicebe } from "./accessPoints/EInvoiceBe.ts";
 import { ecb } from "./authorities/Ecb.ts";
 import { hmrc } from "./authorities/Hmrc.ts";
 import { tedb } from "./authorities/Tedb.ts";
@@ -36,6 +38,7 @@ export const layer = Layer.mergeAll(
   Layer.effect(Gateways, Effect.all({ authorizenet, banktransfer, gocardless, mollie, paypal, stripe })),
   Layer.effect(Probe, dialing),
   Layer.effect(Authorities, Effect.all({ hmrc, vies })),
+  Layer.effect(AccessPoints, Effect.all({ einvoicebe })),
   Layer.effect(StandardRates, tedb),
   Layer.effect(ExchangeRates, ecb),
 );

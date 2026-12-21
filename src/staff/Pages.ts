@@ -242,6 +242,9 @@ export const pages = {
   Authorities: Component.lazy("Authorities", () =>
     import("./pages/setup/Authorities.ts").then((file) => file.Authorities),
   ),
+  AccessPoints: Component.lazy("AccessPoints", () =>
+    import("./pages/setup/AccessPoints.ts").then((file) => file.AccessPoints),
+  ),
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
   Blocks: Component.lazy("Blocks", () => import("./pages/setup/Blocks.ts").then((file) => file.Blocks)),
   Captcha: Component.lazy("Captcha", () => import("./pages/setup/Captcha.ts").then((file) => file.Captcha)),
@@ -421,6 +424,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Applications: (route) => pages.Applications(h, of(route)),
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     Authorities: (route) => pages.Authorities(h, of(route)),
+    AccessPoints: (route) => pages.AccessPoints(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),

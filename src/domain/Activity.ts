@@ -12,6 +12,7 @@ import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId }
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
+import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
@@ -61,6 +62,7 @@ export type DomainAction = typeof DomainAction.Type;
 
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
+  "accessPoint",
   "addon",
   "admin",
   "affiliate",
@@ -189,6 +191,13 @@ export const Activity = Schema.TaggedUnion({
   PayMethodLapsed: { label: Text },
   DisputeOpened: { reference: Text, payment: Text, amount: Money },
   DisputeChanged: { reference: Text, state: DisputeState },
+  /** A document of the invoice went on through Peppol. */
+  DeliveryChanged: {
+    ...Invoice,
+    kind: DocumentKind.pick(["invoice", "credit_note", "debit_note"]),
+    document: Text,
+    state: DeliveryState,
+  },
   /** Evidence was written down. Until it is submitted, it can still change. */
   DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
   DisputeAccepted: { reference: Text },

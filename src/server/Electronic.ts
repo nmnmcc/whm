@@ -18,15 +18,19 @@ import {
   type Syntax,
 } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
+import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 import { shown } from "#localization/Sums";
 
+import { Writer } from "./database/Database.ts";
+import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { cii } from "./documents/Cii.ts";
 import { ubl } from "./documents/Ubl.ts";
 import type { Payer } from "./Issuing.ts";
+import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
-import { Account, Office } from "./Operation.ts";
+import { Account, first, known, Office } from "./Operation.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What an account receives of its documents: what it chose, or else what the operator sends everyone. */
@@ -177,4 +181,22 @@ export const fileOf = (description: Description, syntax: Syntax, name: string) =
   name: `${name}.xml`,
   type: "application/xml",
   content: new TextEncoder().encode(syntax === "ubl" ? ubl(description) : cii(description)),
+});
+
+/** Has a document delivered through Peppol if it is described for that, in the transaction that issues it. */
+export const orderDelivery = Effect.fn("Electronic.orderDelivery")(function* (
+  description: Description | null,
+  invoiceId: InvoiceId,
+  correctionId: CorrectionId | null,
+) {
+  if (description?.format !== "peppol") return;
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { id } = yield* known(
+    first(
+      writer.insert(deliveries).values({ invoiceId, correctionId, state: "waiting" }).returning({ id: deliveries.id }),
+    ),
+  );
+  yield* writer.insert(deliverySteps).values({ deliveryId: id, state: "waiting", detail: null, at: now });
+  yield* deliver(id, invoiceId);
 });

@@ -321,6 +321,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Steuernummer prüfen",
     taxIds: "Steuernummern erneut prüfen",
     taxRates: "Veröffentlichte Steuersätze übernehmen",
+    deliver: "E-Rechnung über Peppol zustellen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
     daily: "Tägliche Arbeiten",

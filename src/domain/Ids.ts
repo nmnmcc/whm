@@ -101,6 +101,12 @@ export type InvoiceId = typeof InvoiceId.Type;
 export const CorrectionId = id.pipe(Schema.brand("CorrectionId"));
 export type CorrectionId = typeof CorrectionId.Type;
 
+export const DeliveryId = id.pipe(Schema.brand("DeliveryId"));
+export type DeliveryId = typeof DeliveryId.Type;
+
+export const DeliveryStepId = id.pipe(Schema.brand("DeliveryStepId"));
+export type DeliveryStepId = typeof DeliveryStepId.Type;
+
 export const InvoiceItemId = id.pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 

@@ -248,6 +248,8 @@ export const rule: Messages["rule"] = {
   einvoice_seller_identity: "E-Rechnungen brauchen die USt-IdNr. des Verkäufers oder seine Nummer im Handelsregister.",
   einvoice_seller_tax_id: "E-Rechnungen mit Steuer brauchen die USt-IdNr. oder die Steuernummer des Verkäufers.",
   einvoice_untaxed_mixed: "Auf einer E-Rechnung können nicht steuerbare Positionen nicht neben anderen stehen.",
+  einvoice_undelivered:
+    "Der Zugangspunkt konnte die E-Rechnung nicht über Peppol zustellen. Prüfen Sie die Peppol-ID des Kontos und versuchen Sie es dann erneut.",
   einvoice_tax_mismatch:
     "Die Steuer dieses Dokuments entspricht nicht genau genug ihrem Satz, wie es E-Rechnungen verlangen.",
   einvoice_seller_contact:

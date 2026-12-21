@@ -705,6 +705,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "Cada conta recebe um endereço IP livre do servidor.",
     "cpanel.package": "Nome do pacote no WHM, com o prefixo da revenda, se houver, por exemplo reseller_basic.",
     "cpanel.reseller": "Os clientes podem criar e administrar as próprias contas.",
+    "einvoicebe.apiKey":
+      "No e-invoice.be, em API settings da empresa. Com a chave de uma empresa sandbox, cada documento vai por e-mail para a empresa em vez de passar pelo Peppol.",
     "directadmin.ip": "Deixe em branco para usar o endereço IP do servidor.",
     "gocardless.accessToken": "Um token de acesso da GoCardless com permissão de leitura e escrita.",
     "gocardless.sandbox": "Usa api-sandbox.gocardless.com, que exige uma conta separada.",

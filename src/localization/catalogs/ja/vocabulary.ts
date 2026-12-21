@@ -300,6 +300,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",
+    deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     daily: "日次処理",

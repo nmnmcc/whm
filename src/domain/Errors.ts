@@ -222,6 +222,7 @@ export const ProgramRule = Schema.Literals([
   "einvoice_tax_mismatch",
   "einvoice_untaxed_category",
   "einvoice_untaxed_mixed",
+  "einvoice_undelivered",
   "upgrade_not_offered",
   "upgrade_paid_ahead",
   "work_of_others",

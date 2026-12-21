@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Se os preços incluem impostos e como eles são arredondados.",
       TaxRules: "Qual imposto é cobrado onde, e com que alíquota.",
       Authorities: "Quem confirma números de IVA.",
+      AccessPoints: "Por qual ponto de acesso as faturas eletrônicas chegam aos clientes que as recebem pelo Peppol.",
       Currencies: "As moedas de pagamento e as taxas de câmbio.",
       Files: "Se os arquivos ficam neste servidor ou vão para buckets de um armazenamento de objetos como o S3.",
       Backups:
@@ -718,6 +719,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
       vies: "Conhece os números de todos os Estados-membros da União Europeia e os da Irlanda do Norte, que começam com XI. Não é preciso ter conta. Se o seu próprio número de IVA estiver nas configurações, cada resposta traz uma referência que comprova a consulta.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "As contas que recebem seus documentos pelo Peppol recebem cada fatura, nota de crédito e nota de débito pelo ponto de acesso em uso. Ele envia a partir do identificador Peppol em Configuração → Faturas eletrônicas, que ele precisa ter registrado para você. Cada entrega aparece na sua fatura.",
+    use: "Entregar faturas eletrônicas por ele",
+    useHint:
+      "Cada documento é repassado assim que é emitido. Depois se pergunta se ele chegou, até que tenha chegado. O que não pôde ser entregue fica em Tarefas com falha, de onde pode ser enviado de novo.",
+    about: {
+      einvoicebe:
+        "Um ponto de acesso na Bélgica com API documentada. Uma empresa sandbox recebe lá cada documento por e-mail em vez de pelo Peppol.",
     },
   },
   registration: {

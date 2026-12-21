@@ -22,6 +22,7 @@ import {
   Ref,
   Result,
   Schema,
+  Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
 import { Headers, HttpClient } from "effect/http";
@@ -77,6 +78,7 @@ import * as Ledger from "#server/Ledger";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
+import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
@@ -160,6 +162,8 @@ export class Outside extends Context.Service<
     /** Websites other than those on the server of the world. */
     readonly websites: Ref.Ref<Websites>;
     readonly mailbox: Ref.Ref<MailboxContent>;
+    /** What the access point to Peppol was given, and what it says has become of each. */
+    readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
   }
 >()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
@@ -179,8 +183,17 @@ export class Outside extends Context.Service<
       returned: Ref.make(HashMap.empty<string, ModuleError>()),
       websites: Ref.make<Websites>({}),
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
+      peppol: Ref.make<ReadonlyArray<Handed>>([]),
     }),
   );
+}
+
+/** A document at the access point. It is on its way once it is sent, until a test says what became of it. */
+export interface Handed {
+  readonly reference: string;
+  readonly ubl: string;
+  readonly route: AccessPoint.Route | null;
+  readonly progress: AccessPoint.Progress;
 }
 
 type Outer = Outside["Service"];
@@ -361,6 +374,56 @@ const authority = (outside: Outer) =>
       }),
   }));
 
+const accessPoint = (outside: Outer) =>
+  AccessPoint.define("einvoicebe", () => ({
+    trial: called(outside, "trial access point"),
+    upload: (ubl) =>
+      Effect.gen(function* () {
+        yield* called(outside, "upload");
+        const reference = `doc-${(yield* Ref.get(outside.peppol)).length + 1}`;
+        yield* Ref.update(
+          outside.peppol,
+          Array.append({ reference, ubl, route: null, progress: { state: "waiting" } as const }),
+        );
+        return reference;
+      }),
+    send: (reference, route) =>
+      Effect.andThen(
+        called(outside, `send ${reference}`),
+        Ref.update(
+          outside.peppol,
+          Array.map((handed) =>
+            handed.reference === reference &&
+            (handed.progress.state === "waiting" || handed.progress.state === "failed")
+              ? { ...handed, route, progress: { state: "transit" } as const }
+              : handed,
+          ),
+        ),
+      ),
+    progress: (reference) =>
+      Effect.andThen(
+        called(outside, `progress ${reference}`),
+        Effect.map(Ref.get(outside.peppol), (all) =>
+          Option.match(
+            Array.findFirst(all, (handed) => handed.reference === reference),
+            {
+              onNone: () => ({ state: "failed", detail: "Unknown document" }) as const,
+              onSome: Struct.get("progress"),
+            },
+          ),
+        ),
+      ),
+  }));
+
+/** Has the access point say what became of a document. */
+export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
+  Outside.use(({ peppol }) =>
+    Ref.update(
+      peppol,
+      Array.map((handed) => (handed.reference === reference ? { ...handed, progress } : handed)),
+    ),
+  );
+
 const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
@@ -453,6 +516,10 @@ const outer = Layer.mergeAll(
   Layer.effect(
     Authority.Authorities,
     Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
+  ),
+  Layer.effect(
+    AccessPoint.AccessPoints,
+    Effect.map(Outside, (outside) => ({ einvoicebe: accessPoint(outside) })),
   ),
   Layer.effect(
     StandardRates,

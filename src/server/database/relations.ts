@@ -161,6 +161,14 @@ export const relations = defineRelations(schema, (r) => ({
     /** What a credit note took back. */
     credited: r.many.creditedItems(),
   },
+  deliveries: {
+    invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.deliveries.correctionId, to: r.corrections.id }),
+    steps: r.many.deliverySteps(),
+  },
+  deliverySteps: {
+    delivery: r.one.deliveries({ from: r.deliverySteps.deliveryId, to: r.deliveries.id, optional: false }),
+  },
   creditedItems: {
     correction: r.one.corrections({ from: r.creditedItems.correctionId, to: r.corrections.id, optional: false }),
     item: r.one.invoiceItems({ from: r.creditedItems.itemId, to: r.invoiceItems.id, optional: false }),

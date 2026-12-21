@@ -6,9 +6,11 @@
  */
 import { Schema, String, Struct } from "effect";
 
+import { DeliveryId } from "./Ids.ts";
 import { LeitwegId } from "./LeitwegId.ts";
 import { expects, fitting } from "./Problem.ts";
 import { OptionalCode } from "./Text.ts";
+import { DocumentKind } from "./Vocabulary.ts";
 
 /**
  * The schemes of electronic addresses that Peppol BIS Billing 3.0 accepts, by their code in ISO 6523 or in the list of
@@ -123,3 +125,22 @@ export type ParticipantId = typeof ParticipantId.Type;
  */
 export const DeliveryState = Schema.Literals(["waiting", "transit", "delivered", "failed"]);
 export type DeliveryState = typeof DeliveryState.Type;
+
+/** A change of the state of a delivery, and what the access point said about it, if anything. */
+export const DeliveryStep = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  state: DeliveryState,
+  /** In the words of the access point. */
+  detail: Schema.NullOr(Schema.String),
+});
+export type DeliveryStep = typeof DeliveryStep.Type;
+
+/** How a document of an invoice went through Peppol, with every step, the newest first. */
+export const DeliveryView = Schema.Struct({
+  id: DeliveryId,
+  kind: DocumentKind.pick(["invoice", "credit_note", "debit_note"]),
+  number: Schema.String,
+  state: DeliveryState,
+  steps: Schema.Array(DeliveryStep),
+});
+export type DeliveryView = typeof DeliveryView.Type;

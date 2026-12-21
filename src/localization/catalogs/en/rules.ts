@@ -223,6 +223,8 @@ export const rule: Messages["rule"] = {
   einvoice_seller_identity: "E-invoices need the VAT number of the seller or its number in the trade register.",
   einvoice_seller_tax_id: "E-invoices with tax need the VAT number or the tax number of the seller.",
   einvoice_untaxed_mixed: "On an e-invoice, lines that are not subject to VAT cannot stand beside other lines.",
+  einvoice_undelivered:
+    "The access point could not deliver the e-invoice through Peppol. Check the Peppol ID of the account, then try again.",
   einvoice_tax_mismatch: "The tax of this document does not match its rate closely enough for an e-invoice.",
   einvoice_seller_contact: "XRechnung needs a contact at the seller with name, telephone number and e-mail address.",
   einvoice_buyer_reference:

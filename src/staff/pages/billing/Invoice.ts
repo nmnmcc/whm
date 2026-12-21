@@ -26,6 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { CorrectionForms } from "./CorrectionForms.ts";
+import { Deliveries } from "./Deliveries.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState } from "./InvoiceState.ts";
@@ -293,6 +294,7 @@ export const Invoice = Html.component({
           }),
           Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
           Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
+          invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
           notes !== "" && h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
           h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, invoice.buyer)),
           ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),

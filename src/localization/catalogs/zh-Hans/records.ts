@@ -86,6 +86,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "登录服务",
   captcha: "防机器人保护",
   application: "应用",
+  accessPoint: "Peppol 接入点",
   authority: "税务机关",
   billable: "待计费项目",
   cannedReply: "预设回复",
@@ -176,6 +177,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `客户对付款 ${payment} 中的 ${format.money(amount)} 提出争议（${reference}）`,
   DisputeChanged: ({ reference, state }) => `争议 ${reference}：${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ document, kind, state }) =>
+    `通过 Peppol 发送的${vocabulary.documentKind[kind]} ${document}：${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交争议 ${reference} 的证据` : `撰写争议 ${reference} 的证据`,
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,

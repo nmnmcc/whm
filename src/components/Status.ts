@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html";
 
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading } from "#domain/Hosted";
+import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
@@ -51,6 +52,14 @@ export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus,
   paid: "good",
   cancelled: "quiet",
   refunded: "quiet",
+});
+
+/** One that waits has not reached the access point, which may need staff. */
+export const DeliveryBadge = badge<DeliveryState>((names) => names.deliveryState, {
+  waiting: "warn",
+  transit: "quiet",
+  delivered: "good",
+  failed: "bad",
 });
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, { Payment: "quiet", Collections: "bad" });

@@ -678,6 +678,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
     "cpanel.package": "WHM でのパッケージ名です。リセラーの接頭辞がある場合は、それも含めます（例：reseller_basic）。",
     "cpanel.reseller": "顧客が自分でアカウントを作成し、管理できるようになります。",
+    "einvoicebe.apiKey":
+      "e-invoice.be の会社の API settings にあります。サンドボックスの会社のキーでは、すべての書類が Peppol ではなくメールで会社に送られます。",
     "directadmin.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
     "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",

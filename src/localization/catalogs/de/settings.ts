@@ -709,6 +709,8 @@ export const modules: Messages["modules"] = {
     "cpanel.package":
       "Name des Pakets in WHM, gegebenenfalls mit dem Präfix des Reseller-Kontos, zum Beispiel reseller_basic.",
     "cpanel.reseller": "Das Konto kann eigene Konten anlegen und verwalten.",
+    "einvoicebe.apiKey":
+      "In e-invoice.be unter API settings des Unternehmens. Mit dem Schlüssel eines Sandbox-Unternehmens geht jedes Dokument per E-Mail an das Unternehmen statt über Peppol.",
     "directadmin.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "gocardless.accessToken": "Ein Zugriffstoken von GoCardless mit Lese- und Schreibzugriff.",
     "gocardless.sandbox": "Verwendet api-sandbox.gocardless.com, wofür ein eigenes Konto nötig ist.",

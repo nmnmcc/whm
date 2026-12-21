@@ -1,7 +1,8 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Result, Schema, String } from "effect";
+import { Array, Duration, Effect, FileSystem, Layer, Redacted, Ref, Result, Schema, String, Struct } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -35,8 +36,12 @@ import { Printer } from "#server/documents/Printer";
 import * as Thread from "#server/documents/Thread";
 import { ubl } from "#server/documents/Ubl";
 import * as Invoices from "#server/Invoices";
+import * as Logs from "#server/Logs";
 import { Enclosures } from "#server/mail/Enclosures";
+import * as Modules from "#server/Modules";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Peppol from "#server/Peppol";
 
 import { placeIn, problems, sample, taxedAt } from "../support/einvoice.ts";
 import * as World from "../support/world.ts";
@@ -319,6 +324,15 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
       for (const description of described) {
         assert.deepStrictEqual(yield* broken(description, "ubl"), []);
       }
+      // Each of them waits for an access point.
+      assert.deepStrictEqual(
+        Array.map(yield* deliveriesOf(id), ([kind, state]) => [kind, state]),
+        [
+          ["invoice", "waiting"],
+          ["credit_note", "waiting"],
+          ["debit_note", "waiting"],
+        ],
+      );
       const [first] = notes;
       const { id: noteId } = yield* known(Effect.succeed(first));
       assert.strictEqual(
@@ -375,6 +389,116 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
       yield* World.setRules({ invoiceFormat: "pdf" });
       const { id: other } = yield* raise(customerId);
       assert.isNull((yield* printed(other)).facturX);
+    }),
+  );
+});
+
+/** The access point of the operator, in use. */
+const accessPoint = Modules.saveAccessPoint({
+  name: "einvoicebe",
+  enabled: true,
+  settings: { apiKey: Redacted.make("api-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d") },
+});
+
+const toTown = { scheme: "0204", value: "04011000-1234512345-06" } as const;
+
+/** How the documents of an invoice went, each as its state and those before, the newest first. */
+const deliveriesOf = (id: InvoiceId) =>
+  Effect.map(inquiry(Peppol.deliveriesOf(id)), (found) =>
+    Array.map(found, ({ kind, state, steps }) => [kind, state, Array.map(steps, Struct.get("state"))] as const),
+  );
+
+const handed = World.Outside.use(({ peppol }) => Ref.get(peppol));
+
+/** Lets time pass, after which the access point is asked again about what is on its way. */
+const later = Effect.gen(function* () {
+  yield* TestClock.adjust(Duration.hours(1));
+  yield* Peppol.orderLooks;
+  yield* World.work;
+});
+
+layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through Peppol", (it) => {
+  it.effect("hands each document to the access point once, and follows it until it has arrived", () =>
+    Effect.gen(function* () {
+      yield* office("peppol");
+      yield* accessPoint;
+      const { id: customerId } = yield* publicBuyer({ format: "peppol", peppolId: toTown });
+      const { id } = yield* raise(customerId);
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
+      assert.include(yield* World.waiting, "deliver");
+      yield* World.work;
+
+      const description = yield* known(Effect.map(electronicOf(id), (found) => found ?? undefined));
+      const [document] = yield* handed;
+      World.isWith(document, {
+        reference: "doc-1",
+        ubl: ubl(description),
+        route: { sender: { scheme: "9930", value: "DE123456789" }, receiver: toTown },
+      });
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "transit", ["transit", "waiting"]]]);
+
+      yield* later;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "transit", ["transit", "waiting"]]]);
+      yield* World.progressAt("doc-1", { state: "delivered" });
+      yield* later;
+      yield* later;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "delivered", ["delivered", "transit", "waiting"]]]);
+      const calls = yield* World.Outside.use(({ calls: all }) => Ref.get(all));
+      assert.deepStrictEqual(
+        Array.filter(calls, (call) => !String.startsWith("check")(call)),
+        ["trial access point", "upload", "send doc-1", "progress doc-1", "progress doc-1"],
+      );
+    }),
+  );
+
+  it.effect("that failed is given up, and sends the same document again when staff have it done again", () =>
+    Effect.gen(function* () {
+      yield* office("peppol");
+      yield* accessPoint;
+      const { id: customerId } = yield* publicBuyer({ format: "peppol", peppolId: toTown });
+      const { id } = yield* raise(customerId);
+      yield* World.work;
+      yield* World.progressAt("doc-1", { state: "failed", detail: "Receiver unknown" });
+      yield* later;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "failed", ["failed", "transit", "waiting"]]]);
+      const { read: reading } = yield* Database;
+      const [failure] = yield* reading.query.failures.findMany();
+      const given = yield* known(Effect.succeed(failure));
+      World.isWith(given.job, { _tag: "Deliver" });
+      World.isWith(given.trouble, { _tag: "Rule", rule: "einvoice_undelivered" });
+      const [step] = yield* inquiry(Peppol.deliveriesOf(id));
+      World.isWith(step?.steps[0], { state: "failed", detail: "Receiver unknown" });
+
+      yield* operation(Logs.retry(given.id));
+      yield* World.work;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [
+        ["invoice", "transit", ["transit", "failed", "transit", "waiting"]],
+      ]);
+      assert.lengthOf(yield* handed, 1);
+    }),
+  );
+
+  it.effect("waits for an access point, and fails in its words when it refuses the document", () =>
+    Effect.gen(function* () {
+      yield* office("peppol");
+      const { id: customerId } = yield* publicBuyer({ format: "peppol", peppolId: toTown });
+      const { id } = yield* raise(customerId);
+      yield* World.work;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
+      const { read: reading } = yield* Database;
+      const [waiting] = yield* reading.query.failures.findMany();
+      World.isWith(waiting?.trouble, { _tag: "Rule", rule: "module_unavailable" });
+
+      yield* accessPoint;
+      yield* World.Outside.use(({ trouble }) =>
+        Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Document UBL is not valid" })),
+      );
+      yield* operation(Logs.retry(yield* known(Effect.succeed(waiting?.id))));
+      yield* World.work;
+      const [delivery] = yield* inquiry(Peppol.deliveriesOf(id));
+      World.isWith(delivery, { state: "failed" });
+      World.isWith(delivery?.steps[0], { state: "failed", detail: "Document UBL is not valid" });
+      assert.lengthOf(yield* handed, 0);
     }),
   );
 });

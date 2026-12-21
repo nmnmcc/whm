@@ -601,6 +601,8 @@ export const modules: Messages["modules"] = {
     "cpanel.dedicatedIp": "为每个账户分配服务器的一个空闲 IP 地址。",
     "cpanel.package": "WHM 中的套餐名称，如有代理商前缀也请写上，例如 reseller_basic。",
     "cpanel.reseller": "客户可以创建并管理自己的账户。",
+    "einvoicebe.apiKey":
+      "在 e-invoice.be 中该公司的 API settings 下。使用沙盒公司的密钥时，每份单据都通过电子邮件发送给该公司，而不经由 Peppol。",
     "directadmin.ip": "留空则使用服务器的 IP 地址。",
     "gocardless.accessToken": "具有读写权限的 GoCardless 访问令牌。",
     "gocardless.sandbox": "使用 api-sandbox.gocardless.com，需要单独的账户。",

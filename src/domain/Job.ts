@@ -7,6 +7,7 @@ import {
   AdminId,
   ContactId,
   CustomerId,
+  DeliveryId,
   DomainId,
   InvoiceId,
   MailAccountId,
@@ -93,6 +94,8 @@ export const Job = Schema.TaggedUnion({
   TaxIds: { authority: AuthorityName },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
+  /** Hands an e-invoice to the access point to Peppol, or asks it what has become of one. */
+  Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
   Daily: { day: CalendarDate },
@@ -114,6 +117,7 @@ export const Task = Schema.Literals([
   "taxId",
   "taxIds",
   "taxRates",
+  "deliver",
   "mailbox",
   "daily",
   "look",
@@ -130,6 +134,7 @@ export const taskOf = Job.match({
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",
+  Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
   Daily: (): Task => "daily",
   Look: (): Task => "look",

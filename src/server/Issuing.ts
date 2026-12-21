@@ -121,5 +121,6 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       electronic,
     })
     .where(eq(tables.invoices.id, invoice.id));
+  yield* Electronic.orderDelivery(electronic, invoice.id, null);
   return number;
 });

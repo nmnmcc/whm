@@ -90,6 +90,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   identity_provider: "Dienst zur Anmeldung",
   captcha: "Schutz vor Bots",
   application: "Anwendung",
+  accessPoint: "Peppol-Zugangspunkt",
   authority: "Steuerbehörde",
   billable: "Abrechnungsposten",
   cannedReply: "Textbaustein",
@@ -185,6 +186,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeOpened: ({ reference, payment, amount }) =>
     `Die Kundschaft ficht ${format.money(amount)} der Zahlung ${payment} an (${reference})`,
   DisputeChanged: ({ reference, state }) => `Streitfall ${reference}: ${vocabulary.disputeState[state]}`,
+  DeliveryChanged: ({ document, kind, state }) =>
+    `${vocabulary.documentKind[kind]} ${document} über Peppol: ${vocabulary.deliveryState[state]}`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted
       ? `Nachweise für Streitfall ${reference} eingereicht`

@@ -300,6 +300,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "核验税号",
     taxIds: "重新核验税号",
     taxRates: "同步已公布的税率",
+    deliver: "通过 Peppol 送达电子账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",
     daily: "每日任务",

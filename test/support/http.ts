@@ -21,8 +21,12 @@ export interface Reply {
   readonly body: string | null;
 }
 
-const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
-  body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+/** A form is read as it goes over the wire, with the files in it. */
+const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): Effect.Effect<string> => {
+  if (body._tag === "Uint8Array") return Effect.succeed(new TextDecoder().decode(body.body));
+  if (body._tag === "FormData") return Effect.promise(() => new Response(body.formData).text());
+  return Effect.succeed("");
+};
 
 /** The clients that modules speak through, led to `answer`, and what they have sent so far. */
 export const simulate = (answer: (received: Received) => Reply) =>
@@ -34,7 +38,7 @@ export const simulate = (answer: (received: Received) => Reply) =>
             method: request.method,
             url,
             headers: request.headers,
-            body: bodyOf(request),
+            body: yield* bodyOf(request),
             isVerified,
           } satisfies Received;
           yield* Ref.update(log, (before) => [...before, received]);

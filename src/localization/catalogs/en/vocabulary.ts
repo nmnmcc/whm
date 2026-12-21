@@ -310,6 +310,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Check a tax number",
     taxIds: "Check tax numbers again",
     taxRates: "Follow the published tax rates",
+    deliver: "Deliver an e-invoice through Peppol",
     mail: "Send a mail",
     mailbox: "Read a mailbox",
     daily: "Daily work",

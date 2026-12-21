@@ -34,6 +34,7 @@ export const setup = {
       taxes: "Whether prices contain taxes, and how they are rounded.",
       TaxRules: "Which tax is charged where, at which rate.",
       Authorities: "Who confirms VAT numbers.",
+      AccessPoints: "Through which e-invoices reach the customers who receive them through Peppol.",
       Currencies: "What customers can pay in, and the exchange rates.",
       Files: "Whether files stay on this server or go to buckets of an object store such as S3.",
       Backups: "A backup of everything each day, on an SFTP server or in a bucket, kept for as long as you choose.",
@@ -661,6 +662,17 @@ export const setup = {
     about: {
       hmrc: "Knows the numbers of the United Kingdom, which begin with GB. You have to register your installation there as an application.",
       vies: "Knows the numbers of all member states of the European Union, and those of Northern Ireland, which begin with XI. You need no account. If your own VAT number is in the settings, each answer comes with a reference that proves your question.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Accounts that receive their documents through Peppol get every invoice, credit note and debit note through the access point in use. It sends from the Peppol ID in Setup → E-invoices, which it has to have registered for you. Each delivery is shown at its invoice.",
+    use: "Deliver e-invoices through it",
+    useHint:
+      "Each document is handed over when it is issued. Whether it arrived is asked until it has. One that could not be delivered is in Failed work, from where it can be sent again.",
+    about: {
+      einvoicebe:
+        "An access point in Belgium with a documented API. A sandbox company there receives every document by e-mail instead of through Peppol.",
     },
   },
   /** Who can make an account. */

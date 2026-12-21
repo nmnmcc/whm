@@ -35,6 +35,7 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Ob Preise Steuern enthalten und wie gerundet wird.",
       TaxRules: "Welche Steuer wo zu welchem Satz anfällt.",
       Authorities: "Wer Umsatzsteuer-Identifikationsnummern bestätigt.",
+      AccessPoints: "Über welchen Zugangspunkt E-Rechnungen die Kundenkonten erreichen, die über Peppol empfangen.",
       Currencies: "Womit bezahlt werden kann und zu welchen Wechselkursen.",
       Files: "Ob Dateien auf diesem Server bleiben oder in Buckets eines Objektspeichers wie S3 liegen.",
       Backups:
@@ -672,6 +673,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Kennt die Nummern des Vereinigten Königreichs, die mit GB beginnen. Sie müssen Ihre Installation dort als Anwendung registrieren.",
       vies: "Kennt die Nummern aller Mitgliedstaaten der Europäischen Union und die von Nordirland, die mit XI beginnen. Sie brauchen kein Konto. Steht Ihre eigene USt-IdNr. in den Einstellungen, hat jede Antwort ein Aktenzeichen, das Ihre Anfrage beweist.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Kundenkonten, die ihre Dokumente über Peppol empfangen, erhalten jede Rechnung, Rechnungskorrektur und Nachbelastung über den verwendeten Zugangspunkt. Er sendet von der Peppol-ID unter Einrichtung → E-Rechnungen, die er für Sie registriert haben muss. Jede Zustellung steht bei ihrer Rechnung.",
+    use: "E-Rechnungen darüber zustellen",
+    useHint:
+      "Jedes Dokument wird übergeben, sobald es ausgestellt ist. Ob es angekommen ist, wird erfragt, bis es so weit ist. Eines, das nicht zugestellt werden konnte, steht unter Fehlgeschlagene Aufgaben, von wo es erneut gesendet werden kann.",
+    about: {
+      einvoicebe:
+        "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen erhält dort jedes Dokument per E-Mail statt über Peppol.",
     },
   },
   registration: {

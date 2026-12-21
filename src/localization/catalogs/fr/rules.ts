@@ -247,6 +247,8 @@ export const rule: Messages["rule"] = {
     "Les factures électroniques avec taxe exigent le numéro de TVA ou le numéro fiscal du vendeur.",
   einvoice_untaxed_mixed:
     "Sur une facture électronique, les lignes hors du champ de la TVA ne peuvent pas côtoyer d’autres lignes.",
+  einvoice_undelivered:
+    "Le point d’accès n’a pas pu remettre la facture électronique par Peppol. Vérifiez l’identifiant Peppol du compte, puis réessayez.",
   einvoice_tax_mismatch:
     "La taxe de ce document ne correspond pas assez exactement à son taux pour une facture électronique.",
   einvoice_seller_contact:

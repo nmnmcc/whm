@@ -226,6 +226,8 @@ export const rule: Messages["rule"] = {
   einvoice_seller_identity: "電子請求書には、売り手の VAT 番号または商業登記番号が必要です。",
   einvoice_seller_tax_id: "税を含む電子請求書には、売り手の VAT 番号または税務番号が必要です。",
   einvoice_untaxed_mixed: "電子請求書では、VAT の対象外の明細をほかの明細と並べて記載できません。",
+  einvoice_undelivered:
+    "アクセスポイントが Peppol で電子請求書を配信できませんでした。アカウントの Peppol ID を確認してから、もう一度お試しください。",
   einvoice_tax_mismatch: "この書類の税額は税率と十分に一致しないため、電子請求書にできません。",
   einvoice_seller_contact: "XRechnung には、名前・電話番号・メールアドレスのそろった売り手の担当者が必要です。",
   einvoice_buyer_reference:

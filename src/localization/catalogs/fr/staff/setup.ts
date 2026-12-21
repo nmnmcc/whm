@@ -35,6 +35,8 @@ export const setup: StaffTexts["setup"] = {
       taxes: "Si les prix contiennent les taxes et comment elles sont arrondies.",
       TaxRules: "Quelle taxe s’applique où, et à quel taux.",
       Authorities: "Qui confirme les numéros de TVA.",
+      AccessPoints:
+        "Par quel point d’accès les factures électroniques parviennent aux clients qui les reçoivent par Peppol.",
       Currencies: "Les devises de paiement et leurs taux de change.",
       Files: "Si les fichiers restent sur ce serveur ou vont dans les compartiments d’un stockage d’objets comme S3.",
       Backups:
@@ -723,6 +725,17 @@ export const setup: StaffTexts["setup"] = {
     about: {
       hmrc: "Connaît les numéros du Royaume-Uni, qui commencent par GB. Vous devez y déclarer votre installation comme application.",
       vies: "Connaît les numéros de tous les États membres de l’Union européenne et ceux d’Irlande du Nord, qui commencent par XI. Aucun compte n’est nécessaire. Si votre propre numéro de TVA figure dans les paramètres, chaque réponse porte une référence qui prouve votre demande.",
+    },
+  },
+  accessPoints: {
+    intro:
+      "Les comptes qui reçoivent leurs documents par Peppol obtiennent chaque facture, avoir et note de débit par le point d’accès utilisé. Il envoie depuis l’identifiant Peppol indiqué dans Configuration → Factures électroniques, qu’il doit avoir enregistré pour vous. Chaque remise figure sur sa facture.",
+    use: "Remettre les factures électroniques par celui-ci",
+    useHint:
+      "Chaque document est transmis dès son émission. On demande ensuite s’il est arrivé, jusqu’à ce qu’il le soit. Celui qui n’a pas pu être remis figure dans Tâches en échec, d’où il peut être renvoyé.",
+    about: {
+      einvoicebe:
+        "Un point d’accès en Belgique dont l’API est documentée. Une entreprise sandbox y reçoit chaque document par e-mail au lieu de passer par Peppol.",
     },
   },
   registration: {
