@@ -39,8 +39,6 @@ export const projects: StaffTexts["projects"] = {
     start: "啟動計時器",
     stop: "停止計時器",
     links: "工單與帳單",
-    noTickets: "尚未關聯任何工單。",
-    noInvoices: "尚未關聯任何帳單。",
     unlink: "解除關聯",
     log: "歷程記錄",
     forms: {
@@ -81,6 +79,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "這段工時將不再計入。",
   },
   talk: {
+    title: "訊息",
     note: "給員工的訊息",
     noteHint: "僅員工可見。用 @ 提到的同事會收到郵件。",
     message: "給客戶的訊息",
@@ -95,7 +94,7 @@ export const projects: StaffTexts["projects"] = {
   files: {
     name: "檔案",
     added: "新增時間",
-    add: "新增檔案",
+    upload: "上傳",
     kept: "檔案已新增。",
     empty: "尚無檔案。",
     removeQuestion: (name: string): string => `要移除檔案「${name}」嗎？`,
@@ -167,7 +166,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "專案會保留已從中新增的任務。",
   },
   of: {
-    all: "全部",
+    all: "全部專案",
     empty: "尚無專案。",
     fromTicket: "從此工單建立專案",
   },

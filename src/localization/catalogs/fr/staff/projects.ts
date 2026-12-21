@@ -40,8 +40,6 @@ export const projects: StaffTexts["projects"] = {
     start: "Démarrer le chronomètre",
     stop: "Arrêter le chronomètre",
     links: "Demandes et factures",
-    noTickets: "Aucune demande n’y est liée.",
-    noInvoices: "Aucune facture n’y est liée.",
     unlink: "Dissocier",
     log: "Historique",
     forms: {
@@ -82,6 +80,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Il n’est plus compté.",
   },
   talk: {
+    title: "Messages",
     note: "Message à l’équipe",
     noteHint: "Seule l’équipe le lit. Toute personne citée avec un @ reçoit un e-mail.",
     message: "Message au client",
@@ -96,7 +95,7 @@ export const projects: StaffTexts["projects"] = {
   files: {
     name: "Fichier",
     added: "Ajouté le",
-    add: "Ajouter des fichiers",
+    upload: "Envoyer",
     kept: "Les fichiers ont été ajoutés.",
     empty: "Aucun fichier pour l’instant.",
     removeQuestion: (name: string): string => `Retirer le fichier « ${name} » ?`,
@@ -174,7 +173,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Les projets gardent les tâches qu’ils y ont reprises.",
   },
   of: {
-    all: "Tous",
+    all: "Tous les projets",
     empty: "Aucun projet pour l’instant.",
     fromTicket: "Créer un projet à partir de cette demande",
   },

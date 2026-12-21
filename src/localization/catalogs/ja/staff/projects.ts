@@ -39,8 +39,6 @@ export const projects: StaffTexts["projects"] = {
     start: "タイマーを開始",
     stop: "タイマーを停止",
     links: "お問い合わせと請求書",
-    noTickets: "関連付けられたお問い合わせはありません。",
-    noInvoices: "関連付けられた請求書はありません。",
     unlink: "関連付けを解除",
     log: "履歴",
     forms: {
@@ -81,6 +79,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "集計に含まれなくなります。",
   },
   talk: {
+    title: "メッセージ",
     note: "スタッフ宛てのメッセージ",
     noteHint: "スタッフだけが読めます。@ を付けて名前を書いた相手にはメールが届きます。",
     message: "顧客宛てのメッセージ",
@@ -95,7 +94,7 @@ export const projects: StaffTexts["projects"] = {
   files: {
     name: "ファイル",
     added: "追加日時",
-    add: "ファイルを追加",
+    upload: "アップロード",
     kept: "ファイルを追加しました。",
     empty: "ファイルはまだありません。",
     removeQuestion: (name: string): string => `ファイル「${name}」を削除しますか？`,
@@ -171,7 +170,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "プロジェクトに取り込み済みのタスクはそのまま残ります。",
   },
   of: {
-    all: "すべて",
+    all: "すべてのプロジェクト",
     empty: "プロジェクトはまだありません。",
     fromTicket: "このお問い合わせからプロジェクトを作成",
   },

@@ -37,8 +37,6 @@ export const projects = {
     start: "Start timer",
     stop: "Stop timer",
     links: "Tickets and invoices",
-    noTickets: "No ticket is linked to it.",
-    noInvoices: "No invoice is linked to it.",
     unlink: "Unlink",
     log: "What happened",
     forms: {
@@ -79,6 +77,7 @@ export const projects = {
     removeConsequence: "It is no longer counted.",
   },
   talk: {
+    title: "Messages",
     note: "Note for staff",
     noteHint: "Only staff read it. Whoever is named in it with an @ gets a mail.",
     message: "Message to the customer",
@@ -93,7 +92,7 @@ export const projects = {
   files: {
     name: "File",
     added: "Added",
-    add: "Add files",
+    upload: "Upload",
     kept: "The files were added.",
     empty: "There are no files yet.",
     removeQuestion: (name: string): string => `Remove the file “${name}”?`,
@@ -169,7 +168,7 @@ export const projects = {
     removeConsequence: "Projects keep the tasks that they took from it.",
   },
   of: {
-    all: "All of them",
+    all: "All projects",
     empty: "There are no projects yet.",
     fromTicket: "Start a project from this ticket",
   },

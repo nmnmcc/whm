@@ -205,13 +205,22 @@ export const ProjectTime = Html.component({
               name: null,
               cell: (each) =>
                 each.billableId !== null
-                  ? h.a.attr("href", StaffRoute.Billable.href({ params: { id: each.billableId } })).children(own.billed)
+                  ? visit.sees("Billable")
+                    ? h.a
+                        .attr("href", StaffRoute.Billable.href({ params: { id: each.billableId } }))
+                        .children(own.billed)
+                    : h.span.class("faint").children(own.billed)
                   : isEnded(each) &&
                     mayChange(each) &&
                     h.div.class("row").children(
-                      h.a
-                        .attr("href", StaffRoute.Project.href({ params, search: { time: each.id } }))
-                        .children(common.edit),
+                      Opening(h, {
+                        key: `edit-${each.id}`,
+                        props: {
+                          label: common.edit,
+                          look: "plain",
+                          href: StaffRoute.Project.href({ params, search: { time: each.id } }),
+                        },
+                      }),
                       RemoveButton(h, {
                         key: each.id,
                         props: {

@@ -121,12 +121,8 @@ export const Project = Html.component({
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
 
       const facts = (project: ProjectView) => {
-        const { assignee, billing, createdAt, customer, dueOn, progress, time, watchers } = project;
+        const { assignee, billing, createdAt, dueOn, progress, time, watchers } = project;
         return Facts(h, [
-          [
-            texts.titles.Customer,
-            customer === null ? h.span.class("faint").children(own.noCustomer) : CustomerLink(h, visit, customer),
-          ],
           [own.assignee, assignee?.name ?? h.span.class("faint").children(own.nobody)],
           [shown.dueOn, dueOn === null ? null : Day(h, words, dueOn)],
           [own.progress, ProgressOf(h, words, project.id, progress)],
@@ -147,16 +143,18 @@ export const Project = Html.component({
 
       const links = (project: ProjectView) => {
         const { id, invoices, tickets } = project;
+        const linkedTickets = tickets ?? [];
+        const linkedInvoices = invoices ?? [];
+        // What is linked is found in the menu, so nothing has to stand here while there is nothing.
         return (
-          (tickets !== null || invoices !== null) &&
+          (Array.isReadonlyArrayNonEmpty(linkedTickets) || Array.isReadonlyArrayNonEmpty(linkedInvoices)) &&
           Part(
             h,
             { title: own.links },
-            tickets !== null &&
+            Array.isReadonlyArrayNonEmpty(linkedTickets) &&
               Table(h, words, {
-                rows: tickets,
+                rows: linkedTickets,
                 key: (ticket) => ticket.id,
-                empty: own.noTickets,
                 columns: [
                   {
                     name: texts.titles.Ticket,
@@ -179,11 +177,10 @@ export const Project = Html.component({
                   },
                 ],
               }),
-            invoices !== null &&
+            Array.isReadonlyArrayNonEmpty(linkedInvoices) &&
               Table(h, words, {
-                rows: invoices,
+                rows: linkedInvoices,
                 key: (invoice) => invoice.id,
-                empty: own.noInvoices,
                 columns: [
                   { name: texts.titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   {

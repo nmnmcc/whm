@@ -39,8 +39,6 @@ export const projects: StaffTexts["projects"] = {
     start: "启动计时器",
     stop: "停止计时器",
     links: "工单和账单",
-    noTickets: "尚未关联任何工单。",
-    noInvoices: "尚未关联任何账单。",
     unlink: "解除关联",
     log: "历史记录",
     forms: {
@@ -81,6 +79,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "这段工时将不再计入。",
   },
   talk: {
+    title: "消息",
     note: "给员工的消息",
     noteHint: "仅员工可见。用 @ 提到的同事会收到邮件。",
     message: "给客户的消息",
@@ -95,7 +94,7 @@ export const projects: StaffTexts["projects"] = {
   files: {
     name: "文件",
     added: "添加时间",
-    add: "添加文件",
+    upload: "上传",
     kept: "文件已添加。",
     empty: "尚无文件。",
     removeQuestion: (name: string): string => `要移除文件“${name}”吗？`,
@@ -167,7 +166,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "项目会保留已从中添加的任务。",
   },
   of: {
-    all: "全部",
+    all: "全部项目",
     empty: "尚无项目。",
     fromTicket: "从此工单创建项目",
   },

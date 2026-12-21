@@ -113,7 +113,7 @@ export const ProjectFiles = Html.component({
           },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(fields.files(fields.cell("enclosures")), fields.submit(own.add));
+            return fields.form(fields.files(fields.cell("enclosures")), fields.submit(own.upload));
           },
         }),
       );

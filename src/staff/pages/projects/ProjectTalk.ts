@@ -51,7 +51,7 @@ export const ProjectTalk = Html.component({
       const named = Array.filter(workers, (worker) => worker.id !== visit.session?.id);
       return Part(
         h,
-        { title: words.messages.vocabulary.projectPart.messages },
+        { title: own.title },
         WritingForm(h, {
           props: { subject: id, success: own.posted, initial: { message: "", toCustomer: false } },
           view: (form) => {
@@ -76,7 +76,7 @@ export const ProjectTalk = Html.component({
           },
         }),
         Array.isReadonlyArrayNonEmpty(messages) &&
-          h.div.attrs({ role: "log", "aria-label": words.messages.vocabulary.projectPart.messages }).children(
+          h.div.attrs({ role: "log", "aria-label": own.title }).children(
             h.ol.class("conversation").children(
               ...Array.map(messages, (message) =>
                 h.li

@@ -40,8 +40,6 @@ export const projects: StaffTexts["projects"] = {
     start: "Zeitmessung starten",
     stop: "Zeitmessung beenden",
     links: "Anfragen und Rechnungen",
-    noTickets: "Damit ist keine Anfrage verknüpft.",
-    noInvoices: "Damit ist keine Rechnung verknüpft.",
     unlink: "Verknüpfung lösen",
     log: "Verlauf",
     forms: {
@@ -82,6 +80,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Sie wird nicht mehr gezählt.",
   },
   talk: {
+    title: "Nachrichten",
     note: "Nachricht an das Team",
     noteHint: "Nur das Team liest sie. Wer darin mit einem @ genannt wird, bekommt eine E-Mail.",
     message: "Nachricht an die Kundschaft",
@@ -96,7 +95,7 @@ export const projects: StaffTexts["projects"] = {
   files: {
     name: "Datei",
     added: "Hinzugefügt",
-    add: "Dateien hinzufügen",
+    upload: "Hochladen",
     kept: "Die Dateien wurden hinzugefügt.",
     empty: "Es gibt noch keine Dateien.",
     removeQuestion: (name: string): string => `Datei „${name}“ entfernen?`,
@@ -173,7 +172,7 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Projekte behalten die Aufgaben, die sie daraus übernommen haben.",
   },
   of: {
-    all: "Alle",
+    all: "Alle Projekte",
     empty: "Es gibt noch keine Projekte.",
     fromTicket: "Projekt aus dieser Anfrage anlegen",
   },
