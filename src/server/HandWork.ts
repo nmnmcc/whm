@@ -7,6 +7,7 @@
 import { Effect, Predicate } from "effect";
 
 import type { HandAction } from "#domain/Activity";
+import { companyCountry } from "#domain/Settings";
 
 import { Actor } from "./Actor.ts";
 import { Account, Office, officeWording } from "./Operation.ts";
@@ -22,7 +23,7 @@ export const ask = Effect.fn("HandWork.ask")(function* (service: Services.Servic
   const { customer } = yield* Account;
   const { service: name } = yield* Services.reference(service);
   const customerWords = wordingFor(
-    { language: customer.language, region: customer.address?.country ?? settings.companyCountry, timeZone: null },
+    { language: customer.language, region: customer.address?.country ?? companyCountry(settings), timeZone: null },
     settings,
   );
   const officeWords = yield* officeWording;

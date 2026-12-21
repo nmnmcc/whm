@@ -26,6 +26,7 @@ import * as Services from "#server/Services";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
+import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const email = (text: string) => Email.make(text);
@@ -441,7 +442,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         Writer.use((writer) =>
           writer.insert(tables.taxRules).values({
             level: 1,
-            country: CountryCode.make("DE"),
+            country: wholeCountry("DE"),
             name: { en: "VAT", de: "USt." },
             rate: Rate.Rate.make(19_000),
           }),
@@ -520,6 +521,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({
         companyEmail: "office@example.com",
         companyAddress: {
+          country: "US",
           area: "",
           locality: "",
           district: "",

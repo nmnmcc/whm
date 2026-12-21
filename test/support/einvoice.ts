@@ -15,9 +15,9 @@
  * - `einvoice/facturx`: the schema and the rules of Factur-X 1.10, which is ZUGFeRD 2.6, in the profile EN 16931. FeRD
  *   puts these artefacts under the Apache License 2.0 (https://www.ferd-net.de, “Disclaimer and rights of use”).
  *
- * The rules of Peppol BIS Billing 3.0 come without such a licence, so `einvoice/peppol.sh` fetches them.
+ * The rules of Peppol BIS Billing 3.0 come without such a licence, so `devenv.nix` fetches them and names their place.
  */
-import { Array, Effect, FileSystem, Result, String } from "effect";
+import { Array, Config, Effect, FileSystem, Result, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
@@ -28,7 +28,6 @@ import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
 const here = `${import.meta.dirname}/einvoice`;
-const fetched = `${import.meta.dirname}/../../.devenv/peppol-3.1.0`;
 
 type Check = { readonly _tag: "Schema"; readonly file: string } | { readonly _tag: "Rules"; readonly file: string };
 
@@ -36,19 +35,19 @@ const schema = (file: string): Check => ({ _tag: "Schema", file: `${here}/${file
 const rules = (file: string): Check => ({ _tag: "Rules", file });
 
 /** What a file has to pass, by its syntax, its root and the specification that it follows. */
-const checksOf = (syntax: Syntax, format: Format, isCreditNote: boolean): ReadonlyArray<Check> =>
+const checksOf = (syntax: Syntax, format: Format, isCreditNote: boolean, peppol: string): ReadonlyArray<Check> =>
   syntax === "ubl"
     ? [
         schema(isCreditNote ? "ubl/maindoc/UBL-CreditNote-2.1.xsd" : "ubl/maindoc/UBL-Invoice-2.1.xsd"),
         rules(`${here}/en16931/EN16931-UBL-validation.xslt`),
         ...(format === "xrechnung" ? [rules(`${here}/xrechnung/XRechnung-UBL-validation.xsl`)] : []),
-        ...(format === "peppol" ? [rules(`${fetched}/PEPPOL-EN16931-UBL.xsl`)] : []),
+        ...(format === "peppol" ? [rules(`${peppol}/PEPPOL-EN16931-UBL.xsl`)] : []),
       ]
     : [
         schema("cii/CrossIndustryInvoice_100pD16B.xsd"),
         rules(`${here}/en16931/EN16931-CII-validation.xslt`),
         ...(format === "xrechnung" ? [rules(`${here}/xrechnung/XRechnung-CII-validation.xsl`)] : []),
-        ...(format === "peppol" ? [rules(`${fetched}/PEPPOL-EN16931-CII.xsl`)] : []),
+        ...(format === "peppol" ? [rules(`${peppol}/PEPPOL-EN16931-CII.xsl`)] : []),
         ...(format === "facturx"
           ? [schema("facturx/Factur-X_1.10.0_EN16931.xsd"), rules(`${here}/facturx/FACTUR-X_EN16931.xslt`)]
           : []),
@@ -78,14 +77,10 @@ export const problems = Effect.fn("problems")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  if (format === "peppol") {
-    const fetching = ChildProcess.make("bash", [`${here}/peppol.sh`, fetched]);
-    const code = yield* spawner.exitCode(fetching);
-    if (code !== 0) return yield* Effect.die(`peppol.sh ended with ${code}`);
-  }
+  const peppol = yield* Config.String("PEPPOL_RULES");
   const file = yield* fs.makeTempFileScoped({ suffix: ".xml" });
   yield* fs.writeFileString(file, xml);
-  const found = yield* Effect.forEach(checksOf(syntax, format, syntax === "ubl" && type === "381"), (check) =>
+  const found = yield* Effect.forEach(checksOf(syntax, format, syntax === "ubl" && type === "381", peppol), (check) =>
     check._tag === "Schema"
       ? Effect.gen(function* () {
           const command = ChildProcess.make("xmllint", ["--noout", "--schema", check.file, file]);

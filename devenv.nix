@@ -20,6 +20,32 @@ let
       pkgs.noto-fonts-cjk-sans-static
     ];
   };
+  # The rules of Peppol BIS Billing 3.0 as two stylesheets. OpenPEPPOL publishes them without a licence that allows copies,
+  # so they are not part of the source. SchXslt, from Maven Central, turns their Schematron into XSLT. Each file is pinned
+  # by its hash and fetched once, so that no test depends on whether these sites answer while it runs.
+  peppolRules =
+    let
+      rules =
+        syntax: sha256:
+        pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/3.1.0/rules/sch/PEPPOL-EN16931-${syntax}.sch";
+          inherit sha256;
+        };
+      ubl = rules "UBL" "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6";
+      cii = rules "CII" "c59662cf01b1a770f65506aec04bd05b19e2687d402a2ad430b097ba8712d38e";
+      schxslt = pkgs.fetchurl {
+        url = "https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt/1.10.1/schxslt-1.10.1.jar";
+        sha256 = "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58";
+      };
+    in
+    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ pkgs.saxon-he ]; } ''
+      mkdir $out
+      compile() {
+        saxon-he "-s:$2" "-xsl:jar:file:${schxslt}!/xslt/2.0/pipeline-for-svrl.xsl" "-o:$out/PEPPOL-EN16931-$1.xsl"
+      }
+      compile UBL ${ubl}
+      compile CII ${cii}
+    '';
   http = config.processes.wsctl.ports.http.value;
   vite = config.processes.vite.ports.http.value;
   smtp = config.processes.mailpit.ports.smtp.value;
@@ -68,6 +94,7 @@ in
     WSCTL_TEST_DATABASE_URL = "postgres:///wsctl_test?host=${config.env.PGHOST}";
     WSCTL_SECRET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
     WSCTL_FONTS = "${fonts}/share/fonts";
+    PEPPOL_RULES = "${peppolRules}";
     WSCTL_DATA_DIR = "${config.env.DEVENV_STATE}/wsctl";
     WSCTL_URL = "http://localhost:${toString http}";
     WSCTL_SMTP_HOST = "127.0.0.1";

@@ -1,6 +1,6 @@
-# Web System Control
+# WebSystem Control
 
-**The night shift of your hosting company.** Web System Control, in short `wsctl`, writes the invoices, charges the cards,
+**The night shift of your hosting company.** WebSystem Control, in short `wsctl`, writes the invoices, charges the cards,
 sets up the servers, renews the domains, and reminds whoever forgot. Billing, provisioning and support for web hosting
 providers, as one program with one PostgreSQL database. Free software under the GNU AGPL, version 3.
 

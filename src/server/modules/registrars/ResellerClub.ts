@@ -33,7 +33,7 @@ import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { RegistrarSettings } from "#domain/Modules";
 import * as Phone from "#domain/Phone";
-import { type Contacts, nameOf, namesOf, type Registrant, type Role } from "#domain/Registrant";
+import { nameOf, namesOf, type Registrant, type Role } from "#domain/Registrant";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { type Host, Ipv4, Ipv6, ZoneRecord } from "#domain/Zone";
 
@@ -1099,7 +1099,7 @@ export const resellerclub: Effect.Effect<RegistrarDriver, never, Http> = Effect.
             billing: inRole(billingcontact),
           };
         }),
-        set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts: Contacts, fields) {
+        set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, fields) {
           const people = yield* about(name, People);
           const present = idsIn(people);
           const ids = yield* account.identify(

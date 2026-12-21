@@ -40,7 +40,7 @@ import * as Limits from "./Limits.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
-import { verifyArea } from "./Places.ts";
+import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
@@ -164,7 +164,7 @@ const sealed = (domain: CartDomain) =>
 const addDomain = Effect.fnUntraced(function* (
   { isPaid, record }: Ordered,
   priced: Pricing.PricedDomain,
-  registrant: Registrant,
+  registrant: PlacedRegistrant,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -210,9 +210,9 @@ const addDomains = Effect.fnUntraced(function* (
 ) {
   if (domains.length === 0) return [];
   if (Predicate.isNull(registrant)) return yield* Ledger.refuse("registrant_required");
-  yield* verifyArea(registrant.address);
+  const placed = yield* verifyRegistrant(registrant);
   return yield* Effect.forEach(domains, (domain, index) =>
-    addDomain(ordered, domain, registrant).pipe(Pricing.about(`domains.${index}`)),
+    addDomain(ordered, domain, placed).pipe(Pricing.about(`domains.${index}`)),
   );
 });
 

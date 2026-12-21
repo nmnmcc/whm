@@ -119,13 +119,13 @@ const toHtml = (
 
 /** What is below every mail to customers: who sends it, and what else the operator wants there. */
 const footerOf = (
-  { companyAddress, companyCountry, companyName, footerLinks, mailFooter }: Settings,
+  { companyAddress, companyName, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
   unsubscribe: string | null,
 ): string =>
   pipe(
     [
-      Array.join([companyName, ...companyLines({ companyAddress, companyCountry })], "\n"),
+      Array.join([companyName, ...companyLines({ companyAddress })], "\n"),
       translate(mailFooter),
       Array.join(
         Array.map(footerLinks, ({ label, url }) => messages.mail.item(translate(label), url.href)),

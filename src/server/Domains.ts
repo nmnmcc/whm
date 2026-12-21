@@ -32,7 +32,7 @@ import { mail, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
-import { addressLines, verifyArea } from "./Places.ts";
+import { linesOf, verifyRegistrant } from "./Places.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
@@ -379,9 +379,9 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   const { premium } = domain;
   yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
   yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
-  yield* verifyArea(input.registrant.address);
   yield* revise(domain, {
     ...values,
+    registrant: yield* verifyRegistrant(values.registrant),
     recurringAmount: agreed,
     ...(Predicate.isNull(premium) || premiumRenewal === undefined
       ? {}
@@ -521,7 +521,7 @@ const details = Effect.fnUntraced(function* (
       endsOn,
     })),
     isPremium: Predicate.isNotNull(domain.premium),
-    postal: addressLines(domain.registrant.address),
+    postal: linesOf(domain.registrant.address),
     recurring: due(domain.recurringAmount, what),
     actions: Array.filter(
       actions,

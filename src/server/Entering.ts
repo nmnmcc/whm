@@ -22,7 +22,7 @@ import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
@@ -108,7 +108,7 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: N
   const offered =
     extension._tag === "Some" && (yield* read.query.tlds.findFirst({ where: { tld: extension.value } })) !== undefined;
   if (!offered) return yield* refuse("domain_not_offered");
-  yield* verifyArea(values.registrant.address);
+  const registrant = yield* verifyRegistrant(values.registrant);
   if (Predicate.isNotNull(language) && !isInternational(name)) return yield* refuse("domain_language");
   if (!Array.every(agreedExtras, ({ extra }) => canHave(registrar, extra)))
     return yield* refuse("domain_extra_not_offered");
@@ -118,6 +118,7 @@ export const enterDomain = Effect.fn("Entering.enterDomain")(function* (input: N
         .insert(tables.domains)
         .values({
           ...values,
+          registrant,
           customerId: customer.id,
           kind: "register",
           recurringAmount: agreed,

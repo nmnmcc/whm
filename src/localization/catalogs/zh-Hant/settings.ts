@@ -27,9 +27,11 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "公司名稱", help: "顯示於帳單、電子郵件及每個頁面的頂部。" },
     companyEmail: { label: "公司電子郵件地址", help: "接收客戶的回覆，以及沒有其他人會收到的員工通知。" },
-    companyAddress: { label: "公司地址", help: "依您輸入的分行顯示於帳單及每封電子郵件的結尾。" },
+    companyAddress: {
+      label: "公司地址",
+      help: "依您輸入的分行顯示於帳單及每封電子郵件的結尾。位於同一國家或地區的地址不寫出其名稱。",
+    },
     companyTaxId: { label: "稅務編號", help: "顯示於帳單上。如沒有，請留空。" },
-    companyCountry: { label: "國家或地區", help: "位於該處的地址不寫出國家或地區名稱。" },
     language: { label: "預設語言", help: "用於訪客的語言不受支援時、沒有翻譯的文字，以及紀錄。" },
     footerLinks: { label: "頁面底部的連結", help: "例如法律要求公布的經營者資料。" },
     timeZone: { label: "時區", help: "決定一天何時開始，以及何時到期。" },

@@ -7,13 +7,13 @@ import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
-import { recordKinds } from "#domain/Modules";
-import { isAble } from "#domain/Modules";
+import { isAble, recordKinds } from "#domain/Modules";
 import {
   apart,
   Contacts,
   type ContactsInput,
   type DomainContacts,
+  type InRoles,
   inRoles,
   onlyRegistrant,
   Registrant,
@@ -37,7 +37,7 @@ import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
-import { verifyArea } from "./Places.ts";
+import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 
@@ -115,7 +115,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
 });
 
 /** Has the registrar give a domain these contacts, and what its registry asks beside them. */
-export const applyContacts = (subject: Subject, input: ContactsInput) =>
+export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>) =>
   perform(subject, {
     name: "contacts",
     begin: ({ name, registryValues }) =>
@@ -129,12 +129,20 @@ export const applyContacts = (subject: Subject, input: ContactsInput) =>
     record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
   });
 
+const placedOrNone = (contact: Registrant | null) =>
+  contact === null ? Effect.succeed(null) : verifyRegistrant(contact);
+
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
-  yield* Effect.forEach(Record.values(input), (contact) => verifyArea(contact?.address ?? null));
+  const kept = yield* Effect.all({
+    registrant: verifyRegistrant(input.registrant),
+    admin: placedOrNone(input.admin),
+    tech: placedOrNone(input.tech),
+    billing: placedOrNone(input.billing),
+  });
   const { registrar } = yield* domainAt(subject);
   yield* Predicate.isNull(registrar)
-    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: input.registrant }))
-    : applyContacts(subject, input);
+    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
+    : applyContacts(subject, kept);
 });
 
 /** Tells the registry of a domain what it asks, with the contacts that it has already. */
@@ -150,7 +158,8 @@ const applyAnswers = (subject: Subject, answers: Answers) =>
       Effect.gen(function* () {
         const { get, set } = yield* offered(registrar.contacts);
         const all = yield* Schema.decodeEffect(Contacts)(yield* get(name)).pipe(
-          Effect.catchTag("SchemaError", () =>
+          Effect.flatMap((recorded) => Effect.all(Record.map(recorded, verifyRegistrant))),
+          Effect.catchTag(["SchemaError", "Refused"], () =>
             refused("The registrar has contacts that are incomplete. Enter the contacts of the domain first."),
           ),
         );

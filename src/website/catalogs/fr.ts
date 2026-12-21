@@ -1,3 +1,4 @@
+import { fullName } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
@@ -10,9 +11,8 @@ export const texts: Texts = {
     languages: "Langue",
     license: "Logiciel libre sous AGPL 3.0",
   },
-  title: "Web System Control (wsctl) : facturation, mise en service et assistance pour hébergeurs",
-  description:
-    "Web System Control (wsctl) est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.",
+  title: `${fullName} : facturation, mise en service et assistance pour hébergeurs`,
+  description: `${fullName} est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.`,
   opening: {
     kind: "Facturation, mise en service et assistance pour hébergeurs",
     title: "L’équipe de nuit de votre hébergement",

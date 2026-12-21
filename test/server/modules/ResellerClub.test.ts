@@ -7,6 +7,7 @@ import { resellerclub } from "#server/modules/registrars/ResellerClub";
 
 import type { Reply } from "../../support/http.ts";
 import { failureOf } from "../../support/panels.ts";
+import { placedRegistrant } from "../../support/places.ts";
 import {
   ada,
   dollars,
@@ -526,13 +527,15 @@ describe("ResellerClub", () => {
       const { calls, registrar } = yield* open({ ...nothing, "domains/register": done });
       yield* registrar.register({
         ...registration,
-        contacts: everyRole({
-          ...ada,
-          givenName: "太郎",
-          familyName: "山田",
-          organization: "",
-          address: { ...ada.address, country: CountryCode.make("JP"), area: "13", locality: "", postcode: "" },
-        }),
+        contacts: everyRole(
+          placedRegistrant({
+            ...ada,
+            givenName: "太郎",
+            familyName: "山田",
+            organization: "",
+            address: { ...ada.address, country: CountryCode.make("JP"), area: "13", locality: "", postcode: "" },
+          }),
+        ),
       });
       const added = Array.filter(yield* calls, ([command]) => command === "contacts/add");
       const fields = Array.map(added, ([, { name: called, company, state, city, zipcode }]) => ({

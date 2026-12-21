@@ -1,12 +1,10 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Exit, HashMap, Record, Ref, String, Struct } from "effect";
 
-import type { Address } from "#domain/Address";
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
-import type { TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as Daily from "#server/Daily";
@@ -16,23 +14,15 @@ import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { type KnownArea, type KnownCountry, verifyArea } from "#server/Places";
 import * as Reports from "#server/Reports";
 import * as Services from "#server/Services";
 import * as Store from "#server/Store";
 import * as TaxRules from "#server/TaxRules";
 import * as Upgrades from "#server/Upgrades";
 
+import { addressIn, wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
-
-const addressIn = (country: string): Address => ({
-  country: CountryCode.make(country),
-  area: "",
-  locality: "Town",
-  district: "",
-  postcode: "1010",
-  sortingCode: "",
-  lines: ["Main street 1"],
-});
 
 const addRule = (country: string, rate: number, name = { en: "VAT", de: "USt." }) =>
   operation(
@@ -49,7 +39,7 @@ const addRule = (country: string, rate: number, name = { en: "VAT", de: "USt." }
 /** A shop in Germany whose prices contain the German tax. */
 const germanShop = (rules: Parameters<typeof World.setRules>[0] = {}) =>
   Effect.andThen(
-    World.setRules({ companyCountry: "DE", taxes: true, taxInclusive: true, taxDomains: true, ...rules }),
+    World.setRules({ companyAddress: addressIn("DE"), taxes: true, taxInclusive: true, taxDomains: true, ...rules }),
     addRule("DE", 19_000),
   );
 
@@ -164,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("Taxes", (test) => {
         // Three times 2.47 cents.
         World.isWith(invoice, { subtotal: 39, tax1: 6, total: 45 });
 
-        yield* World.setRules({ companyCountry: "DE", taxes: true });
+        yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
         const note = yield* World.onAccount(
           id,
           Billing.debit(invoice.id, {
@@ -208,7 +198,7 @@ const rules = Effect.map(
 
 layer(World.layer, { buildPerTest: true })("The rates of the European Union", (test) => {
   const shop = Effect.gen(function* () {
-    yield* World.setRules({ companyCountry: "DE", taxes: true });
+    yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
     yield* publish({ AT: 20_000, DE: 19_000, ES: 21_000 });
   });
 
@@ -302,11 +292,11 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
   test.effect("cannot be followed by a rule for an area, whoever writes it", () =>
     Effect.gen(function* () {
       const values = { level: 1 as const, name: { en: "VAT" }, rate: Rate.make(0), follows: true };
-      const write = (place: Pick<TaxRuleInput, "area" | "country">) =>
+      const write = (place: { readonly country: KnownCountry | null; readonly area: KnownArea | null }) =>
         Effect.exit(operation(Writer.use((writer) => writer.insert(tables.taxRules).values({ ...values, ...place }))));
-      assert.isTrue(Exit.isFailure(yield* write({ country: CountryCode.make("ES"), area: "GC" })));
+      assert.isTrue(Exit.isFailure(yield* write(yield* verifyArea({ country: CountryCode.make("ES"), area: "GC" }))));
       assert.isTrue(Exit.isFailure(yield* write({ country: null, area: null })));
-      assert.isTrue(Exit.isSuccess(yield* write({ country: CountryCode.make("ES"), area: null })));
+      assert.isTrue(Exit.isSuccess(yield* write({ country: wholeCountry("ES"), area: null })));
     }),
   );
 });

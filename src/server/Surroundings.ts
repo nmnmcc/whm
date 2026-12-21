@@ -4,7 +4,7 @@ import { Array, Effect } from "effect";
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
-import type { Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import type { SiteView, Surroundings } from "#domain/Site";
 
 import * as Currencies from "./Currencies.ts";
@@ -28,7 +28,7 @@ export const siteView = (settings: Settings) =>
     ([currencies, { source, url: address }, signInWith, signUpFields]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
-      companyCountry: settings.companyCountry,
+      companyCountry: companyCountry(settings),
       corners: settings.brandCorners,
       logo: logoOf(settings, address),
       language: settings.language,

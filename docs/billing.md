@@ -287,13 +287,13 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone in your own country.
+as someone at the address of your company.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
 - With **Prices include taxes**, the total is the sum of the prices, and the taxes are taken out of it. The net amount is
   rounded, and the taxes are exactly what is left, so that they always add up.
-- Prices that include taxes include those of your own country. Who pays no taxes does not pay them either: of 11.90 with 19 %
+- Prices that include taxes include those at the address of your company. Who pays no taxes does not pay them either: of 11.90 with 19 %
   in it, they pay 10.00. This is so everywhere, in the shop, in renewals, changes of plan and fixed late fees, and in the
   lists of what recurs. What you write on an invoice or a quote by hand for such a customer is charged as you write it.
 - With **Apply the second tax to the first**, the second one is charged on the amount with the first.
@@ -337,7 +337,7 @@ A company in another country that buys from you owes the tax there itself, if it
 then has no tax and says why, in the words that the law wants in the language of the customer. wsctl does this when all
 of these are true:
 
-- Taxes are charged, and your own country is in the settings.
+- Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 

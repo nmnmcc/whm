@@ -2,7 +2,7 @@
   "name": "@nmnmcc/wsctl",
   "version": "0.1.0",
   "private": true,
-  "description": "Web System Control: billing, provisioning and support for web hosting providers.",
+  "description": "WebSystem Control: billing, provisioning and support for web hosting providers.",
   "keywords": [
     "billing",
     "effect",
@@ -93,5 +93,6 @@
   "engines": {
     "node": ">=26.0.0"
   },
-  "packageManager": "pnpm@12.9.0"
+  "packageManager": "pnpm@12.9.0",
+  "productName": "WebSystem Control"
 }

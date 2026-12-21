@@ -42,14 +42,25 @@ export const DomainContacts = Schema.Struct({
 });
 export type DomainContacts = typeof DomainContacts.Type;
 
+/** The contacts of a domain, in each role somebody or whoever has it usually. */
+export interface InRoles<R extends Registrant> {
+  readonly registrant: R;
+  readonly admin: R | null;
+  readonly tech: R | null;
+  readonly billing: R | null;
+}
+
 /** Fills the empty roles with whoever has them usually: the registrant, unless the operator looks after all domains. */
-export const inRoles = ({ admin, billing, registrant, tech }: ContactsInput, operator: Registrant | null): Contacts => {
+export const inRoles = <R extends Registrant>(
+  { admin, billing, registrant, tech }: InRoles<R>,
+  operator: R | null,
+): Readonly<Record<Role, R>> => {
   const usual = operator ?? registrant;
   return { registrant, admin: admin ?? usual, tech: tech ?? usual, billing: billing ?? usual };
 };
 
 /** The contacts of a domain of which no more is said than whose it is. */
-export const onlyRegistrant = (registrant: Registrant): ContactsInput => ({
+export const onlyRegistrant = <R extends Registrant>(registrant: R): InRoles<R> => ({
   registrant,
   admin: null,
   tech: null,

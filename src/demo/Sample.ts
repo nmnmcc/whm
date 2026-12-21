@@ -190,6 +190,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       companyRegistration: "1234567890123",
       companyTaxId: "T1234567890123",
       companyAddress: {
+        country: "JP",
         area: "13",
         locality: "千代田区",
         district: "",

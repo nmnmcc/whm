@@ -18,6 +18,7 @@ import {
   serversOf,
   usualPorts,
 } from "#domain/MailAccounts";
+import { companyCountry } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -275,7 +276,7 @@ export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId)
   if (account.sends && Predicate.isNotNull(smtp)) {
     const admin = yield* whoAsks;
     const { language, name, timeZone } = admin;
-    const wording = wordingFor({ language, region: settings.companyCountry, timeZone }, settings);
+    const wording = wordingFor({ language, region: companyCountry(settings), timeZone }, settings);
     const { rendition } = compose(
       {
         purpose: "Customer",

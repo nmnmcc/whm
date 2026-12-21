@@ -21,6 +21,7 @@ import type { Element, Month } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
+import type { Placed } from "../Places.ts";
 import type { ModuleError } from "./ModuleError.ts";
 import { refused } from "./ModuleError.ts";
 
@@ -80,8 +81,8 @@ export interface Kept {
 export interface Change {
   /** A card that the bank sent anew keeps its number. */
   readonly expires: Month | null;
-  /** Where the bills of its holder go. Without one, those of the account. */
-  readonly address: Address | null;
+  /** Where the bills of its holder go, in an area of its country. Without one, those of the account. */
+  readonly address: Placed<Address> | null;
 }
 
 export type Event =
