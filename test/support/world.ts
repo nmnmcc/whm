@@ -240,6 +240,8 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
+  mailboxes: (account) =>
+    Effect.succeed([{ address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }]),
 });
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */

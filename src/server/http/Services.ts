@@ -39,6 +39,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 
     abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
     usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
+    mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
     addMailbox: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
     signIn: ({ params: { id }, query }) =>

@@ -14,6 +14,7 @@ import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
   Cancellation,
+  Mailbox,
   NewMailbox,
   PanelAbilities,
   ServiceEntry,
@@ -66,6 +67,12 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       query: SignInTo,
       success: Schema.URLFromString,
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** The mailboxes in the account of the service, which are as much as being in the panel. */
+    HttpApiEndpoint.get("mailboxes", "/services/:id/mailboxes", {
+      params,
+      success: Schema.Array(Mailbox),
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */

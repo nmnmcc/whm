@@ -207,8 +207,20 @@ const panels = Effect.map(
         ...definition,
         ...listing,
         signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
-        // Its mailboxes are not kept: the demo shows only that they are asked for.
-        open: (_, settings) => ({ ...panelOf(settings.package), addMailbox: () => Effect.void }),
+        // Its mailboxes are not kept: each account has one, and the demo shows only that a new one is asked for.
+        open: (_, settings) => ({
+          ...panelOf(settings.package),
+          addMailbox: () => Effect.void,
+          mailboxes: ({ domain, username }) =>
+            Effect.succeed([
+              {
+                address: `info@${domain ?? `${username}.example`}`,
+                usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
+                quotaMegabytes: 1024,
+                suspended: false,
+              },
+            ]),
+        }),
       }),
       directadmin: Panel.define("directadmin", {
         ...definition,

@@ -10,7 +10,7 @@ import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
 import type { Fingerprint } from "#domain/Servers";
-import type { NewMailbox, Usage } from "#domain/Services";
+import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -110,6 +110,8 @@ export interface Panel {
   readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** Makes a mailbox for the domain of the account. */
   readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  /** The mailboxes of the account, of all its domains. */
+  readonly mailboxes?: (account: Account) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;

@@ -110,8 +110,9 @@ With **Overselling**, it may give its customers more of these than it has. wsctl
 so changes made in WHM last only until then. The name servers of a reseller are those of the server, as WHM gives them.
 
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
-domains, or to webmail, without a password. They also make a mailbox for the domain of the service right there, with
-its password and, if they like, its space.
+domains, or to webmail, without a password. They also see there the mailboxes of the account, with the space that each
+uses and whether cPanel suspended it, and make a mailbox for the domain of the service, with its password and, if they
+like, its space.
 
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.

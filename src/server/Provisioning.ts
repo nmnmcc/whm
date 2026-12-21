@@ -709,6 +709,12 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
   );
 });
 
+/** The mailboxes in the account of a service, as its panel tells. */
+export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
+  const { account, panel } = yield* running(subject);
+  return panel.mailboxes === undefined ? yield* refuse("module_unavailable") : yield* panel.mailboxes(account);
+});
+
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
@@ -723,6 +729,7 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
       Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
         login: panel.login !== undefined,
         mailboxes: panel.addMailbox !== undefined,
+        listsMailboxes: panel.mailboxes !== undefined,
         shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
         usage: panel.usage !== undefined,
         password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
@@ -730,7 +737,15 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
       })),
     ),
     Effect.catchTag(["ModuleError", "Refused"], () =>
-      Effect.succeed({ login: false, mailboxes: false, shortcuts: [], usage: false, password: null, actions: [] }),
+      Effect.succeed({
+        login: false,
+        mailboxes: false,
+        listsMailboxes: false,
+        shortcuts: [],
+        usage: false,
+        password: null,
+        actions: [],
+      }),
     ),
   );
 });
