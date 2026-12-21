@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
       orders: "Novos pedidos",
       failures: "Tarefas com falha",
       disputes: "Pagamentos contestados",
+      domains: "Diferenças nos registradores",
     },
   },
   keys: {

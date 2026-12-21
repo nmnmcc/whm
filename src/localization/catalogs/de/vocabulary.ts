@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "Profil und Kontakte",
+    orders: "Bestellungen",
+    services: "Dienste",
+    domains: "Domains",
+    billing: "Rechnungen, Angebote und Zahlungen",
+    support: "Anfragen",
+    mails: "E-Mails",
+    activity: "Aktivitätsprotokoll",
+  },
   cycle: {
     free: "Kostenlos",
     onetime: "Einmalig",
@@ -116,13 +126,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "Ausstehend",
+    pending_registration: "Registrierung läuft",
     pending_transfer: "Transfer läuft",
     active: "Aktiv",
     grace: "Abgelaufen, verlängerbar",
+    redemption: "Abgelaufen, wiederherstellbar",
     expired: "Abgelaufen",
     cancelled: "Storniert",
     transferred_away: "Wegtransferiert",
     fraud: "Betrug",
+  },
+  extensionLabel: {
+    hot: "Beliebt",
+    new: "Neu",
+    sale: "Im Angebot",
+  },
+  domainExtra: {
+    idProtection: "Inhaberschutz",
+    records: "DNS-Einträge",
+    forwards: "E-Mail-Weiterleitung",
+  },
+  extraStatus: {
+    pending: "Wartet auf Zahlung",
+    active: "Aktiv",
+    ended: "Beendet",
   },
   ticketStatus: {
     open: "Offen",
@@ -216,6 +243,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Domain transferieren",
     renew: "Domain verlängern",
     sync: "Domain abfragen",
+    nameservers: "Nameserver einer Domain eintragen",
+    contacts: "Kontakte einer Domain eintragen",
+    idProtection: "Inhaberschutz einer Domain setzen",
+    forwards: "E-Mail-Weiterleitung einer Domain beenden",
     charge: "Rechnung abbuchen",
     taxId: "Steuernummer prüfen",
     taxIds: "Steuernummern erneut prüfen",
@@ -223,5 +254,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
     daily: "Tägliche Arbeiten",
+    look: "Gehostete Domains prüfen",
+  },
+  leading: {
+    here: "Zu ihrem Server",
+    elsewhere: "Woandershin",
+    nowhere: "Nirgendwohin",
+    unknown: "Unbekannt",
+  },
+  certificateState: {
+    valid: "Gültig",
+    expiring: "Läuft bald ab",
+    invalid: "Nicht vertrauenswürdig",
+    missing: "Keines",
+  },
+  unread: {
+    no_address: "Der Name hat keine Adresse.",
+    not_public: "Der Name führt zu einer Adresse, die nicht im Internet liegt.",
+    no_answer: "Die Website hat nicht rechtzeitig geantwortet.",
+    no_certificate: "Die Website zeigt kein Zertifikat.",
+    no_end: "Das Zertifikat gibt nicht an, bis wann es gültig ist.",
+    failed: "Die Verbindung zur Website ist fehlgeschlagen.",
   },
 };

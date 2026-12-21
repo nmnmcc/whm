@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "Maintenance",
     invoices: "Factures",
     services: "Commandes et services",
+    domains: "Domaines",
     taxes: "Taxes",
     accounts: "Comptes",
     affiliates: "Affiliation",
@@ -18,6 +19,7 @@ export const settings: Messages["settings"] = {
     content: "Aide, actualités et réseau",
     mails: "E-mails",
     automation: "Automatisation",
+    books: "Comptabilité",
   },
   setting: {
     companyName: {
@@ -405,13 +407,69 @@ export const settings: Messages["settings"] = {
       label: "Heure des tâches quotidiennes",
       help: "Les renouvellements, rappels, suspensions et autres tâches sont exécutés une fois par jour à partir de cette heure, dans votre fuseau horaire.",
     },
+    domainNoticesBefore: {
+      label: "Avis avant l’expiration",
+      help: "Combien de jours avant l’expiration d’un domaine le client et le titulaire sont prévenus, par exemple 30 et 7. Pour les domaines génériques, l’ICANN exige un avis environ un mois et un autre environ une semaine avant.",
+    },
+    domainNoticesAfter: {
+      label: "Avis après l’expiration",
+      help: "Combien de jours après l’expiration d’un domaine ils sont prévenus, par exemple 3. Pour les domaines génériques, l’ICANN exige un avis dans les 5 jours.",
+    },
+    domainsDueBefore: {
+      label: "Échéance du renouvellement des domaines",
+      help: "Avec 0, le renouvellement est dû le jour où le domaine expire. Quelques jours d’avance laissent une marge, car un domaine renouvelé trop tard peut coûter plus cher ou être perdu.",
+    },
     syncDomainsEvery: {
       label: "Vérifier les domaines toutes les",
       help: "Chaque domaine est comparé avec ce que son bureau d’enregistrement en sait.",
     },
+    syncComingEvery: {
+      label: "Vérifier les domaines attendus toutes les",
+      help: "Même chose pour les enregistrements et les transferts qui prennent du temps. Les clients sont prévenus dès qu’un domaine est arrivé.",
+    },
+    followRegistrars: {
+      label: "Reprendre les données des bureaux d’enregistrement",
+      help: "Si un bureau d’enregistrement connaît une autre date d’expiration, un autre état ou d’autres serveurs de noms, la fiche est mise à jour. Sinon, les écarts figurent dans une liste et l’équipe décide de chacun.",
+    },
+    internationalNames: {
+      label: "Vendre des noms dans d’autres écritures",
+      help: "Par exemple bücher.example ou 例え.example. Seulement là où le bureau d’enregistrement de l’extension de domaine les enregistre ; les clients indiquent la langue du nom, que certains registres demandent.",
+    },
     nameservers: {
       label: "Serveurs de noms par défaut",
       help: "Pour les nouveaux domaines si le client n’en indique pas. Si ce champ est vide, le bureau d’enregistrement utilise les siens.",
+    },
+    domainContact: {
+      label: "Contact pour tous les domaines",
+      help: "La personne qui s’occupe, auprès des registres, de l’administration, de la technique et de la facturation de tous les domaines. Si personne n’est indiqué, c’est le titulaire de chaque domaine.",
+    },
+    lateRenewals: {
+      label: "Les domaines expirés peuvent encore être renouvelés",
+      help: "Aussi longtemps que leur extension le prévoit, avec les frais qui y sont indiqués. Sinon, un domaine est perdu ici dès le lendemain de son expiration.",
+    },
+    customersRelease: {
+      label: "Les clients remettent eux-mêmes leurs domaines",
+      help: "Les domaines du Royaume-Uni sont remis au tag d’un autre bureau d’enregistrement. Sinon, seule l’équipe peut le faire.",
+    },
+    customersRemove: {
+      label: "Les clients suppriment eux-mêmes leurs domaines",
+      help: "Le registre supprime le domaine avant son expiration, si le bureau d’enregistrement le permet. Sinon, seule l’équipe peut le demander.",
+    },
+    premiumDomains: {
+      label: "Vendre des noms premium",
+      help: "Les registres demandent davantage pour certains noms. Les clients voient alors ce que demande votre bureau d’enregistrement, avec votre marge, et peuvent les commander et les renouveler année par année. Sinon, ils sont invités à vous écrire.",
+    },
+    spotlight: {
+      label: "Extensions mises en avant",
+      help: "Une par ligne, huit au plus. Elles apparaissent en tête des résultats pour tout nom recherché, avec leurs prix.",
+    },
+    suggestions: {
+      label: "Nombre de suggestions",
+      help: "Combien d’autres noms disponibles sont proposés lors d’une recherche. 0 pour aucun.",
+    },
+    suggestedExtensions: {
+      label: "Extensions des suggestions",
+      help: "Une par ligne. Si ce champ est vide, les quatre premières en vente.",
     },
     keepModuleLogs: {
       label: "Conserver le journal des modules",
@@ -420,6 +478,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Conserver les e-mails reçus",
       help: "Ce que l’on écrit aux services d’assistance. Ce qui est dans une demande y reste.",
+    },
+    bookAccounts: {
+      label: "Comptes de la comptabilité",
+      help: "Où le journal et DATEV inscrivent chaque sorte d’argent. Tous ont le même nombre de chiffres, comme dans votre plan comptable.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Les numéros sous lesquels votre conseiller fiscal vous connaît, et le mois où commence votre exercice.",
     },
   },
   lookFile: {

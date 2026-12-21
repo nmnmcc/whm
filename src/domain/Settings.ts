@@ -2,24 +2,27 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Effect, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
+import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { GatewayName } from "./Modules.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
+import { Registrant } from "./Registrant.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { CountryCode, Email, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
+import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import { type DocumentKind, Readers } from "./Vocabulary.ts";
 
@@ -27,6 +30,7 @@ const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
 const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 /** A day that every month has. */
 const DayOfMonth = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 28 }));
@@ -47,6 +51,57 @@ const noOwnDays = {
 };
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
+
+/** The number of an account in the books, as programs for accounting take it. */
+export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, expects("account_number")));
+
+/**
+ * Where the books put each kind of money. Programs for accounting tell an
+ * account of the ledger from one of a person by its length, so all have one.
+ */
+export const BookAccounts = Schema.Struct({
+  /** What customers owe. */
+  receivable: AccountNumber,
+  /** What customers have paid in advance, as credit. */
+  credit: AccountNumber,
+  /** Revenue that is taxed, by the rate of its tax. */
+  revenue: Schema.Array(Schema.Struct({ rate: Rate.Rate, account: AccountNumber })).check(Schema.isMaxLength(50)),
+  untaxed: AccountNumber,
+  reverseCharge: AccountNumber,
+  tax: AccountNumber,
+  /** Where the money of each way to pay arrives. */
+  money: Schema.Record(GatewayName, AccountNumber),
+  /** Where money arrives that came another way, as staff entered it. */
+  elsewhere: AccountNumber,
+  /** Money that staff noted without giving it to an invoice or to the credit of the customer. */
+  noted: AccountNumber,
+  /** What payment providers keep of a payment. */
+  fees: AccountNumber,
+  /** Credit that is given away, and what is written off. */
+  grants: AccountNumber,
+}).check(
+  fitting("receivable", "same_length", (accounts) =>
+    Array.every(
+      [
+        ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
+        ...Record.values(accounts.money),
+        ...Array.map(accounts.revenue, Struct.get("account")),
+      ],
+      ({ length }) => length === accounts.receivable.length,
+    ),
+  ),
+);
+export type BookAccounts = typeof BookAccounts.Type;
+
+/** What a tax consultant who uses DATEV needs to import the books. */
+export const Datev = Schema.Struct({
+  consultant: Schema.Int.check(Schema.isBetween({ minimum: 1001, maximum: 9_999_999 })),
+  client: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99_999 })),
+  /** The month in which the fiscal year begins, January being 1. */
+  yearBegins: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+});
+export type Datev = typeof Datev.Type;
+const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
 
 interface Ending {
   readonly suspendAfter: number | null;
@@ -262,15 +317,45 @@ const rules = {
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),
 
-  /** The hour of the day at which the daily work begins. */
-  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** How many days before and after its expiry someone is told of a domain. */
+  domainNoticesBefore: setting(NoticeDays, [30, 7]),
+  domainNoticesAfter: setting(NoticeDays, [3]),
+  /** After how many hours a registrar is asked about a domain again, and about one that has not come yet. */
   syncDomainsEvery: setting(Hours, 24),
+  syncComingEvery: setting(Hours, 4),
+  /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
+  followRegistrars: setting(Schema.Boolean, true),
+  /** Whether names in other letters than a to z are sold, where the registrar registers them. */
+  internationalNames: setting(Schema.Boolean, true),
+  /** How many days before its expiry the renewal of a domain is due. */
+  domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
+  /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
+  domainContact: setting(Schema.NullOr(Registrant), null),
+  /** Whether an expired domain can still be renewed for a while, as its extension says. */
+  lateRenewals: setting(Schema.Boolean, true),
+  /** What customers may have done by themselves: give a domain to another registrar by its tag, and delete it. */
+  customersRelease: setting(Schema.Boolean, true),
+  customersRemove: setting(Schema.Boolean, false),
+  /** What is added to the price of names that a registry wants more for. Without this nobody can order them. */
+  premiumDomains: setting(Schema.NullOr(PremiumPricing), null),
+  /** The extensions that come first for whatever name someone looks for. */
+  spotlight: setting(extensionsUpTo(8), []),
+  /** How many other names someone is shown who looks for one. */
+  suggestions: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 })), 8),
+  /** The extensions that they have. Without any they are the first ones on sale. */
+  suggestedExtensions: setting(extensionsUpTo(20), []),
+
+  /** The hour of the day at which the daily work begins. */
+  dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),
   /** The same for the mails that came in. What became a ticket stays there. */
   keepIncomingMails: setting(Days, 90),
+  /** Without them there are no books to export. */
+  bookAccounts: setting(Schema.NullOr(BookAccounts), null),
+  datev: setting(Schema.NullOr(Datev), null),
 };
 export type RuleName = keyof typeof rules;
 
@@ -315,6 +400,7 @@ export const Section = Schema.Literals([
   "maintenance",
   "invoices",
   "services",
+  "domains",
   "taxes",
   "accounts",
   "affiliates",
@@ -322,6 +408,7 @@ export const Section = Schema.Literals([
   "content",
   "mails",
   "automation",
+  "books",
 ]);
 export type Section = typeof Section.Type;
 
@@ -416,6 +503,22 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   latestMessageFirst: "support",
   attachmentTypes: "support",
   attachmentMegabytes: "support",
+  domainNoticesBefore: "domains",
+  domainNoticesAfter: "domains",
+  syncDomainsEvery: "domains",
+  syncComingEvery: "domains",
+  followRegistrars: "domains",
+  internationalNames: "domains",
+  domainsDueBefore: "domains",
+  nameservers: "domains",
+  domainContact: "domains",
+  lateRenewals: "domains",
+  customersRelease: "domains",
+  customersRemove: "domains",
+  premiumDomains: "domains",
+  spotlight: "domains",
+  suggestions: "domains",
+  suggestedExtensions: "domains",
   networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
@@ -426,8 +529,8 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
-  syncDomainsEvery: "automation",
-  nameservers: "automation",
   keepModuleLogs: "automation",
   keepIncomingMails: "automation",
+  bookAccounts: "books",
+  datev: "books",
 };

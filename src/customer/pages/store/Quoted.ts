@@ -12,15 +12,20 @@ import * as Problem from "#domain/Problem";
 import type { CartQuote } from "#domain/Store";
 import { sumsOf } from "#localization/Sums";
 
-import type { Contents } from "../../Basket.ts";
+import { type Contents, renewedOf } from "../../Basket.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
 const decode = Schema.decodeUnknownResult(Schema.toType(Cart), { reportInput: true });
 
 /** What is in the basket as it is ordered, or why it is no order, such as that it is too much for one. */
-export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<Cart, Problem.Problem> =>
+export const cartOf = ({ domains, items, promotion, renewals }: Contents): Result.Result<Cart, Problem.Problem> =>
   Result.mapError(
-    decode({ products: Array.map(items, ({ product }) => product), domains, promotion }),
+    decode({
+      products: Array.map(items, ({ product }) => product),
+      domains,
+      renewals: renewedOf(renewals),
+      promotion,
+    }),
     ({ issue }): Problem.Problem =>
       Option.getOrElse(Array.head([...Problem.ofIssue(issue).values()]), () => ({ _tag: "Unknown" })),
   );
@@ -28,10 +33,11 @@ export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<C
 type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
 
 /** The price, unless it is the one of another cart that was there before. */
-export const quotedFor = (result: Asked, { domains, items }: Contents): Option.Option<CartQuote> =>
+export const quotedFor = (result: Asked, { domains, items, renewals }: Contents): Option.Option<CartQuote> =>
   AsyncResult.isSuccess(result) &&
   result.value.products.length === items.length &&
-  result.value.domains.length === domains.length
+  result.value.domains.length === domains.length &&
+  result.value.renewals.length === renewals.length
     ? Option.some(result.value)
     : Option.none();
 
@@ -85,7 +91,7 @@ export const Summary = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) =>
   h.div.class("stack").children(
     Parts(h, words, quote.currency, {
       lines: Array.flatMap<Priced, Priced["lines"][number]>(
-        [...quote.products, ...quote.domains],
+        [...quote.products, ...quote.domains, ...quote.renewals],
         ({ lines }) => lines,
       ),
     }),

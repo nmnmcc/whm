@@ -62,6 +62,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "原因",
     empty: "余额尚无变动。",
   },
+  statement: {
+    download: "下载（PDF）",
+  },
   payMethods: {
     intro: "支付平台为您保管这些付款方式。账单到期时，会从默认扣款的付款方式中扣款。",
     empty: "尚未保存任何付款方式。您可以添加一个，或用银行卡或银行账户支付账单，以便下次使用。",

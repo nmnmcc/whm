@@ -129,6 +129,42 @@ export const customers: StaffTexts["customers"] = {
     date: "日時",
     reason: "理由",
     by: "変更したスタッフ",
+    invoice: "残高を請求",
+    invoiceAbout:
+      "指定した金額の請求書を発行します。支払われると残高になります。前払いの顧客などに使います。請求書は顧客にメールで送られます。",
+    invoiceSubmit: "請求書を発行",
+  },
+  statement: {
+    download: "ダウンロード（PDF）",
+    send: "メールで送信",
+    sent: "顧客に送信しています。",
+  },
+  data: {
+    about:
+      "顧客について保存されているすべての情報を、1 つの JSON ファイルにまとめます。顧客から保有情報の開示を求められたときなどに使います。パスワード、秘密情報、お問い合わせの添付ファイルは含まれません。ダウンロードのたびに顧客の操作ログに記録されます。",
+    parts: "含める内容",
+    download: "ダウンロード（JSON）",
+    nothing: "少なくとも 1 つ選んでください。",
+  },
+  totals: {
+    title: "集計",
+    standing: {
+      paid: "支払い済み",
+      open: "未払い（期限前）",
+      overdue: "期限超過",
+      draft: "下書き",
+      cancelled: "取消",
+      refunded: "返金済み",
+    },
+    count: "件数",
+    sum: "金額",
+    received: "入金",
+    refunded: "返金",
+    fees: "決済サービスの手数料",
+    net: "純収入",
+    months: "ご利用月数",
+    live: (going: Count, all: Count) => `有効 ${going.text} 件／全 ${all.text} 件`,
+    open: (going: Count, all: Count) => `未完了 ${going.text} 件／全 ${all.text} 件`,
   },
   groups: {
     intro: "割引など、同じ扱いにする顧客に共通の条件をまとめます。",

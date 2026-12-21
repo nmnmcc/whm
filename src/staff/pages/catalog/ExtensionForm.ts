@@ -8,13 +8,14 @@ import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
-import { ExtensionEdit, ExtensionInput } from "#domain/Extensions";
-import { registrars } from "#domain/Modules";
+import { ExtensionEdit, ExtensionInput, usualPeriods } from "#domain/Extensions";
+import { canHave, registrars } from "#domain/Modules";
 import { Extension } from "#domain/Text";
+import { DomainExtra, ExtensionLabel } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { ExtensionPriceFields } from "./PriceFields.ts";
+import { ExtensionFeeFields, ExtensionPriceFields } from "./PriceFields.ts";
 
 export class AddExtension extends UiHttpApi.CommandService<AddExtension>()("staff/AddExtension", {
   ...commands,
@@ -45,10 +46,29 @@ export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Enc
   extension: "",
   registrar,
   authCodeRequired: true,
-  idProtection: false,
-  graceDays: 30,
+  acceptanceRequired: false,
+  label: null,
+  categories: [],
+  graceDays: null,
+  redemptionDays: null,
+  renewDaysBefore: null,
+  shortest: 1,
+  longest: 63,
+  lookup: null,
   prices: [],
+  fees: [],
 });
+
+/** A server to look up names at, before staff have said where it is. */
+const lookupOf = (kind: "rdap" | "whois"): NonNullable<Values["lookup"]> =>
+  kind === "rdap" ? { _tag: "rdap", server: "" } : { _tag: "whois", server: "", free: "" };
+
+/** What draws attention to an extension in the store, to choose from. */
+export const labelsOf = ({ messages: { vocabulary } }: Wording) =>
+  Array.map(ExtensionLabel.literals, (value) => ({ value, label: vocabulary.extensionLabel[value] }));
+
+export const categoriesOf = ({ translate }: Wording, { extensionCategories }: CatalogChoices) =>
+  Array.map(extensionCategories, ({ id, name }) => ({ value: id, label: translate(name) }));
 
 /** The fields that a new extension and one that is there already have in common. */
 export const ExtensionInputs = <M, Whole extends Values>(
@@ -57,16 +77,47 @@ export const ExtensionInputs = <M, Whole extends Values>(
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
   fields: Fields.Fields<M, Whole>,
-  { currencies, others }: { readonly currencies: ReadonlyArray<CurrencyView>; readonly others: CatalogChoices },
+  {
+    currencies,
+    extension,
+    others,
+  }: {
+    readonly currencies: ReadonlyArray<CurrencyView>;
+    /** As far as it is known. */
+    readonly extension: string;
+    readonly others: CatalogChoices;
+  },
 ) => {
   const own = texts.catalog.extensions;
   const { whole } = form;
-  const { authCodeRequired, graceDays, idProtection, prices, registrar } = whole.value;
+  const {
+    acceptanceRequired,
+    authCodeRequired,
+    categories,
+    fees,
+    graceDays,
+    label,
+    longest,
+    lookup,
+    prices,
+    redemptionDays,
+    registrar,
+    renewDaysBefore,
+    shortest,
+  } = whole.value;
   const priced: Form.Cell<Values["prices"], Whole> = {
     path: "prices",
     value: prices,
     set: (next) => ({ ...whole.value, prices: next }),
   };
+  const charged: Form.Cell<Values["fees"], Whole> = {
+    path: "fees",
+    value: fees,
+    set: (next) => ({ ...whole.value, fees: next }),
+  };
+  const extras = Array.filter(DomainExtra.literals, (extra) => canHave(registrar, extra));
+  const usual = usualPeriods(extension);
+  const { days } = texts.catalog.products;
   const choices = registrar === null ? others.registrars : Array.union(others.registrars, [registrar]);
   return [
     h.div
@@ -84,6 +135,15 @@ export const ExtensionInputs = <M, Whole extends Values>(
               },
             )
           : h.p.class("notice").children(own.noRegistrars),
+        fields.optionalSelect(
+          { path: "label", value: label, set: (next) => ({ ...whole.value, label: next }) },
+          { label: own.label, hint: own.labelHint, none: own.noLabel, options: labelsOf(words) },
+        ),
+        Array.isReadonlyArrayNonEmpty(others.extensionCategories) &&
+          fields.checks(
+            { path: "categories", value: categories, set: (next) => ({ ...whole.value, categories: next }) },
+            { label: own.categories, hint: own.categoriesHint, options: categoriesOf(words, others) },
+          ),
       ),
     h.div
       .key("prices")
@@ -101,12 +161,52 @@ export const ExtensionInputs = <M, Whole extends Values>(
         ),
       ),
     h.div
+      .key("fees")
+      .class("stack")
+      .children(
+        ExtensionFeeFields(h, words, texts, form, charged, currencies, null, extras),
+        ...Array.map(others.customerGroups, (group) =>
+          h.details
+            .key(group.id)
+            .children(
+              h.summary(own.groupFees(group.name)),
+              ExtensionFeeFields(h, words, texts, form, charged, currencies, group, extras),
+            ),
+        ),
+      ),
+    h.div
       .key("rules")
       .class("form")
       .children(
-        fields.integer(
-          { path: "graceDays", value: graceDays, set: (days) => ({ ...whole.value, graceDays: days }) },
-          { label: own.graceDays, unit: texts.catalog.products.days },
+        fields.optionalInteger(
+          {
+            path: "renewDaysBefore",
+            value: renewDaysBefore,
+            set: (next) => ({ ...whole.value, renewDaysBefore: next }),
+          },
+          {
+            label: own.renewDaysBefore,
+            hint: own.renewDaysBeforeHint(
+              usual.renewDaysBefore === undefined ? own.renewAnyTime : words.format.days(usual.renewDaysBefore),
+            ),
+            unit: days,
+          },
+        ),
+        fields.optionalInteger(
+          { path: "graceDays", value: graceDays, set: (next) => ({ ...whole.value, graceDays: next }) },
+          { label: own.graceDays, hint: own.graceDaysHint(words.format.days(usual.graceDays)), unit: days },
+        ),
+        fields.optionalInteger(
+          {
+            path: "redemptionDays",
+            value: redemptionDays,
+            set: (next) => ({ ...whole.value, redemptionDays: next }),
+          },
+          {
+            label: own.redemptionDays,
+            hint: own.redemptionDaysHint(words.format.days(usual.redemptionDays)),
+            unit: days,
+          },
         ),
         fields.checkbox(
           {
@@ -116,10 +216,64 @@ export const ExtensionInputs = <M, Whole extends Values>(
           },
           { label: own.authCodeRequired, hint: own.authCodeHint },
         ),
-        fields.checkbox(
-          { path: "idProtection", value: idProtection, set: (is) => ({ ...whole.value, idProtection: is }) },
-          { label: own.idProtection, hint: own.idProtectionHint },
+        registrar !== null &&
+          fields.checkbox(
+            {
+              path: "acceptanceRequired",
+              value: acceptanceRequired,
+              set: (is) => ({ ...whole.value, acceptanceRequired: is }),
+            },
+            { label: own.acceptanceRequired, hint: own.acceptanceHint },
+          ),
+      ),
+    h.div
+      .key("names")
+      .class("form")
+      .children(
+        fields.integer(
+          { path: "shortest", value: shortest, set: (next) => ({ ...whole.value, shortest: next }) },
+          { label: own.shortest, hint: own.lengthsHint, unit: own.characters },
         ),
+        fields.integer(
+          { path: "longest", value: longest, set: (next) => ({ ...whole.value, longest: next }) },
+          { label: own.longest, unit: own.characters },
+        ),
+        fields.optionalSelect(
+          {
+            path: "lookup",
+            value: lookup?._tag ?? null,
+            set: (kind) => ({ ...whole.value, lookup: kind === null ? null : lookupOf(kind) }),
+          },
+          {
+            label: own.lookup,
+            hint: own.lookupHint,
+            none: own.iana,
+            options: [
+              { value: "rdap", label: own.rdap },
+              { value: "whois", label: own.whois },
+            ],
+          },
+        ),
+        lookup !== null &&
+          fields.text(
+            {
+              path: "lookup.server",
+              value: lookup.server,
+              set: (server) => ({ ...whole.value, lookup: { ...lookup, server } }),
+            },
+            lookup._tag === "rdap"
+              ? { label: own.rdapServer, hint: own.rdapServerHint, type: "url" }
+              : { label: own.whoisServer, hint: own.whoisServerHint },
+          ),
+        lookup?._tag === "whois" &&
+          fields.text(
+            {
+              path: "lookup.free",
+              value: lookup.free,
+              set: (free) => ({ ...whole.value, lookup: { ...lookup, free } }),
+            },
+            { label: own.free, hint: own.freeHint },
+          ),
       ),
     h.div.key("submit").children(fields.submit(words.messages.common.save)),
   ] as const;

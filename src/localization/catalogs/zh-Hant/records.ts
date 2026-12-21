@@ -24,6 +24,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `預付款（${share}）：${what}`,
   rest: (share, what) => `餘款（${share}）：${what}`,
   lateFee: "逾期付款費用",
+  late: {
+    grace: (domain) => `${domain} 逾期續費的費用`,
+    redemption: (domain) => `${domain} 的贖回費用`,
+  },
   funds: "帳戶餘額儲值",
   refunded: "付款已退還",
   withdrawn: "帳單已取消",
@@ -32,6 +36,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "未付款",
   serviceEnds: "服務不再繼續",
   notRenewed: "網域不再續費",
+  extraEnds: "網域附加服務已結束",
   changeWithdrawn: "變更已撤回",
   orderWithdrawn: "訂單已取消",
 };
@@ -78,7 +83,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客戶",
   customerGroup: "客戶群組",
   department: "部門",
+  extensionCategory: "後綴分類",
   download: "下載檔案",
+  export: "匯出",
   gateway: "付款方式",
   mailAccount: "郵件帳戶",
   mailFilter: "郵件篩選條件",
@@ -142,6 +149,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `將 ${invoices} 合併為一筆 ${format.money(amount)} 的付款`,
   PaymentMissing: ({ invoice: number }) => `帳單 ${number} 的付款未按時入帳`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
+  StatementSent: ({ span }) => `寄送 ${format.span(span)} 的對帳單`,
+  CustomerDataExported: ({ parts }) =>
+    `將帳戶資料匯出為檔案：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
   PayMethodPreferred: ({ label }) => `將付款方式 ${label} 設為自動扣款方式`,
   PayMethodRemoved: ({ label }) => `移除付款方式 ${label}`,
@@ -189,8 +199,19 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `鎖定網域 ${format.host(domain)}，禁止轉移`,
       unlock: `解鎖網域 ${format.host(domain)}，允許轉移`,
       authCode: `取得網域 ${format.host(domain)} 的轉移碼`,
+      contacts: `修改網域 ${format.host(domain)} 的聯絡資料`,
+      verification: `請網域 ${format.host(domain)} 的註冊人驗證電子郵件地址`,
+      records: `變更網域 ${format.host(domain)} 的 DNS 記錄`,
+      forwards: `變更網域 ${format.host(domain)} 的郵件轉寄`,
+      idProtection: `設定網域 ${format.host(domain)} 的註冊資訊保護`,
+      hosts: `更改網域 ${format.host(domain)} 之下的名稱伺服器`,
+      release: `將網域 ${format.host(domain)} 移交給其他註冊商`,
+      removal: `申請刪除網域 ${format.host(domain)}`,
     })[action],
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
+  DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `網域 ${format.host(domain)} 的「${vocabulary.domainExtra[extra]}」將於 ${format.day(endsOn)} 結束`,
   AffiliateJoined: () => "加入推廣計畫",
   CommissionPaid: ({ amount }) => `將佣金 ${format.money(amount)} 轉為餘額`,
   CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,
@@ -241,6 +262,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `更改了頁面文字（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) => `從 ${registrar} 匯入了 ${format.number(extensions)} 個後綴的價格`,
+  ExtensionsChanged: ({ extensions }) => `批次修改了 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增了 ${format.number(rules)} 條稅務規則`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
@@ -249,6 +272,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: () => "手動啟動每日工作",
   DailyWorkDone: ({ failures }) =>
     failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`,
+  HostedLooksOrdered: ({ services }) => `重新檢查了 ${format.number(services)} 個代管服務的網域`,
 });
 
 export const installation: Messages["installation"] = {

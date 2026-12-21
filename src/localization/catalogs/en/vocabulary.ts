@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "Profile and contacts",
+    orders: "Orders",
+    services: "Services",
+    domains: "Domains",
+    billing: "Invoices, quotes and payments",
+    support: "Tickets",
+    mails: "Mails",
+    activity: "Activity log",
+  },
   cycle: {
     free: "Free",
     onetime: "One-time",
@@ -116,13 +126,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "Pending",
+    pending_registration: "Registration in progress",
     pending_transfer: "Transfer in progress",
     active: "Active",
     grace: "Expired, renewable",
+    redemption: "Expired, in redemption",
     expired: "Expired",
     cancelled: "Cancelled",
     transferred_away: "Transferred away",
     fraud: "Fraud",
+  },
+  extensionLabel: {
+    hot: "Popular",
+    new: "New",
+    sale: "On sale",
+  },
+  domainExtra: {
+    idProtection: "ID protection",
+    records: "DNS records",
+    forwards: "E-mail forwarding",
+  },
+  extraStatus: {
+    pending: "Waits for payment",
+    active: "Active",
+    ended: "Ended",
   },
   ticketStatus: {
     open: "Open",
@@ -216,6 +243,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transfer a domain",
     renew: "Renew a domain",
     sync: "Look up a domain",
+    nameservers: "Set the name servers of a domain",
+    contacts: "Set the contacts of a domain",
+    idProtection: "Set the ID protection of a domain",
+    forwards: "End the e-mail forwarding of a domain",
     charge: "Charge an invoice",
     taxId: "Check a tax number",
     taxIds: "Check tax numbers again",
@@ -223,5 +254,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Send a mail",
     mailbox: "Read a mailbox",
     daily: "Daily work",
+    look: "Look at hosted domains",
+  },
+  leading: {
+    here: "To its server",
+    elsewhere: "Elsewhere",
+    nowhere: "Nowhere",
+    unknown: "Unknown",
+  },
+  certificateState: {
+    valid: "Valid",
+    expiring: "Expires soon",
+    invalid: "Not trusted",
+    missing: "None",
+  },
+  unread: {
+    no_address: "The name has no address.",
+    not_public: "The name leads to an address that is not on the internet.",
+    no_answer: "The website did not answer in time.",
+    no_certificate: "The website shows no certificate.",
+    no_end: "The certificate does not say until when it is valid.",
+    failed: "The connection to the website failed.",
   },
 };

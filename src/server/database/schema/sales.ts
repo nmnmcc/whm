@@ -21,10 +21,13 @@ import * as Amount from "#domain/Amount";
 import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
+import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
 import type { Agreed } from "#domain/Discount";
 import { DisputeState, Evidence } from "#domain/Disputes";
+import { DomainFacts } from "#domain/Domains";
 import { Hold } from "#domain/Hold";
+import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AddonId,
   AdminId,
@@ -36,9 +39,13 @@ import type {
   CreditEntryId,
   CustomerId,
   DisputeId,
+  DomainExtraId,
+  DomainFindingId,
   DomainId,
+  DomainNoticeId,
   InvoiceId,
   InvoiceItemId,
+  MailId,
   JointPaymentId,
   OrderId,
   PayoutId,
@@ -54,19 +61,22 @@ import type {
   UpgradeId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { ExpiryMessage } from "#domain/Message";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
 import { Party } from "#domain/Party";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { Suspension } from "#domain/Suspension";
-import { type CurrencyCode, type Extension, HostName } from "#domain/Text";
+import { type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import {
   CancelKind,
   type CorrectionKind,
+  DomainExtra,
   DomainKind,
   DomainStatus,
+  ExtraStatus,
   InvoiceItemKind,
   InvoiceStatus,
   OrderStatus,
@@ -81,11 +91,15 @@ import { customers } from "./customers.ts";
 import { admins, documentKind } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
+export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
+export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
 export const standing = pgEnum("standing", Standing.literals);
 export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
+export const leading = pgEnum("leading", Leading.literals);
+export const certificateState = pgEnum("certificate_state", CertificateState.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
@@ -430,6 +444,7 @@ export const domains = snakeCase.table(
     /** What follows the first label of the name. */
     extension: text()
       .$type<Extension>()
+      .notNull()
       .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
       .references(() => tlds.tld),
     registrar: text().$type<RegistrarName>(),
@@ -445,12 +460,17 @@ export const domains = snakeCase.table(
     /** The first day that is not invoiced. */
     nextInvoice: day().notNull(),
     autoRenew: boolean().notNull().default(true),
-    idProtection: boolean().notNull().default(false),
     authCode: bytes(),
+    /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
+    premium: json(PremiumCosts),
     registrant: json(Registrant).notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
+    /** The language of a name in other letters than a to z, as its registry is told. */
+    language: text().$type<NameLanguage>(),
     notes: text().notNull().default(""),
+    /** When the registrar told of it last, and when it was asked last. */
     syncedAt: instant(),
+    syncAskedAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -460,14 +480,133 @@ export const domains = snakeCase.table(
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
       .on(t.name)
-      .where(sql`${t.status} in ('pending', 'pending_transfer', 'active', 'grace')`),
+      .where(sql`${t.status} not in ('expired', 'cancelled', 'transferred_away', 'fraud')`),
     index("domains_next_invoice")
       .on(t.nextInvoice)
       .where(sql`${t.status} in ('active', 'grace')`),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
+    check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+    check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
   ],
+);
+
+/** Where a registrar knew something else of a domain than what was recorded, and whether the record follows it. */
+export const domainFindings = snakeCase.table(
+  "domain_findings",
+  {
+    id: id<DomainFindingId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    recorded: json(DomainFacts).notNull(),
+    found: json(DomainFacts).notNull(),
+    isTaken: boolean().notNull(),
+    foundAt: instant().notNull(),
+    /** The day on which staff were told. */
+    toldOn: day(),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_findings_one_open")
+      .on(t.domainId)
+      .where(sql`not ${t.isTaken}`),
+    index("domain_findings_untold")
+      .on(t.id)
+      .where(sql`${t.toldOn} is null`),
+    index().on(t.toldOn),
+  ],
+);
+
+/** What was seen of the domain of a hosting service when it was looked at last. */
+export const hostedLooks = snakeCase.table("hosted_looks", {
+  serviceId: uuid()
+    .$type<ServiceId>()
+    .primaryKey()
+    .references(() => services.id, { onDelete: "cascade" }),
+  /** The name that was looked at. The service may have another one since. */
+  domain: text().$type<HostName>().notNull(),
+  checkedAt: instant().notNull(),
+  addresses: json(Schema.Array(Schema.String)).notNull(),
+  leading: leading().notNull(),
+  certificate: json(Certificate).notNull(),
+  certificateState: certificateState().notNull(),
+});
+
+/**
+ * Names for which registries want more than for others, with what a registrar
+ * asked when somebody looked for them last.
+ */
+export const premiumNames = snakeCase.table(
+  "premium_names",
+  {
+    name: text().$type<HostName>().primaryKey(),
+    costs: json(PremiumCosts).notNull(),
+    foundAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.foundAt)],
+);
+
+/**
+ * What a domain has beside its name. It is billed with each renewal of the
+ * domain, and is therefore paid for as long as that is.
+ */
+export const domainExtras = snakeCase.table(
+  "domain_extras",
+  {
+    id: id<DomainExtraId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    extra: domainExtra().notNull(),
+    status: extraStatus().notNull().default("pending"),
+    /** What a year of it costs. */
+    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    /** The first day without it, if it is not renewed any more. */
+    endsOn: day(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.domainId),
+    uniqueIndex("domain_extras_once")
+      .on(t.domainId, t.extra)
+      .where(sql`${t.status} in ('pending', 'active')`),
+    index("domain_extras_end")
+      .on(t.endsOn)
+      .where(sql`${t.status} = 'active'`),
+    check("domain_extras_amount", sql`${t.recurringAmount} >= 0`),
+  ],
+);
+
+/**
+ * A notice about the expiry of a domain. The log of mails says who got it and
+ * when. None is sent twice for the same day of the same term.
+ */
+export const domainNotices = snakeCase.table(
+  "domain_notices",
+  {
+    id: id<DomainNoticeId>(),
+    domainId: uuid()
+      .$type<DomainId>()
+      .notNull()
+      .references(() => domains.id),
+    mailId: uuid().$type<MailId>().notNull(),
+    message: text().$type<ExpiryMessage>().notNull(),
+    expiresOn: day().notNull(),
+    /** How long after the expiry it was due; before it the number is negative. */
+    days: integer().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique("domain_notices_once").on(t.domainId, t.expiresOn, t.days), index().on(t.createdAt)],
 );
 
 /**
@@ -560,6 +699,9 @@ export const invoiceItems = snakeCase.table(
     domainId: uuid()
       .$type<DomainId>()
       .references(() => domains.id),
+    domainExtraId: uuid()
+      .$type<DomainExtraId>()
+      .references(() => domainExtras.id),
     upgradeId: uuid()
       .$type<UpgradeId>()
       .references(() => upgrades.id),
@@ -583,15 +725,18 @@ export const invoiceItems = snakeCase.table(
     index().on(t.serviceId, t.periodStart),
     index().on(t.serviceAddonId, t.periodStart),
     index().on(t.domainId, t.periodStart),
+    index().on(t.domainExtraId),
     index().on(t.upgradeId),
     index().on(t.billableId),
     check("invoice_items_service", sql`(${t.serviceId} is not null) = (${t.kind} in ('service', 'setup', 'promo'))`),
     check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     check("invoice_items_addon", sql`(${t.serviceAddonId} is not null) = (${t.kind} = 'addon')`),
+    // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(
       "invoice_items_domain",
-      sql`(${t.domainId} is not null) = (${t.kind} in ('domain_register', 'domain_transfer', 'domain_renew'))`,
+      sql`(${t.domainId} is not null) = (${t.kind}::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late'))`,
     ),
+    check("invoice_items_domain_extra", sql`(${t.domainExtraId} is not null) = (${t.kind}::text = 'domain_extra')`),
     check("invoice_items_upgrade", sql`(${t.upgradeId} is not null) = (${t.kind} = 'upgrade')`),
     check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
     check("invoice_items_funds", sql`${t.kind} <> 'funds' or (not ${t.taxable} and ${t.amount} > 0)`),

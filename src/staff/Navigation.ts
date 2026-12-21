@@ -92,6 +92,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("TaxRules", StaffRoute.TaxRules, "rule"),
       place("Authorities", StaffRoute.Authorities, "account_balance"),
       rules("affiliates", "handshake"),
+      rules("books", "account_balance_wallet"),
     ],
   },
   {
@@ -100,6 +101,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       rules("services", "rocket_launch"),
       place("Servers", StaffRoute.Servers, "dns"),
       place("Registrars", StaffRoute.Registrars, "language"),
+      rules("domains", "public"),
       rules("automation", "schedule"),
     ],
   },
@@ -149,6 +151,9 @@ const all: ReadonlyArray<Section> = [
       entry("Orders", StaffRoute.Orders),
       entry("Services", StaffRoute.Services),
       entry("Domains", StaffRoute.Domains),
+      entry("DomainFindings", StaffRoute.DomainFindings),
+      entry("Whois", StaffRoute.Whois),
+      entry("HostedDomains", StaffRoute.HostedDomains),
       entry("CancelRequests", StaffRoute.CancelRequests),
       entry("Upgrades", StaffRoute.Upgrades),
     ],
@@ -203,7 +208,12 @@ const all: ReadonlyArray<Section> = [
     icon: "monitoring",
     home: StaffRoute.Reports.href,
     // Whoever sees neither of them has no use for the page that leads there.
-    entries: [entry("Report", StaffRoute.Reports), ...logs],
+    entries: [
+      entry("Report", StaffRoute.Reports),
+      entry("Exports", StaffRoute.Exports),
+      entry("Books", StaffRoute.Books),
+      ...logs,
+    ],
   },
 ];
 

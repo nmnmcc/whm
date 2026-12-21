@@ -29,6 +29,10 @@ export const invoice: Messages["invoice"] = {
   deposit: (share, what) => `Deposit (${share}): ${what}`,
   rest: (share, what) => `Rest (${share}): ${what}`,
   lateFee: "Fee for late payment",
+  late: {
+    grace: (domain) => `Fee for the late renewal of ${domain}`,
+    redemption: (domain) => `Fee for getting ${domain} back`,
+  },
   funds: "Account credit",
   refunded: "Payment refunded",
   withdrawn: "Invoice cancelled",
@@ -37,6 +41,7 @@ export const invoice: Messages["invoice"] = {
   neverPaid: "Not paid",
   serviceEnds: "Service not continued",
   notRenewed: "Domain not renewed",
+  extraEnds: "Extra of the domain ended",
   changeWithdrawn: "Change withdrawn",
   orderWithdrawn: "Order cancelled",
 };
@@ -107,6 +112,9 @@ export const activity: Messages["activity"] = (format) => ({
   InvoicesGathered: ({ amount, invoices }) => `Put ${invoices} together for one payment of ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `The payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
+  StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
+  CustomerDataExported: ({ parts }) =>
+    `Took the data of the account as a file: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
   PayMethodRemoved: ({ label }) => `Removed the payment method ${label}`,
@@ -155,11 +163,22 @@ export const activity: Messages["activity"] = (format) => ({
       lock: `Locked ${format.host(domain)} against transfers`,
       unlock: `Unlocked ${format.host(domain)} for transfers`,
       authCode: `Requested the transfer code of ${format.host(domain)}`,
+      contacts: `Changed the contacts of ${format.host(domain)}`,
+      verification: `Asked the registrant of ${format.host(domain)} to confirm their e-mail address`,
+      records: `Changed the DNS records of ${format.host(domain)}`,
+      forwards: `Changed the e-mail forwarding of ${format.host(domain)}`,
+      idProtection: `Set the ID protection of ${format.host(domain)}`,
+      hosts: `Changed the name servers below ${format.host(domain)}`,
+      release: `Handed ${format.host(domain)} over to another registrar`,
+      removal: `Had ${format.host(domain)} deleted`,
     })[action],
   AutoRenewChanged: ({ domain, on }) =>
     on
       ? `Turned on automatic renewal of ${format.host(domain)}`
       : `Turned off automatic renewal of ${format.host(domain)}`,
+  DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,
+  DomainExtraEnded: ({ domain, endsOn, extra }) =>
+    `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
   CommissionApproved: ({ amount }) => `Approved ${format.money(amount)} of commission`,
@@ -215,6 +234,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
+  PricesAdopted: ({ registrar, extensions }) =>
+    `Took the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} over from ${registrar}`,
+  ExtensionsChanged: ({ extensions }) =>
+    `Changed ${plural(format.count(extensions), { one: `${format.number(extensions)} domain extension`, other: `${format.number(extensions)} domain extensions` })} at once`,
   UnionRulesAdded: ({ rules }) =>
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
   TaxRateChanged: ({ before, country, rate }) =>
@@ -229,6 +252,8 @@ export const activity: Messages["activity"] = (format) => ({
           one: `${format.number(failures)} failure`,
           other: `${format.number(failures)} failures`,
         })}`,
+  HostedLooksOrdered: ({ services }) =>
+    `Had ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })} looked at again`,
 });
 
 /** What was there before is named if there was something. */
@@ -251,7 +276,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  extensionCategory: "extension category",
   download: "file to download",
+  export: "export",
   gateway: "payment provider",
   mailAccount: "mail account",
   mailFilter: "mail filter",

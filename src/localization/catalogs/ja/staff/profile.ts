@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
       orders: "新規注文",
       failures: "失敗した処理",
       disputes: "異議が申し立てられた支払い",
+      domains: "レジストラとの差異",
     },
   },
   keys: {

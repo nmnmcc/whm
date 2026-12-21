@@ -9,6 +9,7 @@ import {
   CustomerEdit,
   CustomerEntry,
   CustomerFilter,
+  CustomerTotals,
   CustomerView,
   GroupInput,
   GroupView,
@@ -33,6 +34,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
     HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }),
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
+    HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
     HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }),
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,

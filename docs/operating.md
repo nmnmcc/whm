@@ -17,15 +17,18 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 7. suspends services,
 8. deletes services, if you have set that,
 9. cancels unpaid orders, if you have set that,
-10. marks domains as in grace or expired,
-11. orders renewals of domains again that were paid and did not happen,
-12. compares domains with their registrars,
-13. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-14. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
+10. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+11. sends the notices about domains that expire or have expired,
+12. orders renewals of domains again that were paid and did not happen,
+13. tells staff where registrars knew something else of domains,
+14. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+15. has the hosted domains looked at: where their names lead, and which certificates their websites show,
+16. deletes old entries of the log of calls, old sessions, and files that belong to nothing.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
-only once. If wsctl was not running at that hour, it begins as soon as it runs again on that day. After several days
-without it, the first daily work does what is left.
+only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
+was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the first
+daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Failed work** has the button **Do
 it now** under **Daily work**. When it ends, it writes a line into the **Activity log**, with the number of failures. The
@@ -87,6 +90,53 @@ Queries are sent without their values. The addresses of visitors and the IDs of 
 personal data.
 
 An alarm is worth having for three things: `/healthz`, jobs that were given up, and a day without the line of the daily work.
+
+## Exports
+
+**Reports → Exports** puts together tables of customers, domains, invoices, services, or payments and refunds, for a
+spreadsheet. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
+contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
+which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+
+The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
+semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
+as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
+knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
+
+Saving, changing and removing an export are in the **Activity log**. Downloading it is not.
+
+## Books for your accountant
+
+**Reports → Books** writes the postings of the days that you choose as files that accountants import. **Setup → Books**
+says first which account of your chart of accounts each kind of money goes to: what customers owe and what they have paid
+in advance, credit that you give away, revenue for each tax rate, revenue without tax and under reverse charge, the tax,
+where the money of each payment provider arrives, money that staff entered under another name or only noted, and the fees
+that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no account cannot be
+booked, and the file says so instead of guessing.
+
+The postings come from the same entries as the statements of account, so the two agree:
+
+- An invoice or a debit note moves what it charges to what customers owe, from its revenue, its tax, and what it does not
+  tax, on the day on which it is issued. A credit note moves it back on its own day. What an invoice sells of credit is no
+  revenue. Drafts and pro forma invoices are in no books.
+- Money moves from where it arrived to what customers owe, as far as invoices got it, to their credit, as far as it became
+  credit, and to the account of noted money for the rest. A fee moves from where the money arrived to the fees.
+- Credit that pays an invoice, or that an invoice gives back, moves between what customers owe and their credit. Credit
+  that you give or take moves between that and the account for credit given.
+
+Two files can be had:
+
+- **Journal**, a CSV file as the exports are written: day, document, description, debit account, credit account, amount and
+  currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
+- **DATEV**, a batch of postings (_Buchungsstapel_) in the format that DATEV publishes for its import of CSV files, with the
+  consultant and client numbers and the first month of your fiscal year from **Setup → Books**. Its revenue accounts take
+  the tax out by themselves, so they get revenue with its tax, and no tax account. It has the days of one fiscal year,
+  only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
+  taxes, which one account cannot take out. Its texts are German, and its signs those of Windows-1252, which DATEV reads
+  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+
+No other format is written.
 
 ## Backups
 

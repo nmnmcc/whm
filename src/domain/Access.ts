@@ -62,6 +62,7 @@ export const noticeNeeds: Record<StaffNotice, Permission> = {
   orders: "orders",
   failures: "logs",
   disputes: "billing.disputes",
+  domains: "services",
 };
 
 /** Whether someone who is signed in to an account may do what needs `needed`. Staff who act for it count as its owner. */

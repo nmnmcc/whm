@@ -9,6 +9,7 @@ import type { Common } from "../en/common.ts";
 const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
+  account_number: "Verwenden Sie 4 bis 8 Ziffern.",
   area_with_country: "Wählen Sie ein Land für diese Region.",
   whole_member_state: "Veröffentlicht werden nur die Sätze ganzer Mitgliedstaaten der Europäischen Union.",
   cart_filled: "Es gibt noch nichts zu bestellen.",
@@ -17,6 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   document_name: "Der Name braucht {{number}} und darf sonst nur {{title}}, {{date}} und {{company}} enthalten.",
   country: "Wählen Sie ein Land oder eine Region.",
   currency: "Geben Sie die drei Buchstaben einer Währung ein, etwa EUR oder JPY.",
+  data_parts: "Wählen Sie die Teile unter den angebotenen.",
   date: "Geben Sie ein Datum ein.",
   email: "Das ist keine E-Mail-Adresse.",
   end_after_start: "Das Ende muss nach dem Anfang liegen.",
@@ -24,8 +26,14 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Geben Sie eine Dateiendung ein, etwa .pdf.",
   file_size: "Diese Datei ist zu groß.",
   file_type: "Dieser Dateityp wird nicht angenommen.",
+  idn_language: "Nur ein neuer Name mit anderen Buchstaben als a bis z hat eine Sprache.",
   host: "Geben Sie einen Namen wie example.com ein.",
   ip_address: "Geben Sie eine IP-Adresse ein, etwa 203.0.113.10.",
+  alias_alone: "Ein Name mit einem CNAME-Eintrag kann keinen weiteren Eintrag haben.",
+  ipv4_address: "Geben Sie eine IPv4-Adresse ein, etwa 203.0.113.10.",
+  ipv6_address: "Geben Sie eine IPv6-Adresse ein, etwa 2001:db8::10.",
+  mailbox: "Geben Sie ein, was vor dem @ einer Adresse steht, oder * für alle Adressen.",
+  registry_tag: "Geben Sie ein Tag aus Buchstaben, Ziffern und Bindestrichen ein, etwa BEISPIEL-TAG.",
   mail_read: "Dort lässt sich nichts lesen. Geben Sie zuerst einen Server zum Lesen an.",
   mail_sent: "Von dort lässt sich nichts senden. Geben Sie zuerst einen Server zum Senden an.",
   maximum_after_minimum: "Der Höchstwert darf nicht kleiner als der Mindestwert sein.",
@@ -39,6 +47,7 @@ const shape: Readonly<Record<Shape, string>> = {
   phone: "Geben Sie die Nummer mit + und der Landesvorwahl ein, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
   readable: "Der Text enthält unlesbare Zeichen.",
+  same_length: "Alle Konten brauchen gleich viele Stellen.",
   share: "Geben Sie einen Prozentsatz von 0 bis 100 ein.",
   single_line: "Das darf nur eine Zeile sein.",
   slug: "Verwenden Sie nur Buchstaben und Ziffern, dazwischen Bindestriche.",
@@ -52,6 +61,7 @@ const shape: Readonly<Record<Shape, string>> = {
   totp_secret: "Dieser Schlüssel gilt nicht mehr. Bitte beginnen Sie von vorn.",
   two_decimals: "Geben Sie eine Zahl mit höchstens zwei Nachkommastellen ein.",
   unique: "Nichts darf doppelt vorkommen.",
+  secure_address: "Geben Sie eine Adresse ein, die mit https:// beginnt.",
   word: "Verwenden Sie ein einzelnes Wort ohne Leerzeichen und Kommas.",
   number_pattern:
     "Verwenden Sie Großbuchstaben, Ziffern und Bindestriche sowie {{number}} oder {{code}}. Nummern können bis zu 20 Zeichen haben.",
@@ -123,6 +133,20 @@ export const common: Common = {
     pending: "Ihre Bank bestätigt das Zahlungsmittel. Es erscheint hier, sobald das geschehen ist.",
     failed:
       "Das Zahlungsmittel konnte nicht hinterlegt werden. Bitte versuchen Sie es noch einmal oder wählen Sie ein anderes.",
+  },
+  /** Which days something is about. */
+  spans: {
+    label: "Zeitraum",
+    names: {
+      this_month: "Dieser Monat",
+      last_month: "Letzter Monat",
+      this_quarter: "Dieses Quartal",
+      this_year: "Dieses Jahr",
+      twelve_months: "Letzte 12 Monate",
+    },
+    byDays: "Tage wählen",
+    from: "Von",
+    until: "Bis",
   },
   retry: "Erneut versuchen",
   providerUnavailable:

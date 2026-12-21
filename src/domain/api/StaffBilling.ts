@@ -12,7 +12,7 @@ import {
   ProductOfferFilter,
 } from "../Billables.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
-import { CreditChange, CreditFilter, StaffCreditEntryView } from "../Credit.ts";
+import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "../Credit.ts";
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
@@ -249,6 +249,13 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }),
     HttpApiEndpoint.post("adjustCredit", "/customers/:id/credit", { params: customer, payload: CreditChange, error }),
+    /** An invoice that becomes credit when it is paid. The limits of what customers buy themselves are not for staff. */
+    HttpApiEndpoint.post("invoiceCredit", "/customers/:id/credit/invoices", {
+      params: customer,
+      payload: CreditPurchase,
+      success: InvoiceId,
+      error,
+    }),
     HttpApiEndpoint.get("payMethods", "/customers/:id/payment-methods", {
       params: customer,
       success: Schema.Array(PayMethodView),

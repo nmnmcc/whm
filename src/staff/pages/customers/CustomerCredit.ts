@@ -1,16 +1,18 @@
 /** What a customer has left with the operator, how it came about, and the way to change it. */
+import { LinkButton } from "@nmnmcc/material/Button";
 import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { CreditChange, CreditReason } from "#domain/Credit";
-import { CustomerId } from "#domain/Ids";
+import { CreditChange, CreditPurchase, CreditReason } from "#domain/Credit";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 
 import { commands, queries } from "../../Client.ts";
@@ -30,6 +32,23 @@ class AdjustCredit extends UiHttpApi.CommandService<AdjustCredit>()("staff/Adjus
   endpoint: "adjustCredit",
 }) {}
 
+class InvoiceCredit extends UiHttpApi.CommandService<InvoiceCredit>()("staff/InvoiceCredit", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "invoiceCredit",
+}) {}
+
+const InvoiceForm = Form.about("InvoiceCreditForm", CustomerId, {
+  input: CreditPurchase,
+  command: InvoiceCredit,
+  args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
+});
+
+const Message = UiSchema.TaggedEnum({ Invoiced: { id: InvoiceId } });
+
+const { Invoice: invoiceAddress } = Router.navigable(StaffRoute);
+
 const ChangeForm = Form.about("ChangeForm", CustomerId, {
   input: CreditChange,
   command: AdjustCredit,
@@ -41,7 +60,7 @@ export const CustomerCredit = Html.component({
   name: "CustomerCredit",
   props: Schema.Struct({ route: StaffRoute.subset(["CustomerCredit"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
@@ -53,7 +72,9 @@ export const CustomerCredit = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Invoiced: ($, { id }) => $.run(invoiceAddress.push({ params: { id } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, words } = h.reads;
       const { format, messages } = words;
@@ -62,6 +83,31 @@ export const CustomerCredit = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
         h.div.class("stack-l stack").children(
           h.div(h.p.class("figure").children(format.money(credit)), h.p.class("faint").children(own.intro)),
+          h.div.class("row").children(
+            LinkButton(h, {
+              label: own.invoice,
+              icon: "request_quote",
+              color: "tonal",
+              href: StaffRoute.CustomerCredit.href({ params, search: { form: "new" } }),
+            }),
+          ),
+          Front(h, {
+            props: { title: search.form === undefined ? null : own.invoice, name: "form" },
+            slots: {
+              form: InvoiceForm(h, {
+                props: { subject: id, initial: { amount: noNumber } },
+                onEmit: { Sent: ({ result }) => Message.Invoiced({ id: result }) },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    h.p.children(own.invoiceAbout),
+                    fields.amount(fields.cell("amount"), credit.currency, { label: own.amount }),
+                    fields.finish(own.invoiceSubmit, StaffRoute.CustomerCredit.href({ params })),
+                  );
+                },
+              }),
+            },
+          }),
           h.section.class("card stack").children(
             h.h2(own.change),
             ChangeForm(h, {
@@ -105,4 +151,4 @@ export const CustomerCredit = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, ListCredit.layer, AdjustCredit.layer]));
+  .pipe(Component.provide([GetCustomer.layer, ListCredit.layer, AdjustCredit.layer, InvoiceCredit.layer]));

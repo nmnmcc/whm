@@ -179,6 +179,13 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "Le transfert de {{domain}} a commencé",
+      body: letter(
+        "Nous avons demandé le transfert du domaine {{domain}} chez nous. Cela peut prendre plusieurs jours. Le bureau d’enregistrement actuel vous demandera peut-être votre accord par e-mail.",
+        "Nous vous écrirons dès que le transfert sera terminé. Vous pouvez le suivre ici :\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "Le transfert de {{domain}} est terminé",
       body: letter(
@@ -186,11 +193,43 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "Le transfert de {{domain}} a échoué",
+      body: letter(
+        "Le domaine {{domain}} n’a pas pu être transféré chez nous.{{#reason}} Le bureau d’enregistrement donne ce motif :\n{{reason}}{{/reason}}",
+        "Souvent, le domaine est encore verrouillé chez le bureau d’enregistrement actuel ou le code de transfert n’est plus valable. Prévenez-nous lorsque ce point est réglé et nous relancerons le transfert.",
+        "Vous trouverez le domaine ici :\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "Le domaine {{domain}} est renouvelé",
       body: letter(
         "Le domaine {{domain}} a été renouvelé{{#expiresOn}} jusqu’au {{expiresOn}}{{/expiresOn}}.",
         "Vous pouvez le gérer ici :\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "Le domaine {{domain}} expire le {{expiresOn}}",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} prend fin le {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "Vous pouvez le gérer ici :\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "Le domaine {{domain}} a expiré",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} a pris fin le {{expiresOn}}. Les sites web et les adresses e-mail qui l’utilisent risquent de ne plus fonctionner.",
+        "Vous pouvez encore le renouveler jusqu’au {{renewableUntil}}. Ensuite, il risque d’être perdu et d’autres pourront l’enregistrer.",
+        "{{renewal}}",
+        given("link", "Vous pouvez le gérer ici :\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "Le domaine {{domain}} ne peut plus être renouvelé",
+      body: letter(
+        "L’enregistrement du domaine {{domain}} a pris fin le {{expiresOn}} et n’a pas été renouvelé à temps. Nous ne pouvons plus le renouveler pour vous.",
+        "Dès que le registre libérera le domaine, n’importe qui pourra l’enregistrer.",
       ),
     },
     TicketOpened: {
@@ -245,6 +284,14 @@ export const mail: Messages["mail"] = {
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
       ),
     },
+    Statement: {
+      subject: "Relevé de votre compte : {{period}}",
+      body: letter(
+        "Vous trouverez ci-joint le relevé de votre compte pour la période {{period}}.",
+        "Solde à la fin : {{closing}}",
+        given("link", "Vous pouvez aussi le consulter ici :\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "Votre numéro de TVA n’a pas pu être confirmé",
       body: letter(
@@ -274,6 +321,14 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "La demande {{ticket}} vous est attribuée. Le dernier message, de {{customer}} :",
         "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffDomains: {
+      subject: "Écarts avec les bureaux d’enregistrement",
+      body: paragraphs(
+        "Pour ces domaines, les bureaux d’enregistrement ont d’autres données que celles qui figuraient ici :",
+        "{{items}}",
         "{{link}}",
       ),
     },
@@ -334,6 +389,12 @@ export const mail: Messages["mail"] = {
     body: letter("Cet e-mail a été envoyé par le compte de messagerie {{account}}. Tout fonctionne."),
   },
   item: (description, amount) => `${description} : ${amount}`,
+  findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
+  renewal: {
+    automatic: (price) => `Il sera renouvelé dès que le renouvellement sera payé. Le renouvellement coûte ${price}.`,
+    paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",
+    off: "Le renouvellement automatique est désactivé. Si vous souhaitez conserver le domaine, veuillez le renouveler à temps.",
+  },
   unsubscribe:
     "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
   sample: {

@@ -131,6 +131,42 @@ export const customers: StaffTexts["customers"] = {
     date: "Datum",
     reason: "Grund",
     by: "Geändert von",
+    invoice: "Guthaben in Rechnung stellen",
+    invoiceAbout:
+      "Eine Rechnung über den Betrag, der nach der Zahlung zu Guthaben wird, etwa für einen Kunden, der im Voraus zahlt. Sie wird dem Kunden per E-Mail gesendet.",
+    invoiceSubmit: "Rechnung ausstellen",
+  },
+  statement: {
+    download: "Herunterladen (PDF)",
+    send: "Per E-Mail senden",
+    sent: "Er ist unterwegs zur Kundschaft.",
+  },
+  data: {
+    about:
+      "Alles, was über den Kunden gespeichert ist, als eine JSON-Datei, etwa für einen Kunden, der wissen möchte, was Sie über ihn wissen. Passwörter, Geheimnisse und die Dateien von Anfragen sind nicht enthalten. Jeder Download steht im Aktivitätsprotokoll des Kunden.",
+    parts: "Was sie enthält",
+    download: "Herunterladen (JSON)",
+    nothing: "Wählen Sie mindestens einen Teil.",
+  },
+  totals: {
+    title: "Summen",
+    standing: {
+      paid: "Bezahlt",
+      open: "Offen, noch nicht fällig",
+      overdue: "Überfällig",
+      draft: "Entwürfe",
+      cancelled: "Storniert",
+      refunded: "Erstattet",
+    },
+    count: "Anzahl",
+    sum: "Summe",
+    received: "Eingegangen",
+    refunded: "Zurückgezahlt",
+    fees: "Gebühren der Zahlungsanbieter",
+    net: "Nettoeinnahmen",
+    months: "Monate als Kunde",
+    live: (going: Count, all: Count) => `${going.text} aktiv, ${all.text} insgesamt`,
+    open: (going: Count, all: Count) => `${going.text} offen, ${all.text} insgesamt`,
   },
   groups: {
     intro: "Was für zusammengehörige Konten gilt, etwa ein Rabatt auf alles, was sie bestellen.",

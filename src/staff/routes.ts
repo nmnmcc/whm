@@ -8,10 +8,12 @@ import { BillableFilter } from "#domain/Billables";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { DataQuery } from "#domain/CustomerData";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
-import { StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { HostedFilter } from "#domain/Hosted";
 import {
   AddonId,
   AdminId,
@@ -25,11 +27,13 @@ import {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  ExportId,
   DepartmentId,
   DisputeId,
   DomainId,
   DownloadId,
   EmailLogId,
+  ExtensionCategoryId,
   IncomingMailId,
   InvoiceId,
   MailAccountId,
@@ -64,9 +68,10 @@ import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
-import { ReportFilter, ReportName } from "#domain/Reports";
+import { ReportName } from "#domain/Reports";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { Section } from "#domain/Settings";
+import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { TemplateName } from "#domain/Templates";
@@ -78,6 +83,9 @@ import { DocumentKind, type Permission } from "#domain/Vocabulary";
 const text = Schema.optional(Schema.String);
 
 const New = Schema.Literal("new");
+
+/** Which of the extensions of a registrar are shown. */
+export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
 
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
@@ -102,8 +110,14 @@ export const StaffRoute = Route.union({
   }),
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
-    search: CreditFilter.fields,
+    /** `form` is the invoice for credit, while it is written. */
+    search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
   }),
+  CustomerStatement: Route.make("/admin/customers/:id/statement", {
+    params: { id: CustomerId },
+    search: SpanFilter.fields,
+  }),
+  CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
@@ -143,6 +157,11 @@ export const StaffRoute = Route.union({
     params: { id: DomainId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "nameservers"])) },
   }),
+  DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
+  HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
+  /** What the registry says of any name. */
+  Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
+  DomainPart: Route.make("/admin/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
 
   Invoices: Route.make("/admin/invoices", { search: StaffInvoiceFilter.fields }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
@@ -275,6 +294,14 @@ export const StaffRoute = Route.union({
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   Extensions: Route.make("/admin/extensions"),
   NewExtension: Route.make("/admin/extensions/new"),
+  /** What registrars ask for, to take prices over from them. */
+  ExtensionCosts: Route.make("/admin/extensions/costs", {
+    search: { registrar: Schema.optionalKey(RegistrarName), show: Schema.optionalKey(CostsShown) },
+  }),
+  ChangeExtensions: Route.make("/admin/extensions/several", {
+    search: { registrar: Schema.optionalKey(RegistrarName), category: Schema.optionalKey(ExtensionCategoryId) },
+  }),
+  ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Setup: Route.make("/admin/setup"),
@@ -307,7 +334,11 @@ export const StaffRoute = Route.union({
   ApiKeys: Route.make("/admin/keys"),
 
   Reports: Route.make("/admin/reports"),
-  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: ReportFilter.fields }),
+  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
+  Exports: Route.make("/admin/exports"),
+  Books: Route.make("/admin/books", { search: SpanFilter.fields }),
+  NewExport: Route.make("/admin/exports/new"),
+  Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
   Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
   ModuleCalls: Route.make("/admin/module-calls", {
@@ -341,6 +372,8 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
   CustomerPayMethods: ["customers", "billing"],
+  CustomerStatement: ["customers", "billing"],
+  CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",
@@ -354,6 +387,10 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Upgrades: "services",
   Domains: "services",
   Domain: "services",
+  DomainFindings: "services",
+  HostedDomains: "services",
+  Whois: "services",
+  DomainPart: "services",
   Invoices: "billing",
   InvoicesFile: "billing",
   NewInvoice: "billing",
@@ -411,6 +448,9 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   Promotion: "catalog",
   Extensions: "catalog",
   NewExtension: "catalog",
+  ExtensionCosts: "catalog",
+  ChangeExtensions: "catalog",
+  ExtensionCategories: "catalog",
   Extension: "catalog",
   // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",
@@ -438,6 +478,10 @@ export const needs: Readonly<Record<Tag, Permission | ReadonlyArray<Permission> 
   ApiKeys: "admins",
   Reports: "any",
   Report: "reports",
+  Exports: "reports",
+  Books: "reports",
+  NewExport: "reports",
+  Export: "reports",
   Activities: "logs",
   ModuleCalls: "logs",
   Mails: "logs",

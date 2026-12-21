@@ -176,6 +176,13 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "The transfer of {{domain}} has begun",
+      body: letter(
+        "We have asked for the transfer of the domain {{domain}} to us. This can take several days. Its previous registrar may ask you by e-mail to agree.",
+        "We will write to you when it is done. You can follow it here:\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "The transfer of {{domain}} is complete",
       body: letter(
@@ -183,11 +190,43 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "The transfer of {{domain}} has failed",
+      body: letter(
+        "The domain {{domain}} could not be transferred to us.{{#reason}} The registrar gives this reason:\n{{reason}}{{/reason}}",
+        "Often the domain is still locked at its previous registrar, or the transfer code is no longer valid. Please tell us when this is settled, and we will start the transfer again.",
+        "You can find the domain here:\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "{{domain}} is renewed",
       body: letter(
         "The domain {{domain}} has been renewed{{#expiresOn}} until {{expiresOn}}{{/expiresOn}}.",
         "You can manage it here:\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "{{domain}} expires on {{expiresOn}}",
+      body: letter(
+        "The registration of the domain {{domain}} ends on {{expiresOn}}.",
+        "{{renewal}}",
+        given("link", "You can manage it here:\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "{{domain}} has expired",
+      body: letter(
+        "The registration of the domain {{domain}} ended on {{expiresOn}}. Websites and e-mail addresses that use it may no longer work.",
+        "You can still renew it until {{renewableUntil}}. After that it may be lost, and others can register it.",
+        "{{renewal}}",
+        given("link", "You can manage it here:\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "{{domain}} can no longer be renewed",
+      body: letter(
+        "The registration of the domain {{domain}} ended on {{expiresOn}}, and it was not renewed in time. We can no longer renew it for you.",
+        "As soon as the registry releases the domain, anyone can register it.",
       ),
     },
     TicketOpened: {
@@ -242,6 +281,14 @@ export const mail: Messages["mail"] = {
         "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
       ),
     },
+    Statement: {
+      subject: "Statement of your account: {{period}}",
+      body: letter(
+        "Attached is the statement of your account for {{period}}.",
+        "Balance at the end: {{closing}}",
+        given("link", "You can also see it here:\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "We could not confirm your VAT number",
       body: letter(
@@ -271,6 +318,14 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "Ticket {{ticket}} has been given to you. The latest message, from {{customer}}:",
         "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffDomains: {
+      subject: "Differences at registrars",
+      body: paragraphs(
+        "Registrars know something else of these domains than what was recorded here:",
+        "{{items}}",
         "{{link}}",
       ),
     },
@@ -330,6 +385,12 @@ export const mail: Messages["mail"] = {
     body: letter("This mail was sent through the mail account {{account}}. It works."),
   },
   item: (description, amount) => `${description}: ${amount}`,
+  findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
+  renewal: {
+    automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
+    paid: "The renewal is paid and will be carried out. You do not need to do anything.",
+    off: "Automatic renewal is off. If you want to keep the domain, please renew it in time.",
+  },
   unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
   sample: {
     customer: "Sam Taylor",

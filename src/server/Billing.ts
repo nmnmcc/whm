@@ -43,6 +43,7 @@ import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { after, containing, given } from "./database/Search.ts";
+import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
@@ -236,7 +237,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
 /** Whether a line is for a time of something that is billed regularly. */
 const coversTime = ({ kind, periodStart }: Pick<Invoices.Item, "kind" | "periodStart">) =>
   Predicate.isNotNull(periodStart) &&
-  Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew"], kind);
+  Array.contains(["service", "addon", "domain_register", "domain_transfer", "domain_renew", "domain_extra"], kind);
 const covering = Array.filter<Invoices.Item>(coversTime);
 
 /**
@@ -291,12 +292,13 @@ export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }
   return draft.id;
 });
 
-/** Has something billed again whose line was withdrawn. */
-const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
+/** Has something billed again whose line was withdrawn, beside the others that were. */
+const rebill = Effect.fnUntraced(function* (line: Invoices.Item, withdrawn: ReadonlyArray<Invoices.Item>) {
   const { read } = yield* Database;
-  const { domainId, serviceAddonId, serviceId } = line;
+  const { domainExtraId, domainId, serviceAddonId, serviceId } = line;
   if (Predicate.isNotNull(serviceId)) yield* Services.rebill(yield* Services.serviceFrom(serviceId), [line]);
   if (Predicate.isNotNull(domainId)) yield* Domains.rebill(yield* Domains.domainFrom(domainId), [line]);
+  if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.dropped(domainExtraId, line, withdrawn);
   if (Predicate.isNull(serviceAddonId)) return;
   const addon = yield* known(read.query.serviceAddons.findFirst({ where: { id: serviceAddonId } }));
   yield* Services.rebillAddon(addon, [line]);
@@ -304,7 +306,10 @@ const rebill = Effect.fnUntraced(function* (line: Invoices.Item) {
 
 /** Has everything billed again whose lines were withdrawn. */
 export const rebillAll = (lines: ReadonlyArray<Invoices.Item>) =>
-  Effect.andThen(Effect.forEach(covering(lines), rebill, { discard: true }), Billables.release(lines));
+  Effect.andThen(
+    Effect.forEach(covering(lines), (line) => rebill(line, lines), { discard: true }),
+    Billables.release(lines),
+  );
 
 /**
  * Writes a draft or a proforma anew. What a line was for that is
@@ -318,10 +323,11 @@ export const edit = Effect.fn("Billing.edit")(function* (id: InvoiceId, input: I
 });
 
 /** Gives the customer what a line was for that was waived. */
-const give = Effect.fnUntraced(function* ({ domainId, serviceAddonId, serviceId }: Invoices.Item) {
+const give = Effect.fnUntraced(function* ({ domainExtraId, domainId, serviceAddonId, serviceId }: Invoices.Item) {
   if (Predicate.isNotNull(serviceId)) yield* Services.paid(serviceId);
   if (Predicate.isNotNull(serviceAddonId)) yield* Services.addonPaid(serviceAddonId);
   if (Predicate.isNotNull(domainId)) yield* Domains.paid(domainId);
+  if (Predicate.isNotNull(domainExtraId)) yield* DomainExtras.paid(domainExtraId);
 });
 
 /**
@@ -466,7 +472,7 @@ export const buyCredit = Effect.fn("Billing.buyCredit")(function* ({ amount }: C
   if (lacksOrder) return yield* Ledger.refuse("credit_needs_order");
   if (Predicate.isNotNull(minimum) && amount < minimum) return yield* Ledger.refuse("credit_below_minimum");
   if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
-  const { id } = yield* Invoices.sellCredit(amount);
+  const { id } = yield* Invoices.sellCredit(amount, false);
   return id;
 });
 

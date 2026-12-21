@@ -10,19 +10,24 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages, OwnZoneField } from "#components/Profile";
+import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
+import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
+import { GatewayName } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { noNumber } from "#domain/Problem";
 import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
+import { CountryCode } from "#domain/Text";
 import { Restart } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 import { countries } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
+import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -50,6 +55,22 @@ const SectionForm = Form.about("SectionForm", Schema.Struct({ section: Section }
 });
 const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
+type Accounts = NonNullable<Values["bookAccounts"]>;
+
+/** Accounts that nobody has entered yet. */
+const blankAccounts: Accounts = {
+  receivable: "",
+  credit: "",
+  revenue: [],
+  untaxed: "",
+  reverseCharge: "",
+  tax: "",
+  money: { banktransfer: "", paypal: "", stripe: "" },
+  elsewhere: "",
+  noted: "",
+  fees: "",
+  grants: "",
+};
 type Off = typeof Charge.Encoded;
 
 /** A fee or a commission that nobody has thought about yet. */
@@ -90,7 +111,7 @@ export const Settings = Html.component({
         });
         const group = <C extends View.Children<typeof Message.Type>>(name: keyof typeof own.groups, ...children: C) =>
           fields.group(name, { label: own.groups[name] }, ...children);
-        const { affiliates, taxes } = form.whole.value;
+        const { affiliates, companyCountry, companyEmail, companyName, taxes } = form.whole.value;
         const unitOf = (unit: keyof typeof own.units, value: number) => own.units[unit](words.format.count(value));
 
         /** A number of days or hours, with what they are counted from behind it. */
@@ -317,6 +338,80 @@ export const Settings = Html.component({
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
             ),
           ],
+          domains: () => [
+            group(
+              "expiry",
+              fields.integers(cell("domainNoticesBefore"), {
+                ...said("domainNoticesBefore"),
+                none: setup.never,
+                unit: unitOf("beforeExpiry", noNumber),
+              }),
+              fields.integers(cell("domainNoticesAfter"), {
+                ...said("domainNoticesAfter"),
+                none: setup.never,
+                unit: unitOf("afterExpiry", noNumber),
+              }),
+              counted(cell("domainsDueBefore"), "beforeExpiry", said("domainsDueBefore")),
+              fields.checkbox(cell("lateRenewals"), said("lateRenewals")),
+            ),
+            group(
+              "registrars",
+              counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
+              counted(cell("syncComingEvery"), "hours", said("syncComingEvery")),
+              fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
+              fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
+              fields.switched(
+                cell("domainContact"),
+                {
+                  ...said("domainContact"),
+                  // Most operators look after the domains as a company.
+                  start: {
+                    givenName: "",
+                    familyName: "",
+                    organization: companyName,
+                    email: companyEmail ?? "",
+                    phone: "",
+                    address: blankAddress(
+                      Option.getOrNull(Schema.decodeOption(Schema.NullOr(CountryCode))(companyCountry)),
+                    ),
+                  },
+                },
+                (contact) => RegistrantFields(h, words, fields, contact),
+              ),
+            ),
+            group(
+              "customers",
+              fields.checkbox(cell("customersRelease"), said("customersRelease")),
+              fields.checkbox(cell("customersRemove"), said("customersRemove")),
+            ),
+            group(
+              "names",
+              fields.lines(cell("spotlight"), { ...said("spotlight"), rows: 4 }),
+              fields.integer(cell("suggestions"), said("suggestions")),
+              fields.lines(cell("suggestedExtensions"), { ...said("suggestedExtensions"), rows: 4 }),
+              fields.checkbox(cell("internationalNames"), said("internationalNames")),
+              fields.switched(
+                cell("premiumDomains"),
+                { ...said("premiumDomains"), start: { ranges: [], beyond: blankMarkup } },
+                (premium) =>
+                  h.div.class("stack").children(
+                    fields.entries(Form.at(premium, "ranges"), {
+                      label: own.ranges,
+                      add: own.addRange,
+                      blank: { below: noNumber, markup: blankMarkup },
+                      entry: (range) =>
+                        h.div
+                          .class("stack")
+                          .children(
+                            fields.amount(Form.at(range, "below"), currency, { label: own.below }),
+                            ...MarkupFields(fields, texts, Form.at(range, "markup"), currency),
+                          ),
+                    }),
+                    ...MarkupFields(fields, texts, Form.at(premium, "beyond"), currency, own.beyond),
+                  ),
+              ),
+            ),
+          ],
           taxes: () => [
             fields.checkbox(cell("taxes"), said("taxes")),
             // The others say how taxes are charged.
@@ -428,16 +523,90 @@ export const Settings = Html.component({
               ),
             ),
             group(
-              "domains",
-              counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
-              fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
-            ),
-            group(
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
               counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
             ),
           ],
+          books: () => {
+            const ownBooks = own.books;
+            const account = (
+              accounts: Form.Cell<Accounts, Values>,
+              name: Exclude<keyof Accounts, "money" | "revenue">,
+            ) =>
+              fields.text(Form.at(accounts, name), {
+                label: ownBooks[name],
+                hint: ownBooks[`${name}Hint`],
+              });
+            return [
+              fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
+                h.div.class("stack stack-l").children(
+                  fields.group(
+                    "owed",
+                    { label: ownBooks.groups.owed },
+                    account(accounts, "receivable"),
+                    account(accounts, "credit"),
+                    account(accounts, "grants"),
+                  ),
+                  fields.group(
+                    "revenue",
+                    { label: ownBooks.groups.revenue },
+                    fields.entries(Form.at(accounts, "revenue"), {
+                      label: ownBooks.revenue,
+                      hint: ownBooks.revenueHint,
+                      add: ownBooks.addRate,
+                      blank: { rate: noNumber, account: "" },
+                      entry: (revenue) =>
+                        h.div
+                          .class("columns")
+                          .children(
+                            fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
+                            fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                          ),
+                    }),
+                    account(accounts, "untaxed"),
+                    account(accounts, "reverseCharge"),
+                    account(accounts, "tax"),
+                  ),
+                  fields.group(
+                    "money",
+                    { label: ownBooks.groups.money },
+                    ...Array.map(GatewayName.literals, (gateway) =>
+                      fields.text(Form.at(Form.at(accounts, "money"), gateway), {
+                        label: moduleName(gateway, texts.modules),
+                      }),
+                    ),
+                    account(accounts, "elsewhere"),
+                    account(accounts, "noted"),
+                    account(accounts, "fees"),
+                  ),
+                ),
+              ),
+              fields.switched(
+                cell("datev"),
+                { ...said("datev"), start: { consultant: noNumber, client: noNumber, yearBegins: 1 } },
+                (datev) =>
+                  h.div.class("stack").children(
+                    fields.integer(Form.at(datev, "consultant"), { label: ownBooks.consultant }),
+                    fields.integer(Form.at(datev, "client"), { label: ownBooks.client }),
+                    fields.select(
+                      {
+                        path: `${datev.path}.yearBegins`,
+                        value: `${datev.value.yearBegins}`,
+                        set: (month) => datev.set({ ...datev.value, yearBegins: Number(month) }),
+                      },
+                      {
+                        label: ownBooks.yearBegins,
+                        options: Array.map(Array.range(1, 12), (month) => ({
+                          value: `${month}`,
+                          label: words.format.monthName(month),
+                        })),
+                      },
+                    ),
+                  ),
+              ),
+            ];
+          },
         }[section]();
       };
 

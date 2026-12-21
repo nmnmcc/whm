@@ -62,6 +62,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Motivo",
     empty: "Seu crédito ainda não mudou.",
   },
+  statement: {
+    download: "Baixar (PDF)",
+  },
   payMethods: {
     intro: "O provedor de pagamento as guarda para você. Quando uma fatura vence, a forma cobrada por padrão a paga.",
     empty:

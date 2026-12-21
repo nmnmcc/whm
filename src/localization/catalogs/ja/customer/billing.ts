@@ -62,6 +62,9 @@ export const billing: CustomerTexts["billing"] = {
     reason: "内容",
     empty: "残高の変動はまだありません。",
   },
+  statement: {
+    download: "ダウンロード（PDF）",
+  },
   payMethods: {
     intro: "決済サービスが保管しています。請求書のお支払い期限になると、既定の決済方法で決済されます。",
     empty:

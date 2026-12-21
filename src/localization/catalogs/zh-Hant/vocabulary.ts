@@ -1,6 +1,16 @@
 import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
+  dataPart: {
+    profile: "資料和聯絡人",
+    orders: "訂單",
+    services: "服務",
+    domains: "網域",
+    billing: "帳單、報價和付款",
+    support: "工單",
+    mails: "郵件",
+    activity: "活動日誌",
+  },
   cycle: {
     free: "免費",
     onetime: "一次性",
@@ -111,13 +121,30 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   domainStatus: {
     pending: "待註冊",
+    pending_registration: "註冊中",
     pending_transfer: "轉入中",
     active: "正常",
     grace: "已過期，可續費",
+    redemption: "已過期，可贖回",
     expired: "已過期",
     cancelled: "已取消",
     transferred_away: "已轉出",
     fraud: "詐騙",
+  },
+  extensionLabel: {
+    hot: "熱門",
+    new: "新上市",
+    sale: "特價",
+  },
+  domainExtra: {
+    idProtection: "註冊資訊保護",
+    records: "DNS 記錄",
+    forwards: "郵件轉寄",
+  },
+  extraStatus: {
+    pending: "等待付款",
+    active: "正常",
+    ended: "已結束",
   },
   ticketStatus: {
     open: "新建立",
@@ -211,6 +238,10 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "轉入網域",
     renew: "續約網域",
     sync: "查詢網域狀態",
+    nameservers: "設定網域的名稱伺服器",
+    contacts: "設定網域的聯絡資料",
+    idProtection: "設定網域的註冊資訊保護",
+    forwards: "停止網域的郵件轉寄",
     charge: "自動扣款",
     taxId: "核驗稅號",
     taxIds: "重新核驗稅號",
@@ -218,5 +249,26 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     daily: "每日工作",
+    look: "檢查代管的網域",
+  },
+  leading: {
+    here: "指向其伺服器",
+    elsewhere: "指向別處",
+    nowhere: "未指向任何位址",
+    unknown: "未知",
+  },
+  certificateState: {
+    valid: "有效",
+    expiring: "即將到期",
+    invalid: "不受信任",
+    missing: "無",
+  },
+  unread: {
+    no_address: "該名稱沒有位址。",
+    not_public: "該名稱指向的位址不在網際網路上。",
+    no_answer: "網站未及時回應。",
+    no_certificate: "網站未提供憑證。",
+    no_end: "憑證未註明有效期限。",
+    failed: "連線至網站失敗。",
   },
 };

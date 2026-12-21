@@ -13,10 +13,13 @@ export const SearchForm = <M>(
   { messages: { common } }: Wording,
   { domain }: StoreTexts,
   {
+    category,
     name = "",
     problem,
   }: {
     readonly name?: string | undefined;
+    /** The category that the extensions were narrowed down to before. */
+    readonly category?: string | undefined;
     /** What is wrong with the name, if it cannot be one. */
     readonly problem?: string | undefined;
   },
@@ -42,6 +45,8 @@ export const SearchForm = <M>(
             "aria-describedby": problem === undefined ? undefined : id,
           }),
         ),
+        // The category that is shown stays when someone looks for another name.
+        category !== undefined && h.input.attrs({ type: "hidden", name: "category", value: category }),
         Button(h, { label: common.search, type: "submit" }),
       ),
       problem !== undefined && h.p.id(id).class("group-problem").children(problem),

@@ -2,6 +2,31 @@ import type { Messages } from "../../Messages.ts";
 
 export const report: Messages["report"] = {
   report: {
+    forecast: {
+      title: "Erwartete Verlängerungen",
+      about:
+        "Was aktive Dienste, Zusatzleistungen und Domains, die sich verlängern, in den nächsten zwölf Monaten einbringen, nach dem Monat ihrer Fälligkeit, wie vereinbart und abzüglich der Rabatte von Kundengruppen. Dienste, deren Kündigung beantragt ist, sind nicht enthalten.",
+    },
+    year_on_year: {
+      title: "Vergleich mit dem Vorjahr",
+      about:
+        "Nettoeinnahmen, neue Kundenkonten und Bestellungen jedes Monats neben demselben Monat ein Jahr zuvor. Kundenkonten und ihre Bestellungen zählen in der Währung des Kunden.",
+    },
+    countries: {
+      title: "Kundenkonten nach Land",
+      about:
+        "Nicht geschlossene Kundenkonten nach dem Land ihrer Adresse, und wie viele davon einen aktiven Dienst haben.",
+    },
+    lifetimes: {
+      title: "Laufzeit von Diensten",
+      about:
+        "Wie viele Dienste und Domains noch laufen und wie viele beendet sind, und wie viele Monate sie im Durchschnitt liefen: von ihrer Registrierung bis zu ihrem Ende oder bis heute. Zusatzleistungen sind nicht enthalten, da der Tag, an dem eine endet, nicht gespeichert wird.",
+    },
+    daily: {
+      title: "Arbeit nach Tagen",
+      about:
+        "Aufgegebene und angenommene Bestellungen, ausgestellte und bezahlte Rechnungen, eröffnete und beantwortete Anfragen sowie Kündigungsanträge an jedem Tag.",
+    },
     income: {
       title: "Einnahmen nach Monat",
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter.",
@@ -57,6 +82,16 @@ export const report: Messages["report"] = {
     },
     cancellations: { title: "Kündigungen", about: "Welche Dienste gekündigt wurden und warum." },
     domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen." },
+    domain_notices: {
+      title: "Ablaufhinweise",
+      about:
+        "Wer wann darüber benachrichtigt wurde, dass eine Domain abläuft oder abgelaufen ist, als Nachweis für Registries. Tage vor dem Ablauf sind negativ.",
+    },
+    hosted_domains: {
+      title: "Gehostete Domains",
+      about:
+        "Wohin die Namen gehosteter Domains bei der letzten Prüfung führten und welche Zertifikate ihre Websites zeigten – die, die Aufmerksamkeit brauchen, zuerst.",
+    },
     servers: { title: "Serverauslastung", about: "Wie viele Dienste auf jedem Server laufen." },
     support: {
       title: "Support nach Abteilung",
@@ -73,6 +108,22 @@ export const report: Messages["report"] = {
     opinions: { title: "Meinungen zu Anfragen", about: "Was die Kundschaft zu geschlossenen Anfragen gesagt hat." },
   },
   column: {
+    renewals: "Verlängerungen",
+    expected: "Erwartet",
+    netYearBefore: "Netto im Vorjahr",
+    newCustomersYearBefore: "Neue Kundenkonten im Vorjahr",
+    ordersYearBefore: "Bestellungen im Vorjahr",
+    customers: "Kundenkonten",
+    live: "Laufen noch",
+    ended: "Beendet",
+    months: "Monate im Durchschnitt",
+    newOrders: "Aufgegebene Bestellungen",
+    acceptedOrders: "Angenommene Bestellungen",
+    invoicesIssued: "Ausgestellte Rechnungen",
+    invoicesPaid: "Bezahlte Rechnungen",
+    ticketsOpened: "Eröffnete Anfragen",
+    ticketsAnswered: "Beantwortete Anfragen",
+    cancellations: "Kündigungsanträge",
     administrator: "Teammitglied",
     opinions: "Meinungen",
     givenOn: "Abgegeben am",
@@ -122,6 +173,9 @@ export const report: Messages["report"] = {
     reason: "Grund",
     registrar: "Registrar",
     expiresOn: "Läuft ab am",
+    daysFromExpiry: "Tage ab Ablauf",
+    recipient: "Empfänger",
+    sentOn: "Gesendet am",
     autoRenew: "Verlängert sich automatisch",
     server: "Server",
     module: "Modul",
@@ -133,6 +187,40 @@ export const report: Messages["report"] = {
     stillOpen: "Noch offen",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",
+    company: "Firma",
+    phone: "Telefon",
+    language: "Sprache",
+    group: "Kundengruppe",
+    status: "Status",
+    marketing: "Möchte Neuigkeiten und Angebote",
+    registeredOn: "Registriert am",
+    lastSignIn: "Letzte Anmeldung",
+    nextDue: "Nächste Fälligkeit",
+    recurring: "Wiederkehrender Betrag",
+    number: "Nummer",
+    issuedOn: "Ausgestellt am",
+    dueOn: "Fällig am",
+    paidOn: "Bezahlt am",
+    subtotal: "Zwischensumme",
+    taxes: "Steuern",
+    total: "Gesamtbetrag",
+    paid: "Bezahlt",
+    cycle: "Abrechnungszeitraum",
+    day: "Datum",
+    invoice: "Rechnung",
+    reference: "Referenz",
+    amount: "Betrag",
+    fee: "Gebühr",
+    description: "Buchungstext",
+    document: "Beleg",
+    debitAccount: "Sollkonto",
+    creditAccount: "Habenkonto",
+    leading: "Führt zu",
+    addresses: "Adressen",
+    certificate: "Zertifikat",
+    issuer: "Ausgestellt von",
+    validUntil: "Gültig bis",
+    checkedOn: "Geprüft am",
   },
   age: {
     not_due: "Nicht fällig",

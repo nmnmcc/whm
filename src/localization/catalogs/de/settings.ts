@@ -11,6 +11,7 @@ export const settings: Messages["settings"] = {
     maintenance: "Wartung",
     invoices: "Rechnungen",
     services: "Bestellungen und Dienste",
+    domains: "Domains",
     taxes: "Steuern",
     accounts: "Konten",
     affiliates: "Partnerprogramm",
@@ -18,6 +19,7 @@ export const settings: Messages["settings"] = {
     content: "Hilfe, Neuigkeiten und Netzwerk",
     mails: "E-Mails",
     automation: "Automatisierung",
+    books: "Buchhaltung",
   },
   setting: {
     companyName: { label: "Name des Unternehmens", help: "Steht auf Rechnungen, in E-Mails und oben auf jeder Seite." },
@@ -405,13 +407,69 @@ export const settings: Messages["settings"] = {
       label: "Stunde der täglichen Aufgaben",
       help: "Verlängerungen, Erinnerungen, Sperren und Ähnliches laufen einmal am Tag ab dieser Stunde in Ihrer Zeitzone.",
     },
+    domainNoticesBefore: {
+      label: "Hinweise vor dem Ablauf",
+      help: "Wie viele Tage vor dem Ablauf einer Domain Kunde und Inhaber benachrichtigt werden, zum Beispiel 30 und 7. Für generische Domains verlangt die ICANN einen Hinweis etwa einen Monat und einen etwa eine Woche vorher.",
+    },
+    domainNoticesAfter: {
+      label: "Hinweise nach dem Ablauf",
+      help: "Wie viele Tage nach dem Ablauf einer Domain sie benachrichtigt werden, zum Beispiel 3. Für generische Domains verlangt die ICANN einen Hinweis innerhalb von 5 Tagen.",
+    },
+    domainsDueBefore: {
+      label: "Verlängerungen von Domains werden fällig",
+      help: "Bei 0 an dem Tag, an dem die Domain abläuft. Ein paar Tage früher schaffen Luft, denn eine zu spät verlängerte Domain kann mehr kosten oder verloren gehen.",
+    },
     syncDomainsEvery: {
       label: "Domains prüfen alle",
       help: "Jede Domain wird mit den Angaben ihres Registrars verglichen.",
     },
+    syncComingEvery: {
+      label: "Erwartete Domains prüfen alle",
+      help: "Dasselbe für Registrierungen und Transfers, die eine Weile dauern. Kunden erfahren es, sobald eine Domain da ist.",
+    },
+    followRegistrars: {
+      label: "Angaben der Registrare übernehmen",
+      help: "Kennt ein Registrar ein anderes Ablaufdatum, einen anderen Zustand oder andere Nameserver, gilt das auch hier. Andernfalls stehen die Abweichungen in einer Liste, und das Team entscheidet über jede.",
+    },
+    internationalNames: {
+      label: "Namen in anderen Schriften verkaufen",
+      help: "Zum Beispiel bücher.example oder 例え.example. Nur, wo der Registrar der Domainendung sie registriert; Kunden geben die Sprache des Namens an, da manche Registrierungsstellen sie wissen wollen.",
+    },
     nameservers: {
       label: "Standard-Nameserver",
       help: "Für neue Domains, wenn bei der Bestellung keine angegeben werden. Ist das Feld leer, verwendet der Registrar seine eigenen.",
+    },
+    domainContact: {
+      label: "Kontakt für alle Domains",
+      help: "Wer sich für die Registrierungsstellen um Verwaltung, Technik und Rechnungen aller Domains kümmert. Ist niemand eingetragen, ist das der Inhaber der jeweiligen Domain.",
+    },
+    lateRenewals: {
+      label: "Abgelaufene Domains lassen sich noch verlängern",
+      help: "So lange, wie ihre Endung es vorsieht, und mit den Gebühren, die bei ihr stehen. Sonst ist eine Domain hier am Tag nach ihrem Ablauf verloren.",
+    },
+    customersRelease: {
+      label: "Kundenkonten dürfen Domains übergeben",
+      help: "Britische Domains gehen an das Tag eines anderen Registrars. Sonst kann das nur das Team.",
+    },
+    customersRemove: {
+      label: "Kundenkonten dürfen Domains löschen",
+      help: "Die Registrierungsstelle löscht die Domain vor ihrem Ablauf, sofern der Registrar das anbietet. Sonst kann das nur das Team veranlassen.",
+    },
+    premiumDomains: {
+      label: "Premium-Namen verkaufen",
+      help: "Für manche Namen verlangen Registrierungsstellen mehr als für andere. Im Shop steht dann, was Ihr Registrar verlangt, samt Ihrem Aufschlag, und die Namen lassen sich Jahr für Jahr bestellen und verlängern. Sonst wird darum gebeten, Ihnen zu schreiben.",
+    },
+    spotlight: {
+      label: "Endungen, die zuerst kommen",
+      help: "Eine pro Zeile, höchstens acht. Sie stehen bei jedem gesuchten Namen oben in den Ergebnissen, mit ihren Preisen.",
+    },
+    suggestions: {
+      label: "Anzahl der Vorschläge",
+      help: "Wie viele andere freie Namen bei einer Suche gezeigt werden. Mit 0 keine.",
+    },
+    suggestedExtensions: {
+      label: "Endungen für Vorschläge",
+      help: "Eine pro Zeile. Ist das Feld leer, sind es die ersten vier im Verkauf.",
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",
@@ -420,6 +478,14 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: {
       label: "Empfangene E-Mails aufbewahren",
       help: "Was an die Abteilungen geschrieben wird. Was in einer Anfrage steht, bleibt dort.",
+    },
+    bookAccounts: {
+      label: "Konten der Buchhaltung",
+      help: "Wohin das Journal und DATEV jede Art von Geld buchen. Alle haben gleich viele Stellen, wie in Ihrem Kontenrahmen.",
+    },
+    datev: {
+      label: "DATEV",
+      help: "Die Nummern, unter denen Ihr Steuerberater Sie führt, und der Monat, in dem Ihr Wirtschaftsjahr beginnt.",
     },
   },
   lookFile: {

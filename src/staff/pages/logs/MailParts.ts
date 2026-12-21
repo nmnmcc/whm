@@ -21,6 +21,12 @@ const icons: Readonly<Record<MailState, string>> = {
   withheld: "pause_circle",
 };
 
+/** Whether a mail has gone out. */
+export const MailBadge = <M>(h: Html.H<M>, { logs }: StaffTexts, mail: Pick<StaffMailEntry, "error" | "sentAt">) => {
+  const state = mailStateOf(mail);
+  return Badge(h, moods[state], logs.mails.states[state]);
+};
+
 /** The line of a mail in a list. What went well needs no word. */
 export const mailLine = ({ logs }: StaffTexts, mail: StaffMailEntry) => {
   const state = mailStateOf(mail);

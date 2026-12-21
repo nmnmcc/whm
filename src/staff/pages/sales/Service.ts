@@ -23,6 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Panel } from "./Panel.ts";
 import { ServiceForms } from "./ServiceForms.ts";
+import { ServiceLook } from "./ServiceLook.ts";
 
 class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
   ...queries,
@@ -131,6 +132,8 @@ export const Service = Html.component({
           ),
           Array.isReadonlyArrayNonEmpty(service.actions) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
+          // Only the domains of services that run are looked at.
+          status === "active" && domain !== null && ServiceLook(h, { props: { id } }),
           Array.isReadonlyArrayNonEmpty(options) &&
             h.section.class("stack").children(
               h.h2(own.options),

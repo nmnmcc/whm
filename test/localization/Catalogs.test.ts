@@ -11,7 +11,7 @@ import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { Suspension } from "#domain/Suspension";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, DocumentKind, PlanState } from "#domain/Vocabulary";
+import { CancelKind, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -33,6 +33,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
   email: ["ada@example.org"],
+  endsOn: ["2026-03-01"],
+  extensions: [1, 340],
+  extra: DomainExtra.literals,
   failures: [0, 1, 7],
   fee: [money],
   gateway: ["Stripe"],
@@ -49,6 +52,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   number: ["CN-9"],
   on: [true, false],
   order: ["ORD-17"],
+  parts: [["billing", "mails"]],
   payment: ["pi_1"],
   quote: ["QUO-3"],
   rate: [25_500],
@@ -56,10 +60,13 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   record: RecordKind.literals,
   reference: ["ch_9"],
   refund: ["re_5"],
+  registrar: ["Namecheap"],
   rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
   service: ["example.org"],
+  span: [{ from: "2026-01-01", until: "2026-03-31" }],
+  services: [1, 75],
   state: PlanState.literals,
   subject: ["Maintenance"],
   task: Task.literals,
@@ -93,7 +100,19 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   );
 
 /** Fields that a text says in words of its own, or that only refer to a record. */
-const inWords = HashSet.make("_tag", "action", "document", "hold", "kind", "language", "record", "state", "task");
+const inWords = HashSet.make(
+  "_tag",
+  "action",
+  "document",
+  "extra",
+  "hold",
+  "kind",
+  "language",
+  "parts",
+  "record",
+  "state",
+  "task",
+);
 
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>

@@ -1,0 +1,158 @@
+/**
+ * Everything that is kept about a customer, as one JSON file. Each part is
+ * some tables with all of their columns but secrets: what is sealed, and
+ * whatever is named a password, a secret or a token, so that a column that is
+ * added later is in the file unless it is one of those.
+ */
+import { type AnyColumn, getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
+import { Array, DateTime, Effect, Record, Result, Schema, Stream, String } from "effect";
+
+import { type DataPart, type DataQuery, partsOf } from "#domain/CustomerData";
+import type { CustomerId } from "#domain/Ids";
+
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { Account, auditAccount, Office } from "./Operation.ts";
+
+const {
+  activities,
+  allocations,
+  attachments,
+  billables,
+  cancelRequests,
+  contacts,
+  corrections,
+  creditEntries,
+  customers,
+  disputes,
+  domains,
+  emailLogs,
+  invoiceItems,
+  invoices,
+  jointPayments,
+  orders,
+  payMethods,
+  quoteItems,
+  quotes,
+  services,
+  taxIdChecks,
+  ticketReplies,
+  tickets,
+  transactions,
+} = tables;
+
+/** A table of a part, and which of its rows are the customer's. */
+interface Source {
+  readonly table: Table;
+  readonly mine: SQL;
+}
+
+const isSecret = (key: string, column: AnyColumn) =>
+  column.getSQLType() === "bytea" || /password|secret|token/i.test(key);
+
+/** The names of the columns of a table that never leave it. */
+const secretsOf = (table: Table) =>
+  Array.filterMap(Record.toEntries(getTableColumns(table)), ([key, column]) =>
+    isSecret(key, column) ? Result.succeed(column.name) : Result.failVoid,
+  );
+
+/** The rows of a table that belong to some rows of another. */
+const of = (table: Table, parent: AnyColumn, rows: SQL) => ({ table, mine: sql`${parent} in (${rows})` });
+
+const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
+  const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
+  const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
+  const repliesOf = sql`select ${ticketReplies.id} from ${ticketReplies}
+    join ${tickets} on ${tickets.id} = ${ticketReplies.ticketId} where ${tickets.customerId} = ${id}`;
+  return {
+    profile: {
+      customer: own(customers, customers.id),
+      contacts: own(contacts, contacts.customerId),
+      payMethods: own(payMethods, payMethods.customerId),
+      taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),
+    },
+    orders: { orders: own(orders, orders.customerId) },
+    services: {
+      services: own(services, services.customerId),
+      cancelRequests: of(
+        cancelRequests,
+        cancelRequests.serviceId,
+        sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`,
+      ),
+      billables: own(billables, billables.customerId),
+    },
+    domains: { domains: own(domains, domains.customerId) },
+    billing: {
+      invoices: own(invoices, invoices.customerId),
+      invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),
+      corrections: of(corrections, corrections.invoiceId, invoicesOf),
+      quotes: own(quotes, quotes.customerId),
+      quoteItems: of(
+        quoteItems,
+        quoteItems.quoteId,
+        sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`,
+      ),
+      transactions: own(transactions, transactions.customerId),
+      allocations: of(allocations, allocations.invoiceId, invoicesOf),
+      jointPayments: own(jointPayments, jointPayments.customerId),
+      creditEntries: own(creditEntries, creditEntries.customerId),
+      disputes: own(disputes, disputes.customerId),
+    },
+    support: {
+      tickets: own(tickets, tickets.customerId),
+      replies: of(
+        ticketReplies,
+        ticketReplies.ticketId,
+        sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`,
+      ),
+      // What files are called and how large they are. The files themselves are not in it.
+      attachments: of(attachments, attachments.replyId, repliesOf),
+    },
+    mails: { mails: own(emailLogs, emailLogs.customerId) },
+    activity: { activities: own(activities, activities.customerId) },
+  };
+};
+
+const Rows = Schema.Struct({ rows: Schema.Array(Schema.Unknown) });
+
+const decodeRows = Schema.decodeUnknownEffect(Rows);
+
+/** The rows of a table that are the customer's, each as an object of its columns. */
+const rowsOf = Effect.fnUntraced(function* ({ mine, table }: Source) {
+  const { stream } = yield* Database;
+  const secrets = secretsOf(table);
+  const [found] = yield* Stream.runCollect(
+    stream(sql`select coalesce(jsonb_agg(to_jsonb(${table}) - ${sql.param(secrets)}::text[]), '[]'::jsonb) as rows
+      from ${table} where ${mine}`),
+  );
+  return (yield* Effect.orDie(decodeRows(found))).rows;
+});
+
+/** The parts of what is kept about the customer as a file. Who asked for it is in the log. */
+export const file = Effect.fn("CustomerData.file")(function* (query: DataQuery) {
+  const { customer } = yield* Account;
+  const { now, today } = yield* Office;
+  const parts = partsOf(query);
+  yield* auditAccount({ _tag: "CustomerDataExported", parts });
+  const sources = sourcesOf(customer.id);
+  const written = yield* Effect.forEach(parts, (part) =>
+    Effect.map(
+      Effect.forEach(Record.toEntries(sources[part]), ([name, source]) =>
+        Effect.map(rowsOf(source), (rows) => [name, rows] as const),
+      ),
+      (each) => [part, Record.fromEntries(each)] as const,
+    ),
+  );
+  const content = yield* Effect.orDie(
+    Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+      customer: customer.id,
+      written: DateTime.formatIso(now),
+      parts: Record.fromEntries(written),
+    }),
+  );
+  return {
+    name: `${String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-")(customer.name)}-${today}.json`,
+    type: "application/json",
+    content: new TextEncoder().encode(content),
+  };
+});

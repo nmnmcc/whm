@@ -1,10 +1,22 @@
 /** The domains of the account, and what their customer does with them. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEntry, DomainFilter, DomainView } from "../Domains.ts";
+import {
+  DomainEntry,
+  DomainFilter,
+  DomainView,
+  ExtraOffer,
+  ManyDomains,
+  Renewable,
+  RenewableFilter,
+  RenewalChoice,
+} from "../Domains.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { InvoiceName } from "../Reference.ts";
+import { DomainExtra } from "../Vocabulary.ts";
 import { CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 import { registrarEndpoints } from "./Registrar.ts";
 
@@ -15,7 +27,37 @@ export class DomainsApi extends HttpApiGroup.make("domains")
   .add(
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
+    /** What can be renewed, the domains that expire first before the others. A renewal is ordered in a cart. */
+    HttpApiEndpoint.get("renewals", "/domains/renewals", {
+      query: RenewableFilter,
+      success: Page(Renewable),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /** For each of these domains the shortest renewal that can be ordered today, if there is one, to put into a cart. */
+    HttpApiEndpoint.post("renewMany", "/domains/renewals", {
+      payload: Schema.Struct({ ids: ManyDomains }),
+      success: Schema.Array(RenewalChoice),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
     ...registrarEndpoints,
+    /** What a domain can still get beside its name, with what each costs until the domain is renewed. */
+    HttpApiEndpoint.get("extras", "/domains/:id/extras", {
+      params,
+      success: Schema.Array(ExtraOffer),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /** Answers with the invoice after whose payment it is switched on, or with nothing if there is nothing to pay. */
+    HttpApiEndpoint.post("orderExtra", "/domains/:id/extras", {
+      params,
+      payload: Schema.Struct({ extra: DomainExtra }),
+      success: Schema.NullOr(InvoiceName),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /** Ends it with the term that is paid for, or at once if it costs nothing. */
+    HttpApiEndpoint.delete("endExtra", "/domains/:id/extras/:extra", {
+      params: { ...params, extra: DomainExtra },
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
   )
   .annotate(NeedsOfCustomer, "domains")
   .middleware(CustomerAccess) {}

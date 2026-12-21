@@ -3,6 +3,7 @@ import { Clock, Duration, Effect, MutableRef, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Automation from "#server/Automation";
+import * as Registration from "#server/Registration";
 import * as Worker from "#server/Worker";
 
 /* oxlint-disable effecttsgo/global-date, effecttsgo/global-date-in-effect -- This is the clock that the others read. */
@@ -37,5 +38,6 @@ export const passDay = Effect.gen(function* () {
   yield* set((yield* Clock.currentTimeMillis) + Duration.toMillis("1 day"));
   yield* Automation.run;
   yield* Worker.orderDaily;
+  yield* Registration.orderSyncs;
   yield* settled;
 });

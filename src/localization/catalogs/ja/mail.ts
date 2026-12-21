@@ -175,6 +175,13 @@ export const mail: Messages["mail"] = {
         "ドメインの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    DomainTransferBegun: {
+      subject: "ドメイン {{domain}} の移管を開始しました",
+      body: letter(
+        "ドメイン {{domain}} の当社への移管を申請しました。完了まで数日かかることがあります。現在のレジストラから、承認を求めるメールが届く場合があります。",
+        "完了しましたら、あらためてお知らせします。状況はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     DomainTransferred: {
       subject: "ドメイン {{domain}} の移管が完了しました",
       body: letter(
@@ -182,11 +189,43 @@ export const mail: Messages["mail"] = {
         "ドメインの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    DomainTransferFailed: {
+      subject: "ドメイン {{domain}} の移管に失敗しました",
+      body: letter(
+        "ドメイン {{domain}} を当社へ移管できませんでした。{{#reason}}レジストラから次の理由が示されています。\n{{reason}}{{/reason}}",
+        "現在のレジストラでドメインがロックされたままになっているか、認証コードの有効期限が切れていることがよくあります。解決しましたらお知らせください。移管をあらためて開始します。",
+        "ドメインはこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     DomainRenewed: {
       subject: "ドメイン {{domain}} を更新しました",
       body: letter(
         "ドメイン {{domain}} を更新しました。{{#expiresOn}}新しい有効期限は {{expiresOn}} です。{{/expiresOn}}",
         "ドメインの管理はこちらから行えます。\n{{link}}",
+      ),
+    },
+    DomainExpiring: {
+      subject: "ドメイン {{domain}} の有効期限は {{expiresOn}} です",
+      body: letter(
+        "ドメイン {{domain}} の有効期限は {{expiresOn}} です。",
+        "{{renewal}}",
+        given("link", "ドメインの管理はこちらから行えます。\n{{link}}"),
+      ),
+    },
+    DomainExpired: {
+      subject: "ドメイン {{domain}} の有効期限が切れました",
+      body: letter(
+        "ドメイン {{domain}} は {{expiresOn}} に有効期限を迎えました。このドメインを使うウェブサイトやメールアドレスは、利用できなくなっている可能性があります。",
+        "{{renewableUntil}} までは更新できます。それを過ぎるとドメインが失われ、ほかの人が登録できるようになることがあります。",
+        "{{renewal}}",
+        given("link", "ドメインの管理はこちらから行えます。\n{{link}}"),
+      ),
+    },
+    DomainEnded: {
+      subject: "ドメイン {{domain}} は更新できなくなりました",
+      body: letter(
+        "ドメイン {{domain}} は {{expiresOn}} に有効期限を迎え、期間内に更新されませんでした。当社で更新することはできなくなりました。",
+        "レジストリがドメインを解放すると、誰でも登録できるようになります。",
       ),
     },
     TicketOpened: {
@@ -241,6 +280,14 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    Statement: {
+      subject: "取引明細書：{{period}}",
+      body: letter(
+        "{{period}} の取引明細書を添付いたします。",
+        "期末差引残高：{{closing}}",
+        given("link", "こちらからもご確認いただけます：\n{{link}}"),
+      ),
+    },
     TaxIdUnknown: {
       subject: "VAT 番号を確認できませんでした",
       body: letter(
@@ -272,6 +319,10 @@ export const mail: Messages["mail"] = {
         "{{message}}",
         "{{link}}",
       ),
+    },
+    StaffDomains: {
+      subject: "レジストラとの差異",
+      body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
     },
     StaffTicketRule: {
       subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
@@ -334,6 +385,12 @@ export const mail: Messages["mail"] = {
     body: letter("このメールは、メールアカウント {{account}} から送信されました。正しく動作しています。"),
   },
   item: (description, amount) => `${description}：${amount}`,
+  findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
+  renewal: {
+    automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
+    paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",
+    off: "自動更新はオフになっています。ドメインを引き続きご利用になる場合は、期限までに更新してください。",
+  },
   unsubscribe:
     "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
   sample: {

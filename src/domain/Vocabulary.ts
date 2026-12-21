@@ -56,6 +56,8 @@ export const InvoiceItemKind = Schema.Literals([
   "domain_register",
   "domain_transfer",
   "domain_renew",
+  "domain_late",
+  "domain_extra",
   "upgrade",
   "late_fee",
   "funds",
@@ -118,12 +120,18 @@ export type CancelKind = typeof CancelKind.Type;
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 
-/** In its `grace` period an expired domain can still be renewed. */
+/**
+ * In its `grace` period an expired domain can still be renewed like any other.
+ * In `redemption` the registry is about to delete it, and wants more to give
+ * it back.
+ */
 export const DomainStatus = Schema.Literals([
   "pending",
+  "pending_registration",
   "pending_transfer",
   "active",
   "grace",
+  "redemption",
   "expired",
   "cancelled",
   "transferred_away",
@@ -131,9 +139,25 @@ export const DomainStatus = Schema.Literals([
 ]);
 export type DomainStatus = typeof DomainStatus.Type;
 
+/** A domain that the registrar was told to get, and that the registry has not given yet. */
+export const ComingDomainStatus = DomainStatus.pick(["pending_registration", "pending_transfer"]);
+export const isComingDomain = Schema.is(ComingDomainStatus);
+
 /** A domain that exists for its customer and is therefore billed. */
-export const LiveDomainStatus = DomainStatus.pick(["active", "grace"]);
+export const LiveDomainStatus = DomainStatus.pick(["active", "grace", "redemption"]);
 export const isLiveDomain = Schema.is(LiveDomainStatus);
+
+/** What a domain can have beside its name, each for a price of its own. Their names are those of the abilities of registrars. */
+export const DomainExtra = Schema.Literals(["idProtection", "records", "forwards"]);
+export type DomainExtra = typeof DomainExtra.Type;
+
+/** What draws attention to an extension in the store. */
+export const ExtensionLabel = Schema.Literals(["hot", "new", "sale"]);
+export type ExtensionLabel = typeof ExtensionLabel.Type;
+
+/** A `pending` one waits for its payment. */
+export const ExtraStatus = Schema.Literals(["pending", "active", "ended"]);
+export type ExtraStatus = typeof ExtraStatus.Type;
 
 /** The statuses that wsctl gives to tickets by itself. An operator can have more. */
 export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
@@ -247,7 +271,7 @@ export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subje
 export type MailFilterKind = typeof MailFilterKind.Type;
 
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "disputes"]);
+export const StaffNotice = Schema.Literals(["tickets", "orders", "failures", "domains", "disputes"]);
 export type StaffNotice = typeof StaffNotice.Type;
 
 /** Who did something, for the audit log. */

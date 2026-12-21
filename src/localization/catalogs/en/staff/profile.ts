@@ -18,6 +18,7 @@ export const profile = {
       orders: "New orders",
       failures: "Failed tasks",
       disputes: "Disputed payments",
+      domains: "Differences at registrars",
     },
   },
   keys: {

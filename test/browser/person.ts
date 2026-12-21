@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Effect, String } from "effect";
+import { Array, Effect, Schedule, String } from "effect";
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
@@ -50,7 +50,11 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
       .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
   );
   yield* asked(() => page.setViewportSize(narrow));
-  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
+  // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
+  // what stays too wide for a while does not fit.
+  const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth")).pipe(
+    Effect.repeat({ while: (isTooWide) => isTooWide === true, schedule: Schedule.spaced("50 millis"), times: 20 }),
+  );
   return [
     ...Array.flatMap(violations, ({ help, nodes }) =>
       Array.map(nodes, ({ html }) => `${help}: ${String.takeLeft(200)(html)}`),

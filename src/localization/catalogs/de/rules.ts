@@ -67,6 +67,9 @@ export const rule: Messages["rule"] = {
   picture_unsafe:
     "Diese Zeichnung enthält mehr als Formen und Text, etwa ein Skript oder etwas von einer anderen Adresse. Speichern Sie sie als einfaches SVG oder als PNG.",
   auth_code_required: "Für den Transfer dieser Domain wird ihr Transfercode benötigt.",
+  books_not_set_up: "Die Konten der Buchhaltung sind noch nicht festgelegt.",
+  books_rate_without_account:
+    "Eine Rechnung dieses Zeitraums hat einen Steuersatz, für den kein Erlöskonto festgelegt ist.",
   cancellation_not_offered: "Dienste können hier nicht gekündigt werden. Bitte schreiben Sie uns.",
   credentials_wrong: "Die Adresse oder das Passwort ist falsch.",
   credit_above_maximum: "So viel Guthaben kann derzeit nicht aufgeladen werden.",
@@ -74,14 +77,27 @@ export const rule: Messages["rule"] = {
   credit_needs_order: "Guthaben kann nur mit einer aktiven Bestellung aufgeladen werden.",
   correction_exceeds_invoice: "Das ist mehr, als von der Rechnung übrig ist.",
   currency_not_offered: "Diese Währung ist nicht verfügbar.",
+  currency_without_rate:
+    "Der Registrar berechnet in einer Währung, für die hier kein Wechselkurs hinterlegt ist. Legen Sie sie zuerst unter „Währungen“ an.",
   cycle_not_offered: "Dieser Abrechnungszeitraum ist nicht verfügbar.",
+  datev_not_set_up: "Berater- und Mandantennummer für DATEV sind noch nicht festgelegt.",
+  datev_span_in_two_years: "Eine DATEV-Datei umfasst nur Tage eines Wirtschaftsjahres.",
   department_closed: "Diese Abteilung nimmt Ihre Anfrage nicht entgegen.",
+  domain_extra_missing: "Die Domain hat diese Zusatzleistung nicht.",
+  domain_extra_not_offered: "Diese Zusatzleistung gibt es für die Domain nicht, oder sie hat sie bereits.",
   due_too_early: "Wählen Sie heute oder einen späteren Tag, der nicht vor dem Fälligkeitsdatum auf der Rechnung liegt.",
   due_day_out_of_reach:
     "Wählen Sie einen Tag nach der nächsten Fälligkeit, höchstens einen Abrechnungszeitraum später.",
-  domain_not_active: "Die Domain ist nicht aktiv.",
   domain_not_available: "Diese Domain kann nicht mehr registriert werden.",
   domain_not_in_state: "Der Status der Domain lässt das nicht zu.",
+  domain_not_renewable:
+    "Diese Domain lässt sich zurzeit nicht verlängern: Es ist noch zu früh oder schon zu spät dafür, oder sie gehört zu einem anderen Konto.",
+  premium_yearly:
+    "Namen, für die die Registrierungsstelle mehr verlangt, lassen sich nur für jeweils ein Jahr bestellen und verlängern.",
+  domain_ascii_only:
+    "Mit dieser Domainendung registrieren wir nur Namen aus den Buchstaben a bis z, Ziffern und Bindestrichen.",
+  domain_language: "Nur ein Name mit anderen Buchstaben als a bis z hat eine Sprache.",
+  domain_misfit: "Namen dieser Länge registrieren wir mit dieser Domainendung nicht.",
   domain_not_offered: "Wir bieten diese Domain für diese Laufzeit nicht an.",
   domain_required: "Dieses Produkt braucht einen Domainnamen.",
   download_empty: "Wählen Sie eine Datei aus, oder geben Sie die Adresse an, unter der sie liegt.",
@@ -109,6 +125,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar oder der Mailserver unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter oder der Mailserver ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   number_given: "Diese oder eine höhere Nummer wurde bereits vergeben. Nummern steigen nur.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
   option_quantity_out_of_range: "Eine der gewählten Mengen liegt außerhalb des zulässigen Bereichs.",

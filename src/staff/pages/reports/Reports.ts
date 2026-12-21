@@ -22,6 +22,8 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   income: { area: "money", icon: "bar_chart" },
   gateways: { area: "money", icon: "credit_card" },
   recurring: { area: "money", icon: "autorenew" },
+  forecast: { area: "money", icon: "event_upcoming" },
+  year_on_year: { area: "money", icon: "compare_arrows" },
   taxes: { area: "money", icon: "percent" },
   tax_by_country: { area: "money", icon: "public" },
   reverse_charge: { area: "money", icon: "swap_horiz" },
@@ -29,11 +31,16 @@ const listed: Readonly<Record<ReportName, Listed>> = {
   credit: { area: "money", icon: "account_balance_wallet" },
   products: { area: "customers", icon: "inventory_2" },
   customers: { area: "customers", icon: "person_add" },
+  countries: { area: "customers", icon: "flag" },
+  lifetimes: { area: "customers", icon: "timelapse" },
   top_customers: { area: "customers", icon: "star" },
   promotions: { area: "customers", icon: "sell" },
   affiliates: { area: "customers", icon: "handshake" },
   cancellations: { area: "customers", icon: "event_busy" },
+  daily: { area: "operations", icon: "today" },
   domains: { area: "operations", icon: "language" },
+  domain_notices: { area: "operations", icon: "mark_email_read" },
+  hosted_domains: { area: "operations", icon: "travel_explore" },
   servers: { area: "operations", icon: "dns" },
   support: { area: "operations", icon: "support_agent" },
   tags: { area: "operations", icon: "label" },
@@ -78,16 +85,40 @@ export const Reports = Html.component({
                     };
                   }),
                 ),
-              })).concat({
-                title: own.areas.logs,
-                places: Array.map(logs, ({ href, icon, tag }) => ({
-                  title: titles[tag],
-                  about: own.logs[tag],
-                  icon,
-                  href: href(),
-                  contents: [],
-                })),
-              }),
+              })).concat(
+                {
+                  title: own.areas.files,
+                  // Both need what reports need.
+                  places: visit.sees("Exports")
+                    ? [
+                        {
+                          title: titles.Exports,
+                          about: own.exports.about,
+                          icon: "table_view",
+                          href: StaffRoute.Exports.href(),
+                          contents: [],
+                        },
+                        {
+                          title: titles.Books,
+                          about: own.books.about,
+                          icon: "menu_book",
+                          href: StaffRoute.Books.href(),
+                          contents: [],
+                        },
+                      ]
+                    : [],
+                },
+                {
+                  title: own.areas.logs,
+                  places: Array.map(logs, ({ href, icon, tag }) => ({
+                    title: titles[tag],
+                    about: own.logs[tag],
+                    icon,
+                    href: href(),
+                    contents: [],
+                  })),
+                },
+              ),
             },
           }),
         ),
