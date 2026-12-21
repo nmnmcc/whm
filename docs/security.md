@@ -304,10 +304,12 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 
 ## Where wsctl goes
 
-wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Those that lead
-somewhere by an address that staff type in freely are [notifications](notifications.md#who-may-do-this). They go to the
-internet only, unless you open a network of your own with
-[`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead).
+wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
+by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
+registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, and the websites of hosted domains
+whose certificates wsctl reads. These go to the internet only, notifications also to a network of your own that you open
+with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
+checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 ## What the pages allow
 

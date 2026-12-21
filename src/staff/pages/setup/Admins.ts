@@ -20,21 +20,16 @@ import { covers } from "#domain/Permission";
 import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
-import { commands, portraitAt, queries } from "../../Client.ts";
+import { commands, portraitAt } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { noticesIn } from "../profile/Notices.ts";
 import { ListDepartments } from "../support/Desk.ts";
-import { ListRoles } from "./Parts.ts";
+import { ListAdmins, ListRoles } from "./Parts.ts";
 
 const group = "admins";
 
-class ListAdmins extends UiHttpApi.QueryService<ListAdmins>()("staff/ListAdmins", {
-  ...queries,
-  group,
-  endpoint: "list",
-}) {}
 class AddAdmin extends UiHttpApi.CommandService<AddAdmin>()("staff/AddAdmin", {
   ...commands,
   group,

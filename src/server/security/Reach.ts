@@ -3,7 +3,7 @@
  * such as that of a web hook, shall not learn with it what listens beside
  * wsctl or in its network, so such an address leads to the internet only.
  */
-import { Array, Config, Context, Effect, Layer, Result, Schema, String } from "effect";
+import { Array, Config, Context, Effect, Layer, Result, Schema } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
 
 /** What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them. */
@@ -60,20 +60,18 @@ export class Reach extends Context.Service<
   {
     /** Whether there is any besides the internet, in which case an address may do without encryption. */
     readonly isWider: boolean;
-    /** Whether a connection may be made to an address. One without encryption never goes through the internet. */
+    /** Whether a connection may be made to an IP address. One without encryption never goes through the internet. */
     readonly admits: (address: string, isEncrypted: boolean) => boolean;
   }
 >()("wsctl/server/security/Reach") {
   static readonly within = (networks: ReadonlyArray<IpNetwork.IpNetwork>) =>
     Reach.of({
       isWider: Array.isReadonlyArrayNonEmpty(networks),
-      admits: (text, isEncrypted) => {
-        const address = String.replace(/^\[(.*)\]$/, "$1")(text);
-        return Result.match(NetAddress.ipFromString(address), {
+      admits: (address, isEncrypted) =>
+        Result.match(NetAddress.ipFromString(address), {
           onFailure: () => false,
           onSuccess: (ip) => isAmong(networks, ip) || (isEncrypted && isPublic(address)),
-        });
-      },
+        }),
     });
 
   /**

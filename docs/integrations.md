@@ -521,7 +521,8 @@ the registry itself: at the RDAP server that IANA lists for the extension, or at
 name, such as `No match for`. If the registry does not answer, or answers neither that the name is free nor with a
 record of it, the name is shown as one that staff check, and the order is taken all the same.
 
-wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked.
+wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
+an address that a server redirects to there.
 
 When such a domain is paid, wsctl writes what is to be done into **Overview → To-do**, and who chooses **Work on domains
 that wsctl leaves to you** in their profile gets a mail. Register the domain, then choose **Edit the domain** and enter

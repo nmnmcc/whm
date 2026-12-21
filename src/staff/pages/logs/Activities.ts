@@ -16,6 +16,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListAdmins } from "../setup/Parts.ts";
 import { activityText } from "./ActivityText.ts";
 import { Days, LogLine, NoEntries } from "./Log.ts";
 
@@ -23,11 +24,6 @@ class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/Lis
   ...queries,
   group: "logs",
   endpoint: "activities",
-}) {}
-class ListColleagues extends UiHttpApi.QueryService<ListColleagues>()("staff/ListColleagues", {
-  ...queries,
-  group: "admins",
-  endpoint: "list",
 }) {}
 
 /** Who did something, at a glance. */
@@ -47,7 +43,7 @@ export const Activities = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     activities: { query: ListActivities, args: ({ props }) => ({ query: props.route.search }) },
-    admins: { query: ListColleagues, args: ({ reads: { visit } }) => (visit.sees("Admins") ? {} : undefined) },
+    admins: { query: ListAdmins, args: ({ reads: { visit } }) => (visit.sees("Admins") ? {} : undefined) },
   },
 })
   .make({
@@ -133,4 +129,4 @@ export const Activities = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListActivities.layer, ListColleagues.layer]));
+  .pipe(Component.provide([ListActivities.layer, ListAdmins.layer]));
