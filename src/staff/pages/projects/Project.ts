@@ -210,7 +210,7 @@ export const Project = Html.component({
         Loaded(h, words, h.queries.log, (found) =>
           h.div.class("stack").children(
             Array.isReadonlyArrayEmpty(found.entries)
-              ? h.p.class("faint").children(common.nothing)
+              ? h.p.class("empty").children(common.nothing)
               : h.ul
                   .class("brief")
                   .children(

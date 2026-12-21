@@ -143,7 +143,7 @@ export const Project = Html.component({
                   h,
                   { title: parts.messages },
                   Array.isReadonlyArrayEmpty(project.messages)
-                    ? h.p.class("faint").children(own.noMessages)
+                    ? h.p.class("empty").children(own.noMessages)
                     : h.div.attrs({ role: "log", "aria-label": parts.messages }).children(
                         h.ol.class("conversation").children(
                           ...Array.map(project.messages, (message) =>

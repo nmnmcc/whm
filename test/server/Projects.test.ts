@@ -1,7 +1,7 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Redacted, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Redacted, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -24,6 +24,7 @@ import * as Reports from "#server/Reports";
 import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
 import { proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
@@ -398,6 +399,50 @@ layer(services, { buildPerTest: true })("Projects of customers", (test) => {
       // Who may not see projects is refused, as with any part of an account that the owner keeps from them.
       assert.strictEqual((yield* ask("/api/projects", max, lena)).status, 403);
       assert.strictEqual((yield* ask(`/api/projects/${shop}`, max, lena)).status, 403);
+    }),
+  );
+});
+
+/** The letters to a member of staff, whose address begins with their name. */
+const lettersTo = (name: string) =>
+  Effect.map(
+    Post.letters,
+    Array.filter(({ recipient }) => String.startsWith(`${name}@`)(recipient)),
+  );
+
+layer(Post.layer, { buildPerTest: true })("Mails about projects", (test) => {
+  test.effect("tell what happened and quote who named the reader, each in the language of the reader", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const grace = yield* addMember("Grace");
+      yield* addMember("Alan");
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.admins).set({ language: "de" }).where(eq(tables.admins.id, grace.id)),
+        ),
+      );
+      const id = yield* begin(ada, { title: "Shop relaunch", assigneeId: grace.id });
+      yield* World.work;
+      yield* Post.clear;
+      yield* by(ada, (who) =>
+        Projects.post(id, { message: "@Grace, @Alan: could you check the <b>copy</b>?", toCustomer: false }, who),
+      );
+      const task = yield* addTask(ada, id, "Proofread the copy");
+      yield* by(ada, (who) => Projects.tick(id, task, true, who));
+      yield* World.work;
+
+      const [named, added, done] = yield* lettersTo("grace");
+      assert.strictEqual(named?.subject, "Ada nennt Sie: Shop relaunch");
+      assert.include(named?.text, "@Grace, @Alan: could you check the <b>copy</b>?");
+      assert.include(named?.html, "could you check the &lt;b&gt;copy&lt;/b&gt;?");
+      assert.include(added?.text, "Aufgabe „Proofread the copy“ zum Projekt „Shop relaunch“ hinzugefügt");
+      assert.include(done?.text, "als erledigt markiert");
+      assert.deepStrictEqual(Array.map(yield* lettersTo("alan"), Struct.get("subject")), [
+        "Ada names you: Shop relaunch",
+        "News: Shop relaunch",
+        "News: Shop relaunch",
+      ]);
     }),
   );
 });
