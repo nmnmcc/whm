@@ -2,10 +2,12 @@
 import type { Html } from "effect/ui/html";
 
 import { OptionalAddressFields } from "#components/Address";
+import { QuestionFields } from "#components/CustomFields";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
-import type { NewCustomer } from "#domain/Accounts";
+import { NewCustomer } from "#domain/Accounts";
+import { type AskedField, withQuestions } from "#domain/CustomFields";
 import type { Reading, SiteView } from "#domain/Site";
 
 import type { Reads as Shared } from "./Frame.ts";
@@ -14,12 +16,17 @@ interface Reads extends Shared {
   readonly visit: Shared["visit"] & { readonly site: SiteView; readonly reading: Reading };
 }
 
+/** What staff write down about a customer, with the custom fields in place of the answers that are sent. */
+export const StaffProfile = withQuestions(NewCustomer.fields);
+
 export const ProfileInputs = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   /** The part of the form that holds all this. */
-  profile: Form.Cell<typeof NewCustomer.Encoded, Whole>,
+  profile: Form.Cell<typeof StaffProfile.Encoded, Whole>,
+  /** The custom fields of customers. */
+  asked: ReadonlyArray<AskedField>,
 ) => {
   const own = texts.customers.fields;
   return h.div.class("stack").children(
@@ -44,5 +51,6 @@ export const ProfileInputs = <M, Whole extends object>(
       options: currencies(words, visit.site.currencies),
     }),
     fields.checkbox(Form.at(profile, "marketing"), { label: own.marketing, hint: own.marketingHint }),
+    ...QuestionFields(h, words, fields, Form.at(profile, "questions"), asked),
   );
 };

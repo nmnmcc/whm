@@ -16,6 +16,7 @@ import {
   Schema,
   type SchemaAST,
   type SchemaIssue,
+  String,
   Struct,
 } from "effect";
 import { RE2JS } from "re2js";
@@ -288,6 +289,22 @@ export const questionOf = ({ key, required, shape }: AskedField, kept?: Kept): Q
 /** The questions that a form asks of fields, with what is kept of them already. */
 export const questionsOf = (fields: ReadonlyArray<FilledField>): ReadonlyArray<Question> =>
   Array.map(fields, (field) => questionOf(field, field.value));
+
+/**
+ * Values that the address of a page gives, each as `key:value`, such as
+ * `tax_office:Berlin`, so that a link can fill in what its reader is known
+ * to answer. A box is ticked by any value. A password is never taken from an
+ * address, which others read.
+ */
+export const Given = Schema.String.check(Schema.isMaxLength(longest + 41));
+
+/** The questions that a form asks of fields that are new, with what the address of the page gives. */
+export const givenTo = (fields: ReadonlyArray<AskedField>, given: ReadonlyArray<string>): ReadonlyArray<Question> =>
+  Array.map(fields, (field) => {
+    const prefix = `${field.key}:`;
+    const value = Array.findFirst(given, String.startsWith(prefix)).pipe(Option.map(String.slice(prefix.length)));
+    return questionOf(field, field.shape._tag === "Tick" ? Option.isSome(value) : Option.getOrElse(value, () => ""));
+  });
 
 /** What a form holds that sends answers to fields: their questions in their place, which carry the rules. */
 export const withQuestions = <Fields extends Schema.Struct.Fields>(fields: Fields) =>

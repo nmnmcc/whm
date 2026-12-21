@@ -18,6 +18,7 @@ import type { FieldPlaceholder } from "#domain/Support";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { asked } from "./Operation.ts";
 
 const { fields, fieldValues, ticketPlans, ticketRules } = tables;
 
@@ -59,6 +60,21 @@ export const shown = Effect.fnUntraced(function* (ticket: Ticket, asking: Asking
     fields: yield* CustomFields.filledFields(whoseOf(ticket), asking),
     keptFields: Array.filter(Array.flatten(kept), isFilled),
   };
+});
+
+/**
+ * A password that was filled in for a ticket, for staff who need it. It is
+ * found by the ID of its field, as what was kept from another department can
+ * have the same key.
+ */
+export const password = Effect.fnUntraced(function* (
+  { customerId, id }: Pick<Ticket, "id"> & { readonly customerId: CustomerId | null },
+  fieldId: FieldId,
+) {
+  const { read } = yield* Database;
+  const field = yield* asked(read.query.fields.findFirst({ where: { id: fieldId } }));
+  const departmentId = yield* asked(Effect.succeed(field.departmentId ?? undefined));
+  return yield* CustomFields.password({ _tag: "Ticket", ticketId: id, departmentId }, field.key, customerId);
 });
 
 /** Takes what is filled in for the fields of a ticket. Answers the names of those that changed. */
@@ -116,8 +132,8 @@ const isOfKind = (shape: FilledField["shape"], value: FieldSetting["value"]): bo
  * Answers the field.
  */
 export const checkSetting = Effect.fnUntraced(function* (departmentId: DepartmentId, { fieldId, value }: FieldSetting) {
-  const asked = yield* CustomFields.askedFields({ _tag: "Department", departmentId }, "staff");
-  const field = Array.findFirst(asked, ({ id, shape }) => id === fieldId && shape._tag !== "Password");
+  const settable = yield* CustomFields.askedFields({ _tag: "Department", departmentId }, "staff");
+  const field = Array.findFirst(settable, ({ id, shape }) => id === fieldId && shape._tag !== "Password");
   if (Option.isNone(field)) return yield* new Refused({ rule: "field_not_settable", part: "does.field" });
   if (!isOfKind(field.value.shape, value) || !Schema.is(Questions)([questionOf(field.value, value)])) {
     return yield* new Refused({ rule: "field_answer", detail: field.value.key, part: "does.field.value" });

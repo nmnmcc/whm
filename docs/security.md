@@ -295,8 +295,9 @@ asked; say so in your privacy policy.
 ## Secrets
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
-It is never shown again, not to staff either. There are two exceptions: the password of a service, which staff with the
-right permission can look at, and the log keeps that they did, and the transfer code of a domain. A new password that a
+It is never shown again, not to staff either. There are two exceptions: passwords of services and those that customers filled into
+[custom fields](fields.md#passwords), which staff with the right permission can look at, and the log keeps that they did, and the
+transfer code of a domain. A new password that a
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
@@ -360,7 +361,8 @@ If you find a hole in wsctl, please tell the maintainers before you tell everyon
 ## Personal data
 
 wsctl stores of a person who signs in: name, address, language, and when and from which IP address they last did. It
-stores of a customer: name, company, addresses, phone number and tax number; what they ordered, paid and wrote; the
+stores of a customer: name, company, addresses, phone number and tax number; what your [custom fields](fields.md) ask; what they
+ordered, paid and wrote; the
 mails that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the

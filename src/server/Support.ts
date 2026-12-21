@@ -1120,6 +1120,11 @@ export const staffFill = Effect.fn("Support.staffFill")(function* (id: TicketId,
   );
 });
 
+/** A password that was filled in for a custom field of a ticket. The log keeps that it was shown. */
+export const showPassword = Effect.fn("Support.showPassword")(function* (id: TicketId, fieldId: FieldId) {
+  return yield* asStaff(id, (ticket) => TicketFields.password(ticket, fieldId));
+});
+
 /** Answers a ticket, or adds a note to it. Answers what has happened to it last now. */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,

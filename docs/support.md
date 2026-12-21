@@ -49,20 +49,17 @@ answer.
 ## What a department asks
 
 A department can ask for more than a subject and a message, such as the name of a server or the version of a program: its
-custom fields, under **Setup → Custom fields**. They are asked when a ticket is opened there, by a customer, by a visitor, by
-your staff and through [the API](api.md), and checked in the same way everywhere:
-
-- A **required** field has to be filled in by customers and visitors. Staff may leave it empty.
-- A field **only for staff** is not asked of customers and visitors, and they never see it.
-- A **password** is sealed as every secret in wsctl. The ticket shows that there is one, but nobody can read it again, not
-  even your staff. So ask for none that they would have to type in somewhere.
+[custom fields](fields.md), under **Setup → Custom fields**. They are asked when a ticket is opened there, by a customer, by a
+visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors are asked what customers
+are asked, and see as little of what is **Only for staff**.
 
 A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
 required ones, until somebody fills them in.
 
 The fields stand beside the conversation, on both sides, and both can change them at any time: customers and visitors their
 own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
-happened**, with the names of the fields, but never with what they hold.
+happened**, with the names of the fields, but never with what they hold. Whoever may change tickets can look at a
+[password](fields.md#passwords) that was filled in there.
 
 When a ticket moves to another department, that department's fields are asked from then on. What was filled in for the
 former department stays with the ticket, and both sides see it apart, but nobody can change it any more. If the ticket moves

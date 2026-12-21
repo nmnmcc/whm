@@ -5,13 +5,14 @@ import { TestClock } from "effect/testing";
 import { noAction, type TicketRuleInput } from "#domain/Automation";
 import { type Answers, type FieldInput, FieldKey, type FilledField } from "#domain/CustomFields";
 import { besideFiles } from "#domain/Files";
-import type { AdminId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
+import type { AdminId, CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { type StaffTicketView, TicketInput, type TicketNumber, type TicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
 import * as Automation from "#server/Automation";
 import * as CustomFields from "#server/CustomFields";
+import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketFields from "#server/TicketFields";
 
@@ -74,6 +75,24 @@ const fill = (id: CustomerId, ticket: TicketView, answers: Answers) =>
 
 const staffFill = (admin: AdminId, ticket: TicketId, answers: Answers) =>
   operation(Support.staffFill(ticket, { answers })).pipe(asAdmin(admin));
+
+const moveTo = Effect.fnUntraced(function* (admin: AdminId, id: TicketId, departmentId: DepartmentId) {
+  const { assignee, service, status, ...ticket } = yield* staffView(admin, id);
+  yield* operation(
+    Filing.edit(id, {
+      subject: ticket.subject,
+      departmentId,
+      priority: ticket.priority,
+      pinned: ticket.pinned,
+      tags: ticket.tags,
+      closedBy: ticket.closedBy,
+      copies: ticket.copies,
+      status: status.id,
+      assigneeId: assignee?.id ?? null,
+      serviceId: service?.id ?? null,
+    }),
+  ).pipe(asAdmin(admin));
+});
 
 layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
   test.effect("are asked when a ticket is opened, and bind customers and visitors but not staff", () =>
@@ -194,34 +213,44 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       const sales = yield* addDepartment("Sales");
       yield* define(sales, field("contract"));
       const opened = yield* ask(id, desk, { server_name: text("web1") });
-      const moveTo = (departmentId: DepartmentId) =>
-        Effect.gen(function* () {
-          const { assignee, service, status, ...ticket } = yield* staffView(admin, opened.id);
-          yield* operation(
-            Filing.edit(opened.id, {
-              subject: ticket.subject,
-              departmentId,
-              priority: ticket.priority,
-              pinned: ticket.pinned,
-              tags: ticket.tags,
-              closedBy: ticket.closedBy,
-              copies: ticket.copies,
-              status: status.id,
-              assigneeId: assignee?.id ?? null,
-              serviceId: service?.id ?? null,
-            }),
-          ).pipe(asAdmin(admin));
-        });
-      yield* moveTo(sales);
+      yield* moveTo(admin, opened.id, sales);
       const moved = yield* view(id, opened.number);
       assert.deepStrictEqual(valuesOf(moved.fields), [["contract", ""]]);
       assert.deepStrictEqual(valuesOf(moved.keptFields), [["server_name", "web1"]]);
       // What is kept is not asked: the customer saves the fields of the new department without it.
       yield* fill(id, moved, { contract: text("A-7") });
-      yield* moveTo(desk);
+      yield* moveTo(admin, opened.id, desk);
       const back = yield* staffView(admin, opened.id);
       assert.deepStrictEqual(valuesOf(back.fields)[1], ["server_name", "web1"]);
       assert.deepStrictEqual(valuesOf(back.keptFields), [["contract", "A-7"]]);
+    }),
+  );
+
+  test.effect("show a password to staff who ask for it, also of a department that the ticket has left", () =>
+    Effect.gen(function* () {
+      const { admin, define, desk, fieldIds, id } = yield* office;
+      const sales = yield* addDepartment("Sales");
+      const other = yield* define(sales, field("root_password", { shape: { _tag: "Password", pattern: null } }));
+      const opened = yield* ask(id, desk, { server_name: text("web1"), root_password: text("hunter2") });
+      const shownTo = (who: AdminId, fieldId: FieldId) =>
+        operation(Support.showPassword(opened.id, fieldId)).pipe(asAdmin(who));
+      assert.strictEqual(Redacted.value((yield* shownTo(admin, fieldIds.root)).password), "hunter2");
+      const { read } = yield* Database;
+      const last = yield* known(read.query.activities.findFirst({ orderBy: { id: "desc" } }));
+      assert.deepStrictEqual(last.activity, { _tag: "FieldPasswordShown", field: "root_password" });
+      assert.strictEqual(last.customerId, id);
+
+      // What is no password, what is empty, and the tickets of other departments are not there.
+      assert.strictEqual(yield* answerOf(shownTo(admin, fieldIds.server)), "NotFound");
+      assert.strictEqual(yield* answerOf(shownTo(admin, other)), "NotFound");
+      const seller = yield* addAdmin("Ada", [sales]);
+      assert.strictEqual(yield* answerOf(shownTo(seller, fieldIds.root)), "NotFound");
+
+      // The field with the same key in the next department has a password of its own.
+      yield* moveTo(admin, opened.id, sales);
+      yield* staffFill(admin, opened.id, { root_password: text("swordfish") });
+      assert.strictEqual(Redacted.value((yield* shownTo(admin, fieldIds.root)).password), "hunter2");
+      assert.strictEqual(Redacted.value((yield* shownTo(admin, other)).password), "swordfish");
     }),
   );
 
@@ -271,9 +300,9 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       assert.strictEqual(yield* canned("{{fields.root_password}}"), "placeholder_unknown");
       assert.strictEqual(yield* canned("{{fields.nothing}}"), "placeholder_unknown");
       assert.strictEqual(yield* canned("{{fields.risk}}"), "placeholder_unknown");
-      const known = yield* inquiry(TicketFields.placeholders);
+      const placeholders = yield* inquiry(TicketFields.placeholders);
       assert.deepStrictEqual(
-        Array.map(known, ({ key }) => key),
+        Array.map(placeholders, ({ key }) => key),
         ["plan_name", "port", "server_name"],
       );
     }),

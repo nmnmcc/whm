@@ -173,6 +173,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountCreated: "Konto angelegt",
     AccountClosed: "Konto geschlossen",
     ProfileChanged: "Kontodaten geändert",
+    FieldPasswordShown: "Passwort eines eigenen Feldes angezeigt",
     EmailChanged: "E-Mail-Adresse geändert",
     EmailVerified: "E-Mail-Adresse bestätigt",
     TaxIdConfirmed: "USt-IdNr. von einer Steuerbehörde bestätigt",

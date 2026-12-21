@@ -333,6 +333,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出帳戶",
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
   ProfileChanged: () => "修改帳戶資料",
+  FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭已改回客戶" : `帳單抬頭已改為 ${payer}`),
   MailsChosen: () => "選擇了要接收的郵件",
   ReceivingChosen: () => "選擇了帳單的接收方式",
@@ -404,6 +405,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "第一個名稱伺服器的前置詞",
+  secondPrefix: "第二個名稱伺服器的前置詞",
+  prefixHint: "例如 ns1：主機名稱為 server1.example.com 時，即為 ns1.example.com。",
+};
 
 export const installation: Messages["installation"] = {
   full: "完整存取權限",

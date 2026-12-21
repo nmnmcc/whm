@@ -1,19 +1,16 @@
 /** Makes an empty database an installation that someone can sign in to. */
-import { Effect, Option, Predicate, Record } from "effect";
+import { Effect, Option, Predicate } from "effect";
 
 import type { Installation } from "#domain/Installation";
 import { usualDecimals } from "#domain/Money";
 import type { Settings } from "#domain/Settings";
 import { StaffNotice } from "#domain/Vocabulary";
-import { catalogs } from "#localization/Catalogs";
-import type { Messages } from "#localization/Messages";
+import { catalogs, inEachLanguage } from "#localization/Catalogs";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { first, known, operation } from "./Operation.ts";
-
-const inEachLanguage = (text: (messages: Messages) => string) => Record.map(catalogs, text);
 
 /**
  * Furnishes a new installation: the first administrator, the currency,

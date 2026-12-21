@@ -11,6 +11,7 @@ import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
+import { withAnswers, withQuestions } from "#domain/CustomFields";
 import { NewcomerRegistration } from "#domain/Identities";
 
 import { Basket } from "../../Basket.ts";
@@ -29,9 +30,12 @@ class SignUp extends UiHttpApi.CommandService<SignUp>()("customer/SignUp", {
 }) {}
 
 const RegistrationForm = Form.about("RegistrationForm", Schema.Struct({ cart: Registration.fields.cart }), {
-  input: Schema.Struct(Struct.omit(Registration.fields, ["cart"])),
+  input: withQuestions(Struct.omit(Registration.fields, ["cart"])),
   command: SignUp,
-  args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
+  args: (values, { cart }) => {
+    const payload = withAnswers(values);
+    return { payload: cart === undefined ? payload : { ...payload, cart } };
+  },
 });
 
 class GetNewcomer extends UiHttpApi.QueryService<GetNewcomer>()("customer/GetNewcomer", {
@@ -49,9 +53,12 @@ class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("cus
 
 /** For whoever has come back from another service, and signs in with it from now on. */
 const NewcomerForm = Form.about("NewcomerForm", Schema.Struct({ cart: Registration.fields.cart }), {
-  input: Schema.Struct(Struct.omit(NewcomerRegistration.fields, ["cart"])),
+  input: withQuestions(Struct.omit(NewcomerRegistration.fields, ["cart"])),
   command: RegisterNewcomer,
-  args: (payload, { cart }) => ({ payload: cart === undefined ? payload : { ...payload, cart } }),
+  args: (values, { cart }) => {
+    const payload = withAnswers(values);
+    return { payload: cart === undefined ? payload : { ...payload, cart } };
+  },
 });
 
 const Message = UiSchema.TaggedEnum({ Registered: {}, Arrived: { next: Schema.String } });
@@ -104,7 +111,7 @@ export const Register = Html.component({
                   NewcomerForm(h, {
                     props: {
                       subject: cart === undefined ? {} : { cart },
-                      initial: { name, email: email ?? "", ...beginningOf(visit) },
+                      initial: { name, email: email ?? "", ...beginningOf(visit, h.props.route.search.field ?? []) },
                     },
                     onEmit: { Sent: ({ result }) => Message.Arrived(result) },
                     view: (form) => {
@@ -128,6 +135,7 @@ export const Register = Html.component({
                           taxId: fields.cell("taxId"),
                           currency: fields.cell("currency"),
                           marketing: fields.cell("marketing"),
+                          questions: fields.cell("questions"),
                         }),
                         fields.submit(texts.create),
                       );
@@ -148,7 +156,7 @@ export const Register = Html.component({
                       name: "",
                       email: "",
                       password: Redacted.make(""),
-                      ...beginningOf(visit),
+                      ...beginningOf(visit, h.props.route.search.field ?? []),
                     },
                   },
                   onEmit: { Sent: () => Message.Registered() },
@@ -173,6 +181,7 @@ export const Register = Html.component({
                         taxId: fields.cell("taxId"),
                         currency: fields.cell("currency"),
                         marketing: fields.cell("marketing"),
+                        questions: fields.cell("questions"),
                       }),
                       fields.submit(texts.create),
                     );

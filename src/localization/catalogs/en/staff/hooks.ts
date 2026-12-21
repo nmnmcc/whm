@@ -169,6 +169,7 @@ export const hooks = {
     AccountCreated: "Account created",
     AccountClosed: "Account closed",
     ProfileChanged: "Account details changed",
+    FieldPasswordShown: "Password of a custom field looked up",
     EmailChanged: "E-mail address changed",
     EmailVerified: "E-mail address confirmed",
     TaxIdConfirmed: "VAT number confirmed by a tax authority",

@@ -29,6 +29,7 @@ export const account: Account = {
   quantity: 1,
   options: {},
   data: {},
+  fields: {},
 };
 
 /** The last part of the address. */

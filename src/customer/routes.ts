@@ -5,6 +5,7 @@ import { Route } from "effect/ui";
 import { AnnouncementFilter } from "#domain/Content";
 import { CorrectionFilter } from "#domain/Corrections";
 import { CreditFilter } from "#domain/Credit";
+import { Given } from "#domain/CustomFields";
 import { DomainFilter, DomainPart, RenewableFilter } from "#domain/Domains";
 import {
   AnnouncementId,
@@ -60,7 +61,14 @@ export const CustomerRoute = Route.union({
 
   SignIn: Route.make("/login", { search: { next: text } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
-  Register: Route.make("/register", { search: { next: text, with: Schema.optionalKey(Schema.Literal("elsewhere")) } }),
+  Register: Route.make("/register", {
+    search: {
+      next: text,
+      with: Schema.optionalKey(Schema.Literal("elsewhere")),
+      /** Values of custom fields that a link gives, as `key:value`. */
+      field: Schema.optionalKey(Schema.Array(Given)),
+    },
+  }),
   /** Where another service sends back whoever signs in there. */
   SignInWith: Route.make("/login/with/:slug", {
     params: { slug: Slug },

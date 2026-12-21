@@ -165,6 +165,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountCreated: "已创建账户",
     AccountClosed: "已关闭账户",
     ProfileChanged: "已修改账户资料",
+    FieldPasswordShown: "已查看自定义字段的密码",
     EmailChanged: "已更改电子邮箱",
     EmailVerified: "已验证电子邮箱",
     TaxIdConfirmed: "税务机关已确认增值税号",

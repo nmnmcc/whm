@@ -2,8 +2,10 @@
 import { Array, Schema, Struct } from "effect";
 
 import { Choices } from "./Choice.ts";
+import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { DomainId, ProductId, ServiceId } from "./Ids.ts";
+import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { HostName, isInternational, likelyLanguage, Line, NameLanguage } from "./Text.ts";
@@ -38,8 +40,15 @@ export const CartProduct = Schema.Struct({
   domain: Schema.NullOr(HostName),
   choices: Choices,
   addons: extrasOf(CartAddon),
+  /** The answers to the custom fields of the product. */
+  answers: Schema.optionalKey(Answers),
+  /** The password for the root user of a server. Without one, wsctl chooses it. */
+  rootPassword: Schema.optionalKey(NewPassword),
 });
 export type CartProduct = typeof CartProduct.Type;
+
+/** What of an ordered product is only said when the order is placed, so that no browser keeps a password in a cart. */
+export const saidLast = ["answers", "rootPassword"] as const;
 
 export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
 

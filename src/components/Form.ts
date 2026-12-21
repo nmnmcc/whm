@@ -44,12 +44,12 @@ export interface Cell<A, Whole> {
   readonly set: (value: A) => Whole;
 }
 
-/** A field of a part that is a record. */
+/** A field of a part that is a record. One that is given nothing is left out, as its schema has it. */
 export const at = <A extends object, K extends keyof A & string, Whole>(
   { path, set, value }: Cell<A, Whole>,
   key: K,
 ): Cell<A[K], Whole> => {
-  const field = Optic.id<A>().key(key);
+  const field = Optic.id<A>().optionalKey(key);
   return {
     path: path === "" ? key : `${path}.${key}`,
     value: value[key],

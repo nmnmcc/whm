@@ -144,7 +144,9 @@ const fieldInputs =
       isSeen &&
         whose === "product" &&
         form.checkbox(form.cell("asked"), { label: own.askedAtOrder, hint: own.askedAtOrderHint }),
+      // A password is printed nowhere.
       whose !== "department" &&
+        shape.value._tag !== "Password" &&
         form.checkbox(form.cell("onInvoice"), {
           label: own.onInvoice,
           hint: whose === "customers" ? own.onInvoiceOfCustomers : own.onInvoiceOfServices,

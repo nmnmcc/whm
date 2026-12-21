@@ -366,6 +366,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Konto verlassen",
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
   ProfileChanged: () => "Kontodaten geändert",
+  FieldPasswordShown: ({ field }) => `Passwort unter „${field}“ angezeigt`,
   PayerChanged: ({ payer }) =>
     payer === null
       ? "Lässt Rechnungen wieder auf die Kundin oder den Kunden ausstellen"
@@ -454,6 +455,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });
+
+export const serverFields: Messages["serverFields"] = {
+  firstPrefix: "Präfix des ersten Nameservers",
+  secondPrefix: "Präfix des zweiten Nameservers",
+  prefixHint: "Etwa ns1, woraus beim Hostnamen server1.example.com der Name ns1.example.com wird.",
+};
 
 export const installation: Messages["installation"] = {
   full: "Voller Zugriff",

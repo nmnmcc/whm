@@ -11,6 +11,7 @@ import {
   CannedReplyId,
   CustomerId,
   DepartmentId,
+  FieldId,
   MailFilterId,
   OwnTicketStatusId,
   TicketId,
@@ -19,6 +20,7 @@ import {
   TicketRuleId,
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { ShownPassword } from "../Password.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -84,6 +86,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.put("move", "/tickets/:id/requester", { params, payload: TicketOwner, success: latest, error }),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
     HttpApiEndpoint.put("fill", "/tickets/:id/fields", { params, payload: StaffFieldsInput, success: latest, error }),
+    /** Answers with a password that was filled in for a custom field. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showPassword", "/tickets/:id/fields/:field/password", {
+      params: { ...params, field: FieldId },
+      success: ShownPassword,
+      error,
+    }),
     HttpApiEndpoint.delete("remove", "/tickets/:id", { params, error }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes one ticket of several, and answers which one it is. */
     HttpApiEndpoint.post("merge", "/ticket-mergers", { payload: TicketMerger, success: TicketId, error }),
