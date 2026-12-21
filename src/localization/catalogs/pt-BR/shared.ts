@@ -14,6 +14,12 @@ export const shared: SharedMessages = {
   credit,
   document,
   entrance,
+  machine: {
+    title: "Máquina",
+    reinstallQuestion: (name) => `Reinstalar ${name}?`,
+    reinstallConsequence:
+      "Tudo o que há nos discos dela é apagado, e ela é configurada de novo como quando foi criada. O endereço continua o mesmo.",
+  },
   registry,
   rule,
   statement,

@@ -22,7 +22,7 @@ runs in your browser, with its database. What you do there reaches nobody.
 | Store         | Products with options, add-ons and quantities, domains to register and transfer, promotions, prices in several currencies                                                                                                                                |
 | Billing       | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, quotes, changes of plan, PDF documents                                                          |
 | Payments      | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl |
-| Panels        | cPanel & WHM, DirectAdmin, Plesk, Proxmox VE                                                                                                                                                                                                             |
+| Panels        | Hosting with cPanel & WHM, DirectAdmin, HestiaCP, InterWorx and Plesk; machines with Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud; game servers with Pterodactyl                                                                                 |
 | Registrars    | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                        |
 | Support       | Tickets on the web and by mail, departments, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                    |
 | Taxes         | Rules for each country and area, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge                                                                                                                       |
@@ -34,9 +34,11 @@ runs in your browser, with its database. What you do there reaches nobody.
 
 If you come from another billing system, look here first.
 
-- **There is no importer.** wsctl cannot take over customers, services or invoices from WHMCS or any other system.
-  Services that run already can be entered [one by one](first-steps.md#customers-you-already-have), by hand or [through
-  the API](api.md). Invoices of the past cannot.
+- **There is no importer from other billing systems.** wsctl takes over the accounts of the panels that
+  [list them](integrations.md#panels), with their customers by e-mail address, but no customers, services or invoices
+  from WHMCS or any other system. Services that run already can be entered
+  [one by one](first-steps.md#customers-you-already-have), by hand or [through the API](api.md). Invoices of the past
+  cannot.
 - **Plugins bring payment providers and tax authorities, and nothing else yet.** There are no templates or hooks. A
   panel or a registrar that is missing has to be added to the source: [Contributing](contributing.md) says how, and
   [Writing a plugin](plugins.md) how a provider or an authority is added. The [look, the words, the menu and the start
@@ -44,6 +46,8 @@ If you come from another billing system, look here first.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP alone, also at Google, Microsoft, Mailgun, SendGrid and
   SparkPost.
 - **It sends no webhooks.** A program that wants to know what has changed has to ask the API.
+- **There is no console for virtual machines.** Staff and customers can start, shut down, restart and reinstall them, but
+  they reach a machine itself by its own means, such as SSH.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It knows six ways to pay:** Stripe, PayPal, Mollie, Authorize.net, GoCardless and bank transfer. PayPal keeps

@@ -51,7 +51,7 @@ export const invoice: Messages["invoice"] = {
 export const suspension: Messages["suspension"] = {
   Overdue: () => "Overdue on payment",
   WithParent: () => "Suspended with the service that it is for",
-  Staff: ({ note }) => note,
+  Staff: ({ note }) => (note === "" ? "Decision of our staff" : note),
 };
 
 export const credit: Messages["credit"] = () => ({
@@ -145,6 +145,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Turned ${format.money(amount)} of invoice ${number} into credit, as order ${order} was withdrawn`,
   ServiceEdited: ({ service }) => `Edited service ${service}`,
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
+  MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,
@@ -154,6 +155,10 @@ export const activity: Messages["activity"] = (format) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      start: `Started the machine of service ${service}`,
+      shutdown: `Shut down the machine of service ${service}`,
+      reboot: `Restarted the machine of service ${service}`,
+      reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
   CancellationRequested: ({ service, kind }) =>
     ({
@@ -164,6 +169,9 @@ export const activity: Messages["activity"] = (format) => ({
   DueDayMoved: ({ service, due }) =>
     `Invoiced the days of service ${service} until its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
+  ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
+  ServiceLost: ({ service }) => `Ended service ${service}, whose account its server no longer has`,
+  ServiceCorrected: ({ service }) => `Made service ${service} say what its server says`,
   ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
   PricesChanged: ({ of, count }) =>
@@ -311,6 +319,7 @@ export const activity: Messages["activity"] = (format) => ({
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a text of the pages (${endonyms[language]}): ${text}`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
@@ -412,6 +421,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   registrar: "registrar",
   role: "role",
   server: "server",
+  serverGroup: "server group",
   service: "service",
   store: "bucket",
   settings: "settings",
@@ -430,4 +440,16 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
+};
+
+export const handWork: Messages["handWork"] = {
+  subject: (action, service) =>
+    ({
+      create: `To be set up: ${service}`,
+      suspend: `To be suspended: ${service}`,
+      unsuspend: `To be reactivated: ${service}`,
+      terminate: `To be deleted: ${service}`,
+      change: `To be changed: ${service}`,
+    })[action],
+  note: "This service has no panel, so wsctl did not do this on a server. Do it by hand as its page says, then answer the customer or close the ticket.",
 };

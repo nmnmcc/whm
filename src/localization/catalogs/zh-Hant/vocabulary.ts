@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "同步已公布的稅率",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
+    usage: "讀取服務用量",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",
@@ -346,5 +347,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "網站未提供憑證。",
     no_end: "憑證未註明有效期限。",
     failed: "連線至網站失敗。",
+  },
+  machineAction: {
+    start: "啟動",
+    shutdown: "關機",
+    reboot: "重新啟動",
+    reinstall: "重新安裝",
+  },
+  machineActed: {
+    start: "機器已啟動。",
+    shutdown: "機器已關機。",
+    reboot: "機器已重新啟動。",
+    reinstall: "機器已重新安裝。",
   },
 };

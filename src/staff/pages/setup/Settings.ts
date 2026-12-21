@@ -1,6 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Array, Match, Option, pipe, Record, Schema, String, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -15,11 +16,20 @@ import { Head } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
+import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { Renewed, Section, sectionOf, type Settings as Rules, SettingsForm, usualSeries } from "#domain/Settings";
+import {
+  AccountNames,
+  Renewed,
+  Section,
+  sectionOf,
+  type Settings as Rules,
+  SettingsForm,
+  usualSeries,
+} from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { CountryCode } from "#domain/Text";
 import {
@@ -41,6 +51,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
+import { ListDepartments } from "../support/Desk.ts";
 import { DueDates, Letterhead, TaxExample } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
@@ -106,7 +117,10 @@ export const Settings = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { settings: { query: GetSettings, args: () => ({}) } },
+  queries: {
+    settings: { query: GetSettings, args: () => ({}) },
+    departments: { query: ListDepartments, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -120,6 +134,7 @@ export const Settings = Html.component({
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props.route.params;
+      const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
 
       /** The rules of the section, those that belong together in a group. */
       const groupsOf = (form: Fields.Parts<Values>, currency: Currency) => {
@@ -359,6 +374,19 @@ export const Settings = Html.component({
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               possibly("cancelOrdersAfter", 14, "afterDue"),
+              fields.optionalSelect(cell("handWork"), {
+                ...said("handWork"),
+                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+              }),
+            ),
+            group(
+              "accounts",
+              fields.radios(cell("accountNames"), {
+                ...said("accountNames"),
+                options: Array.map(AccountNames.literals, (value) => ({ value, label: own.accountNames[value] })),
+              }),
+              fields.integer(cell("panelPasswordLength"), said("panelPasswordLength")),
+              fields.checkbox(cell("panelPasswordSigns"), said("panelPasswordSigns")),
             ),
             group(
               "unpaid",
@@ -370,6 +398,13 @@ export const Settings = Html.component({
               "customers",
               fields.checkbox(cell("cancellation"), said("cancellation")),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
+              fields.checks(cell("customerActions"), {
+                ...said("customerActions"),
+                options: Array.map(MachineAction.literals, (value) => ({
+                  value,
+                  label: words.messages.vocabulary.machineAction[value],
+                })),
+              }),
             ),
             group(
               "panel",
@@ -811,4 +846,4 @@ export const Settings = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer]));
+  .pipe(Component.provide([GetSettings.layer, SaveSettings.layer, ListDepartments.layer]));

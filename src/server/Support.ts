@@ -988,6 +988,18 @@ export const asStaff = Effect.fnUntraced(function* <A, E, R>(
   );
 });
 
+/**
+ * Opens a ticket of the account in which wsctl tells staff what to do. Its
+ * message is a note, so the customer hears of the ticket once staff answer.
+ */
+export const openWork = Effect.fn("Support.openWork")(function* ({ message, ...values }: Question) {
+  const { now } = yield* Office;
+  const ticket = yield* create({ ...values, ...(yield* ownerOf(null)), copies: [], status: "open", createdAt: now });
+  const replyId = yield* add(ticket.id, { author: "staff", adminId: null }, { message, internal: true }, []);
+  yield* mailStaff({ _tag: "StaffTicket", replyId });
+  yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
+});
+
 /** Opens a ticket to ask something of the customer. */
 export const openFor = Effect.fn("Support.openFor")(function* (input: TicketInput, files: Files) {
   const { adminId } = yield* colleague;

@@ -19,7 +19,7 @@ import { CurrencyCode, Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
-import { Channels, pay, scan } from "./Elsewhere.ts";
+import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
 import { furnish, people, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
@@ -191,8 +191,13 @@ export const days = 110;
 /** How many days lie between two customers. */
 const pause = 8;
 
-/** Connects what the sample leaves unconnected: a registrar, payments by card, a tax authority, and the panel for all hosting. */
+/**
+ * Connects what the sample leaves unconnected: a registrar, payments by card,
+ * a tax authority, and the panel for all hosting, which has accounts from
+ * before.
+ */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
+  yield* putEarlier;
   yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* setup.saveRegistrar({
     payload: yield* given(RegistrarInput, {
@@ -246,7 +251,16 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     Effect.gen(function* () {
       const params = { id };
       const before = yield* catalog.product({ params });
-      const settings = { package: place?.slug ?? "", dedicatedIp: false, reseller: false };
+      const settings = {
+        package: place?.slug ?? "",
+        dedicatedIp: false,
+        reseller: false,
+        resellerAccounts: null,
+        resellerDiskGigabytes: null,
+        resellerTrafficGigabytes: null,
+        oversell: false,
+        keepDns: false,
+      };
       const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
       yield* catalog.editProduct({ params, payload: { ...before, delivery } });
     }),

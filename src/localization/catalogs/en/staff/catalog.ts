@@ -121,7 +121,8 @@ export const catalog = {
     unnamedValue: "New value",
     key: "Name at the panel",
     keyHint:
-      "The setting of the product that it changes, such as package or cores. Leave it empty if staff take care of it.",
+      "What it changes at the panel: a setting of the product, a limit or an add-on plan. Those that the modules of its products know are offered.",
+    keyNone: "Nothing; staff take care of it",
     values: "Values to choose from",
     addValue: "Add a value",
     value: "Value at the panel",

@@ -3,7 +3,7 @@
  * not answer at all, so each part comes by itself, and the page is there
  * without them.
  */
-import { Option, Redacted, Schema } from "effect";
+import { Array, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,10 +15,13 @@ import { Leave } from "#components/Leave";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
+import { Shortcut } from "#domain/Modules";
 import { minimumLength, NewPassword } from "#domain/Password";
+import { NewMailbox } from "#domain/Services";
 
 import { commands, outside } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { Machine } from "./Machine.ts";
 
 class GetAbilities extends UiHttpApi.QueryService<GetAbilities>()("customer/GetAbilities", {
   ...outside,
@@ -38,6 +41,12 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("customer/
   endpoint: "signIn",
   invalidates: () => [],
 }) {}
+class AddMailbox extends UiHttpApi.CommandService<AddMailbox>()("customer/AddMailbox", {
+  ...commands,
+  group: "services",
+  endpoint: "addMailbox",
+  invalidates: () => [],
+}) {}
 class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("customer/SetPanelPassword", {
   ...commands,
   group: "services",
@@ -45,9 +54,16 @@ class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("cus
   invalidates: () => [],
 }) {}
 
-const OpenButton = Action.make("OpenButton", ServiceId, {
+/** Signs in to the first page of the panel, or directly to a part of it. */
+const OpenButton = Action.make("OpenButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
   command: SignInToPanel,
-  args: (id) => ({ params: { id } }),
+  args: ({ id, to }) => ({ params: { id }, query: to === null ? {} : { to } }),
+});
+const MailboxForm = Form.about("MailboxForm", ServiceId, {
+  input: NewMailbox,
+  command: AddMailbox,
+  args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
 });
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
   input: Schema.Struct({ password: NewPassword }),
@@ -96,6 +112,8 @@ export const Panel = Html.component({
   name: "Panel",
   props: Schema.Struct({
     id: ServiceId,
+    /** What the service is called, where reinstalling its machine is asked for once more. */
+    title: Schema.String,
     /** Whether the reader may be signed in to the panel, and change its password. */
     mayOpen: Schema.Boolean,
     mayChange: Schema.Boolean,
@@ -111,13 +129,22 @@ export const Panel = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { panel: own } = texts.services;
-      const { id, mayChange, mayOpen } = h.props;
-      const found = Option.map(AsyncResult.value(h.queries.abilities), ({ login, password, usage }) => ({
-        login: login && mayOpen,
-        password: password && mayChange,
-        usage,
+      const { id, mayChange, mayOpen, title } = h.props;
+      // What the panel can do, as far as the reader may have it done.
+      const found = Option.map(AsyncResult.value(h.queries.abilities), (abilities) => ({
+        ...abilities,
+        login: abilities.login && mayOpen,
+        shortcuts: mayOpen ? abilities.shortcuts : [],
+        mailboxes: abilities.mailboxes && mayOpen,
+        password: abilities.password && mayChange,
+        actions: mayChange ? abilities.actions : [],
       }));
-      const hasNone = Option.exists(found, ({ login, password, usage }) => !(login || password || usage));
+      const hasNone = Option.exists(
+        found,
+        ({ actions, login, mailboxes, password, usage }) =>
+          !(login || mailboxes || password || usage || Array.isReadonlyArrayNonEmpty(actions)),
+      );
+      const signedIn = { Done: ({ result }: { readonly result: URL }) => Message.SignedIn({ url: result }) };
       if (hasNone) return h.section.attr("hidden", "");
       return h.section.class("stack").children(
         h.h2(own.title),
@@ -126,14 +153,57 @@ export const Panel = Html.component({
             AsyncResult.isFailure(h.queries.abilities)
               ? h.p.class("faint").children(own.unreachable)
               : h.p.class("loading").attr("role", "status").children(words.messages.common.loading),
-          onSome: ({ login, password, usage }) =>
+          onSome: ({ actions, login, mailboxes, password, shortcuts, usage }) =>
             h.div.class("stack").children(
               login &&
                 OpenButton(h, {
-                  props: { subject: id, label: own.open, look: "primary" },
-                  onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
+                  props: { subject: { id, to: null }, label: own.open, look: "primary" },
+                  onEmit: signedIn,
                 }),
+              Array.isReadonlyArrayNonEmpty(shortcuts) &&
+                h.nav
+                  .attr("aria-label", own.shortcuts)
+                  .class("row")
+                  .children(
+                    ...Array.map(shortcuts, (to) =>
+                      OpenButton(h, {
+                        key: to,
+                        props: { subject: { id, to }, label: own.shortcut[to], look: "plain" },
+                        onEmit: signedIn,
+                      }),
+                    ),
+                  ),
               usage && Usage(h, { props: { id } }),
+              Array.isReadonlyArrayNonEmpty(actions) && Machine(h, { props: { id, title, actions } }),
+              mailboxes &&
+                h.details(
+                  h.summary(own.newMailbox),
+                  MailboxForm(h, {
+                    props: {
+                      success: own.mailboxDone,
+                      subject: id,
+                      initial: { name: "", password: Redacted.make(""), quotaMegabytes: null },
+                    },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        // A panel that makes mailboxes has a domain, and the title is that domain.
+                        fields.text(fields.cell("name"), { label: own.mailboxName(title) }),
+                        fields.password(fields.cell("password"), {
+                          label: own.mailboxPassword,
+                          hint: own.mailboxPasswordHint(words.format.number(minimumLength)),
+                          autocomplete: "new-password",
+                        }),
+                        fields.optionalInteger(fields.cell("quotaMegabytes"), {
+                          label: own.mailboxQuota,
+                          none: own.mailboxUsualQuota,
+                          unit: own.megabytes,
+                        }),
+                        fields.submit(own.mailboxSave),
+                      );
+                    },
+                  }),
+                ),
               password &&
                 h.details(
                   h.summary(own.changePassword),
@@ -157,4 +227,12 @@ export const Panel = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetAbilities.layer, GetUsage.layer, SignInToPanel.layer, SetPanelPassword.layer]));
+  .pipe(
+    Component.provide([
+      GetAbilities.layer,
+      GetUsage.layer,
+      SignInToPanel.layer,
+      AddMailbox.layer,
+      SetPanelPassword.layer,
+    ]),
+  );

@@ -138,8 +138,14 @@ const blankPayments = {
 const fieldsIn = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
+  hestiacp: fieldsOf(panels.hestiacp.settings),
+  interworx: fieldsOf(panels.interworx.settings),
   plesk: fieldsOf(panels.plesk.settings),
   proxmox: fieldsOf(panels.proxmox.settings),
+  virtualizor: fieldsOf(panels.virtualizor.settings),
+  solusvm2: fieldsOf(panels.solusvm2.settings),
+  hetzner: fieldsOf(panels.hetzner.settings),
+  pterodactyl: fieldsOf(panels.pterodactyl.settings),
 };
 
 const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>

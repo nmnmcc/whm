@@ -11,9 +11,10 @@ import { PremiumPricing } from "./Costs.ts";
 import { Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { MaybeLine, Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
+import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
-import { GatewayName } from "./Modules.ts";
+import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
@@ -41,6 +42,8 @@ import {
 
 const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
   Schema.withDecodingDefaultKey<S>(Effect.succeed(value))(schema);
+
+export const AccountNames = Schema.Literals(["domain", "random"]);
 
 const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
@@ -271,6 +274,15 @@ const rules = {
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
   restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
+  /** What customers may do to their machines themselves, where the panel can. */
+  customerActions: setting(Schema.UniqueArray(MachineAction), []),
+  /** The department that gets a ticket when something is to be done by hand for a service without a panel. */
+  handWork: setting(Schema.NullOr(DepartmentId), null),
+  /** Whether the names of new accounts at panels come from their domain or are random. */
+  accountNames: setting(AccountNames, "domain"),
+  /** Of new passwords of accounts at panels. */
+  panelPasswordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
+  panelPasswordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
   checkNewCustomers: setting(Schema.Boolean, false),
@@ -558,6 +570,11 @@ export const sectionOf: Readonly<Record<RuleName, Section>> = {
   cancelOrdersAfter: "services",
   restAfter: "accounts",
   creditDowngrades: "services",
+  customerActions: "services",
+  handWork: "services",
+  accountNames: "services",
+  panelPasswordLength: "services",
+  panelPasswordSigns: "services",
   acceptPaidOrders: "services",
   checkNewCustomers: "services",
   afterOrder: "services",

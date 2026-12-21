@@ -323,6 +323,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Follow the published tax rates",
     mail: "Send a mail",
     mailbox: "Read a mailbox",
+    usage: "Read what services use",
     daily: "Daily work",
     move: "Move files",
     backup: "Back up",
@@ -356,5 +357,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "The website shows no certificate.",
     no_end: "The certificate does not say until when it is valid.",
     failed: "The connection to the website failed.",
+  },
+  machineAction: {
+    start: "Start",
+    shutdown: "Shut down",
+    reboot: "Restart",
+    reinstall: "Reinstall",
+  },
+  machineActed: {
+    start: "The machine is running.",
+    shutdown: "The machine is shut down.",
+    reboot: "The machine has restarted.",
+    reinstall: "The machine has been made anew.",
   },
 };

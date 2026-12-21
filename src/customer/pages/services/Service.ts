@@ -155,7 +155,14 @@ export const Service = Html.component({
               ),
               isRunning &&
                 server !== null &&
-                Panel(h, { props: { id, mayOpen: may("services.access"), mayChange: may("services.change") } }),
+                Panel(h, {
+                  props: {
+                    id,
+                    title: domain === null ? name : format.host(domain),
+                    mayOpen: may("services.access"),
+                    mayChange: may("services.change"),
+                  },
+                }),
               isLiveService(status) &&
                 (server !== null || ip !== "" || username !== "") &&
                 h.section.class("stack").children(

@@ -12,8 +12,14 @@ import { ExchangeRates } from "./ExchangeRates.ts";
 import { Panels } from "./Panel.ts";
 import { cpanel } from "./panels/CPanel.ts";
 import { directadmin } from "./panels/DirectAdmin.ts";
+import { hestiacp } from "./panels/HestiaCP.ts";
+import { hetzner } from "./panels/Hetzner.ts";
+import { interworx } from "./panels/InterWorx.ts";
 import { plesk } from "./panels/Plesk.ts";
 import { proxmox } from "./panels/Proxmox.ts";
+import { pterodactyl } from "./panels/Pterodactyl.ts";
+import { solusvm2 } from "./panels/SolusVm2.ts";
+import { virtualizor } from "./panels/Virtualizor.ts";
 import { Probe } from "./Probe.ts";
 import { Registrars } from "./Registrar.ts";
 import { namecheap } from "./registrars/Namecheap.ts";
@@ -22,7 +28,21 @@ import { resellerclub } from "./registrars/ResellerClub.ts";
 import { StandardRates } from "./StandardRates.ts";
 
 export const layer = Layer.mergeAll(
-  Layer.effect(Panels, Effect.all({ cpanel, directadmin, plesk, proxmox })),
+  Layer.effect(
+    Panels,
+    Effect.all({
+      cpanel,
+      directadmin,
+      hestiacp,
+      hetzner,
+      interworx,
+      plesk,
+      proxmox,
+      pterodactyl,
+      solusvm2,
+      virtualizor,
+    }),
+  ),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),
   Layer.effect(Probe, dialing),
   Layer.effect(StandardRates, tedb),

@@ -76,6 +76,11 @@ export const report: Messages["report"] = {
         "前回の確認時に、ホスティング中のドメイン名がどこを指していたか、またウェブサイトがどの証明書を提示していたかを示します。対応が必要なものが先頭に表示されます。",
     },
     servers: { title: "サーバーの利用状況", about: "各サーバー上のサービス数です。" },
+    usage: {
+      title: "使用量の多いアカウント",
+      about:
+        "過去 1 週間のうち、稼働中の各サービスについてコントロールパネルに最後に問い合わせたときの使用量です。サイズはメガバイト、割合は上限に対する値です。",
+    },
     support: { title: "部署別サポート", about: "期間内に受け付けたお問い合わせの件数と、返信の速さおよび評価です。" },
     tags: { title: "タグ別のお問い合わせ", about: "期間内に受け付けたお問い合わせの件数です（現在のタグで集計）。" },
     scores: {
@@ -188,6 +193,10 @@ export const report: Messages["report"] = {
     suspended: "停止中",
     pending: "処理待ち",
     limit: "上限",
+    disk: "ディスク（MB）",
+    diskShare: "ディスク上限に対する割合",
+    traffic: "転送量（MB）",
+    trafficShare: "転送量上限に対する割合",
     department: "部署",
     tickets: "お問い合わせ件数",
     stillOpen: "未解決",

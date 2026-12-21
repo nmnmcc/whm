@@ -107,6 +107,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   taxIds: "authority",
   taxRates: "rates",
   mailbox: "mailbox",
+  usage: "panel",
   look: "wsctl",
   daily: "wsctl",
   move: "store",

@@ -1,0 +1,198 @@
+/** The accounts of a server beside the services here: what differs, and what staff take over. */
+import { Array, Schema, SchemaIssue } from "effect";
+
+import { Price } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { Cycle } from "./Cycle.ts";
+import { Rule } from "./Errors.ts";
+import { ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
+import { PanelName } from "./Modules.ts";
+import { Currency } from "./Money.ts";
+import { expects } from "./Problem.ts";
+import { CustomerName, ProductName, ServiceName } from "./Reference.ts";
+import { ServerTrouble } from "./Servers.ts";
+import { Email, HostName } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
+import { LiveServiceStatus } from "./Vocabulary.ts";
+
+/** An account as its panel knows it. What it does not tell is empty. */
+export const PanelAccount = Schema.Struct({
+  /** What tells it apart from all others of the server. */
+  id: Schema.String,
+  username: Schema.String,
+  domain: Schema.NullOr(HostName),
+  /** Who has it there. */
+  name: Schema.String,
+  company: Schema.String,
+  email: Schema.NullOr(Email),
+  /** The plan or package that it has there. */
+  plan: Schema.String,
+  ip: Schema.String,
+  suspended: Schema.Boolean,
+  /** The day on which it was made. */
+  since: Schema.NullOr(CalendarDate),
+  /** The reseller whose account it is. The customers of a reseller are none of the operator's. */
+  reseller: Schema.NullOr(Schema.String),
+});
+export type PanelAccount = typeof PanelAccount.Type;
+
+/** An account that no service here has, with the records that fit it. */
+export const StrayAccount = Schema.Struct({
+  account: PanelAccount,
+  /** Whose it is: the address that the panel knows, or else postmaster at its domain. Without either, nobody's. */
+  address: Schema.NullOr(Email),
+  /** The customer with this address, if there is one. */
+  customer: Schema.NullOr(CustomerName),
+});
+export type StrayAccount = typeof StrayAccount.Type;
+
+/** A plan of accounts that no service here has. */
+export const StrayPlan = Schema.Struct({
+  name: Schema.String,
+  accounts: Schema.Int,
+  /** The product that is set up with it, if there is one. */
+  productId: Schema.NullOr(ProductId),
+});
+export type StrayPlan = typeof StrayPlan.Type;
+
+const compared = { service: ServiceName, customer: CustomerName, username: Schema.String };
+
+/** A service whose account the server does not have. */
+export const LostService = Schema.Struct({ ...compared, status: LiveServiceStatus });
+export type LostService = typeof LostService.Type;
+
+/** What a service and its account do not agree about. */
+export const Difference = Schema.TaggedUnion({
+  Domain: { here: Schema.NullOr(HostName), there: HostName },
+  Username: { here: Schema.String, there: Schema.String },
+  Address: { here: Schema.String, there: Schema.String },
+  /** Only a plan that a product is set up with can be taken over, as the service gets that product. */
+  Plan: { here: Schema.String, there: Schema.String, product: Schema.NullOr(ProductName) },
+  Status: { here: LiveServiceStatus, there: LiveServiceStatus },
+  /** The account is older than the service says. */
+  Since: { here: CalendarDate, there: CalendarDate },
+});
+export type Difference = typeof Difference.Type;
+
+export const DifferenceKind = Schema.Literals(["Domain", "Username", "Address", "Plan", "Status", "Since"]);
+export type DifferenceKind = typeof DifferenceKind.Type;
+
+export const DifferentService = Schema.Struct({ ...compared, differences: Schema.Array(Difference) });
+export type DifferentService = typeof DifferentService.Type;
+
+const ComparedServer = Schema.Struct({ name: Schema.String, module: PanelName, hostname: HostName });
+
+/** The accounts of a server beside its services here. */
+export const Compared = Schema.TaggedStruct("Compared", {
+  server: ComparedServer,
+  /** Accounts that only the server has, and their plans. */
+  stray: Schema.Array(StrayAccount),
+  plans: Schema.Array(StrayPlan),
+  /** Services that only exist here. */
+  lost: Schema.Array(LostService),
+  different: Schema.Array(DifferentService),
+  /** How many services and accounts agree in everything. */
+  equal: Schema.Int,
+  /** How many accounts of resellers no service here has. */
+  resold: Schema.Int,
+  /** What accounts can become: the products that the panel sets up, with the cycles in which they can be billed. */
+  products: Schema.Array(Schema.Struct({ ...ProductName.fields, cycles: Schema.Array(Cycle) })),
+  /** Where a new product can belong, and the currency of its price. */
+  groups: Schema.Array(Schema.Struct({ id: ProductGroupId, name: TranslatedLine })),
+  currency: Currency,
+});
+export type Compared = typeof Compared.Type;
+
+/** What a look at the accounts of a server finds: the comparison, or why the server did not tell. */
+export const Comparison = Schema.Union([
+  Compared,
+  Schema.TaggedStruct("Unanswered", { server: ComparedServer, trouble: ServerTrouble }),
+]);
+export type Comparison = typeof Comparison.Type;
+
+/** What becomes of the accounts with one plan. */
+export const PlanTakeover = Schema.Struct({
+  plan: Schema.String,
+  /** The IDs of those of its accounts that become services. */
+  accounts: Schema.UniqueArray(Schema.String),
+  /** Their product. Without one a new one is made, which nobody sees in the store. */
+  productId: Schema.NullOr(ProductId),
+  cycle: Cycle,
+  /** What a new product costs in that cycle, in the default currency. */
+  price: Price,
+}).check(
+  // A new product gets the name of its plan, so there is none without one.
+  Schema.makeFilter(
+    ({ accounts, plan, productId }) =>
+      productId === null && plan === "" && accounts.length > 0
+        ? { path: ["productId"], issue: new SchemaIssue.MissingKey(undefined) }
+        : undefined,
+    { expected: "a product", problem: { _tag: "Missing" } },
+  ),
+);
+export type PlanTakeover = typeof PlanTakeover.Type;
+
+/** When the services are due that come from accounts. */
+export const FirstDue = Schema.TaggedUnion({
+  /** The day on which the account was made, in each of its cycles. */
+  Anniversary: {},
+  /** The same day for all. */
+  Day: { day: CalendarDate },
+});
+export type FirstDue = typeof FirstDue.Type;
+
+/** Makes services of accounts that only the server has. */
+export const Takeover = Schema.Struct({
+  plans: Schema.Array(PlanTakeover).check(
+    Schema.makeFilter(
+      (plans: ReadonlyArray<PlanTakeover>) => new Set(Array.map(plans, ({ plan }) => plan)).size === plans.length,
+      expects("unique"),
+    ),
+    Schema.makeFilter(
+      (plans: ReadonlyArray<PlanTakeover>) => Array.some(plans, ({ accounts }) => accounts.length > 0),
+      {
+        expected: "an account",
+        problem: { _tag: "TooFew", least: 1 },
+      },
+    ),
+  ),
+  /** Where new products belong. Without one there is a new group with the name of the server. */
+  groupId: Schema.NullOr(ProductGroupId),
+  due: FirstDue,
+  /** Whether new customers get a mail with a link to choose a password. */
+  invites: Schema.Boolean,
+});
+export type Takeover = typeof Takeover.Type;
+
+/** What came of it: accounts that could not be taken over stay as they are, and the others are services now. */
+export const TakeoverResult = Schema.Struct({
+  taken: Schema.Int,
+  left: Schema.Array(Schema.Struct({ account: Schema.String, rule: Rule, detail: Schema.optionalKey(Schema.String) })),
+});
+export type TakeoverResult = typeof TakeoverResult.Type;
+
+const something = { expected: "a choice", problem: { _tag: "TooFew", least: 1 } } as const;
+
+/** Makes services say what the server says. */
+export const Correction = Schema.Struct({
+  corrections: Schema.Array(Schema.Struct({ serviceId: ServiceId, kinds: Schema.UniqueArray(DifferenceKind) })).check(
+    Schema.makeFilter(
+      (corrections: ReadonlyArray<{ readonly kinds: ReadonlyArray<DifferenceKind> }>) =>
+        Array.some(corrections, ({ kinds }) => kinds.length > 0),
+      something,
+    ),
+  ),
+});
+export type Correction = typeof Correction.Type;
+
+/** Ends the records of services that only exist here. */
+export const Ending = Schema.Struct({
+  services: Schema.UniqueArray(ServiceId).check(
+    Schema.makeFilter((services: ReadonlyArray<ServiceId>) => services.length > 0, something),
+  ),
+});
+export type Ending = typeof Ending.Type;
+
+/** What a page shows of the comparison: accounts only on the server, services only here, or where they differ. */
+export const ComparisonView = Schema.Literals(["stray", "lost", "different"]);
+export type ComparisonView = typeof ComparisonView.Type;

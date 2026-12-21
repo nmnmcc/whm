@@ -1,6 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Redacted, type Schema } from "effect";
+import { Effect, Redacted, Result, Schema } from "effect";
 
+import { CalendarDate } from "#domain/CalendarDate";
+import { PanelPlan, type Shortcut } from "#domain/Modules";
+import { Email, HostName } from "#domain/Text";
 import type { Account } from "#server/modules/Panel";
 import { cpanel } from "#server/modules/panels/CPanel";
 
@@ -25,7 +28,16 @@ const lookup = [
   { searchtype: "user", searchmethod: "exact", search: "joshop", want: "user,domain,email,suspended" },
 ] as const;
 
-const product = { package: "reseller_basic", dedicatedIp: false, reseller: false };
+const product = {
+  package: "reseller_basic",
+  dedicatedIp: false,
+  reseller: false,
+  resellerAccounts: null,
+  resellerDiskGigabytes: null,
+  resellerTrafficGigabytes: null,
+  oversell: false,
+  keepDns: false,
+};
 
 const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
   Effect.gen(function* () {
@@ -92,19 +104,96 @@ describe("cPanel", () => {
   it.effect("gives an account what the product has, and first what was chosen", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open(
-        { createacct: accepted(), changepackage: accepted() },
-        { package: "reseller_basic", dedicatedIp: true, reseller: true },
+        { createacct: accepted(), changepackage: accepted(), setresellerlimits: accepted() },
+        { ...product, dedicatedIp: true, reseller: true, resellerAccounts: 50 },
       );
       const chosen: Account = { ...account, options: { package: "reseller_pro" } };
       yield* panel.create(chosen);
       yield* panel.change(chosen);
       yield* panel.change(account);
-      const [[, created] = [], ...changed] = yield* calls;
+      const [[, created] = [], ...rest] = yield* calls;
       assert.deepInclude(created, { plan: "reseller_pro", ip: "y", reseller: "1" });
-      assert.deepStrictEqual(changed, [
+      const limited = [
+        "setresellerlimits",
+        {
+          user: "joshop",
+          enable_account_limit: "1",
+          account_limit: "50",
+          enable_resource_limits: "0",
+          enable_overselling: "0",
+          enable_overselling_diskspace: "0",
+          enable_overselling_bandwidth: "0",
+        },
+      ] as const;
+      assert.deepStrictEqual(rest, [
+        limited,
         ["changepackage", { user: "joshop", pkg: "reseller_pro" }],
+        limited,
         ["changepackage", { user: "joshop", pkg: "reseller_basic" }],
+        limited,
       ]);
+    }),
+  );
+
+  it.effect("lets a reseller have disk and traffic in all, and sell more of it if the product says so", () =>
+    Effect.gen(function* () {
+      const settings = { ...product, reseller: true, resellerDiskGigabytes: 100, resellerTrafficGigabytes: 1000 };
+      const { calls, panel } = yield* open(
+        { createacct: accepted(), setresellerlimits: accepted() },
+        { ...settings, oversell: true },
+      );
+      yield* panel.create(account);
+      const [, [, limited] = []] = yield* calls;
+      assert.deepStrictEqual(limited, {
+        user: "joshop",
+        enable_account_limit: "0",
+        enable_resource_limits: "1",
+        diskspace_limit: "102400",
+        bandwidth_limit: "1024000",
+        enable_overselling: "1",
+        enable_overselling_diskspace: "1",
+        enable_overselling_bandwidth: "1",
+      });
+      const plan = { name: "cpanel", settings: { ...settings, resellerTrafficGigabytes: null } };
+      assert.isTrue(Result.isFailure(Schema.decodeUnknownResult(PanelPlan)(plan)));
+    }),
+  );
+
+  it.effect("gives an account the limits of its options instead of those of its package", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        createacct: accepted(),
+        editquota: accepted(),
+        limitbw: accepted(),
+        modifyacct: accepted(),
+        changepackage: accepted(),
+      });
+      const limited: Account = {
+        ...account,
+        options: { disk: "2.5", traffic: "unlimited", mailboxes: "25", shell: "0", cgi: "1", cores: "4" },
+      };
+      yield* panel.create(limited);
+      yield* panel.change(limited);
+      const [, ...after] = yield* calls;
+      const limits = [
+        ["editquota", { user: "joshop", quota: "2560" }],
+        ["limitbw", { user: "joshop", bwlimit: "unlimited" }],
+        ["modifyacct", { user: "joshop", MAXPOP: "25", HASCGI: "1", HASSHELL: "0" }],
+      ] as const;
+      assert.deepStrictEqual(after, [
+        ...limits,
+        ["changepackage", { user: "joshop", pkg: "reseller_basic" }],
+        ...limits,
+      ]);
+    }),
+  );
+
+  it.effect("refuses a limit that it cannot read, before it makes anything", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ createacct: accepted(), modifyacct: accepted() });
+      const failure = yield* failureOf(panel.create({ ...account, options: { mailboxes: "many" } }));
+      assert.strictEqual(failure.reason, "Refused");
+      assert.deepStrictEqual(yield* calls, []);
     }),
   );
 
@@ -158,9 +247,12 @@ describe("cPanel", () => {
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ removeacct: accepted() });
       yield* panel.terminate(account);
-      assert.deepStrictEqual(yield* calls, [["removeacct", { username: "joshop" }]]);
+      assert.deepStrictEqual(yield* calls, [["removeacct", { username: "joshop", keepdns: "0" }]]);
       const gone = yield* open({ removeacct: denied("No such account."), listaccts: nobody });
       yield* gone.panel.terminate(account);
+      const keeping = yield* open({ removeacct: accepted() }, { ...product, keepDns: true });
+      yield* keeping.panel.terminate(account);
+      assert.deepStrictEqual(yield* keeping.calls, [["removeacct", { username: "joshop", keepdns: "1" }]]);
     }),
   );
 
@@ -204,11 +296,59 @@ describe("cPanel", () => {
     }),
   );
 
+  it.effect("lists all accounts, and tells those of resellers", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(cpanel, {
+        listaccts: accepted(
+          '{"acct":[' +
+            '{"user":"joshop","domain":"example.com","email":"jo@example.org","plan":"reseller_basic",' +
+            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root"},' +
+            '{"user":"bo","domain":"bo.example","email":"*unknown*","plan":"agency_small",' +
+            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency"}]}',
+        ),
+      });
+      const all = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
+      assert.deepStrictEqual(yield* calls, [
+        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner" }],
+      ]);
+      assert.deepStrictEqual(all, [
+        {
+          id: "joshop",
+          username: "joshop",
+          domain: HostName.make("example.com"),
+          name: "",
+          company: "",
+          email: Email.make("jo@example.org"),
+          plan: "reseller_basic",
+          ip: "192.0.2.10",
+          suspended: false,
+          since: CalendarDate.make("2023-11-14"),
+          reseller: null,
+          data: {},
+        },
+        {
+          id: "bo",
+          username: "bo",
+          domain: HostName.make("bo.example"),
+          name: "",
+          company: "",
+          email: null,
+          plan: "agency_small",
+          ip: "192.0.2.11",
+          suspended: true,
+          since: CalendarDate.make("2020-09-13"),
+          reseller: "agency",
+          data: {},
+        },
+      ]);
+    }),
+  );
+
   it.effect("signs a customer in", () =>
     Effect.gen(function* () {
       const login = Effect.fnUntraced(function* (url: string) {
         const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
-        const link = yield* panel.login?.(account) ?? Effect.die("There is no login.");
+        const link = yield* panel.login?.(account, null) ?? Effect.die("There is no login.");
         assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "joshop", service: "cpaneld" }]]);
         return link.href;
       });
@@ -216,6 +356,59 @@ describe("cPanel", () => {
       assert.strictEqual(yield* login(url), url);
       assert.strictEqual((yield* failureOf(login("javascript:alert(1)"))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(login("/login"))).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("signs a customer in to a part of cPanel, or to webmail", () =>
+    Effect.gen(function* () {
+      const url = "https://panel.example.net:2083/cpsess1/login/?session=joshop%3Ax";
+      const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
+      const login = (to: Shortcut) => panel.login?.(account, to) ?? Effect.die("There is no login.");
+      yield* login("mail");
+      yield* login("webmail");
+      assert.deepStrictEqual(yield* calls, [
+        ["create_user_session", { user: "joshop", service: "cpaneld", app: "Email_Accounts" }],
+        ["create_user_session", { user: "joshop", service: "webmaild" }],
+      ]);
+    }),
+  );
+
+  it.effect("makes a mailbox through WHM with cPanel's own API, and says why cPanel refuses one", () =>
+    Effect.gen(function* () {
+      const made = accepted('{"uapi":{"status":1,"errors":null,"data":"info+example.com"}}');
+      const { calls, panel } = yield* open({ uapi_cpanel: made });
+      const mailbox = { name: "info", password: Redacted.make("a long secret phrase"), quotaMegabytes: null };
+      yield* panel.addMailbox?.(account, mailbox) ?? Effect.die("There are no mailboxes.");
+      assert.deepStrictEqual(yield* calls, [
+        [
+          "uapi_cpanel",
+          {
+            "cpanel.user": "joshop",
+            "cpanel.module": "Email",
+            "cpanel.function": "add_pop",
+            email: "info",
+            domain: "example.com",
+            password: "a long secret phrase",
+          },
+        ],
+      ]);
+      const taken = accepted('{"uapi":{"status":0,"errors":["The account info@example.com already exists."]}}');
+      const refusing = yield* open({ uapi_cpanel: taken });
+      const failure = yield* failureOf(
+        refusing.panel.addMailbox?.(account, { ...mailbox, quotaMegabytes: 500 }) ??
+          Effect.die("There are no mailboxes."),
+      );
+      assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account info@example.com already exists." });
+    }),
+  );
+
+  it.effect("signs staff in to WHM as its own user", () =>
+    Effect.gen(function* () {
+      const url = "https://panel.example.net:2087/cpsess2/login/?session=reseller%3Ay";
+      const { calls, driver } = yield* play(cpanel, { create_user_session: accepted(`{"url":"${url}"}`) });
+      const link = yield* driver.signIn?.(server) ?? Effect.die("There is no sign-in.");
+      assert.strictEqual(link.href, url);
+      assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "reseller", service: "whostmgrd" }]]);
     }),
   );
 

@@ -53,6 +53,7 @@ const {
   timeEntries,
   transactions,
   upgrades,
+  usageDays,
 } = tables;
 
 /** What a report is about. */
@@ -158,6 +159,10 @@ const entries = (question: Question) => {
 };
 
 const currency = currencies.code;
+
+/** What was used, as a rate of its limit. A limit of nothing, or none at all, has no share. */
+const shareOfLimit = (used: SQLWrapper, limit: SQLWrapper) =>
+  sql`round(${used} * 100000.0 / nullif(${limit}, 0))::bigint`;
 
 /** What a customer pays of what was agreed, after the discount of their group and without taxes that they do not pay. */
 const due = (agreed: AnyColumn, taxable: SQLWrapper, { customers: ids, share }: Relieved) =>
@@ -791,6 +796,36 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${services} on ${services.serverId} = ${servers.id}
       group by ${servers.id}
       order by ${servers.name}, ${servers.id}`,
+  }),
+  /** What each running service used when it was last asked, in the last week, the fullest first. */
+  usage: ({ today }) => ({
+    given: sql`latest as (
+      select distinct on (${usageDays.serviceId}) *
+      from ${usageDays}
+      where ${usageDays.day} >= ${CalendarDate.addDays(today, -7)}
+      order by ${usageDays.serviceId}, ${usageDays.day} desc
+    )`,
+    columns: {
+      customer: customers.name,
+      product: products.name,
+      domain: services.domain,
+      server: servers.name,
+      day: sql`latest.day`,
+      disk: sql`latest.disk_megabytes`,
+      diskShare: shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`),
+      traffic: sql`latest.traffic_megabytes`,
+      trafficShare: shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`),
+    },
+    from: sql`from latest
+      join ${services} on ${services.id} = latest.service_id
+      join ${customers} on ${customers.id} = ${services.customerId}
+      join ${products} on ${products.id} = ${services.productId}
+      left join ${servers} on ${servers.id} = ${services.serverId}
+      where ${services.status} = 'active'
+      order by greatest(
+        ${shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
+        ${shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}
+      ) desc nulls last, latest.disk_megabytes desc, ${services.id}`,
   }),
   support: (question) => ({
     columns: {

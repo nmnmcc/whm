@@ -14,6 +14,12 @@ export const shared: SharedMessages = {
   credit,
   document,
   entrance,
+  machine: {
+    title: "マシン",
+    reinstallQuestion: (name) => `${name} を再インストールしますか？`,
+    reinstallConsequence:
+      "ディスク上のデータはすべて削除され、作成時と同じ状態で設定し直されます。アドレスは変わりません。",
+  },
   registry,
   rule,
   statement,

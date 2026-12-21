@@ -37,6 +37,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.create": "プロジェクトの作成",
     "projects.edit": "プロジェクト、その関連付けと他のスタッフの作業時間の編集",
     "projects.bill": "作業時間の請求",
+    "settings.panels": "サーバーのコントロールパネルへのログイン",
   },
   granted: (area: string, what: string) => `${area}：${what}`,
 };

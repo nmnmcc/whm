@@ -114,6 +114,7 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "Compte de messagerie",
   NewServer: "Nouveau serveur",
   Server: "Serveur",
+  ServerAccounts: "Comptes sur le serveur",
   Gateways: "Prestataires de paiement",
   Registrars: "Bureaux d’enregistrement",
   Currencies: "Devises",

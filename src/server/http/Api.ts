@@ -12,6 +12,7 @@ import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
 import { BackupsLive } from "./Backups.ts";
 import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CatalogLive } from "./Catalog.ts";
+import { ComparisonLive } from "./Comparison.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomerDataLive } from "./CustomerData.ts";
 import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
@@ -94,6 +95,7 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     StaffHostedLive,
     CatalogLive,
     SetupLive,
+    ComparisonLive,
     StatementsLive,
     StaffStatementsLive,
     CustomerDataLive,

@@ -213,6 +213,7 @@ A role is a list of permissions, and each administrator has one role. For each p
 - For billing: **Refund payments**.
 - For services and domains: **See and set passwords and transfer codes, sign in to panels**, and **Have panels and registrars do
   something**.
+- For settings: **Sign in to the panels of servers**, as the user that wsctl has there.
 - For projects: **All projects, not only one’s own**, **Start projects**, **Edit projects, their links and the time of others**,
   and **Bill time worked**. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.

@@ -43,7 +43,7 @@ import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
-import { notificationsPath } from "#domain/Modules";
+import { type MachineAction, notificationsPath } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Month } from "#domain/Payments";
 import type { Person } from "#domain/Person";
@@ -107,7 +107,7 @@ export const dollars = (cents: number): Money => ({
   currency: { code: usd, decimals: 2 },
 });
 
-interface PanelAccount {
+export interface PanelAccount {
   readonly domain: string | null;
   readonly package: string;
   readonly quantity: number;
@@ -115,6 +115,10 @@ interface PanelAccount {
   readonly options: Panel.Account["options"];
   readonly password: string;
   readonly isSuspended: boolean;
+  /** What only accounts have that wsctl did not make. */
+  readonly email?: Email;
+  readonly since?: CalendarDate;
+  readonly reseller?: string;
   readonly links: ReadonlyArray<Panel.Link>;
 }
 
@@ -212,34 +216,82 @@ const limitsOf = ({ options, quantity }: Panel.Account, plan: string) => ({
   options,
 });
 
+/** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
+const played = (outside: Outer, plan: string): Panel.Panel => ({
+  create: (account) =>
+    Effect.gen(function* () {
+      yield* called(outside, `create ${account.domain}`);
+      yield* putAccount(outside, account.username, {
+        domain: account.domain,
+        ...limitsOf(account, plan),
+        password: Redacted.value(account.password),
+        isSuspended: false,
+        links: [],
+      });
+      return { username: account.username, data: { home: `/home/${account.username}` } };
+    }),
+  suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
+  unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
+  terminate: (account) =>
+    Effect.andThen(
+      called(outside, `terminate ${account.domain}`),
+      Ref.update(outside.accounts, HashMap.remove(account.username)),
+    ),
+  change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
+  setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+  addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
+});
+
+/** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
+const machines = (outside: Outer) =>
+  Panel.define("proxmox", {
+    usernameLength: 8,
+    reservedPrefixes: [],
+    test: () => called(outside, "test"),
+    open: (_, { guest }) => {
+      const acting = (action: MachineAction) => (account: Panel.Account) => changeAccount(outside, action, account, {});
+      return {
+        ...played(outside, guest),
+        usage: () =>
+          Effect.succeed({ diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null }),
+        act: {
+          start: acting("start"),
+          shutdown: acting("shutdown"),
+          reboot: acting("reboot"),
+          reinstall: acting("reinstall"),
+        },
+      };
+    },
+  });
+
 const panel = (outside: Outer) =>
   Panel.define("cpanel", {
     usernameLength: 8,
     reservedPrefixes: ["test"],
     test: () => called(outside, "test"),
-    open: (_, { package: plan }) => ({
-      create: (account) =>
-        Effect.gen(function* () {
-          yield* called(outside, `create ${account.domain}`);
-          yield* putAccount(outside, account.username, {
-            domain: account.domain,
-            ...limitsOf(account, plan),
-            password: Redacted.value(account.password),
-            isSuspended: false,
-            links: [],
-          });
-          return { username: account.username, data: { home: `/home/${account.username}` } };
-        }),
-      suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
-      unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
-      terminate: (account) =>
-        Effect.andThen(
-          called(outside, `terminate ${account.domain}`),
-          Ref.update(outside.accounts, HashMap.remove(account.username)),
+    signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
+    accounts: () =>
+      Effect.andThen(
+        called(outside, "list"),
+        Effect.map(Ref.get(outside.accounts), (all) =>
+          Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
+            id: username,
+            username,
+            domain: Option.getOrNull(Schema.decodeUnknownOption(HostName)(account.domain)),
+            name: "",
+            company: "",
+            email: account.email ?? null,
+            plan: account.package,
+            ip: "",
+            suspended: account.isSuspended,
+            since: account.since ?? null,
+            reseller: account.reseller ?? null,
+            data: {},
+          })),
         ),
-      change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
-      setPassword: (account) =>
-        changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+      ),
+    open: (_, { package: plan }) => ({
+      ...played(outside, plan),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
   });
@@ -442,7 +494,18 @@ const outer = Layer.mergeAll(
     Panel.Panels,
     Effect.map(Outside, (outside) => {
       const other = { ...absent, usernameLength: 8, reservedPrefixes: [], test: () => Effect.void };
-      return { cpanel: panel(outside), directadmin: other, plesk: other, proxmox: other };
+      return {
+        cpanel: panel(outside),
+        directadmin: other,
+        hestiacp: other,
+        hetzner: other,
+        interworx: other,
+        plesk: other,
+        proxmox: machines(outside),
+        pterodactyl: other,
+        solusvm2: other,
+        virtualizor: other,
+      };
     }),
   ),
   Layer.effect(
@@ -760,7 +823,16 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
               slug: Slug.make(`plan-${count + 1}`),
               kind: "hosting",
               module: "cpanel",
-              moduleSettings: { package: plan, dedicatedIp: false, reseller: false },
+              moduleSettings: {
+                package: plan,
+                dedicatedIp: false,
+                reseller: false,
+                resellerAccounts: null,
+                resellerDiskGigabytes: null,
+                resellerTrafficGigabytes: null,
+                oversell: false,
+                keepDns: false,
+              },
               payType: "recurring",
               setup,
               ...values,
@@ -960,6 +1032,46 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     assert.strictEqual(service.status, "active");
     return service;
   });
+
+/** A running virtual machine of a new customer, on a server of its own. */
+export const runningMachine = Effect.gen(function* () {
+  yield* operation(
+    Effect.gen(function* () {
+      const vault = yield* Vault;
+      const writer = yield* Writer;
+      yield* writer.insert(tables.servers).values({
+        name: "Machines",
+        module: "proxmox",
+        hostname: HostName.make("pve.example.net"),
+        username: "root@pam!billing",
+        secret: yield* vault.seal("server", Redacted.make("token")),
+        nameservers: [],
+      });
+    }),
+  );
+  const { id: customerId } = yield* addCustomer();
+  const product = yield* addProduct({
+    prices: { monthly: 1000 },
+    values: {
+      module: "proxmox",
+      moduleSettings: {
+        node: "pve1",
+        guest: "lxc",
+        template: "local:vztmpl/debian-12.tar.zst",
+        clone: null,
+        cores: 2,
+        memoryMegabytes: 2048,
+        diskGigabytes: 20,
+        storage: "local-zfs",
+        bridge: "vmbr0",
+        cloudInit: false,
+        start: true,
+      },
+    },
+  });
+  const { id } = yield* running(customerId, product);
+  return { customerId, id };
+});
 
 /** Puts an add-on on sale for a product. Nothing sets it up, unless the values say so. */
 export const addAddon = (

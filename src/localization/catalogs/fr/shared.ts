@@ -14,6 +14,12 @@ export const shared: SharedMessages = {
   credit,
   document,
   entrance,
+  machine: {
+    title: "Machine",
+    reinstallQuestion: (name) => `Réinstaller ${name} ?`,
+    reinstallConsequence:
+      "Tout ce qui se trouve sur ses disques est effacé, et elle est remise en place comme à sa création. Son adresse reste la même.",
+  },
   registry,
   rule,
   statement,

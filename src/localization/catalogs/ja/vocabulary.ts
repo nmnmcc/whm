@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "公表された税率の反映",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
+    usage: "サービスの使用量を取得",
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",
@@ -346,5 +347,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "ウェブサイトが証明書を提示していません。",
     no_end: "証明書に有効期限が記載されていません。",
     failed: "ウェブサイトへの接続に失敗しました。",
+  },
+  machineAction: {
+    start: "起動",
+    shutdown: "シャットダウン",
+    reboot: "再起動",
+    reinstall: "再インストール",
+  },
+  machineActed: {
+    start: "マシンが起動しました。",
+    shutdown: "マシンをシャットダウンしました。",
+    reboot: "マシンを再起動しました。",
+    reinstall: "マシンを再インストールしました。",
   },
 };

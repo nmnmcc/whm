@@ -334,6 +334,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Veröffentlichte Steuersätze übernehmen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
+    usage: "Verbrauch der Dienste abfragen",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",
     backup: "Sicherung erstellen",
@@ -367,5 +368,17 @@ export const vocabulary: Messages["vocabulary"] = {
     no_certificate: "Die Website zeigt kein Zertifikat.",
     no_end: "Das Zertifikat gibt nicht an, bis wann es gültig ist.",
     failed: "Die Verbindung zur Website ist fehlgeschlagen.",
+  },
+  machineAction: {
+    start: "Starten",
+    shutdown: "Herunterfahren",
+    reboot: "Neu starten",
+    reinstall: "Neu installieren",
+  },
+  machineActed: {
+    start: "Die Maschine läuft.",
+    shutdown: "Die Maschine ist heruntergefahren.",
+    reboot: "Die Maschine wurde neu gestartet.",
+    reinstall: "Die Maschine wurde neu aufgesetzt.",
   },
 };

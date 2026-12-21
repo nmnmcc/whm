@@ -36,7 +36,7 @@ import * as Findings from "./Findings.ts";
 import * as Holds from "./Holds.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
-import { askAuthorityAll, askTaxRates, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
+import { askAuthorityAll, askTaxRates, askUsage, charge, mailCustomer, provision, registrar } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
@@ -570,6 +570,22 @@ const missedRenewals = part(
   ({ id }) => operation(registrar(id, "renew")),
 );
 
+/** Servers with running services, whose panels are asked what each of them uses today, unless servers are left alone. */
+const usage = part(
+  "usage",
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    if (!settings.watchServers) return [];
+    const { services } = tables;
+    const servers = yield* read
+      .selectDistinct({ id: services.serverId })
+      .from(services)
+      .where(eq(services.status, "active"));
+    return Array.filterMap(servers, ({ id }) => (id === null ? Result.failVoid : Result.succeed({ id, today })));
+  }),
+  ({ id, today }) => operation(askUsage(id, today)),
+);
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
 const taxIds = part(
   "tax numbers",
@@ -691,6 +707,7 @@ export const run = Effect.gen(function* () {
     hostedLooks,
     resting,
     taxIds,
+    usage,
     leftovers,
     reported(Stores.sweep, "files"),
     reported(Stores.resume, "moves"),

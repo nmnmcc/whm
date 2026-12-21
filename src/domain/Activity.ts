@@ -11,6 +11,7 @@ import { HoldKind } from "./Hold.ts";
 import { DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
+import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
@@ -26,7 +27,7 @@ import {
   TicketField,
 } from "./Vocabulary.ts";
 
-/** What is done to the account of a service at its panel. */
+/** What is done to the account of a service at its panel, including what its module offers for machines. */
 export const ServiceAction = Schema.Literals([
   "create",
   "suspend",
@@ -35,8 +36,13 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
+
+/** What staff do by hand for a service whose product has no panel. */
+export const HandAction = ServiceAction.pick(["create", "suspend", "unsuspend", "terminate", "change"]);
+export type HandAction = typeof HandAction.Type;
 
 /** What is done to a domain at its registrar. */
 export const DomainAction = Schema.Literals([
@@ -101,6 +107,7 @@ export const RecordKind = Schema.Literals([
   "registrar",
   "role",
   "server",
+  "serverGroup",
   "service",
   "settings",
   "store",
@@ -214,10 +221,18 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up its password. */
   ServicePasswordShown: Service,
   ServiceActed: { ...Service, action: ServiceAction },
+  /** A mailbox was made at the panel of a service. */
+  MailboxMade: { ...Service, address: Text },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
+  /** It was made for an account that its server had already. */
+  ServiceTakenOver: Service,
+  /** It has ended, as its server had no account for it any more. */
+  ServiceLost: Service,
+  /** It says what its server says of its account. */
+  ServiceCorrected: Service,
   ServiceEntered: Service,
   /** Another customer has it now. The names are those of the two. */
   ServiceHandedOver: { ...Service, from: Text, to: Text },
@@ -366,6 +381,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
   RecordSaved: { record: RecordKind, name: Text },
+  /** Staff were signed in to the panel of a server. */
+  ServerEntered: { name: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
   RecordDeleted: { record: RecordKind, name: Text },
