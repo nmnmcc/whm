@@ -64,6 +64,7 @@ const GatewayForm = Form.make("GatewayForm", {
 const inputs: Readonly<Record<GatewayName, Inputs>> = {
   banktransfer: fieldsOf(gateways.banktransfer.settings),
   gocardless: fieldsOf(gateways.gocardless.settings),
+  mollie: fieldsOf(gateways.mollie.settings),
   paypal: fieldsOf(gateways.paypal.settings),
   stripe: fieldsOf(gateways.stripe.settings),
 };

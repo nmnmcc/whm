@@ -23,7 +23,7 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
-import type { GatewayName } from "#domain/Modules";
+import { type GatewayName, notificationsPath } from "#domain/Modules";
 import type { Side } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
@@ -109,6 +109,9 @@ export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
+
+/** Where a payment processor tells what has become of a payment. */
+export const notificationsPage = (gateway: GatewayName) => call(notificationsPath(gateway));
 
 /** Where someone comes back to who has given a payment method to be kept, and the page they come from. */
 export const keptPage = (side: Side, id: CustomerId, gateway: GatewayName) =>

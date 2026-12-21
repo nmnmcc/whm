@@ -33,6 +33,7 @@ export const payable: Payable = {
   },
   returnUrl: new URL("https://my.example.com/invoices/42/return"),
   cancelUrl: new URL("https://my.example.com/invoices/42"),
+  notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),
 };
 
 export const ok = (body: string): Reply => ({ body });

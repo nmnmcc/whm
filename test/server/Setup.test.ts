@@ -141,6 +141,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       assert.deepStrictEqual(gateways, [
         { name: "banktransfer", enabled: false, settings: null, secrets: [] },
         { name: "gocardless", enabled: false, settings: null, secrets: [] },
+        { name: "mollie", enabled: false, settings: null, secrets: [] },
         { name: "paypal", enabled: false, settings: null, secrets: [] },
         {
           name: "stripe",
@@ -207,8 +208,8 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
             .values({ key: "gateway:paypal", value: { enabled: true, sealed: sealed.toBase64() } }),
         ),
       );
-      const [, , paypal] = yield* inquiry(Modules.gatewayList);
-      assert.deepStrictEqual(paypal, { name: "paypal", enabled: false, settings: null, secrets: [] });
+      const paypal = Array.findFirst(yield* inquiry(Modules.gatewayList), ({ name }) => name === "paypal");
+      assert.deepStrictEqual(paypal, Option.some({ name: "paypal", enabled: false, settings: null, secrets: [] }));
     }),
   );
 });

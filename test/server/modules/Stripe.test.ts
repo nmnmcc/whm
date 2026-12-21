@@ -872,8 +872,10 @@ describe("Keeping a payment method with Stripe", () => {
     customer: payable.customer,
     onPage: true,
     currency: CurrencyCode.make("EUR"),
+    description: "Payment method for Example Hosting",
     returnUrl: new URL("https://my.example.com/api/payment-methods/customer/1/return/stripe"),
     cancelUrl: new URL("https://my.example.com/account/payment-methods"),
+    notifyUrl: payable.notifyUrl,
   };
   const known = { "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`) };
   const kept: Event = {

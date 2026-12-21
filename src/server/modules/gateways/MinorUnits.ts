@@ -74,6 +74,27 @@ export const toPayPal = (money: Money): Effect.Effect<string, ModuleError> => {
   return orRefuse(written, money);
 };
 
+/** Mollie writes ISK and JPY in whole units, and all of its other currencies with two decimals. */
+const mollieDecimals = (code: CurrencyCode): number => (code === "ISK" || code === "JPY" ? 0 : 2);
+
+/** An amount as Mollie writes it: a currency and a decimal number with exactly its decimals. */
+export const toMollie = (money: Money): Effect.Effect<{ currency: CurrencyCode; value: string }, ModuleError> => {
+  const decimals = mollieDecimals(money.currency.code);
+  const written = Option.map(inDecimals(money, decimals), (amount) => ({
+    currency: money.currency.code,
+    value: Amount.format(amount, decimals),
+  }));
+  return orRefuse(written, money);
+};
+
+export const fromMollie = ({ currency, value }: { readonly currency: CurrencyCode; readonly value: string }) => {
+  const decimals = mollieDecimals(currency);
+  return Option.match(Amount.parse(value, decimals), {
+    onNone: () => unreachable(`Mollie wrote an amount that makes no sense: ${value} ${currency}.`),
+    onSome: (amount) => Effect.succeed<Money>({ amount, currency: { code: currency, decimals } }),
+  });
+};
+
 /** Reads an amount of PayPal, with or without decimals that are zero. */
 export const fromPayPal = (value: string, code: CurrencyCode): Effect.Effect<Money, ModuleError> => {
   const decimals = usualDecimals(code);

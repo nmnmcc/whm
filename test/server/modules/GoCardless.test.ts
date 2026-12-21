@@ -366,8 +366,10 @@ describe("GoCardless", () => {
         customer: payable.customer,
         onPage: true,
         currency: amount.currency.code,
+        description: "Payment method for Example Hosting",
         returnUrl: payable.returnUrl,
         cancelUrl: payable.cancelUrl,
+        notifyUrl: payable.notifyUrl,
       };
       assert.strictEqual((yield* gateway.keep(keeping))._tag, "Redirect");
       const [[, body] = []] = yield* calls;

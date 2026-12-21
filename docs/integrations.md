@@ -274,13 +274,13 @@ entry that staff get is for them to have it done.
 They are in **Setup → Payment providers**. Switching one off ends new payments only. What was paid before still arrives, and
 can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | GoCardless                                | Bank transfer        |
-| --------------------- | -------------------------------------------- | -------------------- | ----------------------------------------- | -------------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | by debit, after a mandate on a page of it | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | the mandate, also without paying          | no                   |
-| Pay back from wsctl   | yes                                          | yes                  | yes, once you allow refunds there         | no, only note it     |
-| Tell its balance      | yes                                          | if the app may       | no                                        | no                   |
-| Test environment      | keys of the test mode                        | **Test environment** | **Test environment**                      |                      |
+| What it can do        | Stripe                                       | PayPal               | Mollie                                              | GoCardless                                | Bank transfer        |
+| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | ----------------------------------------- | -------------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | by debit, after a mandate on a page of it | by your instructions |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | the mandate, also without paying          | no                   |
+| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | yes, once you allow refunds there         | no, only note it     |
+| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                        | no                   |
+| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                      |                      |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. If a payment cannot be booked, for example because it is in another currency,
@@ -362,6 +362,38 @@ in.
 PayPal refuses an invoice number that it has seen before. Two installations on one account, or an installation that was set
 up anew, need different formats for their invoice numbers. It takes Hungarian forints, Japanese yen and Taiwan dollars in whole
 units only.
+
+### Mollie
+
+1. In the Mollie Dashboard under Developers › API keys, copy the key and enter it as **API key**. One of the test mode,
+   which begins with `test_`, makes payments that are only tried. Mollie tests in euros only.
+2. Decide whether to **Keep payment methods for renewals**, and switch on **Offer it to customers**.
+
+There is no webhook to create: with each payment, wsctl tells Mollie to report to
+`https://my.example.com/api/gateways/mollie/notifications`, with your own `WSCTL_URL` in front. Mollie has to reach that
+address from outside, so it cannot be `localhost`. Mollie signs nothing that it sends: a notification only names a payment,
+and wsctl asks Mollie how it stands.
+
+Customers pay on a page of Mollie, in any way that you have switched on there for the currency and the amount. They mostly
+come back before Mollie has told wsctl, so the invoice says that the payment is on its way until it arrives, which takes
+seconds. A bank transfer at Mollie takes days, in which the invoice shows **Payment under way**. Mollie tells an API key no
+fee for each payment, so payments are booked without one. wsctl does not capture what Mollie only authorizes, as for ways to
+pay later: switch those off at Mollie, or their payments stay under way.
+
+With **Keep payment methods for renewals**, every payment is the first of a series. Mollie then offers only the ways to pay
+that it can charge again: cards, PayPal, and bank payments such as iDEAL that leave a mandate for SEPA Direct Debit, if that
+is switched on at Mollie as well. Renewals are charged from the mandate. A card can also be added without paying: Mollie
+checks it with a payment of nothing. Each kept payment method has a customer of its own at Mollie, and its mandate is revoked
+when it is removed.
+
+A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
+Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which shows **Won** if
+Mollie reverses it. Mollie tells balances only to an access token of an organization, not to an API key, so **Billing →
+Balances** does not show them.
+
+The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
+page. One to which customers are sent, as here, is what the shortest one, SAQ A, is made for; which one you fill in is still
+yours and your bank's to decide.
 
 ### GoCardless
 

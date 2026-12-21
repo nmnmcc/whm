@@ -14,6 +14,7 @@ import { ExchangeRates } from "./ExchangeRates.ts";
 import { Gateways } from "./Gateway.ts";
 import { banktransfer } from "./gateways/BankTransfer.ts";
 import { gocardless } from "./gateways/GoCardless.ts";
+import { mollie } from "./gateways/Mollie.ts";
 import { paypal } from "./gateways/PayPal.ts";
 import { stripe } from "./gateways/Stripe.ts";
 import { Panels } from "./Panel.ts";
@@ -31,7 +32,7 @@ import { StandardRates } from "./StandardRates.ts";
 export const layer = Layer.mergeAll(
   Layer.effect(Panels, Effect.all({ cpanel, directadmin, plesk, proxmox })),
   Layer.effect(Registrars, Effect.all({ namecheap, namesilo, resellerclub })),
-  Layer.effect(Gateways, Effect.all({ banktransfer, gocardless, paypal, stripe })),
+  Layer.effect(Gateways, Effect.all({ banktransfer, gocardless, mollie, paypal, stripe })),
   Layer.effect(Probe, dialing),
   Layer.effect(Authorities, Effect.all({ hmrc, vies })),
   Layer.effect(StandardRates, tedb),

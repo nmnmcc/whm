@@ -27,6 +27,7 @@ export const billing: CustomerTexts["billing"] = {
     gateway: {
       banktransfer: "通过银行转账付款",
       gocardless: "通过银行直接扣款付款",
+      mollie: "在线支付",
       paypal: "使用 PayPal 付款",
       stripe: "使用银行卡或银行账户付款",
     },

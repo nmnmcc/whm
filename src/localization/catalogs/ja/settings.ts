@@ -639,6 +639,10 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
     "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
+    "mollie.apiKey":
+      "Mollie ダッシュボードの Developers › API keys にあります。test_ で始まるテストキーでは、試しの支払いだけが行われます。",
+    "mollie.keepMethods":
+      "顧客の最初の支払いで Mollie に委任が残り、以後の更新料金はそこから自動で請求されます。このとき Mollie は再び請求できる支払い方法だけを表示し、支払いなしで追加されたカードは 0 円の支払いで確認します。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":

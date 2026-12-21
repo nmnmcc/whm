@@ -646,6 +646,10 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
     "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
+    "mollie.apiKey":
+      "In the Mollie Dashboard under Developers › API keys. A test key, which begins with test_, makes payments that are only tried.",
+    "mollie.keepMethods":
+      "The first payment of a customer leaves a mandate at Mollie, from which renewals are then charged automatically. Mollie then offers only the ways to pay that it can charge again, and checks a card that is added without paying with a payment of nothing.",
     "namecheap.account": "The account in which domains are registered. Leave it empty if it is that of the API user.",
     "namecheap.apiKey": "In your Namecheap account under Profile > Tools > API Access.",
     "namecheap.clientIp": "Public IPv4 address of this server. Add it to the whitelist under API Access as well.",

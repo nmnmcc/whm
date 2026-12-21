@@ -90,6 +90,8 @@ export type Cases<Union extends { readonly _tag: string }> = {
 export interface InvoiceWords {
   /** What the payment of an invoice is called at the processor and on the statement of the customer. */
   readonly payment: (number: string, company: string) => string;
+  /** What a payment method that is kept without a payment is called at the processor. */
+  readonly keeping: (company: string) => string;
   /** A service or add-on together with the domain it is for. */
   readonly named: (name: string, domain: string) => string;
   readonly during: (what: string, period: string) => string;

@@ -12,6 +12,7 @@ const years = (n: Count) => plural(n, { one: `${n.text} ano`, many: `${n.text} d
 
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Fatura ${number} – ${company}`,
+  keeping: (company) => `Forma de pagamento para ${company}`,
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,

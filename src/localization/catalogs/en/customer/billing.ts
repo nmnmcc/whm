@@ -26,6 +26,7 @@ export const billing = {
     gateway: {
       banktransfer: "Pay by bank transfer",
       gocardless: "Pay by direct debit",
+      mollie: "Pay online",
       paypal: "Pay with PayPal",
       stripe: "Pay by card or bank account",
     },

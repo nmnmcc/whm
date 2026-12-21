@@ -562,6 +562,9 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "位於 HMRC Developer Hub 中您的應用程式，與密鑰在一起。該應用程式需要「Check a UK VAT number」API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虛構的稅號。",
+    "mollie.apiKey": "在 Mollie 控制台的 Developers › API keys 中。以 test_ 開頭的測試金鑰只會進行試用付款。",
+    "mollie.keepMethods":
+      "客戶的首次付款會在 Mollie 留下一份授權，之後的續約費用將自動從中扣款。此時 Mollie 只提供可以再次扣款的付款方式，並以一筆零金額的付款驗證未付款而新增的信用卡。",
     "namecheap.account": "用於註冊網域的帳戶。如與 API 使用者的帳戶相同，請留空。",
     "namecheap.apiKey": "位於 Namecheap 帳戶的 Profile > Tools > API Access。",
     "namecheap.clientIp": "此伺服器的公開 IPv4 位址。請同時將其加入 API Access 中的白名單。",

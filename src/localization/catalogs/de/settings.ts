@@ -670,6 +670,10 @@ export const modules: Messages["modules"] = {
     "hmrc.clientId":
       "Im Developer Hub von HMRC bei Ihrer Anwendung, zusammen mit dem Secret. Sie braucht die API „Check a UK VAT number“, Version 2.",
     "hmrc.sandbox": "Verwendet test-api.service.hmrc.gov.uk, das nur erfundene Nummern kennt.",
+    "mollie.apiKey":
+      "Im Mollie-Dashboard unter Developers › API keys. Ein Testschlüssel, der mit test_ beginnt, führt Zahlungen nur zum Ausprobieren aus.",
+    "mollie.keepMethods":
+      "Die erste Zahlung hinterlässt ein Mandat bei Mollie, über das Verlängerungen danach automatisch abgebucht werden. Mollie bietet dann nur die Zahlungsarten an, die es erneut belasten kann, und prüft eine Karte, die ohne Zahlung hinzugefügt wird, mit einer Zahlung über null.",
     "namecheap.account":
       "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
     "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",

@@ -28,6 +28,7 @@ export const billing: CustomerTexts["billing"] = {
     gateway: {
       banktransfer: "Per Überweisung bezahlen",
       gocardless: "Per Lastschrift bezahlen",
+      mollie: "Online bezahlen",
       paypal: "Mit PayPal bezahlen",
       stripe: "Mit Karte oder Bankkonto bezahlen",
     },

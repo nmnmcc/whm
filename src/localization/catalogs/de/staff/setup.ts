@@ -492,6 +492,8 @@ export const setup: StaffTexts["setup"] = {
       banktransfer: "Die Überweisung geschieht ohne wsctl. Ihr Team trägt ein, was angekommen ist.",
       gocardless:
         "Die Kundschaft erteilt auf einer Seite von GoCardless ein Lastschriftmandat. Es wird hinterlegt, und Verlängerungen werden darüber eingezogen.",
+      mollie:
+        "Ihre Kundschaft bezahlt auf einer Seite von Mollie, auf jede Weise, die Sie dort einschalten. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte, dem PayPal-Konto oder dem Bankkonto der ersten Zahlung abgebucht.",
       paypal: "Bezahlt wird auf einer Seite von PayPal.",
       stripe:
         "Bezahlt wird auf einer Seite von Stripe, mit Karte oder allem, was Sie dort einschalten. Verlängerungen können von einer hinterlegten Karte abgebucht werden.",

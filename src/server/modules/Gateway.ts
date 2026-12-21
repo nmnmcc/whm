@@ -47,6 +47,8 @@ export interface Payable {
   /** Where the customer comes back to after paying, and after giving up. */
   readonly returnUrl: URL;
   readonly cancelUrl: URL;
+  /** Where the processor tells of it, for those that are told so with each payment. */
+  readonly notifyUrl: URL;
 }
 
 /** A customer who wants a payment method to be kept without paying now. */
@@ -56,9 +58,13 @@ export interface Keeping {
   readonly onPage: boolean;
   /** That of the account, for which the processor finds the ways to pay that fit. */
   readonly currency: CurrencyCode;
+  /** One line that the processor may show, in the language of the holder. */
+  readonly description: string;
   /** Where they come back to when it is done, and after giving up. */
   readonly returnUrl: URL;
   readonly cancelUrl: URL;
+  /** Where the processor tells of it, for those that are told so with each payment. */
+  readonly notifyUrl: URL;
 }
 
 /** A payment method that the processor keeps for the customer. */

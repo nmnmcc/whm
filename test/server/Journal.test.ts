@@ -35,7 +35,7 @@ const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   untaxed: "8200",
   reverseCharge: "8338",
   tax: "1776",
-  money: { banktransfer: "1200", gocardless: "1362", paypal: "1361", stripe: "1360" },
+  money: { banktransfer: "1200", gocardless: "1362", mollie: "1363", paypal: "1361", stripe: "1360" },
   elsewhere: "1000",
   noted: "1590",
   fees: "4970",

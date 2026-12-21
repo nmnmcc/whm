@@ -789,8 +789,10 @@ describe("Keeping PayPal accounts", () => {
         customer: { ...customer, language: "ja", country: CountryCode.make("JP") },
         onPage: false,
         currency: payable.amount.currency.code,
+        description: "Payment method for Example Hosting",
         returnUrl: new URL("https://my.example.com/payment-methods/back"),
         cancelUrl: new URL("https://my.example.com/payment-methods"),
+        notifyUrl: payable.notifyUrl,
       });
       assert.deepStrictEqual(begun, {
         _tag: "Redirect",

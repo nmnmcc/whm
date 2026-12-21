@@ -470,6 +470,8 @@ export const setup: StaffTexts["setup"] = {
     about: {
       banktransfer: "客户自行汇款，由员工登记到账。",
       gocardless: "客户在 GoCardless 的页面上签署直接扣款授权。授权会被保存，续费将通过它扣款。",
+      mollie:
+        "客户在 Mollie 的页面上付款，可以使用您在那里启用的任何方式。保存付款方式后，续费将从首次付款所用的银行卡、PayPal 账户或银行账户扣款。",
       paypal: "客户在 PayPal 的页面上付款。",
       stripe: "客户在 Stripe 的页面上用银行卡或您在那里启用的其他方式付款。续费可以从已保存的卡扣款。",
       namecheap: "您需要那里的 API 密钥，并允许此服务器访问。",

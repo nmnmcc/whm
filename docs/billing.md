@@ -293,8 +293,8 @@ customer an invoice for the amount, which becomes credit once it is paid.
 
 ### Kept payment methods
 
-Cards and bank accounts are kept at Stripe, mandates at GoCardless and PayPal accounts at PayPal, and never at wsctl. Stripe
-and PayPal keep them only if **Keep payment methods for renewals** is on there. A customer gives one when paying at Stripe,
+Cards and bank accounts are kept at Stripe, mandates at GoCardless and Mollie, and PayPal accounts at PayPal, and never at
+wsctl. Stripe, PayPal and Mollie keep them only if **Keep payment methods for renewals** is on there. A customer gives one when paying at Stripe,
 or without paying with **Add with Stripe** and the like on their page of payment methods. Staff do the same for a customer
 on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
 in to their PayPal account to approve it.
@@ -363,7 +363,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe, PayPal and GoCardless tell wsctl when one begins, and the invoice then
+A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and the invoice then
 shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the invoice, choose **A
 payment is under way** and the day until which they wait for it. In the meantime
 
@@ -555,14 +555,14 @@ for which fee a domain can still be renewed beside the prices of its extension, 
 A payment can be paid back whole or in part with **Pay back**, from the page of the invoice that got it. What no invoice got is
 paid back from the page of the transaction. There are three ways:
 
-| Way                          | What happens                                                   |
-| ---------------------------- | -------------------------------------------------------------- |
-| As credit of the customer    | The amount becomes credit                                      |
-| Through the payment provider | wsctl asks Stripe, PayPal or GoCardless to send the money back |
-| I have already paid it back  | wsctl only notes it, with your reference                       |
+| Way                          | What happens                                           |
+| ---------------------------- | ------------------------------------------------------ |
+| As credit of the customer    | The amount becomes credit                              |
+| Through the payment provider | wsctl asks the payment provider to send the money back |
+| I have already paid it back  | wsctl only notes it, with your reference               |
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
-together. A refund that you make at Stripe, PayPal or GoCardless itself is booked as well, when they tell wsctl. If the payment was
+together. A refund that you make at Stripe, PayPal, Mollie or GoCardless itself is booked as well, when they tell wsctl. If the payment was
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
@@ -603,7 +603,8 @@ dispute; staff decide on the page of the payment. When PayPal decides for the cu
 which wsctl books as any other.
 
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
-arrives as a dispute that is lost at once. Banks give no way to answer those.
+arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
+is lost at once, and won if Mollie reverses it.
 
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
 **Answer disputes with evidence** and **Give up disputes**.

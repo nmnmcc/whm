@@ -561,6 +561,9 @@ export const modules: Messages["modules"] = {
     "gocardless.webhookSecret": "在 GoCardless 使用上方的地址创建 Webhook 端点，然后复制其密钥。",
     "hmrc.clientId": "位于 HMRC Developer Hub 中您的应用，与密钥在一起。该应用需要“Check a UK VAT number”API 第 2 版。",
     "hmrc.sandbox": "使用 test-api.service.hmrc.gov.uk，其中只有虚构的税号。",
+    "mollie.apiKey": "在 Mollie 控制台的 Developers › API keys 中。以 test_ 开头的测试密钥只会进行试用付款。",
+    "mollie.keepMethods":
+      "客户的首次付款会在 Mollie 留下一份授权，之后的续费将自动从中扣款。此时 Mollie 只提供可以再次扣款的付款方式，并以一笔零金额的付款验证未付款而添加的银行卡。",
     "namecheap.account": "用于注册域名的账户。如果与 API 用户的账户相同，请留空。",
     "namecheap.apiKey": "位于 Namecheap 账户的 Profile > Tools > API Access。",
     "namecheap.clientIp": "本服务器的公网 IPv4 地址。请同时将其加入 API Access 中的白名单。",

@@ -538,6 +538,8 @@ export const setup: StaffTexts["setup"] = {
       banktransfer: "Les clients envoient l’argent eux-mêmes. Votre équipe saisit ce qui est arrivé.",
       gocardless:
         "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",
+      mollie:
+        "Les clients paient sur une page de Mollie, de toutes les façons que vous y activez. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte, le compte PayPal ou le compte bancaire du premier paiement.",
       paypal: "Les clients paient sur une page de PayPal.",
       stripe:
         "Les clients paient sur une page de Stripe, par carte ou par tout autre moyen que vous y activez. Les renouvellements peuvent être débités d’une carte enregistrée.",

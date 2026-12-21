@@ -66,7 +66,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import { Vault } from "./security/Vault.ts";
-import { keptPage, payMethodsPage, returnPage } from "./Site.ts";
+import { keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
 import * as Ways from "./Ways.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
@@ -328,6 +328,7 @@ const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayNa
     customer: yield* holder,
     returnUrl: yield* returnPage(id, gateway),
     cancelUrl: yield* Payables.pageOf(id),
+    notifyUrl: yield* notificationsPage(gateway),
   } satisfies Payable;
 });
 
@@ -776,12 +777,16 @@ export const formHosts = remembering<ReadonlyArray<string>>()(
 /** Who has a payment method kept, as a processor sees them, and where they come back to on which side. */
 const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side) {
   const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { messages } = yield* accountWording;
   return {
     customer: yield* holder,
     onPage: side === "customer",
     currency: currency.code,
+    description: messages.invoice.keeping(settings.companyName),
     returnUrl: yield* keptPage(side, customer.id, gateway),
     cancelUrl: yield* payMethodsPage(side, customer.id),
+    notifyUrl: yield* notificationsPage(gateway),
   } satisfies Keeping;
 });
 
