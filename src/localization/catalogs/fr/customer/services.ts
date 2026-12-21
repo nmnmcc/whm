@@ -49,6 +49,16 @@ export const services: CustomerTexts["services"] = {
     unlimited: (used: string) => `${used}, sans limite`,
     unknown: "La consommation de ce service n’est pas disponible pour le moment.",
     unreachable: "Le panneau de gestion ne répond pas pour le moment. Veuillez réessayer plus tard.",
+    newMailbox: "Créer une boîte aux lettres",
+    mailboxName: (domain: string) => `Nom avant @${domain}`,
+    mailboxPassword: "Mot de passe",
+    mailboxPasswordHint: (least: string) =>
+      `Au moins ${least} caractères. Les logiciels de messagerie se connectent avec l’adresse complète et ce mot de passe.`,
+    mailboxQuota: "Espace",
+    mailboxUsualQuota: "Celui que donne le panneau",
+    megabytes: "Mo",
+    mailboxSave: "Créer la boîte aux lettres",
+    mailboxDone: "La boîte aux lettres est créée.",
     changePassword: "Modifier le mot de passe",
     password: "Nouveau mot de passe",
     passwordHint: (least: string) =>

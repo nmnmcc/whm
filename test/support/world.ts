@@ -212,6 +212,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
     ),
   change: (account) => changeAccount(outside, "change", account, { package: account.options["package"] ?? plan }),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+  addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
 });
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */

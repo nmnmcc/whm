@@ -9,7 +9,7 @@ import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
-import type { Usage } from "#domain/Services";
+import type { NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { ModuleError } from "./ModuleError.ts";
@@ -78,6 +78,8 @@ export interface Panel {
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;
   readonly setPassword: (account: Account) => Effect.Effect<void, ModuleError>;
+  /** Makes a mailbox for the domain of the account. */
+  readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
   readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;

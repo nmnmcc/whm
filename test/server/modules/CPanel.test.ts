@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Redacted, Result, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { PanelPlan, type Shortcut } from "#domain/Modules";
@@ -370,6 +370,35 @@ describe("cPanel", () => {
         ["create_user_session", { user: "joshop", service: "cpaneld", app: "Email_Accounts" }],
         ["create_user_session", { user: "joshop", service: "webmaild" }],
       ]);
+    }),
+  );
+
+  it.effect("makes a mailbox through WHM with cPanel's own API, and says why cPanel refuses one", () =>
+    Effect.gen(function* () {
+      const made = accepted('{"uapi":{"status":1,"errors":null,"data":"info+example.com"}}');
+      const { calls, panel } = yield* open({ uapi_cpanel: made });
+      const mailbox = { name: "info", password: Redacted.make("a long secret phrase"), quotaMegabytes: null };
+      yield* panel.addMailbox?.(account, mailbox) ?? Effect.die("There are no mailboxes.");
+      assert.deepStrictEqual(yield* calls, [
+        [
+          "uapi_cpanel",
+          {
+            "cpanel.user": "joshop",
+            "cpanel.module": "Email",
+            "cpanel.function": "add_pop",
+            email: "info",
+            domain: "example.com",
+            password: "a long secret phrase",
+          },
+        ],
+      ]);
+      const taken = accepted('{"uapi":{"status":0,"errors":["The account info@example.com already exists."]}}');
+      const refusing = yield* open({ uapi_cpanel: taken });
+      const failure = yield* failureOf(
+        refusing.panel.addMailbox?.(account, { ...mailbox, quotaMegabytes: 500 }) ??
+          Effect.die("There are no mailboxes."),
+      );
+      assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account info@example.com already exists." });
     }),
   );
 

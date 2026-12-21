@@ -1,0 +1,46 @@
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Redacted, Ref } from "effect";
+
+import type { CustomerId } from "#domain/Ids";
+import { Actor } from "#server/Actor";
+import { Database } from "#server/database/Database";
+import * as Provisioning from "#server/Provisioning";
+
+import * as World from "../support/world.ts";
+
+const asCustomer = (customerId: CustomerId) =>
+  Effect.provideService(Actor, { _tag: "Customer", id: customerId, contactId: null, ip: "" });
+
+const lastActivity = Database.use(({ read }) => read.query.activities.findFirst({ orderBy: { id: "desc" } }));
+
+const calls = Effect.flatMap(World.Outside, (outside) => Ref.get(outside.calls));
+
+const mailbox = { name: "info", password: Redacted.make("a long secret phrase"), quotaMegabytes: 500 };
+
+layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
+  test.effect("is made by the customer at the panel, and the log keeps its address", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const subject = { customerId, id: service.id };
+      assert.isTrue((yield* Provisioning.abilities(subject)).mailboxes);
+      yield* Provisioning.addMailbox(subject, mailbox).pipe(asCustomer(customerId));
+      assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["mailbox info@example.com"]);
+      const last = yield* lastActivity;
+      assert.deepInclude(last?.activity, { _tag: "MailboxMade", address: "info@example.com" });
+      assert.strictEqual(last?.actor, "customer");
+    }),
+  );
+
+  test.effect("is not made for the service of another customer, which is not there for them", () =>
+    Effect.gen(function* () {
+      const { id: owner } = yield* World.addCustomer();
+      const service = yield* World.running(owner, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { id: other } = yield* World.addCustomer();
+      const failure = yield* Effect.flip(
+        Provisioning.addMailbox({ customerId: other, id: service.id }, mailbox).pipe(asCustomer(other)),
+      );
+      assert.strictEqual(failure._tag, "NotFound");
+    }),
+  );
+});

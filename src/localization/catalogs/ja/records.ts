@@ -157,6 +157,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
   ServiceEdited: ({ service }) => `サービス ${service} を編集`,
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
+  MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,

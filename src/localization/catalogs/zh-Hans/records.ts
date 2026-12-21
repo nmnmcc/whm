@@ -156,6 +156,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
   ServiceEdited: ({ service }) => `修改服务 ${service}`,
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
+  MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,

@@ -48,6 +48,16 @@ export const services: CustomerTexts["services"] = {
     unlimited: (used: string) => `${used}（無制限）`,
     unknown: "使用量は現在取得できません。",
     unreachable: "コントロールパネルから応答がありません。しばらくしてからもう一度お試しください。",
+    newMailbox: "メールボックスを作成",
+    mailboxName: (domain: string) => `@${domain} の前の部分`,
+    mailboxPassword: "パスワード",
+    mailboxPasswordHint: (least: string) =>
+      `${least} 文字以上で入力してください。メールソフトでは、アドレス全体とこのパスワードでログインします。`,
+    mailboxQuota: "容量",
+    mailboxUsualQuota: "コントロールパネルの既定値",
+    megabytes: "MB",
+    mailboxSave: "メールボックスを作成",
+    mailboxDone: "メールボックスを作成しました。",
     changePassword: "パスワードを変更する",
     password: "新しいパスワード",
     passwordHint: (least: string) =>

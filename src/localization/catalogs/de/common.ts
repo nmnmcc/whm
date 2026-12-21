@@ -31,6 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv4_address: "Geben Sie eine IPv4-Adresse ein, etwa 203.0.113.10.",
   ipv6_address: "Geben Sie eine IPv6-Adresse ein, etwa 2001:db8::10.",
   mailbox: "Geben Sie ein, was vor dem @ einer Adresse steht, oder * für alle Adressen.",
+  mailbox_name: "Geben Sie ein, was vor dem @ der Adresse steht, etwa info.",
   registry_tag: "Geben Sie ein Tag aus Buchstaben, Ziffern und Bindestrichen ein, etwa BEISPIEL-TAG.",
   mail_read: "Dort lässt sich nichts lesen. Geben Sie zuerst einen Server zum Lesen an.",
   mail_sent: "Von dort lässt sich nichts senden. Geben Sie zuerst einen Server zum Senden an.",

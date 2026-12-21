@@ -47,6 +47,16 @@ export const services = {
     unlimited: (used: string) => `${used}, without a limit`,
     unknown: "How much this service uses cannot be told at the moment.",
     unreachable: "The control panel does not answer at the moment. Please try again later.",
+    newMailbox: "Make a mailbox",
+    mailboxName: (domain: string) => `Name before @${domain}`,
+    mailboxPassword: "Password",
+    mailboxPasswordHint: (least: string) =>
+      `At least ${least} characters. Mail programs sign in with the whole address and this password.`,
+    mailboxQuota: "Space",
+    mailboxUsualQuota: "As the panel gives it",
+    megabytes: "MB",
+    mailboxSave: "Make mailbox",
+    mailboxDone: "The mailbox is there now.",
     changePassword: "Change the password",
     password: "New password",
     passwordHint: (least: string) =>

@@ -162,6 +162,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up its password. */
   ServicePasswordShown: Service,
   ServiceActed: { ...Service, action: ServiceAction },
+  /** A mailbox was made at the panel of a service. */
+  MailboxMade: { ...Service, address: Text },
   CancellationRequested: { ...Service, kind: CancelKind },
   CancellationDismissed: Service,
   DueDayMoved: { ...Service, due: CalendarDate },

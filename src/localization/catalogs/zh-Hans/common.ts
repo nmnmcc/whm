@@ -28,6 +28,7 @@ const shape: Readonly<Record<Shape, string>> = {
   ipv4_address: "请输入 IPv4 地址，例如 203.0.113.10。",
   ipv6_address: "请输入 IPv6 地址，例如 2001:db8::10。",
   mailbox: "请输入电子邮箱 @ 前面的部分，或输入 * 表示所有地址。",
+  mailbox_name: "请输入地址中 @ 前面的部分，例如 info。",
   registry_tag: "请输入由字母、数字和连字符组成的标签，例如 EXAMPLE-TAG。",
   mail_read: "此账户无法读取邮件。请先填写收信服务器。",
   mail_sent: "此账户无法发送邮件。请先填写发信服务器。",

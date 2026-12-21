@@ -163,6 +163,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderMarkedFraud: ({ order }) => `Bestellung ${order} als Betrug markiert`,
   ServiceEdited: ({ service }) => `Dienst ${service} bearbeitet`,
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
+  MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Dienst ${service} eingerichtet`,

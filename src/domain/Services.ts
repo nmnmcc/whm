@@ -9,6 +9,8 @@ import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, OrderId, ProductId, ServerId, ServiceAddonId, ServiceId } from "./Ids.ts";
 import { MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { NewPassword } from "./Password.ts";
+import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
@@ -57,6 +59,19 @@ export const PanelWork = Schema.TaggedUnion({
 });
 export type PanelWork = typeof PanelWork.Type;
 
+/** A mailbox that a customer makes for the domain of a service, at its panel. */
+export const NewMailbox = Schema.Struct({
+  /** What stands before the @. */
+  name: Schema.String.check(
+    Schema.isPattern(/^[a-z0-9!#$%&'+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'+/=?^_`{|}~-]+)*$/, expects("mailbox_name")),
+    Schema.isMaxLength(64),
+  ),
+  password: NewPassword,
+  /** In megabytes. Without a number, the panel gives what it usually does. */
+  quotaMegabytes: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000 }))),
+});
+export type NewMailbox = typeof NewMailbox.Type;
+
 /** Where a sign-in to the panel of a service leads: a part of it, or else its first page. */
 export const SignInTo = Schema.Struct({ to: Schema.optionalKey(Shortcut) });
 export type SignInTo = typeof SignInTo.Type;
@@ -64,6 +79,8 @@ export type SignInTo = typeof SignInTo.Type;
 /** What can be done at the panel of a service, by whoever asks. */
 export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
+  /** Whether mailboxes for its domain can be made without the panel. */
+  mailboxes: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,

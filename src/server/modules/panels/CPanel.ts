@@ -102,6 +102,13 @@ const applications: Readonly<Record<Exclude<Shortcut, "webmail">, string>> = {
   domains: "Domains_AddonDomains",
 };
 
+/** What a function of cPanel's own API answers through WHM. */
+const Uapi = Schema.Struct({
+  data: Schema.Struct({
+    uapi: Schema.Struct({ status: Schema.Literals([0, 1]), errors: Schema.NullOr(Schema.Array(Schema.String)) }),
+  }),
+});
+
 const Session = Schema.Struct({
   data: Schema.Struct({
     url: Schema.URLFromString.check(
@@ -280,6 +287,23 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           yield* limitReseller(account.username);
         }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
+        addMailbox: ({ domain, username }, { name, password, quotaMegabytes }) =>
+          Effect.flatMap(
+            ask(
+              "uapi_cpanel",
+              {
+                "cpanel.user": username,
+                "cpanel.module": "Email",
+                "cpanel.function": "add_pop",
+                email: name,
+                domain: domain ?? undefined,
+                password: Redacted.value(password),
+                quota: quotaMegabytes ?? undefined,
+              },
+              Uapi,
+            ),
+            ({ data: { uapi } }) => (uapi.status === 1 ? Effect.void : refused(Array.join(uapi.errors ?? [], " "))),
+          ),
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {
             const [{ disklimit, diskused }] = data.acct;

@@ -196,7 +196,8 @@ const panels = Effect.map(Effect.all([Elsewhere, Site]), ([{ accounts }, { url }
       ...definition,
       ...listing,
       signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("root")))),
-      open: (_, settings) => panelOf(settings.package),
+      // Its mailboxes are not kept: the demo shows only that they are asked for.
+      open: (_, settings) => ({ ...panelOf(settings.package), addMailbox: () => Effect.void }),
     }),
     directadmin: Panel.define("directadmin", {
       ...definition,

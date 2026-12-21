@@ -17,7 +17,7 @@ import { isPaying } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import { type MachineAction, type PanelName, type Shortcut, shortcutsOf } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
-import type { PanelAbilities } from "#domain/Services";
+import type { NewMailbox, PanelAbilities } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
@@ -431,6 +431,21 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   });
 });
 
+/** Makes a mailbox for the domain of a service at its panel. */
+export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
+  const { account, module, panel, service } = yield* running(subject);
+  if (panel.addMailbox === undefined || account.domain === null) return yield* refuse("module_unavailable");
+  const address = `${mailbox.name}@${account.domain}`;
+  yield* panel.addMailbox(account, mailbox).pipe(logged(module, "mailbox", address));
+  return yield* operation(
+    withAccount(subject.customerId)(
+      Effect.flatMap(Services.reference(service), (reference) =>
+        auditAccount({ _tag: "MailboxMade", ...reference, address }),
+      ),
+    ),
+  );
+});
+
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
@@ -444,6 +459,7 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
     Effect.flatMap(({ module, panel }) =>
       Effect.map(Effect.filter(Struct.keys(panel.act ?? {}), mayDo), (actions): PanelAbilities => ({
         login: panel.login !== undefined,
+        mailboxes: panel.addMailbox !== undefined,
         shortcuts: panel.login === undefined ? [] : shortcutsOf(module),
         usage: panel.usage !== undefined,
         password: true,
@@ -451,7 +467,7 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
       })),
     ),
     Effect.catchTag(["ModuleError", "Refused"], () =>
-      Effect.succeed({ login: false, shortcuts: [], usage: false, password: false, actions: [] }),
+      Effect.succeed({ login: false, mailboxes: false, shortcuts: [], usage: false, password: false, actions: [] }),
     ),
   );
 });

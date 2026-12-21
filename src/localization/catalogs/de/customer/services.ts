@@ -49,6 +49,16 @@ export const services: CustomerTexts["services"] = {
     unlimited: (used: string) => `${used}, ohne Begrenzung`,
     unknown: "Wie viel dieser Dienst nutzt, lässt sich im Moment nicht sagen.",
     unreachable: "Die Verwaltungsoberfläche antwortet im Moment nicht. Bitte versuchen Sie es später noch einmal.",
+    newMailbox: "Postfach anlegen",
+    mailboxName: (domain: string) => `Name vor @${domain}`,
+    mailboxPassword: "Passwort",
+    mailboxPasswordHint: (least: string) =>
+      `Mindestens ${least} Zeichen. E-Mail-Programme melden sich mit der ganzen Adresse und diesem Passwort an.`,
+    mailboxQuota: "Speicherplatz",
+    mailboxUsualQuota: "Wie vom Panel vorgegeben",
+    megabytes: "MB",
+    mailboxSave: "Postfach anlegen",
+    mailboxDone: "Das Postfach ist jetzt da.",
     changePassword: "Passwort ändern",
     password: "Neues Passwort",
     passwordHint: (least: string) =>

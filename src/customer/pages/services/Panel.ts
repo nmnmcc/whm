@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { Shortcut } from "#domain/Modules";
 import { minimumLength, NewPassword } from "#domain/Password";
+import { NewMailbox } from "#domain/Services";
 
 import { commands, outside } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -40,6 +41,12 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("customer/
   endpoint: "signIn",
   invalidates: () => [],
 }) {}
+class AddMailbox extends UiHttpApi.CommandService<AddMailbox>()("customer/AddMailbox", {
+  ...commands,
+  group: "services",
+  endpoint: "addMailbox",
+  invalidates: () => [],
+}) {}
 class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("customer/SetPanelPassword", {
   ...commands,
   group: "services",
@@ -51,6 +58,12 @@ class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("cus
 const OpenButton = Action.make("OpenButton", Schema.Struct({ id: ServiceId, to: Schema.NullOr(Shortcut) }), {
   command: SignInToPanel,
   args: ({ id, to }) => ({ params: { id }, query: to === null ? {} : { to } }),
+});
+const MailboxForm = Form.about("MailboxForm", ServiceId, {
+  input: NewMailbox,
+  command: AddMailbox,
+  args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
 });
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
   input: Schema.Struct({ password: NewPassword }),
@@ -129,7 +142,7 @@ export const Panel = Html.component({
             AsyncResult.isFailure(h.queries.abilities)
               ? h.p.class("faint").children(own.unreachable)
               : h.p.class("loading").attr("role", "status").children(words.messages.common.loading),
-          onSome: ({ actions, login, password, shortcuts, usage }) =>
+          onSome: ({ actions, login, mailboxes, password, shortcuts, usage }) =>
             h.div.class("stack").children(
               login &&
                 OpenButton(h, {
@@ -151,6 +164,35 @@ export const Panel = Html.component({
                   ),
               usage && Usage(h, { props: { id } }),
               Array.isReadonlyArrayNonEmpty(actions) && Machine(h, { props: { id, title, actions } }),
+              mailboxes &&
+                h.details(
+                  h.summary(own.newMailbox),
+                  MailboxForm(h, {
+                    props: {
+                      success: own.mailboxDone,
+                      subject: id,
+                      initial: { name: "", password: Redacted.make(""), quotaMegabytes: null },
+                    },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        // A panel that makes mailboxes has a domain, and the title is that domain.
+                        fields.text(fields.cell("name"), { label: own.mailboxName(title) }),
+                        fields.password(fields.cell("password"), {
+                          label: own.mailboxPassword,
+                          hint: own.mailboxPasswordHint(words.format.number(minimumLength)),
+                          autocomplete: "new-password",
+                        }),
+                        fields.optionalInteger(fields.cell("quotaMegabytes"), {
+                          label: own.mailboxQuota,
+                          none: own.mailboxUsualQuota,
+                          unit: own.megabytes,
+                        }),
+                        fields.submit(own.mailboxSave),
+                      );
+                    },
+                  }),
+                ),
               password &&
                 h.details(
                   h.summary(own.changePassword),
@@ -174,4 +216,12 @@ export const Panel = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetAbilities.layer, GetUsage.layer, SignInToPanel.layer, SetPanelPassword.layer]));
+  .pipe(
+    Component.provide([
+      GetAbilities.layer,
+      GetUsage.layer,
+      SignInToPanel.layer,
+      AddMailbox.layer,
+      SetPanelPassword.layer,
+    ]),
+  );

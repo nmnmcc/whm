@@ -84,8 +84,8 @@ so the customer hears of it only when staff answer.
 
 ### cPanel & WHM
 
-Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts and to
-create user sessions. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
+Make an API token in WHM, for `root` or for a reseller, with the right to create, change, suspend and delete accounts, to
+create user sessions, and to perform cPanel API and UAPI functions through the WHM API. **Package** is the name of the package in WHM, with the prefix of the reseller if there is one.
 With **Keep the DNS zone**, the domain of a deleted account stays in the DNS of the server, for instance if its mail is
 elsewhere.
 
@@ -94,7 +94,8 @@ With **Overselling**, it may give its customers more of these than it has. wsctl
 so changes made in WHM last only until then. The name servers of a reseller are those of the server, as WHM gives them.
 
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
-domains, or to webmail, without a password.
+domains, or to webmail, without a password. They also make a mailbox for the domain of the service right there, with
+its password and, if they like, its space.
 
 Staff whose role has **Sign in to the panels of servers** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.

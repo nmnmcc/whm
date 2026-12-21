@@ -13,6 +13,7 @@ import { NewPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import {
   Cancellation,
+  NewMailbox,
   PanelAbilities,
   ServiceEntry,
   ServiceFilter,
@@ -59,6 +60,8 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.URLFromString,
       error,
     }),
+    /** Makes a mailbox for the domain of the service at its panel. */
+    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }),
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),

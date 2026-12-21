@@ -49,6 +49,16 @@ export const services: CustomerTexts["services"] = {
     unlimited: (used: string) => `${used}, sem limite`,
     unknown: "No momento, não é possível saber quanto este serviço usa.",
     unreachable: "O painel de controle não responde no momento. Tente novamente mais tarde.",
+    newMailbox: "Criar uma caixa de e-mail",
+    mailboxName: (domain: string) => `Nome antes de @${domain}`,
+    mailboxPassword: "Senha",
+    mailboxPasswordHint: (least: string) =>
+      `Pelo menos ${least} caracteres. Os programas de e-mail entram com o endereço completo e esta senha.`,
+    mailboxQuota: "Espaço",
+    mailboxUsualQuota: "O que o painel dá",
+    megabytes: "MB",
+    mailboxSave: "Criar caixa de e-mail",
+    mailboxDone: "A caixa de e-mail já existe.",
     changePassword: "Alterar a senha",
     password: "Nova senha",
     passwordHint: (least: string) =>
