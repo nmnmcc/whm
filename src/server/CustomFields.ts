@@ -4,7 +4,7 @@
  * rules of its field, the same ones that its form follows, and a password is
  * sealed at once and never shown again.
  */
-import { and, asc, eq, ne, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -28,9 +28,11 @@ import {
   type FieldView,
   type FilledField,
   type Kept,
+  type Printed,
   type Question,
   questionOf,
   Questions,
+  shownOf,
 } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, ProductId, ServiceId, TicketId } from "#domain/Ids";
@@ -41,7 +43,7 @@ import * as tables from "./database/schema/index.ts";
 import { asked, audit, first, known, officeWording } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
-const { fieldValues, fields } = tables;
+const { fieldValues, fields, services } = tables;
 
 type Row = typeof fields.$inferSelect;
 
@@ -326,6 +328,45 @@ export const answer = Effect.fn("CustomFields.answer")(function* (whose: Whose, 
     }),
   );
   return Array.getSomes(changed);
+});
+
+/**
+ * What an invoice of a customer prints of custom fields, as they are now:
+ * those of the customer, and those of each service that a line of it is for.
+ */
+export const printed = Effect.fn("CustomFields.printed")(function* (
+  customerId: CustomerId,
+  serviceIds: ReadonlyArray<ServiceId>,
+) {
+  const { read } = yield* Database;
+  const rows = yield* read
+    .select({ name: fields.name, shape: fields.shape, value: fieldValues.value, serviceId: fieldValues.serviceId })
+    .from(fieldValues)
+    .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
+    .leftJoin(services, eq(services.id, fieldValues.serviceId))
+    .where(
+      and(
+        fields.onInvoice,
+        or(
+          eq(fieldValues.customerId, customerId),
+          // A service that became another product has the fields of that one now.
+          and(inArray(fieldValues.serviceId, serviceIds), eq(services.productId, fields.productId)),
+        ),
+      ),
+    )
+    .orderBy(...order);
+  const printedOf = (id: ServiceId | null): ReadonlyArray<Printed> =>
+    pipe(
+      Array.filter(rows, ({ serviceId }) => serviceId === id),
+      Array.map(({ name, shape, value }) =>
+        Option.map(
+          Option.flatMap(Option.fromNullOr(value), (kept) => shownOf(shape, kept)),
+          (shown) => ({ name, value: shown }),
+        ),
+      ),
+      Array.getSomes,
+    );
+  return { ofCustomer: printedOf(null), ofService: (id: ServiceId) => printedOf(id) };
 });
 
 /** A value as text, as placeholders and modules read it. A field that is ticked says so in the words of modules. */

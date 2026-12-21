@@ -199,6 +199,8 @@ export interface DocumentWords {
   readonly moved: (kind: string, way: string) => string;
   /** The value of a custom field that is a box, if it is ticked. */
   readonly ticked: string;
+  /** A custom field that is printed. */
+  readonly field: (name: string, value: string) => string;
   readonly reference: string;
   readonly notes: string;
   /** Stands above the account to which the money goes. */

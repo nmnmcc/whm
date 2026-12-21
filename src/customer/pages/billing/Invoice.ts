@@ -8,7 +8,7 @@ import { Html } from "effect/ui/html";
 import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { PartyLines } from "#components/PartyLines";
+import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Head } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
@@ -128,6 +128,7 @@ export const Invoice = Html.component({
           issuedOn,
           isProforma,
           dueOn,
+          fields,
           lines,
           notes,
           number,
@@ -176,7 +177,10 @@ export const Invoice = Html.component({
                 rows: lines,
                 key: (line) => line.id,
                 columns: [
-                  { name: document.description, cell: ({ description }) => description },
+                  {
+                    name: document.description,
+                    cell: (line) => h.div.children(line.description, FieldLines(h, words, line.fields)),
+                  },
                   {
                     name: document.amount,
                     cell: ({ amount }) => format.money({ amount, currency }),
@@ -256,7 +260,7 @@ export const Invoice = Html.component({
               h.div
                 .class("columns")
                 .children(
-                  h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, buyer)),
+                  h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, buyer, fields)),
                   h.section.class("stack").children(h.h2(own.issuer), PartyLines(h, words, seller)),
                 ),
             ),

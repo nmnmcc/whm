@@ -25,6 +25,7 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
+import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
@@ -214,6 +215,8 @@ export const invoices = snakeCase.table(
     /** Who issued it and who pays it, as they were when it was issued. */
     seller: json(Party).notNull(),
     buyer: json(Party).notNull(),
+    /** The custom fields of the customer that it prints, as they were when it was issued. */
+    fields: json(Schema.Array(Printed)).notNull().default([]),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
@@ -780,6 +783,8 @@ export const invoiceItems = snakeCase.table(
       .$type<BillableId>()
       .references(() => billables.id),
     description: text().notNull(),
+    /** The custom fields of the service that a line prints, as they were when the invoice was issued. */
+    fields: json(Schema.Array(Printed)).notNull().default([]),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
     periodStart: day(),
@@ -801,6 +806,7 @@ export const invoiceItems = snakeCase.table(
     // A line names what it is for when it is written (see the migration "records_deleted"), and forgets it only with the
     // record, which changes nothing that the invoice says.
     check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
+    check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
     check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(

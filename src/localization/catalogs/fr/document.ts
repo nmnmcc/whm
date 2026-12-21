@@ -52,6 +52,7 @@ export const document: Messages["document"] = {
   method: "Moyen de paiement",
   moved: (kind, way) => `${kind} (${way})`,
   ticked: "Oui",
+  field: (name, value) => `${name} : ${value}`,
   reference: "Référence",
   notes: "Remarques",
   payTo: "À régler à",

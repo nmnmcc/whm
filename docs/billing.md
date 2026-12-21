@@ -31,8 +31,8 @@ next daily work does what is left, and a customer who missed several notices get
 
 An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
 issued it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not
-your name and address or those of the customer, not the tax rates, the notes, the language or the day when it is due. It
-can never be deleted either. The database refuses all of that.
+your name and address or those of the customer, not the custom fields, the tax rates, the notes, the language or the day
+when it is due. It can never be deleted either. The database refuses all of that.
 
 What has to be different is said by another document, a [credit note or a debit note](#correcting-an-invoice). The invoice
 lists them below its total, with what is left to pay.
@@ -56,6 +56,18 @@ under **Numbers**:
 - With **Count with the invoices**, credit notes or debit notes take the next invoice number.
 - To go on from a higher number, such as after another system, choose it on **Setup → Numbers of documents**. Numbers never
   go down. The database refuses a number that was given before.
+
+### Custom fields on invoices
+
+A custom field with **On invoices** in **Setup → Custom fields** is printed: one of customers below their address, one of
+a product below each line that is for a service of it. Setup fees, discounts and add-ons do not repeat the fields of
+their service. Values are written as people read them, in the language of the invoice: the text of a choice, the name of a
+country, “Yes” for a box that is ticked. What is empty or not ticked is left out, and passwords cannot be printed at all.
+
+An invoice prints what was filled in when it was issued. Later answers, or another name for a field, are on the next
+invoice. A draft and a pro forma invoice show what was filled in when they were written, and take the answers of the day
+on which they become an invoice. Credit notes and debit notes print the fields as their invoice does. Lines that are
+alike are only printed as one if their fields are alike too.
 
 ### Pro forma invoices
 
@@ -850,6 +862,9 @@ An e-invoice is described once when its document is issued, from the same lines,
 with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
 **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
 too, unless their account receives PDF only.
+
+[Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
+notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
 What it says of you is in **Setup → E-invoices** too: the number in the trade register, a contact with telephone, the
 bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to

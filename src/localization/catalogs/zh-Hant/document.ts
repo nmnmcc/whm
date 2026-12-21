@@ -50,6 +50,7 @@ export const document: Messages["document"] = {
   method: "付款方式",
   moved: (kind, way) => `${kind}（${way}）`,
   ticked: "是",
+  field: (name, value) => `${name}：${value}`,
   reference: "交易編號",
   notes: "備註",
   payTo: "收款資訊",

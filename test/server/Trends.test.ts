@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { FieldKey, type FieldInput } from "#domain/CustomFields";
+import type { FieldInput } from "#domain/CustomFields";
 import { agree } from "#domain/Discount";
 import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -23,7 +23,6 @@ import * as Services from "#server/Services";
 import * as Transactions from "#server/Transactions";
 import { wordingFor } from "#server/Wording";
 
-import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const day = (text: string) => CalendarDate.make(text);
@@ -110,26 +109,14 @@ const registered = (customerId: CustomerId, name: string, years: number, from: s
 
 const joined = (name: string, on: string) => World.addCustomer(name, { createdAt: at(`${on}T12:00:00Z`) });
 
-/** The field that asks customers where they found the operator. */
-const foundUs: FieldInput = {
-  key: FieldKey.make("found_us"),
-  name: { en: "How did you find us?" },
-  description: {},
-  shape: {
-    _tag: "Choice",
-    choices: [
-      { value: "search", text: { en: "Search engine", de: "Suchmaschine" } },
-      { value: "friend", text: { en: "A friend", de: "Bekannte" } },
-      // A choice without texts is known by its value.
-      { value: "fair", text: {} },
-    ],
-  },
-  staffOnly: false,
-  required: false,
-  asked: true,
-  onInvoice: false,
-  origin: true,
-  position: 0,
+/** How customers found the operator. A choice without texts is known by its value. */
+const ways: FieldInput["shape"] = {
+  _tag: "Choice",
+  choices: [
+    { value: "search", text: { en: "Search engine", de: "Suchmaschine" } },
+    { value: "friend", text: { en: "A friend", de: "Bekannte" } },
+    { value: "fair", text: {} },
+  ],
 };
 
 const answered = (id: CustomerId, value: string) =>
@@ -384,7 +371,6 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
 
   test.effect("count where customers come from, month by month, in the words of the reader", () =>
     Effect.gen(function* () {
-      const admin = yield* Desk.addAdmin("Ada");
       const report = { from: day("2024-12-01"), until: day("2025-01-31") };
       const { id: ada } = yield* joined("Ada", "2025-01-10");
       const { id: bob } = yield* joined("Bob", "2025-01-12");
@@ -394,7 +380,7 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       const { id: fay } = yield* joined("Fay", "2025-01-21");
       // Nobody is asked yet.
       assert.deepStrictEqual(yield* tableOf("origins", report), []);
-      yield* operation(CustomFields.add({ _tag: "Customers" }, foundUs)).pipe(Desk.asAdmin(admin));
+      yield* World.addField({ _tag: "Customers" }, "found_us", { shape: ways, origin: true });
       yield* answered(ada, "search");
       yield* answered(bob, "search");
       yield* answered(cleo, "friend");

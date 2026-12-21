@@ -291,6 +291,10 @@ export const Shown = Schema.TaggedUnion({
 });
 export type Shown = typeof Shown.Type;
 
+/** A field as an invoice prints it: its name and its value, in every language in which the operator wrote them. */
+export const Printed = Schema.Struct({ name: TranslatedLine, value: Shown });
+export type Printed = typeof Printed.Type;
+
 /** What people read of a value that is kept. What is empty and a box that is not ticked are nothing to read. */
 export const shownOf = (shape: Shape, value: string | boolean): Option.Option<Shown> => {
   if (value === "" || value === false) return Option.none();
