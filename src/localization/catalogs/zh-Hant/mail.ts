@@ -344,6 +344,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{project}}",
       body: paragraphs("{{actor}} 在專案「{{project}}」的訊息中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} 提到了您：{{customer}}",
+      body: paragraphs("{{actor}} 在關於客戶「{{customer}}」的備註中提到了您：", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

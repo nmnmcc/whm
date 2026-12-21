@@ -345,6 +345,9 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),
+  NoteEdited: ({ sticky }) => (sticky ? "ピン留めしたメモを変更" : "メモを変更"),
+  NoteRemoved: () => "メモを削除",
 });
 
 export const installation: Messages["installation"] = {

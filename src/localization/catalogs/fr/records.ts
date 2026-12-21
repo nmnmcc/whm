@@ -377,6 +377,9 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nouvelle clé créée pour la connexion au serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Sauvegarde faite : ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sauvegarde téléchargée : ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Ajout d’une note épinglée" : "Ajout d’une note"),
+  NoteEdited: ({ sticky }) => (sticky ? "Modification d’une note épinglée" : "Modification d’une note"),
+  NoteRemoved: () => "Suppression d’une note",
 });
 
 export const installation: Messages["installation"] = {

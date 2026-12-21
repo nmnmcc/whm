@@ -1,0 +1,36 @@
+/** What staff note about customers for each other. */
+import { Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+
+import { NoteInput, NoteView } from "../CustomerNotes.ts";
+import { NotFound, Refused } from "../Errors.ts";
+import { CustomerId, CustomerNoteId } from "../Ids.ts";
+import { Colleague } from "../Support.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+
+const error = [Refused, NotFound];
+const params = { id: CustomerId };
+const note = { ...params, noteId: CustomerNoteId };
+
+export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
+  .add(
+    HttpApiEndpoint.get("list", "/customers/:id/notes", { params, success: Schema.Array(NoteView), error }),
+    /** Whoever sees something of a customer sees what sticks to it. */
+    HttpApiEndpoint.get("sticky", "/customers/:id/sticky-notes", {
+      params,
+      success: Schema.Array(NoteView),
+      error,
+    }).annotate(NeedsOfStaff, { oneOf: ["customers", "orders", "billing", "services", "support", "projects"] }),
+    HttpApiEndpoint.post("add", "/customers/:id/notes", { params, payload: NoteInput, success: CustomerNoteId, error }),
+    HttpApiEndpoint.put("edit", "/customers/:id/notes/:noteId", { params: note, payload: NoteInput, error }),
+    // Removing a note changes the account. It does not delete it.
+    HttpApiEndpoint.delete("remove", "/customers/:id/notes/:noteId", { params: note, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
+    /** Who can be named in a note, as they see customers. */
+    HttpApiEndpoint.get("colleagues", "/note-colleagues", { success: Schema.Array(Colleague), error }),
+  )
+  .annotate(NeedsOfStaff, "customers")
+  .middleware(StaffAccess)
+  .middleware(StaffIdentity) {}

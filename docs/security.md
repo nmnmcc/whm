@@ -360,7 +360,7 @@ wsctl sends nothing to its makers.
 If a customer asks for their data or for its deletion, you have to know this:
 
 - **Data** among the pages of a customer gives all that is stored about them as one JSON file: profile, owner and
-  contacts, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity
+  contacts, the notes of staff about them, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity
   log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.

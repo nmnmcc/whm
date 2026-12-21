@@ -153,6 +153,7 @@ export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href(
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
+export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailuresPage = link(() => StaffRoute.Failures.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());

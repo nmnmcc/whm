@@ -10,6 +10,7 @@ import {
   ContactId,
   CorrectionId,
   CustomerId,
+  CustomerNoteId,
   DomainId,
   FailureId,
   InvoiceId,
@@ -146,6 +147,8 @@ export const Message = Schema.TaggedUnion({
   StaffProjectNews: { activityId: ActivityId, projectId: ProjectId },
   /** A colleague has named the reader in a message of a project. */
   StaffProjectMention: { messageId: ProjectMessageId },
+  /** A colleague has named the reader in a note about a customer. */
+  StaffNoteMention: { noteId: CustomerNoteId },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
@@ -239,6 +242,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffMention: "staff",
   StaffProjectNews: "staff",
   StaffProjectMention: "staff",
+  StaffNoteMention: "staff",
   StaffFailure: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",

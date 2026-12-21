@@ -29,6 +29,7 @@ import type {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  CustomerNoteId,
   EmailLogId,
   MailId,
   FormerPasswordId,
@@ -149,7 +150,6 @@ export const customers = snakeCase.table(
     entryLinks: boolean().notNull().default(true),
     separateLines: boolean().notNull().default(false),
     marketing: boolean().notNull().default(false),
-    notes: text().notNull().default(""),
     /** When its owner or a contact last came in. */
     lastLoginAt: instant(),
     createdAt: instant()
@@ -164,6 +164,30 @@ export const customers = snakeCase.table(
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
   ],
+);
+
+/** What staff note about a customer for each other. */
+export const customerNotes = snakeCase.table(
+  "customer_notes",
+  {
+    id: id<CustomerNoteId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Who wrote it, if it was somebody who is still there. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    text: text().notNull(),
+    /** It is shown wherever the customer is. */
+    sticky: boolean().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    editedAt: instant(),
+  },
+  (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
 );
 
 /** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */

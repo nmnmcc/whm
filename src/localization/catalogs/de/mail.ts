@@ -385,6 +385,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} nennt Sie: {{project}}",
       body: paragraphs("{{actor}} nennt Sie in einer Nachricht im Projekt „{{project}}“:", "{{message}}", "{{link}}"),
     },
+    StaffNoteMention: {
+      subject: "{{actor}} nennt Sie: {{customer}}",
+      body: paragraphs("{{actor}} nennt Sie in einer Notiz zum Kundenkonto {{customer}}:", "{{message}}", "{{link}}"),
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

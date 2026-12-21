@@ -114,6 +114,11 @@ export const relations = defineRelations(schema, (r) => ({
     orders: r.many.orders(),
     invoices: r.many.invoices(),
     taxIdChecks: r.many.taxIdChecks(),
+    notes: r.many.customerNotes(),
+  },
+  customerNotes: {
+    customer: r.one.customers({ from: r.customerNotes.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.customerNotes.adminId, to: r.admins.id }),
   },
   taxIdChecks: {
     customer: r.one.customers({ from: r.taxIdChecks.customerId, to: r.customers.id, optional: false }),

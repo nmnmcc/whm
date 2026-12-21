@@ -310,6 +310,9 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
+  NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
+  NoteRemoved: () => "Removed a note",
 });
 
 /** What was there before is named if there was something. */

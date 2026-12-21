@@ -79,6 +79,13 @@ Programs that use the [API](api.md) can have the same: they send the last entry 
 A mail from somebody who has no part in a ticket stands in it, but only staff see it. Below it you let it in or dismiss it, and
 the link **Whole mail** shows what came. [Mail](mail.md#mails-from-others) says when this happens.
 
+## Notes about a customer
+
+Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a
+customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
+sight** stands above every page of the customer and in each of its tickets, until somebody takes the tick away. Whoever is
+named in a note with an @ gets a mail with it, as in a note in a ticket; who is named only once a note is changed gets it then.
+
 ## Changing what is there
 
 - **The subject, the service, the department, the priority, the tags and who looks after it** are under **Handling**.

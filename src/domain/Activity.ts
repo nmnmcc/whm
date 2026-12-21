@@ -282,6 +282,10 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff noted something about the customer for each other. A sticky note is in sight wherever the customer is. */
+  NoteAdded: { sticky: Schema.Boolean },
+  NoteEdited: { sticky: Schema.Boolean },
+  NoteRemoved: {},
   /** Invoices are written to a contact from now on, or to the customer again. */
   PayerChanged: { payer: Schema.NullOr(Text) },
   MailsChosen: {},

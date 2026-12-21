@@ -1824,6 +1824,11 @@
     --md-snackbar-bottom: 1rem;
   }
 
+  /* Without sticky notes about a customer, they take no room. */
+  .sticky-notes:empty {
+    display: none;
+  }
+
   .only-narrow {
     display: contents;
   }

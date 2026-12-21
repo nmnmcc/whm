@@ -28,6 +28,7 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { StickyNotes } from "../customers/StickyNotes.ts";
 import { activityText } from "../logs/ActivityText.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { Composer } from "./Composer.ts";
@@ -308,6 +309,7 @@ export const Talk = Html.component({
         view: (page) =>
           h.article.class("stack stack-l").children(
             head(page.title(h.h1)),
+            requester._tag === "Customer" && StickyNotes(h, { props: { customerId: requester.id } }),
             h.div.class("beside").children(
               h.div.class("stack").children(
                 Conversation(h, words, ticket.replies, {

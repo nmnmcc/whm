@@ -29,6 +29,7 @@ import {
   ContactId,
   CustomerGroupId,
   CustomerId,
+  CustomerNoteId,
   ExportId,
   DepartmentId,
   DomainId,
@@ -128,6 +129,10 @@ export const StaffRoute = Route.union({
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },
     search: SpanFilter.fields,
+  }),
+  CustomerNotes: Route.make("/admin/customers/:id/notes", {
+    params: { id: CustomerId },
+    search: { edit: editing(CustomerNoteId) },
   }),
   CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
@@ -407,6 +412,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
+  CustomerNotes: "customers",
   CustomerData: ["customers", "customers.close"],
   CustomerTaxId: "customers",
   CustomerMails: "customers",

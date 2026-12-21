@@ -335,6 +335,9 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "创建了登录备份服务器的新密钥",
   BackupMade: ({ name, size }) => `创建了备份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下载了备份：${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "添加了置顶备注" : "添加了备注"),
+  NoteEdited: ({ sticky }) => (sticky ? "修改了置顶备注" : "修改了备注"),
+  NoteRemoved: () => "删除了备注",
 });
 
 export const installation: Messages["installation"] = {

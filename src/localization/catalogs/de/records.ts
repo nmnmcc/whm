@@ -370,6 +370,9 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
+  NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),
+  NoteEdited: ({ sticky }) => (sticky ? "Angeheftete Notiz geändert" : "Notiz geändert"),
+  NoteRemoved: () => "Notiz entfernt",
 });
 
 export const installation: Messages["installation"] = {

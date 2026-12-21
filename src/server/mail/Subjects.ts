@@ -677,6 +677,19 @@ const abouts = {
       facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
     };
   }),
+  StaffNoteMention: Effect.fnUntraced(function* ({ noteId }) {
+    const { read } = yield* Database;
+    const { admin, customer, text } = yield* asked(
+      read.query.customerNotes.findFirst({
+        where: { id: noteId },
+        with: { customer: { columns: { id: true, name: true } }, admin: { columns: { name: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffNotesPage(customer.id);
+    const { settings } = yield* Office;
+    const message = yield* drawn(text, { isOwn: true });
+    return { facts: () => ({ actor: admin?.name ?? settings.companyName, customer: customer.name, message, link }) };
+  }),
   StaffDomains: Effect.fnUntraced(function* ({ day }) {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({

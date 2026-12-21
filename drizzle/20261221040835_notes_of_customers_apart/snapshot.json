@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "93c5fa43-1851-4578-a152-6b6a135fe8cb",
+  "prevIds": [
+    "7d1a7a1a-9786-46ee-9fc3-c4453b972879"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "notes"
+      ],
+      "writes": [
+        "s|col|public.customers.notes",
+        "n|col|public.customers.notes",
+        "e|col|public.customers.notes"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"customers\",\"notes\"]"
+    }
+  ]
+}

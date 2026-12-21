@@ -139,6 +139,7 @@ const ofMessages = {
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffProjectNews: ["actor", "event", "project", "link"],
   StaffProjectMention: ["actor", "project", "message", "link"],
+  StaffNoteMention: ["actor", "customer", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
