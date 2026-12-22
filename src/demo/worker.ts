@@ -26,11 +26,11 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { usualDecimals } from "#domain/Money";
 import { CurrencyCode } from "#domain/Text";
+import { extensions } from "#server/database/Pglite";
 import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
 import * as Browser from "./Browser.ts";
-import { extensions } from "./Database.ts";
 import { Channels, scan } from "./Elsewhere.ts";
 import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";

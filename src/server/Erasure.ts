@@ -18,7 +18,7 @@ import type { Email } from "#domain/Text";
 import { ContactPermission, OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Credentials from "./Credentials.ts";
-import { Database, Writer } from "./database/Database.ts";
+import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
@@ -49,9 +49,9 @@ const { contacts, customers, users } = tables;
  */
 export interface Holder {
   /** Forgets what it keeps of an account, which is still all there. */
-  readonly erase: (customerId: CustomerId) => Effect.Effect<void, Refused, Writer>;
+  readonly erase: (customerId: CustomerId) => Effect.Effect<void, Refused | Failure, Writer>;
   /** Makes what it keeps of one account that of another, which takes in the first. Both are still there. */
-  readonly merge: (merged: CustomerId, remaining: CustomerId) => Effect.Effect<void, Refused, Writer>;
+  readonly merge: (merged: CustomerId, remaining: CustomerId) => Effect.Effect<void, Refused | Failure, Writer>;
 }
 
 /** Those who take part in erasing and merging, in the same transaction. Each can refuse, which undoes all of it. */

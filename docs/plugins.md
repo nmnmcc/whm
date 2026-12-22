@@ -52,8 +52,8 @@ removing a plugin is what an [update](operating.md#updates) of wsctl is: install
 A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
 plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
 for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
-when a name that it uses was taken by a plugin that loaded before it. `wsctl serve` and `wsctl migrate` then name each
-plugin that cannot be loaded, with the reasons.
+when a name that it uses was taken by a plugin that loaded before it. Every command that needs the plugins then names
+each one that cannot be loaded, with the reasons, and so does [`doctor`](installation.md#check-it).
 
 ## On, off, and gone
 
@@ -210,6 +210,60 @@ A module reads and writes them through `Tables.Database`, the database of wsctl:
 wsctl's tables are, so that an answer that was made from them is made again once they change, and they are in every
 backup. A plugin that is switched off keeps its tables; **Forget** drops them.
 
+## What it keeps of customers
+
+An account can be [erased](security.md#erasing-a-customer), and two can become one. A plugin takes part in both, or it would remember people
+whom wsctl has forgotten. For most of what it keeps, a column that refers to `Tables.customers` is enough: the rows are
+deleted with the account, or given to the account that takes it in, without a line of code.
+
+What an account can have only once, or what is kept without such a column, is for `holds`:
+
+```ts
+import { type Customers, Plugin, Tables } from "@nmnmcc/wsctl/plugin";
+import { eq, sql } from "drizzle-orm";
+import { integer, uuid } from "drizzle-orm/pg-core";
+import { Effect } from "effect";
+
+export const schema = Tables.schema("loyalty");
+
+/** The points of an account, in one sum. */
+export const points = schema.table("points", {
+  customer: uuid()
+    .$type<Customers.CustomerId>()
+    .primaryKey()
+    .references(() => Tables.customers.id),
+  sum: integer().notNull(),
+});
+
+export default Plugin.make({
+  name: "loyalty",
+  texts,
+  provides: {},
+  migrations: "drizzle",
+  holds: {
+    // The points go with the account by themselves.
+    erase: () => Effect.void,
+    // Both may have a sum, and only one can stay.
+    merge: (merged, remaining) =>
+      Effect.gen(function* () {
+        const writer = yield* Tables.Writer;
+        const gone = yield* writer.delete(points).where(eq(points.customer, merged)).returning();
+        yield* Effect.forEach(gone, ({ sum }) =>
+          writer
+            .insert(points)
+            .values({ customer: remaining, sum })
+            .onConflictDoUpdate({ target: points.customer, set: { sum: sql`${points.sum} + ${sum}` } }),
+        );
+      }),
+  },
+});
+```
+
+It runs in the transaction in which the account is erased or joined, while everything is still there, and also if the
+plugin is switched off. A plugin that must not let an account go fails with `Failure.refused`: then nothing has happened,
+and staff read why. What it keeps in another system is not for now, as nothing may wait for others here. It hears of
+`CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
+
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
@@ -303,8 +357,9 @@ A module is given what its `open` asks for, and a plugin that hears of something
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
 The plugin API has what the plugins of wsctl need besides: money in the units of a provider (`Money`), XML (`Xml`),
-certificates (`Certificates`), tokens of OAuth (`Http.authorized`), and the failures of a module (`Failure`):
-`refused` for what the provider refuses, which is not tried again, and `unreachable` for what may work later.
+certificates (`Certificates`), tokens of OAuth (`Http.authorized`), whether a signature or another secret is the right one
+(`Sameness`, as a comparison with `===` tells by its time how much of a guess was right), and the failures of a module
+(`Failure`): `refused` for what the provider refuses, which is not tried again, and `unreachable` for what may work later.
 
 A defect of a module, or a function of it that throws, is a defect of wsctl, as one in its own code is: what was asked
 fails, and the cause is in the log of wsctl.
@@ -312,8 +367,8 @@ fails, and the cause is in the log of wsctl.
 ## Testing
 
 `@nmnmcc/wsctl/plugin/testing` opens a module with settings and plays the provider with a function from a request to an
-answer, without any network. `database` gives a test a database in memory with the tables that the migrations of the
-plugin make. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
+answer, without any network. `database` gives a test a database in memory with the tables of wsctl and those that the
+migrations of the plugin make, and `customer` adds a customer to it. The plugins of wsctl are tested this way. Each of the providers of China comes with a fake of its channel,
 which its tests use, and with which the demo plays Alipay through Antom and WeChat Pay outside mainland China.
 
 ```ts

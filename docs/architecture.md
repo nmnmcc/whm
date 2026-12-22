@@ -101,7 +101,8 @@ const points: Erasure.Holder = {
 };
 ```
 
-It runs in the same transaction, while everything is still there. If it refuses, nothing has happened.
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. A
+[plugin](plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
 
 ## Answers that are kept
 

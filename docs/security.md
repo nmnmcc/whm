@@ -488,6 +488,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |
 | What campaigns and follow-ups sent                                                                                | Goes                                                                |                                                                |
 | Entries in the activity log, the module log and the daily work, deliveries of notifications, jobs and failed work | Go if they name the customer, or anything of theirs that went       | A copy is personal data too                                    |
+| What [plugins](plugins.md#what-it-keeps-of-customers) keep of the customer                                        | Goes. A plugin can refuse, and then nothing is erased               |                                                                |
 | People who sign in                                                                                                | Go if you choose so, and if they are in no other account            | They have a right of their own, and may be customers elsewhere |
 
 The activity log then has one entry: that the customer was erased, when and by whom. It has their number and no name, and
@@ -510,6 +511,8 @@ holds credit, or in which something runs or is unpaid, stays. It is off until yo
 - **It does not read what staff wrote elsewhere**: a note on the board, a to-do, an event in the calendar, or a ticket of another
   customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
+- **It does not know what a plugin hides.** What a plugin has in a table that refers to the customer goes by itself. Whatever it keeps in
+  another way, or elsewhere, it has to forget itself, as [its makers](plugins.md#what-it-keeps-of-customers) are told.
 - **It does not take back what it had to pass on.** The job that has the payment provider forget a payment method holds the
   provider’s own number for it, sealed, until it is done, and is deleted 30 days later.
 - **It does not delete the invoices when the law no longer wants them.** They stay until you decide otherwise.

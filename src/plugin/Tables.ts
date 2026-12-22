@@ -23,6 +23,14 @@ import { schemaOf } from "#domain/Plugins";
 export { Database, Writer } from "#server/database/Database";
 
 /**
+ * The accounts of customers, for the columns that refer to them. Rows that do
+ * go when the account is erased, and move when it is joined with another.
+ *
+ * @since 0.1.0
+ */
+export { customers } from "#server/database/schema/customers";
+
+/**
  * The column types of wsctl, which hold types of the domain: `instant` a
  * `DateTime.Utc`, `day` a `CalendarDate`, `address` a `URL`, `json` a value of
  * a schema, `bytes` bytes, `network` a network of the internet, and `id` the

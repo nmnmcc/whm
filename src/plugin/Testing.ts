@@ -1,16 +1,14 @@
 /**
  * What the tests of a plugin need: the systems that its modules speak to,
  * played by functions, the services that wsctl gives a module, a database with
- * the tables of the plugin, and an invoice to be paid.
+ * the tables of wsctl and of the plugin, and an invoice to be paid.
  *
  * @since 0.1.0
  */
 import { fileURLToPath } from "node:url";
 
-import { NodeCrypto } from "@effect/platform-node";
+import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";
-import * as Drizzle from "drizzle-orm/effect-pglite";
-import { migrate } from "drizzle-orm/effect-pglite/migrator";
 import {
   Array,
   DateTime,
@@ -34,8 +32,11 @@ import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CurrencyCode, Email } from "#domain/Text";
-import { Database, Queries } from "#server/database/Database";
-import { relations } from "#server/database/relations";
+import { Database, Queries, Writer } from "#server/database/Database";
+import { extensions } from "#server/database/Pglite";
+import * as PgliteMigrations from "#server/database/PgliteMigrations";
+import { currencies } from "#server/database/schema/catalog";
+import { customers, users } from "#server/database/schema/customers";
 import type { Gateway, Payable, Visitor } from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
@@ -143,21 +144,19 @@ export const services = <E, R>(http: Layer.Layer<Http, E, R>): Layer.Layer<Exclu
 
 /**
  * A database in memory, which a test gives the modules that it opens, with
- * the tables that the migrations in a folder make, such as
- * `new URL("../drizzle", import.meta.url)`, or with none.
+ * the tables of wsctl, and with those that the migrations in a folder make,
+ * such as `new URL("../drizzle", import.meta.url)`.
  *
  * @since 0.1.0
  */
 export const database = (migrations?: URL): Layer.Layer<Database> => {
-  const drizzle = Drizzle.makeWithDefaults({ relations });
-  const migrated = Layer.effectDiscard(
-    migrations === undefined
-      ? Effect.void
-      : Effect.flatMap(drizzle, (made) => migrate(made, { migrationsFolder: fileURLToPath(migrations) })),
+  const migrated = Effect.andThen(
+    PgliteMigrations.migrations,
+    migrations === undefined ? Effect.void : PgliteMigrations.migrate({ migrationsFolder: fileURLToPath(migrations) }),
   );
   return Database.layer.pipe(
-    Layer.provide(Layer.merge(Layer.effect(Queries, drizzle), migrated)),
-    Layer.provide(PgliteClient.layer({})),
+    Layer.provide(Layer.merge(Layer.effect(Queries, PgliteMigrations.drizzle), Layer.effectDiscard(migrated))),
+    Layer.provide(Layer.merge(PgliteClient.layer({ extensions }), NodeServices.layer)),
     Layer.orDie,
   );
 };
@@ -193,6 +192,49 @@ export const payable: Payable = {
   cancelUrl: new URL("https://my.example.com/invoices/42"),
   notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),
 };
+
+/**
+ * Adds a customer to the `database` of a test, to try what a plugin keeps of them. What its `holds` does is then done in a `transaction`, as wsctl does
+ * it when an account is erased or joined with another.
+ *
+ * **Example** (Two customers)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Tables } from "@nmnmcc/wsctl/plugin"
+ * import { customer, database } from "@nmnmcc/wsctl/plugin/testing"
+ * import { Effect } from "effect"
+ *
+ * const counted = Effect.gen(function* () {
+ *   yield* customer("Ada Lovelace")
+ *   yield* customer("Grace Hopper")
+ *   const { read } = yield* Tables.Database
+ *   return yield* read.$count(Tables.customers)
+ * })
+ *
+ * deepStrictEqual(await Effect.runPromise(counted.pipe(Effect.provide(database()))), 2)
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const customer = Effect.fnUntraced(function* (name: string) {
+  const { transaction } = yield* Database;
+  const { code, decimals } = payable.amount.currency;
+  return yield* transaction(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer.insert(currencies).values({ code, decimals }).onConflictDoNothing();
+      const email = Email.make(`customer${yield* writer.$count(customers)}@example.com`);
+      const person = { email, name, language: "en" } as const;
+      const [owner] = yield* writer.insert(users).values(person).returning();
+      const [added] = yield* writer
+        .insert(customers)
+        .values({ ...person, currency: code, ownerId: yield* Effect.fromNullishOr(owner?.id) })
+        .returning({ id: customers.id });
+      return yield* Effect.fromNullishOr(added?.id);
+    }),
+  );
+}, Effect.orDie);
 
 /**
  * An address as wsctl keeps one. One whose area its country does not have

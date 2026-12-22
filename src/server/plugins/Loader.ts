@@ -24,17 +24,19 @@ import {
   Struct,
 } from "effect";
 
-import type { Refused } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
 import { type Field, fieldsOf, ModuleName, type SettingsSchema, type Words } from "#domain/Modules";
 import type { PluginSource } from "#domain/Plugins";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
+import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isSetting } from "#plugin/Setting";
 
-import type { Failure } from "../database/Database.ts";
+import { Database, type Failure, type Writer } from "../database/Database.ts";
+import { type Holder, Holders } from "../Erasure.ts";
 import { type Authority, Authorities, type AuthorityModule } from "../modules/Authority.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import { type Gateway, type GatewayModule, Gateways } from "../modules/Gateway.ts";
@@ -242,6 +244,11 @@ const check = (
           ? []
           : [`What it does when it hears of ${tag} is no function.`],
     );
+    const { holds } = exported;
+    const holding =
+      holds === undefined || (Predicate.isFunction(holds.erase) && Predicate.isFunction(holds.merge))
+        ? []
+        : ["What it does when a customer is erased or merged is no function."];
     const named = [...Result.getOrElse(gateways, () => []), ...Result.getOrElse(authorities, () => [])];
     const clashes = Array.filterMap(named, ({ name }) =>
       taken.has(name) ? Result.succeed(`The name ${name} is taken by a plugin loaded before.`) : Result.failVoid,
@@ -250,6 +257,7 @@ const check = (
       ...Result.match(gateways, { onFailure: Function.identity, onSuccess: () => [] }),
       ...Result.match(authorities, { onFailure: Function.identity, onSuccess: () => [] }),
       ...listening,
+      ...holding,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
@@ -404,6 +412,7 @@ export const playing = <E, R, E2, R2>(
         Context.add(Gateways, over(yield* Gateways, gateways)),
         Context.add(Authorities, over(yield* Authorities, authorities)),
         Context.add(Listeners, yield* Listeners),
+        Context.add(Holders, yield* Holders),
       );
     }),
   ).pipe(Layer.provide(layer(candidates)));
@@ -448,6 +457,24 @@ const listenerOf = (plugin: ModuleName, listens: Listens, shared: Context.Contex
       Effect.withSpan("Plugin.hear", { attributes: { plugin, activity: heard.activity._tag } }),
     ),
 });
+
+/** Takes part for a plugin in erasing and joining accounts. What it refuses, it says in its own words. */
+const holderOf = (plugin: ModuleName, { erase, merge }: Holds, database: Database["Service"]): Holder => {
+  const inside = (
+    what: "erase" | "merge",
+    does: () => Effect.Effect<unknown, ModuleError | Refused | Failure, Database | Writer>,
+  ) =>
+    Effect.suspend(does).pipe(
+      Effect.catchTag("ModuleError", ({ detail }) => Effect.fail(new Refused({ rule: "module_refused", detail }))),
+      Effect.asVoid,
+      Effect.provideService(Database, database),
+      Effect.withSpan(`Plugin.${what}`, { attributes: { plugin } }),
+    );
+  return {
+    erase: (customer) => inside("erase", () => erase(customer)),
+    merge: (merged, remaining) => inside("merge", () => merge(merged, remaining)),
+  };
+};
 
 /**
  * The plugins and their modules, from the plugins that are given in their
@@ -494,10 +521,14 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
           listens === undefined ? [] : [[name, listenerOf(name, listens, shared)] as const],
         ),
       );
+      const holders = Array.flatMap(checked, ({ plugin: { holds, name } }) =>
+        holds === undefined ? [] : [holderOf(name, holds, Context.get(shared, Database))],
+      );
       return Context.make(Plugins, loaded).pipe(
         Context.add(Gateways, gateways),
         Context.add(Authorities, authorities),
         Context.add(Listeners, listeners),
+        Context.add(Holders, holders),
       );
     }),
   );
