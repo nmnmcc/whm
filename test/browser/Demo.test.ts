@@ -2,7 +2,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Layer, String } from "effect";
-import type { Locator } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
 import { Host } from "#website/Host";
@@ -17,6 +17,21 @@ const host = Layer.unwrap(
     return Host.layer(root, "/wsctl/demo");
   }),
 ).pipe(Layer.provideMerge(NodeServices.layer));
+
+/**
+ * Chooses to look as a customer, and waits until the first page of that side is wholly there. Until its styles have
+ * arrived, which a browser waits for before it shows anything but a test does not, a page has the navigation of small
+ * screens as well as that of wide ones.
+ */
+const asCustomer = Effect.fnUntraced(function* (page: Page) {
+  yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+  yield* asked(() =>
+    page.waitForFunction(() => {
+      const side = document.querySelector<HTMLIFrameElement>("iframe[title=Customer]")?.contentDocument;
+      return side?.readyState === "complete" && side.querySelector("h1") !== null;
+    }),
+  );
+});
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
   it.effect("sells, writes mails and lets time pass without a server", () =>
@@ -36,7 +51,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       // Chosen while the world opens, which is there as soon as it can be.
-      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asCustomer(page);
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
@@ -109,7 +124,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       });
 
       yield* asked(() => page.goto(`${url}/`));
-      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asCustomer(page);
       yield* asked(() => shop.getByRole("link", { name: "Domains", exact: true }).click());
       yield* asked(() => shop.getByRole("link", { name: "Find a domain" }).click());
       yield* asked(() => shop.getByRole("textbox", { name: "A name, or a few words" }).fill("Tokyo Ramen Shop"));
@@ -137,11 +152,10 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
       const shop = page.frameLocator("iframe[title=Customer]");
-      // Until its styles have arrived, a page has the navigation of small screens as well.
-      const link = (name: string) => shop.getByRole("link", { name, exact: true }).first();
+      const link = (name: string) => shop.getByRole("link", { name, exact: true });
 
       yield* asked(() => page.goto(`${url}/`));
-      yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
+      yield* asCustomer(page);
       yield* asked(() => link("Domains").click());
       yield* asked(() => link("toechter.de").click());
       yield* asked(() => link("DNS records").click());
