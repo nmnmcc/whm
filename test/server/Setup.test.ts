@@ -82,6 +82,14 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       assert.deepStrictEqual(yield* secretOfServers, ["first"]);
       yield* operation(Servers.edit(id, { ...edit, secret: Redacted.make("second") }));
       assert.deepStrictEqual(yield* secretOfServers, ["second"]);
+      // Whoever leads wsctl to another machine does not get the secret of this one there.
+      const elsewhere = [{ hostname: HostName.make("elsewhere.example") }, { port: 8443 }];
+      yield* Effect.forEach(elsewhere, (place) =>
+        Effect.gen(function* () {
+          const refused = yield* Effect.flip(operation(Servers.edit(id, { ...edit, ...place })));
+          World.isWith(refused, { _tag: "Refused", rule: "module_settings_incomplete" });
+        }),
+      );
 
       yield* operation(Servers.remove(id));
       assert.strictEqual((yield* Effect.flip(inquiry(Servers.view(id))))._tag, "NotFound");

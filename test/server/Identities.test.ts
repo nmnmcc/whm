@@ -294,6 +294,18 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.deepStrictEqual(entered.answer, { _tag: "Entered", next: "/orders" });
         assert.isNotNull(entered.token);
         assert.deepStrictEqual(yield* told, ["identity_added", "authenticator_added"]);
+
+        // A note counts no longer than what it stands for, and asking with it again does not renew it.
+        const late = yield* arrive(yield* visit({ sub: "7" }));
+        yield* TestClock.adjust(Duration.minutes(10));
+        const again = yield* Identities.prove(late.note, { code: null }).pipe(fromHere);
+        yield* TestClock.adjust(Duration.minutes(6));
+        const expired = Identities.prove(again.note, { code: yield* code }).pipe(fromHere);
+        assert.strictEqual(yield* outcome(expired), "elsewhere_expired");
+        const cut = yield* arrive(yield* visit({ sub: "7" }));
+        yield* operation(Identities.disconnect(person.id, slug));
+        const gone = Identities.prove(cut.note, { code: yield* code }).pipe(fromHere);
+        assert.strictEqual(yield* outcome(gone), "elsewhere_expired");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -406,14 +418,17 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isTrue(String.endsWith("/login/with/example")(found?.returnUrl ?? ""));
         assert.deepStrictEqual(yield* inquiry(Identities.offered), [{ slug, name: "Example" }]);
 
-        yield* Identities.editProvider(id, {
+        const edit = {
           kind: "oidc",
           name: "Example",
           slug,
           issuer: new URL(issuer),
           clientId,
           enabled: false,
-        });
+        } as const;
+        const other = { ...edit, kind: "github", issuer: null } as const;
+        assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");
+        yield* Identities.editProvider(id, edit);
         assert.isEmpty(yield* inquiry(Identities.offered));
         assert.strictEqual(yield* refusal(Identities.setOut(slug, "/").pipe(fromHere)), "not_found");
         yield* operation(Identities.removeProvider(id));

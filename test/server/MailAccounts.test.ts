@@ -81,6 +81,9 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
           as: { user: "other@example.com", proof: "first" },
         },
       );
+      const smtp = { hostname: HostName.make("elsewhere.example"), port: 2525, encryption: "starttls" } as const;
+      const redirected = { ...edit, service: { _tag: "Password", ...servers, smtp } } as const;
+      assert.strictEqual(yield* answerOf(MailAccounts.edit(id, redirected)), "module_settings_incomplete");
       const moved = { ...edit, service: { _tag: "SendGrid" } } as const;
       assert.strictEqual(yield* answerOf(MailAccounts.edit(id, moved)), "module_settings_incomplete");
       yield* MailAccounts.edit(id, { ...moved, secret: Redacted.make("key") });

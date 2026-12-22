@@ -325,7 +325,11 @@ The token of a kept payment method is sealed too, and is opened only to speak to
 finds the method. Jobs that wait, and those that failed, are sealed as a whole, as a mail among them may have a link that
 lets someone in. Beside a job stand only the numbers of the records and the mail addresses that it names, by which it is
 found when a customer [is erased](#erasing-a-customer), and beside a failed one also what staff read: the task, what it is
-about, and why it failed.
+about, and why it failed. They are not sealed, so that erasing finds everything even if a key is gone by then.
+
+Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, or the
+issuer of a service to sign in with has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
+that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
 working when the ticket gets a customer. Where tickets are merged, the key of the other one goes on only if both are of the
