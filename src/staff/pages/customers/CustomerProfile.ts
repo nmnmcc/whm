@@ -6,6 +6,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Copyable } from "#components/Copyable";
 import { keptFacts } from "#components/CustomFields";
 import { peppolIdText } from "#components/Electronic";
 import { Front } from "#components/Front";
@@ -75,7 +76,7 @@ export const CustomerProfile = Html.component({
         contact: ({ company, email, name, phone }: Customer) =>
           Facts(h, [
             [own.name, name],
-            [own.company, company === "" ? common.notGiven : Breaking(h, company)],
+            [own.company, company === "" ? common.notGiven : Copyable(h, { props: { text: company, isName: true } })],
             [entrance.signIn.email, h.div.class("row").children(Breaking(h, email), opening("email", edit.email))],
             [own.phone, phone === null ? common.notGiven : h.span.class("whole").children(format.phone(phone))],
           ]),

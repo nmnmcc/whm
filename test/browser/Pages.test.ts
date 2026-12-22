@@ -14,6 +14,7 @@ import {
   Context,
   DateTime,
   Effect,
+  Exit,
   HashMap,
   HashSet,
   Layer,
@@ -87,8 +88,10 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   const heard = listenTo(page);
   yield* asked(() => page.setViewportSize(wide));
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
-  // Some pages lead to another one, which may take its time on a busy machine.
-  yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
+  // Some pages lead to another one, which may take its time on a busy machine. One that never gets there says why it did not.
+  const isThere = Exit.isSuccess(
+    yield* Effect.exit(asked(() => page.locator(heading).first().waitFor({ state: "attached" }))),
+  );
   const found = yield* obstacles(page);
   const links = yield* asked(() =>
     page
@@ -100,7 +103,7 @@ const look = Effect.fn("look")(function* (context: BrowserContext, address: stri
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
   // From here on the page complains, as nothing that it sends arrives.
-  const problems = [...heard, ...found, ...missing, ...cut];
+  const problems = [...(isThere ? [] : ["is never all there"]), ...heard, ...found, ...missing, ...cut];
   return {
     links: Array.filter(links, (link) => link !== null),
     problems: [...problems, ...(yield* untrueStars(page))],
@@ -1084,15 +1087,20 @@ layer(services, {
       assert.isFalse(yield* asked(() => term.isChecked()));
 
       yield* asked(() => page.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main a[href*='edit=address']").click());
-      const front = page.locator("[aria-modal=true]");
-      yield* asked(() => front.locator("[name='address.lines']").fill("渋谷区神南1-1-1"));
-      const [changed] = yield* Effect.all([sent(`/${id}`), asked(() => front.locator("button[type=submit]").click())], {
-        concurrency: "unbounded",
+      const change = Effect.fn("change")(function* (part: string, field: string, value: string) {
+        yield* asked(() => page.locator(`main a[href*='edit=${part}']`).click());
+        const front = page.locator("[aria-modal=true]");
+        yield* asked(() => front.locator(`[name='${field}']`).fill(value));
+        const [changed] = yield* Effect.all(
+          [sent(`/${id}`), asked(() => front.locator("button[type=submit]").click())],
+          { concurrency: "unbounded" },
+        );
+        yield* asked(() => page.waitForURL(`**/admin/customers/${id}/profile`));
+        yield* asked(() => page.locator("main").getByText(value).first().waitFor());
+        return changed.postDataJSON();
       });
-      assert.hasAllKeys(changed.postDataJSON(), ["address"]);
-      yield* asked(() => page.waitForURL(`**/admin/customers/${id}/profile`));
-      yield* asked(() => page.locator("main").getByText("渋谷区神南1-1-1").first().waitFor());
+      assert.hasAllKeys(yield* change("contact", "company", "山田商店"), ["name", "company", "phone"]);
+      assert.hasAllKeys(yield* change("address", "address.lines", "渋谷区神南1-1-1"), ["address"]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
