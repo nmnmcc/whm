@@ -565,6 +565,9 @@ staff do the same over the API.
 whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
 enter it in wsctl as well.
 
+- A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a customer who
+  left. The order of it is in **Reports → Failed work**. If the domain does belong to this customer, set its **Status** to
+  **Active** on its page.
 - You pay the registrar from your balance there. wsctl does not look at it. Switch off automatic renewal there for
   domains that wsctl renews, as wsctl orders each renewal itself when it is paid. At NameSilo, wsctl registers domains
   without it.

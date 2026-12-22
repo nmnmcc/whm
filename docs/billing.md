@@ -625,6 +625,8 @@ if the price has changed, so that nobody pays less than you do.
 - wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
   and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit the domain**.
+- The store does not offer to transfer such a name here, as registrars do not say what that costs. Staff can sell the transfer at
+  a price that they agree on.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
 - The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
 
@@ -988,7 +990,8 @@ sold. A service takes its add-ons and options along, and both take the time that
   invoice on, and whoever leaves it pays the full price again.
 - **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
   lower one, or waive the setup fee. They do not lower domains, and add-ons only if they name them. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles.
+  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles. All accounts that
+  one person owns count as one customer.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
 
@@ -1129,7 +1132,7 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it.
+themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

@@ -7,7 +7,7 @@
  * customer has paid, and first asks the registrar how far it is from that.
  */
 import { and, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, HashSet, Option, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Option, pipe, Predicate, Schema, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PremiumCosts } from "#domain/Costs";
@@ -29,11 +29,11 @@ import * as Findings from "./Findings.ts";
 import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
 import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
-import { isRefusal } from "./modules/ModuleError.ts";
+import { isRefusal, ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
 import { inquiry, Office, operation } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
-import { consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
+import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Todos from "./Todos.ts";
@@ -56,7 +56,43 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   };
 });
 
-export const register = (subject: Subject) =>
+const isGone = (status: Information["status"]): boolean => status === "cancelled" || status === "transferred_away";
+
+/**
+ * Orders a domain only if its registrar does not have it yet. What is there
+ * already may be the operator's own, or somebody else's who once had it here,
+ * and whoever orders the transfer of its name would get it without its code.
+ * An answer may get lost, so it is written down first that the order goes out:
+ * a domain that a repeated attempt finds is then the one that was ordered.
+ */
+const ordering = Effect.fnUntraced(function* <A, E, R>(
+  subject: Subject,
+  action: "register" | "transfer",
+  order: Effect.Effect<A, E, R>,
+) {
+  const note = (orderedFrom: RegistrarName | null) =>
+    operation(Domains.withOwnerOf(subject.id)(Domains.update(subject.id, { orderedFrom })));
+  const { name, orderedFrom, registrar } = yield* domainAt(subject);
+  if (Predicate.isNull(orderedFrom) || orderedFrom !== registrar) {
+    const isThere = yield* consult(subject, allow(action), (opened) =>
+      opened.find(name).pipe(
+        Effect.map(({ status }) => !isGone(status)),
+        Effect.catchIf(isRefusal, () => Effect.succeed(false)),
+      ),
+    );
+    if (isThere) {
+      return yield* refused(
+        "The account at the registrar has this domain already, and it was not ordered here. Make sure whose it is.",
+      );
+    }
+    yield* note(registrar);
+  }
+  // Whatever else fails, nothing is on its way.
+  const isOpen = (error: E) => Schema.is(ModuleError)(error) && error.reason === "Unreachable";
+  return yield* Effect.tapError(order, (error) => (isOpen(error) ? Effect.void : note(null)));
+});
+
+const registering = (subject: Subject) =>
   perform(subject, {
     name: "register",
     begin: orderOf,
@@ -82,6 +118,7 @@ export const register = (subject: Subject) =>
         yield* Domains.update(domain.id, {
           ...(isThere ? Domains.expiring(domain, expiresOn) : {}),
           status,
+          orderedFrom: null,
           registeredOn: today,
           nameservers,
         });
@@ -89,8 +126,9 @@ export const register = (subject: Subject) =>
       }),
   });
 
-/** Asks for a domain that is at another registrar. It arrives days later, which the daily work notices. */
-export const transfer = (subject: Subject) =>
+export const register = (subject: Subject) => ordering(subject, "register", registering(subject));
+
+const transferring = (subject: Subject) =>
   perform(subject, {
     name: "transfer",
     begin: (domain) =>
@@ -103,10 +141,13 @@ export const transfer = (subject: Subject) =>
     ask: (registrar, order) => registrar.transfer(order),
     record: ({ customerId, id }) =>
       Effect.andThen(
-        Domains.update(id, { status: "pending_transfer" }),
+        Domains.update(id, { status: "pending_transfer", orderedFrom: null }),
         mailCustomer(customerId, { _tag: "DomainTransferBegun", domainId: id }),
       ),
   });
+
+/** Asks for a domain that is at another registrar. It arrives days later, which the daily work notices. */
+export const transfer = (subject: Subject) => ordering(subject, "transfer", transferring(subject));
 
 /** Renews a domain for the years that are paid for and that it does not have yet. */
 export const renew = (subject: Subject) =>
@@ -167,7 +208,7 @@ const followed = (
   today: CalendarDate.CalendarDate,
 ): DomainFacts => {
   const isRunning = status === "active" && (Predicate.isNull(expiresOn) || expiresOn >= today);
-  const isOver = status === "cancelled" || status === "transferred_away";
+  const isOver = isGone(status);
   return {
     // That a domain has expired is worked out here, as its extension says what becomes of it then.
     status: isOver && isComingDomain(domain.status) ? "pending" : isRunning || isOver ? status : domain.status,
@@ -291,12 +332,14 @@ export interface Availability {
   readonly name: HostName;
   /** `unknown` if nobody could tell: staff find out when they register it. */
   readonly status: "available" | "premium" | "taken" | "unknown";
+  /** Whether the registry wants more for it than for others, whoever has it. */
+  readonly isPremium: boolean;
   /** What the registrar asks for a `premium` one, if it says so. */
   readonly costs: PremiumCosts | null;
 }
 
 const all = (status: Availability["status"], names: ReadonlyArray<HostName>) =>
-  Array.map(names, (name): Availability => ({ name, status, costs: null }));
+  Array.map(names, (name): Availability => ({ name, status, isPremium: false, costs: null }));
 
 /** Both prices, as nobody shall order a name without knowing what it will cost next year. */
 const costsOf = (premium: Premium): PremiumCosts | null =>
@@ -309,6 +352,7 @@ const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
       Array.map(({ name, isAvailable, premium }): Availability => ({
         name,
         status: isAvailable ? (premium === null ? "available" : "premium") : "taken",
+        isPremium: premium !== null,
         costs: isAvailable && premium !== null ? costsOf(premium) : null,
       })),
     ),

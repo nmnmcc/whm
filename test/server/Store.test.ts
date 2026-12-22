@@ -7,7 +7,7 @@ import type { Cycle } from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
-import { PromotionCode } from "#domain/Promotions";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Offer, Storefront, StoreProduct, WantedDomain } from "#domain/Store";
 import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
@@ -54,6 +54,21 @@ const search = (text: string, visitor = guest) =>
     yield* Schema.decodeEffect(Schema.toType(FoundDomains), exact)(found);
     return Array.map(found.domains, ({ name, state }) => [name, state]);
   });
+
+const promotion: PromotionInput = {
+  code: PromotionCode.make("TENTH"),
+  discount: { _tag: "Percent", rate: Rate.make(10_000) },
+  recurring: true,
+  renewals: null,
+  cycles: [],
+  products: [],
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  notes: "",
+};
 
 layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
@@ -172,9 +187,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
   );
 });
 
-const quote = (cart: Partial<Cart>) =>
+const quote = (cart: Partial<Cart>, visitor = guest) =>
   inquiry(
-    Store.quote({ products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart }, guest),
+    Store.quote({ products: [], domains: [], renewals: [], renewedServices: [], promotion: null, ...cart }, visitor),
   );
 
 layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
@@ -195,22 +210,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const product = yield* World.addProduct({ prices: { monthly: 1099 }, values: { billingDay: 1 } });
       const addon = yield* World.addAddon(product, 333, 100);
       const code = PromotionCode.make("TENTH");
-      yield* operation(
-        Promotions.add({
-          code,
-          discount: { _tag: "Percent", rate: Rate.make(10_000) },
-          recurring: true,
-          renewals: null,
-          cycles: [],
-          products: [],
-          startsOn: null,
-          endsOn: null,
-          maxUses: null,
-          oncePerCustomer: false,
-          newCustomersOnly: false,
-          notes: "",
-        }),
-      );
+      yield* operation(Promotions.add({ ...promotion, code }));
       const cart: Cart = {
         products: [
           {
@@ -247,6 +247,27 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         quoted.products[0]?.renewal,
         due(service.recurringAmount, terms, { taxable: true }) + due(extra.recurringAmount, terms, { taxable: true }),
       );
+    }),
+  );
+
+  test.effect("takes a promotion for one order of a customer only once, whichever of their accounts it is for", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* World.addCustomer();
+      const second = yield* World.addCustomer("Analytical Engines", { ownerId });
+      const other = yield* World.addCustomer("Charles Babbage");
+      const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const [once, first] = [PromotionCode.make("ONCE"), PromotionCode.make("FIRST")];
+      yield* operation(Promotions.add({ ...promotion, code: once, oncePerCustomer: true }));
+      yield* operation(Promotions.add({ ...promotion, code: first, newCustomersOnly: true }));
+      yield* World.order(id, { products, promotion: once });
+      const refused = yield* Effect.forEach([id, second.id], (one) =>
+        Effect.forEach([once, first], (code) => Effect.flip(quote({ products, promotion: code }, as(one)))),
+      );
+      assert.lengthOf(
+        Array.filter(Array.flatten(refused), (error) => "rule" in error && error.rule === "promotion_not_valid"),
+        4,
+      );
+      World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
     }),
   );
 

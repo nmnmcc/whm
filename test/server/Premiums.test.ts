@@ -44,6 +44,7 @@ const refusalOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
       ? [error.rule, error.part]
       : error,
   );
+const moved = (one: string) => ({ domains: [World.cartDomain(one, { kind: "transfer", authCode: "secret" })] });
 const wanted = (...names: ReadonlyArray<string>) => ({ domains: Array.map(names, (one) => World.cartDomain(one)) });
 /** What the registrar was told, beside what it was asked. */
 const told = World.Outside.use(({ calls }) =>
@@ -216,6 +217,17 @@ layer(World.layer, { buildPerTest: true })("The last look before an order", (tes
       yield* Store.confirm(wanted("premium.com"));
       const { read } = yield* Database;
       assert.deepStrictEqual(Array.map(yield* read.query.premiumNames.findMany({}), Struct.get("name")), [name]);
+    }),
+  );
+
+  test.effect("leaves it to staff to bring such a name from another registrar", () =>
+    Effect.gen(function* () {
+      yield* sell;
+      yield* Store.confirm(moved("example.com"));
+      assert.deepStrictEqual(yield* refusalOf(Store.confirm(moved("premium.com"))), [
+        "domain_not_offered",
+        "domains.0",
+      ]);
     }),
   );
 

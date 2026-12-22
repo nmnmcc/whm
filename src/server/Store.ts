@@ -502,21 +502,28 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
 });
 
 /**
- * Asks the registrars once more before names are ordered. None is ordered
- * that somebody else has, or for another price than was shown.
+ * Asks the registrars once more before names are ordered. None is registered
+ * that somebody else has, or for another price than was shown. Nobody knows
+ * what the transfer of a premium name costs, so staff agree on that.
  */
 export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<Cart, "domains">) {
-  const names = Array.flatMap(domains, ({ kind, name }) => (kind === "register" ? [name] : []));
-  if (names.length === 0) return;
+  if (domains.length === 0) return;
   yield* countSearch;
   const sellsPremium = yield* inquiry(
     Effect.map(Office, ({ settings }) => Predicate.isNotNull(settings.premiumDomains)),
   );
-  const answers = yield* Registration.check(names);
+  const answers = yield* Registration.check(Array.map(domains, Struct.get("name")));
   yield* Effect.forEach(
     answers,
-    Effect.fnUntraced(function* ({ costs, isNews, name, status }) {
-      const part = `domains.${Array.findFirstIndex(domains, (one) => one.name === name).pipe(Option.getOrElse(() => 0))}`;
+    Effect.fnUntraced(function* ({ costs, isNews, isPremium, name, status }) {
+      const index = Option.getOrElse(
+        Array.findFirstIndex(domains, (one) => one.name === name),
+        () => 0,
+      );
+      const part = `domains.${index}`;
+      if (domains[index]?.kind === "transfer") {
+        return isPremium ? yield* new Refused({ rule: "domain_not_offered", part }) : undefined;
+      }
       if (status === "taken") return yield* new Refused({ rule: "domain_not_available", part });
       if (status === "premium" && (Predicate.isNull(costs) || !sellsPremium)) {
         return yield* new Refused({ rule: "domain_not_offered", part });

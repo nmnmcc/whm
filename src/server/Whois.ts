@@ -141,7 +141,7 @@ const states = {
 export const availability = (names: ReadonlyArray<HostName>) =>
   Effect.forEach(
     names,
-    (name) => Effect.map(record(name), ({ _tag }) => ({ name, status: states[_tag], costs: null })),
+    (name) => Effect.map(record(name), ({ _tag }) => ({ name, status: states[_tag], isPremium: false, costs: null })),
     // Registries limit how often they are asked.
     { concurrency: 4 },
   );
