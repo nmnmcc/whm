@@ -960,8 +960,8 @@ export const strike = Effect.fn("Payments.strike")(
 /** The providers that customers can pay through. */
 export const available = remembering<ReadonlyArray<GatewayName>>()(
   "available",
-  Effect.flatMap(Ways.list, (all) =>
-    Effect.filter(Array.map(all, Struct.get("gateway")), (name) => Modules.isOfferedGateway(name)),
+  Effect.map(Effect.all([Ways.list, Modules.offeredGateways]), ([all, offered]) =>
+    Array.filter(Array.map(all, Struct.get("gateway")), (name) => Array.contains(offered, name)),
   ).pipe(Effect.withSpan("Payments.available")),
 );
 

@@ -44,12 +44,19 @@ export interface Owner {
   readonly country: CountryCode | null;
 }
 
-export interface Account {
+/** Which account it is, for a panel that is only asked about it. */
+export interface Held {
   readonly id: ServiceId;
-  readonly owner: Owner;
   readonly domain: HostName | null;
   /** Chosen by wsctl before the account is created: lower-case letters and digits, a letter first. */
   readonly username: string;
+  /** What the driver asked to be kept when it created the account. */
+  readonly data: Readonly<Record<string, string>>;
+}
+
+/** An account as it is to be, for a panel that makes it so. */
+export interface Account extends Held {
+  readonly owner: Owner;
   readonly password: Redacted.Redacted;
   /** How many of the product it is, for panels where an account can be a multiple of another. */
   readonly quantity: number;
@@ -59,8 +66,6 @@ export interface Account {
    * empty.
    */
   readonly options: Readonly<Record<string, string>>;
-  /** What the driver asked to be kept when it created the account. */
-  readonly data: Readonly<Record<string, string>>;
   /** The same of the other accounts that the customer has or had at the server, the latest first. */
   readonly others: ReadonlyArray<Readonly<Record<string, string>>>;
   /**
@@ -118,12 +123,12 @@ export interface Panel {
   /** Has the panel choose a new password, which it tells. */
   readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** Makes a mailbox for the domain of the account. */
-  readonly addMailbox?: (account: Account, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  readonly addMailbox?: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
   /** The mailboxes of the account, of all its domains. */
-  readonly mailboxes?: (account: Account) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
-  readonly usage?: (account: Account) => Effect.Effect<Usage, ModuleError>;
+  readonly mailboxes?: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  readonly usage?: (account: Held) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
-  readonly login?: (account: Account, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
+  readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
   /** Makes the links of wsctl in the account these, in this order. The links of others stay. */

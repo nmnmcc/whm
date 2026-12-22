@@ -72,11 +72,11 @@ With `starttls`, wsctl does not send over a connection that the server cannot en
 You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) that is entered on the pages. Such
 an account takes precedence.
 
-## Where notifications may lead
+## Where notifications and plugins may go
 
-| Variable              | Without it | Meaning                                                                                                          |
-| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
-| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) and plugins may go to as well, such as `10.0.5.0/24` |
+| Variable                   | Without it | Meaning                                                                                                          |
+| -------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_REACHABLE_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) and plugins may go to as well, such as `10.0.5.0/24` |
 
 Whoever may edit notifications chooses where they go. Without this variable they go to the internet only, and only with
 `https://`. For the networks that you list here, `http://` is allowed too. List no more than the machine that has to be reached,

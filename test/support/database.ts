@@ -1,7 +1,7 @@
 /** A database of its own for each group of tests, copied from a migrated template. */
 import { NodeServices } from "@effect/platform-node";
 import { PgClient } from "@effect/sql-pg";
-import { Config, Effect, Layer } from "effect";
+import { Array, Config, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
@@ -53,6 +53,14 @@ export const copy = madeFrom(template);
 
 /** The name of a database without any tables. */
 export const empty = madeFrom("template0");
+
+/**
+ * Waits until somebody waits for a lock in the database of the test. PostgreSQL has one list of all who wait on a
+ * server, in which those of the tests that run beside this one are as well.
+ */
+export const blocked = SqlClient.SqlClient.use(
+  (sql) => sql`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+).pipe(Effect.repeat({ while: Array.isReadonlyArrayEmpty }));
 
 /** What `copy` and `empty` work with. It is needed until their databases are gone. */
 export const copying = Layer.merge(server, SecureRandom.layerWebCrypto);

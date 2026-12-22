@@ -175,6 +175,15 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("ends without a word if whoever runs it leaves at a question", () =>
+    Effect.gen(function* () {
+      const flags = ["--company", "Ada", "--time-zone", "Europe/Berlin", "--currency", "EUR"];
+      const admin = ["--language", "de", "--name", "Ada", "--email", "ada@example.com"];
+      const { code, err } = yield* run(["install", ...flags, ...admin], yield* installed);
+      assert.deepStrictEqual({ code, err }, { code: 130, err: "" });
+    }),
+  );
+
   it.effect("says what was refused", () =>
     Effect.gen(function* () {
       const env = yield* installed;
