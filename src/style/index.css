@@ -1035,7 +1035,7 @@
     border: 1px solid var(--line);
     border-radius: var(--md-sys-shape-corner-medium);
   }
-  .arrived > strong {
+  .arrived > p {
     padding: var(--gap-m);
     border-block-end: 1px solid var(--line);
   }

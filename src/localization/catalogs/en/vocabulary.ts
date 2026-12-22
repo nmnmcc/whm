@@ -343,6 +343,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "Tax numbers checked again",
     usage: "Servers asked for the usage of their services",
     follow_up: "Follow-ups sent",
+    affiliate_month: "Affiliates told what they earned in the month",
     delete: "Old records deleted",
     erase: "Inactive accounts erased",
     move: "Moves of files resumed",

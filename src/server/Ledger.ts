@@ -238,7 +238,7 @@ export const extend = Effect.fn("Ledger.extend")(function* (invoice: Invoice, du
   const writer = yield* Writer;
   yield* writer
     .update(tables.invoices)
-    .set({ status: "unpaid", dueOn: due, remindersSent: 0, chargesTried: 0 })
+    .set({ status: "unpaid", dueOn: due, remindersSent: 0, overdueNotices: 0, chargesTried: 0 })
     .where(eq(tables.invoices.id, invoice.id));
   return yield* again(invoice);
 });

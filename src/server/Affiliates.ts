@@ -1,6 +1,6 @@
 /** Customers who bring others and earn a share of what those pay. */
-import { and, eq, gt, inArray, lte, ne, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { and, eq, gt, inArray, isNull, lt, lte, ne, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, DateTime, Effect, Predicate, Struct } from "effect";
 
 import type {
   AffiliateEntry,
@@ -21,6 +21,7 @@ import { restOf } from "#domain/Corrections";
 import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
+import { type Span, usualSpans } from "#domain/Spans";
 
 import { Actor, columns } from "./Actor.ts";
 import { billedOf } from "./Corrections.ts";
@@ -43,6 +44,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
+import { within } from "./ReportQueries.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { affiliateLink } from "./Site.ts";
 
@@ -453,6 +455,82 @@ export const payOut = Effect.fn("Affiliates.payOut")(function* () {
   const amount = yield* accountMoney(payable);
   yield* mailCustomer(customer.id, { _tag: "CommissionPaid", amount });
   return yield* auditAccount({ _tag: "CommissionPaid", amount });
+});
+
+/** Whether something has happened within some days, as the clocks of the operator count them. */
+const during = (span: Span) =>
+  Effect.map(
+    Office,
+    ({ settings }) =>
+      ({ createdAt }: { readonly createdAt: SQLWrapper }) =>
+        within(createdAt, { ...span, zone: DateTime.zoneToString(settings.timeZone) }),
+  );
+
+/** The affiliates who were not told yet what the last month has brought, as far as it has brought anything. */
+export const untold = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings, today } = yield* Office;
+  if (!settings.affiliates) return [];
+  const span = usualSpans(today).last_month;
+  const isThen = yield* during(span);
+  const { affiliates, commissions, customers, payouts, referrals } = tables;
+  const has = (table: typeof commissions | typeof payouts | typeof referrals, condition?: SQL) =>
+    sql`exists (select from ${table} where ${and(eq(table.affiliateId, affiliates.id), isThen(table), condition)})`;
+  return yield* read
+    .select({ id: affiliates.id, customerId: affiliates.customerId })
+    .from(affiliates)
+    .innerJoin(customers, and(eq(customers.id, affiliates.customerId), ne(customers.status, "closed")))
+    .where(
+      and(
+        or(isNull(affiliates.toldUntil), lt(affiliates.toldUntil, span.until)),
+        or(has(referrals), has(commissions, eq(commissions.reversed, false)), has(payouts)),
+      ),
+    );
+}).pipe(Effect.withSpan("Affiliates.untold"));
+
+/** Tells the affiliate of the account what the last month has brought. */
+export const tellMonth = Effect.fn("Affiliates.tellMonth")(function* (id: AffiliateId) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const { affiliates } = tables;
+  const span = usualSpans(today).last_month;
+  yield* writer.update(affiliates).set({ toldUntil: span.until }).where(eq(affiliates.id, id));
+  yield* mailCustomer(customer.id, { _tag: "AffiliateMonthly", affiliateId: id, span });
+});
+
+/** What was ordered through an affiliate in some days, and earned and paid out, beside what they have now. */
+export const figuresOf = Effect.fn("Affiliates.figuresOf")(function* (id: AffiliateId, span: Span) {
+  const { read } = yield* Database;
+  const isThen = yield* during(span);
+  const { commissions, payouts, referrals } = tables;
+  const affiliate = yield* asked(first(select({ id })));
+  const { maturing, payable } = entryOf(affiliate);
+  const totalOf = ({ amount }: typeof commissions | typeof payouts) => sql`coalesce(sum(${amount}), 0)`.mapWith(amount);
+  const earned = yield* known(
+    first(
+      read
+        .select({ amount: totalOf(commissions) })
+        .from(commissions)
+        .where(and(eq(commissions.affiliateId, id), eq(commissions.reversed, false), isThen(commissions))),
+    ),
+  );
+  const paidOut = yield* known(
+    first(
+      read
+        .select({ amount: totalOf(payouts) })
+        .from(payouts)
+        .where(and(eq(payouts.affiliateId, id), isThen(payouts))),
+    ),
+  );
+  const { currency } = payable;
+  return {
+    referred: yield* read.$count(referrals, and(eq(referrals.affiliateId, id), isThen(referrals))),
+    earned: { ...earned, currency },
+    paidOut: { ...paidOut, currency },
+    payable,
+    maturing,
+  };
 });
 
 /** Pays the affiliate of the account, or notes what staff have paid by themselves. */

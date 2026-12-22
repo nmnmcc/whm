@@ -274,6 +274,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.acceptFor(id, { notify: false }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
+      assert.strictEqual(yield* World.mailsOf("QuoteAccepted"), 0);
       World.isWith(yield* view(customerId, id), { stage: "accepted" });
     }),
   );
