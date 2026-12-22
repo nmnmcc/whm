@@ -439,8 +439,7 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
 
-  Products: Route.make("/admin/products"),
-  NewProduct: Route.make("/admin/products/new"),
+  Products: Route.make("/admin/products", { search: { edit: asked } }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
     /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
@@ -674,7 +673,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
-  NewProduct: "catalog.change",
   Product: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",

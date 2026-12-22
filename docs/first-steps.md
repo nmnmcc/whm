@@ -91,9 +91,11 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 
 ## 7. A product
 
-1. Products stand in groups, which are the sections of the store. Add one in **Catalog → Product groups**. Under **Features
-   to compare** you say what tells its products apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
-2. Add a product in **Catalog → Products**. What matters most:
+1. Choose **New product** in **Catalog → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price** are
+   enough: with **Put it on sale** it is in the store. Groups are the sections of the store, and **New group…** makes one
+   together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called there.
+   In your other currencies the product costs as much by their exchange rate, until you enter prices of their own.
+2. The page of the product has everything else. What matters most:
 
    - **How it is paid** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
@@ -101,16 +103,18 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      right for most. With **When ordered**, people get the account before you have their money.
    - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
-3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
+3. In **Catalog → Product groups**, under **Features to compare**, you say what tells the products of a group apart, and the
+   store [shows them side by side](customizing.md#plans-side-by-side).
+4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
-4. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
+5. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
    product of the kind **Server** asks for its host name and root password by itself.
-5. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+6. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
    add-on has an account of its own or changes that of the service.
 
-A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
-order it, which is how you try one out.
+The store no longer shows a product that you mark as **Hidden**. Whoever knows its address can still order it, which is how
+you try one out.
 
 ## 8. Domains
 

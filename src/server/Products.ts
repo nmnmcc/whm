@@ -1,15 +1,27 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, like, ne, or } from "drizzle-orm";
-import { Array, Effect, HashSet, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
+import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
-import type { ProductId } from "#domain/Ids";
+import * as Amount from "#domain/Amount";
+import type { Cycle } from "#domain/Cycle";
+import type { ProductGroupId, ProductId } from "#domain/Ids";
 import { PanelName, PanelPlan } from "#domain/Modules";
+import { convert } from "#domain/Money";
 import type { Prices } from "#domain/Prices";
-import { Delivery, Payment, type Place, type ProductInput, type ProductView } from "#domain/Products";
-import { Slug } from "#domain/Text";
+import {
+  Delivery,
+  Payment,
+  type Place,
+  type ProductInput,
+  type ProductStart,
+  type ProductView,
+} from "#domain/Products";
+import type { CurrencyCode } from "#domain/Text";
+import { resolve } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
-import { last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
+import { freeSlug, last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
+import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import {
@@ -21,7 +33,8 @@ import {
   recommendations,
   services,
 } from "./database/schema/index.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import { asked, audit, first, known, Office } from "./Operation.ts";
+import * as ProductGroups from "./ProductGroups.ts";
 import { ownTemplate } from "./Templates.ts";
 
 /** Where a product stands in the store, unless it is an add-on. */
@@ -188,6 +201,65 @@ export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
   return id;
 });
 
+/** What there is to say of a product that is like most others. */
+interface Plain extends Pick<ProductInput, "delivery" | "hidden" | "kind" | "name" | "requireDomain"> {
+  readonly groupId: ProductGroupId;
+  readonly cycle: Cycle;
+  readonly prices: ReadonlyArray<{ readonly currency: CurrencyCode; readonly price: Amount.Amount }>;
+}
+
+const plainPayment = ({ cycle, prices }: Pick<Plain, "cycle" | "prices">): Payment => {
+  const fees = Array.map(prices, (fee) => ({ ...fee, setupFee: Amount.zero }));
+  if (cycle === "free") return { _tag: "Free" };
+  return cycle === "onetime"
+    ? { _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) }
+    : { _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...neverAgain };
+};
+
+/** Adds a product that is like most others. Its address in the store follows its name. */
+export const addPlain = Effect.fn("Products.addPlain")(function* ({ cycle, groupId, prices, ...said }: Plain) {
+  const { settings } = yield* Office;
+  return yield* add({
+    ...said,
+    place: { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
+    description: {},
+    suspendsParent: false,
+    payment: plainPayment({ cycle, prices }),
+    quantities: "one",
+    setup: "payment",
+    stock: null,
+    taxable: true,
+    retired: false,
+    welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
+    upgrades: [],
+    addons: [],
+    parents: [],
+    optionGroups: [],
+  });
+});
+
+/** Puts a product on sale, in a group that may be new as well. */
+export const start = Effect.fn("Products.start")(function* ({ cycle, group, kind, name, plan, price }: ProductStart) {
+  const own = yield* Currencies.standard;
+  const groupId = group._tag === "New" ? yield* ProductGroups.addNamed(group.name, false) : group.id;
+  return yield* addPlain({
+    groupId,
+    name,
+    kind,
+    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup: "" },
+    // An account or a machine is reached by a name of its own.
+    requireDomain: kind !== "other",
+    hidden: false,
+    cycle,
+    prices: Array.map(yield* Currencies.list, (currency) => ({
+      currency: currency.code,
+      price: convert(price, own, currency),
+    })),
+  });
+});
+
 export const edit = Effect.fn("Products.edit")(function* (id: ProductId, input: ProductInput) {
   const writer = yield* Writer;
   yield* leave(id, input);
@@ -257,28 +329,12 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
   } satisfies ProductView;
 });
 
-/** An address that no product has: the one wanted, or else that with the first number that none has. */
-export const freeSlug = Effect.fn("Products.freeSlug")(function* (wanted: Slug) {
-  const { read } = yield* Database;
-  if ((yield* read.query.products.findFirst({ where: { slug: wanted }, columns: { id: true } })) === undefined) {
-    return wanted;
-  }
-  const stem = pipe(wanted, String.slice(0, 80), String.replace(/-+$/, ""));
-  const found = yield* read
-    .select({ slug: products.slug })
-    .from(products)
-    .where(like(products.slug, `${stem}-%`));
-  const taken = HashSet.fromIterable(Array.map(found, ({ slug }) => slug));
-  const candidates = Array.map(Array.range(2, found.length + 2), (number) => Slug.make(`${stem}-${number}`));
-  return yield* Effect.fromOption(Array.findFirst(candidates, (slug) => !HashSet.has(taken, slug))).pipe(Effect.orDie);
-});
-
 /** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, place, ...original } = yield* view(id);
   return yield* add({
     ...original,
-    place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(place.slug) },
+    place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(products, place.slug) },
     hidden: true,
   });
 });

@@ -211,9 +211,6 @@ export const pages = {
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
   ),
   Products: Component.lazy("Products", () => import("./pages/catalog/Products.ts").then((file) => file.Products)),
-  NewProduct: Component.lazy("NewProduct", () =>
-    import("./pages/catalog/NewProduct.ts").then((file) => file.NewProduct),
-  ),
   Product: Component.lazy("Product", () => import("./pages/catalog/Product.ts").then((file) => file.Product)),
   ProductGroups: Component.lazy("ProductGroups", () =>
     import("./pages/catalog/ProductGroups.ts").then((file) => file.ProductGroups),
@@ -458,7 +455,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     Products: (route) => pages.Products(h, of(route)),
-    NewProduct: (route) => pages.NewProduct(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
     ProductGroups: (route) => pages.ProductGroups(h, of(route)),
     Addons: (route) => pages.Addons(h, of(route)),
