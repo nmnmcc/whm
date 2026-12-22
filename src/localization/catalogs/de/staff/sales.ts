@@ -101,7 +101,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "Eintragen",
   },
   orders: {
-    search: "Bestellnummer",
+    search: "Nummer, Kunde oder Domain",
     deeds: { accept: "Annehmen", cancelled: "Stornieren", fraud: "Als Betrug markieren", remove: "Löschen" },
     questions: {
       cancelled: "Ausgewählte Bestellungen stornieren?",
@@ -112,6 +112,17 @@ export const sales: StaffTexts["sales"] = {
       "Was noch nicht eingerichtet ist, wird mit ihnen storniert, ebenso ihre offenen Rechnungen. Was bereits läuft, läuft weiter.",
     removeHint:
       "Nur stornierte oder als Betrug markierte Bestellungen werden gelöscht, samt allem, was nie eingerichtet wurde.",
+    payment: "Zahlung",
+    payments: { paid: "Bezahlt", unpaid: "Offen", none: "Nichts zu zahlen" },
+    provider: "Zahlungsanbieter",
+    placedBy: "Bestellt von",
+    placers: {
+      staff: (name: string) => `${name} (Team)`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name} (Kontakt)`,
+    },
+    allDone: "Keine Bestellung wartet.",
+    back: "Alle wartenden Bestellungen",
   },
   /** Statuses of the operator. */
   labels: {
@@ -129,8 +140,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Die Bestellungen bleiben bestehen und behalten den üblichen Status, als der er zählt.",
   },
   order: {
-    renewedServices: "Verlängerte Dienste",
-    period: "Zeitraum",
     title: (number: string) => `Bestellung ${number}`,
     notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
@@ -144,10 +153,6 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "Bereits laufende Dienste löschen",
     endsRunningHint:
       "Ihre Konten werden mit allen Inhalten von den Servern gelöscht. Andernfalls laufen sie weiter und werden wie bisher berechnet. Registrierte Domains bleiben in jedem Fall bestehen.",
-    money: "Was dafür gezahlt wurde",
-    moneyHint:
-      "Es geht um die Teile der Bestellung, die jetzt enden. Was nicht über einen Zahlungsanbieter kam, kann nur zu Guthaben werden.",
-    ways: { keep: "Behalten", credit: "In Guthaben umwandeln", provider: "Über den Zahlungsanbieter erstatten" },
     reopen: "Auf „Ausstehend“ zurücksetzen",
     reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen?`,
     reopenConsequence:
@@ -163,14 +168,89 @@ export const sales: StaffTexts["sales"] = {
       "Das gewählte Partnerkonto erhält die Provision, als wäre die Bestellung über seinen Link gekommen, auch für bereits Bezahltes. Ein bisher eingetragenes verliert sie.",
     cancel: "Bestellung stornieren",
     fraud: "Als Betrug markieren",
-    fraudQuestion: (number: string) => `Bestellung ${number} als Betrug markieren?`,
-    consequence:
-      "Alles, was noch nicht eingerichtet ist, wird storniert, ebenso die offene Rechnung. Was darauf schon gezahlt wurde, wird zu Guthaben. Bereits aktive Dienste und Domains bleiben bestehen und müssen einzeln beendet werden. Das lässt sich nicht rückgängig machen.",
-    until: "Verlängerung bis",
-    renewals: "Verlängerte Domains",
     kind: "Art",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
-    time: "Laufzeit",
+    money: {
+      label: "Was dafür gezahlt wurde",
+      hint: "Es geht um die Teile der Bestellung, die jetzt enden. Was nicht über einen Zahlungsanbieter kam, kann nur zu Guthaben werden.",
+      ways: { keep: "Behalten", credit: "In Guthaben umwandeln", provider: "Über den Zahlungsanbieter erstatten" },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
+    ways: {
+      title: "Anders annehmen",
+      everything: "Annehmen und alles jetzt einrichten",
+      choose: "Auswählen, was eingerichtet wird",
+    },
+    told: {
+      accepted: (number: string) => `Bestellung ${number} ist angenommen.`,
+      cancelled: (number: string) => `Bestellung ${number} ist storniert.`,
+      fraud: (number: string) => `Bestellung ${number} ist als Betrug markiert.`,
+    },
+    next: "Nächste Bestellung",
+    previous: "Vorherige Bestellung",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} von ${of}`,
+    account: "Server und Zugang",
+    items: "Was bestellt wurde",
+    item: "Position",
+    tax: "Steuer",
+    renewal: "Verlängerung",
+    until: (day: string) => `bis ${day}`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,
+    registry: {
+      available: "Bei der Registrierungsstelle frei",
+      premium: "Bei der Registrierungsstelle frei, zum Premiumpreis",
+      taken: "Bei der Registrierungsstelle vergeben",
+      unknown: "Die Registrierungsstelle antwortet nicht",
+    },
+    leading: {
+      here: "Zeigt auf Ihre Server",
+      elsewhere: "Zeigt woandershin",
+      nowhere: "Zeigt nirgendwohin",
+      unknown: "Wohin sie zeigt, ist unbekannt",
+    },
+    failed: "Was nicht geklappt hat",
+    fate: {
+      title: "Was beim Annehmen passiert",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `Das Konto wird auf ${server} angelegt, ohne Begrüßungs-E-Mail.`
+          : `Das Konto wird auf ${server} angelegt, und die Begrüßungs-E-Mail geht an ${email}.`,
+      activates: (email: string | null) =>
+        email === null
+          ? "Der Dienst wird aktiv, ohne Begrüßungs-E-Mail. Was er braucht, wird von Hand eingerichtet."
+          : `Der Dienst wird aktiv, und die Begrüßungs-E-Mail geht an ${email}. Was er braucht, wird von Hand eingerichtet.`,
+      full: "Kein Server hat Platz dafür. Solange das so ist, lässt es sich nicht einrichten.",
+      registers: (registrar: string) => `Die Domain wird über ${registrar} registriert.`,
+      transfers: (registrar: string) => `Der Transfer wird über ${registrar} gestartet.`,
+      byHand: "Die Domain hat keinen Registrar und wird deshalb von Hand bestellt.",
+      awaitsPayment: "Wartet, bis bezahlt ist.",
+      awaitsStaff: "Wartet, bis Sie es einrichten.",
+    },
+    signals: {
+      title: "Auffälligkeiten",
+      none: "Nichts Ungewöhnliches.",
+      FirstOrder: "Erste Bestellung",
+      NewAccount: "Konto keinen Tag alt",
+      FreeMailbox: (domain: string) => `Kostenloses Postfach bei ${domain}`,
+      SameAddress: "Dieselbe IP-Adresse innerhalb eines Tages",
+      EarlierFraud: "Frühere Bestellungen als Betrug markiert",
+      FailedPayments: (count: Count) =>
+        plural(count, {
+          one: `${count.text} fehlgeschlagene Zahlung`,
+          other: `${count.text} fehlgeschlagene Zahlungen`,
+        }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `Land der Karte: ${card}, Land der Adresse: ${customer}`,
+    },
+    visitor: {
+      title: "Mehr zu dieser Adresse",
+      orders: "Bestellungen von dieser Adresse",
+      block: "Diese Adresse sperren",
+      question: (network: string) => `${network} sperren?`,
+      consequence:
+        "Von dort bekommt niemand mehr eine Seite oder eine Antwort der API zu sehen, bis Sie die Sperre aufheben.",
+      blocked: "Die Adresse ist gesperrt.",
+    },
   },
   services: {
     search: "Domain oder Benutzername",

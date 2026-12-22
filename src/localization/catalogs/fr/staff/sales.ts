@@ -106,7 +106,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "Saisir",
   },
   orders: {
-    search: "Numéro de commande",
+    search: "Numéro, client ou domaine",
     deeds: { accept: "Accepter", cancelled: "Annuler", fraud: "Signaler comme fraude", remove: "Supprimer" },
     questions: {
       cancelled: "Annuler les commandes choisies ?",
@@ -117,6 +117,17 @@ export const sales: StaffTexts["sales"] = {
       "Ce qui n’est pas encore en place est annulé avec elles, ainsi que leurs factures impayées. Ce qui est déjà en place continue.",
     removeHint:
       "Seules les commandes annulées ou signalées comme frauduleuses sont supprimées, avec ce qui n’a jamais été mis en place.",
+    payment: "Paiement",
+    payments: { paid: "Payée", unpaid: "Impayée", none: "Rien à payer" },
+    provider: "Prestataire de paiement",
+    placedBy: "Passée par",
+    placers: {
+      staff: (name: string) => `${name} (équipe)`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name} (contact)`,
+    },
+    allDone: "Aucune commande n’attend.",
+    back: "Toutes les commandes en attente",
   },
   /** Statuses of the operator. */
   labels: {
@@ -134,8 +145,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Ses commandes restent et gardent le statut habituel auquel il correspond.",
   },
   order: {
-    renewedServices: "Services renouvelés",
-    period: "Période",
     title: (number: string) => `Commande ${number}`,
     notes: "Message joint à la commande",
     accept: "Accepter la commande",
@@ -149,14 +158,6 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "Supprimer ses services déjà en place",
     endsRunningHint:
       "Leurs comptes sont supprimés des serveurs avec tout leur contenu. Sinon, ils continuent et sont facturés comme avant. Les domaines enregistrés restent dans tous les cas.",
-    money: "Ce qui a été payé",
-    moneyHint:
-      "Il s’agit des éléments de la commande qui prennent fin maintenant. Ce qui n’est pas passé par un prestataire de paiement ne peut devenir que du crédit.",
-    ways: {
-      keep: "Le garder",
-      credit: "Le convertir en crédit",
-      provider: "Le rembourser via le prestataire de paiement",
-    },
     reopen: "Remettre en attente",
     reopenQuestion: (number: string) => `Remettre la commande ${number} en attente ?`,
     reopenConsequence:
@@ -171,15 +172,95 @@ export const sales: StaffTexts["sales"] = {
       "La personne choisie touche la commission comme si le client était passé par son lien, y compris pour ce qui est déjà payé. Celle qui l’avait jusque-là la perd.",
     cancel: "Annuler la commande",
     fraud: "Signaler comme fraude",
-    fraudQuestion: (number: string) => `Signaler la commande ${number} comme fraude ?`,
-    consequence:
-      "Tout ce qui n’est pas encore en place est annulé, ainsi que la facture impayée. Ce qui a déjà été versé devient du crédit. Les services et les domaines déjà actifs restent en place et doivent être résiliés un par un. Cette action est définitive.",
-    until: "Renouvellement jusqu’au",
-    renewals: "Domaines renouvelés",
     kind: "Type",
     years: (count: Count) =>
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),
-    time: "Durée",
+    money: {
+      label: "Ce qui a été payé",
+      hint: "Il s’agit des éléments de la commande qui prennent fin maintenant. Ce qui n’est pas passé par un prestataire de paiement ne peut devenir que du crédit.",
+      ways: {
+        keep: "Le garder",
+        credit: "Le convertir en crédit",
+        provider: "Le rembourser via le prestataire de paiement",
+      },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
+    ways: {
+      title: "Accepter autrement",
+      everything: "Accepter et tout mettre en place maintenant",
+      choose: "Choisir ce qui est mis en place",
+    },
+    told: {
+      accepted: (number: string) => `La commande ${number} est acceptée.`,
+      cancelled: (number: string) => `La commande ${number} est annulée.`,
+      fraud: (number: string) => `La commande ${number} est signalée comme fraude.`,
+    },
+    next: "Commande suivante",
+    previous: "Commande précédente",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} sur ${of}`,
+    account: "Serveur et accès",
+    items: "Contenu de la commande",
+    item: "Élément",
+    tax: "Taxe",
+    renewal: "Renouvellement",
+    until: (day: string) => `jusqu’au ${day}`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,
+    registry: {
+      available: "Libre auprès du registre",
+      premium: "Libre auprès du registre, au tarif premium",
+      taken: "Déjà pris auprès du registre",
+      unknown: "Le registre ne répond pas",
+    },
+    leading: {
+      here: "Pointe vers vos serveurs",
+      elsewhere: "Pointe ailleurs",
+      nowhere: "Ne pointe nulle part",
+      unknown: "On ne sait pas où il pointe",
+    },
+    failed: "Ce qui a échoué",
+    fate: {
+      title: "Ce qui se passe à l’acceptation",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `Le compte est créé sur ${server}, sans e-mail de bienvenue.`
+          : `Le compte est créé sur ${server} et l’e-mail de bienvenue est envoyé à ${email}.`,
+      activates: (email: string | null) =>
+        email === null
+          ? "Le service devient actif, sans e-mail de bienvenue. Le nécessaire est mis en place à la main."
+          : `Le service devient actif et l’e-mail de bienvenue est envoyé à ${email}. Le nécessaire est mis en place à la main.`,
+      full: "Aucun serveur n’a de place : la mise en place est impossible d’ici là.",
+      registers: (registrar: string) => `Le domaine est enregistré par ${registrar}.`,
+      transfers: (registrar: string) => `Le transfert est lancé par ${registrar}.`,
+      byHand: "Le domaine n’a pas de bureau d’enregistrement : il est commandé à la main.",
+      awaitsPayment: "En attente du paiement.",
+      awaitsStaff: "En attente que vous le mettiez en place.",
+    },
+    signals: {
+      title: "Points d’attention",
+      none: "Rien d’inhabituel.",
+      FirstOrder: "Première commande",
+      NewAccount: "Compte ouvert depuis moins d’un jour",
+      FreeMailbox: (domain: string) => `Messagerie gratuite chez ${domain}`,
+      SameAddress: "Même adresse IP en moins d’un jour",
+      EarlierFraud: "Commandes antérieures signalées comme fraude",
+      FailedPayments: (count: Count) =>
+        plural(count, {
+          one: `${count.text} paiement échoué`,
+          many: `${count.text} de paiements échoués`,
+          other: `${count.text} paiements échoués`,
+        }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `Pays de la carte : ${card}, pays de l’adresse : ${customer}`,
+    },
+    visitor: {
+      title: "À propos de cette adresse",
+      orders: "Commandes passées depuis cette adresse",
+      block: "Bloquer cette adresse",
+      question: (network: string) => `Bloquer ${network} ?`,
+      consequence:
+        "Depuis cette adresse, personne ne voit plus aucune page ni aucune réponse de l’API tant que vous ne levez pas le blocage.",
+      blocked: "L’adresse est bloquée.",
+    },
   },
   services: {
     search: "Domaine ou nom d’utilisateur",

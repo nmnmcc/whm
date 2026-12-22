@@ -1,21 +1,26 @@
-/** What customers have ordered. */
+/** What customers have ordered. Those that wait are a queue, with the order that comes next beside it. */
 import { LinkButton } from "@nmnmcc/material/Button";
-import { Array, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Array, Number, Option, Schema, Stream, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { PatchAddress } from "#components/Searching";
 import { Day, Pager } from "#components/Show";
 import { OrderBadge } from "#components/Status";
-import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import { OrderId } from "#domain/Ids";
+import { OrderSequence, PaymentState, type StaffOrderEntry, type StaffOrderFilter } from "#domain/Orders";
 import { OrderStatus } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { List } from "../../List.ts";
+import { early, opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Several } from "../../Several.ts";
@@ -23,139 +28,287 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { AcceptOrders, CancelOrders, RejectOrders, RemoveOrders } from "./ManyOrders.ts";
+import { OrderWork, refetchInterval } from "./OrderWork.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {
   ...queries,
   group: "staffOrders",
   endpoint: "list",
+  refetchInterval,
 }) {}
+
+/** Of those that wait, whoever has waited longest comes first, unless someone asks for another order. */
+const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["search"]): StaffOrderFilter => {
+  const filter = Struct.omit(search, ["form", "open"]);
+  return filter.status === "pending" && filter.order === undefined
+    ? { ...filter, order: { by: "placed", isDescending: false } }
+    : filter;
+};
+
+const Message = UiSchema.TaggedEnum({
+  Measured: { isWide: Schema.Boolean },
+  /** The queue begins with this order. */
+  Reached: { id: OrderId },
+});
 
 export const Orders = Html.component({
   name: "Orders",
   props: Schema.Struct({ route: StaffRoute.subset(["Orders"]) }),
-  model: Schema.Null,
-  message: Schema.Never,
+  /** Whether an order has room beside the list, which nobody knows before scripts run. */
+  model: Schema.Struct({ isWide: Schema.Boolean }),
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: route.search }) },
+    orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: filterOf(route.search) }) },
     labels: { query: ListLabels, args: () => ({}) },
   },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
+    init: () => ({ isWide: false }),
+    update: {
+      Measured: (_, { isWide }) => ({ isWide }),
+      Reached: ($, { id }) => $.run(opening(id)),
+    },
+    subscriptions: ({ model: { isWide }, props: { route }, queries: { orders } }) => {
+      const { open, status } = route.search;
+      const first = Option.flatMap(AsyncResult.value(orders), ({ entries }) => Array.head(entries));
+      return [
+        HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
+        // The address keeps it from now on, so that it stays when a colleague is done with it first.
+        isWide &&
+          status === "pending" &&
+          open === undefined &&
+          Option.isSome(first) &&
+          Subscription.make("first", first.value.id, (id) => Stream.succeed(Message.Reached({ id }))),
+      ];
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { document, vocabulary } = words.messages;
+      const { common, document, vocabulary } = words.messages;
       const { sales: own, titles } = texts;
       const { search } = h.props.route;
+      const filter = filterOf(search);
+      const isQueue = search.status === "pending";
+      const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["before", "order", "status"])));
+
+      const filters = Loaded(h, words, h.queries.labels, (labels) =>
+        Filter(
+          h,
+          FilterText({ label: own.orders.search, name: "search", value: search.search }),
+          FilterChoice({
+            label: own.state,
+            name: "status",
+            value: search.status,
+            options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
+          }),
+          FilterChoice({
+            label: own.orders.payment,
+            name: "payment",
+            value: search.payment,
+            options: Array.map(PaymentState.literals, (value) => ({ value, label: own.orders.payments[value] })),
+          }),
+          Array.isReadonlyArrayNonEmpty(labels) &&
+            FilterChoice({
+              label: own.order.label,
+              name: "labelId",
+              value: search.labelId,
+              options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
+            }),
+        ),
+      );
+
+      const actions = (chosen: ReadonlyArray<StaffOrderEntry>) => {
+        const subject = Array.map(chosen, Struct.get("id"));
+        const { deeds, questions, removeHint, withdrawHint } = own.orders;
+        const isWithdrawn = Array.every(chosen, ({ status }) => status === "cancelled" || status === "fraud");
+        return [
+          !isWithdrawn && AcceptOrders(h, { props: { subject, label: deeds.accept, look: "primary" } }),
+          visit.sees("Mailings") &&
+            LinkButton(h, {
+              label: own.several.write,
+              href: StaffRoute.Mailings.href({ search: { orders: subject } }),
+              color: "outlined",
+            }),
+          !isWithdrawn &&
+            CancelOrders(h, {
+              props: {
+                subject,
+                label: deeds.cancelled,
+                doubt: { question: questions.cancelled, consequence: withdrawHint },
+              },
+            }),
+          !isWithdrawn &&
+            RejectOrders(h, {
+              props: {
+                subject,
+                label: deeds.fraud,
+                look: "bad",
+                doubt: { question: questions.fraud, consequence: withdrawHint },
+              },
+            }),
+          isWithdrawn &&
+            RemoveOrders(h, {
+              props: {
+                subject,
+                label: deeds.remove,
+                doubt: { question: questions.remove, consequence: removeHint },
+              },
+            }),
+        ];
+      };
+
+      const shared = {
+        label: titles.Orders,
+        name: ({ number }: StaffOrderEntry) => number,
+        sorting: OrderSequence.sorting(filter),
+        first: { name: titles.Order },
+        empty: isQueue && !isNarrowed ? own.orders.allDone : common.notFound,
+      };
 
       return Page(h, {
         props: { title: titles.Orders },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Loaded(h, words, h.queries.labels, (labels) =>
-              Filter(
+            Loaded(h, words, h.queries.orders, ({ entries, next }) => {
+              const several = {
+                rows: entries,
+                name: ({ number }: StaffOrderEntry) => number,
+                actions:
+                  (visit.may("orders.change") || visit.may("orders.delete") || visit.sees("Mailings")) && actions,
+              };
+              const pager = Pager(h, words, search.before, next ?? undefined, (more) =>
+                StaffRoute.Orders.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+              );
+              const selection = Selection(
                 h,
-                FilterText({ label: own.orders.search, name: "search", value: search.search }),
-                FilterChoice({
-                  label: own.state,
-                  name: "status",
-                  value: search.status,
-                  options: Array.map(OrderStatus.literals, (value) => ({
-                    value,
-                    label: vocabulary.orderStatus[value],
-                  })),
-                }),
-                Array.isReadonlyArrayNonEmpty(labels) &&
-                  FilterChoice({
-                    label: own.order.label,
-                    name: "labelId",
-                    value: search.labelId,
-                    options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
-                  }),
-              ),
-            ),
-            Selection(h, texts, [search.customerId], StaffRoute.Orders.href()),
-            Loaded(h, words, h.queries.orders, (orders) =>
-              h.div.class("stack").children(
-                Several(
-                  h,
-                  words,
-                  texts,
-                  {
-                    rows: orders.entries,
-                    name: ({ number }) => number,
-                    actions:
-                      (visit.may("orders.change") || visit.may("orders.delete") || visit.sees("Mailings")) &&
-                      ((chosen) => {
-                        const subject = Array.map(chosen, Struct.get("id"));
-                        const { deeds, questions, removeHint, withdrawHint } = own.orders;
-                        return [
-                          AcceptOrders(h, { props: { subject, label: deeds.accept, look: "primary" } }),
-                          visit.sees("Mailings") &&
-                            LinkButton(h, {
-                              label: own.several.write,
-                              href: StaffRoute.Mailings.href({ search: { orders: subject } }),
-                              color: "outlined",
-                            }),
-                          CancelOrders(h, {
-                            props: {
-                              subject,
-                              label: deeds.cancelled,
-                              doubt: { question: questions.cancelled, consequence: withdrawHint },
-                            },
-                          }),
-                          RejectOrders(h, {
-                            props: {
-                              subject,
-                              label: deeds.fraud,
-                              look: "bad",
-                              doubt: { question: questions.fraud, consequence: withdrawHint },
-                            },
-                          }),
-                          RemoveOrders(h, {
-                            props: {
-                              subject,
-                              label: deeds.remove,
-                              look: "bad",
-                              doubt: { question: questions.remove, consequence: removeHint },
-                            },
-                          }),
-                        ];
+                texts,
+                [search.customerId, search.network === undefined ? undefined : "network"],
+                StaffRoute.Orders.href({ search: Struct.omit(filter, ["before", "customerId", "network"]) }),
+              );
+              if (!isQueue) {
+                return h.div.class("stack").children(
+                  filters,
+                  selection,
+                  Several(
+                    h,
+                    words,
+                    texts,
+                    several,
+                    List(h, words, texts, {
+                      ...shared,
+                      rows: entries,
+                      href: ({ id }) => StaffRoute.Order.href({ params: { id } }),
+                      columns: [
+                        {
+                          name: own.state,
+                          isBeside: true,
+                          cell: (row, { label, status }) =>
+                            row.div.class("row").children(OrderBadge(row, words, status), LabelTag(row, label)),
+                        },
+                        {
+                          name: titles.Customer,
+                          by: "customer",
+                          cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
+                        },
+                        {
+                          name: own.orderedOn,
+                          by: "placed",
+                          cell: (row, { placedOn }) => Day(row, words, placedOn),
+                        },
+                        {
+                          name: own.orders.placedBy,
+                          needsName: true,
+                          cell: (_, { placedBy }) =>
+                            placedBy === null ? null : own.orders.placers[placedBy.as](placedBy.name),
+                        },
+                        {
+                          name: titles.Invoice,
+                          cell: (row, { invoice }) =>
+                            invoice === null ? null : InvoiceLink(row, words, visit, invoice),
+                        },
+                        {
+                          name: own.orders.provider,
+                          cell: (_, { gateway }) => (gateway === null ? null : moduleName(gateway, words.messages)),
+                        },
+                        {
+                          name: document.total,
+                          by: "total",
+                          isNumber: true,
+                          cell: (_, { total }) => words.format.money(total),
+                        },
+                      ],
+                    }),
+                  ),
+                  pager,
+                );
+              }
+              const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
+              const place = Array.findFirstIndex(entries, ({ id }) => id === open);
+              const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(entries, index), Struct.get("id")));
+              return Panes(h, {
+                isEarly: true,
+                isOffered: search.open === undefined,
+                back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: filter }) },
+                none: own.orders.allDone,
+                icon: "done_all",
+                list: (isWide) =>
+                  h.div.class("stack").children(
+                    filters,
+                    selection,
+                    Several(
+                      h,
+                      words,
+                      texts,
+                      several,
+                      List(h, words, texts, {
+                        ...shared,
+                        rows: entries,
+                        href: ({ id }) => StaffRoute.Orders.href({ search: { ...filter, open: id } }),
+                        open: isWide ? open : undefined,
+                        columns: [
+                          {
+                            name: document.total,
+                            by: "total",
+                            isBeside: true,
+                            cell: (_, { total }) => words.format.money(total),
+                          },
+                          {
+                            name: titles.Customer,
+                            by: "customer",
+                            cell: (_, { customer }) => customer.name,
+                          },
+                          {
+                            name: own.orderedOn,
+                            by: "placed",
+                            cell: (row, { placedOn }) => Day(row, words, placedOn),
+                          },
+                          { name: own.order.label, cell: (row, { label }) => LabelTag(row, label) },
+                        ],
                       }),
+                    ),
+                    pager,
+                  ),
+                entry: OrderWork(h, {
+                  props: {
+                    id: open,
+                    ...(search.form === undefined ? {} : { form: search.form }),
+                    queue: {
+                      search: filter,
+                      // One that is gone from the queue is followed by the first of those that still wait.
+                      previous: Option.match(place, { onNone: () => null, onSome: (index) => idAt(index - 1) }),
+                      next: idAt(Option.match(place, { onNone: () => 0, onSome: Number.increment })),
+                      place: Option.match(place, {
+                        onNone: () => null,
+                        onSome: (index) => ({ at: index + 1, of: entries.length }),
+                      }),
+                    },
                   },
-                  List(h, words, texts, {
-                    label: titles.Orders,
-                    rows: orders.entries,
-                    name: ({ number }) => number,
-                    href: ({ id }) => StaffRoute.Order.href({ params: { id } }),
-                    first: { name: titles.Order },
-                    columns: [
-                      {
-                        name: own.state,
-                        isBeside: true,
-                        cell: (row, { label, status }) =>
-                          row.div.class("row").children(OrderBadge(row, words, status), LabelTag(row, label)),
-                      },
-                      { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
-                      { name: own.orderedOn, cell: (row, { placedOn }) => Day(row, words, placedOn) },
-                      {
-                        name: titles.Invoice,
-                        cell: (row, { invoice }) => (invoice === null ? null : InvoiceLink(row, words, visit, invoice)),
-                      },
-                      { name: document.total, isNumber: true, cell: (_, { total }) => words.format.money(total) },
-                    ],
-                  }),
-                ),
-                Pager(h, words, search.before, nextOf(orders), (more) =>
-                  StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
-                ),
-              ),
-            ),
+                }),
+              });
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListOrders.layer, ListLabels.layer]));
+  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, PatchAddress.layer]));

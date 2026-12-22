@@ -108,6 +108,8 @@ export type Event =
       /** What the processor keeps. */
       readonly fee: Money | null;
       readonly kept: Kept | null;
+      /** Where the card is from that paid. Left out by processors that do not tell it, and for other ways to pay. */
+      readonly cardCountry?: CountryCode | undefined;
     }
   | {
       readonly _tag: "Refunded";

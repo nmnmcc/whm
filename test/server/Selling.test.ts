@@ -142,7 +142,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         ),
       );
       assert.isNotNull(promotion);
-      const again = { products, reduction: { _tag: "Code" as const, code: promotion ?? "" } };
+      const again = { products, reduction: { _tag: "Code" as const, code: promotion?.code ?? "" } };
       yield* refusal(sell(bob.id, again), "promotion_not_valid");
       const yen = { ...reduction, discount: { _tag: "Fixed" as const, amount: 5, currency: "JPY" } };
       yield* refusal(sell(bob.id, { products, reduction: yen }), "promotion_not_valid");

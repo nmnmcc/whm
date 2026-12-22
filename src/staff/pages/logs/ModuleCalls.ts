@@ -18,10 +18,11 @@ import { authorities, gateways, panels, registrars } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, EntryLine, Message, NoEntries, opening, Panes } from "./Log.ts";
+import { Days, EntryLine, Message, NoEntries } from "./Log.ts";
 
 class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCalls", {
   ...queries,

@@ -99,7 +99,7 @@ export const sales = {
     submit: "Enter",
   },
   orders: {
-    search: "Order number",
+    search: "Number, customer or domain",
     deeds: { accept: "Accept", cancelled: "Cancel", fraud: "Mark as fraud", remove: "Delete" },
     questions: {
       cancelled: "Cancel the chosen orders?",
@@ -109,6 +109,18 @@ export const sales = {
     withdrawHint:
       "What is not set up yet is cancelled with them, and so are their unpaid invoices. What runs already goes on.",
     removeHint: "Only orders that were cancelled or marked as fraud are deleted, with what was never set up.",
+    payment: "Payment",
+    payments: { paid: "Paid", unpaid: "Unpaid", none: "Nothing to pay" },
+    provider: "Payment provider",
+    placedBy: "Placed by",
+    placers: {
+      staff: (name: string) => `${name} (staff)`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name} (contact)`,
+    },
+    /** The queue of those that wait. */
+    allDone: "No order is waiting.",
+    back: "All waiting orders",
   },
   /** Statuses of the operator. */
   labels: {
@@ -126,8 +138,6 @@ export const sales = {
     consequence: "Its orders stay and keep the usual status that it counts as.",
   },
   order: {
-    renewedServices: "Renewed services",
-    period: "Period",
     title: (number: string) => `Order ${number}`,
     notes: "Message with the order",
     accept: "Accept order",
@@ -140,10 +150,6 @@ export const sales = {
     endsRunning: "Delete its services that run already",
     endsRunningHint:
       "Their accounts are deleted from the servers with everything in them. Otherwise they go on and are billed as before. Registered domains stay in any case.",
-    money: "What was paid for it",
-    moneyHint:
-      "This is about the parts of the order that end now. What did not come through a payment provider can only become credit.",
-    ways: { keep: "Keep it", credit: "Turn it into credit", provider: "Pay it back through the payment provider" },
     reopen: "Set back to pending",
     reopenQuestion: (number: string) => `Set order ${number} back to pending?`,
     reopenConsequence:
@@ -158,14 +164,89 @@ export const sales = {
       "Whoever is chosen gets the commission as if the customer had come through their link, also for what is paid already. Whoever had it before loses it.",
     cancel: "Cancel order",
     fraud: "Mark as fraud",
-    fraudQuestion: (number: string) => `Mark order ${number} as fraud?`,
-    consequence:
-      "Everything in it that is not set up yet is cancelled, and so is its unpaid invoice. What was already paid towards that becomes credit. Services and domains that are active already stay, and have to be ended one by one. This cannot be taken back.",
-    until: "Renewal until",
-    renewals: "Renewed domains",
     kind: "Kind",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
-    time: "Term",
+    money: {
+      label: "What was paid for it",
+      hint: "This is about the parts of the order that end now. What did not come through a payment provider can only become credit.",
+      ways: { keep: "Keep it", credit: "Turn it into credit", provider: "Pay it back through the payment provider" },
+    },
+    /** Above a form in front of the order. */
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
+    ways: {
+      title: "Other ways to accept",
+      everything: "Accept and set up everything now",
+      choose: "Choose what is set up",
+    },
+    told: {
+      accepted: (number: string) => `Order ${number} is accepted.`,
+      cancelled: (number: string) => `Order ${number} is cancelled.`,
+      fraud: (number: string) => `Order ${number} is marked as fraud.`,
+    },
+    next: "Next order",
+    previous: "Previous order",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} of ${of}`,
+    account: "Server and access",
+    items: "What was ordered",
+    item: "Item",
+    tax: "Tax",
+    renewal: "Renewal",
+    until: (day: string) => `until ${day}`,
+    /** A code, with what it takes off. */
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,
+    registry: {
+      available: "Free at the registry",
+      premium: "Free at the registry, at a premium price",
+      taken: "Taken at the registry",
+      unknown: "The registry does not answer",
+    },
+    leading: {
+      here: "Points to your servers",
+      elsewhere: "Points elsewhere",
+      nowhere: "Points nowhere",
+      unknown: "Nobody can say where it points",
+    },
+    failed: "What did not work",
+    /** What happens to each thing once the order is accepted. */
+    fate: {
+      title: "What accepting does",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `The account is created at ${server}, without a welcome mail.`
+          : `The account is created at ${server}, and the welcome mail goes to ${email}.`,
+      activates: (email: string | null) =>
+        email === null
+          ? "It becomes active, without a welcome mail. What it needs is set up by hand."
+          : `It becomes active, and the welcome mail goes to ${email}. What it needs is set up by hand.`,
+      full: "No server has room for it, so it cannot be set up until one has.",
+      registers: (registrar: string) => `It is registered through ${registrar}.`,
+      transfers: (registrar: string) => `Its transfer is started through ${registrar}.`,
+      byHand: "It has no registrar, so it is ordered by hand.",
+      awaitsPayment: "It waits until it is paid.",
+      awaitsStaff: "It waits until you set it up.",
+    },
+    signals: {
+      title: "Signals",
+      none: "Nothing unusual.",
+      FirstOrder: "First order",
+      NewAccount: "Account less than a day old",
+      FreeMailbox: (domain: string) => `Free mailbox at ${domain}`,
+      SameAddress: "Same IP address within a day",
+      EarlierFraud: "Earlier orders marked as fraud",
+      FailedPayments: (count: Count) =>
+        plural(count, { one: `${count.text} failed payment`, other: `${count.text} failed payments` }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `Card from ${card}, address in ${customer}`,
+    },
+    /** The address that an order came from. */
+    visitor: {
+      title: "More about this address",
+      orders: "Orders from this address",
+      block: "Block this address",
+      question: (network: string) => `Block ${network}?`,
+      consequence: "Nobody there gets to see a page or an answer of the API any more, until you remove the block.",
+      blocked: "The address is blocked.",
+    },
   },
   services: {
     search: "Domain or user name",

@@ -129,6 +129,10 @@ export type CalendarView = typeof CalendarView.Type;
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
 
+/** The forms that can be in front of an order. */
+export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
+export type OrderForm = typeof OrderForm.Type;
+
 export const StaffRoute = Route.union({
   Overview: Route.make("/admin", {
     search: {
@@ -232,11 +236,18 @@ export const StaffRoute = Route.union({
   NewFollowUp: Route.make("/admin/follow-ups/new"),
   FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
 
-  Orders: Route.make("/admin/orders", { search: StaffOrderFilter.fields }),
+  /** Those that wait are worked off one after the other: the one that is open, and what is asked about it in front of it. */
+  Orders: Route.make("/admin/orders", {
+    search: {
+      ...StaffOrderFilter.fields,
+      open: Schema.optionalKey(OrderId),
+      form: Schema.optionalKey(OrderForm),
+    },
+  }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
-    search: { form: Schema.optionalKey(Schema.Literals(["withdraw", "label", "affiliate"])) },
+    search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),

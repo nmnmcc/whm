@@ -1,6 +1,7 @@
 /** Looking for records by what someone types, and by what they have filled in of a filter. */
 import { type AnyColumn, and, EmptyFilter, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, pipe, String } from "effect";
+import { IpNetwork } from "effect/net";
 
 import { toAscii } from "#domain/Text";
 
@@ -70,6 +71,10 @@ export const closeness = (search: string, text: SQL): SQL => {
     when position(' ' || ${whole} in ${text}) > 0 then 2
     else 3 end`;
 };
+
+/** Whether an address is in a network. */
+export const isFrom = (ip: SQLWrapper, network: IpNetwork.IpNetwork): SQL =>
+  sql`${ip} <<= ${IpNetwork.format(network)}::inet`;
 
 /** A part of a filter, which lets everything through if it was left out. */
 export const given = <A>(part: A | undefined) => (part === undefined ? EmptyFilter : part);

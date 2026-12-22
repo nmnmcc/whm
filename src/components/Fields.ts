@@ -21,6 +21,7 @@ import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
 
 import { Choice, type Offer } from "./Choice.ts";
+import { wayBack } from "./Doubt.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Secret } from "./Secret.ts";
@@ -837,7 +838,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
           h.div
             .class("finish")
             .children(
-              LinkButton(h, { label: common.cancel, href: back, color: "text" }),
+              LinkButton(h, { label: wayBack(common, label), href: back, color: "text" }),
               Submit(h, label, form.submission),
             ),
         ),

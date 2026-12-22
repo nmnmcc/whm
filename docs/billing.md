@@ -107,13 +107,37 @@ the payment provider that they chose. **Mail the first invoice** says whether th
 
 ### What staff do with an order
 
-An order that is **Pending** shows everything in it that waits. For each service you choose whether it is set up now, with or
-without the welcome mail, on which server, and with which user name and password; for each domain whether it is ordered now,
-and from which registrar. At first everything is chosen whose time has come, so **Accept order** alone does the usual. What
-you leave out waits for its payment, or until you set it up on its own page.
+The orders that are **Pending** are a queue. The overview leads to it, and so does the status in the list of orders: those
+who have waited longest come first, and in a window with some room the order that comes next stands beside the list. **Accept**
+does the usual with one press: it sets up everything whose time has come, and the next order takes its place. What waits for its
+payment goes on waiting.
 
-**Cancel order** also marks an order as fraud. Whatever was not set up yet goes, and a credit note takes back what was unpaid
-for it:
+What an order says before you decide:
+
+- **Signals** are what is worth a look: a first order, an account that is less than a day old, a mailbox at a provider where
+  anybody opens one, other orders and accounts from the same IP address within a day, earlier orders that were marked as
+  fraud, payments that failed, and a card from another country than the address. None of them stops anything. Whether a card
+  is from elsewhere is known if Stripe or Mollie took the payment.
+- **What accepting does** has a sentence for each thing that waits: on which server the account is created and where the
+  welcome mail goes, through which registrar a domain is registered, or what it still waits for.
+- **What was ordered** has the figures of the invoice for each thing: the price with what is paid once, the discount, the tax and
+  the total. For domains it says whether the registry has them free, and whether they point to your servers.
+- Who placed it, the payment provider and the promotion stand in the facts. The menu at the IP address leads to all orders from
+  there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer.
+
+The arrow beside **Accept** has the rest. **Accept and set up everything now** does not wait for payments either. With
+**Choose what is set up** you choose it for each service, with or without the welcome mail, on which server, and with which user
+name and password, and for each domain from which registrar. The sentences change with what you tick. What you leave out waits
+for its payment, or until you set it up on its own page.
+
+With a keyboard, `A` accepts, `C` cancels, `F` marks as fraud, and `J` and `K` go to the next and the previous order. As long as
+nothing was set up or paid back, what you did can be undone for some seconds. If a colleague accepts an order that you have
+open, you see that it is done, and it is never accepted twice.
+
+If a server or a registrar refuses, the order shows why, with **Try again**.
+
+**Cancel order** and **Mark as fraud** in the menu do the same and give the order another status. Whatever was not set up yet
+goes, and a credit note takes back what was unpaid for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case.
@@ -133,6 +157,9 @@ Invoices stay, and so does everything that a paid one names.
 Under **Setup → Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and a
 place in the list. Each counts as one of those that wsctl has. Only staff see them, and an order loses its own status
 when the other one changes.
+
+The list finds orders by their number, by the name or the e-mail address of the customer, and by a domain in them. You can
+narrow it down to those that are paid, unpaid or have nothing to pay.
 
 Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule forbids
 it stay as they are and stay ticked, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen

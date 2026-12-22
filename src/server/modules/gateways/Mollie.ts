@@ -21,7 +21,7 @@ import type { Language } from "#domain/Language";
 import type { GatewaySettings } from "#domain/Modules";
 import { usualDecimals } from "#domain/Money";
 import { Month } from "#domain/Payments";
-import { CurrencyCode } from "#domain/Text";
+import { CountryCode, CurrencyCode } from "#domain/Text";
 
 import {
   define,
@@ -67,7 +67,14 @@ const PaymentFields = Schema.Struct({
   customerId: Schema.optionalKey(Schema.NullOr(Name)),
   mandateId: Schema.optionalKey(Schema.NullOr(Name)),
   metadata: Schema.optionalKey(Schema.Unknown),
-  details: Schema.optionalKey(Schema.NullOr(Schema.Struct({ failureReason: Schema.optionalKey(Schema.String) }))),
+  details: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        failureReason: Schema.optionalKey(Schema.String),
+        cardCountryCode: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      }),
+    ),
+  ),
   amountChargedBack: Schema.optionalKey(Amount),
   links: Schema.Struct({ checkout: Schema.optionalKey(Schema.NullOr(Schema.Struct({ href: Page }))) }),
   embedded: Schema.optionalKey(
@@ -150,7 +157,14 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Kept | nu
   if (Array.contains(unpaid, payment.status))
     return [{ _tag: "Failed", ...own, reason: payment.details?.failureReason ?? payment.status } satisfies Event];
   if (payment.status !== "paid") return [];
-  const paid: Event = { _tag: "Paid", ...own, amount: yield* fromMollie(payment.amount), fee: null, kept };
+  const paid: Event = {
+    _tag: "Paid",
+    ...own,
+    amount: yield* fromMollie(payment.amount),
+    fee: null,
+    kept,
+    cardCountry: Option.getOrUndefined(Schema.decodeUnknownOption(CountryCode)(payment.details?.cardCountryCode)),
+  };
   const refunds = yield* Effect.forEach(
     Array.filter(payment.embedded?.refunds ?? [], ({ status }) => status === "refunded"),
     Effect.fnUntraced(function* (refund) {

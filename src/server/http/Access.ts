@@ -32,6 +32,7 @@ import {
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, Unauthorized, Unconfirmed } from "#domain/Errors";
+import { visitorAt } from "#domain/Network";
 import { grants, type Need } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
@@ -51,7 +52,7 @@ interface Called {
 const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
 
 const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
-  Option.getOrElse(remoteAddress, () => ""),
+  Option.getOrElse(Option.flatMap(remoteAddress, visitorAt), () => ""),
 );
 
 /** Nobody has the empty credential, which stands for none. */
