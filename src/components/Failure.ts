@@ -3,6 +3,7 @@ import { Match, Schema } from "effect";
 import { HttpApiClientError, HttpApiError } from "effect/http-api";
 
 import { Forbidden, NotFound, Refused, Unauthorized, Unconfirmed, Unproven } from "#domain/Errors";
+import { refusalText } from "#localization/Refusals";
 
 import type { Wording } from "./Words.ts";
 
@@ -19,9 +20,10 @@ export const Failure = Schema.Union([
 ]);
 export type Failure = typeof Failure.Type;
 
-export const explain = (failure: Failure, { messages: { common, rule } }: Wording): string =>
-  Match.valueTags(failure, {
-    Refused: ({ detail, rule: broken }) => (detail === undefined ? rule[broken] : `${rule[broken]} (${detail})`),
+export const explain = (failure: Failure, { messages }: Wording): string => {
+  const { common } = messages;
+  return Match.valueTags(failure, {
+    Refused: (refused) => refusalText(refused, messages),
     NotFound: () => common.failure.missing,
     Forbidden: () => common.failure.forbidden,
     // The client leaves the page as soon as a session has ended.
@@ -39,3 +41,4 @@ export const explain = (failure: Failure, { messages: { common, rule } }: Wordin
           ? common.failure.tooMany
           : common.failure.broken,
   });
+};

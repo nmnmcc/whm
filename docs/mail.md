@@ -10,7 +10,7 @@ and why, is in **Reports → Sent mails**. A mail that the server did not take i
 then is in **Reports → Failed work**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
-server asks for. wsctl does not sign mails itself.
+server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
 
 Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
 Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
@@ -343,7 +343,8 @@ variables nor store anything.
 wsctl also tells the address of the department about a new message. If everything for it goes into wsctl, that mail
 comes back, and wsctl ignores it. The staff are told at their own addresses in any case.
 
-The exit code tells the mail server what became of the message:
+The exit code tells the mail server what became of the message. The command says nothing of what is broken, as the mail server sends on
+to the sender what it says. Look with [`doctor`](installation.md#check-it), or add `--log-level debug` for as long as you need it.
 
 | Code | Meaning                                                                                                                  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------ |

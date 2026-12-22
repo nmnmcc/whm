@@ -127,9 +127,23 @@ The tabs of **Overview** after the first page are for the staff themselves. Ever
 work did not run, jobs wait, no mail server is set up or mails did not leave, work was given up, a panel, registrar or
 payment provider does not answer, a notification does not arrive, something is in test mode, wsctl has not made a
 [backup](#backups-by-wsctl) for more than 26 hours although you have set where they go, or somebody who may do everything
-signs in with a password alone. It also has the versions of wsctl and PostgreSQL, how large the database and the
-attachments are, and when wsctl made its last backup, or that it makes none. wsctl cannot know of the backups that you
-make [by hand](#backups-by-hand). Whoever may do everything also sees there when a [newer release](#updates) is out.
+signs in with a password alone. It also looks at what wsctl stands on:
+
+- less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
+- the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
+- a domain that mails come from has no record for SPF or DMARC in its DNS,
+- `WSCTL_TRUSTED_PROXIES` does not name the web server in front,
+- the clocks of wsctl and its database are a minute or more apart.
+
+What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
+somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.
+
+The page also has the versions of wsctl and PostgreSQL, how large the database and the attachments are, how much of the
+disk is free, when the daily work ended the last time, and when wsctl made its last backup, or that it makes none. wsctl
+cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
+[newer release](#updates) is out. **Copy as JSON** and **Download (JSON)** hand all of it on, for example to somebody who helps you.
+It has the names of your mail server, your domains and your notifications in it, but no secrets and nothing of your customers. It also
+tells where you are weak, such as how many administrators sign in with a password alone, so do not put it where everybody reads it.
 
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
 whether mails leave or panels answer.
@@ -165,6 +179,38 @@ Queries are sent without their values. The addresses of visitors and the IDs of 
 personal data.
 
 An alarm is worth having for three things: `/healthz`, jobs that were given up, and a day without the line of the daily work.
+
+## On the command line
+
+`status` tells which version runs and from which commit, the version of PostgreSQL, whether the tables are up to date, when
+the daily work ended the last time, how many jobs wait, and what **Reports → Health** finds:
+
+```bash
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts status'
+```
+
+`doctor` tells what wsctl [needs to run](installation.md#check-it), and if it has all of that, the same findings. Neither
+changes anything, so both can be run at any time. With `--json` they answer in JSON on the standard output, and whatever
+else there is to say goes to the standard error:
+
+- `status --json` has `program` with the versions, `migrations` with the number of those that are `applied` and the names of
+  those that are `pending`, and, if none are, `findings`, `fine` and `vitals` as the page has them.
+- `doctor --json` has `checks`, a list of what was looked at, each with its `name`, whether it is `ok`, and what it `says`.
+
+A command that cannot do its work says why in a line, or in one line for each thing that is missing, and ends with a code:
+
+| Code | Meaning                                                                                             |
+| ---- | --------------------------------------------------------------------------------------------------- |
+| 0    | It was done. For `status` and `doctor`: all is well                                                 |
+| 1    | Only `status` and `doctor`: wsctl runs, but there is something to look at                           |
+| 64   | The command was typed wrong                                                                         |
+| 65   | It is not possible, such as `recover` with an address that no administrator has                     |
+| 69   | The database does not answer, or something else listens on the port. It may help to try again later |
+| 70   | wsctl has made a mistake. `--log-level debug` shows where. `serve` writes it into the log by itself |
+| 78   | Something is missing or set up wrong. For `status`: the tables are not up to date                   |
+| 130  | It was stopped                                                                                      |
+
+`receive` has [codes of its own](mail.md#from-the-mail-server) for mail servers.
 
 ## Exports
 
@@ -347,8 +393,8 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts mig
 systemctl start wsctl
 ```
 
-`migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself. There is no way
-back from a migration but the backup.
+`migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself: as long as a
+migration is missing, it names it and does not start. There is no way back from a migration but the backup.
 
 Once releases are published, the **Overview** and **Reports → Health** tell those who may do everything when one is
 newer than the version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the
@@ -390,8 +436,9 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 
 | What you see                                          | Where to look                                                                                                   |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | The last lines of the log name the variable or the font that is missing                                         |
-| `/healthz` answers 503                                | Is PostgreSQL running, and was `migrate` run after the update?                                                  |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                      |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                        |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)            |
 | Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                 |
 | Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                              |
 | No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is **Send mails** on, and the mail account in order? |

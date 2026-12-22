@@ -598,12 +598,16 @@ export const takeFrom = Effect.fn("Inbound.takeFrom")(
   Effect.provideService(Actor, { _tag: "Mail" }),
 );
 
-/** Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. */
+/**
+ * Tells the mail server in its terms what went wrong, even if it was that the database could not be reached. A mail
+ * server that gives up puts all that a program has said into its answer to the sender, so what is broken is only said
+ * to whoever asks for it.
+ */
 export const forMailServers = <A, E, R>(receiving: Effect.Effect<A, E, R>) =>
   Effect.catchCause(receiving, (cause): Effect.Effect<never, Postponed | Undeliverable> => {
     if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
     const refusal = Option.filter(Cause.findErrorOption(cause), Schema.is(Undeliverable));
     return Option.isSome(refusal)
       ? Effect.fail(refusal.value)
-      : Effect.andThen(Effect.logError("A mail could not be filed.", cause), Effect.fail(new Postponed()));
+      : Effect.andThen(Effect.logDebug("A mail could not be filed.", cause), Effect.fail(new Postponed()));
   });

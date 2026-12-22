@@ -4,12 +4,13 @@
  * place knows files by their names alone. Which file lies in which place is
  * for `Stores` to know.
  */
-import { Array, Config, Context, DateTime, Effect, FileSystem, Layer, Option, Path, Stream } from "effect";
+import { Array, Context, DateTime, Effect, FileSystem, Layer, Option, Path, Stream } from "effect";
 
 import type { Bucket } from "#domain/Stores";
 
 import { Http } from "../modules/Http.ts";
 import { type ModuleError, refused } from "../modules/ModuleError.ts";
+import * as Variables from "../Variables.ts";
 import { bucketOf } from "./Bucket.ts";
 
 /** A file as a place lists it. */
@@ -49,7 +50,7 @@ export class Storage extends Context.Service<
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = path.join(yield* Config.NonEmptyString("WSCTL_DATA_DIR"), "attachments");
+      const directory = path.join(yield* Variables.dataDirectory.config, "attachments");
       yield* files.makeDirectory(directory, { recursive: true, mode: 0o700 });
       const pathOf = (name: string) => path.join(directory, name);
       const disk: Place = {

@@ -17,6 +17,11 @@ export const health = {
       HookFailing: "Notifications arrive",
       TestMode: "Payment providers and registrars do real work",
       BackupLate: "Backups are made",
+      DiskFull: "The disk has room",
+      MailServerClosed: "The mail server lets wsctl in",
+      SenderUnproven: "The domains that mails come from have SPF and DMARC",
+      ProxyUnknown: "The web server in front of wsctl is known",
+      ClocksApart: "The clocks of wsctl and its database agree",
       OneStepOnly: "Whoever may do everything signs in with two steps",
     },
     DailyWorkLate: {
@@ -58,8 +63,28 @@ export const health = {
         one: `${admins.text} administrator may do everything and signs in with a password alone.`,
         other: `${admins.text} administrators may do everything and sign in with a password alone.`,
       }),
+    DiskFull: (free: string, size: string) =>
+      `Only ${free} of ${size} are free on the disk that has the files of wsctl. Once it is full, uploads fail, and a database on the same disk stops.`,
+    MailServerClosed: (server: string, detail: string) =>
+      `The mail server ${server} does not let wsctl in (${detail}). Each mail is tried again for about three hours. Have whoever runs wsctl look at WSCTL_SMTP_HOST and the variables beside it.`,
+    SenderUnproven: (domain: string, records: string) =>
+      `The DNS of ${domain}, from which mails come, has no record for ${records}. Other mail servers may refuse these mails or treat them as spam.`,
+    ProxyUnknown:
+      "WSCTL_TRUSTED_PROXIES does not name the web server in front of wsctl. All visitors seem to come from one address, so that a few failed sign-ins lock everybody out. Have whoever runs wsctl set it.",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        one: `The clocks of wsctl and its database are ${seconds.text} second apart. One of them is wrong, and with it codes for signing in, links and the times of work. Have both machines take their time from the network.`,
+        other: `The clocks of wsctl and its database are ${seconds.text} seconds apart. One of them is wrong, and with it codes for signing in, links and the times of work. Have both machines take their time from the network.`,
+      }),
+    copy: "Copy as JSON",
+    download: "Download (JSON)",
     vitals: "What wsctl runs on",
     engine: "Runs on",
+    commit: "Commit",
+    disk: "Free on the disk",
+    ofDisk: (free: string, size: string) => `${free} of ${size}`,
+    dailyWork: "Last daily work",
+    noDailyWork: "Not done yet",
     database: "Size of the database",
     attachments: "Attachments",
     files: (files: Count, size: string) =>

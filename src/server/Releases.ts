@@ -15,7 +15,7 @@ import { beyond } from "./database/Changes.ts";
 import { exchange, Http, isSuccess, json } from "./modules/Http.ts";
 import { unreachable } from "./modules/ModuleError.ts";
 import { office } from "./Operation.ts";
-import { source } from "./Site.ts";
+import { ownSource } from "./Variables.ts";
 
 /** What GitHub says of the newest release that is neither a draft nor a test. */
 const Latest = Schema.Struct({ tag_name: Schema.String, published_at: Schema.DateTimeUtcFromString });
@@ -25,7 +25,7 @@ export const asked = Effect.gen(function* () {
   const { verifying } = yield* Http;
   const answer = yield* exchange(
     verifying,
-    HttpClientRequest.get(new URL(`/repos${source.pathname}/releases/latest`, "https://api.github.com")).pipe(
+    HttpClientRequest.get(new URL(`/repos${ownSource.pathname}/releases/latest`, "https://api.github.com")).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.setHeaders({ "user-agent": "wsctl", "x-github-api-version": "2022-11-28" }),
     ),
@@ -77,7 +77,7 @@ export const newer: Effect.Effect<NewRelease | null, never, Releases> = Effect.g
           ? Option.some({
               version: `${version.major}.${version.minor}.${version.patch}`,
               running,
-              address: new URL(`${source.pathname}/releases/tag/${tag}`, source).href,
+              address: new URL(`${ownSource.pathname}/releases/tag/${tag}`, ownSource).href,
               publishedAt,
             })
           : Option.none(),

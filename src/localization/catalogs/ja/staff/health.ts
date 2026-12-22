@@ -17,6 +17,11 @@ export const health: StaffTexts["health"] = {
       HookFailing: "通知が届いている",
       TestMode: "決済サービスとレジストラが本番で動いている",
       BackupLate: "バックアップが作成されている",
+      DiskFull: "ディスクに空きがある",
+      MailServerClosed: "メールサーバーに接続できる",
+      SenderUnproven: "送信元ドメインに SPF と DMARC がある",
+      ProxyUnknown: "前段の Web サーバーが指定されている",
+      ClocksApart: "wsctl とデータベースの時計が合っている",
       OneStepOnly: "フルアクセスの管理者が 2 段階認証を使っている",
     },
     DailyWorkLate: {
@@ -45,8 +50,27 @@ export const health: StaffTexts["health"] = {
     },
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `フルアクセスの管理者 ${admins.text} 人がパスワードだけでログインしています。` }),
+    DiskFull: (free: string, size: string) =>
+      `wsctl のファイルがあるディスクの空きは、${size} のうち ${free} だけです。いっぱいになるとファイルをアップロードできなくなり、同じディスクにあるデータベースも停止します。`,
+    MailServerClosed: (server: string, detail: string) =>
+      `wsctl はメールサーバー ${server} に接続できません（${detail}）。各メールの送信は約 3 時間にわたって再試行されます。wsctl の運用担当者に、WSCTL_SMTP_HOST と関連する変数を確認してもらってください。`,
+    SenderUnproven: (domain: string, records: string) =>
+      `メールの送信元である ${domain} の DNS に、${records} のレコードがありません。ほかのメールサーバーに拒否されたり、迷惑メールとして扱われたりすることがあります。`,
+    ProxyUnknown:
+      "wsctl の前段にある Web サーバーが WSCTL_TRUSTED_PROXIES に指定されていません。すべてのアクセスが同じアドレスから来ているように見えるため、数回のログイン失敗で全員がログインできなくなります。wsctl の運用担当者に設定してもらってください。",
+    ClocksApart: (seconds: Count) =>
+      plural(seconds, {
+        other: `wsctl とデータベースの時計が ${seconds.text} 秒ずれています。どちらかが誤っているため、認証コード、リンク、処理の時刻が正しくなりません。両方のサーバーの時計をネットワークの時刻に合わせてください。`,
+      }),
+    copy: "JSON としてコピー",
+    download: "ダウンロード（JSON）",
     vitals: "動作環境",
     engine: "実行環境",
+    commit: "コミット",
+    disk: "ディスクの空き",
+    ofDisk: (free: string, size: string) => `${size} のうち ${free}`,
+    dailyWork: "最後の日次処理",
+    noDailyWork: "まだ実行されていません",
     database: "データベースの容量",
     attachments: "添付ファイル",
     files: (files: Count, size: string) => plural(files, { other: `${files.text} 件、${size}` }),
