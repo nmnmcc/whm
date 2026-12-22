@@ -453,7 +453,8 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
     .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
     .returning({ id: cancelRequests.id });
   const status = closed.length > 0 || service.status === "pending" ? "cancelled" : "terminated";
-  yield* update(service.id, { status, terminatedOn: today });
+  // What never ran has no day on which it stopped.
+  yield* update(service.id, { status, terminatedOn: service.status === "pending" ? null : today });
   yield* release(service);
   if (service.status === "pending") yield* Stock.giveBack([service]);
   yield* endAddons(service);

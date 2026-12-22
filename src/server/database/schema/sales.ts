@@ -26,6 +26,7 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditReason } from "#domain/Credit";
+import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeState, Evidence } from "#domain/Disputes";
 import { DomainFacts } from "#domain/Domains";
@@ -217,6 +218,8 @@ export const invoices = snakeCase.table(
     /** Who issued it and who pays it, as they were when it was issued. */
     seller: json(Party).notNull(),
     buyer: json(Party).notNull(),
+    /** The custom fields of the customer that it prints, as they were when it was issued. */
+    fields: json(Schema.Array(Printed)).notNull().default([]),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
@@ -353,6 +356,7 @@ export const services = snakeCase.table(
     completesOn: day(),
     /** The day on which it ends by itself, whatever was paid. */
     endsOn: day(),
+    /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
     /** Why it is suspended, if it is. */
     suspension: json(Suspension),
@@ -516,6 +520,8 @@ export const domains = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     registeredOn: day().notNull(),
     expiresOn: day(),
+    /** The day on which it stopped being here: it expired, was deleted early, or moved away. One that never came has none. */
+    endedOn: day(),
     /** The first day that is not paid for. */
     nextDue: day().notNull(),
     /** The first day that is not invoiced. */
@@ -782,6 +788,8 @@ export const invoiceItems = snakeCase.table(
       .$type<BillableId>()
       .references(() => billables.id),
     description: text().notNull(),
+    /** The custom fields of the service that a line prints, as they were when the invoice was issued. */
+    fields: json(Schema.Array(Printed)).notNull().default([]),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
     periodStart: day(),
@@ -803,6 +811,7 @@ export const invoiceItems = snakeCase.table(
     // A line names what it is for when it is written (see the migration "records_deleted"), and forgets it only with the
     // record, which changes nothing that the invoice says.
     check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
+    check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
     check("invoice_items_moves", sql`not ${t.moves} or ${t.kind} = 'service'`),
     // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(

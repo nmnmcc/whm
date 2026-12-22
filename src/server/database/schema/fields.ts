@@ -65,6 +65,7 @@ export const fields = snakeCase.table(
     check("fields_required_seen", sql`not (${t.required} and ${t.staffOnly})`),
     check("fields_origin", sql`not ${t.origin} or ${t.of} = 'customers'`),
     check("fields_on_invoice", sql`not ${t.onInvoice} or ${t.of} <> 'department'`),
+    check("fields_shown", sql`not (${t.onInvoice} or ${t.origin}) or ${t.shape} ->> '_tag' <> 'Password'`),
   ],
 );
 

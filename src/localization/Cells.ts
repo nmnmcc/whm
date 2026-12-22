@@ -19,6 +19,7 @@ import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
 
 import type { Messages, ModuleWords } from "./Messages.ts";
+import { shownText } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
 const isAuthority = Schema.is(AuthorityName);
@@ -69,9 +70,10 @@ export const wayOf = (
 
 export const cellText = (
   cell: Cell,
-  { format, messages, translate }: Words<Pick<Messages, "credit" | "modules" | "report" | "suspension" | "vocabulary">>,
-): string =>
-  Cell.match(cell, {
+  words: Words<Pick<Messages, "credit" | "document" | "modules" | "report" | "suspension" | "vocabulary">>,
+): string => {
+  const { format, messages, translate } = words;
+  return Cell.match(cell, {
     Count: ({ value }) => format.number(value),
     Decimal: ({ value }) => format.number(value),
     Money: ({ value }) => format.money(value),
@@ -93,6 +95,9 @@ export const cellText = (
     DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],
     InvoiceStatus: ({ value }) => messages.vocabulary.invoiceStatus[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
+    Term: ({ value }) =>
+      Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],
+    Origin: ({ value }) => (value._tag === "None" ? messages.report.unanswered : shownText(words, value)),
     Language: ({ value }) => endonyms[value],
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
@@ -100,3 +105,4 @@ export const cellText = (
     CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });
+};

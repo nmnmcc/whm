@@ -1,5 +1,5 @@
 /** Conditions on customers and on what they have: how staff enter them, and how they read them back. */
-import { Array, Option, Predicate, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,11 +18,12 @@ import {
   type ServiceConditions,
   type ServicesOwned,
 } from "#domain/Conditions";
-import { choiceText } from "#domain/CustomFields";
+import { shownOf } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { endonyms, Language } from "#domain/Language";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { choiceLabel, shownText } from "#localization/Shown";
 
 import { queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -118,10 +119,9 @@ export const ServiceInputs = <M, Whole extends object>(
 type TypedCustomers = typeof CustomerConditions.Encoded;
 type Offered = Choices["fields"];
 
-const labelOf = ({ translate }: Wording, shape: Offered[number]["shape"], value: string): string => {
-  const text = choiceText(shape, value);
-  return Predicate.isString(text) ? text : translate(text);
-};
+/** What people read of a value that a condition names. */
+const labelOf = (words: Wording, shape: Offered[number]["shape"], value: string): string =>
+  Option.match(shownOf(shape, value), { onNone: () => value, onSome: (shown) => shownText(words, shown) });
 
 /** What a custom field has to hold: one of its choices, a text, or for a box only that it is ticked. */
 const FieldInputs = <M, Whole extends object>(
@@ -156,7 +156,7 @@ const FieldInputs = <M, Whole extends object>(
         if (known._tag === "Choice") {
           return fields.checks(is, {
             label: own.fieldIs,
-            options: Array.map(known.choices, ({ value }) => ({ value, label: labelOf(words, known, value) })),
+            options: Array.map(known.choices, (choice) => ({ value: choice.value, label: choiceLabel(words, choice) })),
           });
         }
         return fields.text(

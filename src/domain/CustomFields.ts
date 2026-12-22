@@ -23,7 +23,7 @@ import { RE2JS } from "re2js";
 
 import { DepartmentId, FieldId, ProductId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
-import { Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Line, Notes, OptionalLine } from "./Text.ts";
 import { inEach, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 const keyed = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/, expects("field_key")));
@@ -251,7 +251,12 @@ export const FieldInput = Schema.Struct({
   /** The answer to how a customer has found the operator, which the report of customers counts. */
   origin: Schema.Boolean,
   position: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
-}).check(fitting("required", "seen_by_customers", ({ required, staffOnly }) => !(required && staffOnly)));
+}).check(
+  fitting("required", "seen_by_customers", ({ required, staffOnly }) => !(required && staffOnly)),
+  // What is printed on invoices or counted in a report is shown, and a password never is.
+  fitting("onInvoice", "shown_not_secret", ({ onInvoice, shape }) => !onInvoice || shape._tag !== "Password"),
+  fitting("origin", "shown_not_secret", ({ origin, shape }) => !origin || shape._tag !== "Password"),
+);
 export type FieldInput = typeof FieldInput.Type;
 
 export const FieldView = Schema.Struct({ ...FieldInput.fields, id: FieldId, owner: FieldOwner });
@@ -274,6 +279,37 @@ export type Kept = typeof Kept.Type;
 /** A field with what is kept of it. */
 export const FilledField = Schema.Struct({ ...AskedField.fields, value: Kept });
 export type FilledField = typeof FilledField.Type;
+
+/**
+ * What people read of a value, whatever their language: what was written, one
+ * of the choices with its texts, a country, or that a box is ticked.
+ */
+export const Shown = Schema.TaggedUnion({
+  Written: { text: Schema.String },
+  Chosen: Choice.fields,
+  Country: { country: CountryCode },
+  Ticked: {},
+});
+export type Shown = typeof Shown.Type;
+
+/** A field as an invoice prints it: its name and its value, in every language in which the operator wrote them. */
+export const Printed = Schema.Struct({ name: TranslatedLine, value: Shown });
+export type Printed = typeof Printed.Type;
+
+/** What people read of a value that is kept. What is empty and a box that is not ticked are nothing to read. */
+export const shownOf = (shape: Shape, value: string | boolean): Option.Option<Shown> => {
+  if (value === "" || value === false) return Option.none();
+  if (value === true) return Option.some({ _tag: "Ticked" });
+  if (shape._tag === "Country" && Schema.is(CountryCode)(value)) {
+    return Option.some({ _tag: "Country", country: value });
+  }
+  if (shape._tag === "Choice") {
+    const choice = Array.findFirst(shape.choices, (each) => each.value === value);
+    // A choice that is gone since is known by its value.
+    return Option.some({ _tag: "Chosen", value, text: Option.isSome(choice) ? choice.value.text : {} });
+  }
+  return Option.some({ _tag: "Written", text: value });
+};
 
 /** What a form asks of a field, with what is kept of it already. */
 export const questionOf = ({ key, required, shape }: AskedField, kept?: Kept): Question => {
@@ -314,13 +350,3 @@ export const withAnswers = <A extends { readonly questions: ReadonlyArray<Questi
   ...rest,
   answers: answersOf(questions),
 });
-
-/** The text that people read for a value: the text of a choice if it has one, or else the value. */
-export const choiceText = (shape: Shape, value: string): Choice["text"] | string =>
-  shape._tag === "Choice"
-    ? pipe(
-        Array.findFirst(shape.choices, (choice) => choice.value === value),
-        Option.map(({ text }) => (Struct.keys(text).length > 0 ? text : value)),
-        Option.getOrElse(() => value),
-      )
-    : value;

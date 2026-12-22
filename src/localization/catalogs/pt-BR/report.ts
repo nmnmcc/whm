@@ -1,4 +1,7 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const report: Messages["report"] = {
   report: {
@@ -14,12 +17,18 @@ export const report: Messages["report"] = {
     },
     countries: {
       title: "Clientes por país",
-      about: "Contas que não estão encerradas, pelo país do endereço, e quantas delas têm um serviço ativo.",
+      about:
+        "Contas que não estão encerradas, pelo país do endereço: quantas delas têm um serviço ativo e quantos serviços ativos existem. Os adicionais não são contados.",
+    },
+    origins: {
+      title: "De onde vêm os clientes",
+      about:
+        "Clientes que se cadastraram no período, por mês e pela resposta ao campo personalizado que pergunta como encontraram você. Quem não respondeu é contado como tal. Enquanto nenhum campo fizer essa pergunta, o relatório fica vazio.",
     },
     lifetimes: {
       title: "Duração dos serviços",
       about:
-        "Quantos serviços e domínios ainda estão ativos e quantos terminaram, e quantos meses duraram em média: do registro até o fim, ou até hoje. Os adicionais não estão incluídos, pois o dia em que um termina não é guardado.",
+        "Quantos serviços, adicionais e domínios ainda estão ativos e quantos terminaram, por produto ou extensão de domínio e ciclo de cobrança, e quantos meses duraram os que terminaram, em média e pela mediana: do registro até o dia em que terminaram. O que nunca funcionou, como um pedido cancelado, não está incluído.",
     },
     daily: {
       title: "Trabalho por dia",
@@ -146,7 +155,10 @@ export const report: Messages["report"] = {
     customers: "Clientes",
     live: "Ainda ativos",
     ended: "Encerrados",
-    months: "Meses em média",
+    averageMonths: "Meses em média",
+    medianMonths: "Mediana de meses",
+    services: "Serviços ativos",
+    origin: "Origem",
     newOrders: "Pedidos feitos",
     acceptedOrders: "Pedidos aceitos",
     invoicesIssued: "Faturas emitidas",
@@ -282,6 +294,9 @@ export const report: Messages["report"] = {
   },
   source: { product: "Produto", addon: "Adicional", domain: "Domínio" },
   answer: { yes: "Sim", no: "Não" },
+  unanswered: "Sem resposta",
+  everyYears: (years) =>
+    plural(years, { one: "Anual", many: `A cada ${years.text} anos`, other: `A cada ${years.text} anos` }),
   perCurrency: "Os valores são listados por moeda e não são somados entre moedas.",
   converted: "Total convertido pelas suas taxas de câmbio",
 };

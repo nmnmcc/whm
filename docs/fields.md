@@ -114,4 +114,6 @@ like yours, but you do not define them. They come with the registrar of the exte
 - **Answers to tickets**: `{{fields.server_name}}` is what the ticket has, or else what its customer has. It works in canned
   replies, in signatures, and in what [rules and plans](support.md#tickets-left-waiting) write. Those can also set a field.
 - **Campaigns and follow-ups** can mean only those who filled something in, or chose [one of some values](mail.md#conditions).
-- **Invoices** have the fields that you mark as **On invoices**.
+- **Invoices** have the fields that you mark as **On invoices**: those of customers below their address, those of a product
+  below each line for a service of it. [Custom fields on invoices](billing.md#custom-fields-on-invoices) says which answers
+  an invoice has. The [e-invoice](billing.md#e-invoices) carries them too.

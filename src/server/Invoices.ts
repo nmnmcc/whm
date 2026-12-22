@@ -168,7 +168,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const total = yield* accountMoney(draft.total);
   if (bill.draft === true) {
     yield* auditAccount({ _tag: "DraftCreated", invoiceId: id, total });
-    return draft;
+    return yield* Issuing.fillIn(draft);
   }
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceCreated", ...Ledger.reference(invoice), total });

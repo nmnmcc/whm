@@ -1,10 +1,10 @@
 /** Custom fields in forms, each with the control that its kind of value needs, and what is kept of them. */
-import { Array, Match, Option, pipe, Predicate, Redacted, Schema, Struct } from "effect";
+import { Array, Match, Option, pipe, Predicate, Redacted } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { AskedField, Choice, FilledField, Question } from "#domain/CustomFields";
-import { CountryCode } from "#domain/Text";
+import { type AskedField, type FilledField, type Question, shownOf } from "#domain/CustomFields";
 import { countries } from "#localization/Names";
+import { choiceLabel, shownText } from "#localization/Shown";
 
 import { PlaceForm } from "./Address.ts";
 import type { Fields, Labelled } from "./Fields.ts";
@@ -12,10 +12,6 @@ import * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
 
 type Asked = typeof Question.Encoded;
-
-/** What a choice says to people: its text, or else its value. */
-const choiceLabel = (words: Wording, { text, value }: Choice): string =>
-  Struct.keys(text).length > 0 ? words.translate(text) : value;
 
 const labelledBy = (words: Wording, { description, name }: AskedField): Labelled => {
   const hint = words.translate(description);
@@ -109,19 +105,9 @@ export const withoutSecrets = (questions: ReadonlyArray<Asked>): ReadonlyArray<A
 
 /** What is kept of a field, as people read it. Nothing stands for what is empty. */
 export const keptText = (words: Wording, { shape, value }: FilledField): string => {
-  const { common } = words.messages;
-  if (typeof value === "boolean") return value ? common.yes : "";
   // A password is never shown again: it is only told that there is one.
-  if (typeof value === "object") return value.isStored ? "••••••••" : "";
-  if (value === "") return "";
-  if (shape._tag === "Country" && Schema.is(CountryCode)(value)) return words.format.country(value);
-  if (shape._tag === "Choice") {
-    return pipe(
-      Array.findFirst(shape.choices, (choice) => choice.value === value),
-      Option.match({ onNone: () => value, onSome: (choice) => choiceLabel(words, choice) }),
-    );
-  }
-  return value;
+  if (Predicate.isObject(value)) return value.isStored ? "••••••••" : "";
+  return Option.match(shownOf(shape, value), { onNone: () => "", onSome: (shown) => shownText(words, shown) });
 };
 
 /** The facts of what is kept of fields, by their names, as `Facts` shows them. */

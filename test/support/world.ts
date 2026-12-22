@@ -40,6 +40,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { SignIn } from "#domain/Credentials";
+import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import { DisputeState } from "#domain/Disputes";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -59,6 +60,7 @@ import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#do
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
+import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
@@ -1076,6 +1078,24 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
   );
 
 /** Pays an amount of an invoice, or what is left to pay. Answers whether the payment was new. */
+/** A custom field that takes a line of text and is asked of customers, unless something else is said. */
+export const addField = (owner: FieldOwner, key: string, values: Partial<FieldInput> = {}) =>
+  operation(
+    CustomFields.add(owner, {
+      key: FieldKey.make(key),
+      name: { en: key },
+      description: {},
+      shape: { _tag: "Line", most: 100, pattern: null },
+      staffOnly: false,
+      required: false,
+      asked: true,
+      onInvoice: false,
+      origin: false,
+      position: 0,
+      ...values,
+    }),
+  );
+
 export const pay = (invoice: Pick<Ledger.Invoice, "customerId" | "id">, reference: string, amount?: number) =>
   onAccount(
     invoice.customerId,

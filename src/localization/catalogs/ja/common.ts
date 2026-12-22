@@ -29,6 +29,7 @@ const shape: Readonly<Record<Shape, string>> = {
   field_pattern: "項目の説明にある形式と一致しません。",
   pattern: "RE2 の構文で正規表現を入力してください。後方参照と先読み・後読みは使えません。",
   seen_by_customers: "必須にできるのは顧客に表示される項目だけです。入力を求められるのは顧客だけだからです。",
+  shown_not_secret: "パスワードは表示されないため、請求書への記載やレポートでの集計はできません。",
   bucket: "バケット名を入力してください（英数字、ピリオド、ハイフン、アンダースコア）。",
   host_key: "ssh-keygen -l が表示する、SHA256: で始まるフィンガープリントを入力してください。",
   certificate_fingerprint:

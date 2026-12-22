@@ -336,11 +336,11 @@ export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
   status: "cancelled" | "expired" | "transferred_away",
 ) {
+  const { today } = yield* Office;
   yield* unbill(domain, "any");
   yield* endExtras(domain.id);
-  yield* update(domain.id, { status });
+  yield* update(domain.id, { status, endedOn: today });
   if (status === "expired" && Predicate.isNotNull(domain.expiresOn)) {
-    const { today } = yield* Office;
     const days = CalendarDate.daysUntil(domain.expiresOn, today);
     yield* notify(domain, "DomainEnded", domain.expiresOn, days);
   }

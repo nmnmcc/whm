@@ -2,11 +2,12 @@
  * The electronic invoices of the operator: the description of each document, made when it is issued from the rules of
  * the operator and from what the account receives, and the files that are written from it.
  */
-import { Array, Effect, Predicate, Result } from "effect";
+import { Array, Effect, Predicate, Result, String } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Printed } from "#domain/CustomFields";
 import {
   type BuyerSource,
   describe,
@@ -23,6 +24,7 @@ import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { areaOf } from "#domain/Places";
 import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
+import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
 
 import { Writer } from "./database/Database.ts";
@@ -67,6 +69,7 @@ export interface Line {
   readonly description: string;
   readonly amount: Amount.Amount;
   readonly taxable: boolean;
+  readonly fields: ReadonlyArray<Printed>;
   readonly period: { readonly start: CalendarDate; readonly end: CalendarDate } | null;
 }
 
@@ -83,8 +86,8 @@ interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" |
   readonly totals: Tax.Totals;
 }
 
-/** The invoice whose taxes, language and way to pay a document has. */
-type Billed = Pick<Invoice, "gateway" | "groupsLines" | "language">;
+/** The invoice whose taxes, language, way to pay and fields of the customer a document has. */
+type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language">;
 
 /**
  * The description of a document, or the rule that it would break. For an account that receives the PDF alone, there is
@@ -106,6 +109,14 @@ const described = Effect.fnUntraced(function* (
   const source: Source = {
     ...document,
     format,
+    // The standard has no place for what else is known of a buyer, and Peppol takes a single note.
+    note: Array.join(
+      Array.filter(
+        [document.note, ...Array.map(invoice.fields, (field) => printedText(wording, field))],
+        String.isNonEmpty,
+      ),
+      "\n",
+    ),
     currency: { code: currency.code, decimals: currency.decimals },
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
@@ -113,7 +124,13 @@ const described = Effect.fnUntraced(function* (
     policy,
     taxName: wording.translate(policy.tax1.name),
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },
-    lines: shown(invoice, document.lines, wording),
+    lines: Array.map(shown(invoice, document.lines, wording), ({ fields, ...line }) => ({
+      ...line,
+      attributes: Array.map(fields, ({ name, value }) => ({
+        name: wording.translate(name),
+        value: shownText(wording, value),
+      })),
+    })),
   };
   return yield* Result.match(describe(source), {
     onFailure: (rule) => (format === "pdf" ? Effect.succeed(null) : Effect.fail(new Refused({ rule }))),

@@ -1,19 +1,25 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId } from "#domain/Ids";
+import type { FieldInput } from "#domain/CustomFields";
+import { agree } from "#domain/Discount";
+import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { ReportName } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
-import { CountryCode } from "#domain/Text";
+import { CountryCode, HostName } from "#domain/Text";
 import { cellText } from "#localization/Cells";
-import { Writer } from "#server/database/Database";
+import * as CustomFields from "#server/CustomFields";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
+import * as Services from "#server/Services";
 import * as Transactions from "#server/Transactions";
 import { wordingFor } from "#server/Wording";
 
@@ -23,13 +29,13 @@ const day = (text: string) => CalendarDate.make(text);
 const at = (moment: string) => DateTime.makeUnsafe(moment);
 const amount = (value: number) => Amount.Amount.make(value);
 
-/** The rows of a report as an English reader sees them. */
-const tableOf = (name: ReportName, filter = {}) =>
+/** The rows of a report as a reader sees them, in English unless another language is named. */
+const tableOf = (name: ReportName, filter = {}, language: Language = "en") =>
   inquiry(
     Effect.gen(function* () {
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
-      const wording = wordingFor({ language: "en", timeZone: null, region: CountryCode.make("US") }, settings);
+      const wording = wordingFor({ language, timeZone: null, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
           Array.map(cells, (cell) => cellText(cell, wording)),
@@ -52,6 +58,72 @@ const address = (country: string) => ({
 /** Writes what the database would note by its own clock at another moment. */
 const writing = <A, E, R>(effect: (writer: Writer["Service"]) => Effect.Effect<A, E, R>) =>
   operation(Effect.flatMap(Writer, effect));
+
+const statusOf = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>
+  writing((writer) => writer.update(tables.services).set(values).where(eq(tables.services.id, id)));
+
+/** A product in a cart together with one of an add-on. */
+const withAddon = (product: ProductId, addon: ProductId) => ({
+  ...World.cartProduct(product),
+  addons: [{ productId: addon, quantity: 1 }],
+});
+
+/** The one service of a customer that waits to be set up. */
+const idOfPending = (customerId: CustomerId) =>
+  Database.use(({ read }) =>
+    Effect.map(
+      known(read.query.services.findFirst({ where: { customerId, status: "pending" }, columns: { id: true } })),
+      ({ id }) => id,
+    ),
+  );
+
+/** A domain that was registered on a day for some years, and expires on another. */
+const registered = (customerId: CustomerId, name: string, years: number, from: string, expiresOn: string) =>
+  writing((writer) =>
+    Effect.map(
+      known(
+        first(
+          writer
+            .insert(tables.domains)
+            .values({
+              customerId,
+              name: HostName.make(name),
+              kind: "register",
+              status: "active",
+              years,
+              firstAmount: amount(1000),
+              recurringAmount: agree(amount(1000)),
+              registeredOn: day(from),
+              expiresOn: day(expiresOn),
+              nextDue: day(expiresOn),
+              nextInvoice: day(expiresOn),
+              registrant: World.registrant,
+              nameservers: [],
+            })
+            .returning({ id: tables.domains.id }),
+        ),
+      ),
+      ({ id }) => id,
+    ),
+  );
+
+const joined = (name: string, on: string) => World.addCustomer(name, { createdAt: at(`${on}T12:00:00Z`) });
+
+/** How customers found the operator. A choice without texts is known by its value. */
+const ways: FieldInput["shape"] = {
+  _tag: "Choice",
+  choices: [
+    { value: "search", text: { en: "Search engine", de: "Suchmaschine" } },
+    { value: "friend", text: { en: "A friend", de: "Bekannte" } },
+    { value: "fair", text: {} },
+  ],
+};
+
+const answered = (id: CustomerId, value: string) =>
+  World.onAccount(
+    id,
+    CustomFields.answer({ _tag: "Customer", customerId: id }, { found_us: Redacted.make(value) }, "staff"),
+  );
 
 const placed = (customerId: CustomerId, number: string, createdAt: string) =>
   writing((writer) =>
@@ -201,27 +273,132 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
     }),
   );
 
-  test.effect("count customers by country, and how long services and domains live", () =>
+  test.effect("count customers by country with the services that run, without add-ons", () =>
     Effect.gen(function* () {
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const addon = yield* World.addAddon(product, 100, 0);
       const { id: ada } = yield* World.addCustomer("Ada", { address: address("DE") });
-      yield* World.running(ada, product, { domains: [World.cartDomain("example.com")] });
+      yield* World.running(ada, product, { products: [withAddon(product, addon)] });
+      const suspended = yield* World.running(ada, product);
       const { id: bob } = yield* World.addCustomer("Bob", { address: address("DE") });
-      const ended = yield* World.running(bob, product);
-      yield* World.addCustomer("Cleo", { address: address("FR") });
-      yield* World.addCustomer("Dan", { address: address("FR"), status: "closed" });
+      const terminated = yield* World.running(bob, product);
+      const { id: cleo } = yield* World.addCustomer("Cleo", { address: address("FR") });
+      const completed = yield* World.running(cleo, product);
+      // What still runs in an account that is closed is not counted either.
+      const { id: dan } = yield* World.addCustomer("Dan", { address: address("FR") });
+      yield* World.running(dan, product);
+      yield* writing((writer) =>
+        writer.update(tables.customers).set({ status: "closed" }).where(eq(tables.customers.id, dan)),
+      );
+      const { id: fay } = yield* World.addCustomer("Fay", { address: address("JP") });
+      yield* World.order(fay, { products: [World.cartProduct(product)] });
       yield* World.addCustomer("Eve");
+      yield* statusOf(suspended.id, { status: "suspended" });
+      yield* statusOf(terminated.id, { status: "terminated", terminatedOn: World.begin });
+      yield* statusOf(completed.id, { status: "completed" });
+      assert.deepStrictEqual(yield* tableOf("countries"), [
+        "Germany | 2 | 1 | 1",
+        "France | 1 | 1 | 1",
+        "Japan | 1 | 0 | 0",
+        " | 1 | 0 | 0",
+      ]);
+    }),
+  );
+
+  test.effect("tell how long services, add-ons and domains lived that ended, and how many still live", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const addon = yield* World.addAddon(product, 100, 0);
+      const { id: ada } = yield* World.addCustomer("Ada");
+      yield* World.running(ada, product, {
+        products: [withAddon(product, addon)],
+        domains: [World.cartDomain("example.com")],
+      });
+      const ended = (from: string, status: "terminated" | "cancelled", products = [World.cartProduct(product)]) =>
+        Effect.gen(function* () {
+          const { id } = yield* World.addCustomer();
+          const service = yield* World.running(id, product, { products });
+          yield* statusOf(service.id, { status, registeredOn: day(from), terminatedOn: World.begin });
+          return service;
+        });
+      // Three months, six months and a year. The add-on of the first ended after a month.
+      const { id: short } = yield* ended("2024-10-15", "terminated", [withAddon(product, addon)]);
+      yield* ended("2024-07-15", "cancelled");
+      yield* ended("2024-01-15", "terminated");
       yield* writing((writer) =>
         writer
           .update(tables.services)
-          .set({ status: "terminated", registeredOn: day("2024-10-15"), terminatedOn: day("2025-01-15") })
-          .where(eq(tables.services.id, ended.id)),
+          .set({ status: "terminated", registeredOn: day("2024-12-15"), terminatedOn: World.begin })
+          .where(eq(tables.services.parentId, short)),
       );
-      assert.deepStrictEqual(yield* tableOf("countries"), ["Germany | 2 | 1", "France | 1 | 0", " | 1 | 0"]);
-      // Ada's service lived since today, and Bob's for three months.
+      // An order that is never paid never runs, and its service has no day on which it stopped.
+      const { id: dan } = yield* World.addCustomer("Dan");
+      yield* World.order(dan, { products: [World.cartProduct(product)] });
+      const never = yield* World.onAccount(
+        dan,
+        Effect.gen(function* () {
+          const pending = yield* Services.serviceFrom(yield* idOfPending(dan));
+          yield* Services.ended(pending);
+          return pending.id;
+        }),
+      );
+      World.isWith(yield* World.serviceNow(never), { status: "cancelled", terminatedOn: null });
+      // A domain lives until it expires, or until the day on which it went away before.
+      yield* operation(World.addExtension(".org", { registrar: "namesilo" }));
+      yield* operation(World.addExtension(".net", { registrar: "namesilo" }));
+      const expired = yield* registered(ada, "example.org", 1, "2023-01-15", "2024-01-15");
+      yield* writing((writer) =>
+        writer
+          .update(tables.domains)
+          .set({ status: "expired", endedOn: day("2024-03-01") })
+          .where(eq(tables.domains.id, expired)),
+      );
+      const moved = yield* registered(ada, "example.net", 2, "2024-07-15", "2026-07-15");
+      yield* World.onAccount(
+        ada,
+        Effect.flatMap(Domains.domainFrom(moved), (domain) => Domains.ended(domain, "transferred_away")),
+      );
+      World.isWith(yield* World.domainNow(moved), { status: "transferred_away", endedOn: World.begin });
       assert.deepStrictEqual(yield* tableOf("lifetimes"), [
-        "Product | Plan 1 | Monthly | 1 | 1 | 1.5",
-        "Domain | .com |  | 1 | 0 | 0",
+        "Product | Plan 1 | Monthly | 1 | 3 | 7 | 6",
+        "Add-on | Backups | Monthly | 1 | 1 | 1 | 1",
+        "Domain | .com | Yearly | 1 | 0 |  | ",
+        "Domain | .net | Every 2 years | 0 | 1 | 6 | 6",
+        "Domain | .org | Yearly | 0 | 1 | 12 | 12",
+      ]);
+    }),
+  );
+
+  test.effect("count where customers come from, month by month, in the words of the reader", () =>
+    Effect.gen(function* () {
+      const report = { from: day("2024-12-01"), until: day("2025-01-31") };
+      const { id: ada } = yield* joined("Ada", "2025-01-10");
+      const { id: bob } = yield* joined("Bob", "2025-01-12");
+      const { id: cleo } = yield* joined("Cleo", "2025-01-14");
+      yield* joined("Dan", "2025-01-20");
+      const { id: eve } = yield* joined("Eve", "2024-12-20");
+      const { id: fay } = yield* joined("Fay", "2025-01-21");
+      // Nobody is asked yet.
+      assert.deepStrictEqual(yield* tableOf("origins", report), []);
+      yield* World.addField({ _tag: "Customers" }, "found_us", { shape: ways, origin: true });
+      yield* answered(ada, "search");
+      yield* answered(bob, "search");
+      yield* answered(cleo, "friend");
+      yield* answered(eve, "friend");
+      yield* answered(fay, "fair");
+      assert.deepStrictEqual(yield* tableOf("origins", report), [
+        "December 2024 | A friend | 1",
+        "January 2025 | Search engine | 2",
+        "January 2025 | A friend | 1",
+        "January 2025 | fair | 1",
+        "January 2025 | No answer | 1",
+      ]);
+      assert.deepStrictEqual(yield* tableOf("origins", report, "de"), [
+        "Dezember 2024 | Bekannte | 1",
+        "Januar 2025 | Suchmaschine | 2",
+        "Januar 2025 | Bekannte | 1",
+        "Januar 2025 | fair | 1",
+        "Januar 2025 | Keine Antwort | 1",
       ]);
     }),
   );
