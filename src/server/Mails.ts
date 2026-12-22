@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, eq, inArray, ne, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { Array, Effect, Option, Record, Redacted, Result, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -16,6 +16,7 @@ import { find } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import { mayGet } from "./Campaigns.ts";
 import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -66,7 +67,7 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
   return yield* read
     .select({ id: customers.id, name: customers.name })
     .from(customers)
-    .where(and(ne(customers.status, "closed"), isMarketing ? eq(customers.marketing, true) : undefined, isMeant))
+    .where(and(mayGet(isMarketing), isMeant))
     .orderBy(customers.id);
 });
 

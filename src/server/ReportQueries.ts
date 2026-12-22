@@ -10,7 +10,7 @@ import { monthsOf, Recurring } from "#domain/Cycle";
 import { Language } from "#domain/Language";
 import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
-import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as tables from "./database/schema/index.ts";
 import type { Relieved } from "./Taxes.ts";
@@ -577,7 +577,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       },
       from: sql`from ${customers}
         left join running on running.customer_id = ${customers.id}
-        where ${customers.status} <> 'closed'
+        where ${inArray(customers.status, OpenCustomerStatus.literals)}
         group by ${country} order by count(running.customer_id) desc, count(*) desc, ${country} nulls last`,
     };
   },
@@ -588,7 +588,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         from ${customers}
         cross join asked
         left join ${fieldValues} on ${fieldValues.fieldId} = asked.id and ${fieldValues.customerId} = ${customers.id}
-        where ${within(customers.createdAt, question)}
+        where ${within(customers.createdAt, question)} and ${customers.status} <> 'erased'
       )`,
     columns: { month: sql`month`, origin: sql`origin`, customers: sql`count(*)` },
     from: sql`from answered group by month, origin

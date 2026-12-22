@@ -33,6 +33,7 @@ import {
   type ContactState,
   LiveServiceStatus,
   LockableField,
+  OpenCustomerStatus,
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
@@ -583,7 +584,7 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   const like = { ilike: containing(search) };
   const found = yield* read.query.customers.findMany({
     where: {
-      status: { notIn: ["closed", "erased"] },
+      status: { in: [...OpenCustomerStatus.literals] },
       OR: [{ name: like }, { company: like }, { email: like }],
     },
     orderBy: { id: "desc" },

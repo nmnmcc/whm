@@ -4,6 +4,9 @@ import { Schema } from "effect";
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
 export type CustomerStatus = typeof CustomerStatus.Type;
 
+/** An account that somebody uses or can use. It is not closed, and not erased either, which the database alone knows as a status. */
+export const OpenCustomerStatus = CustomerStatus.pick(["active", "inactive"]);
+
 /**
  * What a contact may do. The owner of the account may do all of it. A name
  * with a dot goes further than the one before its dot, and includes that.

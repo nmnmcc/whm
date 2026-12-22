@@ -16,6 +16,7 @@ import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Erasure from "#server/Erasure";
 import * as Invoices from "#server/Invoices";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
@@ -290,6 +291,9 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       yield* writing((writer) =>
         writer.update(tables.customers).set({ status: "closed" }).where(eq(tables.customers.id, dan)),
       );
+      // Nor is one that was erased, of which no place is known.
+      const { id: gus } = yield* World.addCustomer("Gus", { address: address("FR") });
+      yield* World.onAccount(gus, Erasure.erase(true));
       const { id: fay } = yield* World.addCustomer("Fay", { address: address("JP") });
       yield* World.order(fay, { products: [World.cartProduct(product)] });
       yield* World.addCustomer("Eve");
@@ -386,6 +390,10 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       yield* answered(cleo, "friend");
       yield* answered(eve, "friend");
       yield* answered(fay, "fair");
+      // Whoever was erased has answered, and nobody knows what any more.
+      const { id: gus } = yield* joined("Gus", "2025-01-22");
+      yield* answered(gus, "friend");
+      yield* World.onAccount(gus, Erasure.erase(true));
       assert.deepStrictEqual(yield* tableOf("origins", report), [
         "December 2024 | A friend | 1",
         "January 2025 | Search engine | 2",

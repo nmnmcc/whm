@@ -7,6 +7,7 @@ import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
+import { anyCustomer } from "#domain/Conditions";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import { Destination, unconditional } from "#domain/Hooks";
 import { type CustomerId, MailId } from "#domain/Ids";
@@ -18,6 +19,7 @@ import * as Accounts from "#server/Accounts";
 import * as Affiliates from "#server/Affiliates";
 import * as Attachments from "#server/Attachments";
 import * as Billing from "#server/Billing";
+import * as Campaigns from "#server/Campaigns";
 import * as CustomerFiles from "#server/CustomerFiles";
 import * as CustomerNotes from "#server/CustomerNotes";
 import * as CustomFields from "#server/CustomFields";
@@ -29,8 +31,9 @@ import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
+import * as Mails from "#server/Mails";
 import * as Modules from "#server/Modules";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -329,7 +332,15 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
   test.effect("is there for nobody any more, and nothing of it can be changed", () =>
     Effect.gen(function* () {
       const { id } = yield* lived;
+      const readers = inquiry(
+        Effect.all([
+          Mails.count({ audience: { _tag: "Everyone" }, isMarketing: false }),
+          Campaigns.reach({ conditions: anyCustomer, isMarketing: false }),
+        ]),
+      ).pipe(Effect.map(Array.map(Struct.get("customers"))));
+      assert.deepStrictEqual(yield* readers, [1, 1]);
       yield* World.onAccount(id, Erasure.erase(false));
+      assert.deepStrictEqual(yield* readers, [0, 0]);
       assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close())), "NotFound");
       assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.erase(false))), "NotFound");
     }),
