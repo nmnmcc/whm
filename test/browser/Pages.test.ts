@@ -45,7 +45,19 @@ import { StaffRoute } from "#staff/routes";
 
 import { proofFor } from "../support/proof.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, untrueStars, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  settled,
+  untrueStars,
+  visitor,
+  wide,
+} from "./person.ts";
 
 interface Route {
   readonly _tag: string;
@@ -518,7 +530,8 @@ layer(services, {
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const total = page.locator("main .sum-total");
       const put = page.getByRole("button", { name: "Add to cart" });
-      const inSight = Effect.all([isInSight(page, total), isInSight(page, put)]);
+      // The scripts draw the page anew once they have started, and again as a price comes in.
+      const inSight = Effect.andThen(settled(page), Effect.all([isInSight(page, total), isInSight(page, put)]));
       yield* Effect.forEach([1280, 390], (width) =>
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
