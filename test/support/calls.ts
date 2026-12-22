@@ -1,6 +1,7 @@
 /** Calls the API as browsers and programs do. */
 import { Effect, Redacted, Schema } from "effect";
 import { HttpEffect } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
@@ -51,4 +52,11 @@ export const jsonOf = (answer: Response) =>
   Effect.flatMap(
     Effect.promise(() => answer.json()),
     Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown)),
+  );
+
+/** Has time pass for whoever waits for something that takes time in truth, such as an answer of the database. */
+export const patiently = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.raceFirst(
+    effect,
+    Effect.forever(Effect.andThen(TestClock.withLive(Effect.sleep("5 millis")), TestClock.adjust("200 millis"))),
   );

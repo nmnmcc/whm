@@ -19,6 +19,7 @@ from what you may remember.
 | `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each    |
 | `src/cli`                   | What the commands of the program say, and how they end                                            |
 | `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                        |
+| `src/client`                | The client of the API for other programs. `packages/client` makes the package of it               |
 | `src/demo`                  | A whole wsctl in a browser: the sample, some months that it lives through, and the page around it |
 | `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments     |
 | `docs`                      | The guides of the manual. They say what is true in the same commit                                |

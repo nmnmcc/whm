@@ -154,6 +154,7 @@ Everything else is for your program, and is the same in every language.
 | 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call              |
 | 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
 | 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
+| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                 |
 | 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Limits](#limits)                                      |
 | 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log   |
 
@@ -235,6 +236,61 @@ A body can have 2 MiB, apart from attachments.
 
 To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
 works as well: an answer that has not changed costs wsctl very little.
+
+## TypeScript
+
+The package `@nmnmcc/wsctl-client` has every call with its types, and is made with [Effect](https://effect.website) as wsctl
+itself is. What stands above about trying again and about limits, it does by itself. A call is named after its group and
+itself in the reference, such as **Add invoice** under **Billing**:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import { Amount } from "@nmnmcc/wsctl-client/domain/Amount";
+import { CalendarDate } from "@nmnmcc/wsctl-client/domain/CalendarDate";
+import type { CustomerId } from "@nmnmcc/wsctl-client/domain/Ids";
+import { Config, Effect } from "effect";
+
+/** Writes the invoice for an order in your shop. */
+export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
+  const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
+  const lines = [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }];
+  return yield* wsctl.staffBilling
+    .addInvoice({ params: { id: customer }, payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines } })
+    .pipe(Client.once(`order-${order}`));
+});
+```
+
+`Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
+answer, it can begin from the start, and there is one invoice for the order.
+
+With the first release of wsctl, the package comes to npm. Until then, `pnpm --dir packages/client pack` makes a file of it
+in a copy of the source, and `npm install` takes that file.
+
+## A puzzle
+
+A few calls are open to everybody and still make something, such as a ticket of somebody without an account. wsctl
+[asks strangers for some work](security.md#people-and-programs) first, so that nobody makes them by the thousand:
+
+```json
+{ "_tag": "Unproven", "puzzle": { "_tag": "Work", "challenge": "…", "bits": 16 } }
+```
+
+Find a number for which the digest of the challenge, a dot and the number begins with so many zero bits. Then make the same call
+again, with what you have found in the header `wsctl-captcha`. It is good for one call, for ten minutes.
+
+```ts
+import { createHash } from "node:crypto";
+
+export const solve = ({ bits, challenge }: { bits: number; challenge: string }): string => {
+  for (let number = 0; ; number += 1) {
+    const solution = `${challenge}.${number}`;
+    if (createHash("sha256").update(solution).digest().readUInt32BE() >>> (32 - bits) === 0) return solution;
+  }
+};
+```
+
+The package for TypeScript does that by itself. If the operator has another service check who is a person, the puzzle has the `_tag`
+`Widget`, and only a person can solve it.
 
 ## As a customer
 

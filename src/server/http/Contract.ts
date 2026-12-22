@@ -8,6 +8,7 @@ import {
   type Context,
   Effect,
   Function,
+  JsonSchema,
   Option,
   Path,
   Predicate,
@@ -24,7 +25,9 @@ import { HttpApi, type HttpApiEndpoint, OpenApi } from "effect/http-api";
 import { Confirmed, CustomerInPerson, needOfCustomer, needOfStaff, StaffInPerson } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
+import { Event } from "#domain/Hooks";
 
+import packageJson from "../../../package.json" with { type: "json" };
 import { exampleOf } from "./Examples.ts";
 import { modulesIn, remarks } from "./Remarks.ts";
 
@@ -172,13 +175,38 @@ const shown = <A extends { readonly content?: OpenApi.OpenApiSpecContent }>(
     : { ...body, content: { ...body.content, [json]: { ...media, example: example.value } } };
 };
 
+/** What wsctl itself calls: the programs that hooks lead to. */
+const event = () => {
+  const { definitions, dialect, schema } = Schema.toJsonSchemaDocument(Schema.toCodecJson(Event), {
+    referencePolicy: () => undefined,
+  });
+  const {
+    schemas: [content],
+  } = JsonSchema.toMultiDocumentOpenApi3_1({ dialect, definitions, schemas: [schema] });
+  return {
+    summary: "Something happened that a hook waits for",
+    description:
+      "Signed as Standard Webhooks says: webhook-signature has one or more signatures, each v1 and a comma before the HMAC-SHA256 of webhook-id, webhook-timestamp and the body with dots between them, in Base64. The key is the secret of the hook without whsec_, read as Base64. Any status from 200 to 299 says that it has arrived. With 410 wsctl does not try again, and with any other it does.",
+    requestBody: { required: true, content: { [json]: { schema: content } } },
+    responses: { "2XX": { description: "It has arrived." } },
+  };
+};
+
+const titled = Api.annotateMerge(
+  OpenApi.annotations({
+    title: packageJson.productName,
+    version: packageJson.version,
+    description: "Billing, provisioning and support.",
+  }),
+);
+
 /** The description as a program gets it. */
 export const contract = Effect.gen(function* () {
   const said = yield* remarks;
   const known = yield* names;
   const labels = new Map(Array.map(known, ({ ast, label }) => [ast, label] as const));
   const places = Record.fromEntries(Array.map(known, ({ label, place }) => [label, place]));
-  const { components, paths, tags, ...rest } = OpenApi.fromApi(Api, { referencePolicy: labelled(labels) });
+  const { components, paths, tags, ...rest } = OpenApi.fromApi(titled, { referencePolicy: labelled(labels) });
 
   const operations = new Map(
     Array.flatMap(Record.toEntries(paths), ([path, item]) =>
@@ -228,6 +256,7 @@ export const contract = Effect.gen(function* () {
         return saying(explained(schema, said.fields[place] ?? {}), said.schemas[place]);
       }),
     },
+    webhooks: { event: { post: event() } },
   };
 });
 

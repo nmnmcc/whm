@@ -2,7 +2,6 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Deferred, Effect, Exit, Fiber, Layer, Redacted, type Schema, Scope, String } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
-import { TestClock } from "effect/testing";
 
 import { catalogs } from "#localization/Catalogs";
 import * as Daily from "#server/Daily";
@@ -13,7 +12,7 @@ import { operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 
-import { cookieOf, jsonOf, send } from "../support/calls.ts";
+import { cookieOf, jsonOf, patiently, send } from "../support/calls.ts";
 import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
@@ -51,13 +50,6 @@ const told = (answer: Response) =>
   Effect.map(
     Effect.promise(() => answer.text()),
     (text) => ({ status: answer.status, text }),
-  );
-
-/** Has time pass for whoever waits for something that takes time in truth, such as an answer of the database. */
-const patiently = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.raceFirst(
-    effect,
-    Effect.forever(Effect.andThen(TestClock.withLive(Effect.sleep("5 millis")), TestClock.adjust("200 millis"))),
   );
 
 const customers = Database.use(({ read }) => read.$count(tables.customers));
