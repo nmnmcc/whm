@@ -1,5 +1,5 @@
 /** What customers and visitors can do. Their browsers load only this part of the API. */
-import { HttpApi, HttpApiMiddleware } from "effect/http-api";
+import { HttpApi } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
 import { AccountApi, OwnershipApi } from "./Account.ts";
@@ -17,6 +17,7 @@ import { NewsApi, OwnMailsApi } from "./Mails.ts";
 import { OrdersApi } from "./Orders.ts";
 import { PlacesApi } from "./Places.ts";
 import { OwnProjectsApi } from "./Projects.ts";
+import { Protocol } from "./Protocol.ts";
 import { QuotesApi } from "./Quotes.ts";
 import { ServicesApi } from "./Services.ts";
 import { StatementsApi } from "./Statements.ts";
@@ -47,5 +48,5 @@ export class CustomerSide extends HttpApi.make("customer")
   .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, HostedApi, ElsewhereApi, OwnIdentitiesApi, ConsentsApi)
   .add(StatementsApi, OwnProjectsApi, OwnFilesApi)
   .middleware(SameOrigin)
-  .middleware(HttpApiMiddleware.ProblemDetails)
+  .middleware(Protocol)
   .prefix("/api") {}

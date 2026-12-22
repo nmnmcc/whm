@@ -256,7 +256,6 @@ export const rule: Messages["rule"] = {
     "The template uses a list like a single text. Put what is to be said about each entry between two tags, such as {{#lines}} and {{/lines}}.",
   termination_before_suspension: "Services can only be ended after they were suspended.",
   server_full: "No server has room for this service.",
-  too_many_attempts: "Too many attempts. Please wait a few minutes.",
   totp_already_on: "You already have an authenticator.",
   totp_wrong: "The code is wrong or was already used.",
   upgrade_not_offered: "The service cannot be changed in this way.",
@@ -284,4 +283,22 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung needs to say how to pay, such as to which bank account.",
   einvoice_seller_peppol: "The seller needs a Peppol ID to send through Peppol.",
   einvoice_buyer_peppol: "The account needs a Peppol ID to receive through Peppol.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "This does not exist any more.",
+  unauthorized: "You are not signed in, or not any more. Please sign in.",
+  forbidden: {
+    permission: "You do not have permission to do this.",
+    owner: "Only the owner of the account can do this.",
+    in_person: "Only a person can do this for themselves, neither a program nor anyone who acts for them.",
+    second_step: "Please set up a second step for signing in first. Until then you cannot do anything else.",
+    network: "This key does not work in the network that the call comes from.",
+    other_site: "Another website has sent this, so nothing was done.",
+  },
+  tooMany: (time) => `You have tried this too often. Please try again at ${time}.`,
+  unproven: "We could not make sure that a person sent this. Please try again.",
+  unconfirmed: "Nothing was done, because you have not confirmed that it is you.",
+  broken: (code) =>
+    `Something went wrong on our side. Please try again later. If you ask us about it, name the code ${code}.`,
 };

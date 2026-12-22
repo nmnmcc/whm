@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { ServiceIssue } from "../Content.ts";
 import { DownloadEntry } from "../Downloads.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { MachineAction } from "../Modules.ts";
@@ -27,6 +27,7 @@ import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, Up
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ServiceId };
 
 export class ServicesApi extends HttpApiGroup.make("services")
@@ -62,37 +63,38 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Does to the machine what the operator lets customers do, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction },
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
-    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
+    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error: limited }),
     /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
       params,
       query: SignInTo,
       success: Schema.URLFromString,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** The mailboxes in the account of the service, which are as much as being in the panel. */
     HttpApiEndpoint.get("mailboxes", "/services/:id/mailboxes", {
       params,
       success: Schema.Array(Mailbox),
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
-    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", { params, payload: NewMailbox, error }).annotate(
-      NeedsOfCustomer,
-      "services.access",
-    ),
+    HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", {
+      params,
+      payload: NewMailbox,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,
       payload: Schema.Struct({ password: NewPassword }),
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** Has the panel choose a new password, where it does that itself, and answers with it. */
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
       success: ShownPassword,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
 
     HttpApiEndpoint.get("upgrades", "/upgrades", { query: UpgradeFilter, success: Page(UpgradeEntry), error }),
@@ -120,7 +122,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: ServiceChange,
       success: Schema.NullOr(InvoiceName),
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
     /** The add-ons that it can still get. They are ordered in a cart that names it. */
     HttpApiEndpoint.get("addons", "/services/:id/addons", {

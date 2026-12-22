@@ -13,7 +13,7 @@ import {
   RenewableFilter,
   RenewalChoice,
 } from "../Domains.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -30,6 +30,7 @@ import {
 } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: DomainId };
 
 export class DomainsApi extends HttpApiGroup.make("domains")
@@ -67,7 +68,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
       params,
       payload: Schema.Struct({ extra: DomainExtra }),
       success: Schema.NullOr(InvoiceName),
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "orders"),
     /** Ends it with the term that is paid for, or at once if it costs nothing. */
     HttpApiEndpoint.delete("endExtra", "/domains/:id/extras/:extra", {

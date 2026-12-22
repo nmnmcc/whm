@@ -23,13 +23,8 @@ export const queue = PersistedQueue.layer.pipe(Layer.provideMerge(PersistedQueue
 /** The same for whoever only looks at the jobs, and changes nothing. */
 export const queueAsItIs = PersistedQueue.layer.pipe(Layer.provideMerge(PersistedQueue.layerStorageSql(inTable)));
 
-/** What everything works with that touches the installation. */
-export const core = Layer.mergeAll(
-  Herald.layer,
-  Told.layer,
-  Fulfilment.layer,
-  RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
-).pipe(
+/** What everything works with that touches the installation. Whoever starts it says where tries are counted. */
+export const core = Layer.mergeAll(Herald.layer, Told.layer, Fulfilment.layer, RateLimiter.layer).pipe(
   Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
   Layer.provideMerge(Vault.layer),
   Layer.provideMerge(queue),

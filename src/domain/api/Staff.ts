@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AdminId, ApiKeyId, PortraitId, RoleId } from "../Ids.ts";
 import { Surroundings } from "../Site.ts";
 import {
@@ -21,6 +21,7 @@ import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 
 export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .add(
@@ -63,10 +64,10 @@ const role = { id: RoleId };
 export class AdminsApi extends HttpApiGroup.make("admins")
   .add(
     HttpApiEndpoint.get("list", "/admins", { success: Schema.Array(AdminView), error }),
-    HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error })
+    HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
-    HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error })
+    HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error })

@@ -149,7 +149,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       const { id } = yield* World.addCustomer();
       const once = World.order(id, { products: [World.cartProduct(plan)] });
       yield* Effect.replicateEffect(once, 30, { discard: true });
-      World.isWith(yield* Effect.flip(once), { _tag: "Refused", rule: "too_many_attempts" });
+      World.isWith(yield* Effect.flip(once), { _tag: "TooMany", policy: "order" });
       const other = yield* World.addCustomer("Grace");
       yield* World.order(other.id, { products: [World.cartProduct(plan)] });
     }),

@@ -41,6 +41,7 @@ address of the visitor from the header `X-Forwarded-For`.
 | ---------------------------- | ---------- | ---------------------------------------------------------------------- |
 | `WSCTL_DATABASE_CONNECTIONS` | `20`       | The most connections to the database that one process opens for itself |
 
+Each process opens up to two more, with which it counts [attempts to sign in](security.md#limits) and what else has a limit.
 `max_connections` of PostgreSQL has to be enough for all processes together.
 
 ## Mail

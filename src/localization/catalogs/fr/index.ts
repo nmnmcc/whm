@@ -5,7 +5,7 @@ import { ideas } from "./ideas.ts";
 import { mail } from "./mail.ts";
 import { activity, credit, event, handWork, installation, invoice, serverFields, suspension } from "./records.ts";
 import { report } from "./report.ts";
-import { rule } from "./rules.ts";
+import { denial, rule } from "./rules.ts";
 import { modules, settings } from "./settings.ts";
 import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -13,6 +13,7 @@ import { vocabulary } from "./vocabulary.ts";
 export const messages: Messages = {
   activity,
   credit,
+  denial,
   document,
   event,
   handWork,

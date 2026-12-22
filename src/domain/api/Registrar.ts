@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint } from "effect/http-api";
 
 import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Verification } from "../Domains.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
 import {
@@ -18,7 +18,7 @@ import {
 } from "../Zone.ts";
 import { Confirmed } from "./Access.ts";
 
-const error = [Refused, NotFound];
+const error = [Refused, NotFound, TooMany];
 const params = { id: DomainId };
 
 /** What is asked of the registrar, which changes nothing. */

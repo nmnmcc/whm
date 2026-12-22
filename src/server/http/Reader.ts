@@ -37,6 +37,14 @@ const isMode = Schema.is(Mode);
 
 const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(name));
 
+/** The language that a request asks for. */
+export const languageOf = (request: HttpServerRequest.HttpServerRequest, otherwise: Language): Language =>
+  pipe(
+    askedLanguage(request),
+    Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.language], isLanguage)),
+    Option.getOrElse(() => languageFor(accepted(request.headers["accept-language"]), otherwise)),
+  );
+
 export const readingOf = (
   request: HttpServerRequest.HttpServerRequest,
   settings: Settings,
@@ -48,13 +56,7 @@ export const readingOf = (
     Array.filter(Predicate.isNotNullish),
     Array.findFirst(isZone),
   );
-  const language =
-    account?.language ??
-    pipe(
-      askedLanguage(request),
-      Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.language], isLanguage)),
-      Option.getOrElse(() => languageFor(tags, settings.language)),
-    );
+  const language = account?.language ?? languageOf(request, settings.language);
   return {
     language,
     region: account?.region ?? regionFor(tags, language),

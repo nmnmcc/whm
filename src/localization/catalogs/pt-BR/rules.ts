@@ -263,7 +263,6 @@ export const rule: Messages["rule"] = {
     "O modelo usa uma lista como se fosse um texto simples. Coloque o que deve ser dito sobre cada item entre duas marcações, como {{#lines}} e {{/lines}}.",
   termination_before_suspension: "Os serviços só podem ser excluídos depois de suspensos.",
   server_full: "Nenhum servidor tem espaço para este serviço.",
-  too_many_attempts: "Muitas tentativas. Aguarde alguns minutos.",
   totp_already_on: "Já há um aplicativo autenticador configurado.",
   totp_wrong: "O código está incorreto ou já foi usado.",
   upgrade_not_offered: "O serviço não pode ser alterado desta forma.",
@@ -294,4 +293,22 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "A XRechnung precisa dizer como pagar, por exemplo em qual conta bancária.",
   einvoice_seller_peppol: "O vendedor precisa de um identificador Peppol para enviar pelo Peppol.",
   einvoice_buyer_peppol: "A conta precisa de um identificador Peppol para receber pelo Peppol.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "Isto não existe mais.",
+  unauthorized: "Você não entrou, ou sua sessão terminou. Entre de novo.",
+  forbidden: {
+    permission: "Você não tem permissão para fazer isto.",
+    owner: "Só quem é titular da conta pode fazer isto.",
+    in_person: "Só a própria pessoa pode fazer isto, e não um programa nem alguém no lugar dela.",
+    second_step: "Primeiro configure uma segunda etapa para entrar. Até lá, você não pode fazer mais nada.",
+    network: "Esta chave não funciona na rede de onde vem a chamada.",
+    other_site: "Isto veio de outro site. Nada foi feito.",
+  },
+  tooMany: (time) => `Você tentou vezes demais. Tente de novo às ${time}.`,
+  unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
+  unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
+  broken: (code) =>
+    `Algo deu errado do nosso lado. Tente de novo mais tarde. Se falar conosco sobre isso, informe o código ${code}.`,
 };

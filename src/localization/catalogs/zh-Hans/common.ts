@@ -291,14 +291,10 @@ export const common: Common = {
   },
   failure: {
     title: "出错了",
-    missing: "内容已不存在。",
-    forbidden: "您没有执行此操作的权限。",
     invalid: "表单中有不正确的内容，请检查您的输入。",
-    tooMany: "操作过于频繁，请稍候再试。",
+    tooLarge: "您发送的内容过大。",
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
-    unproven: "无法确认这是由真人发送的。请重试。",
-    unconfirmed: "由于您未确认是本人，操作未执行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "请填写此项。",

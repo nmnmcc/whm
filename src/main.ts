@@ -39,13 +39,23 @@ import { Reach } from "#server/security/Reach";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
+import * as Tries from "#server/Tries";
 
 import packageJson from "../package.json" with { type: "json" };
 
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Passwords.layer, Leaks.layer, OpenId.layer, Storage.layer, Ssh.layer, Dumper.layer, Postgres.layer),
+    Layer.mergeAll(
+      Passwords.layer,
+      Leaks.layer,
+      OpenId.layer,
+      Storage.layer,
+      Ssh.layer,
+      Dumper.layer,
+      Postgres.layer,
+      Tries.layer,
+    ),
   ),
   Layer.provideMerge(Undici.layer),
   Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),

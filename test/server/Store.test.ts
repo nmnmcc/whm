@@ -423,7 +423,7 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
       const decode = Schema.decodeEffect(WantedDomain);
       yield* Effect.forEach(["", " - ", ".com", "&?", String.repeat(16)("shop ")], (text) => Effect.flip(decode(text)));
       const refused = yield* Effect.flip(Effect.forEach(Array.range(1, 70), () => search("ada")));
-      World.isWith(refused, { rule: "too_many_attempts" });
+      World.isWith(refused, { _tag: "TooMany", policy: "domains", limit: 60, seconds: 60 });
     }),
   );
 });

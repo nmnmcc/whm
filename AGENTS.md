@@ -36,8 +36,8 @@ Import from the same top-level folder with a relative path, from elsewhere with 
 - An operation that changes something is `operation(...)`: one transaction, with the rules of the operator (`Office`), whoever
   acts (`Actor`), and, for what belongs to a customer, the locked account (`withAccount`). It ends with an `Activity` in the log.
   Jobs and mails are ordered in the same transaction.
-- What the rules forbid is `Refused` with a `Rule`, what is not there is `NotFound`, and both have texts in every language.
-  Everything else that fails is a defect.
+- What the rules forbid is `Refused` with a `Rule`, what is not there is `NotFound`, and what was tried too often is `TooMany`.
+  These and the other members of `Denial` have texts in every language. Everything else that fails is a defect.
 - The records of other customers are `NotFound` to a customer. Views hold what their reader may see and nothing more.
 - Money is `Amount`, a day is `CalendarDate`, a moment is `DateTime.Utc`, a secret is `Redacted`, an ID has the brand of its record.
 - What a `GET` answers is kept and given again until the database changes (`database/Changes.ts`, `http/Keeping.ts`). Nobody

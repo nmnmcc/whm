@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   Departure,
   Destination,
@@ -32,6 +32,7 @@ import {
 } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const service = { slug: Slug };
 
 /** The way there and back. The browser keeps a sealed note meanwhile, and nobody else can come back with it. */
@@ -42,22 +43,26 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       params: service,
       payload: Departure,
       success: Destination,
-      error,
+      error: limited,
     }),
     /** Takes what the browser came back with. It connects the account there, if that is what it went for. */
     HttpApiEndpoint.post("arrive", "/elsewhere/:slug/return", {
       params: service,
       payload: Return,
       success: ReturnAnswer,
-      error,
+      error: limited,
     }),
-    HttpApiEndpoint.post("prove", "/elsewhere/second-step", { payload: ProvenStep, success: ReturnAnswer, error }),
+    HttpApiEndpoint.post("prove", "/elsewhere/second-step", {
+      payload: ProvenStep,
+      success: ReturnAnswer,
+      error: limited,
+    }),
     /** What the service has told of someone who is new here. */
     HttpApiEndpoint.get("newcomer", "/elsewhere/newcomer", { success: Newcomer, error }),
     HttpApiEndpoint.post("register", "/elsewhere/newcomer", {
       payload: NewcomerRegistration,
       success: Schema.Struct({ next: Schema.String }),
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "registration"),
@@ -72,7 +77,7 @@ export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
     HttpApiEndpoint.post("connect", "/self/identities/:slug", {
       params: service,
       success: Destination,
-      error,
+      error: limited,
     }).middleware(Confirmed),
     HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
   )

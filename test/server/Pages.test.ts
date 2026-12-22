@@ -1,17 +1,32 @@
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Deferred, Effect, Fiber, Layer, Redacted } from "effect";
-import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import {
+  Array,
+  Context,
+  DateTime,
+  Deferred,
+  Effect,
+  Fiber,
+  Layer,
+  Logger,
+  Redacted,
+  References,
+  type Scope,
+} from "effect";
+import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { staffCookie } from "#domain/api/Access";
 import { HostName } from "#domain/Text";
+import { catalogs } from "#localization/Catalogs";
 import * as Captcha from "#server/Captcha";
 import { Writer } from "#server/database/Database";
 import { backupPlan } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
+import { traced } from "#server/http/Protocol";
+import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
@@ -140,6 +155,57 @@ layer(services)("A page", (test) => {
       const made = yield* shown;
       assert.include(made, "Backups are made");
       assert.include(made, `datetime="${DateTime.formatIso(madeAt)}"`);
+    }),
+  );
+
+  test.effect("that cannot be made tells the code under which the log has the reason", () =>
+    Effect.gen(function* () {
+      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const logged = Array.empty<unknown>();
+      const logger = Logger.make(({ fiber, logLevel }) => {
+        if (logLevel === "Error") logged.push(fiber.getRef(References.CurrentLogAnnotations)["code"]);
+      });
+      type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
+      const context = yield* Effect.context<Exclude<Effect.Services<typeof answer>, Requested>>();
+      const reporting = yield* Layer.build(Layer.merge(Observability.reports, Logger.layer([logger])));
+      const handler = HttpEffect.toWebHandler(
+        Effect.updateContext(answer, (request: Context.Context<Requested>) => Context.merge(context, request)),
+        traced,
+      );
+      const trace = "4f2a1b3c5d6e7f8091a2b3c4d5e6f708";
+      const asked = (language: string) =>
+        Effect.gen(function* () {
+          const headers = { "accept-language": language, traceparent: `00-${trace}-00f067aa0ba902b7-01` };
+          const response = yield* Effect.promise(() =>
+            handler(new Request("https://my.example.com/news", { headers }), reporting),
+          );
+          assert.include(response.headers.get("traceparent") ?? "", trace);
+          return { status: response.status, text: yield* Effect.promise(() => response.text()) };
+        });
+      const client = yield* SqlClient.SqlClient;
+      const without =
+        (table: string) =>
+        <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+          Effect.acquireUseRelease(
+            client`ALTER TABLE ${client(table)} RENAME TO lost`,
+            () => effect,
+            () => Effect.orDie(client`ALTER TABLE lost RENAME TO ${client(table)}`),
+          );
+
+      World.isWith(yield* asked("en"), { status: 200 });
+      assert.isEmpty(logged);
+
+      // What the page asks for fails, and the rest of it is there.
+      const partly = yield* asked("en").pipe(without("announcements"));
+      assert.strictEqual(partly.status, 500);
+      assert.include(partly.text, "<html");
+      assert.include(partly.text, "name the code 4f2a1b3c.");
+      assert.include(logged, "4f2a1b3c");
+
+      // Nothing works, not even what says how the page looks.
+      const { status, text } = yield* asked("de").pipe(without("settings"));
+      assert.strictEqual(status, 500);
+      assert.strictEqual(text, catalogs.de.denial.broken("4f2a1b3c"));
     }),
   );
 });

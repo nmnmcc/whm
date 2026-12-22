@@ -1,5 +1,5 @@
 /** What staff can do. */
-import { HttpApi, HttpApiMiddleware } from "effect/http-api";
+import { HttpApi } from "effect/http-api";
 
 import { SameOrigin } from "./Access.ts";
 import { ApplicationsApi } from "./Applications.ts";
@@ -24,6 +24,7 @@ import { PlacesApi } from "./Places.ts";
 import { PlanningApi } from "./Planning.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
+import { Protocol } from "./Protocol.ts";
 import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
 import { SellingApi } from "./Selling.ts";
@@ -74,5 +75,5 @@ export class StaffSide extends HttpApi.make("staff")
   .add(CustomerNotesApi, CustomerFilesApi)
   .add(FieldsApi, ProductFieldsApi)
   .middleware(SameOrigin)
-  .middleware(HttpApiMiddleware.ProblemDetails)
+  .middleware(Protocol)
   .prefix("/api") {}

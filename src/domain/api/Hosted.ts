@@ -2,13 +2,14 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HostedFilter, HostedLook, StaffHostedLook } from "../Hosted.ts";
 import { ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ServiceId };
 
 /** What was seen of the domain of a service when it was looked at last. Nothing before the first look. */
@@ -25,7 +26,10 @@ export class StaffHostedApi extends HttpApiGroup.make("staffHosted")
     /** The hosted domains, those of the newest services first: all, those that lead `astray`, or whose `certificates` need care. */
     HttpApiEndpoint.get("list", "/hosted-domains", { query: HostedFilter, success: Page(StaffHostedLook), error }),
     /** Has all hosted domains looked at again now, at most once an hour. */
-    HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error }).annotate(NeedsOfStaff, "services.change"),
+    HttpApiEndpoint.post("lookAgain", "/hosted-domains/looks", { error: limited }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
   )
   .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)

@@ -79,6 +79,18 @@ export const leases = snakeCase.table("leases", {
   until: instant().notNull(),
 });
 
+/**
+ * How often strangers have tried what has a limit. A try is taken from those
+ * that they have, and comes back after a while. The table is not in the log
+ * of the database, as nobody misses it after a crash.
+ */
+export const tries = snakeCase.table("tries", {
+  /** A digest of who tried what, as that can have the address of a person. */
+  subject: bytes().primaryKey(),
+  /** When none is missing any more. */
+  backAt: instant().notNull(),
+});
+
 const transactionId = customType<{ data: string }>({ dataType: () => "xid8" });
 
 /**

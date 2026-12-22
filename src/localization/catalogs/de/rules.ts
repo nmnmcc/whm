@@ -287,7 +287,6 @@ export const rule: Messages["rule"] = {
     "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
   termination_before_suspension: "Dienste können erst gelöscht werden, nachdem sie gesperrt wurden.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
-  too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Eine Authenticator-App ist bereits eingerichtet.",
   totp_wrong: "Der Code ist falsch oder wurde bereits verwendet.",
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
@@ -317,4 +316,23 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung muss angeben, wie zu zahlen ist, etwa auf welches Bankkonto.",
   einvoice_seller_peppol: "Der Verkäufer braucht eine Peppol-ID, um über Peppol zu senden.",
   einvoice_buyer_peppol: "Das Konto braucht eine Peppol-ID, um über Peppol zu empfangen.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "Das gibt es nicht mehr.",
+  unauthorized: "Sie sind nicht oder nicht mehr angemeldet. Bitte melden Sie sich an.",
+  forbidden: {
+    permission: "Dazu haben Sie keine Berechtigung.",
+    owner: "Das ist nur der Person möglich, der das Konto gehört.",
+    in_person: "Das kann nur jeder Mensch für sich selbst tun, kein Programm und niemand in Vertretung.",
+    second_step:
+      "Bitte richten Sie zuerst einen zweiten Schritt für die Anmeldung ein. Bis dahin ist nichts anderes möglich.",
+    network: "Dieser Schlüssel gilt nicht in dem Netz, aus dem der Aufruf kommt.",
+    other_site: "Das kam von einer anderen Website. Es wurde nichts geändert.",
+  },
+  tooMany: (time) => `Sie haben das zu oft versucht. Bitte versuchen Sie es um ${time} erneut.`,
+  unproven: "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
+  unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
+  broken: (code) =>
+    `Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal. Wenn Sie uns danach fragen, nennen Sie den Code ${code}.`,
 };

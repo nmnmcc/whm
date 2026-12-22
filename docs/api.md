@@ -133,15 +133,55 @@ Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is lef
 
 ## Errors
 
-| Status | Body                               | Meaning                                                                   |
-| ------ | ---------------------------------- | ------------------------------------------------------------------------- |
-| 400    | `{"detail": …, "errors": [ … ]}`   | The request does not fit its schema. Each error names its place in `path` |
-| 401    | `{"_tag": "Unauthorized"}`         | There is no valid key, or it may not be used from this address            |
-| 403    | `{"_tag": "Forbidden"}`            | The key may not do this                                                   |
-| 404    | `{"_tag": "NotFound"}`             | There is no such record. Without a body, there is no such address         |
-| 409    | `{"_tag": "Refused", "rule": "…"}` | A rule forbids it. `rule` names it, and the pages have a text for each    |
-| 415    |                                    | The header `Content-Type: application/json` is missing                    |
-| 500    |                                    | An error in wsctl. The log has it                                         |
+An error has a status, and a body in JSON that says what is wrong and what helps:
+
+```json
+{ "_tag": "Refused", "rule": "account_closed", "message": "This account is closed." }
+```
+
+`message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
+Everything else is for your program, and is the same in every language.
+
+| Status | Body                                              | Meaning                                                                                   |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path` |
+| 401    | `{"_tag": "Unauthorized"}`                        | There is no valid key                                                                     |
+| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                        |
+| 404    | `{"_tag": "NotFound"}`                            | There is no such record                                                                   |
+| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                     |
+| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are        |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it                                                        |
+| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
+| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Limits](#limits)                                      |
+| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log   |
+
+Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
+
+### Not allowed
+
+| `why`         | What is in the way                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change` |
+| `network`     | The key works in other networks only, or [nobody](security.md#blocked-networks) in yours gets an answer       |
+| `in_person`   | Only a person can do this for themselves, never a program                                                     |
+| `owner`       | Only the owner of the account can do this                                                                     |
+| `second_step` | The person has to set up a second step for signing in first                                                   |
+| `other_site`  | The header `Origin` [is missing](#as-a-customer), or names another website                                    |
+
+### Find a call in the log
+
+Every answer has the header `traceparent`, as the W3C describes it:
+
+```http
+traceparent: 00-4f2a1b3c5d6e7f8091a2b3c4d5e6f708-00f067aa0ba902b7-01
+```
+
+If something goes wrong in wsctl itself, the first eight characters of the long number are the code that people see and that a
+program finds in `instance`. The [log](operating.md#watching-it) has the cause in a line with `code=4f2a1b3c`.
+
+A call that sends the header `traceparent` itself becomes a part of the trace that it names. So whoever collects traces sees what
+your program and wsctl did for each other in one place.
 
 ## Trying again
 
@@ -157,8 +197,27 @@ harmless. What helps:
 
 ## Limits
 
-There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too, and is refused
-with the rule `too_many_attempts`. Try again after a minute or more. A body can have 2 MiB, apart from attachments.
+There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too. Whoever tries it too
+often gets an answer with status 429, which says when it goes on:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 87
+RateLimit-Policy: "order";q=30;w=3600
+RateLimit: "order";a=0;w=87
+Content-Type: application/json
+
+{
+  "_tag": "TooMany", "policy": "order", "limit": 30, "seconds": 3600, "until": "2026-12-20T13:45:16.553Z",
+  "message": "You have tried this too often. Please try again at 14:46."
+}
+```
+
+Wait for as many seconds as `Retry-After` has. The other two headers are those of
+[a draft of the IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/): this may be done 30 times in 3600
+seconds, and there is another try in 87. Tries come back one by one, not all at once.
+
+A body can have 2 MiB, apart from attachments.
 
 To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
 works as well: an answer that has not changed costs wsctl very little.

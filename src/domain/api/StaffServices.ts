@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Answers, FieldKey } from "../CustomFields.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { MachineAction } from "../Modules.ts";
@@ -30,6 +30,7 @@ import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgr
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ServiceId };
 const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
@@ -147,7 +148,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       params,
       payload: ServiceChange,
       success: Schema.NullOr(InvoiceName),
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,

@@ -108,7 +108,7 @@ export class CurrentPerson extends Context.Service<
  */
 export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { provides: StaffCaller }>()(
   "wsctl/api/StaffIdentity",
-  { error: Unauthorized, security: { staffSession: staffCookie, key: HttpApiSecurity.bearer } },
+  { error: [Unauthorized, Forbidden], security: { staffSession: staffCookie, key: HttpApiSecurity.bearer } },
 ) {}
 
 /** Lets administrators call what their role grants. */

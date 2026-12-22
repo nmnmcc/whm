@@ -2,7 +2,7 @@
  * The pages. Each is rendered here with what it shows, so that it can be read
  * before any script has run, and the browser goes on from there.
  */
-import { Array, Context, DateTime, Duration, Effect, Layer, Option, Record, Schema, String } from "effect";
+import { Array, Cause, Context, DateTime, Duration, Effect, Layer, Option, Record, Schema, String } from "effect";
 import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { KeyValueStore } from "effect/persistence";
@@ -43,6 +43,7 @@ import * as Backend from "./Backend.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
 import { type Admitted, alongside, nobody, policy } from "./Policy.ts";
+import { apology } from "./Protocol.ts";
 import { type Preferences, readingOf, remembering } from "./Reader.ts";
 
 interface Visit {
@@ -165,6 +166,15 @@ const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) 
 const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
 
+/** In place of a page that wsctl could not make, in plain text, as what makes pages may be what does not work. */
+const sorry = (cause: Cause.Cause<unknown>) =>
+  Effect.map(apology(cause), ({ language, text }) =>
+    HttpServerResponse.text(text, {
+      status: 500,
+      headers: { "cache-control": "no-store", "content-language": language },
+    }),
+  );
+
 const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
   side: Side<A, Viewer, Clients, R, Admitting>,
   clients: Context.Context<Clients>,
@@ -196,6 +206,9 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
     if (unwelcome !== null) return elsewhere(unwelcome, 303);
     const { failures, model } = shown.rendered;
+    if (model === undefined) {
+      return yield* sorry(Cause.fromReasons(Array.flatMap(failures, ({ cause }) => cause.reasons)));
+    }
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
@@ -209,7 +222,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       side.folder === "customer" ? Look.ownSheet(url, settings) : "",
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
-      status: model === undefined ? 500 : isClosed ? 503 : isKnown ? status : 404,
+      status: isClosed ? 503 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
         "cache-control": "no-store",
@@ -223,7 +236,12 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       },
     });
     return remembering(request, response);
-  });
+  }).pipe(
+    Effect.catchCauseIf(
+      (cause) => !Cause.hasInterruptsOnly(cause),
+      (cause) => sorry(cause),
+    ),
+  );
 
 /** Answers requests for the pages of a side. */
 const answer = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(

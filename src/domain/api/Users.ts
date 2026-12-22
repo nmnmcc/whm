@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { EmailChange, LinkToken } from "../Credentials.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CustomerId, UserId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
@@ -36,6 +36,7 @@ import {
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const account = { id: CustomerId };
 
 export class SelfApi extends HttpApiGroup.make("self")
@@ -43,8 +44,8 @@ export class SelfApi extends HttpApiGroup.make("self")
     ...signInEndpoints,
     HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }),
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
-    HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error }).middleware(Confirmed),
-    HttpApiEndpoint.post("requestVerification", "/self/verification", { error }),
+    HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error: limited }).middleware(Confirmed),
+    HttpApiEndpoint.post("requestVerification", "/self/verification", { error: limited }),
     /** Shows with the link from the mail that the address is theirs. */
     HttpApiEndpoint.put("verifyEmail", "/self/verification", {
       payload: Schema.Struct({ token: LinkToken }),
@@ -63,7 +64,7 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
     HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(Membership), error }),
-    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error }),
+    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error: limited }),
     /** Goes on in that account. */
     HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }),
     HttpApiEndpoint.delete("leave", "/accounts/:id/membership", { params: account, error }),
@@ -81,7 +82,7 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
       success: Schema.NullOr(InvitationView),
       error,
     }),
-    HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error }),
+    HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error: limited }),
   )
   .middleware(VisitorAccess) {}
 
@@ -91,7 +92,7 @@ export class UsersApi extends HttpApiGroup.make("users")
   .add(
     HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(UserEntry), error }),
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
-    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error })
+    HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error: limited })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
     HttpApiEndpoint.delete("remove", "/users/:id", { params, error })
@@ -105,7 +106,7 @@ export class UsersApi extends HttpApiGroup.make("users")
       params,
       payload: HeardPin,
       success: PinVerdict,
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error })
       .annotate(NeedsOfStaff, "customers.access")

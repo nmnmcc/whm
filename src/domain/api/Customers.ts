@@ -20,7 +20,7 @@ import {
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
@@ -31,6 +31,7 @@ import { EntryLink, EntryRequest } from "../Users.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: CustomerId };
 const contact = { ...params, contactId: ContactId };
 
@@ -40,7 +41,7 @@ const writers = { oneOf: ["customers", "billing", "support"] } as const;
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
     HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
-    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }).annotate(
+    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error: limited }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
@@ -56,7 +57,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
      * Has everything about the account go to another address. An owner who has never signed in does so with that one
      * from then on, and gets a new invitation.
      */
-    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error })
+    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error: limited })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
@@ -77,7 +78,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params,
       payload: AccountMerger,
       success: CustomerId,
-      error: [...error, Forbidden],
+      error: [...limited, Forbidden],
     })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
@@ -129,14 +130,14 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params,
       payload: ContactInput,
       success: ContactId,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
     HttpApiEndpoint.put("editContact", "/customers/:id/contacts/:contactId", {
       params: contact,
       payload: ContactInput,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
@@ -146,7 +147,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     ),
     HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", {
       params: contact,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),

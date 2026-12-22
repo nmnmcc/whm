@@ -3,7 +3,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Cart } from "../Cart.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   CartQuote,
   FoundDomains,
@@ -19,6 +19,7 @@ import { DomainRecord } from "../Whois.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { slug: Slug };
 
 export class StoreApi extends HttpApiGroup.make("store")
@@ -31,7 +32,7 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("findDomains", "/domains", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
@@ -39,16 +40,16 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
     /** What the registry says of a name with an extension that is on sale, such as who has it. */
-    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error })
+    HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "domainSearch"),
     /** What a cart costs. Nothing is ordered. */
-    HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error }),
+    HttpApiEndpoint.post("quote", "/quotes", { query: Look, payload: Cart, success: CartQuote, error: limited }),
   )
   .middleware(VisitorAccess)
   .prefix("/store") {}

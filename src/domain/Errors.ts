@@ -1,7 +1,7 @@
 /**
  * What an operation answers when it is not carried out. None of it is a mistake of wsctl's, which would be reported.
  */
-import { ErrorReporter, Schema } from "effect";
+import { Effect, ErrorReporter, Schema } from "effect";
 
 import { Puzzle } from "./Captcha.ts";
 
@@ -246,7 +246,6 @@ export const ProgramRule = Schema.Literals([
   "time_in_future",
   "time_running",
   "termination_before_suspension",
-  "too_many_attempts",
   "totp_already_on",
   "totp_wrong",
   "upgrade_changes_nothing",
@@ -275,6 +274,12 @@ export const ProgramRule = Schema.Literals([
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);
 export type Rule = typeof Rule.Type;
 
+/** What everyone is told who asked for something that was not done. */
+const spoken = {
+  /** What happened, in the language of whoever reads the answer. It is there for people, and programs go by the other fields. */
+  message: Schema.String.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
+};
+
 /** The operation breaks a rule; nothing was changed. */
 export class Refused extends Schema.TaggedError<Refused, { readonly brand: unique symbol }>()(
   "Refused",
@@ -284,6 +289,7 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     detail: Schema.optionalKey(Schema.String),
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
+    ...spoken,
   },
   { httpApiStatus: 409 },
 ) {
@@ -291,18 +297,16 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
 }
 
 /** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
-export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
-  "NotFound",
-  {},
-  { httpApiStatus: 404 },
-) {
+export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("NotFound", spoken, {
+  httpApiStatus: 404,
+}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
 /** Nobody is signed in, or not any more. */
 export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly brand: unique symbol }>()(
   "Unauthorized",
-  {},
+  spoken,
   { httpApiStatus: 401 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
@@ -311,7 +315,7 @@ export class Unauthorized extends Schema.TaggedError<Unauthorized, { readonly br
 /** A person has to show that they are one first, with the puzzle that comes along. */
 export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: unique symbol }>()(
   "Unproven",
-  { puzzle: Puzzle },
+  { puzzle: Puzzle, ...spoken },
   { httpApiStatus: 428 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
@@ -320,17 +324,61 @@ export class Unproven extends Schema.TaggedError<Unproven, { readonly brand: uni
 /** Whoever is signed in has to show again that it is them before they do this. Then the same call goes through. */
 export class Unconfirmed extends Schema.TaggedError<Unconfirmed, { readonly brand: unique symbol }>()(
   "Unconfirmed",
-  {},
+  spoken,
   { httpApiStatus: 403 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
+/** What keeps someone from doing something. */
+export const Obstacle = Schema.Literals([
+  /** Their role, or what they were given in the account, does not include it. */
+  "permission",
+  /** It is for the owner of the account. */
+  "owner",
+  /** It is for a person: neither for a program, nor for staff in the place of a customer. */
+  "in_person",
+  /** They have to set up a second step before anything else. */
+  "second_step",
+  /** The key does not work in the network that the call comes from. */
+  "network",
+  /** The page of another site had the browser send it. */
+  "other_site",
+]);
+export type Obstacle = typeof Obstacle.Type;
+
 /** Whoever is signed in may not do this. */
 export class Forbidden extends Schema.TaggedError<Forbidden, { readonly brand: unique symbol }>()(
   "Forbidden",
-  {},
+  {
+    why: Obstacle,
+    /** The permissions of which one is enough. There are none if none would help. */
+    needs: Schema.Array(Schema.String).pipe(Schema.withConstructorDefault(Effect.succeed([]))),
+    ...spoken,
+  },
   { httpApiStatus: 403 },
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }
+
+/** It was tried too often. Nothing was done, and the same call goes through later. */
+export class TooMany extends Schema.TaggedError<TooMany, { readonly brand: unique symbol }>()(
+  "TooMany",
+  {
+    /** The name of the limit. */
+    policy: Schema.String,
+    /** How many tries there are in how many seconds. */
+    limit: Schema.Int,
+    seconds: Schema.Int,
+    /** When there is another one. */
+    until: Schema.DateTimeUtc,
+    ...spoken,
+  },
+  { httpApiStatus: 429 },
+) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
+/** Everything that wsctl answers instead of doing what was asked. */
+export const Denial = Schema.Union([Refused, NotFound, Unauthorized, Unproven, Unconfirmed, Forbidden, TooMany]);
+export type Denial = typeof Denial.Type;

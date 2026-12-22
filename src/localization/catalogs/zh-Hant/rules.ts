@@ -236,7 +236,6 @@ export const rule: Messages["rule"] = {
     "範本把清單當作單一文字使用。請將每一項要顯示的內容放在兩個標籤之間，例如 {{#lines}} 和 {{/lines}}。",
   termination_before_suspension: "服務必須先暫停，之後才能刪除。",
   server_full: "沒有可容納此服務的伺服器。",
-  too_many_attempts: "嘗試次數過多，請幾分鐘後再試。",
   totp_already_on: "已設定驗證器。",
   totp_wrong: "驗證碼錯誤或已使用過。",
   upgrade_not_offered: "無法以此方式變更該服務。",
@@ -259,4 +258,21 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung 需要說明付款方式，例如收款的銀行帳戶。",
   einvoice_seller_peppol: "賣方需要 Peppol 識別碼才能透過 Peppol 傳送。",
   einvoice_buyer_peppol: "此帳戶需要 Peppol 識別碼才能透過 Peppol 接收。",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "內容已不存在。",
+  unauthorized: "您尚未登入，或登入已失效。請登入。",
+  forbidden: {
+    permission: "您沒有執行此操作的權限。",
+    owner: "只有帳戶的擁有者才能執行此操作。",
+    in_person: "此操作只能由本人執行，程式或代理人員均不能執行。",
+    second_step: "請先設定登入的第二步驗證。在此之前，您無法執行其他操作。",
+    network: "此金鑰不能在發出呼叫的網路中使用。",
+    other_site: "此請求來自其他網站，操作未執行。",
+  },
+  tooMany: (time) => `嘗試次數過多，請在 ${time} 後再試。`,
+  unproven: "無法確認這是由真人送出的。請再試一次。",
+  unconfirmed: "由於您未確認是本人，操作未執行。",
+  broken: (code) => `我們這邊發生問題，請稍後再試。如需向我們詢問，請提供代碼 ${code}。`,
 };

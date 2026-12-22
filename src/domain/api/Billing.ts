@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
@@ -22,6 +22,7 @@ import {
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const payable = { id: PayableId };
 const payMethod = { id: PayMethodId };
@@ -40,7 +41,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.post("gatherInvoices", "/joint-payments", {
       payload: InvoiceGathering,
       success: JointPaymentId,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.get("jointPayment", "/joint-payments/:id", {
       params: { id: JointPaymentId },
@@ -52,13 +53,13 @@ export class BillingApi extends HttpApiGroup.make("billing")
       params: payable,
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Checkout,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
       payload: Schema.Struct({ payMethodId: PayMethodId }),
       success: Outcome,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }).annotate(
       NeedsOfCustomer,
@@ -66,10 +67,11 @@ export class BillingApi extends HttpApiGroup.make("billing")
     ),
     HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
     /** Answers with the invoice that is to be paid for it. */
-    HttpApiEndpoint.post("buyCredit", "/credit", { payload: CreditPurchase, success: InvoiceId, error }).annotate(
-      NeedsOfCustomer,
-      "billing",
-    ),
+    HttpApiEndpoint.post("buyCredit", "/credit", {
+      payload: CreditPurchase,
+      success: InvoiceId,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
     HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }).annotate(
       NeedsOfCustomer,
@@ -89,7 +91,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.post("keepPayMethod", "/payment-methods", {
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Keeping,
-      error,
+      error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
   )
   .annotate(AreaOfCustomer, "billing")

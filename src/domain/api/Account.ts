@@ -13,11 +13,12 @@ import {
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ContactId };
 
 export class AccountApi extends HttpApiGroup.make("account")
@@ -33,11 +34,11 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.post("addContact", "/account/contacts", {
       payload: ContactInput,
       success: ContactId,
-      error,
+      error: limited,
     })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
-    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error })
+    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
     HttpApiEndpoint.delete("removeContact", "/account/contacts/:id", { params, error }).annotate(
@@ -45,7 +46,7 @@ export class AccountApi extends HttpApiGroup.make("account")
       "contacts",
     ),
     /** Sends the contact another invitation. The one before works no more. */
-    HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error })
+    HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error: limited })
       .annotate(NeedsOfCustomer, "contacts")
       .middleware(Confirmed),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */

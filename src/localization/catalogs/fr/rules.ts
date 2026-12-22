@@ -282,7 +282,6 @@ export const rule: Messages["rule"] = {
     "Le modèle utilise une liste comme un simple texte. Placez ce qui doit être dit de chaque élément entre deux balises, par exemple {{#lines}} et {{/lines}}.",
   termination_before_suspension: "Les services ne peuvent être supprimés qu’après leur suspension.",
   server_full: "Aucun serveur n’a de place pour ce service.",
-  too_many_attempts: "Trop de tentatives. Veuillez patienter quelques minutes.",
   totp_already_on: "Une application d’authentification est déjà configurée.",
   totp_wrong: "Le code est incorrect ou a déjà été utilisé.",
   upgrade_not_offered: "Le service ne peut pas être modifié de cette façon.",
@@ -316,4 +315,23 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung doit indiquer comment payer, par exemple sur quel compte bancaire.",
   einvoice_seller_peppol: "Le vendeur a besoin d’un identifiant Peppol pour envoyer par Peppol.",
   einvoice_buyer_peppol: "Le compte a besoin d’un identifiant Peppol pour recevoir par Peppol.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "Cet élément n’existe plus.",
+  unauthorized: "Vous n’êtes pas connecté, ou ne l’êtes plus. Veuillez vous connecter.",
+  forbidden: {
+    permission: "Vous n’avez pas l’autorisation de faire cela.",
+    owner: "Seul le titulaire du compte peut faire cela.",
+    in_person: "Chacun ne peut faire cela que pour soi-même : ni un programme, ni quelqu’un d’autre à sa place.",
+    second_step:
+      "Veuillez d’abord configurer une deuxième étape de connexion. D’ici là, vous ne pouvez rien faire d’autre.",
+    network: "Cette clé ne fonctionne pas depuis le réseau d’où vient l’appel.",
+    other_site: "Cette demande vient d’un autre site web. Rien n’a été fait.",
+  },
+  tooMany: (time) => `Vous avez essayé trop souvent. Veuillez réessayer à ${time}.`,
+  unproven: "Nous n’avons pas pu vérifier qu’une personne a envoyé ceci. Veuillez réessayer.",
+  unconfirmed: "Rien n’a été fait, car vous n’avez pas confirmé que c’est bien vous.",
+  broken: (code) =>
+    `Une erreur s’est produite de notre côté. Veuillez réessayer plus tard. Si vous nous contactez à ce sujet, indiquez le code ${code}.`,
 };

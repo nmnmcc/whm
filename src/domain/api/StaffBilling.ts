@@ -15,7 +15,7 @@ import {
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
 import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "../Credit.ts";
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import { BillableId, CorrectionId, CustomerId, DisputeId, InvoiceId, PayMethodId, TransactionId } from "../Ids.ts";
 import {
@@ -56,6 +56,7 @@ import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
@@ -328,7 +329,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: customer,
       payload: Schema.Struct({ gateway: GatewayName }),
       success: Keeping,
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "billing.change"),
     HttpApiEndpoint.post("preferPayMethod", "/customers/:id/payment-methods/:method/default", {
       params: payMethod,

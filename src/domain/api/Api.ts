@@ -43,4 +43,7 @@ export class Api extends HttpApi.make("wsctl")
       description: "Billing, provisioning and support.",
       transform: withEvents,
     }),
-  ) {}
+  )
+  // What stands in an address is short, so that all that is wrong with it is found at once.
+  .annotate(HttpApi.ParamsParseOptions, { errors: "all" })
+  .annotate(HttpApi.QueryParseOptions, { errors: "all" }) {}

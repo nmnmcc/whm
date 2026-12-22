@@ -1,6 +1,6 @@
 /** The API with everything that answers it. */
 import { Layer } from "effect";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
+import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
@@ -35,6 +35,7 @@ import { PlacesLive } from "./Places.ts";
 import { PlanningLive } from "./Planning.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
+import * as Protocol from "./Protocol.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
@@ -125,5 +126,5 @@ export const layer = HttpApiBuilder.layer(Api, { openapiPath }).pipe(
     CustomerFilesLive,
     OwnFilesLive,
   ]),
-  Layer.provide([Access.layer, Files.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })]),
+  Layer.provide([Access.layer, Files.layer, Protocol.layer]),
 );
