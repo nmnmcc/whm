@@ -180,8 +180,6 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
   hook_not_encrypted: "O endereço precisa começar com https://.",
-  network_blocked:
-    "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
   only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",
   number_given: "Este número, ou um maior, já foi usado. Os números só aumentam.",
   option_value_not_offered: "Uma das opções escolhidas não está disponível.",
@@ -306,6 +304,8 @@ export const denial: Messages["denial"] = {
     in_person: "Só a própria pessoa pode fazer isto, e não um programa nem alguém no lugar dela.",
     second_step: "Primeiro configure uma segunda etapa para entrar. Até lá, você não pode fazer mais nada.",
     network: "Esta chave não funciona na rede de onde vem a chamada.",
+    blocked:
+      "Este site não pode ser acessado a partir da sua rede. Se você acha que é um engano, entre em contato conosco.",
     other_site: "Isto veio de outro site. Nada foi feito.",
   },
   tooMany: (time) => `Você tentou vezes demais. Tente de novo às ${time}.`,

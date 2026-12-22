@@ -175,8 +175,6 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
   hook_not_encrypted: "The address must begin with https://.",
-  network_blocked:
-    "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   only_staff: "Only we can do this for you. Please write to us.",
   number_given: "This number was given already, or a higher one. Numbers only go up.",
   option_value_not_offered: "One of the chosen options is not available.",
@@ -296,6 +294,7 @@ export const denial: Messages["denial"] = {
     in_person: "Only a person can do this for themselves, neither a program nor anyone who acts for them.",
     second_step: "Please set up a second step for signing in first. Until then you cannot do anything else.",
     network: "This key does not work in the network that the call comes from.",
+    blocked: "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
     other_site: "Another website has sent this, so nothing was done.",
   },
   tooMany: (time) => `You have tried this too often. Please try again at ${time}.`,

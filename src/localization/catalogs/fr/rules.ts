@@ -190,8 +190,6 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "Le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage est injoignable. Veuillez réessayer plus tard.",
   hook_not_encrypted: "L’adresse doit commencer par https://.",
-  network_blocked:
-    "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
   only_staff: "Nous seuls pouvons faire cela pour vous. Veuillez nous écrire.",
   number_given: "Ce numéro, ou un plus élevé, a déjà été attribué. Les numéros ne font qu’augmenter.",
   option_value_not_offered: "L’une des options choisies n’est pas disponible.",
@@ -330,6 +328,8 @@ export const denial: Messages["denial"] = {
     second_step:
       "Veuillez d’abord configurer une deuxième étape de connexion. D’ici là, vous ne pouvez rien faire d’autre.",
     network: "Cette clé ne fonctionne pas depuis le réseau d’où vient l’appel.",
+    blocked:
+      "Ce site n’est pas accessible depuis votre réseau. Si vous pensez qu’il s’agit d’une erreur, veuillez nous contacter.",
     other_site: "Cette demande vient d’un autre site web. Rien n’a été fait.",
   },
   tooMany: (time) => `Vous avez essayé trop souvent. Veuillez réessayer à ${time}.`,

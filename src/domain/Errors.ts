@@ -168,7 +168,6 @@ export const ProgramRule = Schema.Literals([
   "module_settings_incomplete",
   "module_unavailable",
   "module_unreachable",
-  "network_blocked",
   "nothing_to_invoice",
   "number_given",
   "only_staff",
@@ -350,6 +349,8 @@ export const Obstacle = Schema.Literals([
   "second_step",
   /** The key does not work in the network that the call comes from. */
   "network",
+  /** Nobody in the network that the call comes from gets an answer. */
+  "blocked",
   /** The page of another site had the browser send it. */
   "other_site",
 ]);

@@ -16,11 +16,11 @@ const forPrograms = HttpServerResponse.schemaJson(Forbidden);
 const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const { settings } = yield* office;
   const reading = readingOf(request, settings, null);
-  const message = wordingFor(reading, settings).messages.rule.network_blocked;
+  const message = wordingFor(reading, settings).messages.denial.forbidden.blocked;
   const options = { status: 403, headers: { "content-language": reading.language, "cache-control": "no-store" } };
   // People get a page in plain text, as everything else that a page needs is kept from them as well.
   return String.startsWith("/api/")(request.url)
-    ? yield* Effect.orDie(forPrograms(new Forbidden({ why: "network", message }), options))
+    ? yield* Effect.orDie(forPrograms(new Forbidden({ why: "blocked", message }), options))
     : HttpServerResponse.text(message, options);
 });
 

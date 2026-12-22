@@ -194,8 +194,6 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
   hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
-  network_blocked:
-    "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   number_given: "Diese oder eine höhere Nummer wurde bereits vergeben. Nummern steigen nur.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
@@ -331,6 +329,8 @@ export const denial: Messages["denial"] = {
     second_step:
       "Bitte richten Sie zuerst einen zweiten Schritt für die Anmeldung ein. Bis dahin ist nichts anderes möglich.",
     network: "Dieser Schlüssel gilt nicht in dem Netz, aus dem der Aufruf kommt.",
+    blocked:
+      "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
     other_site: "Das kam von einer anderen Website. Es wurde nichts geändert.",
   },
   tooMany: (time) => `Sie haben das zu oft versucht. Bitte versuchen Sie es um ${time} erneut.`,
