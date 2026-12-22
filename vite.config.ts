@@ -14,6 +14,6 @@ export default defineConfig({
     target: browsers,
     // The server writes the tags for them, with those for the language and the page.
     modulePreload: { polyfill: false },
-    rolldownOptions: { input: ["src/customer/main.ts", "src/staff/main.ts"] },
+    rolldownOptions: { input: ["src/components/Early.ts", "src/customer/main.ts", "src/staff/main.ts"] },
   },
 });
