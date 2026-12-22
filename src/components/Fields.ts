@@ -823,6 +823,27 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     );
   };
 
+  /** The same with a choice of none, which stands last. */
+  const optionalRadios = <A extends string>(
+    { path, set, value }: Form.Cell<A | null, Whole>,
+    { none, options, ...labelled }: Offered<A> & { readonly none: string },
+  ) =>
+    radios<string>(
+      {
+        path,
+        value: value ?? noChoice,
+        set: (key) =>
+          set(
+            pipe(
+              options,
+              Array.findFirst((option) => option.value === key),
+              Option.match({ onNone: () => null, onSome: Struct.get("value") }),
+            ),
+          ),
+      },
+      { ...labelled, isColumn: true, options: [...options, { value: noChoice, label: none }] },
+    );
+
   /** The same in one button, for two or three short names. */
   const segments = <A extends string>(cell: Form.Cell<A, Whole>, { hint, label, options }: Offered<A>) =>
     h.div.class("group").children(
@@ -867,8 +888,8 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string) =>
-      h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission)),
+    submit: (label: string, color?: "filled" | "tonal") =>
+      h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, color)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: () => {
       const { known, submission, unsaved } = form;
@@ -924,6 +945,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     drawn,
     switched,
     radios,
+    optionalRadios,
     segments,
     integer: written(integers, noNumber),
     optionalInteger: written(optionally(integers), null),

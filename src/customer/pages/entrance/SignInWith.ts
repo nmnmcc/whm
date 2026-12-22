@@ -2,7 +2,7 @@
 import { Button, LinkButton } from "@nmnmcc/material/Button";
 import { Effect, Redacted, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { explain, Failure } from "#components/Failure";
@@ -55,6 +55,9 @@ const CodeForm = Form.make("CodeForm", {
 });
 
 const Asked = ReturnAnswer.cases.SecondStep;
+const Unknown = ReturnAnswer.cases.Unknown;
+
+const { Checkout } = Router.navigable(CustomerRoute);
 
 const Message = UiSchema.TaggedEnum({
   Answered: { answer: Schema.toType(ReturnAnswer) },
@@ -68,7 +71,8 @@ export const SignInWith = Html.component({
   model: Schema.Struct({
     /** What else they have to show, if anything. */
     asked: Schema.NullOr(Schema.toType(Asked)),
-    isUnknown: Schema.Boolean,
+    /** What they came back for, if they are new here. */
+    unknown: Schema.NullOr(Schema.toType(Unknown)),
     /** How far it is, with the code from the service or with a passkey. */
     progress: Submission,
   }),
@@ -78,7 +82,7 @@ export const SignInWith = Html.component({
   .make({
     init: ($) => {
       const { params, search } = $.props.route;
-      const start = { asked: null, isUnknown: false, progress: pending };
+      const start = { asked: null, unknown: null, progress: pending };
       // Who said no at the service, or came here by hand, has nothing to show.
       return search.code === undefined || search.state === undefined
         ? { ...start, progress: idle }
@@ -99,8 +103,12 @@ export const SignInWith = Html.component({
         ReturnAnswer.match(answer, {
           Entered: ({ next }) =>
             $.run(Leave.make({ to: within(next, CustomerRoute.Home.href()) }).pipe(Command.asNoop)),
-          SecondStep: (asked) => ({ asked, isUnknown: false, progress: idle }),
-          Unknown: () => ({ asked: null, isUnknown: true, progress: idle }),
+          SecondStep: (asked) => ({ asked, unknown: null, progress: idle }),
+          // Who orders makes the account with the order, so there is nothing to choose in between.
+          Unknown: (unknown) =>
+            unknown.next === CustomerRoute.Checkout.href() && $.reads.visit.site.registration !== "closed"
+              ? $.run(Checkout.replace({ search: { with: "elsewhere" } }).pipe(Command.asNoop))
+              : { asked: null, unknown, progress: idle },
         }),
       PasskeyWanted: ($) => {
         const request = $.model.asked?.passkey ?? null;
@@ -117,7 +125,7 @@ export const SignInWith = Html.component({
       },
       Failed: ($, { failure }) => ({ ...$.model, progress: failed(failure) }),
     },
-    view: (h, { asked, isUnknown, progress }) => {
+    view: (h, { asked, progress, unknown }) => {
       const { texts, visit, words } = h.reads;
       const own = texts.entrance.elsewhere;
       const { signIn } = words.messages.entrance;
@@ -154,25 +162,26 @@ export const SignInWith = Html.component({
           }),
         );
 
-      const unknown = h.div.class("stack").children(
-        h.p(own.unknown),
-        visit.site.registration !== "closed" &&
-          h.p(
-            LinkButton(h, {
-              label: own.register,
-              color: "filled",
-              href: CustomerRoute.Register.href({ search: { with: "elsewhere" } }),
-            }),
-          ),
-        h.p(own.connectLater),
-        again,
-      );
+      const beginning = ({ next }: typeof Unknown.Type) =>
+        h.div.class("stack").children(
+          h.p(own.unknown),
+          visit.site.registration !== "closed" &&
+            h.p(
+              LinkButton(h, {
+                label: own.register,
+                color: "filled",
+                href: CustomerRoute.Register.href({ search: { with: "elsewhere", next } }),
+              }),
+            ),
+          h.p(own.connectLater),
+          again,
+        );
 
       const body =
         asked !== null
           ? secondStep(asked)
-          : isUnknown
-            ? unknown
+          : unknown !== null
+            ? beginning(unknown)
             : progress._tag === "Pending"
               ? h.p.attr("role", "status").children(own.working)
               : h.div.class("stack").children(

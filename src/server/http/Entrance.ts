@@ -9,9 +9,11 @@ import { Api } from "#domain/api/Api";
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as FirstOrders from "../FirstOrders.ts";
 import * as Installations from "../Installations.ts";
 import { operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import { told } from "./Orders.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
 
@@ -46,6 +48,11 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
   handlers.handleAll({
     register: ({ payload }) =>
       Effect.flatMap(asStranger(Accounts.register(payload)), (token) => enter("customer", token)),
+    order: Effect.fnUntraced(function* ({ payload }) {
+      const { token, ...placed } = yield* asStranger(FirstOrders.place(payload));
+      yield* enter("customer", token);
+      return told(placed);
+    }),
     signIn: Effect.fnUntraced(function* ({ params: { realm }, payload }) {
       const answer = yield* asStranger(Credentials.signIn(realm, payload));
       if (answer._tag === "SecondStep") return answer;

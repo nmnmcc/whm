@@ -15,6 +15,7 @@ import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
+import * as FirstOrders from "#server/FirstOrders";
 import * as Identities from "#server/Identities";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
@@ -214,7 +215,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(first.parameters.get("code_challenge_method"), "S256");
         assert.strictEqual(first.parameters.get("client_id"), clientId);
         const unknown = yield* arrive(first);
-        assert.strictEqual(unknown.answer._tag, "Unknown");
+        assert.deepStrictEqual(unknown.answer, { _tag: "Unknown", next: "/orders" });
         assert.isNull(unknown.token);
 
         // The code was redeemed with the secret, and with the verifier that only wsctl knew.
@@ -245,6 +246,43 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const [connected] = yield* inquiry(Identities.own((yield* userOf(ada)).id));
         World.isWith(connected, { slug, name: "Example", email: ada });
         assert.isNotNull(connected?.lastUsedAt);
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("makes it together with a first order, or not at all", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        yield* World.setRules({ verifyEmail: true });
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { note } = yield* arrive(yield* visit({ sub: "248289761001" }));
+        const order = {
+          cart: {
+            products: [World.cartProduct(plan)],
+            domains: [],
+            renewals: [],
+            renewedServices: [],
+            promotion: null,
+          },
+          registrant: null,
+          gateway: null,
+          notes: "",
+          referrer: null,
+        };
+        const place = (total: number, back = note) =>
+          FirstOrders.placeFromElsewhere(back, {
+            account: newcomer,
+            order: { ...order, total: World.dollars(total).amount },
+          }).pipe(fromHere);
+        assert.strictEqual(yield* refusal(place(900)), "price_changed");
+        assert.strictEqual(yield* refusal(place(1000, null)), "elsewhere_expired");
+        assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
+        // The service has made sure of the address, so that she need not confirm it before.
+        World.isWith((yield* place(1000)).invoice, { total: 1000 });
+        const again = yield* arrive(yield* visit({ sub: "248289761001" }));
+        assert.strictEqual(again.answer._tag, "Entered");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );

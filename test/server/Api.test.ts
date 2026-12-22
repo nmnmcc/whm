@@ -110,6 +110,7 @@ describe("The contract", () => {
     const open = Array.filter(all, (called) => !Array.contains([...forStaff, ...forCustomers], called));
     assert.deepStrictEqual(Array.map(open, Struct.get("name")), [
       "entrance.register",
+      "entrance.order",
       "entrance.signIn",
       "entrance.requestPasskey",
       "entrance.signInWithPasskey",
@@ -169,6 +170,7 @@ describe("The contract", () => {
       "elsewhere.prove",
       "elsewhere.newcomer",
       "elsewhere.register",
+      "elsewhere.order",
     ]);
   });
 

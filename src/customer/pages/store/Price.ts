@@ -31,8 +31,8 @@ export const Price = Html.component({
   },
 }).make({ init: () => null, update: ($) => $.model, parts: ({ queries }) => queries.quote });
 
-/** What is paid again and again after today, for the product and for its domain. */
-const renewalsOf = (
+/** What is paid again and again after today, for products and for domains. */
+export const renewalsOf = (
   { format }: Wording,
   texts: StoreTexts,
   { currency, domains, products }: CartQuote,

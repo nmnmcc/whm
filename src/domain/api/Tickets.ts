@@ -48,7 +48,7 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     })
       .middleware(UploadLimit)
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "ticket")
+      .annotate(ProvenHuman, ["ticket"])
       .annotate(NeedsOfCustomer, "support"),
     /** A ticket with what both sides have written in it. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
@@ -105,7 +105,7 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
     })
       .middleware(UploadLimit)
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "contact"),
+      .annotate(ProvenHuman, ["contact"]),
     /** A ticket with what both sides have written in it, for who has its key. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/guest-tickets/:number", { params, query, success: TicketView, error }),
     /** Answers in a ticket, for who has its key. */

@@ -52,10 +52,13 @@ export const PlaceForm = Html.component({
   }),
 });
 
-/** An address as it is written in its country, line by line, without the country. */
+/**
+ * An address as it is written in its country, line by line, without the country. With the names of who is there it is one
+ * line that tells everything, for where somebody only has to recognize it.
+ */
 export const WrittenAddress = Html.component({
   name: "WrittenAddress",
-  props: Schema.Struct({ address: Address }),
+  props: Schema.Struct({ address: Address, names: Schema.optionalKey(Schema.Array(Schema.String)) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -65,10 +68,20 @@ export const WrittenAddress = Html.component({
 }).make({
   init: () => null,
   update: ($) => $.model,
-  view: (h) =>
-    Loaded(h, h.reads.words, h.queries.place, (place) =>
-      h.p.class("written").children(Array.join(addressLines(h.props.address, place), "\n")),
-    ),
+  view: (h) => {
+    const { address, names } = h.props;
+    const { words } = h.reads;
+    return Loaded(h, words, h.queries.place, (place) => {
+      const lines = addressLines(address, place);
+      return h.p
+        .class("written")
+        .children(
+          names === undefined
+            ? Array.join(lines, "\n")
+            : Array.join([...names, ...lines, words.format.country(address.country)], " · "),
+        );
+    });
+  },
 });
 
 const autocomplete = {
