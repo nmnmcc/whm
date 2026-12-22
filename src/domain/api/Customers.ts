@@ -18,7 +18,7 @@ import {
   PayerChoice,
   StaffContactView,
 } from "../Accounts.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
@@ -57,18 +57,22 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.close",
     ),
-    /** Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be undone. */
+    /**
+     * Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be
+     * undone. Whoever owned the other one gets into this one, so it needs `customers.access` too.
+     */
     HttpApiEndpoint.post("merge", "/customers/:id/merger", {
       params,
       payload: AccountMerger,
       success: CustomerId,
-      error,
-    }).annotate(NeedsOfStaff, "customers.delete"),
+      error: [...error, Forbidden],
+    })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
     /** Erases the customer. The books keep the invoices and payments as they were issued. It cannot be undone. */
-    HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error }).annotate(
-      NeedsOfStaff,
-      "customers.delete",
-    ),
+    HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
     HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
       params,
       payload: Schema.Struct({ contactId: ContactId }),

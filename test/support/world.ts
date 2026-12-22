@@ -922,9 +922,12 @@ export const addCustomer = (
   name = "Ada Lovelace",
   {
     address = null,
+    isProven = true,
     ...values
   }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
     readonly address?: Address | null;
+    /** Whether the owner has shown that the address is theirs. */
+    readonly isProven?: boolean;
   } = {},
 ) =>
   operation(
@@ -933,7 +936,8 @@ export const addCustomer = (
       const count = yield* writer.$count(tables.customers);
       const email = values.email ?? Email.make(`customer${count}@example.com`);
       const language = values.language ?? "en";
-      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name })).id;
+      const verifiedAt = isProven ? yield* DateTime.now : null;
+      const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, verifiedAt })).id;
       const kept = yield* Effect.orDie(verifyArea(address));
       const stored = yield* known(
         first(

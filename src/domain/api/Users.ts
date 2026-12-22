@@ -83,7 +83,9 @@ export class UsersApi extends HttpApiGroup.make("users")
     HttpApiEndpoint.put("edit", "/users/:id", { params, payload: UserEdit, error })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
-    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }).annotate(NeedsOfStaff, "customers.delete"),
+    HttpApiEndpoint.delete("remove", "/users/:id", { params, error })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
     HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),

@@ -73,11 +73,12 @@ export const Standing = Html.component({
               },
             }),
           visit.may("customers.delete") && [
-            LinkButton(h, {
-              label: texts.customers.merge.open,
-              href: StaffRoute.Customer.href({ params: { id }, search: { form: "merge" } }),
-              color: "outlined",
-            }),
+            visit.may("customers.access") &&
+              LinkButton(h, {
+                label: texts.customers.merge.open,
+                href: StaffRoute.Customer.href({ params: { id }, search: { form: "merge" } }),
+                color: "outlined",
+              }),
             h.div.class("action danger").children(
               LinkButton(h, {
                 label: texts.customers.erase.open,

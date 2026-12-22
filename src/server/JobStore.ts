@@ -1,6 +1,8 @@
 /**
  * Jobs wait in the database, so all of what they say is sealed there, including one-time links in mails. Only the
- * records and the addresses that a job names stand beside it, so that it is found once one of them is erased.
+ * records and the addresses that a job names stand beside it, so that it is found once one of them is erased. They are
+ * no digests made with a key: those of a key that is gone would match nothing, and erasing would overlook them in
+ * silence. The same names stand in the tables of customers, people and mails anyway.
  */
 import { Array, Effect, Redacted, Result, Schema, String } from "effect";
 

@@ -242,7 +242,8 @@ export const Customer = Html.component({
       const headlineOf = ({ name }: Found): string | null => {
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
-        return visit.may("customers.delete") ? { merge, erase }[search.form].title(name) : null;
+        const isAllowed = visit.may("customers.delete") && (search.form === "erase" || visit.may("customers.access"));
+        return isAllowed ? { merge, erase }[search.form].title(name) : null;
       };
 
       return CustomerPage(h, h.reads, customer, "Customer", (found) =>

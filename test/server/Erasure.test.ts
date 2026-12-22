@@ -13,6 +13,7 @@ import { Job } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import { Phone } from "#domain/Phone";
 import { CurrencyCode, Email } from "#domain/Text";
+import { ContactPermission } from "#domain/Vocabulary";
 import * as Affiliates from "#server/Affiliates";
 import * as Attachments from "#server/Attachments";
 import * as Billing from "#server/Billing";
@@ -512,6 +513,20 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.deepStrictEqual(Array.map(people, Struct.get("name")), ["Zenobia Quill"]);
       assert.isNull((yield* read.query.tickets.findFirst({ where: { id: theirs.id } }))?.contactId);
+    }),
+  );
+
+  test.effect("let in by a mail alone whoever has not shown that the address is theirs", () =>
+    Effect.gen(function* () {
+      const { id: remaining } = yield* World.addCustomer("Zenobia Quill", { email });
+      yield* Desk.addContact(remaining, { email: contactEmail, permissions: [] });
+      const { id: stranger } = yield* World.addCustomer("Zenobia Quill", { email: contactEmail, isProven: false });
+      const told = yield* Desk.telling(operation(Erasure.merge(stranger, remaining)));
+      assert.deepStrictEqual(told, ["AccountInvitation to Contact"]);
+      const { read } = yield* Database;
+      const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
+      assert.strictEqual(people.length, 1);
+      World.isWith(people[0], { userId: null, canSignIn: true, permissions: ContactPermission.literals });
     }),
   );
 

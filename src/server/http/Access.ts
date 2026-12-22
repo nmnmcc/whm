@@ -32,7 +32,7 @@ import {
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, Unauthorized, Unconfirmed } from "#domain/Errors";
-import { grants } from "#domain/Permission";
+import { grants, type Need } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
@@ -259,6 +259,13 @@ const humanCheck = Layer.effect(
       }),
   ),
 );
+
+/** Makes sure that an administrator may do what they ask for, where that needs more than the call by itself. */
+export const permitted = Effect.fnUntraced(function* (...needs: ReadonlyArray<Need>) {
+  const { session } = yield* CurrentStaff;
+  if (!Array.every(needs, (needed) => grants(session.permissions, needed))) return yield* new Forbidden();
+  return session;
+});
 
 export const layer = Layer.mergeAll(
   staffIdentity,

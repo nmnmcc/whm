@@ -441,8 +441,10 @@ export const merge = Effect.fn("Erasure.merge")(function* (mergedId: CustomerId,
 
 /**
  * Lets the people of the account that is merged into the one that remains. Its
- * owner becomes a contact with every right. Who has a place there already
- * keeps that, and what they have asked and said follows them.
+ * owner becomes a contact with every right, and comes in by a mail if nothing
+ * has shown yet that their address is theirs: anybody can sign up with the name
+ * and the address of a customer. Who has a place there already keeps that, and
+ * what they have asked and said follows them.
  */
 const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Customer) {
   const writer = yield* Writer;
@@ -456,9 +458,15 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
   if (merged.ownerId !== remaining.ownerId) {
     const owner = yield* known(first(writer.select().from(users).where(eq(users.id, merged.ownerId))));
     const place = placeOf(owner.id, owner.email);
-    const rights = { userId: owner.id, canSignIn: true, permissions: ContactPermission.literals };
-    if (place === undefined) {
-      const { id } = yield* known(
+    const isProven = owner.verifiedAt !== null;
+    const rights = {
+      userId: isProven ? owner.id : null,
+      canSignIn: true,
+      permissions: ContactPermission.literals,
+    };
+    const contact =
+      place ??
+      (yield* known(
         first(
           writer
             .insert(contacts)
@@ -468,14 +476,12 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
               customerId: remaining.id,
               copies: [],
             })
-            .returning({ id: contacts.id }),
+            .returning(),
         ),
-      );
-      yield* Support.handOver(merged.id, id);
-    } else {
-      if (place.userId === null) yield* writer.update(contacts).set(rights).where(eq(contacts.id, place.id));
-      yield* Support.handOver(merged.id, place.id);
-    }
+      ));
+    if (place?.userId === null) yield* writer.update(contacts).set(rights).where(eq(contacts.id, place.id));
+    if (contact.userId === null && !isProven) yield* Credentials.inviteContact(contact);
+    yield* Support.handOver(merged.id, contact.id);
   }
 
   const coming = yield* writer.select().from(contacts).where(eq(contacts.customerId, merged.id));

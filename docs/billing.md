@@ -999,13 +999,15 @@ Some people sign up twice. **Merge with another account** on the page of a custo
 other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices, payments, credit,
 quotes, tickets, mails, notes, files, projects, contacts and payment methods. Invoices keep the name and address that they
 were issued with. The owner of the account that goes becomes a contact of the one that remains, with every
-permission, unless they are in it already. Then the other account is no more. This cannot be undone.
+permission, unless they are in it already. If they have never shown that their address is theirs, they get an invitation there
+instead. Then the other account is no more. This cannot be undone.
 
 What an account can have only once is that of the one that remains: its details, its group and its settings, the payment
 method charged by default, and its code as an affiliate, which gets what the other one has earned.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
-they may still have the name of the account that is gone. It needs the permission to **Delete** customers.
+they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
+an account by it, the one to **Decide who can sign in and who gets mails**.
 
 ## Customer groups
 

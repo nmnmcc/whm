@@ -433,7 +433,7 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 Two duties meet when a customer wants to be forgotten. Article 17 of the GDPR gives them the right to it, and tax law wants
 your invoices for years. The same article settles it: the right ends where a law obliges you to keep something (paragraph 3
 (b)). So wsctl erases the person and keeps the books, as they were issued. It needs the permission to **Delete** customers,
-and it cannot be undone.
+wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 
 | What                                                                                                              | What becomes of it                                                  | Why                                                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
