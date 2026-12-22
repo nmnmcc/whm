@@ -63,7 +63,6 @@ const shape: Readonly<Record<Shape, string>> = {
   phone:
     "Enter the number as it is dialled in the country of the address, or with + and the country calling code, such as +81 3 1234 5678.",
   promotion_code: "Use only letters, digits, hyphens and underscores.",
-  payment_reference: "Enter the number that the bank or the payment provider gave this payment.",
   readable: "This contains characters that cannot be read.",
   return_address:
     "Enter an address that begins with https://, or with http://localhost on your own computer, and has no #.",
@@ -95,7 +94,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "Choose exactly one file.",
   measurement_id: "Enter a measurement ID, such as G-ABC123DEF4.",
   month: "Enter a month, such as 2027-04.",
-  publishable_key: "Enter the publishable key, which begins with pk_.",
   script: "Enter only the code, without <script> and </script>.",
   zone: "Choose a time zone.",
 };
@@ -330,14 +328,10 @@ export const common = {
   /** Why something could not be shown or done, apart from the rules. */
   failure: {
     title: "Something went wrong",
-    missing: "This does not exist any more.",
-    forbidden: "You do not have permission to do this.",
     invalid: "Something in the form is not right. Please check what you entered.",
-    tooMany: "That was too much at once. Please wait a moment.",
+    tooLarge: "What you sent is too large.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
-    unproven: "We could not make sure that a person sent this. Please try again.",
-    unconfirmed: "Nothing was done, because you have not confirmed that it is you.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Please fill this in.",

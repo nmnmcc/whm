@@ -585,6 +585,25 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
       { autocomplete: "off" },
     );
 
+  /**
+   * A secret of several lines, such as a key. It can be seen while it is
+   * pasted, as a key is not typed, and is never shown once it is stored.
+   */
+  const secretArea = (
+    { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
+    { isStored, ...options }: Labelled & { readonly isStored: boolean },
+  ) =>
+    plainly(
+      {
+        path,
+        value: value === undefined ? "" : Redacted.value(value),
+        set: (next) => set(String.trim(next) === "" ? undefined : Redacted.make(next)),
+      },
+      { ...options, hint: options.hint ?? (isStored ? common.stored : undefined) },
+      !isStored,
+      { multiline: true, rows: 4, autocomplete: "off" },
+    );
+
   /** Entries in one line, with spaces or commas between them. */
   const series = <A>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
@@ -866,6 +885,7 @@ export const of = <M, Whole extends object>(h: Html.H<M>, words: Wording, form: 
     newPassword,
     password,
     secret,
+    secretArea,
     series,
     /** Whole numbers in one line, with spaces or commas between them. */
     integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>

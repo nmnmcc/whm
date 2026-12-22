@@ -4,6 +4,7 @@ import { Array, Effect, Ref, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, JointPaymentId } from "#domain/Ids";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, ofAccount } from "#server/Operation";
@@ -51,7 +52,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const before = yield* viewOf(customerId, id);
       World.isWith(before, { balance: World.dollars(6000) });
       assert.deepStrictEqual(before.ways?.gateways[0]?.gateway, "stripe");
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       assert.include(yield* Ref.get(calls), "checkout INV-1, INV-2, INV-3");
 
       yield* World.tell(paid(id, 6000), paid(id, 6000));
@@ -77,7 +78,10 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       yield* World.tell(paid(id, 6000));
       assert.deepStrictEqual(yield* statuses(ids), ["paid", "paid", "paid"]);
       assert.strictEqual(yield* World.creditOf(customerId), 2000);
-      assert.strictEqual(yield* answerOf(Payments.checkout({ customerId, id }, "stripe")), "invoice_not_unpaid");
+      assert.strictEqual(
+        yield* answerOf(Payments.checkout({ customerId, id }, "stripe", computer)),
+        "invoice_not_unpaid",
+      );
     }),
   );
 
@@ -88,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const theirs = yield* invoiceFor(other, 1000);
       assert.strictEqual(yield* answerOf(gather(customerId, [theirs])), "NotFound");
       assert.strictEqual(yield* answerOf(viewOf(other, id)), "NotFound");
-      assert.strictEqual(yield* answerOf(Payments.checkout({ customerId: other, id }, "stripe")), "NotFound");
+      assert.strictEqual(yield* answerOf(Payments.checkout({ customerId: other, id }, "stripe", computer)), "NotFound");
       assert.strictEqual(yield* answerOf(World.onAccount(other, Billing.payFromCredit(id))), "NotFound");
       yield* World.tell(paid(id, 6000));
       assert.strictEqual(yield* answerOf(gather(customerId, ids)), "invoice_not_unpaid");
@@ -119,7 +123,10 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
         Array.map(held, ({ hold }) => hold?._tag),
         ["Payment", "Payment", "Payment"],
       );
-      assert.strictEqual(yield* answerOf(Payments.checkout({ customerId, id }, "stripe")), "payment_under_way");
+      assert.strictEqual(
+        yield* answerOf(Payments.checkout({ customerId, id }, "stripe", computer)),
+        "payment_under_way",
+      );
       World.isWith(yield* viewOf(customerId, id), { ways: null });
       const failed = { _tag: "Failed", ...named, reason: "The account is closed." } as const;
       yield* World.tell(failed, failed);

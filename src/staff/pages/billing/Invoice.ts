@@ -144,7 +144,7 @@ export const Invoice = Html.component({
                         h.a
                           .attr("href", StaffRoute.Transaction.href({ params: { id: payment.id } }))
                           .children(format.day(paidOn)),
-                        wayOf(payment, messages),
+                        wayOf(payment, messages, words.naming),
                         isStruck && Badge(h, "quiet", billing.money.struck),
                       ),
                     h.div.class("faint small").children(reference),
@@ -221,7 +221,7 @@ export const Invoice = Html.component({
           // A draft has the day on which it was written, and gets the one that counts when it is issued.
           [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
           [document.dueOn, Day(h, words, dueOn)],
-          [messages.common.payMethods.way, gateway === null ? null : moduleName(gateway, messages)],
+          [messages.common.payMethods.way, gateway === null ? null : moduleName(gateway, words.naming)],
           [own.awaited, hold?._tag === "Payment" ? Day(h, words, hold.until) : null],
           [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
           [document.paidOn, paidOn === null ? null : Day(h, words, paidOn)],

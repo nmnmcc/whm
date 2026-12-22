@@ -282,8 +282,10 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const explained = yield* answerOf(`/staff${path}`, yield* staff, "PUT", unlocked);
       assert.deepStrictEqual([told.status, explained.status], [409, 409]);
       const rule = "module_unreachable";
-      assert.deepStrictEqual(yield* refusalIn(told.body), new Refused({ rule }));
-      assert.deepStrictEqual(yield* refusalIn(explained.body), new Refused({ rule, detail: "No answer." }));
+      const toCustomer = yield* refusalIn(told.body);
+      assert.deepStrictEqual([toCustomer.rule, toCustomer.detail], [rule, undefined]);
+      const toStaff = yield* refusalIn(explained.body);
+      assert.deepStrictEqual([toStaff.rule, toStaff.detail], [rule, "No answer."]);
     }),
   );
 
@@ -293,7 +295,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const ask = statusOf(`/domains/${domain.id}/information`, cookie);
       const answers = yield* Effect.forEach(Array.range(1, 61), () => ask);
       assert.deepStrictEqual(Array.dedupe(Array.take(answers, 60)), [200]);
-      assert.strictEqual(answers[60], 409);
+      assert.strictEqual(answers[60], 429);
     }),
   );
 

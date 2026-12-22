@@ -4,6 +4,7 @@ import { Array, Effect, Ref, String, Struct } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { HoldInput } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Holds from "#server/Holds";
@@ -80,7 +81,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       const { id: method } = yield* known(Effect.map(inquiry(Payments.methodsOf(customerId)), (methods) => methods[0]));
       yield* World.tell({ _tag: "Pending", payableId: id, reference: "debit-1" });
       const answers = yield* Effect.all([
-        answerOf(Payments.checkout({ customerId, id }, "stripe")),
+        answerOf(Payments.checkout({ customerId, id }, "stripe", computer)),
         answerOf(Payments.pay({ customerId, id }, method)),
         answerOf(Payments.collect(id, method)),
         answerOf(World.onAccount(customerId, Billing.payFromCredit(id))),

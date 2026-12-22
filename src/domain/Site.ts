@@ -10,6 +10,7 @@ import { OtherSignIn } from "./Identities.ts";
 import { NetworkIssueId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
+import { NamedModules } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
@@ -86,6 +87,11 @@ export const SiteView = Schema.Struct({
   /** Whether staff keep projects, and whether customers see theirs. */
   projects: Schema.Boolean,
   projectsShown: Schema.Boolean,
+  /**
+   * The payment providers and tax authorities of plugins that were ever set
+   * up, which payments and answers name. Those that never were stay unnamed.
+   */
+  modules: NamedModules,
   /** What accounts receive of their documents unless they choose, and what they can choose. */
   einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
 });

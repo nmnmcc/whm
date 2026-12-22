@@ -4,14 +4,14 @@ import { Multipart } from "effect/http";
 import { HttpApiMiddleware, HttpApiSchema } from "effect/http-api";
 
 import type { Actor } from "../Actor.ts";
-import { Refused } from "../Errors.ts";
+import { TooMany } from "../Errors.ts";
 import { besideFiles, type FilePurpose } from "../Files.ts";
 
 /** Limits how much a request can bring to what the operator accepts, and how often anyone but staff brings something. */
 export class UploadLimit extends HttpApiMiddleware.Service<UploadLimit, { requires: Actor }>()(
   "wsctl/api/UploadLimit",
   {
-    error: Refused,
+    error: TooMany,
   },
 ) {}
 

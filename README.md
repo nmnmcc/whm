@@ -27,8 +27,9 @@ The demo is no video and no shared server: it is all of wsctl, with PostgreSQL i
   many currencies as you like, orders that are accepted by rule or by hand.
 - **Billing.** Invoices without gaps in their numbers, recurring and prorated, with taxes that are added or included;
   credit, late fees, refunds, quotes, upgrades and downgrades, documents as PDF in every script.
-- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless and bank transfer. Kept payment methods, such as cards and
-  mandates for direct debit, are charged when an invoice is due.
+- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless, Alipay, WeChat Pay, UnionPay and bank transfer, as
+  plugins beside which others can be installed. Kept payment methods, such as cards and mandates for direct debit, are
+  charged when an invoice is due.
 - **Automation.** Hosting accounts at cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin;
   machines at Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers at Pterodactyl; domains at
   Namecheap, NameSilo and ResellerClub; suspension, reactivation and termination by your rules.
@@ -95,6 +96,9 @@ Copyright © the wsctl contributors.
 
 wsctl is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
 License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
+
+A plugin runs in wsctl and forms one program with it, so it is under the same license or one compatible with it, as
+[Writing a plugin](docs/plugins.md#the-license) says.
 
 If you let people use a changed wsctl over a network, section 13 of the license asks you to offer them its source. Every
 page links to the source for this reason: point that link at yours with `WSCTL_SOURCE_URL`.

@@ -560,7 +560,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Keep the module log for",
-      help: "Calls to panels, registrars and payment providers, failed work, what notifications sent, and the days of the daily work.",
+      help: "Calls to panels, registrars and payment providers, failed work, errors of wsctl, what notifications sent, and the days of the daily work.",
     },
     deleteActivitiesAfter: {
       label: "Delete entries of the activity log after",
@@ -704,16 +704,11 @@ export const settings: Messages["settings"] = {
 };
 
 export const modules: Messages["modules"] = {
-  bankTransfer: "Bank transfer",
   setting: {
-    accessToken: "Access token",
     account: "Account",
     apiKey: "API key",
-    apiLoginId: "API login ID",
     apiUser: "API user",
     bridge: "Network bridge",
-    clientId: "Client ID",
-    clientSecret: "Client secret",
     clientIp: "IP address of this server",
     clone: "Virtual machine to clone",
     cloudInit: "Use cloud-init",
@@ -729,17 +724,14 @@ export const modules: Messages["modules"] = {
     startup: "Startup command",
     swapMegabytes: "Swap (MB)",
     cores: "CPU cores",
-    currency: "Currency",
     customerId: "Customer ID",
     dedicatedIp: "Dedicated IP address",
     diskGigabytes: "Disk (GB)",
     guest: "Type of guest",
-    instructions: "Payment instructions",
     ip: "IP address",
     image: "Image",
     ips: "IPv4 addresses",
     keepDns: "Keep the DNS zone",
-    keepMethods: "Keep payment methods for renewals",
     location: "Location",
     locationId: "Location ID",
     memoryMegabytes: "Memory (MB)",
@@ -752,7 +744,6 @@ export const modules: Messages["modules"] = {
     planId: "Plan ID",
     planName: "Plan name",
     projectId: "Project ID",
-    publishableKey: "Publishable key",
     serverType: "Server type",
     reseller: "Reseller account",
     resellerAccounts: "Accounts of the reseller",
@@ -761,27 +752,13 @@ export const modules: Messages["modules"] = {
     oversell: "Overselling",
     resellerId: "Reseller ID",
     sandbox: "Test environment",
-    secret: "Secret",
-    secretKey: "Secret key",
     serverId: "Server ID",
     start: "Start after creation",
     storage: "Storage",
     template: "Container template",
     virtualization: "Virtualization",
-    transactionKey: "Transaction key",
-    webhookId: "Webhook ID",
-    webhookSecret: "Webhook signing secret",
   },
   help: {
-    "authorizenet.apiLoginId":
-      "In the Merchant Interface under Account › Settings › API Credentials and Keys, together with a new transaction key.",
-    "authorizenet.currency":
-      "The one currency of your account at Authorize.net. Invoices in others can only be paid with it if the way converts them.",
-    "authorizenet.keepMethods":
-      "Saved cards and bank accounts are kept in customer profiles at Authorize.net, and renewals are then charged automatically.",
-    "authorizenet.sandbox": "Uses apitest.authorize.net, which requires a separate account.",
-    "banktransfer.instructions":
-      "Bank, account holder, account number or IBAN, and whatever else is needed for the transfer.",
     "cpanel.dedicatedIp": "Every account gets a free IP address of the server.",
     "cpanel.keepDns":
       "When the account is deleted, its domain stays in the DNS of the server, for instance for mail elsewhere.",
@@ -796,35 +773,19 @@ export const modules: Messages["modules"] = {
     "directadmin.reseller":
       "Customers can create and manage accounts of their own. The package is then a reseller package, and the IP address stays empty.",
     "enhance.plan": "Name of a hosting plan of your organisation in Enhance. It holds all limits of the subscription.",
-    "gocardless.accessToken": "An access token of GoCardless with read and write access.",
-    "gocardless.sandbox": "Uses api-sandbox.gocardless.com, which requires a separate account.",
-    "gocardless.webhookSecret":
-      "Create a webhook endpoint at GoCardless with the address from above. Then copy its secret.",
     "hestiacp.ip": "Leave it empty to let HestiaCP choose the address.",
     "hestiacp.package": "Name of a package in HestiaCP. It holds all limits of the account.",
     "hetzner.image": "The image from which machines are made and reinstalled, such as ubuntu-24.04.",
     "hetzner.location": "Where machines are made, such as nbg1.",
     "hetzner.serverType": "Such as cpx22. A machine gets its cores, memory and disk from it.",
-    "hmrc.clientId":
-      "In the HMRC Developer Hub at your application, with the secret. It needs the API “Check a UK VAT number”, version 2.",
-    "hmrc.sandbox": "Uses test-api.service.hmrc.gov.uk, which only knows invented numbers.",
     "interworx.ip": "Leave it empty to use the IP address of the server.",
     "interworx.package": "Name of a SiteWorx package in NodeWorx. Its limits are copied into the account.",
-    "mollie.apiKey":
-      "In the Mollie Dashboard under Developers › API keys. A test key, which begins with test_, makes payments that are only tried.",
-    "mollie.keepMethods":
-      "The first payment of a customer leaves a mandate at Mollie, from which renewals are then charged automatically. Mollie then offers only the ways to pay that it can charge again, and checks a card that is added without paying with a payment of nothing.",
     "namecheap.account": "The account in which domains are registered. Leave it empty if it is that of the API user.",
     "namecheap.apiKey": "In your Namecheap account under Profile > Tools > API Access.",
     "namecheap.clientIp": "Public IPv4 address of this server. Add it to the whitelist under API Access as well.",
     "namecheap.sandbox": "Uses sandbox.namecheap.com, which requires a separate account.",
     "namesilo.apiKey": "In your NameSilo account under API Manager. Restrict the key to the IP address of this server.",
     "namesilo.sandbox": "Uses ote.namesilo.com, which requires a separate API key.",
-    "paypal.keepMethods":
-      "PayPal accounts that customers approve are kept at PayPal, and their renewals are then charged automatically. PayPal has to allow the app to save payment methods.",
-    "paypal.clientId": "In the PayPal Developer Dashboard under Apps & Credentials, together with the secret.",
-    "paypal.webhookId":
-      "Create a webhook in the same app with the address and the events from above. Then copy its ID.",
     "plesk.ip": "Leave it empty to use the IP address of the server.",
     "plesk.reseller":
       "Customers can create and manage customers of their own. The service plan is then a reseller plan, and the IP address stays empty.",
@@ -849,13 +810,6 @@ export const modules: Messages["modules"] = {
     "solusvm1.planName": "The name of the plan in SolusVM. A machine gets its resources from it.",
     "solusvm2.osId": "The OS image from which machines are made and reinstalled.",
     "solusvm2.projectId": "A project of the user whose token wsctl uses. All machines are made in it.",
-    "stripe.keepMethods":
-      "Cards and bank accounts that customers pay with are kept at Stripe, and their renewals are then charged automatically.",
-    "stripe.publishableKey":
-      "Next to the secret key, beginning with pk_. With it, customers pay in a form of Stripe on your pages, with whatever Stripe offers for the amount and their country. Without it, they pay on a page of Stripe.",
-    "stripe.secretKey": "In the Stripe Dashboard under Developers > API keys. It begins with sk_ or rk_.",
-    "stripe.webhookSecret":
-      "Create a webhook endpoint in the Stripe Dashboard with the address and the events from above. Then copy its signing secret, which begins with whsec_.",
     "virtualizor.cores": "Leave it empty to take it from the plan.",
     "virtualizor.memoryMegabytes": "Leave it empty to take it from the plan.",
     "virtualizor.osId": "The OS template from which machines are made and reinstalled.",

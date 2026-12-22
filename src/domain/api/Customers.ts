@@ -24,7 +24,7 @@ import {
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
@@ -36,6 +36,7 @@ import { EntryLink, EntryRequest } from "../Users.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: CustomerId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const contact = { ...params, contactId: ContactId };
@@ -45,27 +46,37 @@ const writers = { oneOf: ["customers", "billing", "support"] } as const;
 
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
+    /** The customers, in the order that is wished for, the newest first without a wish. */
     HttpApiEndpoint.get("list", "/customers", {
       query: CustomerFilter,
       success: CustomerOrder.Part(CustomerEntry),
       error,
     }),
+    /** The countries and the products by which the list of customers can be narrowed down. */
     HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
     /** Some customers for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }),
+    /** Puts several customers into a group, or takes them out of theirs. The answer names those that were refused. */
     HttpApiEndpoint.post("group", "/customer-groupings", {
       payload: Grouping,
       success: Refusals(CustomerId),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
-    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }).annotate(
+    /**
+     * Makes a customer. The account belongs to the person with the address, and somebody new gets a mail in which they
+     * choose a password.
+     */
+    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error: limited }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
     /** The custom fields of customers, as staff fill them in. */
     HttpApiEndpoint.get("fields", "/customer-fields/asked", { success: Schema.Array(AskedField), error }),
+    /** A customer: who they are, and what is agreed with them. */
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
+    /** What a customer has, has paid and owes. */
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
+    /** Changes who a customer is, and what is agreed with them. */
     HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -74,9 +85,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
      * Has everything about the account go to another address. An owner who has never signed in does so with that one
      * from then on, and gets a new invitation.
      */
-    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error })
+    HttpApiEndpoint.put("changeEmail", "/customers/:id/email", { params, payload: EmailChange, error: limited })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Marks a customer as active or inactive. An account that was closed is open again then. */
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,
       payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),
@@ -95,7 +107,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       params,
       payload: AccountMerger,
       success: CustomerId,
-      error: [...error, Forbidden],
+      error: [...limited, Forbidden],
     })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
@@ -103,6 +115,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
+    /** Gives the account to one of its contacts, who is its owner from then on. */
     HttpApiEndpoint.put("handOver", "/customers/:id/owner", {
       params,
       payload: Schema.Struct({ contactId: ContactId }),
@@ -110,6 +123,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /**
+     * Begins a session in the account, as its owner would have one. The log names the administrator with all that is
+     * done in it.
+     */
     HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
     /** Makes a link with which a program of the operator, such as a portal, lets someone in whom it knows already. */
     HttpApiEndpoint.post("makeEntryLink", "/customers/:id/entry-links", {
@@ -120,6 +137,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     })
       .annotate(NeedsOfStaff, "customers.act")
       .middleware(Confirmed),
+    /** What the customer has agreed to or taken back, and when. */
     HttpApiEndpoint.get("consents", "/customers/:id/consents", {
       params,
       success: Schema.Array(ActivityEntry),
@@ -138,33 +156,38 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Everyone besides the owner who gets into the account or gets mails about it. */
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),
       error,
     }),
+    /** Adds a contact to the account, and invites them if they are to sign in. */
     HttpApiEndpoint.post("addContact", "/customers/:id/contacts", {
       params,
       payload: ContactInput,
       success: ContactId,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Changes who a contact is, what they may do and which mails they get. */
     HttpApiEndpoint.put("editContact", "/customers/:id/contacts/:contactId", {
       params: contact,
       payload: ContactInput,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Removes a contact, who gets no further into the account. */
     HttpApiEndpoint.delete("removeContact", "/customers/:id/contacts/:contactId", { params: contact, error }).annotate(
       NeedsOfStaff,
       "customers.access",
     ),
+    /** Sends a contact who has not signed in yet a new invitation. */
     HttpApiEndpoint.post("inviteContact", "/customers/:id/contacts/:contactId/invitation", {
       params: contact,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
@@ -186,21 +209,26 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: Schema.Array(CustomerCard),
       error,
     }).annotate(NeedsOfStaff, writers),
+    /** What tells a customer from others where staff choose one. */
     HttpApiEndpoint.get("card", "/customer-cards/:id", { params, success: CustomerCard, error }).annotate(
       NeedsOfStaff,
       writers,
     ),
+    /** The groups of customers. */
     HttpApiEndpoint.get("groups", "/customer-groups", { success: Schema.Array(GroupView), error }),
+    /** Adds a group of customers. */
     HttpApiEndpoint.post("addGroup", "/customer-groups", {
       payload: GroupInput,
       success: CustomerGroupId,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Changes a group of customers, and with it what holds for everyone in it. */
     HttpApiEndpoint.put("editGroup", "/customer-groups/:id", {
       params: { id: CustomerGroupId },
       payload: GroupInput,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Deletes a group. Its customers stay, and are in no group then. */
     HttpApiEndpoint.delete("removeGroup", "/customer-groups/:id", { params: { id: CustomerGroupId }, error }).annotate(
       NeedsOfStaff,
       "customers.delete",

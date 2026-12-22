@@ -57,7 +57,6 @@ const shape: Readonly<Record<Shape, string>> = {
     "毎年 1 から始める場合は {YEAR}、毎月の場合は {MONTH} も必要です。ないと、同じ番号が 2 回使われてしまいます。",
   phone: "住所の国で使う番号か、＋と国番号から始まる番号を入力してください（例：+81 3 1234 5678）。",
   promotion_code: "文字、数字、ハイフン、アンダースコアだけが使えます。",
-  payment_reference: "銀行または決済サービスがこの入出金に付けた番号を入力してください。",
   readable: "読み取れない文字が含まれています。",
   return_address:
     "https:// で始まるアドレス（自分のコンピューター上では http://localhost も可）を、# を含めずに入力してください。",
@@ -88,7 +87,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "ファイルを 1 つだけ選んでください。",
   measurement_id: "G-ABC123DEF4 のような測定 ID を入力してください。",
   month: "2027-04 のように月を入力してください。",
-  publishable_key: "pk_ で始まる公開可能キーを入力してください。",
   script: "<script> と </script> を除いたコードだけを入力してください。",
   zone: "タイムゾーンを選択してください。",
 };
@@ -307,14 +305,10 @@ export const common: Common = {
   },
   failure: {
     title: "エラーが発生しました",
-    missing: "すでに存在しません。",
-    forbidden: "この操作を行う権限がありません。",
     invalid: "入力内容に誤りがあります。ご確認ください。",
-    tooMany: "操作が多すぎます。しばらくお待ちください。",
+    tooLarge: "送信された内容が大きすぎます。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
-    unproven: "人による送信であることを確認できませんでした。もう一度お試しください。",
-    unconfirmed: "ご本人であることが確認されなかったため、操作は行われませんでした。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "入力してください。",

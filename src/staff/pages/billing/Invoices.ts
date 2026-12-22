@@ -14,10 +14,9 @@ import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
 import type { CustomerId } from "#domain/Ids";
 import { comingDays, InvoiceFigure, InvoiceOrder, type StaffInvoiceEntry } from "#domain/Invoices";
-import { GatewayName } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 import { InvoiceStatus } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { List } from "../../List.ts";
@@ -208,7 +207,7 @@ export const Invoices = Html.component({
                 label: document.method,
                 name: "gateway",
                 value: filter.gateway,
-                options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, messages) })),
+                options: gatewayChoices(words.naming),
               }),
               visit.site.currencies.length > 1 &&
                 FilterChoice({

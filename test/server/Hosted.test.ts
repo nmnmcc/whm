@@ -141,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       const admin = yield* addAdmin("Grete");
       yield* operation(Hosted.lookAgain).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* World.waiting, ["look"]);
-      assert.strictEqual(yield* ruleOf(operation(Hosted.lookAgain).pipe(asAdmin(admin))), "too_many_attempts");
+      assert.strictEqual(yield* ruleOf(operation(Hosted.lookAgain).pipe(asAdmin(admin))), "TooMany");
       const { entries } = yield* inquiry(Logs.activities({ adminId: admin }));
       World.isWith(entries[0]?.activity, { _tag: "HostedLooksOrdered", services: 2 });
     }),

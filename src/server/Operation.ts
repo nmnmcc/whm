@@ -76,7 +76,7 @@ const rules = remembering<KeptSettings>()(
 /** The rules and the day for someone who only reads. */
 export const office = Effect.flatMap(rules, officeOf);
 
-/** Something that the log got, with the hooks that wait for such events. */
+/** Something that the log got, with the hooks that wait for such events, if any do. */
 export interface News {
   readonly id: ActivityId;
   readonly activity: Activity;
@@ -84,10 +84,10 @@ export interface News {
   /** The person it concerns, who signs in. */
   readonly userId: UserId | null;
   readonly actor: ActorKind;
-  readonly hooks: Array.NonEmptyReadonlyArray<HookId>;
+  readonly hooks: ReadonlyArray<HookId>;
 }
 
-/** What an operation has done so far that somebody waits for. */
+/** What an operation has done so far, of which hooks and plugins may be told. */
 export class Newsdesk extends Context.Service<Newsdesk, Ref.Ref<ReadonlyArray<News>>>()("wsctl/server/Newsdesk") {}
 
 /** Has others told of what happened, in the same transaction. */
@@ -96,6 +96,11 @@ export class Herald extends Context.Service<
   { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
 >()("wsctl/server/Herald") {}
 
+/** What the first change of a call has to note as well, for whoever makes sure that nothing is changed twice. */
+export const Claim = Context.Reference<Effect.Effect<void, Failure, Writer>>("wsctl/server/Claim", {
+  defaultValue: () => Effect.void,
+});
+
 /** Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. */
 export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
@@ -103,6 +108,7 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     const { tell } = yield* Herald;
     return yield* transaction(
       Effect.gen(function* () {
+        yield* yield* Claim;
         const desk = yield* Ref.make<ReadonlyArray<News>>([]);
         const result = yield* Effect.provideService(effect, Newsdesk, desk);
         yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
@@ -198,7 +204,8 @@ type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "use
 
 /**
  * Writes into the log what the operation does, and whom it concerns. The
- * hooks that wait for that get to know of it, and `hook` whatever it waits for.
+ * hooks that wait for that get to know of it, `hook` whatever it waits for,
+ * and the plugins that listen for it.
  */
 const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
   const writer = yield* Writer;
@@ -222,7 +229,6 @@ const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concer
     ),
   );
   const found = yield* Effect.orDie(Schema.decodeUnknownEffect(HookIds)(ids));
-  if (!Array.isReadonlyArrayNonEmpty(found)) return;
   const desk = yield* Newsdesk;
   const { customerId = null, userId = null } = concerned;
   yield* Ref.update(desk, Array.append({ id, activity, customerId, userId, actor, hooks: found }));

@@ -45,11 +45,13 @@ export const receive = Effect.fn("Transactions.receive")(function* ({ asCredit, 
     const { number, status } = yield* Ledger.invoiceOf(id);
     if (status !== "unpaid" || Predicate.isNull(number)) return yield* Ledger.refuse("invoice_not_unpaid");
   }
+  yield* Ledger.checkReference(payment);
   return yield* isNew(yield* Ledger.distribute(invoices, payment, asCredit));
 });
 
 /** Books money that was paid to the customer for no invoice. */
 export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, ...payment }: MoneyOut) {
+  yield* Ledger.checkReference(payment);
   return yield* isNew(yield* Ledger.payOut(payment, fromCredit));
 });
 
@@ -87,6 +89,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
     fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
   if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
   if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
+  if (gateway !== found.gateway) yield* Ledger.checkReference(input);
   yield* writer
     .update(tables.transactions)
     .set(isSame ? { note } : { ...input, reference })

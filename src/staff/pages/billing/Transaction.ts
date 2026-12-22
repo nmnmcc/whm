@@ -134,7 +134,7 @@ export const Transaction = Html.component({
             [titles.Customer, CustomerLink(h, words, visit, customer)],
             [document.amount, format.money(amount)],
             [own.paidOn, Day(h, words, transaction.paidOn)],
-            [document.method, moduleName(gateway, messages)],
+            [document.method, moduleName(gateway, words.naming)],
             [document.reference, reference],
             [billing.fee, fee.amount === 0 ? null : format.money(fee)],
             [

@@ -30,7 +30,6 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
 import type { Trouble } from "#domain/Job";
-import { AuthorityName } from "#domain/Modules";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
@@ -706,7 +705,7 @@ const taxIds = attempt(
   "tax_ids",
   null,
   Effect.gen(function* () {
-    const asked = yield* Effect.filter(AuthorityName.literals, Modules.isAsked);
+    const asked = yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked);
     yield* Effect.forEach(asked, (authority) => operation(askAuthorityAll(authority)), { discard: true });
   }),
 ).pipe(Effect.withSpan("Daily.tax_ids"));
@@ -769,7 +768,18 @@ const leftovers = Effect.gen(function* () {
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
   const { accessTokens, authorizationCodes, blocks, changes, dailyDays, failures, hookDeliveries } = tables;
-  const { domainFindings: findings, incomingMails, leases, moduleLogs, premiumNames, sessions, tokens } = tables;
+  const {
+    domainFindings: findings,
+    incomingMails,
+    keptCalls,
+    leases,
+    mistakes,
+    moduleLogs,
+    premiumNames,
+    sessions,
+    tokens,
+    tries,
+  } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
   const old = ago(settings.keepModuleLogs);
   const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL) =>
@@ -786,6 +796,9 @@ const leftovers = Effect.gen(function* () {
   yield* writer.delete(authorizationCodes).where(lt(authorizationCodes.expiresAt, now));
   yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
   yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
+  yield* writer.delete(tries).where(lt(tries.backAt, sql`now()`));
+  yield* writer.delete(mistakes).where(lt(mistakes.createdAt, old));
+  yield* writer.delete(keptCalls).where(lt(keptCalls.begunAt, sql`now() - interval '1 day'`));
   yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
   yield* Users.removeIdle;
   yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));

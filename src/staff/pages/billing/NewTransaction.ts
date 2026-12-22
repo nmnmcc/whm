@@ -21,7 +21,7 @@ import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { MoneyFields } from "./MoneyFields.ts";
+import { MoneyFields, usualWay } from "./MoneyFields.ts";
 
 class ListOwed extends UiHttpApi.QueryService<ListOwed>()("staff/ListOwed", {
   ...queries,
@@ -133,7 +133,7 @@ export const NewTransaction = Html.component({
                 const { currency } = customer;
                 const initial = {
                   paidOn: former?.paidOn ?? today,
-                  gateway: former?.gateway ?? "banktransfer",
+                  gateway: former?.gateway ?? usualWay(words.naming),
                   reference: former?.reference ?? "",
                   amount: former === undefined ? noNumber : Math.abs(former.amount.amount),
                   fee: former?.fee.amount ?? 0,

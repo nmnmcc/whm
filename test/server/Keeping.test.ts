@@ -213,17 +213,39 @@ layer(services)("What an answer remembers", (test) => {
       assert.strictEqual(yield* Ref.get(reads), 2);
     }),
   );
+
+  test.effect("ends when a table of a plugin changes, as when one of wsctl does", () =>
+    Effect.gen(function* () {
+      const changes = yield* Changes;
+      const client = yield* SqlClient.SqlClient;
+      const read = remembering<ReadonlyArray<unknown>>()(
+        "trades",
+        Effect.orDie(client`SELECT number FROM alipay.trades`),
+      );
+      const answer = Effect.flatMap(changes.now, (since) => changes.witnessed(since, read));
+      const [before, evidence] = yield* answer;
+      assert.deepStrictEqual(before, []);
+      assert.deepStrictEqual(Option.map(evidence, Struct.get("relations")), Option.some(["alipay.trades"]));
+      yield* client`INSERT INTO alipay.trades VALUES ('20261221000001', uuidv7(), '9.90', now())`;
+      yield* changes.now;
+      assert.isFalse(Option.exists(evidence, changes.holds));
+      const [after] = yield* answer;
+      assert.deepStrictEqual(after, [{ number: "20261221000001" }]);
+    }),
+  );
 });
 
 layer(World.layer)("The database", (test) => {
-  test.effect("notes changes of every table", () =>
+  test.effect("notes changes of every table, those of plugins too", () =>
     Effect.gen(function* () {
       const client = yield* SqlClient.SqlClient;
       const unnoted = yield* client`
-        SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND NOT EXISTS (
-          SELECT FROM pg_trigger WHERE tgrelid = tablename::regclass AND tgfoid = 'note_change'::regproc
-        )`;
-      assert.deepStrictEqual(unnoted, [{ tablename: "changes" }]);
+        SELECT c.oid::regclass::text AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'drizzle')
+          AND NOT EXISTS (SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc)
+        ORDER BY name`;
+      // No answer shows what these say.
+      assert.deepStrictEqual(unnoted, [{ name: "changes" }, { name: "kept_calls" }, { name: "tries" }]);
     }),
   );
 });

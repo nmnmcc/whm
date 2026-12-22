@@ -141,7 +141,7 @@ export const Domain = Html.component({
               [sales.order.kind, vocabulary.domainKind[domain.kind]],
               [sales.orderedOn, Day(h, words, domain.registeredOn)],
               [titles.Order, order === null ? null : OrderLink(h, visit, order)],
-              [domains.registrar, registrar === null ? null : moduleName(registrar, messages)],
+              [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
               [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
               [own.language, domain.language === null ? null : format.language(domain.language)],
               [

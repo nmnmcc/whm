@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("fr");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Les clients ne peuvent plus payer par son intermédiaire. Les paiements en cours arrivent encore et peuvent être remboursés.",
+  authority: "Elle n’est plus interrogée sur les numéros de TVA.",
+  listener: "Elle ne réagit plus à ce qui se passe dans wsctl.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -81,6 +91,8 @@ export const setup: StaffTexts["setup"] = {
       Applications: "Vos autres applications, dans lesquelles les clients se connectent avec leur connexion d’ici.",
       CustomFields:
         "Ce qui est demandé aux clients en plus de leur nom et de leur adresse, et ce que vous notez à leur sujet.",
+      Plugins:
+        "Les paquets qui apportent des prestataires de paiement et des administrations fiscales, et ce que laissent ceux qui ont été retirés.",
     },
   },
   name: "Nom",
@@ -603,16 +615,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "Les clients paient par carte ou compte bancaire sur une page d’Authorize.net. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte ou le compte bancaire que le client y enregistre.",
-      banktransfer: "Les clients envoient l’argent eux-mêmes. Votre équipe saisit ce qui est arrivé.",
-      gocardless:
-        "Les clients signent un mandat de prélèvement sur une page de GoCardless. Il est conservé, et les renouvellements sont prélevés grâce à lui.",
-      mollie:
-        "Les clients paient sur une page de Mollie, de toutes les façons que vous y activez. Avec les moyens de paiement conservés, les renouvellements sont prélevés sur la carte, le compte PayPal ou le compte bancaire du premier paiement.",
-      paypal: "Les clients paient sur une page de PayPal.",
-      stripe:
-        "Les clients paient sur une page de Stripe, par carte ou par tout autre moyen que vous y activez. Les renouvellements peuvent être débités d’une carte enregistrée.",
       namecheap: "Il vous faut une clé API, et l’accès doit y être autorisé pour ce serveur.",
       namesilo: "Il vous faut une clé API.",
       resellerclub: "Il vous faut un compte de revendeur et une clé API.",
@@ -630,6 +632,8 @@ export const setup: StaffTexts["setup"] = {
       convertsTo: "Encaisser les paiements en",
       convertsToHint:
         "Ce qui est dû dans une autre devise est converti au dernier taux. La comptabilité garde le paiement dans la devise de la facture, avec le montant encaissé à côté.",
+      takes: (currencies: string) =>
+        `Le prestataire n’accepte que ${currencies}. Les clients qui doivent une autre devise ne voient ce moyen que s’il convertit dans l’une d’elles.`,
       ownCurrency: "La devise de la facture",
     },
     noWay: "Les clients ne peuvent pas encore payer. Configurez au moins un moyen de payer.",
@@ -771,15 +775,34 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "Chaque État membre a sa règle.",
     empty: "Il n’y a pas encore de règle de taxation. wsctl ne facture donc de taxe nulle part.",
   },
+  plugins: {
+    intro:
+      "Celles fournies avec wsctl en font partie ; les autres sont installées sur le serveur par la personne qui l’administre. Une extension s’exécute avec tous les droits de wsctl : n’installez que celles dont vous faites confiance aux auteurs.",
+    source: { bundled: "Fournie avec wsctl", npm: "Depuis npm", directory: "Depuis un répertoire" },
+    version: (version: string) => `Version ${version}`,
+    on: "Activée",
+    off: "Désactivée",
+    kind: { plugin: "Extension", gateway: "Prestataire de paiement", authority: "Administration fiscale" },
+    hears: (events) => `Réagit à : ${events}`,
+    failed: (time: string) => `Un appel a échoué le ${time}`,
+    switchOff: "Désactiver",
+    switchOn: "Activer",
+    offQuestion: (name: string) => `Désactiver ${name} ?`,
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "Ses paramètres et ses données sont conservés."], " "),
+    remains: "Laissé par des extensions retirées",
+    remainsHint:
+      "Paramètres et données d’extensions qui ne sont plus installées. Ce qui a été payé par leur intermédiaire reste en comptabilité.",
+    forget: "Effacer",
+    forgetQuestion: (name: string) => `Effacer ce que ${name} a laissé ?`,
+    forgetConsequence:
+      "Ses paramètres et ses données sont supprimés. Si elle est réinstallée, il faudra la configurer à nouveau.",
+  },
   authorities: {
     intro:
       "Elles indiquent si le numéro de TVA d’un client est valide. Une entreprise d’un autre pays dont le numéro est confirmé ne vous paie pas de taxe, car elle en est elle-même redevable. Ses factures le mentionnent.",
     use: "L’interroger sur les numéros de TVA",
     useHint: "Les nouveaux numéros sont vérifiés aussitôt, et tous à nouveau tous les 30 jours.",
-    about: {
-      hmrc: "Connaît les numéros du Royaume-Uni, qui commencent par GB. Vous devez y déclarer votre installation comme application.",
-      vies: "Connaît les numéros de tous les États membres de l’Union européenne et ceux d’Irlande du Nord, qui commencent par XI. Aucun compte n’est nécessaire. Si votre propre numéro de TVA figure dans les paramètres, chaque réponse porte une référence qui prouve votre demande.",
-    },
   },
   accessPoints: {
     intro:

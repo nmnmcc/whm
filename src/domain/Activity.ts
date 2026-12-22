@@ -108,6 +108,7 @@ export const RecordKind = Schema.Literals([
   "order",
   "orderLabel",
   "picture",
+  "plugin",
   "product",
   "productGroup",
   "projectStatus",
@@ -198,6 +199,9 @@ export const Activity = Schema.TaggedUnion({
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
   ChargeFailed: { ...Invoice, gateway: Text, reason: Text },
+  /** A refund that the provider took has failed after all. Nothing was booked for it. */
+  /** The provider's reference of the refund tells one failure that it repeats from another. */
+  RefundFailed: { gateway: Text, payment: Text, refund: Text, reason: Text },
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },

@@ -200,6 +200,12 @@ catalogs:
     '@nmnmcc/material':
       specifier: 0.4.0
       version: 0.4.0
+    '@peculiar/asn1-schema':
+      specifier: ^3.1.1
+      version: 3.1.1
+    '@peculiar/asn1-x509':
+      specifier: ^3.1.1
+      version: 3.1.1
     '@stripe/stripe-js':
       specifier: ^10.5.1
       version: 10.5.1
@@ -322,12 +328,60 @@ importers:
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
+      '@effect/sql-pglite':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
+      '@electric-sql/pglite':
+        specifier: 'catalog:'
+        version: 0.5.17
       '@formatjs/intl-localematcher':
         specifier: 'catalog:'
         version: 0.10.4
       '@nmnmcc/material':
         specifier: 'catalog:'
         version: 0.4.0(effect@4.2.1)
+      '@nmnmcc/wsctl-alipay':
+        specifier: workspace:*
+        version: link:plugins/alipay
+      '@nmnmcc/wsctl-alipay-global':
+        specifier: workspace:*
+        version: link:plugins/alipay-global
+      '@nmnmcc/wsctl-authorize-net':
+        specifier: workspace:*
+        version: link:plugins/authorize-net
+      '@nmnmcc/wsctl-bank-transfer':
+        specifier: workspace:*
+        version: link:plugins/bank-transfer
+      '@nmnmcc/wsctl-gocardless':
+        specifier: workspace:*
+        version: link:plugins/gocardless
+      '@nmnmcc/wsctl-hmrc':
+        specifier: workspace:*
+        version: link:plugins/hmrc
+      '@nmnmcc/wsctl-mollie':
+        specifier: workspace:*
+        version: link:plugins/mollie
+      '@nmnmcc/wsctl-paypal':
+        specifier: workspace:*
+        version: link:plugins/paypal
+      '@nmnmcc/wsctl-stripe':
+        specifier: workspace:*
+        version: link:plugins/stripe
+      '@nmnmcc/wsctl-unionpay':
+        specifier: workspace:*
+        version: link:plugins/unionpay
+      '@nmnmcc/wsctl-vies':
+        specifier: workspace:*
+        version: link:plugins/vies
+      '@nmnmcc/wsctl-wechat-pay':
+        specifier: workspace:*
+        version: link:plugins/wechat-pay
+      '@peculiar/asn1-schema':
+        specifier: 'catalog:'
+        version: 3.1.1(asn1js@4.1.0)
+      '@peculiar/asn1-x509':
+        specifier: 'catalog:'
+        version: 3.1.1(@peculiar/asn1-schema@3.1.1(asn1js@4.1.0))(asn1js@4.1.0)
       '@stripe/stripe-js':
         specifier: 'catalog:'
         version: 10.5.1
@@ -383,18 +437,12 @@ importers:
       '@effect/platform-browser':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
-      '@effect/sql-pglite':
-        specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.78.3
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
-      '@electric-sql/pglite':
-        specifier: 'catalog:'
-        version: 0.5.17
       '@fontsource-variable/roboto':
         specifier: 'catalog:'
         version: 5.3.1
@@ -461,6 +509,219 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  packages/client:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      libphonenumber-js:
+        specifier: 'catalog:'
+        version: 1.13.19
+      punycode:
+        specifier: 'catalog:'
+        version: 2.3.1
+      re2js:
+        specifier: 'catalog:'
+        version: 2.11.0
+
+  plugins/alipay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/alipay-global:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/authorize-net:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/bank-transfer:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/gocardless:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/hmrc:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/mollie:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/paypal:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/stripe:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/templates/authority:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../../..
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  plugins/templates/gateway:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../../..
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  plugins/unionpay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/vies:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  plugins/wechat-pay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
 
 packages:
 
@@ -1079,6 +1340,23 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@peculiar/asn1-schema@3.1.1':
+    resolution: {integrity: sha512-VNGkl1UooawbnXXjz73CdQ0r33IjPibjEGMzBaY21iHx9k7QDqg8tsRFUs05iyKDtrlll+/wYlr3e54Iqs1dNA==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      asn1js: ^4.0.0
+
+  '@peculiar/asn1-x509@3.1.1':
+    resolution: {integrity: sha512-aYlvNB0598KpFqMmlW/KfAMf7dk5kDvNMoJ3WUkX7xN62v5Zb95r3fduckNqOrtcNqdhir5fbdSYuTt0Q2DuaQ==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@peculiar/asn1-schema': ^3.1.1
+      asn1js: ^4.0.0
+
+  '@peculiar/utils@4.1.1':
+    resolution: {integrity: sha512-Iw+pcp/fKEmKFhM3GCBXWBnfI/KvgZiAnquogvkQf+ExvrVSaj6H0Exa3nU0LgyNRpgnOFyFFpm4T2jAcvbJ0Q==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
 
@@ -1463,6 +1741,10 @@ packages:
 
   asn1@0.2.6:
     resolution: {integrity: sha512-ix/FxPn0MDjeyJ7i/yoHGFt/EX6LyNbxSEhPPXODPL+KB0VPk86UYfL0lMdy+KCnv+fmvIzySwaK5COwqVbWTQ==}
+
+  asn1js@4.1.0:
+    resolution: {integrity: sha512-kcL7adqQpfp+n+18Hh43X5bmN97JSULs26OpJSycfQA6pWXxxPUgMZc+SqfmB3im32zno+u2qxCd7fTJxVai+A==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
@@ -2943,6 +3225,19 @@ snapshots:
   '@pagefind/windows-x64@1.6.0':
     optional: true
 
+  '@peculiar/asn1-schema@3.1.1(asn1js@4.1.0)':
+    dependencies:
+      '@peculiar/utils': 4.1.1
+      asn1js: 4.1.0
+
+  '@peculiar/asn1-x509@3.1.1(@peculiar/asn1-schema@3.1.1(asn1js@4.1.0))(asn1js@4.1.0)':
+    dependencies:
+      '@peculiar/asn1-schema': 3.1.1(asn1js@4.1.0)
+      '@peculiar/utils': 4.1.1
+      asn1js: 4.1.0
+
+  '@peculiar/utils@4.1.1': {}
+
   '@pinojs/redact@0.4.0': {}
 
   '@redis/bloom@6.4.0(@redis/client@6.4.0)':
@@ -3207,6 +3502,10 @@ snapshots:
   asn1@0.2.6:
     dependencies:
       safer-buffer: 2.1.2
+
+  asn1js@4.1.0:
+    dependencies:
+      '@peculiar/utils': 4.1.1
 
   assertion-error@2.0.1: {}
 

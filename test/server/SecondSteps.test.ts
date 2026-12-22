@@ -59,9 +59,9 @@ const signIn = (values: Partial<SignIn> = {}, realm: Realm = "customer", ip = he
   );
 
 /** Why something was refused, or else how far someone has come. */
-const answer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, {
-    onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : "failed"),
+    onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : error._tag),
     onSuccess: (value): string => {
       const isAsked = typeof value === "object" && value !== null && "_tag" in value && value._tag === "SecondStep";
       return isAsked ? "asked" : "done";
@@ -166,7 +166,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const guesses = yield* Effect.forEach(Array.range(1, 11), (visitor) =>
         answer(signIn({ code: Redacted.make("abcd-efgh-jkmn-pqrs") }, "customer", `198.51.100.${visitor}`)),
       );
-      assert.deepStrictEqual(guesses, [...Array.replicate("totp_wrong", 10), "too_many_attempts"]);
+      assert.deepStrictEqual(guesses, [...Array.replicate("totp_wrong", 10), "TooMany"]);
     }),
   );
 
@@ -294,7 +294,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const device = Device.make("laptop");
       yield* adding(person, device);
       const { id } = yield* passkeyOf(person);
-      assert.strictEqual(yield* answer(operation(SecondSteps.removePasskey(stranger, id))), "failed");
+      assert.strictEqual(yield* answer(operation(SecondSteps.removePasskey(stranger, id))), "NotFound");
       const proof = device.show(yield* requested());
       yield* operation(SecondSteps.removePasskey(person, id));
       assert.strictEqual(yield* withPasskey(proof), "done");

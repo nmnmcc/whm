@@ -1,5 +1,5 @@
 /** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
-import { Array, ByteSize, Duration, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
+import { Array, ByteSize, Duration, Effect, Option, Predicate, Record, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -12,13 +12,34 @@ import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
 import { catalogs } from "#localization/Catalogs";
 
 import { escaped } from "../Markup.ts";
+import { Gateways, type Visitor } from "../modules/Gateway.ts";
 import { isRefusal } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
 import { pageOf } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
-import { payMethodsPage } from "../Site.ts";
+import { payMethodsPage, Site } from "../Site.ts";
 
 const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
+
+/** Who is about to pay, as far as the request tells. */
+export const visitor = Effect.map(HttpServerRequest.HttpServerRequest, ({ headers, remoteAddress }): Visitor => ({
+  ip: Option.getOrElse(remoteAddress, () => ""),
+  userAgent: headers["user-agent"] ?? "",
+}));
+
+const largest = ByteSize.mebibytes(1);
+
+/**
+ * The fields of a form that a provider posts on the way back, which some do
+ * instead of putting them into the address. They are believed no more than
+ * those of the address.
+ */
+const posted = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  if (request.method !== "POST") return {};
+  const body = yield* Effect.provideService(request.text, HttpIncomingMessage.MaxBodySize, largest);
+  return Record.fromEntries(new URLSearchParams(body).entries());
+});
 
 /**
  * Sends whoever comes back to the page of what they pay, which says if it is
@@ -27,18 +48,23 @@ const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ sta
  */
 const returned = Effect.gen(function* () {
   const { gateway, id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: PayableId, gateway: GatewayName }));
-  const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
+  const parameters = {
+    ...Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString),
+    ...(yield* posted),
+  };
   const unpaid = yield* Payments.returned(id, gateway, parameters).pipe(
     Effect.catchTags({
       ModuleError: (error) => Effect.succeed<Unpaid>(isRefusal(error) ? "failed" : "pending"),
       // Something was paid that cannot be booked. The log says so to the staff.
       Refused: () => Effect.succeed<Unpaid>("pending"),
+      // Whoever comes back has done nothing wrong, and the notification tells what became of it.
+      TooMany: () => Effect.succeed<Unpaid>("pending"),
     }),
   );
   const page = yield* inquiry(pageOf(id));
   if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
   return HttpServerResponse.redirect(page, { status: 303 });
-}).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
+}).pipe(Effect.catchTag(["SchemaError", "NotFound", "Refused"], () => answer(404)));
 
 /**
  * Has the browser keep what the provider holds until it comes back from
@@ -65,14 +91,13 @@ const kept = Effect.gen(function* () {
     Effect.catchTags({
       ModuleError: (error) => Effect.succeed<KeptOutcome>(isRefusal(error) ? "failed" : "pending"),
       Refused: () => Effect.succeed<KeptOutcome>("failed"),
+      TooMany: () => Effect.succeed<KeptOutcome>("pending"),
     }),
   );
   const page = yield* payMethodsPage(side, id);
   page.searchParams.set("kept", outcome);
   return HttpServerResponse.redirect(page, { status: 303 });
 }).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
-
-const largest = ByteSize.mebibytes(1);
 
 /**
  * Takes a notification. Processors send one again that was not answered with
@@ -81,15 +106,20 @@ const largest = ByteSize.mebibytes(1);
  */
 const notified = Effect.gen(function* () {
   const { gateway } = yield* HttpRouter.schemaPathParams(Schema.Struct({ gateway: GatewayName }));
-  const { headers, remoteAddress, text } = yield* HttpServerRequest.HttpServerRequest;
+  const { headers, remoteAddress, text, url: path } = yield* HttpServerRequest.HttpServerRequest;
   const body = yield* Effect.provideService(text, HttpIncomingMessage.MaxBodySize, largest);
   const ip = Option.getOrElse(remoteAddress, () => "");
-  yield* Payments.notified(gateway, { headers, body }, ip);
-  return HttpServerResponse.empty();
+  // The address that the provider was given, with what it put into it, whatever is in front of wsctl.
+  const url = new URL(`.${notificationsPath(gateway)}`, (yield* Site).url);
+  url.search = new URL(path, url).search;
+  yield* Payments.notified(gateway, { url, headers, body }, ip);
+  const taken = (yield* Gateways).get(gateway)?.nature.taken ?? null;
+  return taken === null ? HttpServerResponse.empty() : HttpServerResponse.text(taken.body, { contentType: taken.type });
 }).pipe(
   Effect.catchTags({
     SchemaError: () => answer(404),
-    Refused: ({ rule }) => answer(rule === "too_many_attempts" ? 429 : 404),
+    Refused: () => answer(404),
+    TooMany: () => answer(429),
     ModuleError: ({ reason }) => answer(reason === "Unreachable" ? 503 : 400),
     // The payment that was paid back is not known yet.
     NotFound: () => answer(503),
@@ -162,9 +192,10 @@ const forward = Effect.gen(function* () {
   Effect.orDie,
 );
 
-export const layer = Layer.mergeAll(
-  HttpRouter.add("GET", "/api/payables/:id/return/:gateway", returned),
-  HttpRouter.add("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
-  HttpRouter.add("POST", notificationsPath(":gateway"), notified),
-  HttpRouter.add("GET", "/api/forward", forward),
-);
+export const routes = [
+  HttpRouter.route("GET", "/api/payables/:id/return/:gateway", returned),
+  HttpRouter.route("POST", "/api/payables/:id/return/:gateway", returned),
+  HttpRouter.route("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
+  HttpRouter.route("POST", notificationsPath(":gateway"), notified),
+  HttpRouter.route("GET", "/api/forward", forward),
+];

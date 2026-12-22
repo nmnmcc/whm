@@ -64,7 +64,6 @@ const shape: Readonly<Record<Shape, string>> = {
   phone:
     "Saisissez le numéro tel qu’on le compose dans le pays de l’adresse, ou avec + et l’indicatif du pays, par exemple +81 3 1234 5678.",
   promotion_code: "Utilisez uniquement des lettres, des chiffres, des traits d’union et des tirets bas.",
-  payment_reference: "Saisissez le numéro que la banque ou le prestataire a attribué à ce paiement.",
   readable: "Ce texte contient des caractères illisibles.",
   return_address:
     "Saisissez une adresse qui commence par https://, ou par http://localhost sur votre propre ordinateur, et qui ne contient pas de #.",
@@ -97,7 +96,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "Choisissez un seul fichier.",
   measurement_id: "Saisissez un ID de mesure, par exemple G-ABC123DEF4.",
   month: "Saisissez un mois, par exemple 2027-04.",
-  publishable_key: "Saisissez la clé publiable, qui commence par pk_.",
   script: "Saisissez uniquement le code, sans <script> ni </script>.",
   zone: "Choisissez un fuseau horaire.",
 };
@@ -327,14 +325,10 @@ export const common: Common = {
   },
   failure: {
     title: "Une erreur est survenue",
-    missing: "Cet élément n’existe plus.",
-    forbidden: "Vous n’avez pas l’autorisation de faire cela.",
     invalid: "Le formulaire contient une erreur. Veuillez vérifier votre saisie.",
-    tooMany: "Cela fait trop de demandes à la fois. Veuillez patienter un instant.",
+    tooLarge: "Ce que vous avez envoyé est trop volumineux.",
     unreachable: "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
     broken: "Une erreur s’est produite de notre côté. Veuillez réessayer plus tard.",
-    unproven: "Nous n’avons pas pu vérifier qu’une personne a envoyé ceci. Veuillez réessayer.",
-    unconfirmed: "Rien n’a été fait, car vous n’avez pas confirmé que c’est bien vous.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Veuillez remplir ce champ.",

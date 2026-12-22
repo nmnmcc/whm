@@ -5,9 +5,9 @@ import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionId, CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
-import { GatewayName } from "./Modules.ts";
+import { GatewayName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { expects, fitting } from "./Problem.ts";
+import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
@@ -70,8 +70,11 @@ export const Element = Schema.TaggedUnion({
 });
 export type Element = typeof Element.Type;
 
-/** A way to pay as customers see it. Without a name of its own in their language, it has the usual one. */
-export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes });
+/**
+ * A way to pay as customers see it: the name that the operator gave it, and
+ * else the words of its provider on the button.
+ */
+export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words });
 export type WayToPay = typeof WayToPay.Type;
 
 /** What the operator decides about a way to pay, apart from the processor. */
@@ -112,6 +115,11 @@ export const Checkout = Schema.TaggedUnion({
   Embedded: { element: Element },
   /** The customer sends the amount by themselves, and names the invoice by its number. */
   Instructions: { text: TranslatedNotes, number: Schema.String, amount: Money },
+  /**
+   * The customer scans a code with an app of the telephone, which pays. The
+   * page asks meanwhile whether it is paid.
+   */
+  Scan: { code: Schema.String, text: TranslatedNotes, amount: Money, expiresAt: Schema.NullOr(Schema.DateTimeUtc) },
 });
 export type Checkout = typeof Checkout.Type;
 
@@ -284,21 +292,10 @@ const noted = {
   note: OptionalLine,
 };
 
-/** Whether money that went this way has a name at a bank or a processor. Cash and cheques have none. */
-export const hasReference: (gateway: string) => boolean = Schema.is(GatewayName);
-
-/** Whoever noted a payment without its name would note it once more when the processor tells of it. */
-const named = fitting(
-  "reference",
-  "payment_reference",
-  ({ gateway, reference }: { readonly gateway: string; readonly reference: string }) =>
-    reference !== "" || !hasReference(gateway),
-);
-
 const received = { ...noted, amount: Positive };
 
 /** Money that has arrived for an invoice. */
-export const ReceivedPayment = Schema.Struct(received).check(named);
+export const ReceivedPayment = Schema.Struct(received);
 export type ReceivedPayment = typeof ReceivedPayment.Type;
 
 /** Money that has arrived from a customer. */
@@ -308,7 +305,7 @@ export const MoneyIn = Schema.Struct({
   invoices: Schema.Array(InvoiceId).check(Schema.isUnique()),
   /** Whether what is left becomes credit of the customer. Otherwise it is only noted. */
   asCredit: Schema.Boolean,
-}).check(named);
+});
 export type MoneyIn = typeof MoneyIn.Type;
 
 /** Money that staff have paid to a customer. */
@@ -316,11 +313,11 @@ export const MoneyOut = Schema.Struct({
   ...received,
   /** Whether it is taken from the credit of the customer. Otherwise it is only noted. */
   fromCredit: Schema.Boolean,
-}).check(named);
+});
 export type MoneyOut = typeof MoneyOut.Type;
 
 /** What staff can put right about money that moved. The amount is final: what is wrong is taken out and noted again. */
-export const TransactionEdit = Schema.Struct(noted).check(named);
+export const TransactionEdit = Schema.Struct(noted);
 export type TransactionEdit = typeof TransactionEdit.Type;
 
 /** How money goes back to a customer. */

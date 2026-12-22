@@ -55,7 +55,6 @@ const shape: Readonly<Record<Shape, string>> = {
   number_period: "每年从 1 重新开始的编号需要包含 {YEAR}，每月重新开始的还需要包含 {MONTH}，否则同一编号会出现两次。",
   phone: "请输入地址所在国家或地区的本地号码，或以 + 和国际区号开头的号码，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、数字、连字符和下划线。",
-  payment_reference: "请输入银行或支付平台给这笔款项的编号。",
   readable: "包含无法识别的字符。",
   return_address: "请输入以 https:// 开头的地址（在您自己的计算机上也可以用 http://localhost），且不含 #。",
   second_code: "请输入身份验证器的六位数字，或 16 个字符的恢复码。",
@@ -85,7 +84,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "请只选择一个文件。",
   measurement_id: "请输入衡量 ID，例如 G-ABC123DEF4。",
   month: "请输入月份，例如 2027-04。",
-  publishable_key: "请输入以 pk_ 开头的可发布密钥。",
   script: "请只输入代码，不要包含 <script> 和 </script>。",
   zone: "请选择时区。",
 };
@@ -300,14 +298,10 @@ export const common: Common = {
   },
   failure: {
     title: "出错了",
-    missing: "内容已不存在。",
-    forbidden: "您没有执行此操作的权限。",
     invalid: "表单中有不正确的内容，请检查您的输入。",
-    tooMany: "操作过于频繁，请稍候再试。",
+    tooLarge: "您发送的内容过大。",
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
-    unproven: "无法确认这是由真人发送的。请重试。",
-    unconfirmed: "由于您未确认是本人，操作未执行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "请填写此项。",

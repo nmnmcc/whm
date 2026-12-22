@@ -1,12 +1,14 @@
 /**
  * The outside systems wsctl speaks to, and what each of them has to be told.
  * Forms are drawn from these schemas, and what is stored is checked by them.
+ * Payment providers and tax authorities come from plugins, which name them;
+ * panels and registrars are listed here.
  */
 import { Array, Option, pipe, Schema, SchemaAST, SchemaIssue, String, Struct } from "effect";
 
-import { expects, secretly } from "./Problem.ts";
-import { Line, OptionalLine } from "./Text.ts";
-import { TranslatedBody } from "./Translated.ts";
+import { secretly } from "./Problem.ts";
+import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
+import { inEach, TranslatedNotes } from "./Translated.ts";
 import type { DomainExtra } from "./Vocabulary.ts";
 import type { RecordKind } from "./Zone.ts";
 
@@ -476,105 +478,9 @@ export const registrars = {
   ),
 } as const;
 
-/** Authorize.net takes one currency for each account, one of these. Most of its accounts take US dollars. */
-const AuthorizeNetCurrency = Schema.Literals([
-  "USD",
-  "AUD",
-  "CAD",
-  "CHF",
-  "DKK",
-  "EUR",
-  "GBP",
-  "NOK",
-  "NZD",
-  "PLN",
-  "SEK",
-  "ZAR",
-]);
-
-/** Ways to pay. A bank transfer has no name of its own, but one in each language. */
-export const gateways = {
-  authorizenet: connection(
-    "Authorize.net",
-    { apiLoginId: Line, currency: AuthorizeNetCurrency, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
-    { transactionKey: Secret },
-  ),
-  banktransfer: connection("", { instructions: TranslatedBody }, {}),
-  gocardless: connection("GoCardless", { sandbox: Schema.Boolean }, { accessToken: Secret, webhookSecret: Secret }),
-  /** Whether payments are made in test mode follows from the key. */
-  mollie: connection("Mollie", { keepMethods: Schema.Boolean }, { apiKey: Secret }),
-  paypal: connection(
-    "PayPal",
-    { clientId: Line, webhookId: Line, sandbox: Schema.Boolean, keepMethods: Schema.Boolean },
-    { secret: Secret },
-  ),
-  stripe: connection(
-    "Stripe",
-    {
-      keepMethods: Schema.Boolean,
-      /** With it, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
-      publishableKey: OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/, expects("publishable_key"))),
-    },
-    { secretKey: Secret, webhookSecret: Secret },
-  ),
-} as const;
-
-/** Tax authorities that say whether a number is valid. Anyone may ask the one of the European Union. */
-export const authorities = {
-  hmrc: connection("HMRC", { clientId: Line, sandbox: Schema.Boolean }, { clientSecret: Secret }),
-  vies: connection("VIES", {}, {}),
-} as const;
-
 /** Access points to Peppol, through which the operator sends e-invoices from the Peppol ID that one registered for them. */
 export const accessPoints = {
   einvoicebe: connection("e-invoice.be", {}, { apiKey: Secret }),
-} as const;
-
-/** What processors notify wsctl of, by the names of these events there. The operator switches them on. */
-export const notifications = {
-  authorizenet: [
-    "net.authorize.payment.authcapture.created",
-    "net.authorize.payment.refund.created",
-    "net.authorize.payment.void.created",
-    "net.authorize.payment.fraud.held",
-    "net.authorize.payment.fraud.approved",
-    "net.authorize.payment.fraud.declined",
-    "net.authorize.customer.deleted",
-    "net.authorize.customer.paymentProfile.created",
-    "net.authorize.customer.paymentProfile.updated",
-    "net.authorize.customer.paymentProfile.deleted",
-  ],
-  // It sends all of its events, as nobody chooses them there.
-  gocardless: [],
-  paypal: [
-    "PAYMENT.CAPTURE.COMPLETED",
-    "PAYMENT.CAPTURE.PENDING",
-    "PAYMENT.CAPTURE.DENIED",
-    "PAYMENT.CAPTURE.DECLINED",
-    "PAYMENT.CAPTURE.REFUNDED",
-    "CUSTOMER.DISPUTE.CREATED",
-    "CUSTOMER.DISPUTE.UPDATED",
-    "CUSTOMER.DISPUTE.RESOLVED",
-  ],
-  stripe: [
-    "checkout.session.completed",
-    "checkout.session.async_payment_succeeded",
-    "checkout.session.async_payment_failed",
-    "payment_intent.processing",
-    "payment_intent.succeeded",
-    "payment_intent.payment_failed",
-    "charge.refunded",
-    "refund.created",
-    "refund.updated",
-    "setup_intent.succeeded",
-    "payment_method.automatically_updated",
-    "mandate.updated",
-    "charge.dispute.created",
-    "charge.dispute.updated",
-    "charge.dispute.closed",
-    "charge.dispute.funds_withdrawn",
-    "charge.dispute.funds_reinstated",
-  ],
 } as const;
 
 /** Where a processor sends them. */
@@ -598,17 +504,26 @@ export const PanelName = Schema.Literals([
 export type PanelName = typeof PanelName.Type;
 export const RegistrarName = Schema.Literals(["namecheap", "namesilo", "resellerclub"]);
 export type RegistrarName = typeof RegistrarName.Type;
-export const GatewayName = Schema.Literals([
-  "authorizenet",
-  "banktransfer",
-  "gocardless",
-  "mollie",
-  "paypal",
-  "stripe",
-]);
-export type GatewayName = typeof GatewayName.Type;
-export const AuthorityName = Schema.Literals(["hmrc", "vies"]);
-export type AuthorityName = typeof AuthorityName.Type;
+
+/**
+ * The name of a plugin, or of a module that one brings, such as a payment
+ * provider. It becomes a part of addresses and of keys of settings.
+ */
+export const ModuleName = Schema.String.check(
+  Schema.isPattern(/^[a-z][a-z0-9-]{1,30}$/, {
+    expected: "the name of a plugin or of one of its modules",
+    problem: { _tag: "Unknown" },
+  }),
+);
+export type ModuleName = typeof ModuleName.Type;
+
+/** A payment provider, by the name that its plugin gives it. */
+export const GatewayName = ModuleName;
+export type GatewayName = ModuleName;
+
+/** A tax authority, by the name that its plugin gives it. */
+export const AuthorityName = ModuleName;
+export type AuthorityName = ModuleName;
 export const AccessPointName = Schema.Literals(["einvoicebe"]);
 export type AccessPointName = typeof AccessPointName.Type;
 
@@ -728,29 +643,17 @@ export const optionNamesOf = (panel: PanelName) => described[panel].options;
 
 export const isLimit = (name: string): name is Limit => Array.contains(Struct.keys(limits), name);
 export type RegistrarSettings<Name extends RegistrarName> = (typeof registrars)[Name]["settings"]["Type"];
-export type GatewaySettings<Name extends GatewayName> = (typeof gateways)[Name]["settings"]["Type"];
-export type AuthoritySettings<Name extends AuthorityName> = (typeof authorities)[Name]["settings"]["Type"];
 export type AccessPointSettings<Name extends AccessPointName> = (typeof accessPoints)[Name]["settings"]["Type"];
 
 type Keys<Kind extends Record<string, { readonly settings: { readonly fields: object } }>> = {
   [Name in keyof Kind]: keyof Kind[Name]["settings"]["fields"];
 }[keyof Kind];
 
-/** Every setting of every module, each of which has a label in every language. */
-export type SettingName =
-  | Keys<typeof panels>
-  | Keys<typeof registrars>
-  | Keys<typeof gateways>
-  | Keys<typeof authorities>
-  | Keys<typeof accessPoints>;
+/** Every setting of every panel, registrar and access point, each of which has a label in every language. */
+export type SettingName = Keys<typeof panels> | Keys<typeof registrars> | Keys<typeof accessPoints>;
 
 /** The settings that need more words than a label, such as where to find a key at its provider. */
 export type ExplainedSetting =
-  | "authorizenet.apiLoginId"
-  | "authorizenet.currency"
-  | "authorizenet.keepMethods"
-  | "authorizenet.sandbox"
-  | "banktransfer.instructions"
   | "cpanel.dedicatedIp"
   | "cpanel.keepDns"
   | "cpanel.oversell"
@@ -760,18 +663,11 @@ export type ExplainedSetting =
   | "directadmin.reseller"
   | "einvoicebe.apiKey"
   | "enhance.plan"
-  | "gocardless.accessToken"
-  | "gocardless.sandbox"
-  | "gocardless.webhookSecret"
   | "hestiacp.ip"
   | "hestiacp.package"
   | "hetzner.image"
   | "hetzner.location"
   | "hetzner.serverType"
-  | "hmrc.clientId"
-  | "mollie.apiKey"
-  | "mollie.keepMethods"
-  | "hmrc.sandbox"
   | "interworx.ip"
   | "interworx.package"
   | "namecheap.account"
@@ -780,9 +676,6 @@ export type ExplainedSetting =
   | "namecheap.sandbox"
   | "namesilo.apiKey"
   | "namesilo.sandbox"
-  | "paypal.clientId"
-  | "paypal.keepMethods"
-  | "paypal.webhookId"
   | "plesk.ip"
   | "plesk.reseller"
   | "proxmox.clone"
@@ -804,10 +697,6 @@ export type ExplainedSetting =
   | "solusvm1.planName"
   | "solusvm2.osId"
   | "solusvm2.projectId"
-  | "stripe.keepMethods"
-  | "stripe.publishableKey"
-  | "stripe.secretKey"
-  | "stripe.webhookSecret"
   | "virtualizor.cores"
   | "virtualizor.memoryMegabytes"
   | "virtualizor.osId"
@@ -868,49 +757,6 @@ export const RegistrarAccount = Schema.Union([namecheap.whole, namesilo.whole, r
 export const RegistrarView = Schema.Union([namecheap.shown, namesilo.shown, resellerclub.shown]);
 export type RegistrarView = typeof RegistrarView.Type;
 
-const authorizenet = accountOf("authorizenet", gateways.authorizenet);
-const banktransfer = accountOf("banktransfer", gateways.banktransfer);
-const gocardless = accountOf("gocardless", gateways.gocardless);
-const mollie = accountOf("mollie", gateways.mollie);
-const paypal = accountOf("paypal", gateways.paypal);
-const stripe = accountOf("stripe", gateways.stripe);
-export const GatewayInput = Schema.Union([
-  authorizenet.given,
-  banktransfer.given,
-  gocardless.given,
-  mollie.given,
-  paypal.given,
-  stripe.given,
-]);
-export type GatewayInput = typeof GatewayInput.Type;
-/** A processor with everything that it has to be told. */
-export const GatewayAccount = Schema.Union([
-  authorizenet.whole,
-  banktransfer.whole,
-  gocardless.whole,
-  mollie.whole,
-  paypal.whole,
-  stripe.whole,
-]);
-export const GatewayView = Schema.Union([
-  authorizenet.shown,
-  banktransfer.shown,
-  gocardless.shown,
-  mollie.shown,
-  paypal.shown,
-  stripe.shown,
-]);
-export type GatewayView = typeof GatewayView.Type;
-
-const hmrc = accountOf("hmrc", authorities.hmrc);
-const vies = accountOf("vies", authorities.vies);
-export const AuthorityInput = Schema.Union([hmrc.given, vies.given]);
-export type AuthorityInput = typeof AuthorityInput.Type;
-/** An authority with everything that it has to be told. */
-export const AuthorityAccount = Schema.Union([hmrc.whole, vies.whole]);
-export const AuthorityView = Schema.Union([hmrc.shown, vies.shown]);
-export type AuthorityView = typeof AuthorityView.Type;
-
 const einvoicebe = accountOf("einvoicebe", accessPoints.einvoicebe);
 export const AccessPointInput = Schema.Union([einvoicebe.given]);
 export type AccessPointInput = typeof AccessPointInput.Type;
@@ -919,25 +765,145 @@ export const AccessPointAccount = Schema.Union([einvoicebe.whole]);
 export const AccessPointView = Schema.Union([einvoicebe.shown]);
 export type AccessPointView = typeof AccessPointView.Type;
 
-/** How a setting is entered. */
-export type Input =
-  | { readonly _tag: "Choice"; readonly choices: ReadonlyArray<string> }
-  | { readonly _tag: "Flag" | "Number" | "Secret" | "Text" | "Translated" };
+/** How a setting is entered. Text and secrets of several lines, such as keys in PEM, are entered into a box. */
+export const Input = Schema.Union([
+  Schema.TaggedStruct("Address", {}),
+  Schema.TaggedStruct("Choice", { choices: Schema.Array(Schema.String) }),
+  Schema.TaggedStruct("Flag", {}),
+  Schema.TaggedStruct("Number", {}),
+  Schema.TaggedStruct("Translated", {}),
+  Schema.TaggedStruct("Text", { lines: Schema.Boolean }),
+  Schema.TaggedStruct("Secret", { lines: Schema.Boolean }),
+]);
+export type Input = typeof Input.Type;
+
+/** Marks a setting of several lines, which a form shows as a box. */
+export const severalLines = { "wsctl/lines": true } as const;
+
+/** Marks a setting that says where the module connects to, and so where its secrets go. */
+export const place = { "wsctl/place": true } as const;
+
+/**
+ * Whether a schema carries a mark, on itself or on one of its checks: a
+ * setting that a plugin narrows with a check of its own keeps its shape.
+ */
+export const isMarked = (ast: SchemaAST.AST, mark: string): boolean =>
+  ast.annotations?.[mark] === true || Array.some(ast.checks ?? [], ({ annotations }) => annotations?.[mark] === true);
+
+const linesOf = (ast: SchemaAST.AST): boolean => isMarked(ast, "wsctl/lines");
 
 const inputOf = (ast: SchemaAST.AST): Input => {
+  if (isMarked(ast, "wsctl/place")) return { _tag: "Address" };
   if (SchemaAST.isBoolean(ast)) return { _tag: "Flag" };
   if (SchemaAST.isNumber(ast)) return { _tag: "Number" };
-  if (SchemaAST.isDeclaration(ast)) return { _tag: "Secret" };
+  if (SchemaAST.isDeclaration(ast)) return { _tag: "Secret", lines: linesOf(ast) };
   if (SchemaAST.isObjects(ast)) return { _tag: "Translated" };
-  if (!SchemaAST.isUnion(ast)) return { _tag: "Text" };
+  if (!SchemaAST.isUnion(ast)) return { _tag: "Text", lines: linesOf(ast) };
   const choices = Array.filter(ast.types, SchemaAST.isLiteral);
   if (choices.length > 0) return { _tag: "Choice", choices: Array.map(choices, ({ literal }) => `${literal}`) };
   return pipe(
     Array.findFirst(ast.types, (member) => !SchemaAST.isNull(member)),
-    Option.match({ onNone: (): Input => ({ _tag: "Text" }), onSome: inputOf }),
+    Option.match({ onNone: (): Input => ({ _tag: "Text", lines: false }), onSome: inputOf }),
   );
 };
 
-/** The settings of a module in the order of its form, such as `fieldsOf(gateways.stripe.settings)`. */
-export const fieldsOf = <F extends Schema.Struct.Fields>({ fields }: Schema.Struct<F>) =>
+/** The settings of a module in the order of its form, such as `fieldsOf(panels.plesk.settings)`. */
+export const fieldsOf = <F extends Schema.Struct.Fields>({ fields }: { readonly fields: F }) =>
   Array.map(Struct.keys(fields), (name) => ({ name, input: inputOf(Struct.get(fields, name).ast) }));
+
+/** What a setting can be in a form, whichever module it belongs to. The schema of the module says what is right. */
+const SettingValue = Schema.Union([
+  Schema.String,
+  Schema.Finite,
+  Schema.Boolean,
+  Schema.Null,
+  Schema.Redacted(Schema.String),
+  Schema.toEncoded(TranslatedNotes),
+]);
+
+/** The settings of any module, as a form holds and sends them. */
+export const ModuleSettings = Schema.Record(Schema.String, SettingValue);
+export type ModuleSettings = typeof ModuleSettings.Type;
+
+/**
+ * The settings of a module of a plugin: a struct of the shapes of its API,
+ * which needs no services to be read.
+ */
+export type SettingsSchema = Schema.Top & {
+  readonly fields: Schema.Struct.Fields;
+  readonly DecodingServices: never;
+  readonly EncodingServices: never;
+};
+
+/** Words of a plugin, which it has in every language. */
+export const Words = inEach(Schema.String);
+export type Words = typeof Words.Type;
+
+/**
+ * How a customer pays through a provider, as invoices name it to whoever reads
+ * them: by transfer to the account of the operator, through a service on the
+ * internet, with a card, or by a debit from their account.
+ */
+export const Means = Schema.Literals(["transfer", "online", "card", "debit"]);
+export type Means = typeof Means.Type;
+
+/** What a plugin brings. */
+export const ModuleKind = Schema.Literals(["gateway", "authority"]);
+export type ModuleKind = typeof ModuleKind.Type;
+
+/** A module of a plugin as pages name it: what it is, and what it is called in every language. */
+export const Named = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
+  Schema.Struct({ kind: Schema.Literal("authority"), label: Words }),
+]);
+export type Named = typeof Named.Type;
+
+/** The modules of plugins by their names. */
+export const NamedModules = Schema.Record(Schema.String, Named);
+export type NamedModules = typeof NamedModules.Type;
+
+export const Field = Schema.Struct({
+  name: Schema.String,
+  input: Input,
+  label: Words,
+  /** What helps to fill it in, such as where the provider shows a key. */
+  hint: Schema.NullOr(Words),
+  /** The names of the choices that have any, by their values. */
+  choices: Schema.Record(Schema.String, Words),
+});
+export type Field = typeof Field.Type;
+
+/** What every module of a plugin is, with the settings of the account of the operator there. */
+const moduleView = {
+  name: ModuleName,
+  /** The plugin that brings it. */
+  plugin: ModuleName,
+  label: Words,
+  /** One line for whoever does not know it. */
+  about: Words,
+  fields: Schema.Array(Field),
+  enabled: Schema.Boolean,
+  /** Nothing if it was never set up. */
+  settings: Schema.NullOr(ModuleSettings),
+  /** Which of its secrets are stored. */
+  secrets: Schema.Array(Schema.String),
+};
+
+/** What a provider sends notifications about, which the operator switches on there, and above which setting that is said. */
+export const Told = Schema.Struct({ events: Schema.Array(Schema.String), before: Schema.String });
+export type Told = typeof Told.Type;
+
+export const GatewayView = Schema.Struct({
+  ...moduleView,
+  notifications: Schema.NullOr(Told),
+  /** What the account takes, where it does not take any currency. Only one that opens says. */
+  currencies: Schema.NullOr(Schema.Array(CurrencyCode)),
+});
+export type GatewayView = typeof GatewayView.Type;
+
+export const AuthorityView = Schema.Struct(moduleView);
+export type AuthorityView = typeof AuthorityView.Type;
+
+/** The settings of a module as a form sends them. Its plugin checks them, and secrets that are left out stay. */
+export const ModuleInput = Schema.Struct({ name: ModuleName, enabled: Schema.Boolean, settings: ModuleSettings });
+export type ModuleInput = typeof ModuleInput.Type;

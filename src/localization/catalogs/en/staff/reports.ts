@@ -14,6 +14,7 @@ export const reports = {
     Mails: "Every mail that went out, and whether it arrived.",
     IncomingMails: "Every mail that came in, and what became of it.",
     Failures: "Work that went wrong and waits for somebody.",
+    Mistakes: "Where wsctl itself went wrong, by the code that somebody was shown.",
   },
   find: "Find a report",
   books: {

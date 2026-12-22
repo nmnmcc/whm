@@ -10,6 +10,7 @@ const error = Refused;
 
 export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
   .add(
+    /** What prices can be changed for. */
     HttpApiEndpoint.get("choices", "/price-change-choices", { success: PriceChangeChoices, error }),
     /** What a change would do. Nothing is changed. */
     HttpApiEndpoint.post("preview", "/price-changes/preview", {

@@ -8,12 +8,12 @@ import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { WaySettings } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
+import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import * as Books from "#server/Books";
 import * as Currencies from "#server/Currencies";
 import { Database } from "#server/database/Database";
 import * as Invoices from "#server/Invoices";
-import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
@@ -59,7 +59,7 @@ const invoiceOf = (id: InvoiceId) =>
 layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
   test.effect("are offered in their order, under the names that the operator gave them", () =>
     Effect.gen(function* () {
-      yield* Modules.saveGateway({
+      yield* Payments.saveGateway({
         name: "banktransfer",
         enabled: true,
         settings: { instructions: { en: "Send it." } },
@@ -67,10 +67,14 @@ layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
       assert.deepStrictEqual(yield* inquiry(Payments.available), ["banktransfer", "stripe"]);
       yield* operation(Ways.save("stripe", { ...usual, position: -1, name: { en: "Card", de: "Karte" } }));
       assert.deepStrictEqual(yield* inquiry(Payments.available), ["stripe", "banktransfer"]);
-      assert.deepStrictEqual(yield* inquiry(Effect.flatMap(Payments.orderable, Payments.seen)), [
-        { gateway: "stripe", name: { en: "Card", de: "Karte" } },
-        { gateway: "banktransfer", name: {} },
-      ]);
+      const seen = yield* inquiry(Effect.flatMap(Payments.orderable, Payments.seen));
+      assert.deepStrictEqual(
+        Array.map(seen, ({ gateway, name, pay }) => ({ gateway, name, pay: pay.de })),
+        [
+          { gateway: "stripe", name: { en: "Card", de: "Karte" }, pay: "Mit Karte oder Bankkonto bezahlen" },
+          { gateway: "banktransfer", name: {}, pay: "Per Überweisung bezahlen" },
+        ],
+      );
       yield* operation(Ways.save("banktransfer", { ...usual, atOrder: false }));
       assert.deepStrictEqual(yield* inquiry(Payments.orderable), ["stripe"]);
       // An invoice can still be paid by bank transfer.
@@ -95,7 +99,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
     Effect.gen(function* () {
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       // The rate changes, but the customer pays what they were shown.
       yield* operation(Currencies.edit(eur, { decimals: 2, rate: 0.95 }));
       yield* Payments.returned(id, "stripe", { session: "pay-1" });
@@ -110,7 +114,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
     Effect.gen(function* () {
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       // Half of what was asked for settles half of the invoice.
       yield* World.tell({
         _tag: "Paid",
@@ -142,7 +146,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       const { calls } = yield* World.Outside;
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       yield* Payments.returned(id, "stripe", { session: "pay-1" });
       const payment = yield* paymentOf(customerId);
       yield* Payments.refund(payment.id, {
@@ -166,7 +170,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
     Effect.gen(function* () {
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       yield* Payments.returned(id, "stripe", { session: "pay-1" });
       yield* World.tell({
         _tag: "Disputed",
@@ -190,7 +194,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
     Effect.gen(function* () {
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
-      yield* Payments.checkout({ customerId, id }, "stripe");
+      yield* Payments.checkout({ customerId, id }, "stripe", computer);
       yield* Payments.returned(id, "stripe", { session: "pay-1" });
       const { lines } = yield* inquiry(
         ofAccount(customerId)(
@@ -204,6 +208,32 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
         invoices: [{ invoiceId: id, invoice: number ?? "" }],
         taken: { amount: euros(900), rate: 0.9 },
       });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A provider that takes only some currencies", (test) => {
+  const inEurosOnly = World.stripeWith({ currencies: [eur] });
+
+  test.effect("is offered for an invoice in another one only if its way converts into one that it takes", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const offered = Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) =>
+        Array.map(ways?.gateways ?? [], Struct.get("gateway")),
+      );
+      assert.deepStrictEqual(yield* inEurosOnly(offered), []);
+      yield* inEuros;
+      assert.deepStrictEqual(yield* inEurosOnly(offered), ["stripe"]);
+    }),
+  );
+
+  test.effect("begins no payment in another one", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const begin = inEurosOnly(Payments.checkout({ customerId, id }, "stripe", computer));
+      World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "gateway_currency" });
+      yield* inEuros;
+      World.isWith(yield* begin, { _tag: "Redirect" });
     }),
   );
 });

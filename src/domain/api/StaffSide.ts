@@ -1,7 +1,6 @@
 /** What staff can do. */
-import { HttpApi, HttpApiMiddleware } from "effect/http-api";
+import { HttpApi } from "effect/http-api";
 
-import { SameOrigin } from "./Access.ts";
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
@@ -28,6 +27,7 @@ import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
 import { SellingApi } from "./Selling.ts";
 import { SetupApi } from "./Setup.ts";
+import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { AdminsApi, StaffSelfApi, StaffSignInApi } from "./Staff.ts";
 import { StaffAffiliatesApi } from "./StaffAffiliates.ts";
 import { StaffBillingApi } from "./StaffBilling.ts";
@@ -45,7 +45,7 @@ import { UsersApi } from "./Users.ts";
 /** Describes everything that programs can call, for those who write them. */
 export const openapiPath = "/api/openapi.json";
 
-export class StaffSide extends HttpApi.make("staff")
+const staff = HttpApi.make("staff")
   .add(
     StaffDocumentsApi,
     StaffQuotesApi,
@@ -72,7 +72,8 @@ export class StaffSide extends HttpApi.make("staff")
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)
-  .add(FieldsApi, ProductFieldsApi)
-  .middleware(SameOrigin)
-  .middleware(HttpApiMiddleware.ProblemDetails)
-  .prefix("/api") {}
+  .add(FieldsApi, ProductFieldsApi);
+
+const side: Inside<"staff", GroupsOf<typeof staff>> = inside(staff);
+
+export class StaffSide extends side {}

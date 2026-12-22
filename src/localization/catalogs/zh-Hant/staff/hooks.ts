@@ -112,6 +112,7 @@ export const hooks: StaffTexts["hooks"] = {
     LateFeeAdded: "已加收逾期費用",
     PaymentReceived: "已收到付款",
     PaymentRefunded: "已退還付款",
+    RefundFailed: "退款失敗",
     PaymentCredited: "付款已轉為餘額",
     ChargeFailed: "自動扣款失敗",
     CreditAdjusted: "員工調整了餘額",

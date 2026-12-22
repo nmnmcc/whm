@@ -110,6 +110,8 @@ export const logs: StaffTexts["logs"] = {
         "O banco de dados da União Europeia não respondeu. As alíquotas ficam como estão. Ele será consultado de novo amanhã.",
       mail: "É a resposta do servidor de e-mail. Verifique o endereço e a conta pela qual o wsctl envia.",
       hook: "É a resposta do destino do webhook. Verifique o endereço e se ele ainda aceita o que o wsctl envia. Cada tentativa aparece na página do webhook.",
+      plugin:
+        "O plugin não concluiu o que faz depois disso. O que aconteceu no wsctl continua como está. Tente de novo. Se acontecer outra vez, relate a quem desenvolve o plugin, com o que diz o log do programa.",
       mailbox:
         "É a resposta do servidor de e-mail. Os e-mails esperam lá até o wsctl conseguir lê-los. Verifique a conta.",
       wsctl: "Parte do trabalho diário falhou. O log do programa traz os detalhes. Nada é feito duas vezes.",
@@ -118,6 +120,13 @@ export const logs: StaffTexts["logs"] = {
       backup:
         "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
     },
+  },
+  mistakes: {
+    intro:
+      "Quando algo dá errado no próprio wsctl, um código aparece na tela. Procure-o aqui. O log do programa diz o motivo, em uma linha com o mesmo código.",
+    code: "Código",
+    where: "Onde",
+    trace: "Trace",
   },
   daily: {
     days: "Dias",

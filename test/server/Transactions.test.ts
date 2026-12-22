@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -7,7 +7,7 @@ import type { CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import {
   type MoneyIn,
   type Refund,
-  TransactionEdit,
+  type TransactionEdit,
   type TransactionFilter,
   type TransactionView,
 } from "#domain/Payments";
@@ -163,15 +163,24 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       assert.notStrictEqual(first.reference, second.reference);
       assert.strictEqual(yield* World.creditOf(customerId), 2000);
 
-      const { gateway, note, paidOn, reference } = first;
+      const { gateway, paidOn, reference } = first;
       const fee = Amount.zero;
       yield* edit(first.id, { paidOn, gateway, fee, reference: "", note: "In the shop" }).pipe(asStaff);
       World.isWith(yield* viewOf(first.id), { reference, note: "In the shop" });
-      // A processor would tell of it once more, under the number that nobody has entered.
-      const isValid = Schema.is(TransactionEdit);
-      assert.isTrue(isValid({ paidOn, gateway: "Cash", fee, reference: "", note }));
-      assert.isFalse(isValid({ paidOn, gateway: "stripe", fee, reference: "", note }));
-      assert.isFalse(isValid({ paidOn, gateway: "banktransfer", fee, reference: "", note }));
+    }),
+  );
+
+  test.effect("that a bank or a processor knows by a number is not entered without it", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const missing = "transactions_reference_missing";
+      assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [])), missing);
+      assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [], { gateway: "stripe" })), missing);
+      assert.strictEqual(yield* answerOf(payOut(customerId, "", 1000, false)), missing);
+
+      const cash = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
+      const wrong = { paidOn: cash.paidOn, gateway: "stripe", fee: Amount.zero, reference: "", note: "" };
+      assert.strictEqual(yield* answerOf(edit(cash.id, wrong).pipe(asStaff)), missing);
     }),
   );
 

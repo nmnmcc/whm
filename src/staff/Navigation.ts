@@ -124,6 +124,7 @@ const setup: ReadonlyArray<{ readonly group: keyof Hub["groups"]; readonly place
       place("Captcha", StaffRoute.Captcha, "smart_toy"),
       place("IdentityProviders", StaffRoute.IdentityProviders, "login"),
       place("Applications", StaffRoute.Applications, "apps"),
+      place("Plugins", StaffRoute.Plugins, "extension"),
     ],
   },
   {
@@ -164,6 +165,7 @@ const logs: ReadonlyArray<Log> = [
   { tag: "IncomingMails", href: StaffRoute.IncomingMails.href, icon: "inbox" },
   { tag: "ModuleCalls", href: StaffRoute.ModuleCalls.href, icon: "swap_calls" },
   { tag: "Failures", href: StaffRoute.Failures.href, icon: "error" },
+  { tag: "Mistakes", href: StaffRoute.Mistakes.href, icon: "bug_report" },
 ];
 
 const all: ReadonlyArray<Section> = [

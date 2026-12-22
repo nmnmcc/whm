@@ -1,7 +1,7 @@
 /** What payment processors call over HTTP. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import { HttpEffect } from "effect/http";
@@ -138,6 +138,26 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
     }),
   );
 
+  test.effect("of a refund that failed after all are told to staff once", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      yield* notify([paid(id, 1000), refunded(400)]);
+      const failed: Reported[number] = {
+        _tag: "RefundFailed",
+        payment: "payment-1",
+        reference: "refund-1",
+        reason: "The account is closed.",
+      };
+      const answers = yield* Effect.all([notify([failed]), notify([failed])], { concurrency: "unbounded" });
+      assert.deepStrictEqual(answers, [204, 204]);
+      const activities = yield* Database.use(({ read }) => read.query.activities.findMany());
+      assert.deepStrictEqual(
+        Array.filter(Array.map(activities, Struct.get("activity")), ({ _tag }) => _tag === "RefundFailed"),
+        [{ _tag: "RefundFailed", gateway: "stripe", payment: "payment-1", refund: "refund-1", reason: failed.reason }],
+      );
+    }),
+  );
+
   test.effect("are for processors that are in use, and not too long", () =>
     Effect.gen(function* () {
       assert.strictEqual(yield* notify([], "right", "nobody"), 404);
@@ -153,9 +173,9 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
 const page = (id: InvoiceId, search = "") => ({ status: 303, location: `https://my.example/invoices/${id}${search}` });
 
 layer(services, { buildPerTest: true })("The way back from a processor", (test) => {
-  const back = Effect.fnUntraced(function* (id: InvoiceId, search = "") {
+  const back = Effect.fnUntraced(function* (id: InvoiceId, search = "", request: RequestInit = {}) {
     const { pathname } = yield* returnPage(id, "stripe");
-    const { headers, status } = yield* ask(pathname + search);
+    const { headers, status } = yield* ask(pathname + search, request);
     return { status, location: headers.get("location") };
   });
 
@@ -179,6 +199,25 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
     }),
   );
 
+  test.effect("reads a form that the processor posts as it reads the address", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      const posted = (body: string) =>
+        back(id, "", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
+      assert.deepStrictEqual(yield* posted("other=one"), page(id, "?payment=pending"));
+      assert.deepStrictEqual(yield* posted("session=one"), page(id));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+    }),
+  );
+
+  test.effect("leads to the invoice also when it was taken too often", () =>
+    Effect.gen(function* () {
+      const { id } = yield* invoiced;
+      yield* Effect.replicateEffect(back(id), 30, { discard: true });
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+    }),
+  );
+
   test.effect("leads to several invoices that were paid at once", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* invoiced;
@@ -196,7 +235,8 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
       const { id } = yield* invoiced;
       assert.strictEqual((yield* back(nobody)).status, 404);
       assert.strictEqual((yield* ask("/api/payables/1/return/stripe")).status, 404);
-      assert.strictEqual((yield* ask(`/api/payables/${id}/return/nobody`)).status, 404);
+      // No provider can have that name.
+      assert.strictEqual((yield* ask(`/api/payables/${id}/return/No_Body`)).status, 404);
     }),
   );
 });
@@ -267,14 +307,15 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
       assert.include(yield* said("/api/invoices?status=unpaid", { headers }), `"id":"${id}"`);
       assert.include(yield* said("/api/invoices?status=paid", { headers }), `"entries":[]`);
       assert.strictEqual((yield* ask("/api/invoices?status=draft", { headers })).status, 400);
-      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":[{"gateway":"stripe","name":{}}]`);
+      const stripe = `{"gateway":"stripe","name":{},"pay":{"en":"Pay by card or bank account",`;
+      assert.include(yield* said(`/api/invoices/${id}`, { headers }), `"gateways":[${stripe}`);
       const begun = yield* said(`/api/payables/${id}/checkouts`, {
         method: "POST",
         headers,
         body: `{"gateway":"stripe"}`,
       });
       assert.strictEqual(begun, `{"_tag":"Redirect","url":"https://pay.example/${number}"}`);
-      assert.strictEqual(yield* said("/api/gateways", {}), `[{"gateway":"stripe","name":{}}]`);
+      assert.isTrue(String.startsWith(`[${stripe}`)(yield* said("/api/gateways", {})));
     }),
   );
 });

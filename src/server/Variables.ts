@@ -125,7 +125,7 @@ export const trustedProxies = variable(
 
 export const hookNetworks = variable(
   "WSCTL_HOOK_NETWORKS",
-  "the networks of your own that notifications may go to, each with its length, such as 10.0.5.17/32",
+  "the networks of your own that notifications and plugins may go to, each with its length, such as 10.0.5.17/32",
   networks,
 );
 
@@ -163,6 +163,17 @@ export const fonts = variable(
   (name) => Config.String(name).pipe(Config.withDefault("/usr/share/fonts")),
 );
 
+/** A package of npm, maybe with a version, a range or a tag behind its name, or the absolute path of a directory. */
+const PluginPlace = Schema.Trim.check(
+  Schema.isPattern(/^(?:\/.+|(?:@[a-z0-9~_][\w.~-]*\/)?[a-z0-9~_][\w.~-]*(?:@[^\s@][^@]*)?)$/iu),
+);
+
+export const plugins = variable(
+  "WSCTL_PLUGINS",
+  "packages of npm or absolute paths of directories, separated by commas, such as @acme/wsctl-pay@1.4.0,/srv/our-bank",
+  (name) => Config.Array(PluginPlace, name).pipe(Config.withDefault([])),
+);
+
 /** Where the scripts and styles come from while wsctl is developed. */
 export const viteUrl = variable("WSCTL_VITE_URL", "the address of Vite, such as http://localhost:5173", (name) =>
   Config.option(Config.URL(name)),
@@ -187,6 +198,7 @@ export const all: ReadonlyArray<Variable<unknown>> = [
   hookNetworks,
   fonts,
   sourceUrl,
+  plugins,
   viteUrl,
 ];
 

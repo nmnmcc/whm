@@ -11,6 +11,7 @@ import { SqlClient } from "effect/sql";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import {
+  type ActivityId,
   type AdminId,
   type CustomerId,
   type DeliveryId,
@@ -25,16 +26,16 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName, GatewayName } from "#domain/Modules";
+import type { AuthorityName, GatewayName, ModuleName } from "#domain/Modules";
 
 import * as JobStore from "./JobStore.ts";
 import { Vault } from "./security/Vault.ts";
 
 /**
  * Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a
- * program that does not answer.
+ * program that does not answer, or a plugin that takes its time.
  */
-export type Lane = "files" | "intake" | "mail" | "news" | "upkeep" | "work";
+export type Lane = "files" | "intake" | "mail" | "news" | "plugins" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
@@ -43,6 +44,7 @@ const laneOf = Job.match({
   Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",
+  Hear: (): Lane => "plugins",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
   TaxRates: (): Lane => "upkeep",
@@ -172,6 +174,7 @@ export class Jobs extends Context.Service<
         intake: laneQueue("intake"),
         mail: laneQueue("mail"),
         news: laneQueue("news"),
+        plugins: laneQueue("plugins"),
         upkeep: laneQueue("upkeep"),
         work: laneQueue("work"),
       });
@@ -224,6 +227,12 @@ export const registrar = (domainId: DomainId, work: DomainJob) =>
 
 export const tell = (deliveryId: HookDeliveryId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: `tell:${deliveryId}` }));
+
+/** Has a plugin hear of an activity. */
+export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: CustomerId | null) =>
+  Jobs.use((jobs) =>
+    jobs.offer({ _tag: "Hear", plugin, activityId, customerId }, { id: `hear:${plugin}:${activityId}` }),
+  );
 
 export const charge = (invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));

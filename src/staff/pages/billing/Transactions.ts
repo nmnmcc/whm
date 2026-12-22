@@ -11,9 +11,8 @@ import { Head, Part } from "#components/Record";
 import { Badge, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { GatewayName } from "#domain/Modules";
 import { Direction } from "#domain/Payments";
-import { moduleName, wayOf } from "#localization/Cells";
+import { gatewayChoices, wayOf } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
@@ -120,7 +119,7 @@ export const Transactions = Html.component({
                 label: document.method,
                 name: "gateway",
                 value: filter.gateway,
-                options: Array.map(GatewayName.literals, (value) => ({ value, label: moduleName(value, messages) })),
+                options: gatewayChoices(words.naming),
               }),
               FilterChoice({
                 label: own.direction,
@@ -155,7 +154,7 @@ export const Transactions = Html.component({
                                 ...Array.map(invoices, (invoice) => row.div(InvoiceLink(row, words, visit, invoice))),
                               ),
                       },
-                      { name: document.method, cell: (_, transaction) => wayOf(transaction, messages) },
+                      { name: document.method, cell: (_, transaction) => wayOf(transaction, messages, words.naming) },
                       {
                         name: document.reference,
                         cell: (row, { isStruck, note, reference }) =>

@@ -11,17 +11,23 @@ const error = [Refused, NotFound];
 const document = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
 const params = { id: CustomerId };
 
+/** The statement of the account, to read and to keep as a file. */
 export class StatementsApi extends HttpApiGroup.make("statements")
   .add(
+    /** The statement of the account: what was billed and what was paid, with the balance after each. */
     HttpApiEndpoint.get("get", "/statement", { query: SpanFilter, success: Statement, error }),
+    /** The statement of the account as PDF. */
     HttpApiEndpoint.get("document", "/statement/document", { query: SpanFilter, success: document, error }),
   )
   .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}
 
+/** Statements of the accounts of customers, to read, to keep as files and to send. */
 export class StaffStatementsApi extends HttpApiGroup.make("staffStatements")
   .add(
+    /** The statement of a customer: what was billed and what was paid, with the balance after each. */
     HttpApiEndpoint.get("get", "/customers/:id/statement", { params, query: SpanFilter, success: Statement, error }),
+    /** The statement of a customer as PDF. */
     HttpApiEndpoint.get("document", "/customers/:id/statement/document", {
       params,
       query: SpanFilter,

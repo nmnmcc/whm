@@ -4,7 +4,8 @@
  * rest. All of it went through the API or came by mail, and nothing was
  * written by hand into the database.
  */
-import { Array, DateTime, Effect, Option, Redacted, Stream } from "effect";
+import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
+import { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Registration } from "#domain/Accounts";
@@ -12,14 +13,14 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NetworkIssueInput } from "#domain/Content";
 import { Agreed } from "#domain/Discount";
-import { GatewayInput, RegistrarInput } from "#domain/Modules";
+import { ModuleInput, RegistrarInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
-import { Slug } from "#domain/Text";
+import { CurrencyCode, Slug } from "#domain/Text";
 import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
-import { pay, putEarlier } from "./Elsewhere.ts";
+import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
 import { furnish, people, staffEmail } from "./Sample.ts";
 import { passDay, settled } from "./Time.ts";
 import { World } from "./World.ts";
@@ -43,8 +44,12 @@ interface Newcomer {
   readonly place: Place;
   readonly product: "business" | "starter" | "vps-s";
   readonly domain: string;
-  /** By card, which is charged by itself from then on, by a bank transfer that takes some days, or not any more. */
-  readonly pays: "card" | "once" | "transfer";
+  /**
+   * By card, which is charged by itself from then on, by a bank transfer that
+   * takes some days, by card but not any more, or for a year at once by
+   * scanning a code with Alipay.
+   */
+  readonly pays: "card" | "once" | "transfer" | "scan";
   /** How they found the operator, if they say so. */
   readonly origin?: "event" | "recommendation" | "search";
 }
@@ -133,7 +138,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     place: ["CN", "200120", "上海市", "世纪大道100号", "31", "浦东新区"],
     product: "business",
     domain: "weijie.example",
-    pays: "card",
+    pays: "scan",
     origin: "recommendation",
   },
   {
@@ -236,7 +241,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     }),
   });
   yield* setup.saveGateway({
-    payload: yield* given(GatewayInput, {
+    payload: yield* given(ModuleInput, {
       name: "stripe",
       enabled: true,
       settings: {
@@ -248,6 +253,23 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
       },
     }),
   });
+  // Alipay and WeChat Pay take dollars, into which they convert what is owed in any other currency.
+  const channels = yield* Channels;
+  yield* Effect.forEach(
+    [
+      { name: "alipay-global", settings: { ...Antom.settings, keepAccounts: false } },
+      { name: "wechat-pay-global", settings: channels["wechat-pay-global"].settings },
+    ] as const,
+    ({ name, settings }) =>
+      Effect.gen(function* () {
+        const payload = yield* Effect.orDie(Schema.decodeUnknownEffect(ModuleInput)({ name, enabled: true, settings }));
+        yield* setup.saveGateway({ payload });
+        yield* setup.saveWay({
+          params: { gateway: payload.name },
+          payload: { name: {}, position: 0, atOrder: true, convertsTo: CurrencyCode.make("USD") },
+        });
+      }),
+  );
   yield* setup.saveAuthority({ payload: { name: "vies", enabled: true, settings: {} } });
   yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name } });
   yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
@@ -299,7 +321,13 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
   yield* settled;
 });
 
-/** Someone becomes a customer and orders hosting. Who has a card pays at once, on the page of the processor. */
+/** How each newcomer pays. */
+const ways = { card: "stripe", once: "stripe", transfer: "banktransfer", scan: "alipay-global" } as const;
+
+/**
+ * Someone becomes a customer and orders hosting. Who has a card pays at once,
+ * on the page of the processor, and who scans pays at once with Alipay.
+ */
 const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const { domain, origin, pays, place, product, ...person } = newcomer;
   const [country, postcode, locality, line, area = "", district = ""] = place;
@@ -321,12 +349,20 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
     params: { slug: Slug.make(product) },
     query: { language: person.language },
   });
-  const gateway = pays === "transfer" ? "banktransfer" : "stripe";
+  const gateway = ways[pays];
   const { invoice } = yield* customer.orders.place({
     payload: yield* given(Placement, {
       cart: {
         products: [
-          { productId: offer.id, parentId: null, quantity: 1, cycle: "monthly", domain, choices: [], addons: [] },
+          {
+            productId: offer.id,
+            parentId: null,
+            quantity: 1,
+            cycle: pays === "scan" ? "annually" : "monthly",
+            domain,
+            choices: [],
+            addons: [],
+          },
         ],
         domains: [],
         renewals: [],
@@ -339,11 +375,18 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       referrer: null,
     }),
   });
+  const { client } = yield* World;
   if (gateway === "stripe") {
     yield* customer.billing.checkOut({ params: { id: invoice.id }, payload: { gateway } });
-    const { client } = yield* World;
     const back = yield* Effect.orDie(Effect.flatMap(pay(invoice.id), Effect.fromOption));
     yield* client.execute(HttpClientRequest.get(back));
+  }
+  if (gateway === "alipay-global") {
+    yield* customer.billing.checkOut({ params: { id: invoice.id }, payload: { gateway } });
+    const shown = yield* Effect.flatMap((yield* Channels)[gateway].waiting, (all) =>
+      Effect.fromOption(Array.head(all)),
+    );
+    yield* scan(client, gateway, shown.trade);
   }
   if (pays === "once") {
     const methods = yield* customer.billing.payMethods();

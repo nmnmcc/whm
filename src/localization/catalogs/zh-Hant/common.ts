@@ -55,7 +55,6 @@ const shape: Readonly<Record<Shape, string>> = {
   number_period: "每年從 1 重新開始的編號需要包含 {YEAR}，每月重新開始的還需要包含 {MONTH}，否則同一編號會出現兩次。",
   phone: "請輸入地址所在國家或地區的本地號碼，或以 + 和國際區號開頭的號碼，例如 +81 3 1234 5678。",
   promotion_code: "只能使用文字、數字、連字號和底線。",
-  payment_reference: "請輸入銀行或付款平台給這筆款項的編號。",
   readable: "包含無法識別的字元。",
   return_address: "請輸入以 https:// 開頭的位址（在您自己的電腦上也可以用 http://localhost），且不含 #。",
   second_code: "請輸入驗證器的六位數字，或 16 個字元的復原碼。",
@@ -85,7 +84,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "請只選擇一個檔案。",
   measurement_id: "請輸入評估 ID，例如 G-ABC123DEF4。",
   month: "請輸入月份，例如 2027-04。",
-  publishable_key: "請輸入以 pk_ 開頭的可發布金鑰。",
   script: "請只輸入程式碼，不要包含 <script> 和 </script>。",
   zone: "請選擇時區。",
 };
@@ -300,14 +298,10 @@ export const common: Common = {
   },
   failure: {
     title: "發生錯誤",
-    missing: "內容已不存在。",
-    forbidden: "您沒有執行此操作的權限。",
     invalid: "表單中有不正確的內容，請檢查您的輸入。",
-    tooMany: "操作過於頻繁，請稍候再試。",
+    tooLarge: "您傳送的內容過大。",
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
-    unproven: "無法確認這是由真人送出的。請再試一次。",
-    unconfirmed: "由於您未確認是本人，操作未執行。",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "請填寫此項。",

@@ -150,11 +150,12 @@ This is so for
   PIN for the phone shown,
 - **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
   away: its registrant, its transfer code, its release and its removal,
-- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys, applications and web hooks, how a customer gets in, or whose a service or a
-  domain is, who [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who
-  set up what wsctl gets into (servers, registrars, payment, mail and storage), who change the settings under **Sign-in and
-  security**, **Search, statistics, scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a
-  customer.
+- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
+  applications and web hooks, how a customer gets in, or whose a service or a domain is, who
+  [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
+  up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
+  or have wsctl forget what they left, who change the settings under **Sign-in and security**, **Search, statistics,
+  scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
 
 The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
 came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
@@ -299,8 +300,9 @@ customer, and that is also what the API says.
 | Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
-A visitor is an IP address, or a network of the size /64 with IPv6. Each process of wsctl counts for itself, and a
-restart begins anew. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
+A visitor is an IP address, or a network of the size /64 with IPv6. The database has the counts, so
+[several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
+tried what, and forgets it a day later at most. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
 ### Blocked networks
 
@@ -358,8 +360,8 @@ lets someone in. Beside a job stand only the numbers of the records and the mail
 found when a customer [is erased](#erasing-a-customer), and beside a failed one also what staff read: the task, what it is
 about, and why it failed. They are not sealed, so that erasing finds everything even if a key is gone by then.
 
-Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, or the
-issuer of a service to sign in with has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
+Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, the
+issuer of a service to sign in with, or the address that a plugin speaks to has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
@@ -378,9 +380,10 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
-registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, and the websites of hosted domains
-whose certificates wsctl reads. These go to the internet only, and with encryption unless a registry speaks WHOIS. Notifications can also go to a network of
-your own that you open with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
+registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
+certificates wsctl reads, and whatever [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
+only, and with encryption unless a registry speaks WHOIS. Notifications and plugins can also go to a network of your own
+that you open with [`WSCTL_HOOK_NETWORKS`](configuration.md#where-notifications-may-lead). The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 ## What the pages allow
@@ -422,6 +425,8 @@ who writes SQL by hand:
   accounts.
 - Give wsctl no more than it needs at other systems: the token of a reseller instead of `root` if that is enough, a
   restricted key at Stripe.
+- Install only [plugins](plugins.md) whose source you have read, or whose authors you trust as you trust wsctl. A plugin
+  runs with all the rights of wsctl.
 - Give each colleague an account and a role of their own.
 - Make [backups](operating.md#backups), and try to restore one.
 - If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.
@@ -485,6 +490,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |
 | What campaigns and follow-ups sent                                                                                | Goes                                                                |                                                                |
 | Entries in the activity log, the module log and the daily work, deliveries of notifications, jobs and failed work | Go if they name the customer, or anything of theirs that went       | A copy is personal data too                                    |
+| What [plugins](plugins.md#what-it-keeps-of-customers) keep of the customer                                        | Goes. A plugin can refuse, and then nothing is erased               |                                                                |
 | People who sign in                                                                                                | Go if you choose so, and if they are in no other account            | They have a right of their own, and may be customers elsewhere |
 
 The activity log then has one entry: that the customer was erased, when and by whom. It has their number and no name, and
@@ -507,6 +513,8 @@ holds credit, or in which something runs or is unpaid, stays. It is off until yo
 - **It does not read what staff wrote elsewhere**: a note on the board, a to-do, an event in the calendar, or a ticket of another
   customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
+- **It does not know what a plugin hides.** What a plugin has in a table that refers to the customer goes by itself. Whatever it keeps in
+  another way, or elsewhere, it has to forget itself, as [its makers](plugins.md#what-it-keeps-of-customers) are told.
 - **It does not take back what it had to pass on.** The job that has the payment provider forget a payment method holds the
   provider’s own number for it, sealed, until it is done, and is deleted 30 days later.
 - **It does not delete the invoices when the law no longer wants them.** They stay until you decide otherwise.

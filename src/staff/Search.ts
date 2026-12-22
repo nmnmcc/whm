@@ -60,6 +60,7 @@ const icons: Readonly<Record<HitKind, string>> = {
   Ticket: "support_agent",
   Payment: "payments",
   Card: "credit_card",
+  Mistake: "bug_report",
 };
 
 /** Where a window is wide enough for the bar, as in the frame. */

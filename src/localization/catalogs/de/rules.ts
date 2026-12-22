@@ -61,6 +61,8 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "Von einem Posten kann nicht mehr zurückgenommen werden, als davon übrig ist.",
   transactions_refund_limit: "Es kann nicht mehr erstattet werden, als gezahlt wurde.",
   transactions_reference_taken: "Eine Buchung mit dieser Referenz ist bereits erfasst.",
+  transactions_reference_missing:
+    "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   identity_providers_slug_taken: "Ein anderer Dienst hat diesen Namen bereits in seiner Adresse.",
   identities_taken: "Dieses Konto bei dem Dienst ist hier bereits mit jemand anderem verbunden.",
   identities_one_each: "Sie haben bereits ein Konto bei diesem Dienst verbunden. Bitte trennen Sie es zuerst.",
@@ -154,8 +156,12 @@ export const rule: Messages["rule"] = {
   billable_recurs: "Das wird regelmäßig an eigenen Tagen berechnet. Bearbeiten Sie es, um das zu ändern.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
+  gateway_currency: "Diese Zahlungsart nimmt die Währung der Rechnung nicht an.",
+  gateway_currencies:
+    "Der Anbieter nimmt keine Ihrer Währungen an. Fügen Sie zuerst unter Währungen eine hinzu, die er annimmt.",
   invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
+  in_progress: "Dieselbe Anfrage ist schon eingegangen und wird noch bearbeitet. Bitte fragen Sie gleich noch einmal.",
   reference_missing:
     "Etwas, das hier ausgewählt ist, gibt es nicht mehr. Bitte laden Sie die Seite neu und wählen Sie erneut.",
   invoice_covers_time:
@@ -193,9 +199,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  plugin_refused: "Eine Erweiterung lässt das nicht zu. Es wurde nichts geändert.",
   hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
-  network_blocked:
-    "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   number_given: "Diese oder eine höhere Nummer wurde bereits vergeben. Nummern steigen nur.",
   option_value_not_offered: "Eine der gewählten Optionen ist nicht verfügbar.",
@@ -288,7 +293,6 @@ export const rule: Messages["rule"] = {
     "Die Vorlage verwendet eine Liste wie einen einzelnen Text. Setzen Sie, was zu jedem Eintrag gesagt werden soll, zwischen zwei Markierungen, etwa {{#lines}} und {{/lines}}.",
   termination_before_suspension: "Dienste können erst gelöscht werden, nachdem sie gesperrt wurden.",
   server_full: "Kein Server hat Platz für diesen Dienst.",
-  too_many_attempts: "Zu viele Versuche. Bitte warten Sie einige Minuten.",
   totp_already_on: "Eine Authenticator-App ist bereits eingerichtet.",
   totp_wrong: "Der Code ist falsch oder wurde bereits verwendet.",
   upgrade_not_offered: "Der Dienst kann so nicht geändert werden.",
@@ -318,4 +322,27 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung muss angeben, wie zu zahlen ist, etwa auf welches Bankkonto.",
   einvoice_seller_peppol: "Der Verkäufer braucht eine Peppol-ID, um über Peppol zu senden.",
   einvoice_buyer_peppol: "Das Konto braucht eine Peppol-ID, um über Peppol zu empfangen.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "Das gibt es nicht mehr.",
+  reused:
+    "Dieser Idempotency-Key kam schon mit einer anderen Anfrage. Bitte geben Sie jeder Anfrage einen eigenen Schlüssel.",
+  unauthorized: "Sie sind nicht oder nicht mehr angemeldet. Bitte melden Sie sich an.",
+  forbidden: {
+    permission: "Dazu haben Sie keine Berechtigung.",
+    owner: "Das ist nur der Person möglich, der das Konto gehört.",
+    in_person: "Das kann nur jeder Mensch für sich selbst tun, kein Programm und niemand in Vertretung.",
+    second_step:
+      "Bitte richten Sie zuerst einen zweiten Schritt für die Anmeldung ein. Bis dahin ist nichts anderes möglich.",
+    network: "Dieser Schlüssel gilt nicht in dem Netz, aus dem der Aufruf kommt.",
+    blocked:
+      "Diese Website ist aus Ihrem Netz nicht erreichbar. Wenn Sie das für einen Irrtum halten, wenden Sie sich bitte an uns.",
+    other_site: "Das kam von einer anderen Website. Es wurde nichts geändert.",
+  },
+  tooMany: (time) => `Sie haben das zu oft versucht. Bitte versuchen Sie es um ${time} erneut.`,
+  unproven: "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
+  unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
+  broken: (code) =>
+    `Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal. Wenn Sie uns danach fragen, nennen Sie den Code ${code}.`,
 };

@@ -60,7 +60,6 @@ const shape: Readonly<Record<Shape, string>> = {
     "Números que recomeçam em 1 a cada ano precisam de {YEAR}, e os que recomeçam a cada mês também de {MONTH}. Caso contrário, um número seria usado duas vezes.",
   phone: "Digite o número como é discado no país do endereço, ou com + e o código do país, como +81 3 1234 5678.",
   promotion_code: "Use apenas letras, números, hifens e sublinhados.",
-  payment_reference: "Informe o número que o banco ou o provedor de pagamento deu a este pagamento.",
   readable: "O texto contém caracteres ilegíveis.",
   return_address:
     "Informe um endereço que comece com https://, ou com http://localhost no seu próprio computador, e que não contenha #.",
@@ -92,7 +91,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "Escolha exatamente um arquivo.",
   measurement_id: "Informe um ID da métrica, por exemplo G-ABC123DEF4.",
   month: "Informe um mês, como 2027-04.",
-  publishable_key: "Informe a chave publicável, que começa com pk_.",
   script: "Informe só o código, sem <script> e </script>.",
   zone: "Escolha um fuso horário.",
 };
@@ -321,14 +319,10 @@ export const common: Common = {
   },
   failure: {
     title: "Algo deu errado",
-    missing: "Isto não existe mais.",
-    forbidden: "Você não tem permissão para fazer isto.",
     invalid: "Algo no formulário não está certo. Confira o que você digitou.",
-    tooMany: "Foram muitas tentativas de uma vez. Aguarde um momento.",
+    tooLarge: "O que você enviou é grande demais.",
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
-    unproven: "Não foi possível confirmar que uma pessoa enviou isto. Tente de novo.",
-    unconfirmed: "Nada foi feito, porque você não confirmou que é você.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Preencha este campo.",

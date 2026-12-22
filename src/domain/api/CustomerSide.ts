@@ -1,7 +1,6 @@
 /** What customers and visitors can do. Their browsers load only this part of the API. */
-import { HttpApi, HttpApiMiddleware } from "effect/http-api";
+import { HttpApi } from "effect/http-api";
 
-import { SameOrigin } from "./Access.ts";
 import { AccountApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
 import { ConsentsApi } from "./Applications.ts";
@@ -19,12 +18,13 @@ import { PlacesApi } from "./Places.ts";
 import { OwnProjectsApi } from "./Projects.ts";
 import { QuotesApi } from "./Quotes.ts";
 import { ServicesApi } from "./Services.ts";
+import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { StatementsApi } from "./Statements.ts";
 import { StoreApi } from "./Store.ts";
 import { GuestTicketsApi, TicketsApi } from "./Tickets.ts";
 import { InvitationsApi, SelfApi } from "./Users.ts";
 
-export class CustomerSide extends HttpApi.make("customer")
+const customer = HttpApi.make("customer")
   .add(
     DocumentsApi,
     QuotesApi,
@@ -45,7 +45,8 @@ export class CustomerSide extends HttpApi.make("customer")
     AffiliateLinksApi,
   )
   .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, HostedApi, ElsewhereApi, OwnIdentitiesApi, ConsentsApi)
-  .add(StatementsApi, OwnProjectsApi, OwnFilesApi)
-  .middleware(SameOrigin)
-  .middleware(HttpApiMiddleware.ProblemDetails)
-  .prefix("/api") {}
+  .add(StatementsApi, OwnProjectsApi, OwnFilesApi);
+
+const side: Inside<"customer", GroupsOf<typeof customer>> = inside(customer);
+
+export class CustomerSide extends side {}

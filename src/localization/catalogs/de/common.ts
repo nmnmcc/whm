@@ -64,7 +64,6 @@ const shape: Readonly<Record<Shape, string>> = {
   phone:
     "Geben Sie die Nummer so ein, wie sie im Land der Adresse gewählt wird, oder mit + und der Landesvorwahl, etwa +81 3 1234 5678.",
   promotion_code: "Verwenden Sie nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
-  payment_reference: "Geben Sie die Nummer ein, unter der die Bank oder der Zahlungsanbieter diese Zahlung führt.",
   readable: "Der Text enthält unlesbare Zeichen.",
   return_address:
     "Geben Sie eine Adresse ein, die mit https:// beginnt oder auf dem eigenen Rechner mit http://localhost, und die kein # enthält.",
@@ -97,7 +96,6 @@ const shape: Readonly<Record<Shape, string>> = {
   one_file: "Wählen Sie genau eine Datei aus.",
   measurement_id: "Geben Sie eine Mess-ID ein, zum Beispiel G-ABC123DEF4.",
   month: "Geben Sie einen Monat ein, etwa 2027-04.",
-  publishable_key: "Geben Sie den veröffentlichbaren Schlüssel ein, der mit pk_ beginnt.",
   script: "Geben Sie nur den Code ein, ohne <script> und </script>.",
   zone: "Wählen Sie eine Zeitzone.",
 };
@@ -323,15 +321,10 @@ export const common: Common = {
   },
   failure: {
     title: "Etwas ist schiefgegangen",
-    missing: "Das gibt es nicht mehr.",
-    forbidden: "Dazu haben Sie keine Berechtigung.",
     invalid: "Im Formular stimmt etwas nicht. Bitte prüfen Sie Ihre Angaben.",
-    tooMany: "Das war zu viel auf einmal. Bitte warten Sie einen Moment.",
+    tooLarge: "Was Sie gesendet haben, ist zu groß.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
-    unproven:
-      "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
-    unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

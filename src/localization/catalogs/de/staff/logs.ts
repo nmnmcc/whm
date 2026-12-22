@@ -110,6 +110,8 @@ export const logs: StaffTexts["logs"] = {
         "Die Datenbank der Europäischen Union hat nicht geantwortet. Die Sätze bleiben, wie sie sind. Morgen wird erneut angefragt.",
       mail: "Das ist die Antwort des Mailservers. Prüfen Sie die Adresse und das Konto, über das wsctl sendet.",
       hook: "Das ist die Antwort des Ziels, zu dem der Webhook führt. Prüfen Sie dort die Adresse und ob es noch annimmt, was wsctl sendet. Jeder Versuch ist beim Webhook aufgeführt.",
+      plugin:
+        "Die Erweiterung hat nicht zu Ende gebracht, was sie danach tut. Was in wsctl geschehen ist, bleibt bestehen. Versuchen Sie es erneut. Tritt es wieder auf, melden Sie es denen, die die Erweiterung entwickeln, zusammen mit dem, was im Protokoll des Programms steht.",
       mailbox:
         "Das ist die Antwort des Mailservers. Die E-Mails warten dort, bis wsctl sie lesen kann. Prüfen Sie das Konto.",
       wsctl:
@@ -119,6 +121,13 @@ export const logs: StaffTexts["logs"] = {
       backup:
         "Die Sicherung konnte nicht erstellt oder abgelegt werden. Prüfen Sie, wohin Sicherungen gehen und ob pg_dump auf diesem Server installiert ist. Die nächste wird morgen erstellt.",
     },
+  },
+  mistakes: {
+    intro:
+      "Wenn in wsctl selbst etwas schiefgeht, wird ein Code angezeigt. Hier finden Sie ihn wieder. Warum es passiert ist, steht im Protokoll des Programms in einer Zeile mit demselben Code.",
+    code: "Code",
+    where: "Wo",
+    trace: "Trace",
   },
   daily: {
     days: "Tage",

@@ -1,7 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { List, ListIcon, ListItemLink } from "@nmnmcc/material/List";
 import { Ripple } from "@nmnmcc/material/Ripple";
-import { Array, Match, Option, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -21,7 +21,7 @@ import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { Format, Untaxed } from "#domain/Electronic";
-import { GatewayName, MachineAction } from "#domain/Modules";
+import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
@@ -38,7 +38,7 @@ import {
 } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
@@ -84,6 +84,16 @@ const filled = Form.filled(SettingsForm);
 type Values = typeof SettingsForm.Encoded;
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
+/** The account for the money of one way. One that is left empty books as from elsewhere, and so is left out. */
+const moneyOf = (accounts: Form.Cell<Accounts, Values>, gateway: string): Form.Cell<string, Values> => {
+  const money = Form.at(accounts, "money");
+  return {
+    path: `${money.path}.${gateway}`,
+    value: money.value[gateway] ?? "",
+    set: (next) => money.set(next === "" ? Record.remove(money.value, gateway) : { ...money.value, [gateway]: next }),
+  };
+};
+
 /** Accounts that nobody has entered yet. */
 const blankAccounts: Accounts = {
   receivable: "",
@@ -92,7 +102,7 @@ const blankAccounts: Accounts = {
   untaxed: "",
   reverseCharge: "",
   tax: "",
-  money: { authorizenet: "", banktransfer: "", gocardless: "", mollie: "", paypal: "", stripe: "" },
+  money: {},
   elsewhere: "",
   noted: "",
   fees: "",
@@ -789,10 +799,8 @@ export const Settings = Html.component({
                   fields.group(
                     "money",
                     { label: ownBooks.groups.money },
-                    ...Array.map(GatewayName.literals, (gateway) =>
-                      fields.text(Form.at(Form.at(accounts, "money"), gateway), {
-                        label: moduleName(gateway, texts.modules),
-                      }),
+                    ...Array.map(gatewayChoices(words.naming), ({ label, value: gateway }) =>
+                      fields.text(moneyOf(accounts, gateway), { label }),
                     ),
                     account(accounts, "elsewhere"),
                     account(accounts, "noted"),

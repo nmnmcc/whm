@@ -14,7 +14,7 @@ import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { ModuleLogEntry } from "#domain/Logs";
-import { authorities, gateways, panels, registrars } from "#domain/Modules";
+import { type NamedModules, panels, registrars } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
@@ -29,28 +29,28 @@ class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCal
   endpoint: "calls",
 }) {}
 
-/** Every module, with the page on which it is set up. */
-const modules: Readonly<
-  Record<
-    string,
-    { readonly tag: "Authorities" | "Gateways" | "Registrars" | "Servers" | "TaxRules"; readonly href: string }
-  >
-> = {
+interface Place {
+  readonly tag: "Authorities" | "Gateways" | "Registrars" | "Servers" | "TaxRules";
+  readonly href: string;
+}
+
+/** Every module that wsctl has itself, with the page on which it is set up. */
+const builtIn: Readonly<Record<string, Place>> = {
   ...Record.map(panels, () => ({ tag: "Servers", href: StaffRoute.Servers.href() }) as const),
   ...Record.map(
     registrars,
     (_, edit) => ({ tag: "Registrars", href: StaffRoute.Registrars.href({ search: { edit } }) }) as const,
   ),
-  ...Record.map(
-    gateways,
-    (_, edit) => ({ tag: "Gateways", href: StaffRoute.Gateways.href({ search: { edit } }) }) as const,
-  ),
-  ...Record.map(
-    authorities,
-    (_, edit) => ({ tag: "Authorities", href: StaffRoute.Authorities.href({ search: { edit } }) }) as const,
-  ),
   [EuropeanUnion.database]: { tag: "TaxRules", href: StaffRoute.TaxRules.href() },
 };
+
+/** The modules of plugins that were set up, with the page on which they are. */
+const brought = (named: NamedModules): Readonly<Record<string, Place>> =>
+  Record.map(named, ({ kind }, edit) =>
+    kind === "gateway"
+      ? { tag: "Gateways", href: StaffRoute.Gateways.href({ search: { edit } }) }
+      : { tag: "Authorities", href: StaffRoute.Authorities.href({ search: { edit } }) },
+  );
 
 export const ModuleCalls = Html.component({
   name: "ModuleCalls",
@@ -69,6 +69,7 @@ export const ModuleCalls = Html.component({
       const { texts, visit, words } = h.reads;
       const { calls: own } = texts.logs;
       const { before, open, ...filter } = h.props.route.search;
+      const modules = { ...builtIn, ...brought(words.naming.modules) };
       const list = { ...filter, ...(before === undefined ? {} : { before }) };
       const stateOf = ({ failed }: ModuleLogEntry) =>
         failed ? Badge(h, "bad", own.failed) : Badge(h, "good", own.succeeded);
@@ -79,7 +80,7 @@ export const ModuleCalls = Html.component({
         return h.article.class("stack").children(
           h.h2(action),
           Facts(h, [
-            [own.module, moduleName(module, texts.modules)],
+            [own.module, moduleName(module, words.naming)],
             [texts.logs.when, Moment(h, words, createdAt)],
             [own.result, stateOf(call)],
           ]),
@@ -114,7 +115,7 @@ export const ModuleCalls = Html.component({
                         value: filter.module,
                         options: Array.map(Struct.keys(modules), (value) => ({
                           value,
-                          label: moduleName(value, texts.modules),
+                          label: moduleName(value, words.naming),
                         })),
                       }),
                       FilterChoice({
@@ -133,7 +134,7 @@ export const ModuleCalls = Html.component({
                             isWide,
                             isBad: failed,
                             title: action,
-                            about: [moduleName(module, texts.modules), failed ? own.failed : ""],
+                            about: [moduleName(module, words.naming), failed ? own.failed : ""],
                             createdAt,
                             icon: failed ? "error" : "check_circle",
                           }),

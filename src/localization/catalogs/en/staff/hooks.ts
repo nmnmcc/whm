@@ -116,6 +116,7 @@ export const hooks = {
     LateFeeAdded: "Late fee added",
     PaymentReceived: "Payment received",
     PaymentRefunded: "Payment refunded",
+    RefundFailed: "Refund of a payment failed",
     PaymentCredited: "Payment turned into credit",
     ChargeFailed: "Automatic payment failed",
     CreditAdjusted: "Credit changed by staff",

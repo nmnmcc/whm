@@ -150,7 +150,7 @@ export const sample = (format: Format, kind: Source["kind"]): Source => ({
     leitwegId: LeitwegId.make("04011000-1234512345-06"),
     reference: "",
   },
-  payment: { gateway: "banktransfer", account: "DE02120300000000202051", bic: "BYLADEM1001" },
+  payment: { means: "transfer", account: "DE02120300000000202051", bic: "BYLADEM1001" },
   policy: taxedAt(19),
   taxName: "",
   untaxed: { category: "E", reason: "Exempt under § 4 UStG" },

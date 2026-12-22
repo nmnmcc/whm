@@ -27,6 +27,7 @@ import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import type { Jobs } from "./Jobs.ts";
+import { Gateways } from "./modules/Gateway.ts";
 import { Account, accountMoney, asked, auditAccount, first, known, type Newsdesk, Office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
@@ -69,7 +70,11 @@ export const leftOf = ({ allocations, amount, isStruck, refunds }: Booked) => {
 
 type Delivering = (
   invoice: Invoice,
-) => Effect.Effect<void, Failure | Refused, Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery>;
+) => Effect.Effect<
+  void,
+  Failure | Refused,
+  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Gateways
+>;
 
 /** What a payment changes besides the books. */
 // oxlint-disable-next-line effecttsgo/leaking-requirements -- It takes part in the operation that books the payment.
@@ -347,6 +352,18 @@ export const feeIn = <E, R>(
 
 /** What nobody has named gets a number, by which people can tell it from others all the same. */
 const nameFor = (name: string) => (name === "" ? Tokens.text(10, "0123456789") : Effect.succeed(name));
+
+/**
+ * Refuses money without the number that a bank or a payment provider gave it, or it would be booked once more when the
+ * provider tells of it. Ways that staff name themselves, such as cash, have none.
+ */
+export const checkReference = Effect.fnUntraced(function* ({
+  gateway,
+  reference: name,
+}: Pick<Payment, "gateway" | "reference">) {
+  const providers = yield* Gateways;
+  return name === "" && providers.has(gateway) ? yield* refuse("transactions_reference_missing") : undefined;
+});
 
 /** Enters money that moved into the books. What became of it is entered next. */
 const enter = Effect.fn("Ledger.enter")(function* ({

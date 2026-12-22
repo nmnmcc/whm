@@ -1,5 +1,5 @@
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, Option, Schema, SchemaTransformation } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,20 +11,12 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import {
-  fieldsOf,
-  GatewayInput,
-  GatewayName,
-  gateways,
-  notifications,
-  notificationsPath,
-  type SettingName,
-} from "#domain/Modules";
+import { GatewayName, type GatewayView, ModuleInput, notificationsPath, type Told } from "#domain/Modules";
 import { WaySettings } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
-import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
+import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -59,33 +51,16 @@ const WayForm = Form.about("WayForm", GatewayName, {
 });
 const wayOf = Form.filled(WaySettings);
 
-/** The form can hold the settings of any gateway. What is wrong with them is said by the one that it is for. */
+/**
+ * The form can hold the settings of any payment provider. What is wrong with
+ * them is said by the plugin that brings it, as only the server has its schema.
+ */
 const GatewayForm = Form.make("GatewayForm", {
-  input: Schema.Struct({ name: GatewayName, enabled: Schema.Boolean, settings: ModuleSettings }).pipe(
-    Schema.decodeTo(Schema.toType(GatewayInput), SchemaTransformation.passthrough({ strict: false })),
-  ),
+  input: ModuleInput,
   command: SaveGateway,
   args: (payload) => ({ payload }),
   forget: withoutSecrets,
 });
-
-const inputs: Readonly<Record<GatewayName, Inputs>> = {
-  authorizenet: fieldsOf(gateways.authorizenet.settings),
-  banktransfer: fieldsOf(gateways.banktransfer.settings),
-  gocardless: fieldsOf(gateways.gocardless.settings),
-  mollie: fieldsOf(gateways.mollie.settings),
-  paypal: fieldsOf(gateways.paypal.settings),
-  stripe: fieldsOf(gateways.stripe.settings),
-};
-
-/** Nobody notifies wsctl of a bank transfer. */
-const events: Readonly<Partial<Record<GatewayName, ReadonlyArray<string>>>> = notifications;
-
-/** The setting above which the address for notifications stands: the one that the processor gives for them, else what follows the keys. */
-const noticeBefore: Readonly<Partial<Record<GatewayName, SettingName>>> = {
-  authorizenet: "sandbox",
-  paypal: "webhookId",
-};
 
 const { Gateways: address } = Router.navigable(StaffRoute);
 
@@ -109,10 +84,9 @@ export const Gateways = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const own = texts.setup.modules;
-      const labelOf = (name: GatewayName) => gateways[name].label || texts.modules.bankTransfer;
 
       // How customers see the way, apart from what the provider is told.
-      const seen = (gateway: GatewayName) =>
+      const seen = ({ currencies: taken, name: gateway }: GatewayView) =>
         Loaded(
           h,
           words,
@@ -139,6 +113,7 @@ export const Gateways = Html.component({
                     hint: own.way.positionHint,
                   }),
                   fields.checkbox(fields.cell("atOrder"), { label: own.way.atOrder, hint: own.way.atOrderHint }),
+                  taken !== null && h.p.class("notice").children(own.way.takes(words.format.list(taken))),
                   fields.optionalSelect(fields.cell("convertsTo"), {
                     label: own.way.convertsTo,
                     hint: own.way.convertsToHint,
@@ -151,26 +126,22 @@ export const Gateways = Html.component({
             }),
         );
 
-      // A processor that sends all of its events has none to choose.
-      const told = (name: GatewayName) => {
-        const chosen = events[name];
-        return chosen === undefined
-          ? null
-          : h.section
-              .class("notice stack")
-              .children(
-                h.h3(own.notifications),
-                h.p(own.address(labelOf(name))),
-                h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
-                Array.isReadonlyArrayNonEmpty(chosen) && h.p(own.events),
-                Array.isReadonlyArrayNonEmpty(chosen) &&
-                  h.ul(
-                    ...Array.map(chosen, (event) =>
-                      h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
-                    ),
-                  ),
-              );
-      };
+      // A provider that sends all of its events has none to choose.
+      const told = ({ label, name }: GatewayView, { events }: Told) =>
+        h.section
+          .class("notice stack")
+          .children(
+            h.h3(own.notifications),
+            h.p(own.address(words.translate(label))),
+            h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
+            Array.isReadonlyArrayNonEmpty(events) && h.p(own.events),
+            Array.isReadonlyArrayNonEmpty(events) &&
+              h.ul(
+                ...Array.map(events, (event) =>
+                  h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
+                ),
+              ),
+          );
 
       return Page(h, {
         props: { title: texts.titles.Gateways },
@@ -182,30 +153,32 @@ export const Gateways = Html.component({
                 !Array.some(accounts, ({ enabled }) => enabled) &&
                   h.p.class("notice notice-warn").children(Icon(h, "info"), h.span(own.noWay)),
                 Accounts(h, texts, accounts, {
-                  label: labelOf,
-                  about: own.about,
+                  label: ({ label }) => words.translate(label),
+                  about: ({ about }) => words.translate(about),
                   icon: "credit_card",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Gateways.href({ search: { edit } }),
-                  form: (account) =>
-                    h.div.class("stack stack-l").children(
+                  form: (account) => {
+                    const inputs = brought(words, account.fields);
+                    return h.div.class("stack stack-l").children(
                       GatewayForm(h, {
-                        props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
+                        props: { subject: null, initial: valuesOf(account, inputs) },
                         onEmit: { Sent: () => Message.Saved() },
                         view: (form) =>
                           AccountInputs(h, words, texts, form, {
                             account,
-                            inputs: inputs[account.name],
+                            inputs,
                             enabled: { label: own.offer },
                             href: StaffRoute.Gateways.href(),
-                            before: {
-                              setting: noticeBefore[account.name] ?? "webhookSecret",
-                              view: told(account.name),
-                            },
+                            before:
+                              account.notifications === null
+                                ? undefined
+                                : { setting: account.notifications.before, view: told(account, account.notifications) },
                           }),
                       }),
-                      seen(account.name),
-                    ),
+                      seen(account),
+                    );
+                  },
                 }),
               ),
             ),

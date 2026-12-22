@@ -8,19 +8,35 @@ import { ProgramRule } from "#domain/Errors";
 import * as tables from "#server/database/schema/index";
 
 /** Where rules are only named. */
-const naming = ["domain/Errors.ts", "localization/catalogs/"];
+const naming = ["src/domain/Errors.ts", "src/localization/catalogs/"];
 
 /** Text that is compared with a secret letter by letter. Whether there is one at all may be asked so. */
 const letterByLetter =
   /Redacted\.value\([^()]*\)\s*[!=]==(?!\s*"")|[!=]==\s*Redacted\.value|timingSafeEqual|\bmac\.verify\(/;
 
-/** Every file of the sources, with what is in it. */
+/** Every file of the sources and of the plugins that come with wsctl, with what is in it. */
 const sources = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
-  const paths = Array.filter(yield* files.readDirectory("src", { recursive: true }), String.endsWith(".ts"));
-  return yield* Effect.forEach(paths, (path) =>
-    Effect.map(files.readFileString(`src/${path}`), (source) => ({ path, source })),
+  const within = (directory: string) =>
+    Effect.map(
+      files.readDirectory(directory),
+      Array.map((name) => `${directory}/${name}`),
+    );
+  const plugins = Array.map(
+    Array.flatten(yield* Effect.all([within("plugins"), within("plugins/templates")])),
+    (plugin) => `${plugin}/src`,
   );
+  const directories = yield* Effect.filter(["src", ...plugins], (directory) => files.exists(directory));
+  return yield* Effect.forEach(directories, (directory) =>
+    Effect.flatMap(files.readDirectory(directory, { recursive: true }), (paths) =>
+      Effect.forEach(Array.filter(paths, String.endsWith(".ts")), (path) =>
+        Effect.map(files.readFileString(`${directory}/${path}`), (source) => ({
+          path: `${directory}/${path}`,
+          source,
+        })),
+      ),
+    ),
+  ).pipe(Effect.map(Array.flatten));
 });
 
 layer(NodeServices.layer)("The rules", (it) => {
@@ -72,6 +88,8 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "promotions.code",
         "settings.key",
         "stores.access_key",
+        // It is worth something only to the session or the key that chose it.
+        "kept_calls.key",
       ]);
     }),
   );
@@ -79,7 +97,7 @@ layer(NodeServices.layer)("Secrets", (it) => {
   it.effect("are compared in one place, which takes as long for each guess", () =>
     Effect.gen(function* () {
       const comparing = Array.filter(yield* sources, ({ source }) => letterByLetter.test(source));
-      assert.deepStrictEqual(Array.map(comparing, Struct.get("path")), ["server/security/Sameness.ts"]);
+      assert.deepStrictEqual(Array.map(comparing, Struct.get("path")), ["src/server/security/Sameness.ts"]);
     }),
   );
 });

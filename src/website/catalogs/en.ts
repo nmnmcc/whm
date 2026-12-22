@@ -63,7 +63,6 @@ export const texts: Texts = {
     payments: {
       name: "Payments",
       about: "Stored cards pay by themselves on the day an invoice is due.",
-      transfer: "Bank transfer",
     },
     support: {
       name: "Support",

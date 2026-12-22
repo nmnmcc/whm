@@ -17,7 +17,7 @@ import type { DailyTask } from "#domain/DailyWork";
 import type { DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
-import type { Rule } from "#domain/Errors";
+import type { Obstacle, Rule } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { LateStage } from "#domain/Extensions";
 import type { HoldKind } from "#domain/Hold";
@@ -351,10 +351,8 @@ interface Explained {
   readonly help: string;
 }
 
-/** What panels, registrars and payment processors have to be told. */
+/** What panels and registrars have to be told. Plugins bring the words of their modules. */
 export interface ModuleWords {
-  /** What paying by bank transfer is called. The other ways to pay have a name of their own. */
-  readonly bankTransfer: string;
   readonly setting: Names<SettingName>;
   readonly help: Names<ExplainedSetting>;
   /** The kinds of guests of a hypervisor, and of virtualization. */
@@ -450,13 +448,27 @@ export interface Messages {
   };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
+  /** The same where it is not a rule that forbids it. */
+  readonly denial: {
+    readonly missing: string;
+    /** Only those who write programs read it. */
+    readonly reused: string;
+    readonly unauthorized: string;
+    readonly forbidden: Readonly<Record<Obstacle, string>>;
+    /** When there is another try. */
+    readonly tooMany: (time: string) => string;
+    readonly unproven: string;
+    readonly unconfirmed: string;
+    /** Something went wrong within wsctl. The log has it under the code. */
+    readonly broken: (code: string) => string;
+  };
 }
 
 /** What the pages for customers and those for staff have in common. */
-export interface SharedMessages
-  extends
-    Pick<Messages, "credit" | "document" | "rule" | "statement" | "suspension" | "vocabulary">,
-    Pick<ModuleWords, "bankTransfer"> {
+export interface SharedMessages extends Pick<
+  Messages,
+  "credit" | "denial" | "document" | "rule" | "statement" | "suspension" | "vocabulary"
+> {
   readonly common: Common;
   readonly entrance: Entrance;
   /** What can be done to a virtual machine. */

@@ -126,6 +126,27 @@ layer(reaching([]), { excludeTestServices: true })("Addresses that someone typed
   );
 });
 
+// A plugin runs with the rights of wsctl: what it may reach is decided by wsctl, whatever client it takes.
+const ofPlugins = Undici.guarded.pipe(
+  Layer.provide(Layer.succeed(Reach, Reach.within([]))),
+  Layer.provideMerge(NodeHttpClient.layerUndici),
+);
+
+layer(ofPlugins, { excludeTestServices: true })("The requests of plugins", (test) => {
+  test.effect("do not lead into the own network, not even to a server whose certificate is trusted", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { outward, pinned, verifying } = yield* Http;
+        const request = HttpClientRequest.get(`https://localhost:${yield* portOf(yield* fresh)}/`);
+        for (const client of [verifying, pinned(fingerprint), outward]) {
+          const { detail } = yield* Effect.flip(exchange(client, request));
+          assert.strictEqual(detail, barred);
+        }
+      }),
+    ),
+  );
+});
+
 layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
   "Networks that whoever runs wsctl has opened",
   (test) => {

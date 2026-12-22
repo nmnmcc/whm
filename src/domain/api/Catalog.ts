@@ -37,38 +37,52 @@ const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).c
 
 export class CatalogApi extends HttpApiGroup.make("catalog")
   .add(
+    /**
+     * What can be chosen for a product or an extension: groups of servers, welcome mails, registrars, groups of
+     * customers, and categories of extensions.
+     */
     HttpApiEndpoint.get("choices", "/catalog-choices", { success: CatalogChoices, error }),
 
+    /** The groups of products, in the order of the shop. */
     HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupView), error }),
+    /** Adds a group of products at the end of the shop. */
     HttpApiEndpoint.post("addGroup", "/product-groups", {
       payload: ProductGroupInput,
       success: ProductGroupId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Puts the groups in another order. */
     HttpApiEndpoint.put("arrangeGroups", "/product-groups", { payload: orderOf(ProductGroupId), error }).annotate(
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** Changes a group of products. */
     HttpApiEndpoint.put("editGroup", "/product-groups/:id", {
       params: group,
       payload: ProductGroupInput,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Deletes a group that has no products. */
     HttpApiEndpoint.delete("removeGroup", "/product-groups/:id", { params: group, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
     ),
 
+    /** The products, in the order of the shop. */
     HttpApiEndpoint.get("products", "/products", { success: Schema.Array(ProductEntry), error }),
+    /** Adds a product. */
     HttpApiEndpoint.post("addProduct", "/products", { payload: ProductInput, success: ProductId, error }).annotate(
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** Puts the products of a group in another order. */
     HttpApiEndpoint.put("arrangeProducts", "/products", { payload: orderOf(ProductId), error }).annotate(
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** A product with its prices, and with everything that says how it is set up. */
     HttpApiEndpoint.get("product", "/products/:id", { params: product, success: ProductView, error }),
+    /** Changes a product. Who has it already keeps the price that was agreed. */
     HttpApiEndpoint.put("editProduct", "/products/:id", { params: product, payload: ProductInput, error }).annotate(
       NeedsOfStaff,
       "catalog.change",
@@ -85,45 +99,58 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.delete",
     ),
 
+    /** The groups of options that products can have. */
     HttpApiEndpoint.get("optionGroups", "/option-groups", { success: Schema.Array(OptionGroupEntry), error }),
+    /** Adds a group of options. */
     HttpApiEndpoint.post("addOptionGroup", "/option-groups", {
       payload: OptionGroupInput,
       success: OptionGroupId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** A group of options with their prices, and the products that have it. */
     HttpApiEndpoint.get("optionGroup", "/option-groups/:id", { params: optionGroup, success: OptionGroupView, error }),
+    /** Changes a group of options. */
     HttpApiEndpoint.put("editOptionGroup", "/option-groups/:id", {
       params: optionGroup,
       payload: OptionGroupInput,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Deletes a group of options, unless a service has one of them. */
     HttpApiEndpoint.delete("removeOptionGroup", "/option-groups/:id", { params: optionGroup, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
     ),
 
+    /** The promotions, the newest first. */
     HttpApiEndpoint.get("promotions", "/promotions", { query: PromotionFilter, success: Page(PromotionEntry), error }),
+    /** Adds a promotion. Customers enter its code when they order. */
     HttpApiEndpoint.post("addPromotion", "/promotions", {
       payload: PromotionInput,
       success: PromotionId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** A promotion, with the products and cycles that it is for. */
     HttpApiEndpoint.get("promotion", "/promotions/:id", { params: promotion, success: PromotionView, error }),
+    /** Changes a promotion. Whether renewals of what was ordered with it are still discounted follows the change. */
     HttpApiEndpoint.put("editPromotion", "/promotions/:id", {
       params: promotion,
       payload: PromotionInput,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Deletes a promotion that nobody has used. */
     HttpApiEndpoint.delete("removePromotion", "/promotions/:id", { params: promotion, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
     ),
 
+    /** The extensions of domains that are sold, in the order of the shop. */
     HttpApiEndpoint.get("extensions", "/extensions", { success: Schema.Array(ExtensionEntry), error }),
+    /** Begins to sell domains with an extension. */
     HttpApiEndpoint.post("addExtension", "/extensions", { payload: ExtensionInput, error }).annotate(
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** Puts the extensions in another order. */
     HttpApiEndpoint.put("arrangeExtensions", "/extensions", { payload: orderOf(Extension), error }).annotate(
       NeedsOfStaff,
       "catalog.change",
@@ -133,12 +160,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** An extension: its registrar, its prices, and what its registry asks for. */
     HttpApiEndpoint.get("extension", "/extensions/:extension", { params: extension, success: ExtensionInput, error }),
+    /** Changes an extension. */
     HttpApiEndpoint.put("editExtension", "/extensions/:extension", {
       params: extension,
       payload: ExtensionEdit,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Stops selling domains with an extension. It must have none any more. */
     HttpApiEndpoint.delete("removeExtension", "/extensions/:extension", { params: extension, error }).annotate(
       NeedsOfStaff,
       "catalog.delete",
@@ -149,16 +179,19 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: Schema.Array(ExtensionCategoryView),
       error,
     }),
+    /** Adds a category, by which visitors narrow down the extensions. */
     HttpApiEndpoint.post("addExtensionCategory", "/extension-categories", {
       payload: ExtensionCategoryInput,
       success: ExtensionCategoryId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Changes a category of extensions. */
     HttpApiEndpoint.put("editExtensionCategory", "/extension-categories/:id", {
       params: extensionCategory,
       payload: ExtensionCategoryInput,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Deletes a category. Its extensions stay. */
     HttpApiEndpoint.delete("removeExtensionCategory", "/extension-categories/:id", {
       params: extensionCategory,
       error,

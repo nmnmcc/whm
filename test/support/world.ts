@@ -49,7 +49,7 @@ import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import { CustomerId, type DomainId, type InvoiceId, PayableId, type ProductId, type ServiceId } from "#domain/Ids";
 import { Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
-import type { MachineAction, PanelPlan } from "#domain/Modules";
+import { type MachineAction, notificationsPath, type PanelPlan } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Month } from "#domain/Payments";
 import type { Person } from "#domain/Person";
@@ -59,6 +59,7 @@ import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
+import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
@@ -84,7 +85,6 @@ import * as AccessPoint from "#server/modules/AccessPoint";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import * as Gateway from "#server/modules/Gateway";
-import { banktransfer } from "#server/modules/gateways/BankTransfer";
 import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import * as Panel from "#server/modules/Panel";
@@ -95,6 +95,8 @@ import { customerOf, known, first, operation, withAccount } from "#server/Operat
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
+import { bundled } from "#server/plugins/Bundled";
+import * as Loader from "#server/plugins/Loader";
 import { Postman } from "#server/Postman";
 import * as Registration from "#server/Registration";
 import { Releases } from "#server/Releases";
@@ -399,6 +401,7 @@ export const Reported = Schema.fromJsonString(
       Schema.TaggedStruct("Pending", { payableId: PayableId, reference: Schema.String }),
       Schema.TaggedStruct("Failed", { payableId: PayableId, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Refunded", { payment: Schema.String, reference: Schema.String, amount: Money }),
+      Schema.TaggedStruct("RefundFailed", { payment: Schema.String, reference: Schema.String, reason: Schema.String }),
       Schema.TaggedStruct("Kept", { customerId: CustomerId, kept: Kept }),
       Schema.TaggedStruct("Renewed", { kept: Kept }),
       Schema.TaggedStruct("Lapsed", { token: Schema.RedactedFromValue(Schema.String) }),
@@ -416,72 +419,68 @@ export const Reported = Schema.fromJsonString(
   ),
 );
 
-const gateway = (outside: Outer) =>
-  Gateway.define("stripe", () => ({
-    trial: called(outside, "trial"),
-    checkout: ({ number }) =>
-      Effect.as(called(outside, `checkout ${number}`), {
-        _tag: "Redirect",
-        url: new URL(`https://pay.example/${number}`),
-      }),
-    // Someone who comes back without a session has not paid yet.
-    returned: (payable, { session }) =>
-      Effect.as(called(outside, `return ${payable.number}`), session === undefined ? [] : [paidAt(payable, session)]),
-    notified: ({ body, headers }) =>
-      headers["signature"] === "right"
-        ? Effect.orDie(Schema.decodeEffect(Reported)(body))
-        : refused("The signature is wrong."),
-    // A bank takes some days for what it is asked.
-    charge: (payable, token, started) =>
-      Effect.as(called(outside, `charge ${payable.number} as ${started}`), [
-        Redacted.value(token) === "bank"
-          ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
-          : paidAt(payable, `charge-${payable.number}`),
-      ]),
-    refund: (payment, amount, key) =>
-      Effect.as(called(outside, `refund ${payment}`), [
-        { _tag: "Refunded", payment, reference: `back-${key}`, amount },
-      ]),
-    forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
-    keep: ({ customer }) =>
-      Effect.as(called(outside, `keep ${customer.name}`), {
-        _tag: "Redirect",
-        url: new URL(`https://pay.example/keep/${customer.id}`),
-        held: `setup of ${customer.name}`,
-      }),
-    // Someone who comes back without a session has given nothing yet.
-    kept: (customer, { session }, held) =>
-      Effect.as(
-        called(outside, held === null ? `kept ${customer.name}` : `kept ${customer.name} after the ${held}`),
-        session === undefined
-          ? []
-          : [
-              {
-                _tag: "Kept",
-                customerId: customer.id,
-                kept: { token: Redacted.make(session), label: "Visa •••• 4242", expires: "2030-01" },
-              },
-            ],
-      ),
-    change: (token, { expires }) => called(outside, `change ${Redacted.value(token)} to ${expires}`),
-    // What becomes of a dispute is told later.
-    answer: (dispute, { productDescription }, submit) =>
-      Effect.as(called(outside, `answer ${dispute}${submit ? " for good" : ""}: ${productDescription}`), []),
-    accept: (dispute) => Effect.as(called(outside, `accept ${dispute}`), []),
-    disputesPage: new URL("https://pay.example/disputes"),
-    balance: Effect.as(called(outside, "balance"), [{ available: dollars(900_00), total: dollars(1000_00) }]),
-  }));
+const gateway = (outside: Outer): Gateway.Gateway => ({
+  trial: called(outside, "trial"),
+  checkout: ({ number }) =>
+    Effect.as(called(outside, `checkout ${number}`), {
+      _tag: "Redirect",
+      url: new URL(`https://pay.example/${number}`),
+    }),
+  // Someone who comes back without a session has not paid yet.
+  returned: (payable, { session }) =>
+    Effect.as(called(outside, `return ${payable.number}`), session === undefined ? [] : [paidAt(payable, session)]),
+  notified: ({ body, headers }) =>
+    headers["signature"] === "right"
+      ? Effect.orDie(Schema.decodeEffect(Reported)(body))
+      : refused("The signature is wrong."),
+  // A bank takes some days for what it is asked.
+  charge: (payable, token, started) =>
+    Effect.as(called(outside, `charge ${payable.number} as ${started}`), [
+      Redacted.value(token) === "bank"
+        ? { _tag: "Pending", payableId: payable.payableId, reference: `charge-${payable.number}` }
+        : paidAt(payable, `charge-${payable.number}`),
+    ]),
+  refund: (payment, amount, key) =>
+    Effect.as(called(outside, `refund ${payment}`), [{ _tag: "Refunded", payment, reference: `back-${key}`, amount }]),
+  forget: (token) => called(outside, `forget ${Redacted.value(token)}`),
+  keep: ({ customer }) =>
+    Effect.as(called(outside, `keep ${customer.name}`), {
+      _tag: "Redirect",
+      url: new URL(`https://pay.example/keep/${customer.id}`),
+      held: `setup of ${customer.name}`,
+    }),
+  // Someone who comes back without a session has given nothing yet.
+  kept: (customer, { session }, held) =>
+    Effect.as(
+      called(outside, held === null ? `kept ${customer.name}` : `kept ${customer.name} after the ${held}`),
+      session === undefined
+        ? []
+        : [
+            {
+              _tag: "Kept",
+              customerId: customer.id,
+              kept: { token: Redacted.make(session), label: "Visa •••• 4242", expires: "2030-01" },
+            },
+          ],
+    ),
+  change: (token, { expires }) => called(outside, `change ${Redacted.value(token)} to ${expires}`),
+  // What becomes of a dispute is told later.
+  answer: (dispute, { productDescription }, submit) =>
+    Effect.as(called(outside, `answer ${dispute}${submit ? " for good" : ""}: ${productDescription}`), []),
+  accept: (dispute) => Effect.as(called(outside, `accept ${dispute}`), []),
+  disputesPage: new URL("https://pay.example/disputes"),
+  balance: Effect.as(called(outside, "balance"), [{ available: dollars(900_00), total: dollars(1000_00) }]),
+});
 
-const authority = (outside: Outer) =>
-  Authority.define("vies", () => ({
-    check: ({ text }, asker) =>
-      Effect.gen(function* () {
-        yield* called(outside, `check ${text}`);
-        return HashSet.has(yield* Ref.get(outside.taxIds), text)
-          ? { isValid: true, name: "Ada Ltd", address: "Main street 1", reference: asker === null ? "" : asker.text }
-          : Authority.notFound;
-      }),
-  }));
+const authority = (outside: Outer): Authority.Authority => ({
+  check: ({ text }, asker) =>
+    Effect.gen(function* () {
+      yield* called(outside, `check ${text}`);
+      return HashSet.has(yield* Ref.get(outside.taxIds), text)
+        ? { isValid: true, name: "Ada Ltd", address: "Main street 1", reference: asker === null ? "" : asker.text }
+        : Authority.notFound;
+    }),
+});
 
 const accessPoint = (outside: Outer) =>
   AccessPoint.define("einvoicebe", () => ({
@@ -622,6 +621,34 @@ const silent = HttpClient.make((request) =>
   Effect.succeed(HttpClientResponse.fromWeb(request, new Response("", { status: 503 }))),
 );
 
+const reaching = Layer.effect(
+  Http,
+  Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
+);
+
+/** Plugins that a test wants besides those that come with wsctl. */
+export const Others = Context.Reference<ReadonlyArray<Plugin>>("wsctl/test/Others", { defaultValue: () => [] });
+
+const candidate = (plugin: Plugin): Loader.Candidate => ({
+  source: "npm",
+  origin: `wsctl-${plugin.name}`,
+  version: "1.0.0",
+  directory: null,
+  exported: Result.succeed(plugin),
+});
+
+/**
+ * The plugins that come with wsctl, with Stripe and the VIES played. The bank
+ * transfer is the real one, as it speaks to nobody.
+ */
+const plugins = Loader.playing(
+  Effect.map(Others, (others) => [...bundled, ...Array.map(others, candidate)]),
+  Effect.map(Outside, (outside) => ({
+    gateways: { stripe: gateway(outside) },
+    authorities: { vies: authority(outside) },
+  })),
+).pipe(Layer.provideMerge(reaching));
+
 const absent = { open: () => Effect.die("This module has no part in the test.") };
 
 const outer = Layer.mergeAll(
@@ -654,22 +681,8 @@ const outer = Layer.mergeAll(
     Registries,
     Effect.map(Outside, (outside) => registriesOf(registry(outside))),
   ),
-  Layer.effect(
-    Gateway.Gateways,
-    Effect.map(Effect.all([Outside, banktransfer]), ([outside, transfer]) => ({
-      stripe: gateway(outside),
-      authorizenet: absent,
-      gocardless: absent,
-      mollie: absent,
-      paypal: absent,
-      banktransfer: transfer,
-    })),
-  ),
+  plugins,
   Layer.unwrap(Effect.map(Outside, ({ websites }) => Internet.layer(Ref.get(websites)))),
-  Layer.effect(
-    Authority.Authorities,
-    Effect.map(Outside, (outside) => ({ vies: authority(outside), hmrc: absent })),
-  ),
   Layer.effect(
     AccessPoint.AccessPoints,
     Effect.map(Outside, (outside) => ({ einvoicebe: accessPoint(outside) })),
@@ -693,10 +706,6 @@ const outer = Layer.mergeAll(
   Layer.effect(Jobs, Effect.flatMap(Outside, jobs)),
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
-  Layer.effect(
-    Http,
-    Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
-  ),
   Layer.succeed(Reach, Reach.within([])),
   Layer.effect(
     Postman,
@@ -794,7 +803,7 @@ const furnish = Effect.gen(function* () {
       yield* addExtension(".com", { registrar: "namesilo" });
     }),
   );
-  yield* Modules.saveGateway({
+  yield* Payments.saveGateway({
     name: "stripe",
     enabled: true,
     settings: {
@@ -1145,8 +1154,26 @@ export const pay = (invoice: Pick<Ledger.Invoice, "customerId" | "id">, referenc
 /** What the processor says in a notification. */
 export const tell = Effect.fnUntraced(function* (...events: typeof Reported.Type) {
   const body = yield* Schema.encodeEffect(Reported)(events);
-  yield* Payments.notified("stripe", { headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
+  const url = new URL(notificationsPath("stripe"), "https://my.example");
+  yield* Payments.notified("stripe", { url, headers: Headers.fromInput({ signature: "right" }), body }, "192.0.2.1");
 });
+
+/** Has Stripe of the world opened with some of it changed, such as the currencies that it takes. */
+export const stripeWith =
+  (changes: Partial<Gateway.Gateway>) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.flatMap(Gateway.Gateways, (modules) =>
+      Effect.flatMap(Effect.orDie(Effect.fromNullishOr(modules.get("stripe"))), (stripe) =>
+        Effect.provideService(
+          effect,
+          Gateway.Gateways,
+          new Map(modules).set("stripe", {
+            ...stripe,
+            open: (stored) => Effect.map(stripe.open(stored), (opened) => ({ ...opened, ...changes })),
+          }),
+        ),
+      ),
+    );
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) => known(read.query.invoices.findFirst({ where: { id }, with: { items: true } })));

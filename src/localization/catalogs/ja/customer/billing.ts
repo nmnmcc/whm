@@ -24,14 +24,6 @@ export const billing: CustomerTexts["billing"] = {
     pending: "お支払いを処理しています。確認でき次第、このページに表示されます。数分かかることがあります。",
     awaited: "お支払いを処理しています。金融機関によっては数日かかることがあります。お客様の操作は必要ありません。",
     failed: "お支払いは完了しませんでした。もう一度お試しいただくか、別のお支払い方法をお選びください。",
-    gateway: {
-      authorizenet: "カードまたは銀行口座で支払う",
-      banktransfer: "銀行振込で支払う",
-      gocardless: "口座振替で支払う",
-      mollie: "オンラインで支払う",
-      paypal: "PayPal で支払う",
-      stripe: "カードまたは銀行口座で支払う",
-    },
     stored: (method: string) => `${method} で支払う`,
     payAmount: (amount: string) => `${amount} を支払う`,
     credit: (amount: string) => `残高から ${amount} を使う`,
@@ -40,6 +32,11 @@ export const billing: CustomerTexts["billing"] = {
       title: "銀行振込",
       number: "振込時の記載事項",
       hint: "お客様のお支払いを確認できるよう、この番号を必ずご記載ください。",
+    },
+    scan: {
+      label: "スマートフォンで支払うためのコード",
+      until: (time: string) => `このコードは ${time} まで有効です。`,
+      waiting: "お支払いが完了すると、このページに表示されます。",
     },
   },
   joint: {

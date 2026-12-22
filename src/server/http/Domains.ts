@@ -6,7 +6,7 @@ import type { DomainAction } from "#domain/Activity";
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type Delegation, needOfDomainAction } from "#domain/Domains";
-import { Forbidden, type Refused } from "#domain/Errors";
+import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { ContactsInput } from "#domain/Registrant";
 import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from "#domain/Zone";
@@ -23,6 +23,7 @@ import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Whois from "../Whois.ts";
+import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
 
@@ -98,9 +99,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     changeMany: ({ payload }) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentCustomer;
-        if (payload.change._tag === "Contacts" && !mayAccess(session, needOfDomainAction("contacts"))) {
-          return yield* new Forbidden();
-        }
+        if (payload.change._tag === "Contacts") yield* admitted(session, needOfDomainAction("contacts"));
         const customerId = yield* manyWisher;
         const domains = yield* inquiry(Domains.subjectsOf(payload.ids, customerId));
         return yield* Management.changeMany(domains, payload.change, summarized);

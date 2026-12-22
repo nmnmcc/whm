@@ -1,0 +1,45 @@
+{
+  "name": "@nmnmcc/wsctl-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A typed client for the API of wsctl.",
+  "keywords": [
+    "billing",
+    "effect",
+    "hosting",
+    "wsctl"
+  ],
+  "homepage": "https://nmnmcc.github.io/wsctl/docs/api/#typescript",
+  "bugs": {
+    "url": "https://github.com/nmnmcc/wsctl/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nmnmcc/wsctl.git",
+    "directory": "packages/client"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#*": "./dist/*.js"
+  },
+  "exports": {
+    ".": "./dist/client/index.js",
+    "./domain/*": "./dist/domain/*.js"
+  },
+  "scripts": {
+    "prepack": "rm -rf dist && effect-tsgo tsc"
+  },
+  "dependencies": {
+    "libphonenumber-js": "catalog:",
+    "punycode": "catalog:",
+    "re2js": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:"
+  }
+}

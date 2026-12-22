@@ -23,13 +23,16 @@ export const clientOf = (
     HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
   );
 
+/** How a client connects, with the certificate of the other side checked or not. */
+type Connecting = (options: { readonly rejectUnauthorized: boolean }) => buildConnector.connector;
+
 /**
  * Connects to a server that shows the certificate with this fingerprint,
  * whoever signed it, and to no other. The certificate is not checked
  * otherwise, as it is trusted as it is.
  */
-const pinnedTo = (certificate: Fingerprint | null): buildConnector.connector => {
-  const connect = buildConnector({ rejectUnauthorized: false });
+const pinnedTo = (certificate: Fingerprint | null, connecting: Connecting): buildConnector.connector => {
+  const connect = connecting({ rejectUnauthorized: false });
   return (options, callback) =>
     connect(options, (error, socket) => {
       if (error !== null) return callback(error, null);
@@ -46,27 +49,38 @@ const pinnedTo = (certificate: Fingerprint | null): buildConnector.connector => 
     });
 };
 
-export const layer = Layer.effect(
+/** The clients that connect as `connecting` says, and the one for addresses that someone typed in. */
+const make = Effect.fnUntraced(function* (connecting: Connecting) {
+  const scope = yield* Effect.scope;
+  // One client for each certificate that is trusted, as long as the process runs: there are as many as servers.
+  const pinned = yield* Cache.make({
+    lookup: (certificate: Fingerprint | null) => clientOf({ connect: pinnedTo(certificate, connecting) }, scope),
+    capacity: Number.MAX_SAFE_INTEGER,
+  });
+  const { admits } = yield* Reach;
+  return Http.of({
+    verifying: yield* clientOf({ connect: connecting({ rejectUnauthorized: true }) }, scope),
+    outward: yield* clientOf({ connect: connector(admits) }, scope),
+    pinned: (certificate) =>
+      HttpClient.makeWith(
+        (request) =>
+          Effect.flatMap(request, (sent) =>
+            Effect.flatMap(Cache.get(pinned, certificate), (client) => client.execute(sent)),
+          ),
+        (request: HttpClientRequest.HttpClientRequest) => Effect.succeed(request),
+      ),
+  });
+});
+
+/** The clients of wsctl's own drivers, which reach the servers that staff set up, wherever they are. */
+export const layer = Layer.effect(Http, make(buildConnector));
+
+/**
+ * The clients of plugins, each of which goes only where `Reach` admits, as
+ * addresses that someone typed in do: a plugin runs with the rights of wsctl,
+ * and what it may reach is for wsctl to decide.
+ */
+export const guarded = Layer.effect(
   Http,
-  Effect.gen(function* () {
-    const scope = yield* Effect.scope;
-    // One client for each certificate that is trusted, as long as the process runs: there are as many as servers.
-    const pinned = yield* Cache.make({
-      lookup: (certificate: Fingerprint | null) => clientOf({ connect: pinnedTo(certificate) }, scope),
-      capacity: Number.MAX_SAFE_INTEGER,
-    });
-    const { admits } = yield* Reach;
-    return Http.of({
-      verifying: yield* clientOf({ connect: { rejectUnauthorized: true } }, scope),
-      outward: yield* clientOf({ connect: connector(admits) }, scope),
-      pinned: (certificate) =>
-        HttpClient.makeWith(
-          (request) =>
-            Effect.flatMap(request, (sent) =>
-              Effect.flatMap(Cache.get(pinned, certificate), (client) => client.execute(sent)),
-            ),
-          (request: HttpClientRequest.HttpClientRequest) => Effect.succeed(request),
-        ),
-    });
-  }),
+  Effect.flatMap(Reach, ({ admits }) => make((options) => connector(admits, options))),
 );

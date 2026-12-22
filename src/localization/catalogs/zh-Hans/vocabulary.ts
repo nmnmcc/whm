@@ -351,6 +351,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自动扣款",
     forget: "在支付平台移除付款方式",
     tell: "发送通知",
+    hear: "将事件告知插件",
     taxId: "核验税号",
     taxIds: "重新核验税号",
     taxRates: "同步已公布的税率",

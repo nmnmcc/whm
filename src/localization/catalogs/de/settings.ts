@@ -610,7 +610,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "Modulprotokoll aufbewahren",
-      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben, gesendete Benachrichtigungen und die Tage der täglichen Arbeiten.",
+      help: "Aufrufe von Panels, Registraren und Zahlungsanbietern, fehlgeschlagene Aufgaben, Fehler von wsctl, gesendete Benachrichtigungen und die Tage der täglichen Arbeiten.",
     },
     deleteActivitiesAfter: {
       label: "Aktivitätsprotokoll löschen nach",
@@ -722,16 +722,11 @@ export const settings: Messages["settings"] = {
 };
 
 export const modules: Messages["modules"] = {
-  bankTransfer: "Überweisung",
   setting: {
-    accessToken: "Zugriffstoken",
     account: "Konto",
     apiKey: "API-Schlüssel",
-    apiLoginId: "API-Login-ID",
     apiUser: "API-Benutzername",
     bridge: "Netzwerkbrücke",
-    clientId: "Client-ID",
-    clientSecret: "Client-Secret",
     clientIp: "IP-Adresse dieses Servers",
     clone: "Zu klonende virtuelle Maschine",
     cloudInit: "cloud-init verwenden",
@@ -747,17 +742,14 @@ export const modules: Messages["modules"] = {
     startup: "Startbefehl",
     swapMegabytes: "Swap (MB)",
     cores: "CPU-Kerne",
-    currency: "Währung",
     customerId: "Kundennummer",
     dedicatedIp: "Eigene IP-Adresse",
     diskGigabytes: "Festplatte (GB)",
     guest: "Art des Gasts",
-    instructions: "Zahlungshinweise",
     ip: "IP-Adresse",
     image: "Image",
     ips: "IPv4-Adressen",
     keepDns: "DNS-Zone behalten",
-    keepMethods: "Zahlungsmittel für Verlängerungen hinterlegen",
     location: "Standort",
     locationId: "Standort-ID",
     memoryMegabytes: "Arbeitsspeicher (MB)",
@@ -770,7 +762,6 @@ export const modules: Messages["modules"] = {
     planId: "Plan-ID",
     planName: "Name des Plans",
     projectId: "Projekt-ID",
-    publishableKey: "Veröffentlichbarer Schlüssel",
     serverType: "Servertyp",
     reseller: "Reseller-Konto",
     resellerAccounts: "Konten des Resellers",
@@ -779,27 +770,13 @@ export const modules: Messages["modules"] = {
     oversell: "Überverkauf",
     resellerId: "Reseller-ID",
     sandbox: "Testumgebung",
-    secret: "Secret",
-    secretKey: "Geheimer Schlüssel",
     serverId: "Server-ID",
     start: "Nach dem Erstellen starten",
     storage: "Speicherort",
     template: "Container-Vorlage",
     virtualization: "Virtualisierung",
-    transactionKey: "Transaction Key",
-    webhookId: "Webhook-ID",
-    webhookSecret: "Signaturschlüssel des Webhooks",
   },
   help: {
-    "authorizenet.apiLoginId":
-      "Im Merchant Interface unter Account › Settings › API Credentials and Keys, zusammen mit einem neuen Transaction Key.",
-    "authorizenet.currency":
-      "Die eine Währung Ihres Kontos bei Authorize.net. Rechnungen in anderen Währungen lassen sich damit nur bezahlen, wenn die Zahlungsart sie umrechnet.",
-    "authorizenet.keepMethods":
-      "Gespeicherte Karten und Bankkonten werden in Kundenprofilen bei Authorize.net aufbewahrt, und Verlängerungen werden dann automatisch abgebucht.",
-    "authorizenet.sandbox": "Verwendet apitest.authorize.net, wofür ein eigenes Konto nötig ist.",
-    "banktransfer.instructions":
-      "Bank, Name des Kontos, IBAN oder Kontonummer und was sonst für die Überweisung nötig ist.",
     "cpanel.dedicatedIp": "Jedes Konto erhält eine freie IP-Adresse des Servers.",
     "cpanel.keepDns": "Wenn das Konto gelöscht wird, bleibt seine Domain im DNS des Servers, etwa für E-Mail anderswo.",
     "cpanel.oversell":
@@ -813,25 +790,14 @@ export const modules: Messages["modules"] = {
     "directadmin.reseller":
       "Das Konto kann eigene Konten anlegen und verwalten. Das Paket ist dann ein Reseller-Paket, und die IP-Adresse bleibt leer.",
     "enhance.plan": "Name eines Hosting-Plans Ihrer Organisation in Enhance. Er enthält alle Limits des Abonnements.",
-    "gocardless.accessToken": "Ein Zugriffstoken von GoCardless mit Lese- und Schreibzugriff.",
-    "gocardless.sandbox": "Verwendet api-sandbox.gocardless.com, wofür ein eigenes Konto nötig ist.",
-    "gocardless.webhookSecret":
-      "Legen Sie bei GoCardless einen Webhook-Endpunkt mit der Adresse von oben an. Kopieren Sie dann sein Secret.",
     "hestiacp.ip": "Lassen Sie das Feld leer, damit HestiaCP die Adresse wählt.",
     "hestiacp.package": "Name eines Pakets in HestiaCP. Es enthält alle Limits des Kontos.",
     "hetzner.image": "Das Image, aus dem Maschinen erstellt und neu installiert werden, etwa ubuntu-24.04.",
     "hetzner.location": "Wo Maschinen erstellt werden, etwa nbg1.",
     "hetzner.serverType":
       "Etwa cpx22. Eine Maschine erhält davon ihre Kerne, ihren Arbeitsspeicher und ihre Festplatte.",
-    "hmrc.clientId":
-      "Im Developer Hub von HMRC bei Ihrer Anwendung, zusammen mit dem Secret. Sie braucht die API „Check a UK VAT number“, Version 2.",
-    "hmrc.sandbox": "Verwendet test-api.service.hmrc.gov.uk, das nur erfundene Nummern kennt.",
     "interworx.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "interworx.package": "Name eines SiteWorx-Pakets in NodeWorx. Seine Limits werden in das Konto übernommen.",
-    "mollie.apiKey":
-      "Im Mollie-Dashboard unter Developers › API keys. Ein Testschlüssel, der mit test_ beginnt, führt Zahlungen nur zum Ausprobieren aus.",
-    "mollie.keepMethods":
-      "Die erste Zahlung hinterlässt ein Mandat bei Mollie, über das Verlängerungen danach automatisch abgebucht werden. Mollie bietet dann nur die Zahlungsarten an, die es erneut belasten kann, und prüft eine Karte, die ohne Zahlung hinzugefügt wird, mit einer Zahlung über null.",
     "namecheap.account":
       "Das Konto, in dem Domains registriert werden. Lassen Sie das Feld leer, wenn es das des API-Benutzernamens ist.",
     "namecheap.apiKey": "In Ihrem Namecheap-Konto unter Profile > Tools > API Access.",
@@ -841,11 +807,6 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "In Ihrem NameSilo-Konto unter API Manager. Beschränken Sie den Schlüssel auf die IP-Adresse dieses Servers.",
     "namesilo.sandbox": "Verwendet ote.namesilo.com, wofür ein eigener API-Schlüssel nötig ist.",
-    "paypal.keepMethods":
-      "PayPal-Konten, die Kunden freigeben, werden bei PayPal aufbewahrt, und ihre Verlängerungen werden dann automatisch belastet. PayPal muss der App erlauben, Zahlungsmittel zu speichern.",
-    "paypal.clientId": "Im PayPal Developer Dashboard unter Apps & Credentials, zusammen mit dem Secret.",
-    "paypal.webhookId":
-      "Legen Sie in derselben App einen Webhook mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seine ID.",
     "plesk.ip": "Lassen Sie das Feld leer, um die IP-Adresse des Servers zu verwenden.",
     "plesk.reseller":
       "Das Konto kann eigene Kunden anlegen und verwalten. Der Serviceplan ist dann ein Reseller-Plan, und die IP-Adresse bleibt leer.",
@@ -872,13 +833,6 @@ export const modules: Messages["modules"] = {
     "solusvm2.osId": "Das Betriebssystem-Image, aus dem Maschinen erstellt und neu installiert werden.",
     "solusvm2.projectId":
       "Ein Projekt des Benutzerkontos, dessen Token wsctl verwendet. Alle Maschinen werden darin erstellt.",
-    "stripe.keepMethods":
-      "Karten und Bankkonten, mit denen die Kundschaft bezahlt, werden bei Stripe hinterlegt. Verlängerungen werden dann automatisch abgebucht.",
-    "stripe.publishableKey":
-      "Neben dem geheimen Schlüssel, beginnt mit pk_. Damit bezahlt die Kundschaft in einem Formular von Stripe auf Ihren Seiten, mit allem, was Stripe für den Betrag und das jeweilige Land anbietet. Ohne ihn wird auf einer Seite von Stripe bezahlt.",
-    "stripe.secretKey": "Im Stripe-Dashboard unter Developers > API keys. Er beginnt mit sk_ oder rk_.",
-    "stripe.webhookSecret":
-      "Legen Sie im Stripe-Dashboard einen Webhook-Endpunkt mit der Adresse und den Ereignissen von oben an. Kopieren Sie dann seinen Signaturschlüssel, der mit whsec_ beginnt.",
     "virtualizor.cores": "Lassen Sie das Feld leer, um den Wert des Plans zu übernehmen.",
     "virtualizor.memoryMegabytes": "Lassen Sie das Feld leer, um den Wert des Plans zu übernehmen.",
     "virtualizor.osId": "Die Betriebssystemvorlage, aus der Maschinen erstellt und neu installiert werden.",

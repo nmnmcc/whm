@@ -41,6 +41,7 @@ address of the visitor from the header `X-Forwarded-For`.
 | ---------------------------- | ---------- | ---------------------------------------------------------------------- |
 | `WSCTL_DATABASE_CONNECTIONS` | `20`       | The most connections to the database that one process opens for itself |
 
+Each process opens up to two more, with which it counts [attempts to sign in](security.md#limits) and what else has a limit.
 `max_connections` of PostgreSQL has to be enough for all processes together.
 
 ## Mail
@@ -61,13 +62,14 @@ an account takes precedence.
 
 ## Where notifications may lead
 
-| Variable              | Without it | Meaning                                                                                              |
-| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) may go to as well, such as `10.0.5.0/24` |
+| Variable              | Without it | Meaning                                                                                                          |
+| --------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_HOOK_NETWORKS` | none       | Networks of your own that [notifications](notifications.md) and plugins may go to as well, such as `10.0.5.0/24` |
 
 Whoever may edit notifications chooses where they go. Without this variable they go to the internet only, and only with
 `https://`. For the networks that you list here, `http://` is allowed too. List no more than the machine that has to be reached,
-as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications.
+as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications. The
+[plugins](plugins.md#what-a-plugin-may-use) go to the same places, and no further.
 
 ## Documents and the source
 
@@ -82,6 +84,15 @@ If you change wsctl and let people use it over a network, the license asks you t
 For documents wsctl needs `NotoSans-Regular.ttf` and `NotoSansCJK-Regular.ttc`. The edition of Noto Sans CJK with
 variable weights does not do. The other fonts of the family are used if they are there, for names in scripts such as
 Arabic or Thai.
+
+## Plugins
+
+| Variable        | Without it                    | Meaning                                                                                                              |
+| --------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_PLUGINS` | the plugins that come with it | Other plugins to load, separated by commas: npm packages with a version or a range, or absolute paths of directories |
+
+`wsctl plugins install` installs the npm packages into `plugins` in `WSCTL_DATA_DIR`. [Writing a
+plugin](plugins.md#installing-one) says how plugins are installed, and what to trust.
 
 ## Watching it
 

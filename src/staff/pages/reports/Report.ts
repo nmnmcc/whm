@@ -83,8 +83,8 @@ export const Report = Html.component({
       const { name } = params;
       const { columns, isDated } = reports[name];
       const names: ReadonlyArray<ColumnName> = Struct.keys(columns);
-      const reading = { ...words, messages: { ...words.messages, modules: texts.modules, report } };
-      const written = (cell: Cell) => cellText(cell, reading);
+      const reading = { ...words, messages: { ...words.messages, report } };
+      const written = (cell: Cell) => cellText(cell, reading, words.naming.modules);
 
       /** A part of the figures would make wrong sums, and a wrong picture. */
       const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);

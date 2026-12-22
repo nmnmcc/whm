@@ -1,7 +1,8 @@
 /** Connects to the PostgreSQL of an installation, and brings its tables up to date. */
 import { PgClient } from "@effect/sql-pg";
 import * as Drizzle from "drizzle-orm/effect-postgres";
-import { migrate } from "drizzle-orm/effect-postgres/migrator";
+import { migrate as migrateWith } from "drizzle-orm/effect-postgres/migrator";
+import type { MigrationConfig } from "drizzle-orm/migrator";
 import { Array, Config, Effect, FileSystem, Layer, Order, Path, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
@@ -24,19 +25,26 @@ export const layerClient = PgClient.layerConfig({
   applicationName: Config.succeed("wsctl"),
 });
 
+/** Runs the migrations that are in a folder, such as those of a plugin. */
+export const migrate = (config: MigrationConfig) =>
+  Effect.flatMap(drizzle, (database) => migrateWith(database, config));
+
 const folder = Path.Path.use((path) => path.fromFileUrl(new URL("../../../drizzle", import.meta.url)));
 
-/** Brings the tables up to date. */
+/** Brings the tables of wsctl up to date. */
 export const migrations = Effect.gen(function* () {
-  yield* migrate(yield* drizzle, { migrationsFolder: yield* folder });
+  yield* migrate({ migrationsFolder: yield* folder });
 }).pipe(Effect.orDie, Effect.withSpan("Database.migrations"));
 
-/** How many migrations the database has, and the names of those that it still lacks. */
-export const progress = Effect.gen(function* () {
+/** How many of the migrations in a folder the database has, and the names of those that it still lacks. */
+export const progressOf = Effect.fn("Database.progress")(function* ({
+  migrationsFolder: directory,
+  migrationsSchema = "drizzle",
+  migrationsTable = "__drizzle_migrations",
+}: MigrationConfig) {
   const sql = yield* SqlClient.SqlClient;
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const directory = yield* Effect.orDie(folder);
   const names = yield* files
     .readDirectory(directory)
     .pipe(
@@ -44,10 +52,14 @@ export const progress = Effect.gen(function* () {
       Effect.orDie,
     );
   // The first migration makes this table.
-  const known = yield* sql`select from pg_tables where schemaname = 'drizzle' and tablename = '__drizzle_migrations'`;
+  const known =
+    yield* sql`select from pg_tables where schemaname = ${migrationsSchema} and tablename = ${migrationsTable}`;
   const applied = Array.isReadonlyArrayEmpty(known)
     ? []
-    : yield* sql<{ name: string }>`select name from drizzle.__drizzle_migrations`;
+    : yield* sql<{ name: string }>`select name from ${sql(migrationsSchema)}.${sql(migrationsTable)}`;
   const pending = Array.difference(names, Array.map(applied, Struct.get("name")));
   return { applied: applied.length, pending: Array.sort(pending, Order.String) } satisfies Migrations;
-}).pipe(Effect.withSpan("Database.progress"));
+});
+
+/** The same of the migrations of wsctl. */
+export const progress = Effect.flatMap(Effect.orDie(folder), (migrationsFolder) => progressOf({ migrationsFolder }));

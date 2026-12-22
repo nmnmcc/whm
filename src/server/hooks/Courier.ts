@@ -13,6 +13,7 @@ import { companyCountry } from "#domain/Settings";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
+import * as Modules from "../Modules.ts";
 import * as Channels from "../modules/Channels.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { asked, inquiry, Office, operation } from "../Operation.ts";
@@ -70,7 +71,7 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
       id: event.id,
       json: yield* Effect.orDie(jsonOf(event)),
       secrets: yield* secretsOf(hook),
-      telling: tellingOf(event, wording),
+      telling: tellingOf(event, wording, yield* Modules.named),
     }),
   );
   if (Result.isFailure(result)) return unanswered({ verdict: Result.fail(result.failure) });

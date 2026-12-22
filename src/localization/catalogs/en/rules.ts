@@ -57,6 +57,7 @@ export const rule: Messages["rule"] = {
   invoice_items_credited: "No more can be taken back of an item than is left of it.",
   transactions_refund_limit: "No more can be paid back than was paid.",
   transactions_reference_taken: "A transaction with this reference is already on record.",
+  transactions_reference_missing: "Enter the number that the bank or the payment provider gave this payment.",
   identity_providers_slug_taken: "Another service has this name in its address already.",
   identities_taken: "This account at the service is connected to somebody else here already.",
   identities_one_each: "You have connected an account at this service already. Please disconnect it first.",
@@ -141,8 +142,11 @@ export const rule: Messages["rule"] = {
   billable_recurs: "This is invoiced again and again on days of its own. Edit it to change when.",
   email_not_verified: "Please confirm your e-mail address first.",
   gateway_disabled: "This payment method is not available.",
+  gateway_currency: "This payment method does not take the currency of the invoice.",
+  gateway_currencies: "The provider takes none of your currencies. Add one that it takes under Currencies first.",
   invitation_not_open: "This contact has no open invitation.",
   in_use: "This is still in use and cannot be deleted.",
+  in_progress: "The same request came before and is still being worked on. Please ask again in a moment.",
   reference_missing: "Something chosen here no longer exists. Please reload the page and choose again.",
   invoice_covers_time:
     "This invoice is for a period of a service or domain. Please choose whether that period is free of charge or invoiced again.",
@@ -174,9 +178,8 @@ export const rule: Messages["rule"] = {
   module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
+  plugin_refused: "A plugin does not let this happen, so nothing was changed.",
   hook_not_encrypted: "The address must begin with https://.",
-  network_blocked:
-    "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
   only_staff: "Only we can do this for you. Please write to us.",
   number_given: "This number was given already, or a higher one. Numbers only go up.",
   option_value_not_offered: "One of the chosen options is not available.",
@@ -257,7 +260,6 @@ export const rule: Messages["rule"] = {
     "The template uses a list like a single text. Put what is to be said about each entry between two tags, such as {{#lines}} and {{/lines}}.",
   termination_before_suspension: "Services can only be ended after they were suspended.",
   server_full: "No server has room for this service.",
-  too_many_attempts: "Too many attempts. Please wait a few minutes.",
   totp_already_on: "You already have an authenticator.",
   totp_wrong: "The code is wrong or was already used.",
   upgrade_not_offered: "The service cannot be changed in this way.",
@@ -285,4 +287,24 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung needs to say how to pay, such as to which bank account.",
   einvoice_seller_peppol: "The seller needs a Peppol ID to send through Peppol.",
   einvoice_buyer_peppol: "The account needs a Peppol ID to receive through Peppol.",
+};
+
+export const denial: Messages["denial"] = {
+  missing: "This does not exist any more.",
+  reused: "This Idempotency-Key came with another request before. Please give each request a key of its own.",
+  unauthorized: "You are not signed in, or not any more. Please sign in.",
+  forbidden: {
+    permission: "You do not have permission to do this.",
+    owner: "Only the owner of the account can do this.",
+    in_person: "Only a person can do this for themselves, neither a program nor anyone who acts for them.",
+    second_step: "Please set up a second step for signing in first. Until then you cannot do anything else.",
+    network: "This key does not work in the network that the call comes from.",
+    blocked: "This site cannot be reached from your network. If you think that this is a mistake, please contact us.",
+    other_site: "Another website has sent this, so nothing was done.",
+  },
+  tooMany: (time) => `You have tried this too often. Please try again at ${time}.`,
+  unproven: "We could not make sure that a person sent this. Please try again.",
+  unconfirmed: "Nothing was done, because you have not confirmed that it is you.",
+  broken: (code) =>
+    `Something went wrong on our side. Please try again later. If you ask us about it, name the code ${code}.`,
 };

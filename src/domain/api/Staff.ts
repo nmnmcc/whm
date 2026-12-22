@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AdminId, ApiKeyId, PortraitId, RoleId } from "../Ids.ts";
 import { Surroundings } from "../Site.ts";
 import {
@@ -21,17 +21,23 @@ import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 
+/** The administrator who asks: who they are and how they read. */
 export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .add(
+    /** The administrator who asks, and what they may do. A program learns with it whether its key works. */
     HttpApiEndpoint.get("get", "/", { success: StaffSession, error }),
+    /** Changes who the administrator is and how they read. */
     HttpApiEndpoint.put("edit", "/", { payload: OwnProfile, error }).annotate(NeedsOfStaff, "any"),
+    /** What every page of the staff shows besides its own. */
     HttpApiEndpoint.get("surroundings", "/surroundings", { success: Surroundings, error }),
     /** A form with the field `files` and one picture in it, which takes the place of the one before. */
     HttpApiEndpoint.put("savePicture", "/picture", { payload: OnlyFiles, error })
       .annotate(NeedsOfStaff, "any")
       .annotate(FilesFor, "pictures")
       .middleware(UploadLimit),
+    /** Takes the picture of the administrator away. */
     HttpApiEndpoint.delete("removePicture", "/picture", { error }).annotate(NeedsOfStaff, "any"),
     /** The picture of a colleague. */
     HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PortraitId }, success: Download, error }),
@@ -41,14 +47,18 @@ export class StaffSelfApi extends HttpApiGroup.make("staffSelf")
   .middleware(StaffIdentity)
   .prefix("/staff/self") {}
 
+/** How the administrator who asks signs in, and the keys with which their programs do. */
 export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
   .add(...signInEndpoints)
   .annotateEndpoints(NeedsOfStaff, "self")
   .add(
+    /** The keys of the administrator, without the secret part. */
     HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }).annotate(NeedsOfStaff, "any"),
+    /** Makes a key for a program. This answer is the only one that has it. */
     HttpApiEndpoint.post("addKey", "/keys", { payload: ApiKeyInput, success: ApiKeySecret, error })
       .annotate(NeedsOfStaff, "any")
       .middleware(Confirmed),
+    /** Removes a key. The program that has it gets no further. */
     HttpApiEndpoint.delete("removeKey", "/keys/:id", { params: { id: ApiKeyId }, error }).annotate(NeedsOfStaff, "any"),
   )
   .annotate(AreaOfStaff, "self")
@@ -60,32 +70,44 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
 const admin = { id: AdminId };
 const role = { id: RoleId };
 
+/** The administrators, their roles and their keys, for those who manage them. */
 export class AdminsApi extends HttpApiGroup.make("admins")
   .add(
+    /** The administrators. */
     HttpApiEndpoint.get("list", "/admins", { success: Schema.Array(AdminView), error }),
-    HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error })
+    /** Adds an administrator, who gets a mail in which they choose a password. */
+    HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
-    HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error })
+    /** Changes an administrator and what they may do. */
+    HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Sends an administrator a link to choose a new password. */
     HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Takes the authenticator and the passkeys of an administrator away who has lost them. */
     HttpApiEndpoint.post("removeSecondSteps", "/admins/:id/second-steps/removal", { params: admin, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** The roles, and what each may do. */
     HttpApiEndpoint.get("roles", "/roles", { success: Schema.Array(RoleView), error }),
+    /** Adds a role. */
     HttpApiEndpoint.post("addRole", "/roles", { payload: RoleInput, success: RoleId, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Changes a role, and with it what everyone who has it may do. */
     HttpApiEndpoint.put("editRole", "/roles/:id", { params: role, payload: RoleInput, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Deletes a role that nobody has. */
     HttpApiEndpoint.delete("removeRole", "/roles/:id", { params: role, error })
       .annotate(NeedsOfStaff, "admins.delete")
       .middleware(Confirmed),
+    /** The keys of all administrators, without the secret part. */
     HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }),
+    /** Removes a key of any administrator. The program that has it gets no further. */
     HttpApiEndpoint.delete("removeKey", "/keys/:id", { params: { id: ApiKeyId }, error }).annotate(
       NeedsOfStaff,
       "admins.delete",

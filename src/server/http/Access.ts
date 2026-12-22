@@ -5,7 +5,7 @@ import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
 import type { RateLimiter } from "effect/persistence";
 
-import { type CustomerSession, mayAccess } from "#domain/Access";
+import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import { Actor, type ActorKind } from "#domain/Actor";
 import {
   CurrentCustomer,
@@ -41,6 +41,7 @@ import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
+import { byStranger, once } from "./Once.ts";
 
 interface Called {
   readonly endpoint: HttpApiEndpoint.Top;
@@ -88,24 +89,30 @@ const staffIdentity = Layer.effect(
   ),
 );
 
-const staffAccess = Layer.succeed(StaffAccess, (httpEffect, called) =>
-  Effect.gen(function* () {
-    const call = yield* StaffCaller;
-    const { id, needsSecondStep, permissions } = call.session;
-    const isAllowed = Option.exists(
-      needOfStaff(called.endpoint.method, annotationsOf(called)),
-      (needs) =>
-        needs === "self" ||
+/** One and the same caller has this for all calls: the token of the session, or the ID of the key. */
+const callerOf = ({ program, token }: StaffCaller["Service"]) =>
+  program === null ? token : Redacted.make(program.keyId);
+
+const staffAccess = Layer.effect(
+  StaffAccess,
+  Effect.map(
+    once,
+    (onlyOnce) => (httpEffect, called) =>
+      Effect.gen(function* () {
+        const call = yield* StaffCaller;
+        const { id, needsSecondStep, permissions } = call.session;
+        const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotationsOf(called)), () => []);
         // Who has to set up a second step does nothing else before.
-        (!needsSecondStep && (needs === "any" || Array.some(needs, (each) => grants(permissions, each)))),
-    );
-    if (!isAllowed) return yield* new Forbidden();
-    return yield* httpEffect.pipe(
-      Effect.provideService(CurrentStaff, call),
-      Effect.provideService(SessionToken, call.token),
-      Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
-    );
-  }),
+        if (need !== "self" && needsSecondStep) return yield* new Forbidden({ why: "second_step" });
+        if (need !== "self" && need !== "any" && !Array.some(need, (each) => grants(permissions, each)))
+          return yield* new Forbidden({ why: "permission", needs: need });
+        return yield* onlyOnce(callerOf(call), httpEffect).pipe(
+          Effect.provideService(CurrentStaff, call),
+          Effect.provideService(SessionToken, call.token),
+          Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
+        );
+      }),
+  ),
 );
 
 /** Who the log says did it: an administrator who acts for a customer stays one. */
@@ -116,20 +123,30 @@ const actorOf = ({ as }: CustomerSession, ip: string): ActorKind =>
       ? { _tag: "User", id: as.userId, contactId: as.id, ip }
       : { _tag: "User", id: as.id, contactId: null, ip };
 
+/** Makes sure that whoever is in an account may do there what needs `need`. */
+export const admitted = (session: CustomerSession, need: CustomerNeed) =>
+  mayAccess(session, need)
+    ? Effect.void
+    : need === "self"
+      ? new Forbidden({ why: "in_person" })
+      : need === "owner"
+        ? new Forbidden({ why: "owner" })
+        : new Forbidden({ why: "permission", needs: [need] });
+
 const customerAccess = Layer.effect(
   CustomerAccess,
-  Effect.map(withServices, (supplied) =>
+  Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
     CustomerAccess.of({
       customerSession: (httpEffect, { credential: token, ...called }) =>
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.customerOf(token)));
           if (Option.isNone(found)) return yield* new Unauthorized();
           const session = found.value;
-          const need = needOfCustomer(called.endpoint.method, annotationsOf(called));
-          const isAllowed = Option.exists(need, (needed) => mayAccess(session, needed));
-          if (!isAllowed) return yield* new Forbidden();
+          const need = Option.getOrNull(needOfCustomer(called.endpoint.method, annotationsOf(called)));
+          if (Predicate.isNull(need)) return yield* new Forbidden({ why: "permission" });
+          yield* admitted(session, need);
           const ip = yield* address;
-          return yield* httpEffect.pipe(
+          return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
             Effect.provideService(SessionToken, token),
             Effect.provideService(Actor, actorOf(session, ip)),
@@ -142,24 +159,26 @@ const customerAccess = Layer.effect(
 const visitorAccess = Layer.effect(
   VisitorAccess,
   Effect.map(
-    withServices,
-    (supplied) => (httpEffect) =>
-      Effect.gen(function* () {
-        const token = yield* HttpApiBuilder.securityDecode(customerCookie);
-        const ip = yield* address;
-        const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token))));
-        return yield* httpEffect.pipe(
-          Effect.provideService(CurrentVisitor, { customer, ip }),
-          Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
-        );
-      }),
+    Effect.all([withServices, once]),
+    ([supplied, onlyOnce]) =>
+      (httpEffect) =>
+        Effect.gen(function* () {
+          const token = yield* HttpApiBuilder.securityDecode(customerCookie);
+          const ip = yield* address;
+          const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token))));
+          if (Predicate.isNull(customer)) yield* byStranger;
+          return yield* (Predicate.isNull(customer) ? httpEffect : onlyOnce(token, httpEffect)).pipe(
+            Effect.provideService(CurrentVisitor, { customer, ip }),
+            Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
+          );
+        }),
   ),
 );
 
 const staffInPerson = Layer.succeed(StaffInPerson, (httpEffect) =>
   Effect.gen(function* () {
     const { session, token } = yield* CurrentStaff;
-    if (Predicate.isNull(token)) return yield* new Forbidden();
+    if (Predicate.isNull(token)) return yield* new Forbidden({ why: "in_person" });
     return yield* Effect.provideService(httpEffect, CurrentPerson, {
       person: { _tag: "Admin", id: session.id },
       token,
@@ -173,7 +192,7 @@ const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
       session: { as },
       token,
     } = yield* CurrentCustomer;
-    if (as._tag === "Staff") return yield* new Forbidden();
+    if (as._tag === "Staff") return yield* new Forbidden({ why: "in_person" });
     const id = as._tag === "Contact" ? as.userId : as.id;
     return yield* Effect.provideService(httpEffect, CurrentPerson, { person: { _tag: "User", id }, token });
   }),
@@ -181,7 +200,7 @@ const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
 
 const userAccess = Layer.effect(
   UserAccess,
-  Effect.map(withServices, (supplied) =>
+  Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
     UserAccess.of({
       customerSession: (httpEffect, { credential: token }) =>
         Effect.gen(function* () {
@@ -190,7 +209,7 @@ const userAccess = Layer.effect(
           const session = found.value;
           const { id } = session;
           const ip = yield* address;
-          return yield* httpEffect.pipe(
+          return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentUser, { session, token, ip }),
             Effect.provideService(SessionToken, token),
             Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
@@ -237,7 +256,7 @@ const sameOrigin = Layer.effect(
       (httpEffect) =>
         Effect.gen(function* () {
           const request = yield* HttpServerRequest.HttpServerRequest;
-          return isOwn(request, url.origin) ? yield* httpEffect : yield* new Forbidden();
+          return isOwn(request, url.origin) ? yield* httpEffect : yield* new Forbidden({ why: "other_site" });
         }),
   ),
 );
@@ -263,7 +282,8 @@ const humanCheck = Layer.effect(
 /** Makes sure that an administrator may do what they ask for, where that needs more than the call by itself. */
 export const permitted = Effect.fnUntraced(function* (...needs: ReadonlyArray<Need>) {
   const { session } = yield* CurrentStaff;
-  if (!Array.every(needs, (needed) => grants(session.permissions, needed))) return yield* new Forbidden();
+  const lacking = Array.findFirst(needs, (needed) => !grants(session.permissions, needed));
+  if (Option.isSome(lacking)) return yield* new Forbidden({ why: "permission", needs: [lacking.value] });
   return session;
 });
 

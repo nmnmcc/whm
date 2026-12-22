@@ -4,7 +4,7 @@ import { Array } from "effect";
 import type { Language } from "#domain/Language";
 import { languageFor } from "#localization/Negotiation";
 
-import type { Step } from "./Stage.ts";
+import type { Channel, Step } from "./Stage.ts";
 
 export interface Texts {
   readonly title: string;
@@ -41,6 +41,14 @@ export interface Texts {
   readonly startOver: string;
   readonly noMails: string;
   readonly website: string;
+  /** The telephone of the customer, which pays what waits on the screen to be scanned. */
+  readonly phone: {
+    readonly title: string;
+    readonly about: string;
+    readonly none: string;
+    readonly pay: (amount: string) => string;
+    readonly channels: Readonly<Record<Channel, string>>;
+  };
   readonly bill: {
     readonly title: string;
     readonly about: string;
@@ -94,6 +102,14 @@ export const texts: Record<Language, Texts> = {
     startOver: "Start over",
     noMails: "The mails that wsctl sends from now on arrive here. Place an order, or let some days pass.",
     website: "About wsctl",
+    phone: {
+      title: "Phone",
+      about:
+        "Hold it to the screen: it sees the codes that wait there to be scanned, and pays one as the customer would in the app.",
+      none: "No code waits to be scanned. As Lena, pay an invoice with Alipay or WeChat Pay.",
+      pay: (amount) => `Pay ${amount}`,
+      channels: { "alipay-global": "Alipay", "wechat-pay-global": "WeChat Pay" },
+    },
     bill: {
       title: "Payment provider of the demo",
       about: "Here a customer would enter a card. In the demo no card is needed, and no money moves.",
@@ -147,6 +163,14 @@ export const texts: Record<Language, Texts> = {
     noMails:
       "Hier kommen die E-Mails an, die wsctl von jetzt an sendet. Bestellen Sie etwas, oder lassen Sie ein paar Tage vergehen.",
     website: "Über wsctl",
+    phone: {
+      title: "Smartphone",
+      about:
+        "Halten Sie es vor den Bildschirm: Es erkennt die Codes, die dort zum Scannen bereitstehen, und bezahlt einen davon wie in der App.",
+      none: "Kein Code wartet darauf, gescannt zu werden. Bezahlen Sie als Lena eine Rechnung mit Alipay oder WeChat Pay.",
+      pay: (amount) => `${amount} bezahlen`,
+      channels: { "alipay-global": "Alipay", "wechat-pay-global": "WeChat Pay" },
+    },
     bill: {
       title: "Zahlungsanbieter der Demo",
       about: "Hier würde eine Karte angegeben. In der Demo ist keine nötig, und es fließt kein Geld.",
@@ -200,6 +224,14 @@ export const texts: Record<Language, Texts> = {
     noMails:
       "Les e-mails que wsctl envoie à partir de maintenant arrivent ici. Passez une commande, ou laissez passer quelques jours.",
     website: "À propos de wsctl",
+    phone: {
+      title: "Téléphone",
+      about:
+        "Approchez-le de l’écran : il voit les codes qui y attendent d’être scannés, et en paie un comme on le ferait dans l’application.",
+      none: "Aucun code n’attend d’être scanné. En tant que Lena, payez une facture avec Alipay ou WeChat Pay.",
+      pay: (amount) => `Payer ${amount}`,
+      channels: { "alipay-global": "Alipay", "wechat-pay-global": "WeChat Pay" },
+    },
     bill: {
       title: "Prestataire de paiement de la démo",
       about: "Ici, on saisirait une carte. Dans la démo, aucune carte n’est nécessaire et aucun argent ne circule.",
@@ -251,6 +283,14 @@ export const texts: Record<Language, Texts> = {
     startOver: "Recomeçar",
     noMails: "Os e-mails que o wsctl enviar a partir de agora chegam aqui. Faça um pedido ou deixe passar alguns dias.",
     website: "Sobre o wsctl",
+    phone: {
+      title: "Celular",
+      about:
+        "Aproxime-o da tela: ele vê os códigos que esperam ali para ser lidos e paga um deles como se faria no aplicativo.",
+      none: "Nenhum código espera para ser lido. Como Lena, pague uma fatura com Alipay ou WeChat Pay.",
+      pay: (amount) => `Pagar ${amount}`,
+      channels: { "alipay-global": "Alipay", "wechat-pay-global": "WeChat Pay" },
+    },
     bill: {
       title: "Provedor de pagamento da demonstração",
       about: "Aqui o cliente informaria um cartão. Na demonstração não é preciso, e nenhum dinheiro é movimentado.",
@@ -302,6 +342,14 @@ export const texts: Record<Language, Texts> = {
     startOver: "最初からやり直す",
     noMails: "これから wsctl が送るメールがここに届きます。注文するか、日付を進めてみてください。",
     website: "wsctl について",
+    phone: {
+      title: "スマートフォン",
+      about:
+        "画面にかざすと、読み取りを待っているコードが表示されます。アプリと同じように、そのうちの 1 件を支払えます。",
+      none: "読み取りを待っているコードはありません。Lena として、Alipay または WeChat Pay で請求書を支払ってください。",
+      pay: (amount) => `${amount} を支払う`,
+      channels: { "alipay-global": "Alipay", "wechat-pay-global": "WeChat Pay" },
+    },
     bill: {
       title: "デモ用の決済サービス",
       about: "本来はここでカードを入力します。デモではカードは不要で、お金も動きません。",
@@ -351,6 +399,13 @@ export const texts: Record<Language, Texts> = {
     startOver: "重新开始",
     noMails: "wsctl 从现在起发出的邮件会出现在这里。请下一个订单，或让时间过去几天。",
     website: "关于 wsctl",
+    phone: {
+      title: "手机",
+      about: "将手机对准屏幕，即可看到等待扫码的二维码，并像在应用中一样支付其中一笔。",
+      none: "目前没有等待扫码的二维码。请以 Lena 的身份，用支付宝或微信支付支付一张账单。",
+      pay: (amount) => `支付 ${amount}`,
+      channels: { "alipay-global": "支付宝", "wechat-pay-global": "微信支付" },
+    },
     bill: {
       title: "演示用支付平台",
       about: "客户本应在这里填写银行卡。演示中不需要银行卡，也不会有资金往来。",
@@ -400,6 +455,13 @@ export const texts: Record<Language, Texts> = {
     startOver: "重新開始",
     noMails: "wsctl 從現在起寄出的郵件會出現在這裡。請下一張訂單，或讓時間過去幾天。",
     website: "關於 wsctl",
+    phone: {
+      title: "手機",
+      about: "將手機對準螢幕，即可看到等待掃描的 QR 碼，並像在應用程式中一樣支付其中一筆。",
+      none: "目前沒有等待掃描的 QR 碼。請以 Lena 的身分，用支付寶或微信支付支付一張帳單。",
+      pay: (amount) => `支付 ${amount}`,
+      channels: { "alipay-global": "支付寶", "wechat-pay-global": "微信支付" },
+    },
     bill: {
       title: "示範用付款平台",
       about: "客戶本應在這裡填寫信用卡。示範中不需要信用卡，也不會有資金往來。",

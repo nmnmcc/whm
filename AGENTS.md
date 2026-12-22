@@ -19,6 +19,7 @@ from what you may remember.
 | `src/customer`, `src/staff` | The pages of each side. `routes.ts` has every address, `pages/<area>/<Route>.ts` one page each    |
 | `src/cli`                   | What the commands of the program say, and how they end                                            |
 | `src/entrance`              | Signing in, passwords and two-step sign-in, for both sides                                        |
+| `src/client`                | The client of the API for other programs. `packages/client` makes the package of it               |
 | `src/demo`                  | A whole wsctl in a browser: the sample, some months that it lives through, and the page around it |
 | `src/website`               | The website: the first page, the manual, and the reference made from the API and the comments     |
 | `docs`                      | The guides of the manual. They say what is true in the same commit                                |
@@ -36,8 +37,8 @@ Import from the same top-level folder with a relative path, from elsewhere with 
 - An operation that changes something is `operation(...)`: one transaction, with the rules of the operator (`Office`), whoever
   acts (`Actor`), and, for what belongs to a customer, the locked account (`withAccount`). It ends with an `Activity` in the log.
   Jobs and mails are ordered in the same transaction.
-- What the rules forbid is `Refused` with a `Rule`, what is not there is `NotFound`, and both have texts in every language.
-  Everything else that fails is a defect.
+- What the rules forbid is `Refused` with a `Rule`, what is not there is `NotFound`, and what was tried too often is `TooMany`.
+  These and the other members of `Denial` have texts in every language. Everything else that fails is a defect.
 - The records of other customers are `NotFound` to a customer. Views hold what their reader may see and nothing more.
 - Money is `Amount`, a day is `CalendarDate`, a moment is `DateTime.Utc`, a secret is `Redacted`, an ID has the brand of its record.
 - What a `GET` answers is kept and given again until the database changes (`database/Changes.ts`, `http/Keeping.ts`). Nobody
@@ -75,7 +76,9 @@ console, on what is not accessible, and on pages that do not fit a small screen 
 ## The website
 
 `pnpm run site` makes it in `dist/site`: the guides in `docs`, the reference from the contract of the API, the modules from
-their comments with `@effect/docgen`, and the demo. A link that leads nowhere, or an example in a comment that is wrong, stops
+their comments with `@effect/docgen`, and the demo. The comment beside a call, a schema or a field in `src/domain` is what the
+reference and `/api/openapi.json` say of it: write it for whoever reads only that. A call without one stops the tests, and so
+does one for which `src/server/http/Examples.ts` finds no example. A link that leads nowhere, or an example in a comment that is wrong, stops
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
 What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have.

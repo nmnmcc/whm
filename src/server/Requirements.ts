@@ -15,16 +15,20 @@ import {
   SemVer,
   SemVerRange,
   String,
+  Struct,
 } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 
-import type { Check, Migrations } from "#domain/Health";
+import type { Check, Migrations as Progress } from "#domain/Health";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { extensions } from "./database/Database.ts";
 import * as Postgres from "./database/Postgres.ts";
 import * as Fonts from "./documents/Fonts.ts";
 import * as Assets from "./http/Assets.ts";
+import * as Migrations from "./Migrations.ts";
+import * as Installed from "./plugins/Installed.ts";
+import * as Loader from "./plugins/Loader.ts";
 import * as Variables from "./Variables.ts";
 
 /** What can be missing. */
@@ -36,6 +40,7 @@ export const Lack = Schema.Literals([
   "ExtensionMissing",
   "MigrationsPending",
   "DirectoryClosed",
+  "PluginUnloadable",
   "FontsMissing",
   "PagesMissing",
 ]);
@@ -112,8 +117,10 @@ const refusalOf = ({ reason }: SqlError.SqlError): string =>
     onSome: (refusal) => ("errors" in refusal ? refusal.errors[0].message : refusal.message),
   });
 
-/** Whether the tables are as this version of wsctl knows them. */
-export const ofProgress = ({ applied, pending }: Migrations): Check =>
+const firstLine = (text: string): string => Array.headNonEmpty(String.split(text, "\n"));
+
+/** Whether the tables are as this version of wsctl and its plugins know them. */
+export const ofProgress = ({ applied, pending }: Progress): Check =>
   Array.isReadonlyArrayEmpty(pending)
     ? met("MigrationsPending", "The tables are up to date")
     : unmet(
@@ -133,7 +140,7 @@ const ofDatabase = Effect.gen(function* () {
         array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
     const checks = [met("DatabaseSilent", `The database answers at ${place}`), ...judged(about)];
-    return about.major < postgres ? checks : [...checks, ofProgress(yield* Postgres.progress)];
+    return about.major < postgres ? checks : [...checks, ofProgress(yield* Migrations.progress)];
   }).pipe(
     (looks) => Effect.flatMap(Layer.build(Postgres.layerClient), (context) => Effect.provideContext(looks, context)),
     Effect.catchTag("SqlError", (error) =>
@@ -177,6 +184,33 @@ const ofDirectory = Effect.gen(function* () {
   ];
 }).pipe(Effect.catchTag("ConfigError", () => Effect.succeed([])));
 
+/** What is to be said of plugins that were read. Those that came with wsctl are only named if something is wrong. */
+export const ofFound = (
+  found: ReadonlyArray<Pick<Loader.Found, "name" | "problems" | "source">>,
+): ReadonlyArray<Check> =>
+  Array.match(
+    Array.filter(found, ({ problems }) => Array.isReadonlyArrayNonEmpty(problems)),
+    {
+      onEmpty: () => {
+        const others = Array.filter(found, ({ source }) => source !== "bundled");
+        const named = Array.join(Array.map(others, Struct.get("name")), " and ");
+        return [met("PluginUnloadable", `The plugins${named === "" ? "" : `, ${named} among them`}`)];
+      },
+      onNonEmpty: Array.map(({ name, problems }) =>
+        // The file and the line of what a plugin threw are for its makers, who find them with `wsctl plugins`.
+        unmet(
+          "PluginUnloadable",
+          `The plugin ${name} cannot be loaded (${Array.join(Array.map(problems, firstLine), " ")}). Correct it, or take it out of WSCTL_PLUGINS.`,
+        ),
+      ),
+    },
+  );
+
+const ofPlugins = Installed.all.pipe(
+  Effect.map((candidates) => ofFound(Loader.found(candidates))),
+  Effect.catchTag("ConfigError", () => Effect.succeed([])),
+);
+
 const ofFonts = Fonts.find.pipe(
   Effect.as(met("FontsMissing", needs.FontsMissing)),
   Effect.catchTag("FontsMissing", ({ message }) => Effect.succeed(unmet("FontsMissing", message))),
@@ -195,7 +229,7 @@ const ofPages = Assets.isBuilt.pipe(
 
 /** Everything that was looked at. What cannot be looked at for a reason that is in the list is not in it. */
 export const checks = Effect.map(
-  Effect.all([Effect.map(ofNode, Array.of), ofVariables, ofDatabase, ofDirectory, ofFonts, ofPages]),
+  Effect.all([Effect.map(ofNode, Array.of), ofVariables, ofDatabase, ofDirectory, ofPlugins, ofFonts, ofPages]),
   Array.flatten,
 ).pipe(Effect.withSpan("Requirements.checks"));
 

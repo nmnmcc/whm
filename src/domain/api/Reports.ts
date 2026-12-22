@@ -18,6 +18,7 @@ const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
   .add(
+    /** A report for the days, the currency and whatever else the address asks for. */
     HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
     /** The whole report for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
@@ -26,16 +27,21 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       success: csv,
       error,
     }),
+    /** The exports that the administrator may see. */
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
+    /** An export: which records it is about, its columns, and its filters. */
     HttpApiEndpoint.get("export", "/exports/:id", { params: anExport, success: ExportView, error }),
+    /** Adds an export. It has what is there when somebody downloads it. */
     HttpApiEndpoint.post("addExport", "/exports", { payload: ExportInput, success: ExportId, error }).annotate(
       NeedsOfStaff,
       "reports",
     ),
+    /** Changes an export. */
     HttpApiEndpoint.put("editExport", "/exports/:id", { params: anExport, payload: ExportInput, error }).annotate(
       NeedsOfStaff,
       "reports",
     ),
+    /** Deletes an export. */
     HttpApiEndpoint.delete("removeExport", "/exports/:id", { params: anExport, error }).annotate(
       NeedsOfStaff,
       "reports",

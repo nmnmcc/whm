@@ -589,7 +589,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "モジュールの呼び出し記録の保存期間",
-      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、送信した通知、日次処理の記録です。",
+      help: "パネル、レジストラ、決済サービスへの呼び出し、失敗した処理、wsctl のエラー、送信した通知、日次処理の記録です。",
     },
     deleteActivitiesAfter: {
       label: "操作履歴を削除するまでの期間",
@@ -701,16 +701,11 @@ export const settings: Messages["settings"] = {
 };
 
 export const modules: Messages["modules"] = {
-  bankTransfer: "銀行振込",
   setting: {
-    accessToken: "アクセストークン",
     account: "アカウント",
     apiKey: "API キー",
-    apiLoginId: "API ログイン ID",
     apiUser: "API ユーザー",
     bridge: "ネットワークブリッジ",
-    clientId: "クライアント ID",
-    clientSecret: "クライアントシークレット",
     clientIp: "このサーバーの IP アドレス",
     clone: "複製元の仮想マシン",
     cloudInit: "cloud-init を使う",
@@ -726,17 +721,14 @@ export const modules: Messages["modules"] = {
     startup: "起動コマンド",
     swapMegabytes: "スワップ（MB）",
     cores: "CPU コア数",
-    currency: "通貨",
     customerId: "顧客 ID",
     dedicatedIp: "専用 IP アドレス",
     diskGigabytes: "ディスク（GB）",
     guest: "ゲストの種類",
-    instructions: "お支払いのご案内",
     ip: "IP アドレス",
     image: "イメージ",
     ips: "IPv4 アドレス数",
     keepDns: "DNS ゾーンを残す",
-    keepMethods: "更新用にお支払い方法を保存する",
     location: "ロケーション",
     locationId: "ロケーション ID",
     memoryMegabytes: "メモリ（MB）",
@@ -749,7 +741,6 @@ export const modules: Messages["modules"] = {
     planId: "プラン ID",
     planName: "プラン名",
     projectId: "プロジェクト ID",
-    publishableKey: "公開可能キー",
     serverType: "サーバータイプ",
     reseller: "リセラーアカウント",
     resellerAccounts: "リセラーのアカウント数",
@@ -758,27 +749,13 @@ export const modules: Messages["modules"] = {
     oversell: "オーバーセル",
     resellerId: "リセラー ID",
     sandbox: "テスト環境",
-    secret: "シークレット",
-    secretKey: "シークレットキー",
     serverId: "サーバー ID",
     start: "作成後に起動する",
     storage: "ストレージ",
     template: "コンテナのテンプレート",
     virtualization: "仮想化方式",
-    transactionKey: "トランザクションキー",
-    webhookId: "Webhook ID",
-    webhookSecret: "Webhook の署名シークレット",
   },
   help: {
-    "authorizenet.apiLoginId":
-      "Merchant Interface の Account › Settings › API Credentials and Keys で、新しいトランザクションキーと一緒に確認できます。",
-    "authorizenet.currency":
-      "Authorize.net のアカウントで使える唯一の通貨です。ほかの通貨の請求書は、この支払い方法で換算する場合にだけ支払えます。",
-    "authorizenet.keepMethods":
-      "保存されたカードと銀行口座は Authorize.net の顧客プロファイルに保管され、更新料金は自動で請求されます。",
-    "authorizenet.sandbox": "apitest.authorize.net を使います。別のアカウントが必要です。",
-    "banktransfer.instructions":
-      "銀行名、支店名、口座名義、口座番号または IBAN など、振込に必要な情報を入力してください。",
     "cpanel.dedicatedIp": "アカウントごとに、サーバーの空いている IP アドレスを割り当てます。",
     "cpanel.keepDns":
       "アカウントを削除しても、そのドメインはサーバーの DNS に残ります。メールを別の場所で運用する場合などに使います。",
@@ -793,24 +770,13 @@ export const modules: Messages["modules"] = {
       "顧客が自分でアカウントを作成し、管理できるようになります。この場合、パッケージにはリセラーパッケージを指定し、IP アドレスは空欄のままにします。",
     "enhance.plan":
       "Enhance でご自身の組織が提供するホスティングプランの名前です。サブスクリプションの制限はすべてプランで決まります。",
-    "gocardless.accessToken": "読み取りと書き込みの権限を持つ GoCardless のアクセストークンです。",
-    "gocardless.sandbox": "api-sandbox.gocardless.com を使います。別のアカウントが必要です。",
-    "gocardless.webhookSecret":
-      "GoCardless で上記のアドレスを使って Webhook のエンドポイントを作成し、そのシークレットをコピーしてください。",
     "hestiacp.ip": "空欄の場合は、HestiaCP がアドレスを選びます。",
     "hestiacp.package": "HestiaCP のパッケージの名前です。アカウントの制限はすべてパッケージで決まります。",
     "hetzner.image": "マシンの作成と再インストールに使うイメージです（例：ubuntu-24.04）。",
     "hetzner.location": "マシンを作成する場所です（例：nbg1）。",
     "hetzner.serverType": "例：cpx22。マシンのコア数、メモリー、ディスクはこれで決まります。",
-    "hmrc.clientId":
-      "HMRC Developer Hub のアプリケーションに、シークレットとともに表示されます。API「Check a UK VAT number」のバージョン 2 が必要です。",
-    "hmrc.sandbox": "test-api.service.hmrc.gov.uk を使います。架空の番号しか登録されていません。",
     "interworx.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "interworx.package": "NodeWorx にある SiteWorx パッケージの名前です。その制限がアカウントにコピーされます。",
-    "mollie.apiKey":
-      "Mollie ダッシュボードの Developers › API keys にあります。test_ で始まるテストキーでは、試しの支払いだけが行われます。",
-    "mollie.keepMethods":
-      "顧客の最初の支払いで Mollie に委任が残り、以後の更新料金はそこから自動で請求されます。このとき Mollie は再び請求できる支払い方法だけを表示し、支払いなしで追加されたカードは 0 円の支払いで確認します。",
     "namecheap.account": "ドメインを登録するアカウントです。API ユーザーのものと同じ場合は空欄にしてください。",
     "namecheap.apiKey": "Namecheap のアカウントの Profile > Tools > API Access にあります。",
     "namecheap.clientIp":
@@ -819,11 +785,6 @@ export const modules: Messages["modules"] = {
     "namesilo.apiKey":
       "NameSilo のアカウントの API Manager で作成します。キーの利用をこのサーバーの IP アドレスに限定してください。",
     "namesilo.sandbox": "ote.namesilo.com を使います。別の API キーが必要です。",
-    "paypal.keepMethods":
-      "顧客が承認した PayPal アカウントは PayPal に保管され、更新の請求は自動で引き落とされます。PayPal がアプリにお支払い方法の保存を許可している必要があります。",
-    "paypal.clientId": "PayPal Developer Dashboard の Apps & Credentials に、シークレットとともに表示されます。",
-    "paypal.webhookId":
-      "同じアプリで、上のアドレスとイベントを指定して Webhook を作成し、その ID をコピーしてください。",
     "plesk.ip": "空欄の場合は、サーバーの IP アドレスを使います。",
     "plesk.reseller":
       "顧客が自分の顧客を作成し、管理できるようになります。この場合、サービスプランにはリセラープランを指定し、IP アドレスは空欄のままにします。",
@@ -850,12 +811,6 @@ export const modules: Messages["modules"] = {
     "solusvm2.osId": "マシンの作成と再インストールに使う OS イメージです。",
     "solusvm2.projectId":
       "wsctl が使うトークンのユーザーのプロジェクトです。すべてのマシンがこのプロジェクトに作成されます。",
-    "stripe.keepMethods": "顧客が支払いに使ったカードや銀行口座を Stripe に保存し、以後の更新を自動で決済します。",
-    "stripe.publishableKey":
-      "シークレットキーの隣にあり、pk_ で始まります。設定すると、顧客はこのサイトのページ上の Stripe のフォームで支払い、金額と国に応じて Stripe が提供する方法を選べます。設定しない場合は Stripe のページで支払います。",
-    "stripe.secretKey": "Stripe ダッシュボードの Developers > API keys にあります。sk_ または rk_ で始まります。",
-    "stripe.webhookSecret":
-      "Stripe ダッシュボードで、上のアドレスとイベントを指定して Webhook エンドポイントを作成し、whsec_ で始まる署名シークレットをコピーしてください。",
     "virtualizor.cores": "空欄の場合は、プランの値を使います。",
     "virtualizor.memoryMegabytes": "空欄の場合は、プランの値を使います。",
     "virtualizor.osId": "マシンの作成と再インストールに使う OS テンプレートです。",
