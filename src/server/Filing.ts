@@ -377,7 +377,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
       yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
       yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
-      return openedOf(made);
+      return yield* openedOf(made);
     }),
   );
 });

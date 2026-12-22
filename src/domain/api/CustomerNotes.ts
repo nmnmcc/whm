@@ -6,7 +6,7 @@ import { NoteInput, NoteView } from "../CustomerNotes.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId, CustomerNoteId } from "../Ids.ts";
 import { Colleague } from "../Support.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: CustomerId };
@@ -21,8 +21,16 @@ export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
       success: Schema.Array(NoteView),
       error,
     }).annotate(NeedsOfStaff, { oneOf: ["customers", "orders", "billing", "services", "support", "projects"] }),
-    HttpApiEndpoint.post("add", "/customers/:id/notes", { params, payload: NoteInput, success: CustomerNoteId, error }),
-    HttpApiEndpoint.put("edit", "/customers/:id/notes/:noteId", { params: note, payload: NoteInput, error }),
+    HttpApiEndpoint.post("add", "/customers/:id/notes", {
+      params,
+      payload: NoteInput,
+      success: CustomerNoteId,
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    HttpApiEndpoint.put("edit", "/customers/:id/notes/:noteId", { params: note, payload: NoteInput, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     // Removing a note changes the account. It does not delete it.
     HttpApiEndpoint.delete("remove", "/customers/:id/notes/:noteId", { params: note, error }).annotate(
       NeedsOfStaff,
@@ -31,7 +39,7 @@ export class CustomerNotesApi extends HttpApiGroup.make("customerNotes")
     /** Who can be named in a note, as they see customers. */
     HttpApiEndpoint.get("colleagues", "/note-colleagues", { success: Schema.Array(Colleague), error }),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

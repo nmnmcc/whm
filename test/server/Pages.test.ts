@@ -1,15 +1,21 @@
 import { assert, layer } from "@effect/vitest";
-import { Deferred, Effect, Fiber, Layer, Redacted } from "effect";
+import { DateTime, Deferred, Effect, Fiber, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
+import { staffCookie } from "#domain/api/Access";
+import { HostName } from "#domain/Text";
 import * as Captcha from "#server/Captcha";
+import { Writer } from "#server/database/Database";
+import { backupPlan } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
 import { operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
 
+import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -82,6 +88,58 @@ layer(services)("A page", (test) => {
       assert.include(yield* policy, "script-src 'self' https://challenges.cloudflare.com;");
       assert.include(yield* policy, "frame-src 'self' https://challenges.cloudflare.com;");
       assert.notInclude(yield* policy, "hcaptcha");
+    }),
+  );
+
+  test.effect("about the health of wsctl says only what is so", () =>
+    Effect.gen(function* () {
+      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Ada") }));
+      const shown = answer.pipe(
+        Effect.provideService(
+          HttpServerRequest.HttpServerRequest,
+          HttpServerRequest.fromWeb(
+            new Request("https://my.example.com/admin/health", {
+              headers: { "accept-language": "en", cookie: `${staffCookie.key}=${Redacted.value(token)}` },
+            }),
+          ),
+        ),
+        Effect.flatMap((response) => Effect.promise(() => HttpServerResponse.toWeb(response).text())),
+      );
+
+      const without = yield* shown;
+      assert.include(without, "A mail server is set up");
+      assert.notInclude(without, "No mail server is set up");
+      assert.include(without, "wsctl makes no backups");
+      assert.include(without, '<a href="/admin/backups">Set up backups</a>');
+      assert.notInclude(without, "Backups are made");
+
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(backupPlan).values({
+            sftp: {
+              _tag: "Sftp",
+              host: HostName.make("backup.example"),
+              port: 22,
+              user: "wsctl",
+              directory: "",
+              hostKey: "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+            },
+            keepDays: 14,
+            savedAt: DateTime.makeUnsafe("2025-01-15T03:00:00Z"),
+          }),
+        ),
+      );
+      const planned = yield* shown;
+      assert.include(planned, "None yet");
+      assert.notInclude(planned, "Backups are made");
+      assert.notInclude(planned, "wsctl makes no backups");
+
+      const madeAt = DateTime.makeUnsafe("2025-01-15T09:00:00Z");
+      yield* operation(Writer.use((writer) => writer.update(backupPlan).set({ madeAt })));
+      const made = yield* shown;
+      assert.include(made, "Backups are made");
+      assert.include(made, `datetime="${DateTime.formatIso(madeAt)}"`);
     }),
   );
 });

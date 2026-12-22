@@ -84,7 +84,6 @@ export const logs = {
   failures: {
     intro: "Work that wsctl gave up after trying several times. Once the cause is gone, have it tried again.",
     none: "No work has failed.",
-    fault: "An error in wsctl:",
     dismiss: "Dismiss",
     question: "Dismiss this work?",
     consequence: "It will not be tried again. What is still needed has to be done by hand.",
@@ -93,7 +92,7 @@ export const logs = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
     advice: {
       rule: "Change what stands against it, then try again.",
-      fault: "Something in wsctl went wrong. Try again. If it comes back, report it with the text below.",
+      fault: "Something in wsctl went wrong. The log of the program says what. Try again. If it comes back, report it.",
       panel:
         "That is the answer of the server. Check whether it runs, whether wsctl gets in, and whether the account is there.",
       registrar:

@@ -1353,26 +1353,31 @@
     min-inline-size: 8rem;
     font-weight: 500;
   }
-  .list tbody th a:first-of-type {
-    color: inherit;
-    text-decoration: none;
-  }
-  .list tbody th a:first-of-type::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-  .list tbody th a:first-of-type:focus-visible {
-    outline: none;
-  }
-  .list tbody th a:first-of-type:focus-visible::after {
-    outline: 3px solid var(--md-sys-color-secondary);
-    outline-offset: -3px;
-  }
-  /* What can be pressed besides is in front of that. */
-  .list tbody :is(td a, td button, th a:not(:first-of-type), .action, label) {
+  .list tbody :is(a, button, label, .action) {
     position: relative;
     z-index: 1;
+  }
+  /*
+   * The first link in the cell that names a row stands for the row, and is as large as it. It lies behind whatever else
+   * can be pressed there, such as the links that come after it, however deep any of them is.
+   */
+  .list tbody th a:not(th :is(a, :has(a)) ~ a, th :is(a, :has(a)) ~ * a) {
+    position: static;
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    &:focus-visible {
+      outline: none;
+    }
+    &:focus-visible::after {
+      outline: 3px solid var(--md-sys-color-secondary);
+      outline-offset: -3px;
+    }
   }
   .list .number {
     overflow-wrap: normal;

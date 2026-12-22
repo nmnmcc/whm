@@ -2,19 +2,8 @@
 import { Schema } from "effect";
 
 import { Activity } from "./Activity.ts";
-import {
-  ActivityId,
-  AdminId,
-  CustomerId,
-  DomainId,
-  FailureId,
-  InvoiceId,
-  MailAccountId,
-  ModuleLogId,
-  ServiceId,
-  UserId,
-} from "./Ids.ts";
-import { Task, Trouble } from "./Job.ts";
+import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId, UserId } from "./Ids.ts";
+import { Matter, Task, Trouble } from "./Job.ts";
 import { CustomerName, UserName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { ActorKind } from "./Vocabulary.ts";
@@ -70,16 +59,6 @@ export const ModuleLogFilter = Schema.Struct({
   before: Schema.optionalKey(ModuleLogId),
 });
 export type ModuleLogFilter = typeof ModuleLogFilter.Type;
-
-/** The record that a job is about. */
-export const Matter = Schema.TaggedUnion({
-  Service: { id: ServiceId },
-  Domain: { id: DomainId },
-  Invoice: { id: InvoiceId },
-  Customer: { id: CustomerId },
-  MailAccount: { id: MailAccountId },
-});
-export type Matter = typeof Matter.Type;
 
 /** A job that was given up. */
 export const FailureEntry = Schema.Struct({

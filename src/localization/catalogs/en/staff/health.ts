@@ -10,13 +10,13 @@ export const health = {
     check: {
       DailyWorkLate: "The daily work runs",
       JobsWaiting: "Jobs are done in time",
-      MailsOnlyLogged:
-        "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs wsctl set WSCTL_SMTP_HOST.",
+      MailsOnlyLogged: "A mail server is set up",
       MailsNotSent: "Mails leave",
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
       HookFailing: "Notifications arrive",
       TestMode: "Payment providers and registrars do real work",
+      BackupLate: "Backups are made",
       OneStepOnly: "Whoever may do everything signs in with two steps",
     },
     DailyWorkLate: {
@@ -31,7 +31,7 @@ export const health = {
         other: `${jobs.text} jobs have been waiting, the oldest since ${moment}. Is wsctl running all the time?`,
       }),
     MailsOnlyLogged:
-      "No mail server is set up. Mails are only written into the log of the program. Whoever runs wsctl sets WSCTL_SMTP_HOST.",
+      "No mail server is set up. Mails are only written into the log of the program. Add a mail account that sends, or have whoever runs wsctl set WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} mail of the last seven days did not leave.`,
@@ -49,6 +49,10 @@ export const health = {
       }),
     HookFailing: (name: string, moment: string) => `The notification “${name}” has not arrived since ${moment}.`,
     TestMode: (name: string) => `${name} is in test mode. Nothing that goes through it is real.`,
+    BackupLate: {
+      never: "wsctl has not made a backup yet, though it should make one every day.",
+      since: (moment: string) => `The last backup was made on ${moment}. There should be one every day.`,
+    },
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} administrator may do everything and signs in with a password alone.`,
@@ -61,8 +65,15 @@ export const health = {
     files: (files: Count, size: string) =>
       plural(files, { one: `${files.text} file, ${size}`, other: `${files.text} files, ${size}` }),
     jobs: "Jobs that wait",
-    backups:
-      "wsctl makes no backups. The database, the directory of the attachments and the secret key belong into yours.",
+    lastBackup: "Last backup",
+    noBackup: "None yet",
+    backups: {
+      unplanned:
+        "wsctl makes no backups as long as nobody has said where they go. Until then, the database, the directory of the attachments and the secret key belong into yours.",
+      planned:
+        "A backup of wsctl has the database and the attachments that lie on its machine. The secret key is not in it, so keep a copy of that elsewhere.",
+      plan: "Set up backups",
+    },
   },
   first: {
     intro:

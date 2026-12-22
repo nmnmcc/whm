@@ -119,6 +119,16 @@ export const Job = Schema.TaggedUnion({
 });
 export type Job = typeof Job.Type;
 
+/** The record that a job is about. */
+export const Matter = Schema.TaggedUnion({
+  Service: { id: ServiceId },
+  Domain: { id: DomainId },
+  Invoice: { id: InvoiceId },
+  Customer: { id: CustomerId },
+  MailAccount: { id: MailAccountId },
+});
+export type Matter = typeof Matter.Type;
+
 /** Every kind of work, by the name under which people read about it. */
 export const Task = Schema.Literals([
   ...ServiceJob.literals,
@@ -157,13 +167,34 @@ export const taskOf = Job.match({
   Backup: (): Task => "backup",
 });
 
+/** The record that a job is about, if it is about one. */
+export const matterOf = Job.match({
+  Provision: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
+  Registrar: ({ domainId: id }): Matter => ({ _tag: "Domain", id }),
+  Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Mail: ({ recipient }): Matter | null =>
+    recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
+  // The hook is named, and its page has the attempts.
+  Tell: () => null,
+  TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
+  TaxIds: () => null,
+  TaxRates: () => null,
+  Look: () => null,
+  Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
+  Usage: () => null,
+  Daily: () => null,
+  Move: () => null,
+  Backup: () => null,
+});
+
 /** Why a job was given up. */
 export const Trouble = Schema.TaggedUnion({
   /** A rule of wsctl stands against it. */
   Rule: { rule: Rule, detail: Schema.NullOr(Schema.String) },
   /** Another system did not do it, in its own words. */
   Elsewhere: { detail: Schema.String },
-  /** Something in wsctl is broken. */
-  Fault: { detail: Schema.String },
+  /** Something in wsctl is broken. Its cause may hold a secret, so it is not kept. */
+  Fault: {},
 });
 export type Trouble = typeof Trouble.Type;

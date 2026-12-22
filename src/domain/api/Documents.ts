@@ -7,7 +7,7 @@ import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CorrectionId, InvoiceId, QuoteId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const success = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
@@ -65,7 +65,7 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     /** A made-up invoice, which shows how documents look. */
     HttpApiEndpoint.get("sample", "/documents/sample", { query: { language: Language }, success, error }),
   )
-  .annotate(NeedsOfStaff, "billing")
+  .annotate(AreaOfStaff, "billing")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

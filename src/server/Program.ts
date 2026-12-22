@@ -26,9 +26,12 @@ export const core = Layer.mergeAll(
   Herald.layer,
   Told.layer,
   Fulfilment.layer,
-  Vault.layer,
   RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
-).pipe(Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)), Layer.provideMerge(queue));
+).pipe(
+  Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
+  Layer.provideMerge(Vault.layer),
+  Layer.provideMerge(queue),
+);
 
 /** Writes mails, with the documents that belong to them. */
 export const mails = Postman.layer.pipe(Layer.provideMerge(Documents.enclosures));

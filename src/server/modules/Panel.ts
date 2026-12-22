@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import { Context, Effect, type Redacted, Schema } from "effect";
+import { Context, Effect, type Redacted, type Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -13,8 +13,8 @@ import type { Fingerprint } from "#domain/Servers";
 import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
+import { discreet, settingsIn } from "./Discretion.ts";
 import type { ModuleError } from "./ModuleError.ts";
-import { refused } from "./ModuleError.ts";
 
 /** Where a panel is and how to sign in to it. */
 export interface Server {
@@ -176,17 +176,15 @@ export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" |
   };
 
 /** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver => ({
-  reservedPrefixes: [],
-  ...definition,
-  open: (server, settings) =>
-    Schema.decodeEffect(Schema.toCodecJson(panels[name].settings))(settings).pipe(
-      Effect.catchTag("SchemaError", (error) =>
-        refused(`The settings of the product are incomplete: ${error.message}`),
+export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver =>
+  discreet<PanelDriver>({
+    reservedPrefixes: [],
+    ...definition,
+    open: (server, settings) =>
+      Effect.map(settingsIn(panels[name].settings, settings), (own) =>
+        discreet<Panel>(definition.open(server, own), [server, own]),
       ),
-      Effect.map((decoded) => definition.open(server, decoded)),
-    ),
-});
+  });
 
 export class Panels extends Context.Service<Panels, Readonly<Record<PanelName, PanelDriver>>>()(
   "wsctl/server/modules/Panels",

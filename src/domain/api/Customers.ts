@@ -23,7 +23,7 @@ import { Page } from "../Page.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
-import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: CustomerId };
@@ -35,15 +35,21 @@ const writers = { oneOf: ["customers", "billing", "support"] } as const;
 export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
     HttpApiEndpoint.get("list", "/customers", { query: CustomerFilter, success: Page(CustomerEntry), error }),
-    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }),
+    HttpApiEndpoint.post("add", "/customers", { payload: NewCustomer, success: CustomerId, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
-    HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }),
+    HttpApiEndpoint.put("edit", "/customers/:id", { params, payload: CustomerEdit, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,
       payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.change"),
     HttpApiEndpoint.post("close", "/customers/:id/closure", { params, error }).annotate(
       NeedsOfStaff,
       "customers.close",
@@ -67,7 +73,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       error,
     }),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */
-    HttpApiEndpoint.put("choosePayer", "/customers/:id/payer", { params, payload: PayerChoice, error }),
+    HttpApiEndpoint.put("choosePayer", "/customers/:id/payer", { params, payload: PayerChoice, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     HttpApiEndpoint.get("contacts", "/customers/:id/contacts", {
       params,
       success: Schema.Array(StaffContactView),
@@ -100,7 +109,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       error,
     }),
     /** Asks the authority now. */
-    HttpApiEndpoint.post("checkTaxId", "/customers/:id/tax-id-checks", { params, error }),
+    HttpApiEndpoint.post("checkTaxId", "/customers/:id/tax-id-checks", { params, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     /** The customers with an open account who match, as many as one looks through to choose one. */
     HttpApiEndpoint.get("cards", "/customer-cards", {
       query: { search: OptionalLine },
@@ -112,15 +124,22 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       writers,
     ),
     HttpApiEndpoint.get("groups", "/customer-groups", { success: Schema.Array(GroupView), error }),
-    HttpApiEndpoint.post("addGroup", "/customer-groups", { payload: GroupInput, success: CustomerGroupId, error }),
+    HttpApiEndpoint.post("addGroup", "/customer-groups", {
+      payload: GroupInput,
+      success: CustomerGroupId,
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     HttpApiEndpoint.put("editGroup", "/customer-groups/:id", {
       params: { id: CustomerGroupId },
       payload: GroupInput,
       error,
-    }),
-    HttpApiEndpoint.delete("removeGroup", "/customer-groups/:id", { params: { id: CustomerGroupId }, error }),
+    }).annotate(NeedsOfStaff, "customers.change"),
+    HttpApiEndpoint.delete("removeGroup", "/customer-groups/:id", { params: { id: CustomerGroupId }, error }).annotate(
+      NeedsOfStaff,
+      "customers.delete",
+    ),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

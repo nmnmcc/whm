@@ -7,6 +7,7 @@ import { Recurring } from "./Cycle.ts";
 import { CustomerId, DomainId, ServiceId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { GatewayName } from "./Modules.ts";
+import type { Permission } from "./Permission.ts";
 import { PanelWork } from "./Services.ts";
 import { few, Refusals } from "./Several.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
@@ -38,6 +39,10 @@ export const HoldingsWork = Schema.TaggedUnion({
   Remove: {},
 });
 export type HoldingsWork = typeof HoldingsWork.Type;
+
+/** What staff need besides to do it. Whoever may only change records has no panel and no registrar do something. */
+export const needOfWork = ({ _tag }: Pick<HoldingsWork, "_tag">): Permission =>
+  _tag === "Panel" || _tag === "Registrar" ? "services.commands" : "services.change";
 
 /** Says what is to be done with what. */
 export const HoldingsOrder = Schema.Struct({

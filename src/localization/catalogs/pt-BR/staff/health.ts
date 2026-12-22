@@ -10,13 +10,13 @@ export const health: StaffTexts["health"] = {
     check: {
       DailyWorkLate: "As tarefas diárias são executadas",
       JobsWaiting: "As tarefas são feitas a tempo",
-      MailsOnlyLogged:
-        "Nenhum servidor de e-mail está configurado. Os e-mails só são gravados no registro do programa. Adicione uma conta de e-mail que envia ou peça a quem opera o wsctl que defina WSCTL_SMTP_HOST.",
+      MailsOnlyLogged: "Um servidor de e-mail está configurado",
       MailsNotSent: "Os e-mails são enviados",
       WorkFailed: "Nenhuma tarefa foi abandonada",
       SystemSilent: "Os outros sistemas respondem",
       HookFailing: "As notificações chegam",
       TestMode: "Provedores de pagamento e registradores operam de verdade",
+      BackupLate: "Os backups são feitos",
       OneStepOnly: "Quem tem acesso total usa o acesso em duas etapas",
     },
     DailyWorkLate: {
@@ -32,7 +32,7 @@ export const health: StaffTexts["health"] = {
         other: `${jobs.text} tarefas esperam, a mais antiga desde ${moment}. O wsctl está sempre em execução?`,
       }),
     MailsOnlyLogged:
-      "Nenhum servidor de e-mail está configurado. Os e-mails só são gravados no registro do programa. Quem opera o wsctl define WSCTL_SMTP_HOST.",
+      "Nenhum servidor de e-mail está configurado. Os e-mails só são gravados no registro do programa. Adicione uma conta de e-mail que envia ou peça a quem opera o wsctl que defina WSCTL_SMTP_HOST.",
     MailsNotSent: (mails: Count) =>
       plural(mails, {
         one: `${mails.text} e-mail dos últimos sete dias não foi enviado.`,
@@ -53,6 +53,10 @@ export const health: StaffTexts["health"] = {
       }),
     HookFailing: (name: string, moment: string) => `A notificação “${name}” não chega desde ${moment}.`,
     TestMode: (name: string) => `${name} está em modo de teste. Nada do que passa por ele é real.`,
+    BackupLate: {
+      never: "O wsctl ainda não fez nenhum backup, embora deva fazer um por dia.",
+      since: (moment: string) => `O último backup foi feito em ${moment}. Deve haver um por dia.`,
+    },
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} conta de administrador tem acesso total e só é protegida por uma senha.`,
@@ -70,7 +74,15 @@ export const health: StaffTexts["health"] = {
         other: `${files.text} arquivos, ${size}`,
       }),
     jobs: "Tarefas em espera",
-    backups: "O wsctl não faz backups. O banco de dados, o diretório dos anexos e a chave secreta devem estar no seu.",
+    lastBackup: "Último backup",
+    noBackup: "Nenhum ainda",
+    backups: {
+      unplanned:
+        "O wsctl não faz backups enquanto não estiver definido para onde eles vão. Até lá, inclua o banco de dados, o diretório dos anexos e a chave secreta nos seus.",
+      planned:
+        "Um backup do wsctl contém o banco de dados e os anexos que estão na máquina dele. A chave secreta não está incluída. Guarde uma cópia dela em outro lugar.",
+      plan: "Configurar backups",
+    },
   },
   first: {
     intro:

@@ -51,7 +51,7 @@ class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUse
 }) {}
 
 const args = (id: UserId) => ({ params: { id } });
-const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, args });
+const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, needs: "customers.access", args });
 const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, {
   command: RemoveSteps,
   needs: "customers.access",
@@ -75,6 +75,7 @@ class ComparePin extends UiHttpApi.CommandService<ComparePin>()("staff/ComparePi
 const PinForm = Form.about("PinForm", UserId, {
   input: HeardPin,
   command: ComparePin,
+  needs: "customers.access",
   args: (payload, id) => ({ params: { id }, payload }),
   isOnceOnly: true,
 });

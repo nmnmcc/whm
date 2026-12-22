@@ -1,7 +1,7 @@
 /** What becomes of a mail that is no plain question or answer: it waits, is not wanted, or is sent back. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Redacted, Stream } from "effect";
+import { Array, DateTime, Effect, Option, Record, Stream } from "effect";
 
 import type { IncomingFilter } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
@@ -10,6 +10,7 @@ import type { MailFilterKind } from "#domain/Vocabulary";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as GuestKeys from "#server/GuestKeys";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import { inquiry, known, operation } from "#server/Operation";
@@ -62,7 +63,8 @@ const lastTicket = Effect.flatMap(tickets, (all) => known(Effect.succeed(Option.
 const asked = Effect.gen(function* () {
   yield* send({});
   const ticket = yield* lastTicket;
-  return { ...ticket, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
+  const key = yield* GuestKeys.open(yield* Effect.fromNullishOr(ticket.accessKey));
+  return { ...ticket, key, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
 });
 
 const block = (kind: MailFilterKind, value: string) => operation(Incoming.addFilter({ kind, value }));
@@ -72,7 +74,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       const admin = asAdmin(yield* addAdmin("Ada"));
-      const { accessKey, id, number, Subject } = yield* asked;
+      const { id, key, number, Subject } = yield* asked;
       const ordered = yield* telling(send({ From: eve, Subject }, "It is mine as well."));
       assert.deepStrictEqual(ordered, ["StaffHeldMail to Staff"]);
 
@@ -80,7 +82,6 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const held = yield* known(Effect.succeed(seenByStaff.replies[1]));
       World.isWith(held, { author: "guest", held: true, message: "It is mine as well.", sender: eve });
       World.isWith(yield* lastEntry, { id: held.mail, outcome: "held", reason: null, ticket: { id, number } });
-      const key = Redacted.make(accessKey ?? "");
       const asGuest = Support.asGuest(key);
       assert.lengthOf((yield* asGuest(inquiry(Support.view(number)))).replies, 1);
       assert.strictEqual((yield* lastTicket).status, "open");
@@ -211,8 +212,8 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
       yield* World.setRules({ reopenByMail: false });
-      const { accessKey, id, number, Subject } = yield* asked;
-      const asGuest = Support.asGuest(Redacted.make(accessKey ?? ""));
+      const { id, key, number, Subject } = yield* asked;
+      const asGuest = Support.asGuest(key);
       yield* operation(asGuest(Support.close(number)));
       assert.strictEqual(yield* send({ Subject }), "ticket_closed");
       World.isWith(yield* lastEntry, { outcome: "refused", reason: "ticket_closed", ticket: { id, number } });

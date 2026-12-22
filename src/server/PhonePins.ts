@@ -13,6 +13,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { asked, auditPerson, first, Office } from "./Operation.ts";
+import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -50,8 +51,8 @@ export const renew = Effect.fn("PhonePins.renew")(function* (id: UserId) {
 export const compare = Effect.fn("PhonePins.compare")(function* (id: UserId, heard: Redacted.Redacted) {
   const pin = yield* of(id);
   yield* Limits.allow(["phone pin", id], tries);
-  const said = String.replace(/\s/g, "")(Redacted.value(heard));
-  const isRight = Option.exists(pin, (known) => Redacted.value(known) === said);
+  const said = Redacted.make(String.replace(/\s/g, "")(Redacted.value(heard)));
+  const isRight = Option.exists(pin, (known) => isSame(known, said));
   yield* auditPerson({ _tag: "User", id }, { _tag: "PhonePinCompared", isRight });
   return isRight;
 });

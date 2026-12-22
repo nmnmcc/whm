@@ -463,6 +463,7 @@ export const mail: Messages["mail"] = {
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
+  fault: "wsctl 內部發生錯誤，原因見程式記錄。",
   renewal: {
     automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
     paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",

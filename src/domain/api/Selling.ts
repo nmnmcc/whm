@@ -34,13 +34,13 @@ export class SellingApi extends HttpApiGroup.make("selling")
       payload: SoldCart,
       success: CartQuote,
       error,
-    }).annotate(NeedsOfStaff, "orders"),
+    }).annotate(NeedsOfStaff, "orders.change"),
     HttpApiEndpoint.post("sell", "/customers/:id/orders", {
       params,
       payload: Sale,
       success: Sold,
       error,
-    }).annotate(NeedsOfStaff, "orders"),
+    }).annotate(NeedsOfStaff, "orders.change"),
 
     /** Enters a service that runs already. Nothing is done at its panel, and there is no order. */
     HttpApiEndpoint.post("enterService", "/customers/:id/services", {
@@ -48,14 +48,14 @@ export class SellingApi extends HttpApiGroup.make("selling")
       payload: NewService,
       success: ServiceId,
       error,
-    }).annotate(NeedsOfStaff, "services"),
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Enters a domain that is registered already. The registrar is told nothing. */
     HttpApiEndpoint.post("enterDomain", "/customers/:id/domains", {
       params,
       payload: NewDomain,
       success: DomainId,
       error,
-    }).annotate(NeedsOfStaff, "services"),
+    }).annotate(NeedsOfStaff, "services.change"),
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)

@@ -25,6 +25,7 @@ class SetContacts extends UiHttpApi.CommandService<SetContacts>()("registrar/Set
 const ContactsForm = Form.about("ContactsForm", DomainId, {
   input: ContactsInput,
   command: SetContacts,
+  needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
 

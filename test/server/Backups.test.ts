@@ -5,6 +5,7 @@ import {
   Array,
   Config,
   Context,
+  DateTime,
   Effect,
   FileSystem,
   HashMap,
@@ -20,12 +21,14 @@ import { SecureRandom } from "effect/crypto";
 import { Tar } from "effect/encoding";
 import { ChildProcess } from "effect/process";
 import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
 
 import type { BackupPlan, SftpTarget } from "#domain/Backups";
 import type { StoreId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Backups from "#server/Backups";
 import { Database } from "#server/database/Database";
+import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -162,6 +165,34 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.strictEqual(yield* answerOf(Backups.copy("wsctl-20250118T120000Z.tar/../x")), "NotFound");
       // The bucket stays while backups go there.
       assert.strictEqual(yield* answerOf(operation(Stores.remove(storeId))), "in_use");
+    }),
+  );
+
+  test.effect("are missed once the last one is more than a day old, but not while they have nowhere to go", () =>
+    Effect.gen(function* () {
+      const told = Effect.map(inquiry(Health.state), ({ findings, vitals }) => ({
+        backups: vitals.backups,
+        missed: Array.filter(findings, ({ _tag }) => _tag === "BackupLate"),
+      }));
+      assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
+
+      yield* Backups.save(inBucket(yield* addBucket));
+      assert.deepStrictEqual(yield* told, { backups: { madeAt: null }, missed: [] });
+      yield* TestClock.adjust("30 hours");
+      assert.deepStrictEqual(yield* told, {
+        backups: { madeAt: null },
+        missed: [{ _tag: "BackupLate", madeAt: null }],
+      });
+
+      const madeAt = yield* DateTime.now;
+      yield* Backups.make;
+      yield* TestClock.adjust("25 hours");
+      assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [] });
+      yield* TestClock.adjust("5 hours");
+      assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [{ _tag: "BackupLate", madeAt }] });
+
+      yield* Backups.save({ target: null, keepDays: 2 });
+      assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
     }),
   );
 

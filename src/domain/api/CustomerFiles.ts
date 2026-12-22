@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { AccountFileView, FileInput, OwnFileView } from "../CustomerFiles.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerFileId, CustomerId } from "../Ids.ts";
-import { CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, FilesFor, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -22,9 +22,13 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
       success: CustomerFileId,
       error,
     })
+      .annotate(NeedsOfStaff, "customers.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
-    HttpApiEndpoint.put("edit", "/customers/:id/files/:fileId", { params: file, payload: FileInput, error }),
+    HttpApiEndpoint.put("edit", "/customers/:id/files/:fileId", { params: file, payload: FileInput, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     HttpApiEndpoint.get("download", "/customers/:id/files/:fileId", { params: file, success: Download, error }),
     // Removing a file changes the account. It does not delete it.
     HttpApiEndpoint.delete("remove", "/customers/:id/files/:fileId", { params: file, error }).annotate(
@@ -32,7 +36,7 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
       "customers.change",
     ),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

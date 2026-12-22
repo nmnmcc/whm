@@ -359,7 +359,12 @@ const doDue = Effect.gen(function* () {
         : operation(doPlan(ticketId, id)).pipe(
             Effect.as(false),
             Effect.catchCause((cause) =>
-              Cause.hasInterruptsOnly(cause) ? Effect.interrupt : operation(regret(ticketId, id, cause)),
+              Cause.hasInterruptsOnly(cause)
+                ? Effect.interrupt
+                : Effect.logWarning("What was planned for a ticket did not work", cause).pipe(
+                    Effect.annotateLogs({ ticketId }),
+                    Effect.andThen(operation(regret(ticketId, id, cause))),
+                  ),
             ),
             Effect.map((isStuck) => (isStuck ? HashSet.add(stuck, ticketId) : stuck)),
             Effect.catchTag("NotFound", () => Effect.succeed(stuck)),

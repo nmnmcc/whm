@@ -35,18 +35,21 @@ const Pressed = Schema.Literals(["lock", "unlock", "autoOn", "autoOff"]);
 
 const ChangeButton = Action.make("ChangeButton", Schema.Struct({ ids: ManyDomains, change: Pressed }), {
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ change, ids }) => ({ payload: { ids, change: changes[change] } }),
 });
 
 const NameserversForm = Form.about("ManyNameservers", ManyDomains, {
   input: Schema.Struct({ nameservers: Delegation }),
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ nameservers }, ids) => ({ payload: { ids, change: { _tag: "Nameservers" as const, nameservers } } }),
 });
 
 const ContactsForm = Form.about("ManyContacts", ManyDomains, {
   input: Schema.Struct({ registrant: Registrant }),
   command: ChangeMany,
+  needs: "services.commands",
   args: ({ registrant }, ids) => ({
     payload: {
       ids,

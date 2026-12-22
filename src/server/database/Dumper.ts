@@ -33,7 +33,8 @@ export class Dumper extends Context.Service<
         const files = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const url = new URL(Redacted.value(address));
+        // The error of `new URL` has the address in it.
+        const url = yield* Effect.orDie(Effect.fromNullishOr(URL.parse(Redacted.value(address))));
         const password = Redacted.make(decodeURIComponent(url.password));
         url.password = "";
         return Dumper.of({

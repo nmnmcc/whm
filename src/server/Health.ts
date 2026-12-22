@@ -6,6 +6,7 @@ import { type Finding, type Health, Step, type StepState } from "#domain/Health"
 import { grants } from "#domain/Permission";
 
 import packageJson from "../../package.json" with { type: "json" };
+import * as Backups from "./Backups.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
@@ -71,6 +72,7 @@ const findings = Effect.gen(function* () {
   });
   const tests = yield* Modules.inTestMode;
   const admins = yield* oneStepOnly;
+  const backups = yield* Backups.state;
   return [
     ...when(daily.isLate, { _tag: "DailyWorkLate", endedAt: daily.endedAt }),
     ...(late === null ? [] : [{ _tag: "JobsWaiting", ...late } as const]),
@@ -82,6 +84,7 @@ const findings = Effect.gen(function* () {
       failingSince === null ? [] : [{ _tag: "HookFailing", id, name, since: failingSince }],
     ),
     ...Array.map(tests, (module): Finding => ({ _tag: "TestMode", module })),
+    ...(backups?.isLate === true ? [{ _tag: "BackupLate", madeAt: backups.madeAt } as const] : []),
     ...when(admins > 0, { _tag: "OneStepOnly", admins }),
   ];
 });
@@ -103,6 +106,7 @@ const vitals = Effect.gen(function* () {
   const files = yield* known(
     first(read.select({ files: count(), bytes: sum(attachments.size).mapWith(globalThis.Number) }).from(attachments)),
   );
+  const backups = yield* Backups.state;
   return {
     ...engine,
     version: packageJson.version,
@@ -110,6 +114,7 @@ const vitals = Effect.gen(function* () {
     attachments: files.files,
     attachmentBytes: files.bytes ?? 0,
     jobs,
+    backups: backups === null ? null : { madeAt: backups.madeAt },
   };
 });
 

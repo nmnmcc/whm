@@ -19,6 +19,8 @@ export const Finding = Schema.TaggedUnion({
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
   /** A registrar or payment provider that is in use but does nothing real. */
   TestMode: { module: Schema.String },
+  /** wsctl is to make a backup every day, and has not for longer than that. */
+  BackupLate: { madeAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** Those who may do everything and sign in with a password alone. */
   OneStepOnly: { admins: Schema.Int },
 });
@@ -38,6 +40,8 @@ export const Vitals = Schema.Struct({
   attachmentBytes: Schema.Int,
   /** Jobs that are to be done now or later. */
   jobs: Schema.Int,
+  /** When wsctl made its last backup, or nothing as long as it makes none because they have nowhere to go. */
+  backups: Schema.NullOr(Schema.Struct({ madeAt: Schema.NullOr(Schema.DateTimeUtc) })),
 });
 
 export const Health = Schema.Struct({ findings: Schema.Array(Finding), vitals: Vitals });

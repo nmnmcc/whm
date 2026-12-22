@@ -20,6 +20,7 @@ import {
 import { IdentityProviderId } from "../Ids.ts";
 import { Slug } from "../Text.ts";
 import {
+  AreaOfStaff,
   HumanCheck,
   NeedsOfCustomer,
   NeedsOfStaff,
@@ -85,12 +86,22 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
   .add(
     HttpApiEndpoint.get("list", "/identity-providers", { success: Schema.Array(ProviderView), error }),
     /** Makes sure first that the service is where it is said to be. */
-    HttpApiEndpoint.post("add", "/identity-providers", { payload: ProviderInput, success: IdentityProviderId, error }),
-    HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error }),
+    HttpApiEndpoint.post("add", "/identity-providers", {
+      payload: ProviderInput,
+      success: IdentityProviderId,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** Whoever signed in with it signs in otherwise from then on. */
-    HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }),
+    HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
   )
-  .annotate(NeedsOfStaff, "settings")
+  .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

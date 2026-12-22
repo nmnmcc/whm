@@ -23,7 +23,15 @@ import {
   UserProfile,
   UserView,
 } from "../Users.ts";
-import { NeedsOfCustomer, NeedsOfStaff, StaffAccess, StaffIdentity, UserAccess, VisitorAccess } from "./Access.ts";
+import {
+  AreaOfStaff,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+  UserAccess,
+  VisitorAccess,
+} from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
@@ -75,21 +83,24 @@ export class UsersApi extends HttpApiGroup.make("users")
       NeedsOfStaff,
       "customers.access",
     ),
-    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }),
-    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }),
+    HttpApiEndpoint.delete("remove", "/users/:id", { params, error }).annotate(NeedsOfStaff, "customers.delete"),
+    HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
     /** Says whether somebody on the phone has said the right PIN. */
     HttpApiEndpoint.post("comparePhonePin", "/users/:id/phone-pin", {
       params,
       payload: HeardPin,
       success: PinVerdict,
       error,
-    }),
+    }).annotate(NeedsOfStaff, "customers.access"),
     HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error }).annotate(
       NeedsOfStaff,
       "customers.access",
     ),
   )
-  .annotate(NeedsOfStaff, "customers")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}

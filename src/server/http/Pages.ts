@@ -173,7 +173,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
     const sight = side.look(here);
     if (Option.isNone(sight)) return notFound;
     const { isKnown, isOpen, moved, route } = sight.value;
-    if (moved !== null) return yield* remembering(request, elsewhere(moved, 302));
+    if (moved !== null) return remembering(request, elsewhere(moved, 302));
 
     const viewer = yield* side.viewer;
     const detour = side.detour(viewer, route, here);
@@ -223,7 +223,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R>(
         ),
       },
     });
-    return yield* remembering(request, response);
+    return remembering(request, response);
   });
 
 /**

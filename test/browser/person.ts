@@ -179,7 +179,32 @@ export const untrueStars = Effect.fn("untrueStars")(function* (page: Page) {
   );
 });
 
-/** What keeps people from using a page: what is not accessible, and what does not fit on a small screen. It stays narrow. */
+/**
+ * What can be pressed but does something else, as something else lies over its middle. What is disabled or inert is not
+ * meant to do anything, and neither is what lies behind a dialog.
+ */
+const covered = (page: Page) =>
+  asked(() =>
+    page.locator("main :is(a[href], button:enabled):not([inert] *)").evaluateAll((all) => {
+      const dialog = document.querySelector("[aria-modal=true]");
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      return all.flatMap((control) => {
+        const isBehind = dialog !== null && !dialog.contains(control);
+        if (isBehind || !control.checkVisibility({ visibilityProperty: true })) return [];
+        control.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+        // A link may go on in the next line, and then the middle of the whole may be beside it.
+        const [box] = control.getClientRects();
+        if (box === undefined) return [];
+        const there = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return control.contains(there) ? [] : [control.outerHTML];
+      });
+    }),
+  );
+
+/**
+ * What keeps people from using a page: what is not accessible, what cannot be pressed, and what does not fit on a small
+ * screen. It stays narrow.
+ */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
   // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
   yield* settled(page);
@@ -192,6 +217,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       .evaluateAll((all) => all.flatMap((icon) => (icon.scrollWidth > icon.clientWidth + 1 ? [icon.textContent] : []))),
   );
+  const coveredWhenWide = yield* covered(page);
   yield* asked(() => page.setViewportSize(narrow));
   // Charts and the frame of a page take their width from what a script measures once the screen has changed, so only
   // what stays too wide for a while does not fit.
@@ -207,6 +233,10 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page) {
       ),
     ),
     ...Array.map(words, (name) => `has no picture for the icon ${name}`),
+    ...Array.map(
+      Array.union(coveredWhenWide, yield* covered(page)),
+      (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
+    ),
     ...(overflow === true ? ["does not fit on a small screen"] : []),
   ];
 });
