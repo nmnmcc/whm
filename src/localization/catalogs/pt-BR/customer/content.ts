@@ -10,6 +10,7 @@ export const content: CustomerTexts["content"] = {
   },
   help: {
     search: "O que você procura?",
+    mostRead: "Mais lidos",
     empty: "Ainda não há artigos.",
     found: (search) => `Resultados para “${search}”`,
     nothing: "Nada foi encontrado. Talvez outras palavras ajudem.",

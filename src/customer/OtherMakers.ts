@@ -169,7 +169,7 @@ export const OtherMakers = Html.component({
     const { privacyUrl } = visit.frame;
     const names = words.format.list(Array.map(asking, ({ name }) => name));
     // Something to ask about or not, it is in the foot, and takes no room there when there is nothing.
-    return h.span.class("choices").children(
+    return h.span.class("others-choice").children(
       ...(Array.isReadonlyArrayNonEmpty(asking)
         ? [
             Button(h, { label: others.choose, color: "text", size: "extraSmall", onPress: Message.Opened() }),
