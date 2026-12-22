@@ -152,10 +152,10 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       assert.deepStrictEqual(yield* asked, []);
 
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
-      yield* Currencies.takeDaily;
+      yield* World.dailyWork;
       assert.deepStrictEqual(yield* asked, []);
       yield* World.setRules({ ratesDaily: true });
-      yield* Currencies.takeDaily;
+      yield* World.dailyWork;
       assert.deepStrictEqual(yield* asked, ["exchange rates"]);
     }),
   );

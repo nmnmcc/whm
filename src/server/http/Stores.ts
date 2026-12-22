@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
@@ -13,6 +14,6 @@ export const StoresLive = HttpApiBuilder.group(Api, "stores", (handlers) =>
     editStore: ({ params, payload }) => explained(Stores.edit(params.id, payload)),
     removeStore: ({ params }) => operation(Stores.remove(params.id)),
     saveHomes: ({ payload }) => operation(Stores.saveHomes(payload)),
-    moveFiles: () => Stores.resume,
+    moveFiles: () => operation(Effect.asVoid(Stores.resume)),
   }),
 );

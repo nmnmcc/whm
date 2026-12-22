@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -140,6 +142,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "tâche",
   user: "personne",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
@@ -438,16 +443,23 @@ export const activity: Messages["activity"] = (format) => ({
     `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
-  DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null
+      ? "Lancement manuel des tâches quotidiennes"
+      : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0
-      ? "Fin des tâches quotidiennes"
-      : `Fin des tâches quotidiennes avec ${plural(format.count(failures), {
-          one: `${format.number(failures)} échec`,
-          many: `${format.number(failures)} d’échecs`,
-          other: `${format.number(failures)} échecs`,
-        })}`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    const failed = plural(format.count(failures), {
+      one: `${format.number(failures)} échec`,
+      many: `${format.number(failures)} d’échecs`,
+      other: `${format.number(failures)} échecs`,
+    });
+    if (tasks === null)
+      return failures === 0 ? "Fin des tâches quotidiennes" : `Fin des tâches quotidiennes avec ${failed}`;
+    return failures === 0
+      ? `Fin d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`
+      : `Fin d’une partie des tâches quotidiennes avec ${failed} : ${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) =>
     `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
   FileHomeChanged: ({ fileKind, store }) =>

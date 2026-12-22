@@ -24,7 +24,6 @@ import * as Campaigns from "#server/Campaigns";
 import * as CustomerFiles from "#server/CustomerFiles";
 import * as CustomerNotes from "#server/CustomerNotes";
 import * as CustomFields from "#server/CustomFields";
-import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Erasure from "#server/Erasure";
@@ -464,14 +463,14 @@ layer(World.layer, { buildPerTest: true })("An account that nobody pays in", (te
 
       yield* World.setRules({ eraseAccountsAfter: 6 });
       yield* World.setDay("2025-07-14");
-      assert.strictEqual(yield* Daily.run, 0);
+      assert.strictEqual(yield* World.dailyWork, 0);
       assert.strictEqual(yield* statusOf(never), "erased");
       assert.strictEqual(yield* statusOf(paying), "closed");
       assert.strictEqual(yield* statusOf(active), "active");
       assert.strictEqual(yield* statusOf(running), "inactive");
 
       yield* World.setDay("2025-07-15");
-      assert.strictEqual(yield* Daily.run, 0);
+      assert.strictEqual(yield* World.dailyWork, 0);
       assert.strictEqual(yield* statusOf(paying), "erased");
       assert.strictEqual(yield* statusOf(running), "inactive");
     }),

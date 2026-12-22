@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -136,6 +138,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "待办事项",
   user: "用户",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -392,10 +397,15 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
-  DailyWorkOrdered: () => "手动启动每日任务",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    if (tasks === null) return failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`;
+    return failures === 0
+      ? `完成部分每日任务：${dailyTasks(format, tasks)}`
+      : `完成部分每日任务，其中 ${format.number(failures)} 项失败：${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
   FileHomeChanged: ({ fileKind, store }) =>
     `更改了文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,

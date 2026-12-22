@@ -2,6 +2,7 @@
 import { DateTime, Match } from "effect";
 
 import type { Denial, Refused } from "#domain/Errors";
+import { Trouble } from "#domain/Job";
 
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
@@ -9,6 +10,14 @@ import type { Messages } from "./Messages.ts";
 /** With what another system said, if it was the one that refused. */
 export const refusalText = ({ detail, rule }: Refused, { rule: rules }: Pick<Messages, "rule">): string =>
   detail === undefined ? rules[rule] : `${rules[rule]} (${detail})`;
+
+/** Why something that wsctl does by itself has not worked, below each other what a rule and another system say. */
+export const troubleText = (trouble: Trouble, { mail, rule: rules }: Pick<Messages, "mail" | "rule">): string =>
+  Trouble.match(trouble, {
+    Rule: ({ detail, rule }) => (detail === null ? rules[rule] : `${rules[rule]}\n${detail}`),
+    Elsewhere: ({ detail }) => detail,
+    Fault: () => mail.fault,
+  });
 
 interface Wording {
   readonly messages: Pick<Messages, "denial" | "rule">;

@@ -140,14 +140,8 @@ export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: u
 export class Jobs extends Context.Service<
   Jobs,
   {
-    /**
-     * Adds a job. One with an `id` is not added again before it is done, nor,
-     * if it is to run only `once`, after that.
-     */
-    readonly offer: (
-      job: Job,
-      options?: { readonly id: string; readonly once?: boolean | undefined },
-    ) => Effect.Effect<void>;
+    /** Adds a job. One with an `id` is not added again before it is done. */
+    readonly offer: (job: Job, options?: { readonly id: string }) => Effect.Effect<void>;
     /** Adds a mail, and answers with the ID that it gets here. */
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** What is still to be done. */
@@ -183,9 +177,7 @@ export class Jobs extends Context.Service<
           Effect.flatMap(JobStore.seal(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
             queues[laneOf(job)].offer(
               stored,
-              options === undefined
-                ? {}
-                : { id: options.id, deduplicate: options.once === true ? "untilRemoved" : "untilExecuted" },
+              options === undefined ? {} : { id: options.id, deduplicate: "untilExecuted" },
             ),
           ).pipe(Effect.orDie, Effect.asVoid),
         backlog: yield* backlog,
@@ -258,9 +250,9 @@ export const askAuthority = (customerId: CustomerId, number: string) =>
 export const askAuthorityAll = (authority: AuthorityName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxIds", authority }, { id: `taxIds:${authority}` }));
 
-/** Has the panel of a server asked what its services use, once on a day. */
+/** Has the panel of a server asked what its services use on a day, unless that is about to happen already. */
 export const askUsage = (serverId: ServerId, day: CalendarDate) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId, day }, { id: `usage:${serverId}:${day}`, once: true }));
+  Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId, day }, { id: `usage:${serverId}:${day}` }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

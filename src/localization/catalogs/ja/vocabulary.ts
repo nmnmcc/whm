@@ -336,6 +336,7 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate_month: "アフィリエイト月次報告の送信",
     delete: "古い記録の削除",
     erase: "利用のないアカウントの消去",
+    sweep: "使われていないファイルの削除",
     move: "ファイル移動の再開",
     backup: "バックアップの依頼",
   },

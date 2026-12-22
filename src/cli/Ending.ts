@@ -30,7 +30,7 @@ import { Unready } from "#server/Requirements";
 
 /** Those above 60 are of `sysexits.h`, so that systemd and mail servers know them as well. */
 export const codes = {
-  /** Everything runs, but there is something to look at. */
+  /** Everything runs, but there is something to look at, such as a task of the daily work that has failed. */
   attention: 1,
   /** The command was typed wrong. */
   usage: 64,

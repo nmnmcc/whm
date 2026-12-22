@@ -357,6 +357,7 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate_month: "Monatszahlen an Partner gesendet",
     delete: "Alte Einträge gelöscht",
     erase: "Inaktive Kundenkonten gelöscht",
+    sweep: "Nicht mehr verwendete Dateien entfernt",
     move: "Verschieben von Dateien fortgesetzt",
     backup: "Sicherungen beauftragt",
   },

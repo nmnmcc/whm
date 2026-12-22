@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -136,6 +138,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "タスク",
   user: "ユーザー",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
@@ -403,10 +408,16 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
-  DailyWorkOrdered: () => "日次処理を手動で開始",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    if (tasks === null)
+      return failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`;
+    return failures === 0
+      ? `日次処理の一部を完了：${dailyTasks(format, tasks)}`
+      : `日次処理の一部を完了（${format.number(failures)} 件失敗）：${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) => `${format.number(services)} 件のホスティングサービスのドメインを再確認`,
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,

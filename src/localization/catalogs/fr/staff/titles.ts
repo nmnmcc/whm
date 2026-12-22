@@ -176,4 +176,5 @@ export const titles: StaffTexts["titles"] = {
   Health: "État du système",
   FirstSteps: "Premiers pas",
   DailyWork: "Tâches quotidiennes",
+  DailyTasks: "Détail des tâches quotidiennes",
 };

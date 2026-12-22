@@ -3,11 +3,19 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Arranged, OnlineColleague, OnlineCustomers, Step, Trend } from "../Arrangement.ts";
-import { CalendarDate } from "../CalendarDate.ts";
-import { DailyEntry, DailyEntryFilter, DailyFilter, DailySummary } from "../DailyWork.ts";
+import {
+  DailyDue,
+  DailyEntryFilter,
+  DailyFilter,
+  DailyOrder,
+  DailyPlan,
+  DailyReport,
+  DailyRun,
+  DailyTask,
+} from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { Health, StepState } from "../Health.ts";
-import { FailureId } from "../Ids.ts";
+import { DailyRunId, FailureId } from "../Ids.ts";
 import {
   ActivityEntry,
   ActivityFilter,
@@ -49,17 +57,24 @@ export class LogsApi extends HttpApiGroup.make("logs")
       NeedsOfStaff,
       "settings.change",
     ),
-    /** The days on which the daily work was done, the latest first. */
-    HttpApiEndpoint.get("dailyDays", "/daily-work", { query: DailyFilter, success: Page(DailySummary), error }),
-    /** What the daily work of a day has done. */
-    HttpApiEndpoint.get("dailyDay", "/daily-work/:day", {
-      params: { day: CalendarDate },
+    /** Each time that the daily work was done or ordered, all of it or some tasks, the latest first. */
+    HttpApiEndpoint.get("dailyRuns", "/daily-work", { query: DailyFilter, success: Page(DailyRun), error }),
+    /** What the daily work did one time. */
+    HttpApiEndpoint.get("dailyRun", "/daily-work/:id", {
+      params: { id: DailyRunId },
       query: DailyEntryFilter,
-      success: Schema.Struct({ summary: DailySummary, entries: Page(DailyEntry) }),
+      success: DailyReport,
       error,
     }),
-    /** Has the daily work done at once. */
-    HttpApiEndpoint.post("orderDaily", "/daily-work", { error }).annotate(NeedsOfStaff, "settings.change"),
+    /** Has the daily work done at once, all of it or some tasks, whether or not it was done today. */
+    HttpApiEndpoint.post("orderDaily", "/daily-work", { payload: DailyOrder, success: DailyRunId, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** The tasks of the daily work with how each went the last time, and when all of it begins again by itself. */
+    HttpApiEndpoint.get("dailyTasks", "/daily-tasks", { success: DailyPlan, error }),
+    /** What a task would be done for if it began now. Nothing is done. */
+    HttpApiEndpoint.get("dailyDue", "/daily-tasks/:task", { params: { task: DailyTask }, success: DailyDue, error }),
   )
   .annotate(AreaOfStaff, "logs")
   .middleware(StaffAccess)

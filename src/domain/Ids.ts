@@ -72,6 +72,9 @@ export type CustomerId = typeof CustomerId.Type;
 export const DailyEntryId = id().pipe(Schema.brand("DailyEntryId"));
 export type DailyEntryId = typeof DailyEntryId.Type;
 
+export const DailyRunId = id().pipe(Schema.brand("DailyRunId"));
+export type DailyRunId = typeof DailyRunId.Type;
+
 export const HookDeliveryId = id().pipe(Schema.brand("HookDeliveryId"));
 export type HookDeliveryId = typeof HookDeliveryId.Type;
 export const CustomerNoteId = id().pipe(Schema.brand("CustomerNoteId"));

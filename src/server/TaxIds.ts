@@ -148,7 +148,7 @@ export const checkNow = Effect.fn("TaxIds.checkNow")(function* (id: CustomerId) 
 });
 
 /** The customers with open accounts for whom there is no answer of an authority, or only an old one. */
-const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
+export const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
   const { read } = yield* Database;
   const prefixes = Option.match(Option.fromNullishOr((yield* Authorities).get(name)), {
     onNone: () => [],
