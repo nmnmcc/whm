@@ -9,7 +9,7 @@ import type { Email } from "#domain/Text";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
 import { authOf, explainedBy, type Login, patience } from "./Login.ts";
-import { type Letter, Mailer, type Route } from "./Mailer.ts";
+import { type Letter, Mailer, named, type Route } from "./Mailer.ts";
 
 const Failure = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -138,7 +138,7 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const usual = yield* routeOfEnvironment;
     return Mailer.of({
-      isReal: usual !== null,
+      usual: usual === null ? null : named(usual),
       send: Effect.fn("Mailer.send")((route, letter) => {
         const taken = route ?? usual;
         return taken === null ? toLog(letter) : sendOn(taken, letter);
@@ -155,9 +155,9 @@ export const layer = Layer.effect(
 
 /** The same for a program that has mails to send, whose log says from the start if none of them will leave. */
 export const outgoing = Layer.tap(layer, (context) =>
-  Context.get(context, Mailer).isReal
-    ? Effect.void
-    : Effect.logWarning(
+  Context.get(context, Mailer).usual === null
+    ? Effect.logWarning(
         "WSCTL_SMTP_HOST is not set. As long as no mail account is there to send them, mails are only logged.",
-      ),
+      )
+    : Effect.void,
 );

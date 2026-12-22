@@ -53,6 +53,7 @@ import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
+import { MailSending } from "./MailSending.ts";
 import { GetSettings } from "./Parts.ts";
 import { webFields } from "./WebFields.ts";
 
@@ -702,7 +703,6 @@ export const Settings = Html.component({
           mails: () => [
             group(
               "sending",
-              fields.checkbox(cell("sendMails"), said("sendMails")),
               fields.text(cell("staffSender"), said("staffSender")),
               fields.optionalText(cell("copyOfAll"), { ...said("copyOfAll"), type: "email" }),
             ),
@@ -880,6 +880,7 @@ export const Settings = Html.component({
             Head(h, { title: page.title(h.h1), about: setup.hub.about[section] }),
             Loaded(h, words, h.queries.settings, (now) =>
               h.div.class("stack stack-l").children(
+                section === "mails" && MailSending(h, {}),
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,

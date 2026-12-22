@@ -414,6 +414,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
   EntryLinksAllowed: { on: Schema.Boolean },
+  /** All mails were stopped, or go out again. */
+  MailsSwitched: { on: Schema.Boolean },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */

@@ -514,10 +514,6 @@ export const settings: Messages["settings"] = {
       label: "Taille maximale des fichiers à télécharger",
       help: "Pour les fichiers que l’équipe met à la disposition des clients. Le serveur web placé devant wsctl doit laisser passer des requêtes de cette taille.",
     },
-    sendMails: {
-      label: "Envoyer les e-mails",
-      help: "Sinon, wsctl les note seulement dans le journal, par exemple pendant que vous transférez vos clients ici.",
-    },
     copyOfAll: {
       label: "Copie de tous les e-mails",
       help: "Chaque e-mail est aussi envoyé à cette adresse, sans que les destinataires le voient. Les mots de passe et les liens qui donnent accès à un compte n’y figurent pas.",

@@ -490,10 +490,6 @@ export const settings: Messages["settings"] = {
       label: "Maximum size of files to download",
       help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
     },
-    sendMails: {
-      label: "Send mails",
-      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
-    },
     copyOfAll: {
       label: "Copy of every mail",
       help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",

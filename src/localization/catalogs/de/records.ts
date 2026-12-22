@@ -413,6 +413,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinCompared: ({ isRight }) =>
     isRight ? "Die richtige Telefon-PIN wurde genannt" : "Eine falsche Telefon-PIN wurde genannt",
   EntryLinksAllowed: ({ on }) => (on ? "Links zum Anmelden erlaubt" : "Links zum Anmelden abgelehnt"),
+  MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
   VisitorBlocked: ({ network }) =>
     `Anmeldung ans Team aus ${network} nach zu vielen Fehlversuchen vorübergehend gesperrt`,
   ActingBegun: () => "Handeln im Namen des Kunden begonnen",

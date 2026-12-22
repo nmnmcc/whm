@@ -520,7 +520,7 @@ export const mail: Messages["mail"] = {
     replies_only: "此地址只接收对现有工单的回复。请通过我们的网站联系我们。",
     ticket_closed: "此工单已关闭。请另写一封新邮件，主题中不要带有它的编号。",
   },
-  trial: { subject: "来自 wsctl 的邮件", body: letter("这封邮件是通过邮件账户 {{account}} 发送的。一切正常。") },
+  trial: { subject: "来自 wsctl 的邮件", body: letter("wsctl 通过 {{way}} 发送了这封邮件。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },

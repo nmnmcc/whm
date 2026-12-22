@@ -18,7 +18,6 @@ import {
   serversOf,
   usualPorts,
 } from "#domain/MailAccounts";
-import { companyCountry } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -27,18 +26,16 @@ import { readMailbox } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import * as Consent from "./mail/Consent.ts";
-import { compose } from "./mail/Letter.ts";
 import type { Login } from "./mail/Login.ts";
 import { Mailboxes } from "./mail/Mailboxes.ts";
 import { Mailer, type Route } from "./mail/Mailer.ts";
-import { sendTrial, whoAsks } from "./mail/Trial.ts";
+import { tryWay, whoAsks } from "./mail/Trial.ts";
 import { refused, unsupported } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import { changedSecret } from "./security/Kept.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
-import { consentReturn, Site } from "./Site.ts";
-import { wordingFor } from "./Wording.ts";
+import { consentReturn } from "./Site.ts";
 
 const { departments, mailAccounts } = tables;
 
@@ -264,31 +261,12 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
 
 /** Signs in once more. An account that sends also sends a mail to whoever asks, and the mailbox of one that reads is read. */
 export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId) {
-  const { settings } = yield* Office;
-  const { url } = yield* Site;
   const account = yield* find(id);
   const proof = yield* proofOf(account);
   yield* tried(account, proof);
   const { smtp } = serversOf(account.service);
   if (account.sends && Predicate.isNotNull(smtp)) {
-    const admin = yield* whoAsks;
-    const { language, name, timeZone } = admin;
-    const wording = wordingFor({ language, region: companyCountry(settings), timeZone }, settings);
-    const { rendition } = compose(
-      {
-        purpose: "Customer",
-        draft: wording.messages.mail.trial,
-        facts: { account: account.address },
-        reader: name,
-        ticket: undefined,
-        isAnswerable: false,
-        unsubscribe: null,
-      },
-      wording,
-      settings,
-      url,
-    );
-    yield* sendTrial(routeOf(account, smtp, proof), admin, language, rendition);
+    yield* tryWay(routeOf(account, smtp, proof), account.address);
   }
   if (Predicate.isNotNull(account.departmentId)) yield* readMailbox(id);
 });

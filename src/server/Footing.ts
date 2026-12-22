@@ -5,7 +5,8 @@
 import { Context, Effect, Layer, type Option } from "effect";
 
 import type { SenderProof } from "#domain/Health";
-import type { Email } from "#domain/Text";
+
+import type { Named } from "./mail/Mailer.ts";
 
 /** How much of a disk is free, in bytes. */
 export interface Disk {
@@ -14,9 +15,7 @@ export interface Disk {
 }
 
 /** The mail server that the environment names. */
-export interface MailServer {
-  readonly address: string;
-  readonly from: Email;
+export interface MailServer extends Named {
   /** Why it does not let wsctl in, if it does not. */
   readonly trouble: string | null;
 }

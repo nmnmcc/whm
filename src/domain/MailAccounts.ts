@@ -60,7 +60,8 @@ export const MailService = Schema.TaggedUnion({
   SparkPost: { region: Region },
 });
 export type MailService = typeof MailService.Type;
-export type MailServiceName = MailService["_tag"];
+export const MailServiceName = Schema.Literals(Struct.keys(MailService.cases));
+export type MailServiceName = typeof MailServiceName.Type;
 
 interface Servers {
   readonly imap: MailServer | null;
@@ -140,6 +141,29 @@ export const MailAccountView = Schema.Struct({
   trouble: Schema.NullOr(Schema.String),
 });
 export type MailAccountView = typeof MailAccountView.Type;
+
+/** The way that the mails of wsctl take. A mail account goes before the mail server that the environment names. */
+export const MailWay = Schema.TaggedUnion({
+  /** A mail account. As long as somebody has to consent, no mail gets away. */
+  Account: { ...Struct.pick(MailAccountView.fields, ["id", "address", "isOpen"]), service: MailServiceName },
+  /** The mail server that the environment names, with its port, and the address from which the mails come. */
+  Server: { address: Schema.String, from: Email },
+  /** There is no mail server at all. Mails are only written into the log of the program. */
+  Nowhere: {},
+});
+export type MailWay = typeof MailWay.Type;
+
+/** Whether mails get away, and how. */
+export const MailSending = Schema.Struct({
+  way: MailWay,
+  /** Whether they may. Otherwise they are only written down, and are not sent later. */
+  on: Schema.Boolean,
+  /** When the last one was sent. */
+  sentAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many of the last seven days did not get away. */
+  failed: Schema.Int,
+});
+export type MailSending = typeof MailSending.Type;
 
 /** Where whoever has consented comes back to. Services want to know it in advance. */
 export const consentPath = "/api/mail-accounts/consent";

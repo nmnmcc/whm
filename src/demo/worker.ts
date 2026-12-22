@@ -25,7 +25,7 @@ import { SqlClient } from "effect/sql";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { usualDecimals } from "#domain/Money";
-import { CurrencyCode } from "#domain/Text";
+import { CurrencyCode, Email } from "#domain/Text";
 import { extensions } from "#server/database/Pglite";
 import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
@@ -120,7 +120,7 @@ const mailer = Layer.effect(
   Mailer,
   Effect.map(Mailbox, (mailbox) =>
     Mailer.of({
-      isReal: true,
+      usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
       send: (_, letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
       check: () => Effect.void,
     }),

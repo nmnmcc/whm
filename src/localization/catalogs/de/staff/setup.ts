@@ -491,6 +491,21 @@ export const setup: StaffTexts["setup"] = {
     load: "Auslastung (Load)",
     running: "In Betrieb seit",
   },
+  sending: {
+    title: "Wie E-Mails hinausgehen",
+    from: (address: string) => `E-Mails kommen von ${address}`,
+    through: (server: string) => `Über ${server} aus der Konfiguration von wsctl`,
+    sentAt: (moment: string) => `Zuletzt gesendet: ${moment}`,
+    never: "Noch keine gesendet",
+    noneFailed: "Keine Fehler in den letzten 7 Tagen",
+    label: "E-Mails senden",
+    hint: "Andernfalls schreibt wsctl sie nur ins Protokoll, zum Beispiel während Sie Ihre Kundschaft hierher umziehen.",
+    stopped: "E-Mails sind angehalten",
+    resumed: "E-Mails gehen wieder hinaus",
+    test: "Test an mich senden",
+    tested: "Eine E-Mail ist unterwegs zu Ihnen.",
+    other: "Anderen Weg wählen",
+  },
   mailAccounts: {
     empty:
       "Es gibt noch kein Mailkonto. Mit einem macht wsctl aus den E-Mails eines Postfachs Anfragen oder sendet seine eigenen E-Mails von dort.",
@@ -551,7 +566,7 @@ export const setup: StaffTexts["setup"] = {
     consentAgain: "Erneut anmelden",
     failingHint:
       "Ändern Sie unten, was nicht stimmt, und speichern Sie, oder testen Sie die Verbindung erneut. wsctl versucht es auch von selbst weiter.",
-    sendsNowhere: "Keines davon sendet die E-Mails von wsctl. Sie gehen über den Mailserver aus der Konfiguration.",
+    sendsNowhere: "Keines davon sendet die E-Mails von wsctl.",
     does: "Aufgabe",
     sendsAll: "Sendet die E-Mails von wsctl",
     readsFor: (department: string) => `Nimmt E-Mails an für: ${department}`,
