@@ -31,14 +31,14 @@ export const Mail = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { mails: own } = texts.account;
-      return LoadedPage(h, words, h.queries.mail, ({ body, createdAt, language, recipient, subject }) =>
+      return LoadedPage(h, words, h.queries.mail, ({ body, createdAt, language, recipients, subject }) =>
         Page(h, {
           props: { title: subject },
           view: (page) =>
             h.section.class("stack").children(
               page.title(h.h1),
               Facts(h, [
-                [own.to, recipient],
+                [own.to, words.format.list(recipients)],
                 [own.date, Moment(h, words, createdAt)],
               ]),
               h.div.class("card written").attr("lang", language).children(body),

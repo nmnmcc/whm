@@ -54,7 +54,7 @@ const contactOf = ({ customerId, email, language, name, permissions }: Contact, 
   name,
   reads: { ...customerReads(customer), language },
   customerId,
-  getsIn: includes(permissions, "services.access"),
+  getsIn: permissions !== null && includes(permissions, "services.access"),
 });
 
 /** People read for themselves in their own language. They have no other conventions than the operator. */
@@ -159,7 +159,7 @@ const ofContact = Effect.fnUntraced(function* (id: ContactId) {
   const { read } = yield* Database;
   const { customer, ...contact } = yield* asked(
     read.query.contacts.findFirst({
-      where: { id, canSignIn: true, customer: { status: { ne: "closed" } } },
+      where: { id, permissions: { isNotNull: true }, customer: { status: { ne: "closed" } } },
       with: { customer: true },
     }),
   );

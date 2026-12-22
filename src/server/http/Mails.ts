@@ -2,7 +2,9 @@ import { Effect, Redacted } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { UserId } from "#domain/Ids";
 import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Incoming from "../Incoming.ts";
@@ -63,10 +65,16 @@ export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
   }),
 );
 
+/** Reads mails of the account for whoever is signed in. An administrator who acts for the customer got none of them. */
+const readFor = <A, E, R>(mails: (reader: UserId | null) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(CurrentCustomer, ({ session: { as } }) =>
+    readOwn(mails(as._tag === "Staff" ? null : as._tag === "Contact" ? as.userId : as.id)),
+  );
+
 export const OwnMailsLive = HttpApiBuilder.group(Api, "ownMails", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readOwn(Mails.ownLog(query.before)),
-    get: ({ params }) => readOwn(Mails.ownMail(params.id)),
+    list: ({ query }) => readFor((reader) => Mails.ownLog(query, reader)),
+    get: ({ params }) => readFor((reader) => Mails.ownMail(params.id, reader)),
   }),
 );
 

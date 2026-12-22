@@ -627,6 +627,10 @@
   textarea:is([rows="10"], [rows="12"], [rows="16"]) {
     min-block-size: 11lh;
   }
+  /* What is chosen may be an address without any place to break it. */
+  :is(.md-checkbox-field__label, .md-radio-field__label, .md-switch-field__label) {
+    overflow-wrap: anywhere;
+  }
   .check > p,
   .switched-needs {
     padding-inline-start: 3rem;
@@ -855,6 +859,10 @@
   .md-dialog__viewport:has(> .md-dialog--basic) {
     place-items: center;
     padding: var(--gap-l);
+  }
+  /* The mark of what has the focus is larger than the button, and leaves the title alone. */
+  .md-dialog__top-bar {
+    column-gap: var(--gap-s);
   }
   /* What it is about may take two lines above it on a small screen. */
   .md-dialog__top-bar .md-dialog__headline {
@@ -1457,6 +1465,19 @@
       outline-offset: -3px;
     }
   }
+  /* What stays in one line, with an ellipsis where it ends. Its column is as wide as it wants up to here. */
+  .cut {
+    display: block;
+    max-inline-size: 18rem;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* No other column needs the room if only the names of the rows have such a line. */
+  .list:not(:where(:has(td .cut))) .cut {
+    max-inline-size: 26rem;
+  }
   .list .number {
     overflow-wrap: normal;
     text-align: end;
@@ -1521,6 +1542,21 @@
     }
     .list:not(.list-fixed) tbody td {
       color: var(--faint);
+    }
+    /* A menu stands beside the name, whatever comes between the two in the table. */
+    .list:not(.list-fixed) tbody tr:has(> td > .more) > th {
+      flex: 1 0 calc(100% - 4rem);
+    }
+    .list:not(.list-fixed) tbody tr:has(> td > .more) > :not(th, :has(> .more)) {
+      order: 1;
+    }
+    /* A line that is cut asks for no room, and takes what there is. */
+    .list:not(.list-fixed) tbody td:has(> .cut) {
+      flex-basis: 100%;
+    }
+    .list:not(.list-fixed) .cut {
+      contain: inline-size;
+      max-inline-size: none;
     }
     .list:not(.list-fixed) tbody td:empty {
       display: none;

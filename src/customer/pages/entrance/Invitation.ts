@@ -98,7 +98,13 @@ export const Invitation = Html.component({
                       AnswerForm(h, {
                         props: {
                           subject: null,
-                          initial: { ...invited, token: Redacted.make(token), password: Redacted.make("") },
+                          initial: {
+                            ...invited,
+                            // Whoever was invited by their address alone says what they are called.
+                            name: invited.name ?? "",
+                            token: Redacted.make(token),
+                            password: Redacted.make(""),
+                          },
                         },
                         onEmit: { Sent: () => Message.Joined() },
                         view: (form) => {

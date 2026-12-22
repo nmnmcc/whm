@@ -4,6 +4,7 @@ import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
 import { CorrectionFilter } from "#domain/Corrections";
+import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
 import { DomainFilter, DomainPart, RenewableFilter } from "#domain/Domains";
@@ -26,6 +27,7 @@ import {
   TicketId,
 } from "#domain/Ids";
 import { InvoiceFilter } from "#domain/Invoices";
+import { MailFilter } from "#domain/Mail";
 import { OrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
@@ -37,6 +39,30 @@ import { HostName, Line, Slug, Tag } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
+
+/** The parts of a page of settings, each of which is changed in front of it. */
+const AccountPart = Schema.Literals([
+  "profile",
+  "address",
+  "reading",
+  "receiving",
+  "news",
+  "email",
+  "mails",
+  "entryLinks",
+  "handover",
+]);
+export type AccountPart = typeof AccountPart.Type;
+const SecurityPart = Schema.Literals([
+  "person",
+  "email",
+  "phonePin",
+  "removal",
+  ...SignInPart.literals,
+  "identities",
+  "applications",
+]);
+export type SecurityPart = typeof SecurityPart.Type;
 
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
@@ -86,13 +112,15 @@ export const CustomerRoute = Route.union({
   /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
   Accounts: Route.make("/accounts", { search: { next: text } }),
   NewAccount: Route.make("/accounts/new"),
-  Account: Route.make("/account"),
-  Security: Route.make("/account/security"),
+  Account: Route.make("/account", { search: { edit: Schema.optionalKey(AccountPart) } }),
+  Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
-  Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
+  Contacts: Route.make("/account/contacts", {
+    search: { edit: Schema.optionalKey(Schema.Union([New, Schema.Literal("invite"), ContactId])) },
+  }),
   Files: Route.make("/account/files"),
-  Mails: Route.make("/account/mails", { search: { before: Schema.optionalKey(EmailLogId) } }),
+  Mails: Route.make("/account/mails", { search: MailFilter.fields }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
   PayMethods: Route.make("/account/payment-methods", { search: PayMethodsSearch }),
   Affiliate: Route.make("/account/affiliate", {

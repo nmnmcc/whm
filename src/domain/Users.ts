@@ -39,7 +39,8 @@ export const InvitationView = Schema.Struct({
   /** The name of the account, and of its company if it has one. */
   account: Schema.String,
   company: Schema.String,
-  name: Schema.String,
+  /** The name of whoever is invited, if it is known. */
+  name: Schema.NullOr(Schema.String),
   email: Email,
   language: Language,
 });

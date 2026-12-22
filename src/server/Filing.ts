@@ -77,7 +77,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
       with: {
         state: stateShown,
         assignee: named,
-        contact: named,
+        contact: { columns: { name: true, email: true } },
         customer: named,
         department: named,
         service: ofService,
@@ -87,7 +87,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
   const product = Predicate.isNull(service) ? null : translate(itemName(service));
   const domain = service?.domain ?? null;
   return {
-    requester: contact?.name ?? customer?.name ?? guestName,
+    requester: contact?.name ?? contact?.email ?? customer?.name ?? guestName,
     subject,
     department: translate(department.name),
     status: statusName(wording, state),

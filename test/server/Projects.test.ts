@@ -377,7 +377,7 @@ layer(services, { buildPerTest: true })("Projects of customers", (test) => {
       // Jo works in both accounts and may see projects there. Max is in Lena's account, but may not.
       const email = Email.make("jo@example.org");
       const { userId: jo } = yield* Desk.addMember(lena, { name: "Jo", email, permissions: ["projects"] });
-      yield* Desk.addContact(sam, { name: "Jo", email, permissions: ["projects"], canSignIn: true, userId: jo });
+      yield* Desk.addContact(sam, { name: "Jo", email, permissions: ["projects"], userId: jo });
       const { userId: max } = yield* Desk.addMember(lena, {
         name: "Max",
         email: Email.make("max@example.org"),

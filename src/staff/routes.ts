@@ -12,6 +12,7 @@ import { ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
+import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
@@ -152,7 +153,7 @@ export const StaffRoute = Route.union({
   ForgotPassword: Route.make("/admin/password"),
 
   Profile: Route.make("/admin/profile"),
-  Security: Route.make("/admin/profile/security"),
+  Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
   OwnKeys: Route.make("/admin/profile/keys"),
 
   Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),

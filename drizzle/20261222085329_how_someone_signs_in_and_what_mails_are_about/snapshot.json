@@ -1,0 +1,175 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "890981e8-b048-4525-bb47-46f08e33f7bf",
+  "prevIds": [
+    "165c4a03-b5d9-435c-9bc2-a2ddcd2d40df"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.email_logs.kind",
+        "n|col|public.email_logs.kind",
+        "e|col|public.email_logs.kind"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "totp_since"
+      ],
+      "writes": [
+        "s|col|public.users.totp_since",
+        "n|col|public.users.totp_since",
+        "e|col|public.users.totp_since"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "totp_since"
+      ],
+      "writes": [
+        "s|col|public.admins.totp_since",
+        "n|col|public.admins.totp_since",
+        "e|col|public.admins.totp_since"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|ck|public.users.users_totp",
+        "n|ck|public.users.users_totp",
+        "e|ck|public.users.users_totp",
+        "n|con|public.users.users_totp"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.totp_secret",
+        "n|col|public.users.totp_since"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "admins"
+      ],
+      "writes": [
+        "s|ck|public.admins.admins_totp",
+        "n|ck|public.admins.admins_totp",
+        "e|ck|public.admins.admins_totp",
+        "n|con|public.admins.admins_totp"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.admins.totp_secret",
+        "n|col|public.admins.totp_since"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "totp_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "totp_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_totp",
+        "value": "(\"totp_secret\" is null) = (\"totp_since\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "admins_totp",
+        "value": "(\"totp_secret\" is null) = (\"totp_since\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

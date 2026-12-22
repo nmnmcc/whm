@@ -21,7 +21,7 @@ devenv up
 
 `devenv up` starts PostgreSQL, the mailbox, Vite, and wsctl, which starts anew when its source changes. In a second
 `devenv shell`, two more commands make an administrator and something to look at. The second one signs in as exactly this
-administrator:
+administrator, and needs the database besides, as nobody in the sample has a mailbox in which to confirm an address:
 
 ```bash
 WSCTL_ADMIN_PASSWORD='correct horse battery staple' pnpm wsctl install \

@@ -87,7 +87,7 @@ const removed = Effect.fnUntraced(function* (person: Person) {
 /** Does without all second steps of someone who cannot show any of them any more. */
 export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: Person) {
   const writer = yield* Writer;
-  yield* Logins.change(yield* Logins.byPerson(person), { totpSecret: null });
+  yield* Logins.change(yield* Logins.byPerson(person), Logins.withoutTotp);
   yield* writer.delete(passkeys).where(Logins.isOf(passkeys, person));
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
   yield* auditPerson(person, { _tag: "SecondStepsRemoved" });
@@ -115,14 +115,17 @@ export const enableTotp = Effect.fn("SecondSteps.enableTotp")(function* (
   if (Predicate.isNotNull(login.totpSecret)) return yield* refuse("totp_already_on");
   if (!(yield* Totp.isValid(secret, code))) return yield* refuse("totp_wrong");
   if (!(yield* Logins.burn(person, "totp", Redacted.value(code), lifeOfCode))) return yield* refuse("totp_wrong");
-  yield* Logins.change(login, { totpSecret: yield* vault.seal("totp", secret) });
+  yield* Logins.change(login, {
+    totpSecret: yield* vault.seal("totp", secret),
+    totpSince: yield* DateTime.now,
+  });
   yield* auditPerson(person, { _tag: "TotpEnabled" });
   yield* tell(person, "authenticator_added");
   return yield* firstCodes(login);
 });
 
 export const disableTotp = Effect.fn("SecondSteps.disableTotp")(function* (person: Person) {
-  yield* Logins.change(yield* Logins.byPerson(person), { totpSecret: null });
+  yield* Logins.change(yield* Logins.byPerson(person), Logins.withoutTotp);
   yield* removed(person);
   yield* auditPerson(person, { _tag: "TotpDisabled" });
   yield* tell(person, "authenticator_removed");
