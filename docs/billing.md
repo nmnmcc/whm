@@ -107,13 +107,37 @@ the payment provider that they chose. **Mail the first invoice** says whether th
 
 ### What staff do with an order
 
-An order that is **Pending** shows everything in it that waits. For each service you choose whether it is set up now, with or
-without the welcome mail, on which server, and with which user name and password; for each domain whether it is ordered now,
-and from which registrar. At first everything is chosen whose time has come, so **Accept order** alone does the usual. What
-you leave out waits for its payment, or until you set it up on its own page.
+The orders that are **Pending** are a queue. The overview leads to it, and so does the status in the list of orders: those
+who have waited longest come first, and in a window with some room the order that comes next stands beside the list. **Accept**
+does the usual with one press: it sets up everything whose time has come, and the next order takes its place. What waits for its
+payment goes on waiting.
 
-**Cancel order** also marks an order as fraud. Whatever was not set up yet goes, and a credit note takes back what was unpaid
-for it:
+What an order says before you decide:
+
+- **Signals** are what is worth a look: a first order, an account that is less than a day old, a mailbox at a provider where
+  anybody opens one, orders and accounts of others from the same IP address within a day, earlier orders that were marked as
+  fraud, payments that failed, and a card from another country than the address. None of them stops anything. Whether a card
+  is from elsewhere is known if Stripe or Mollie took the payment.
+- **What accepting does** has a sentence for each thing that waits: on which server the account is created and where the
+  welcome mail goes, through which registrar a domain is registered, or what it still waits for.
+- **What was ordered** has the figures of the invoice for each thing: the price with what is paid once, the discount, the tax and
+  the total. For domains it says whether the registry has them free, and whether they point to your servers.
+- Who placed it, the payment provider and the promotion stand in the facts. The menu at the IP address leads to all orders from
+  there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer.
+
+The arrow beside **Accept** has the rest. **Accept and set up everything now** does not wait for payments either. With
+**Choose what is set up** you choose it for each service, with or without the welcome mail, on which server, and with which user
+name and password, and for each domain from which registrar. The sentences change with what you tick. What you leave out waits
+for its payment, or until you set it up on its own page.
+
+With a keyboard, `A` accepts, `C` cancels, `F` marks as fraud, and `J` and `K` go to the next and the previous order. As long as
+nothing was set up or paid back, what you did can be undone for some seconds. If a colleague accepts an order that you have
+open, you see that it is done, and it is never accepted twice.
+
+If a server or a registrar refuses, the order shows why, with **Try again**.
+
+**Cancel order**, and **Mark as fraud** in the menu, do the same and give the order another status. Whatever was not set up yet
+goes, and a credit note takes back what was unpaid for it:
 
 - What runs already stays, with its lines on the invoice. **Delete its services that run already** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in any case.
@@ -134,6 +158,9 @@ Under **Setup â†’ Order statuses** you can make statuses of your own, such as â€
 place in the list. Each counts as one of those that wsctl has. Only staff see them, and an order loses its own status
 when the other one changes.
 
+The list finds orders by their number, by the name or the e-mail address of the customer, and by a domain in them. You can
+narrow it down to those that are paid, unpaid or have nothing to pay.
+
 Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule forbids
 it stay as they are and stay ticked, and you read why. **Write to their customers** begins a [mail](mail.md#write-to-customers) to all who placed the chosen
 orders, each of them once.
@@ -144,11 +171,12 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
 ### Orders that staff place
 
-On the page of a customer, **New order** places one for them, such as on the phone. It works like the store, and goes
-further:
+**New order** places one for a customer, such as on the phone. It is on the page of the customer, and in the menu that makes
+something new and above the list of orders, where you first choose the customer. It works like the store, and goes further:
 
-- Hidden products can be ordered too, and every product in every billing cycle.
-- **Another price** stands in the place of the one of the catalogue, with its own setup fee. It includes the options that are
+- **Add a product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
+- **Another price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell a
+  product in a billing cycle that the catalogue has no price for. It includes the options that are
   chosen, and the discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
   payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
@@ -156,8 +184,9 @@ further:
 - The customer gets the confirmation and the invoice by mail, or not.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 
-While you write the order, you see what it comes to, taxes included. What the stock or the limit of a product forbids is
-refused for staff as well. For somebody who is no customer yet, add the customer first.
+Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of a
+product that needs one. You read it in your language, and it says in which one the invoice is written. What the stock or the
+limit of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
 
 What a customer has already is not ordered but [entered](first-steps.md#customers-you-already-have), without doing anything
 at a panel or registrar.
@@ -527,7 +556,8 @@ payment is under way** and the day until which they wait for it. In the meantime
 - what the invoice is for is neither suspended nor deleted, and
 - nobody can begin another payment for it. Staff can still enter what has arrived.
 
-If the provider says that it failed, the customer gets a mail and everything goes on at once. If it has not arrived on the
+When a provider tells of such a payment, the customer gets a mail that says so, and that nothing more is to be done. If the
+provider says that it failed, the customer gets a mail as well and everything goes on at once. If it has not arrived on the
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
 
@@ -566,7 +596,8 @@ A service is suspended when
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
 everything due for the service is paid, it runs again, if **Reactivate after payment** is on. A suspension by staff is only
-lifted by staff. **Suspended services** under **Reports** lists what is suspended now, since when and why.
+lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
+service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Delete services that stay unpaid** deletes the account at the panel with all its data, so many days after the **Next due
 date**. It only touches services that wsctl suspended for late payment and that are still not paid. It has to be later than
@@ -1134,7 +1165,8 @@ a product** fills in a line with the name, the description and the price of a pr
 nobody else. The quote goes out as a mail with the PDF.
 
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the recipient
-needs an account. Staff decide whether the customer gets a mail about it. With **Ask for a deposit**, it becomes two
+needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept the quote
+and choose that no mail goes out. With **Ask for a deposit**, it becomes two
 invoices: one for the share of the deposit, due at once, and one for the rest, due the given number of days later. Each line
 is divided between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a
 cent from those of the whole. The quote shows both amounts before it is accepted.
@@ -1147,7 +1179,8 @@ Then nobody can accept it, until it is sent again. One that was accepted cannot 
 With **Affiliate program** on, customers can get a link of their own. When someone orders through it, they earn a
 **Commission**: a share of the payment or a fixed amount, for the first payment of each service, or for renewals too if you
 allow it for that affiliate. It can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for.
+themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
+each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
 
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the

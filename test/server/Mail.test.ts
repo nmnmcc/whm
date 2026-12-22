@@ -6,7 +6,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
-import type { StaffMailFilter } from "#domain/Mail";
+import type { MailFilter, StaffMailFilter } from "#domain/Mail";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
@@ -348,10 +348,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.pay(invoice, "one");
       yield* World.work;
       yield* Post.clear;
-      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder", "InvoiceOverdue"] as const, (_tag) =>
+      yield* Effect.forEach(["InvoiceCreated", "InvoiceReminder"] as const, (_tag) =>
         Post.deliver(toCustomer(id), { _tag, invoiceId: invoice.id }),
       );
-      yield* Post.deliver(toCustomer(id), { _tag: "PaymentFailed", payableId: invoice.id });
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoiceOverdue", invoiceId: invoice.id, notice: 1 });
+      yield* Effect.forEach(["PaymentPending", "PaymentFailed"] as const, (_tag) =>
+        Post.deliver(toCustomer(id), { _tag, payableId: invoice.id }),
+      );
       const gone = InvoiceId.make("01948a3e-0000-7000-8000-000000000000");
       yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: gone });
       const { replyId } = yield* converse(
@@ -513,8 +516,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(old.text, "Guten Tag,");
       assert.include(old.text, "new@example.com");
       // Staff find both in the account, its people only what went to one of them.
-      const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog()));
-      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipient")), [email("kim@example.com")]);
+      const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog({}, null)));
+      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipients")), [[email("kim@example.com")]]);
       assert.lengthOf((yield* inquiry(Mails.log({}, customer.id))).entries, 2);
     }),
   );
@@ -763,14 +766,51 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const other = yield* World.addCustomer("Bob");
       yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
       const entry = yield* onlyEntry;
-      const read = (customerId: CustomerId) => inquiry(ofAccount(customerId)(Mails.ownMail(entry.id)));
+      const read = (customerId: CustomerId) => inquiry(ofAccount(customerId)(Mails.ownMail(entry.id, null)));
       assert.include((yield* read(id)).body, "Ada Lovelace");
       World.isWith(yield* Effect.flip(read(other.id)), { _tag: "NotFound" });
       World.isWith(yield* Effect.flip(inquiry(Mails.mail(entry.id, other.id))), { _tag: "NotFound" });
-      assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog()))).entries);
+      assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog({}, null)))).entries);
       assert.lengthOf((yield* inquiry(Mails.log({}))).entries, 1);
       assert.isEmpty((yield* inquiry(Mails.log({ before: entry.id }))).entries);
       assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [1, 0, 0, 1, 0]);
+    }),
+  );
+
+  test.effect("are there once for an account, whoever of it got them, and as whoever reads got them", () =>
+    Effect.gen(function* () {
+      const { email: ada, id, ownerId } = yield* World.addCustomer("Ada");
+      const books = email("books@example.com");
+      const kim = email("kim@example.com");
+      yield* Desk.addContact(id, { email: books, copies: ["invoice"], language: "de" });
+      const member = yield* Desk.addMember(id, { email: kim, name: "Kim", copies: ["invoice"], language: "ja" });
+      const { invoice } = yield* bill(id);
+      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
+      const other = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e30");
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoiceCreated", invoiceId: invoice.id }, other);
+      const list = (filter: MailFilter) =>
+        Effect.map(inquiry(ofAccount(id)(Mails.ownLog(filter, null))), ({ entries: found }) => found);
+      const kindsOf = (filter: MailFilter) => Effect.map(list(filter), Array.map(Struct.get("kind")));
+
+      const [sent, welcome, ...others] = yield* list({});
+      assert.isEmpty(others);
+      World.isWith(welcome, { recipients: [ada], kind: "general" });
+      World.isWith(sent, { recipients: [ada, books, kim], kind: "invoice" });
+      assert.deepStrictEqual(yield* kindsOf({ search: `${invoice.number}` }), ["invoice"]);
+      assert.deepStrictEqual(yield* kindsOf({ search: "BOOKS@" }), ["invoice"]);
+      assert.deepStrictEqual(yield* kindsOf({ search: "%" }), []);
+      assert.deepStrictEqual(yield* kindsOf({ kind: "invoice" }), ["invoice"]);
+      assert.deepStrictEqual(yield* kindsOf({ kind: "domain" }), []);
+      const { id: newest } = yield* known(Effect.succeed(sent));
+      assert.deepStrictEqual(yield* kindsOf({ before: newest }), ["general"]);
+
+      const read = (reader: UserId | null) => inquiry(ofAccount(id)(Mails.ownMail(newest, reader)));
+      World.isWith(yield* read(ownerId), { language: "en", recipients: [ada, books, kim] });
+      World.isWith(yield* read(null), { language: "en" });
+      World.isWith(yield* read(member.userId), { language: "ja", recipients: [kim, ada, books] });
+      const [theirs] = (yield* inquiry(ofAccount(id)(Mails.ownLog({}, member.userId)))).entries;
+      assert.strictEqual(theirs?.id, newest);
+      assert.strictEqual(theirs?.subject, (yield* read(member.userId)).subject);
     }),
   );
 

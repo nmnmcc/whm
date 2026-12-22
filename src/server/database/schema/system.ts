@@ -160,6 +160,7 @@ export const admins = snakeCase.table(
     /** Without one the administrator has still to choose it. */
     passwordHash: text(),
     totpSecret: bytes(),
+    totpSince: instant(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
     /** What the administrator wants mails about. */
@@ -177,7 +178,11 @@ export const admins = snakeCase.table(
       .default(sql`now()`),
     lastLoginAt: instant(),
   },
-  (t) => [unique("admins_email_taken").on(t.email), check("admins_email_lower", sql`${t.email} = lower(${t.email})`)],
+  (t) => [
+    unique("admins_email_taken").on(t.email),
+    check("admins_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
+  ],
 );
 
 /** Lets a program act for an administrator. */

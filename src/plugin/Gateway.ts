@@ -41,7 +41,7 @@ export type {
   Taken,
   Visitor,
 } from "#server/modules/Gateway";
-export { failure, localeOf, named, notice, Page, payableIn } from "#server/modules/gateways/Processor";
+export { cardFrom, failure, localeOf, named, notice, Page, payableIn } from "#server/modules/gateways/Processor";
 
 /**
  * Makes a payment provider.

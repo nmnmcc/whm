@@ -113,6 +113,9 @@ export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ 
 /** What customers say about themselves. */
 export const profilePage = link(() => CustomerRoute.Account.href());
 
+/** Where affiliates see what they have earned. */
+export const affiliatePage = link(() => CustomerRoute.Affiliate.href());
+
 /** What affiliates give to others. */
 export const affiliateLink = (code: string) => link(() => CustomerRoute.Referral.href({ params: { code } }));
 

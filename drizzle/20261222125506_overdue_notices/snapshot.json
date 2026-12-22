@@ -1,0 +1,136 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e37410d9-d797-4f1d-b6f1-dd5123830d41",
+  "prevIds": [
+    "758352a8-b6c9-45d8-97d9-176090e8d3bc",
+    "dee4ce5f-b243-46b9-8766-17d44e63a2e1",
+    "e0d2f7c9-f2c0-4465-a410-188727a35c52"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "told_until"
+      ],
+      "writes": [
+        "s|col|public.affiliates.told_until",
+        "n|col|public.affiliates.told_until",
+        "e|col|public.affiliates.told_until"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "overdue_notices"
+      ],
+      "writes": [
+        "s|col|public.invoices.overdue_notices",
+        "n|col|public.invoices.overdue_notices",
+        "e|col|public.invoices.overdue_notices"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "told_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "overdue_notices",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

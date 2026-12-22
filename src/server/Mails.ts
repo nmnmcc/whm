@@ -1,17 +1,24 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, eq, inArray, type SQL } from "drizzle-orm";
-import { Array, Effect, Option, Record, Redacted, Result, Schema } from "effect";
+import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { Array, type DateTime, Effect, Option, Record, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { NotFound } from "#domain/Errors";
-import { type CustomerFileId, type CustomerId, CustomerId as CustomerIds, type EmailLogId } from "#domain/Ids";
+import {
+  type CustomerFileId,
+  type CustomerId,
+  CustomerId as CustomerIds,
+  type EmailLogId,
+  type UserId,
+} from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
-import type { StaffMailFilter } from "#domain/Mail";
+import type { MailFilter, StaffMailFilter } from "#domain/Mail";
 import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
 import { type Draft, kinds, Matter, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
+import type { Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -28,7 +35,7 @@ import { Account, asked, audit, Office, operation, present, withAccount } from "
 import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
-const { customers, domains, invoices, orders, projects, services } = tables;
+const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
 
 /** Whom something goes to that staff write. */
 const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
@@ -134,38 +141,72 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   return { customers: readers.length };
 });
 
-const entry = { id: true, recipient: true, subject: true, createdAt: true } as const;
 const content = { language: true, body: true } as const;
-const staffEntry = { ...entry, customerId: true, message: true, sentAt: true, error: true } as const;
+const staffEntry = {
+  id: true,
+  recipient: true,
+  subject: true,
+  createdAt: true,
+  customerId: true,
+  message: true,
+  sentAt: true,
+  error: true,
+} as const;
 
-/** The mails that the people of the account got. */
-export const ownLog = Effect.fn("Mails.ownLog")(function* (before?: EmailLogId) {
+/** What was sent to the people of an account. */
+const sentTo = (customerId: CustomerId) =>
+  and(eq(emailLogs.customerId, customerId), eq(emailLogs.isOwn, true), isNotNull(emailLogs.sentAt));
+
+/** Puts what went to whoever reads before what others got, as each gets it in their own language. */
+const theirsFirst = (reader: UserId | null) =>
+  sql`${emailLogs.recipient} = (select ${users.email} from ${users} where ${users.id} = ${reader}) desc nulls last, ${emailLogs.id}`;
+
+/**
+ * The mails that the people of the account got. One that several of them got is there once, as whoever reads got it, and
+ * otherwise as the first of them did.
+ */
+export const ownLog = Effect.fn("Mails.ownLog")(function* (
+  { before, kind, search }: MailFilter,
+  reader: UserId | null,
+) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
+  const id = sql<EmailLogId>`(array_agg(${emailLogs.id} order by ${emailLogs.id}))[1]`;
+  const pattern = containing(search ?? "");
   return pageOf(
-    yield* read.query.emailLogs.findMany({
-      columns: entry,
-      where: {
-        id: after(before),
-        customerId: customer.id,
-        isOwn: true,
-        sentAt: { isNotNull: true },
-      },
-      orderBy: { id: "desc" },
-      limit: size + 1,
-    }),
+    yield* read
+      .select({
+        id,
+        recipients: sql<ReadonlyArray<Email>>`json_agg(${emailLogs.recipient} order by ${theirsFirst(reader)})`,
+        subject: sql<string>`(array_agg(${emailLogs.subject} order by ${theirsFirst(reader)}))[1]`,
+        kind: emailLogs.kind,
+        createdAt: sql<DateTime.Utc>`min(${emailLogs.createdAt})`.mapWith(emailLogs.createdAt),
+      })
+      .from(emailLogs)
+      .where(and(sentTo(customer.id), kind === undefined ? undefined : eq(emailLogs.kind, kind)))
+      .groupBy(emailLogs.mailId, emailLogs.kind)
+      .having(
+        and(
+          sql`bool_or(${or(ilike(emailLogs.subject, pattern), ilike(emailLogs.recipient, pattern))})`,
+          before === undefined ? undefined : lt(id, before),
+        ),
+      )
+      .orderBy(desc(id))
+      .limit(size + 1),
   );
 });
 
-export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId) {
+export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId, reader: UserId | null) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  return yield* asked(
-    read.query.emailLogs.findFirst({
-      columns: { ...entry, ...content },
-      where: { id, customerId: customer.id, isOwn: true, sentAt: { isNotNull: true } },
-    }),
-  );
+  const mail = read.select({ id: emailLogs.mailId }).from(emailLogs).where(eq(emailLogs.id, id));
+  const [first, ...others] = yield* read
+    .select(Struct.pick(getColumns(emailLogs), ["id", "recipient", "subject", "kind", "createdAt", "language", "body"]))
+    .from(emailLogs)
+    .where(and(sentTo(customer.id), eq(emailLogs.mailId, mail)))
+    .orderBy(theirsFirst(reader));
+  if (first === undefined) return yield* new NotFound();
+  return { ...first, recipients: Array.map([first, ...others], ({ recipient }) => recipient) };
 });
 
 /** All mails, or those about one customer, also if they could not be sent. */
@@ -215,11 +256,11 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter
   return {
     people: [
       { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
-      ...Array.map(contacts, ({ copies, email, id, name }): Addressed => ({
-        addressee: { _tag: "Contact", id },
-        name,
-        email,
-        isUsual: Array.contains(copies, kind),
+      ...Array.map(contacts, (contact): Addressed => ({
+        addressee: { _tag: "Contact", id: contact.id },
+        name: contact.name,
+        email: contact.email,
+        isUsual: Array.contains(contact.copies, kind),
       })),
     ],
     files: yield* CustomerFiles.list(customer.id),

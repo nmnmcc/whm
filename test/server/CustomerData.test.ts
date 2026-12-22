@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Record, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Record, Redacted, Schema, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -86,6 +86,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
             .set({
               passwordHash: "hash-of-the-password",
               totpSecret: sealed("totp-secret"),
+              totpSince: yield* DateTime.now,
               phonePin: sealed("pin-4711"),
             })
             .where(eq(tables.users.id, owner.id));
@@ -104,7 +105,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         "pm_secret_token",
         "password",
         "token",
-        "totp",
+        "totp_secret",
       ];
       for (const secret of secrets) {
         assert.isFalse(String.includes(secret)(text), secret);

@@ -64,7 +64,8 @@ export type Reach = typeof Reach.Type;
 /** Somebody of the account that a mail is about, and whether they get such mails without being chosen. */
 export const Addressed = Schema.Struct({
   addressee: Addressee,
-  name: Schema.String,
+  /** Whoever was invited has none until they have come. */
+  name: Schema.NullOr(Schema.String),
   email: Email,
   isUsual: Schema.Boolean,
 });

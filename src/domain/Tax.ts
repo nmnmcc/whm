@@ -92,6 +92,14 @@ export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals => {
     : { subtotal: sum, tax1, tax2, total: Amount.sum(sum, taxes) };
 };
 
+/** What of the taxes falls on each line, so that all of it is what `compute` says. */
+export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Amount.Amount> => {
+  const { tax1, tax2 } = compute(policy, lines);
+  const taxes = Amount.sum(tax1, tax2);
+  const parts = Array.map(lines, ({ amount, taxable }) => (taxable ? amount : Amount.zero));
+  return taxes === 0 ? Array.map(lines, () => Amount.zero) : Amount.shares(taxes, parts, Amount.sumAll(parts));
+};
+
 /** A tax as a document shows it, with the amount that it is charged on. */
 export const Charged = Schema.Struct({
   name: Schema.String,

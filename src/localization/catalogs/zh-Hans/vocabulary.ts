@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "项目",
     affiliate: "推广计划",
   },
+  permissionArea: {
+    account: "账户",
+    billing: "订单与账单",
+    holdings: "服务与域名",
+    help: "支持与项目",
+  },
+  permissionSet: {
+    everything: "全部",
+    billing: "仅账单与付款",
+    look: "仅查看服务、域名和项目",
+    chosen: "自行选择……",
+  },
   signInChange: {
     password: "您的密码已更改。",
     authenticator_added: "已设置身份验证器。",
@@ -321,6 +333,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "重新核验税号",
     usage: "向服务器查询其服务的用量",
     follow_up: "发送跟进邮件",
+    affiliate_month: "发送推广月报",
     delete: "删除旧记录",
     erase: "清除不活跃的账户",
     move: "继续移动文件",

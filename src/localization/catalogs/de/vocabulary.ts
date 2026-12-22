@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "Projekte",
     affiliate: "Partnerprogramm",
   },
+  permissionArea: {
+    account: "Konto",
+    billing: "Bestellungen und Abrechnung",
+    holdings: "Dienste und Domains",
+    help: "Support und Projekte",
+  },
+  permissionSet: {
+    everything: "Alles",
+    billing: "Nur Rechnungen und Zahlungen",
+    look: "Nur ansehen: Dienste, Domains und Projekte",
+    chosen: "Einzeln auswählen …",
+  },
   signInChange: {
     password: "Ihr Passwort wurde geändert.",
     authenticator_added: "Eine Authenticator-App wurde eingerichtet.",
@@ -342,6 +354,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "Steuernummern erneut geprüft",
     usage: "Server nach dem Verbrauch ihrer Dienste gefragt",
     follow_up: "Folgemails verschickt",
+    affiliate_month: "Monatszahlen an Partner gesendet",
     delete: "Alte Einträge gelöscht",
     erase: "Inaktive Kundenkonten gelöscht",
     move: "Verschieben von Dateien fortgesetzt",

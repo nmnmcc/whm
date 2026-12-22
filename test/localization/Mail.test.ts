@@ -22,6 +22,8 @@ const marks = Record.map(catalogs.en.mail.variable, (_, variable) => `<${variabl
 /** What a message may lack. */
 const optional = (name: TemplateName): ReadonlyArray<Variable> => {
   if (name === "StaffFailure") return ["subject"];
+  if (name === "InvoiceOverdue") return ["suspendOn"];
+  if (name === "QuoteAccepted") return ["deposit", "rest", "restOn"];
   if (name === "StaffEvent") return ["details", "link"];
   if (name === "OrderConfirmation" || name === "QuoteDelivered" || kinds[name] === "support") return ["link"];
   if (Schema.is(ExpiryMessage)(name)) return ["link"];

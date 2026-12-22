@@ -1,9 +1,10 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Array, Schema } from "effect";
+import { Array, Schema, SchemaIssue } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { Cart } from "./Cart.ts";
+import { PermissionChoice, Permissions } from "./ContactRights.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
 import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids.ts";
@@ -22,7 +23,6 @@ import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
   ContactMailKind,
-  ContactPermission,
   ContactState,
   CustomerStatus,
   Hue,
@@ -267,23 +267,44 @@ export const CustomerFilter = Schema.Struct({
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
 
+/** Somebody besides the owner, who signs in with the permissions that they are given, or only gets copies of mails. */
 const contact = {
-  name: Line,
+  /** Whoever is invited may say it themselves when they come. */
+  name: Schema.NullOr(Line),
   company: OptionalLine,
   email: Email,
   phone: Schema.NullOr(Phone),
   address: Schema.NullOr(Address),
   taxId: OptionalCode,
   language: Language,
-  /** The contact is invited to sign in. */
-  canSignIn: Schema.Boolean,
-  permissions: Schema.Array(ContactPermission),
+  /** What they may do once they have followed the invitation. Without any they get none. */
+  permissions: Schema.NullOr(Permissions),
   /** The kinds of mail copied to the contact. */
   copies: Schema.Array(ContactMailKind),
 };
 
-export const ContactInput = reachable(Schema.Struct(contact));
-export type ContactInput = typeof ContactInput.Type;
+/** Nobody else is asked for the name of someone who does not come, and none is missing where invoices are written to them. */
+const named = Schema.makeFilter(
+  ({ address, name, permissions }: Pick<ContactInput, "address" | "name" | "permissions">) =>
+    name !== null ||
+    (permissions !== null && address === null) || { path: ["name"], issue: new SchemaIssue.MissingKey(undefined) },
+  { expected: "a name", problem: { _tag: "Missing" } },
+);
+
+export const ContactInput = reachable(Schema.Struct(contact).check(named));
+export type ContactInput = Schema.Struct.Type<typeof contact>;
+
+/** The same as a form asks for it. */
+export const ContactForm = reachable(
+  Schema.Struct({ ...contact, permissions: Schema.NullOr(PermissionChoice) }).check(named),
+);
+
+/** What is asked of whoever invites somebody. The rest they say themselves. */
+export const InviteForm = Schema.Struct({ email: Email, permissions: PermissionChoice });
+
+/** What a contact is called: by their address as long as nobody has said a name. */
+export const contactName = ({ email, name }: { readonly email: string; readonly name: string | null }): string =>
+  name ?? email;
 
 export const ContactView = Schema.Struct({
   ...contact,
@@ -296,6 +317,7 @@ export const ContactView = Schema.Struct({
   /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+export type ContactView = typeof ContactView.Type;
 
 /** The contact to whom invoices are written from now on, or nobody if it is the customer again. */
 export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) });

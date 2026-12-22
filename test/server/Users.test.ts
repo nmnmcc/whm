@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
@@ -9,7 +9,6 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
 import type { AccountOpening, EntryRequest, InvitationAnswer } from "#domain/Users";
-import type { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
@@ -50,7 +49,6 @@ const contact: ContactInput = {
   address: null,
   taxId: "",
   language: "fr",
-  canSignIn: true,
   permissions: ["billing"],
   copies: ["invoice"],
 };
@@ -122,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: ["support"] }));
       assert.deepStrictEqual((yield* place(token))?.permissions, ["support"]);
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, canSignIn: false }));
+      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: null }));
       assert.isNull(yield* place(token));
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "copies");
       // They are still someone who can sign in, and find no account there.
@@ -153,6 +151,31 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(answer(link, { email })), "users_email_taken");
       // Nothing of it is left, and the link still works.
       assert.strictEqual(yield* outcome(answer(link)), "done");
+    }),
+  );
+
+  test.effect("say themselves what they are called if whoever invites them has not", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const nameless = { name: null, language: "en" } as const;
+      const said = Effect.map(contactsOf(customerId), Array.map(Struct.pick(["name", "language"])));
+      const { id, link } = yield* invite(customerId, nameless);
+      assert.deepStrictEqual(yield* said, [{ name: null, language: "en" }]);
+      assert.isNull((yield* inquiry(Users.invitation(link)))?.name);
+      yield* answer(link, { name: "Charles B." });
+      assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
+      // Whoever takes the name away again finds the one that the person says.
+      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, ...nameless }));
+      assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
+
+      const { ownerId } = yield* World.addCustomer("Grace Hopper");
+      const second = yield* invite(customerId, { ...nameless, email: Email.make("grace@example.org") });
+      const session = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }));
+      yield* operation(Users.accept(ownerId, session, second.link)).pipe(asUser(ownerId));
+      assert.deepStrictEqual(yield* said, [
+        { name: "Charles B.", language: "fr" },
+        { name: "Grace Hopper", language: "en" },
+      ]);
     }),
   );
 
@@ -208,7 +231,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.isNull(yield* inquiry(Users.invitation(second)));
       assert.isNotNull(yield* inquiry(Users.invitation(third)));
 
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, canSignIn: false }));
+      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: null }));
       assert.strictEqual(yield* outcome(answer(third)), "link_expired");
       assert.strictEqual(yield* outcome(World.onAccount(customerId, Accounts.inviteAgain(id))), "invitation_not_open");
 
@@ -267,10 +290,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const address = { ...World.registrant.address, country: CountryCode.make("GB") };
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id, ownerId } = yield* World.addCustomer();
-      const payer = yield* World.onAccount(id, Accounts.addContact({ ...contact, canSignIn: false }));
+      const payer = yield* World.onAccount(id, Accounts.addContact({ ...contact, permissions: null }));
       const choose = (contactId: ContactId | null) => World.onAccount(id, Accounts.choosePayer(contactId));
       const edit = (values: Partial<ContactInput>) =>
-        World.onAccount(id, Accounts.editContact(payer, { ...contact, canSignIn: false, ...values }));
+        World.onAccount(id, Accounts.editContact(payer, { ...contact, permissions: null, ...values }));
       const invoiced = Effect.map(
         World.order(id, { products: [World.cartProduct(product)] }),
         ({ invoice }) => invoice,
@@ -362,28 +385,22 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const manager = yield* addMember(customerId, { permissions: ["contacts", "services.change"] });
-      const owner = yield* World.onAccount(
-        customerId,
-        Accounts.addContact({ ...contact, canSignIn: false, permissions: ["billing"] }),
-      );
+      const owner = yield* World.onAccount(customerId, Accounts.addContact(contact));
       const managing = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
         outcome(World.onAccount(customerId, effect).pipe(asUser(manager.userId, manager.id)));
-      const adding = (
-        email: string,
-        permissions: ReadonlyArray<ContactPermission>,
-        copies: ContactInput["copies"] = [],
-      ) => managing(Accounts.addContact({ ...contact, email: Email.make(email), permissions, copies }));
+      const adding = (email: string, permissions: ContactInput["permissions"], copies: ContactInput["copies"] = []) =>
+        managing(Accounts.addContact({ ...contact, email: Email.make(email), permissions, copies }));
       assert.strictEqual(yield* adding("one@example.org", ["services"], ["product"]), "done");
       assert.strictEqual(yield* adding("two@example.org", ["billing"]), "permission_not_yours");
-      assert.strictEqual(yield* adding("two@example.org", [], ["invoice"]), "copies_not_yours");
+      assert.strictEqual(yield* adding("two@example.org", null, ["invoice"]), "copies_not_yours");
 
       // Whoever gets copies cannot be given another address either, to which they would go then.
       const copied = yield* World.onAccount(
         customerId,
-        Accounts.addContact({ ...contact, email: Email.make("copies@example.org"), canSignIn: false, permissions: [] }),
+        Accounts.addContact({ ...contact, email: Email.make("copies@example.org"), permissions: null }),
       );
       assert.strictEqual(
-        yield* managing(Accounts.editContact(copied, { ...contact, permissions: [], copies: [] })),
+        yield* managing(Accounts.editContact(copied, { ...contact, permissions: null, copies: [] })),
         "copies_not_yours",
       );
       const reader = yield* addMember(customerId, {
@@ -398,7 +415,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       );
       assert.strictEqual(yield* managing(Accounts.removeContact(owner)), "permission_not_yours");
       assert.strictEqual(
-        yield* managing(Accounts.editContact(owner, { ...contact, permissions: [] })),
+        yield* managing(Accounts.editContact(owner, { ...contact, permissions: null })),
         "permission_not_yours",
       );
     }),

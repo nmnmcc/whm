@@ -44,12 +44,17 @@ export const ConfirmationAnswer = Schema.TaggedUnion({
 });
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
 
+/** What someone can change of how they sign in. */
+export const SignInPart = Schema.Literals(["password", "totp", "passkeys", "codes"]);
+export type SignInPart = typeof SignInPart.Type;
+
 /** How someone signs in. */
 export const SignInView = Schema.Struct({
   email: Email,
   /** Someone who came in another way may have none yet. */
   hasPassword: Schema.Boolean,
-  hasTotp: Schema.Boolean,
+  /** Since when they are asked for the codes of an authenticator, if they are. */
+  totpSince: Schema.NullOr(Schema.DateTimeUtc),
   passkeys: Schema.Array(PasskeyView),
   /** How many of the recovery codes were not used yet. */
   codesLeft: Schema.Int,

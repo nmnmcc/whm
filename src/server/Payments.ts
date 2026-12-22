@@ -208,7 +208,14 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
       : yield* settled(gateway, payableId, event.amount);
   const inBooks = (money: Money) =>
     taken === undefined ? Ledger.inAccountCurrency(money) : Ledger.inCurrencyOf({ amount, ...taken }, money);
-  const payment = { gateway, reference, amount, taken, fee: yield* Ledger.feeIn(event.fee, reference, inBooks) };
+  const payment = {
+    gateway,
+    reference,
+    amount,
+    taken,
+    fee: yield* Ledger.feeIn(event.fee, reference, inBooks),
+    cardCountry: event.cardCountry,
+  };
   const ids = yield* aboutOf(payableId);
   const only = Array.findFirst(ids, (id) => id === payableId);
   yield* Option.isSome(only)
@@ -217,10 +224,10 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
   if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept);
 });
 
-/** Tells the customer that a payment did not go through. */
-const unpaidMail = Effect.fnUntraced(function* (payableId: PayableId) {
+/** Tells the customer that a payment takes some days, or that it did not go through. */
+const tellHowItStands = Effect.fnUntraced(function* (_tag: "PaymentFailed" | "PaymentPending", payableId: PayableId) {
   const { customer } = yield* Account;
-  yield* mailCustomer(customer.id, { _tag: "PaymentFailed", payableId });
+  yield* mailCustomer(customer.id, { _tag, payableId });
 });
 
 /** What staff said about a refund that they make. */
@@ -344,11 +351,13 @@ const bookEvent = Effect.fnUntraced(
         Effect.gen(function* () {
           if (event._tag === "Paid") return yield* bookPayment(gateway, event);
           const ids = yield* aboutOf(payableId);
-          if (event._tag === "Pending")
-            return yield* Effect.forEach(ids, (id) => Holds.wait(id, named), { discard: true });
+          if (event._tag === "Pending") {
+            const waiting = yield* Effect.forEach(ids, (id) => Holds.wait(id, named));
+            return Array.some(waiting, Boolean) ? yield* tellHowItStands("PaymentPending", payableId) : undefined;
+          }
           const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, event.reason));
           // Nobody who waits for it has read yet that it did not go through.
-          return Array.some(failed, Boolean) ? yield* unpaidMail(payableId) : undefined;
+          return Array.some(failed, Boolean) ? yield* tellHowItStands("PaymentFailed", payableId) : undefined;
         }),
       ),
     );
@@ -765,7 +774,7 @@ export const charge = Effect.fn("Payments.charge")(function* (
       "ModuleError",
       Effect.fnUntraced(function* (error) {
         if (error.reason === "Unreachable") return yield* error;
-        return yield* declined(subject, method, error, unpaidMail(id));
+        return yield* declined(subject, method, error, tellHowItStands("PaymentFailed", id));
       }),
     ),
   );

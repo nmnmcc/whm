@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterDay, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Badge, Day, Pager } from "#components/Show";
@@ -17,6 +18,7 @@ import type { CustomerId } from "#domain/Ids";
 import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
@@ -36,7 +38,9 @@ export const Invoices = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { invoices: { query: ListInvoices, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    invoices: { query: ListInvoices, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }) },
+  },
 })
   .make({
     init: () => null,
@@ -47,7 +51,7 @@ export const Invoices = Html.component({
       const { document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { search } = h.props.route;
+      const { edit, ...search } = h.props.route.search;
 
       const showsOverdue = search.status === "unpaid" && search.dueBefore === today;
       const showsAll = search.status === undefined && search.dueBefore === undefined;
@@ -88,12 +92,21 @@ export const Invoices = Html.component({
                       color: "outlined",
                       href: StaffRoute.InvoicesFile.href({ search: Struct.pick(search, ["status"]) }),
                     }),
+                    Opening(h, {
+                      props: {
+                        label: titles.NewInvoice,
+                        href: StaffRoute.Invoices.href({ search: { ...search, edit: "new" } }),
+                        look: "primary",
+                        icon: "add",
+                      },
+                    }),
                   ],
                 })
               : Heading(h, page.title(h.h1), {
                   label: titles.NewInvoice,
                   href: StaffRoute.NewInvoice.href({ params: { id: search.customerId } }),
                 }),
+            ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             search.customerId !== undefined && forCustomer(search.customerId),
             h.nav
               .class("tabs")

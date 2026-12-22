@@ -63,12 +63,13 @@ const Preview = Html.component({
       // Why it cannot be read counts more than what it was before.
       onSome: (failure) => h.p.class("notice notice-bad").children(explain(failure, words)),
       onNone: () =>
-        Loaded(h, words, rendition, ({ html, subject }) =>
+        Loaded(h, words, rendition, ({ html, preview, subject }) =>
           h.div
             .class("arrived")
             .attr("lang", language)
             .children(
-              h.strong(subject),
+              // As a list of mails shows it.
+              h.p(h.strong(subject), " ", h.span.class("faint").children(preview)),
               // As mail programs show it, light or dark as the reader likes. Nothing in it can do anything,
               // or ask for anything.
               h.iframe

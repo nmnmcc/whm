@@ -1,5 +1,5 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
-import { Array, Schema, Struct } from "effect";
+import { Array, type Option, Record, Schema, Struct } from "effect";
 
 import { TemplateFileId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -13,6 +13,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "actor",
   "amount",
+  "awaitedUntil",
   "balance",
   "change",
   "changes",
@@ -21,12 +22,15 @@ export const Variable = Schema.Literals([
   "customer",
   "cycle",
   "day",
+  "daysLate",
+  "deposit",
   "description",
   "details",
   "domain",
   "domains",
   "dueBy",
   "dueOn",
+  "earned",
   "email",
   "end",
   "endsOn",
@@ -41,15 +45,19 @@ export const Variable = Schema.Literals([
   "items",
   "lines",
   "link",
+  "maturing",
   "message",
   "name",
   "nameservers",
   "network",
   "note",
+  "notice",
   "opinion",
   "order",
   "owner",
+  "paidOut",
   "password",
+  "payable",
   "payment",
   "period",
   "price",
@@ -58,8 +66,11 @@ export const Variable = Schema.Literals([
   "provider",
   "quote",
   "reason",
+  "referred",
   "renewableUntil",
   "renewal",
+  "rest",
+  "restOn",
   "rule",
   "server",
   "serviceFields",
@@ -67,13 +78,14 @@ export const Variable = Schema.Literals([
   "signature",
   "status",
   "subject",
+  "suspendOn",
   "task",
   "taxId",
   "ticket",
   "todo",
   "total",
-  "until",
   "unpaid",
+  "until",
   "username",
   "validUntil",
 ]);
@@ -100,6 +112,42 @@ export type List = keyof typeof lists;
  */
 export const keyed = ["fields", "serviceFields"] as const satisfies ReadonlyArray<Variable>;
 export type Keyed = (typeof keyed)[number];
+
+/** The variables that are an amount, a day or a number. On a line of their own, a mail shows them below each other. */
+export const figures = [
+  "amount",
+  "awaitedUntil",
+  "balance",
+  "closing",
+  "daysLate",
+  "deposit",
+  "dueOn",
+  "earned",
+  "endsOn",
+  "expiresOn",
+  "maturing",
+  "paidOut",
+  "payable",
+  "price",
+  "referred",
+  "renewableUntil",
+  "rest",
+  "restOn",
+  "suspendOn",
+  "total",
+  "unpaid",
+  "validUntil",
+] as const satisfies ReadonlyArray<Variable>;
+
+/** The variables with which someone gets in somewhere. A mail shows them such that they are easy to copy. */
+export const accesses = [
+  "ip",
+  "nameservers",
+  "password",
+  "server",
+  "serviceFields",
+  "username",
+] as const satisfies ReadonlyArray<Variable>;
 
 const ofService = [
   "product",
@@ -132,8 +180,9 @@ const ofMessages = {
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   InvoiceCreated: ofInvoice,
   InvoiceReminder: ["invoice", "balance", "dueOn", "link"],
-  InvoiceOverdue: ["invoice", "balance", "dueOn", "link"],
+  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "suspendOn", "link"],
   InvoicePaid: ["invoice", "total", "link"],
+  PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
   PaymentFailed: ["invoice", "balance", "dueOn", "link"],
   ChargeImpossible: ["invoice", "balance", "dueOn", "link"],
   PayMethodEnding: ["description", "validUntil", "link"],
@@ -162,7 +211,9 @@ const ofMessages = {
   TicketOpinion: ["ticket", "subject", "link"],
   MailRefused: ["subject", "reason"],
   QuoteDelivered: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
+  QuoteAccepted: ["quote", "subject", "items", "lines", "total", "deposit", "rest", "dueOn", "restOn", "link"],
   CommissionPaid: ["amount"],
+  AffiliateMonthly: ["period", "referred", "earned", "paidOut", "payable", "maturing", "link"],
   Statement: ["period", "closing", "link"],
   TaxIdUnknown: ["taxId", "link"],
   StaffNewOrder: ["order", "customer", "items", "lines", "total", "link"],
@@ -216,6 +267,83 @@ export const facts = {
 
 /** The variables that words for a purpose have besides the common ones. */
 export type VariableOf<Name extends Purpose> = (typeof facts)[Name][number];
+
+/** The words that can have a link. Those for the end of a service are a product's own, which have more to say. */
+type Leading = "ServiceEnded" | { readonly [Name in Purpose]: "link" extends VariableOf<Name> ? Name : never }[Purpose];
+
+/** What the reader does on the page to which each mail leads. The button that leads there says it. */
+const actions = {
+  Welcome: "sign_in",
+  VerifyEmail: "confirm_address",
+  ResetPassword: "choose_password",
+  Invitation: "choose_password",
+  AccountInvitation: "accept_invitation",
+  OrderConfirmation: "see_invoice",
+  InvoiceCreated: "see_invoice",
+  InvoiceReminder: "pay",
+  InvoiceOverdue: "pay",
+  InvoicePaid: "see_invoice",
+  PaymentPending: "see_invoice",
+  PaymentFailed: "pay",
+  ChargeImpossible: "pay",
+  PayMethodEnding: "see_pay_methods",
+  PaymentRequested: "pay",
+  PaymentRefunded: "see_invoice",
+  PaymentCredited: "see_invoice",
+  CreditNoteIssued: "see_invoice",
+  DebitNoteIssued: "pay",
+  ServiceWelcome: "see_service",
+  ServiceSuspended: "see_service",
+  ServiceUnsuspended: "see_service",
+  ServiceChanged: "see_service",
+  ServiceEnded: "see_service",
+  CancellationReceived: "see_service",
+  DomainRegistered: "see_domain",
+  DomainTransferBegun: "see_domain",
+  DomainTransferred: "see_domain",
+  DomainTransferFailed: "see_domain",
+  DomainRenewed: "see_domain",
+  DomainExpiring: "see_domain",
+  DomainExpired: "see_domain",
+  TicketOpened: "see_ticket",
+  TicketReplied: "answer",
+  TicketClosed: "see_ticket",
+  TicketOpinion: "rate",
+  QuoteDelivered: "see_quote",
+  QuoteAccepted: "see_invoice",
+  AffiliateMonthly: "see_commissions",
+  Statement: "see_statement",
+  TaxIdUnknown: "check_details",
+  Customer: "see_account",
+  Service: "see_service",
+  Domain: "see_domain",
+  Invoice: "see_invoice",
+  Project: "see_project",
+  StaffNewOrder: "see_order",
+  StaffTicket: "see_ticket",
+  StaffHeldMail: "see_ticket",
+  StaffAssignment: "see_ticket",
+  StaffCancellation: "see_service",
+  StaffProfileChanged: "see_customer",
+  StaffTicketRule: "see_ticket",
+  StaffTicketNews: "see_ticket",
+  StaffMention: "see_ticket",
+  StaffProjectNews: "see_project",
+  StaffProjectMention: "see_project",
+  StaffNoteMention: "see_notes",
+  StaffFailure: "see_failures",
+  StaffTodo: "see_todo",
+  StaffSummary: "see_day",
+  StaffEvent: "open",
+  StaffDispute: "see_dispute",
+  StaffDelivery: "see_invoice",
+  StaffVisitorBlocked: "see_blocks",
+  StaffDomains: "see_differences",
+} as const satisfies Record<Leading, string>;
+export type MailAction = (typeof actions)[Leading];
+const known: Readonly<Record<string, MailAction>> = actions;
+
+export const actionOf = (purpose: Purpose): Option.Option<MailAction> => Record.get(known, purpose);
 
 /** Everything that words for a purpose can refer to. What goes to customers has the custom fields of their account. */
 export const variablesOf = (purpose: Purpose): ReadonlyArray<Variable> => [
@@ -314,5 +442,11 @@ export const OwnTemplateView = Schema.Struct({ ...OwnTemplateInput.fields, id: T
 export type OwnTemplateView = typeof OwnTemplateView.Type;
 
 /** A mail as it arrives. The text and the HTML say the same. */
-export const Rendition = Schema.Struct({ subject: Schema.String, text: Schema.String, html: Schema.String });
+export const Rendition = Schema.Struct({
+  subject: Schema.String,
+  /** What a list of mails shows beside the subject. */
+  preview: Schema.String,
+  text: Schema.String,
+  html: Schema.String,
+});
 export type Rendition = typeof Rendition.Type;

@@ -102,7 +102,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       const customer = yield* World.addCustomer("Ada", { email: ada });
       const contact = yield* addMember(customer.id, { email: Email.make("grace@example.org"), language: "fr" });
       // Somebody has entered this address, and would read what its holder writes to others.
-      yield* addContact(customer.id, { email: Email.make("charles@example.org") });
+      yield* addContact(customer.id, { email: Email.make("charles@example.org"), permissions: ["support"] });
       yield* receive(letter({ From: "charles@example.org" }));
       World.isWith(yield* last, { customerId: null, guestEmail: "charles@example.org" });
       yield* receive(letter({ From: ada }));

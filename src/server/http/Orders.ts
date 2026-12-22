@@ -6,6 +6,7 @@ import type { OrderId } from "#domain/Ids";
 import type { Withdrawal } from "#domain/Orders";
 
 import * as Acceptance from "../Acceptance.ts";
+import * as Judging from "../Judging.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OrderLabels from "../OrderLabels.ts";
 import * as Orders from "../Orders.ts";
@@ -43,6 +44,7 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
   handlers.handleAll({
     list: ({ query }) => inquiry(Orders.staffList(query)),
     get: ({ params }) => inquiry(Orders.staffView(params.id)),
+    names: ({ params }) => Judging.namesIn(params.id),
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
     withdraw: ({ params: { id }, payload }) =>
       Effect.andThen(mayWithdraw(payload), Effect.asVoid(on(id, Withdrawals.withdraw(id, payload)))),

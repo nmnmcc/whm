@@ -70,7 +70,7 @@ export const lookAgain = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
 
 /** The addresses of a name, those of IPv4 first. Nothing if nobody could tell. */
-const addressesOf = (name: HostName) =>
+export const addressesOf = (name: HostName) =>
   Effect.gen(function* () {
     const dns = yield* Dns.Dns;
     const ofType = (type: "A" | "AAAA") =>
@@ -86,7 +86,7 @@ const addressesOf = (name: HostName) =>
   }).pipe(Effect.catchTag("DnsError", () => Effect.succeedNone));
 
 /** Where a name leads that has these addresses, if the server of its service has those. */
-const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArray<string>): Leading =>
+export const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArray<string>): Leading =>
   Option.match(found, {
     onNone: () => "unknown",
     onSome: (addresses) =>

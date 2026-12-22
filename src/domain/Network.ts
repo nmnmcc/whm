@@ -30,6 +30,10 @@ export const Network = Schema.String.check(
 /** The address of a visitor. A server that listens on both versions has IPv4 addresses within IPv6 ones. */
 const addressOf = (ip: string) => Result.map(NetAddress.ipFromString(ip), (address) => NetAddress.toCanonical(address));
 
+/** The address of a visitor in the one form in which it is written down and compared. */
+export const visitorAt = (ip: string): Option.Option<string> =>
+  Result.getSuccess(Result.map(addressOf(ip), NetAddress.formatIp));
+
 /** Whether an address is in one of the networks. */
 export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
   Result.match(addressOf(ip), {

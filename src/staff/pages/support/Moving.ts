@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { contactName } from "#domain/Accounts";
 import { CustomerId, TicketId } from "#domain/Ids";
 import { Requester, TicketOwner } from "#domain/Support";
 
@@ -98,7 +99,7 @@ export const Moving = Html.component({
                     fields.optionalSelect(fields.cell("contactId"), {
                       label: own.contact,
                       none: own.noContact,
-                      options: Array.map(contacts, ({ id, name }) => ({ value: id, label: name })),
+                      options: Array.map(contacts, (contact) => ({ value: contact.id, label: contactName(contact) })),
                     }),
                 ),
             }),

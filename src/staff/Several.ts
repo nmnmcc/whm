@@ -98,8 +98,9 @@ const Scope = Html.component({
 export const Several = <
   M,
   A extends { readonly id: string },
-  const Actions extends View.Children<M>,
   Rows extends View.Children<M>,
+  // Where nothing can be done there is nothing that would say what it needs, and without this it would need anything there is.
+  const Actions extends View.Children<M> = [],
 >(
   h: Html.H<M>,
   words: Wording,

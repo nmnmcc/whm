@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
+import { contactName } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import {
   type AdminId,
@@ -94,8 +95,7 @@ export const addContact = (customerId: CustomerId, values: Partial<typeof tables
               email: Email.make("contact@example.com"),
               name: "Charles Babbage",
               language: "en",
-              canSignIn: false,
-              permissions: ["support"],
+              permissions: null,
               copies: [],
               ...values,
             })
@@ -110,8 +110,9 @@ export const addMember = Effect.fnUntraced(function* (
   customerId: CustomerId,
   values: Partial<typeof tables.contacts.$inferInsert>,
 ) {
-  const { email, id, language, name } = yield* addContact(customerId, { canSignIn: true, ...values });
-  const { id: userId } = yield* operation(Users.add({ email, language, name }));
+  const { id, ...contact } = yield* addContact(customerId, { permissions: ["support"], ...values });
+  const { email, language } = contact;
+  const { id: userId } = yield* operation(Users.add({ email, language, name: contactName(contact) }));
   yield* operation(
     Writer.use((writer) => writer.update(tables.contacts).set({ userId }).where(eq(tables.contacts.id, id))),
   );

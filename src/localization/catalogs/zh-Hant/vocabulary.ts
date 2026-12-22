@@ -43,6 +43,18 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "專案",
     affiliate: "推廣計畫",
   },
+  permissionArea: {
+    account: "帳戶",
+    billing: "訂單與帳單",
+    holdings: "服務與網域",
+    help: "支援與專案",
+  },
+  permissionSet: {
+    everything: "全部",
+    billing: "僅帳單與付款",
+    look: "僅檢視服務、網域和專案",
+    chosen: "自行選擇……",
+  },
   signInChange: {
     password: "您的密碼已變更。",
     authenticator_added: "已設定驗證器。",
@@ -321,6 +333,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_ids: "重新核驗稅號",
     usage: "向伺服器查詢其服務的用量",
     follow_up: "傳送後續郵件",
+    affiliate_month: "傳送推廣月報",
     delete: "刪除舊紀錄",
     erase: "清除不活躍的帳戶",
     move: "繼續移動檔案",

@@ -13,4 +13,4 @@ export class ListLabels extends UiHttpApi.QueryService<ListLabels>()("staff/List
   endpoint: "labels",
 }) {}
 
-export const LabelTag = <M>(h: Html.H<M>, label: OrderLabel | null) => label !== null && GroupTag(h, label);
+export const LabelTag = <M>(h: Html.H<M>, label: OrderLabel | null) => (label === null ? null : GroupTag(h, label));

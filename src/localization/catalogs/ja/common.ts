@@ -122,6 +122,8 @@ export const common: Common = {
   confirmPerson: "人であることを確認してください",
   add: "追加",
   edit: "編集",
+  /** Stands at the end of a line that leads to where it is changed. */
+  changeThis: "変更",
   remove: "削除",
   moveUp: "上へ",
   moveDown: "下へ",
@@ -214,7 +216,6 @@ export const common: Common = {
     peppolHint: "アカウントがアクセスポイントに登録している Peppol ID を入力します。",
     ubl: "XML（UBL）",
     cii: "XML（CII）",
-    change: "変更",
   },
   country: "国・地域",
   street: "番地・建物名",

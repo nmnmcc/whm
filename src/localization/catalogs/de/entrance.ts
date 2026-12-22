@@ -45,24 +45,28 @@ export const entrance: Entrance = {
   },
   security: {
     title: "Anmeldung und Sicherheit",
+    how: "So melden Sie sich an",
     demanded: "Bitte richten Sie zuerst einen zweiten Schritt ein. Vorher können Sie hier nichts anderes nutzen.",
     ready: "Ihr zweiter Schritt ist eingerichtet.",
     goOn: "Weiter",
     password: {
       title: "Passwort",
+      isSet: "Festgelegt",
+      isMissing: "Noch keines festgelegt",
       next: "Neues Passwort",
       save: "Passwort ändern",
       done: "Ihr Passwort ist geändert. Alle anderen Geräte wurden abgemeldet.",
     },
     second: {
-      title: "Anmeldung in zwei Schritten",
-      isOn: "Bei jeder Anmeldung wird außer dem Passwort eines der folgenden Dinge verlangt.",
-      isOff: "Wenn Sie eines der folgenden Dinge einrichten, kann sich niemand allein mit Ihrem Passwort anmelden.",
+      isOn: "Die Anmeldung in zwei Schritten ist aktiv: Außer dem Passwort wird Ihre Authenticator-App, ein Passkey oder ein Wiederherstellungscode verlangt.",
+      isOff:
+        "Die Anmeldung in zwei Schritten ist nicht aktiv. Mit einer Authenticator-App oder einem Passkey kann sich niemand allein mit Ihrem Passwort anmelden.",
     },
     totp: {
       title: "Authenticator-App",
-      isOn: "Eine Authenticator-App ist eingerichtet.",
-      isOff: "Eine App auf Ihrem Telefon, die alle 30 Sekunden einen neuen Code zeigt.",
+      isOn: (day: string) => `Aktiv seit ${day}`,
+      isOff: "Nicht eingerichtet",
+      intro: "Eine App auf Ihrem Telefon, die alle 30 Sekunden einen neuen Code zeigt.",
       start: "Authenticator-App einrichten",
       scan: "Scannen Sie diesen Code mit der Authenticator-App auf Ihrem Telefon, oder tippen Sie den Schlüssel darunter ein.",
       picture: "Code für Ihre Authenticator-App",
@@ -75,15 +79,17 @@ export const entrance: Entrance = {
     },
     passkeys: {
       title: "Passkeys",
+      none: "Keine",
+      about: (added: string, used: string | null) =>
+        used === null
+          ? `Hinzugefügt am ${added}, noch nie verwendet`
+          : `Hinzugefügt am ${added}, zuletzt verwendet am ${used}`,
       intro:
         "Ihr Telefon, Ihr Computer oder ein Sicherheitsschlüssel kann einen Passkey aufbewahren. Damit können Sie sich auch ohne Passwort anmelden.",
       name: "Name",
       nameHint: "Damit Sie ihn von anderen unterscheiden können, etwa „Laptop im Büro“.",
       add: "Passkey hinzufügen",
       added: "Der Passkey ist hinzugefügt.",
-      since: "Hinzugefügt",
-      used: "Zuletzt verwendet",
-      never: "Noch nie",
       remove: "Entfernen",
       question: (name) => `Passkey ${name} entfernen?`,
       consequence: "Damit kann sich dann niemand mehr anmelden.",
@@ -97,7 +103,7 @@ export const entrance: Entrance = {
       renew: "Neue Codes erzeugen",
       question: "Neue Codes erzeugen?",
       consequence: "Ihre bisherigen Codes gelten dann nicht mehr.",
-      left: "Verbleibende Codes",
+      left: (codes: string) => `Noch ${codes}`,
       intro: "Für den Fall, dass Sie alles andere verloren haben. Jeder gilt einmal.",
     },
   },

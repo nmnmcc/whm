@@ -4,13 +4,19 @@ import { Schema } from "effect";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
-import { Period } from "./Cycle.ts";
+import { Cycle, Period } from "./Cycle.ts";
+import { Discount } from "./Discount.ts";
+import { Leading } from "./Hosted.ts";
 import { CustomerId, DomainId, OrderId, OrderLabelId, ServerId, ServiceId } from "./Ids.ts";
+import { FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Network } from "./Network.ts";
+import { ordering } from "./Page.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
-import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
+import { DomainState } from "./Store.ts";
+import { CountryCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { DomainKind, DomainStatus, Hue, OrderStatus, ServiceStatus } from "./Vocabulary.ts";
 
 export const Placement = Schema.Struct({
@@ -107,58 +113,137 @@ export const OrderEntry = Schema.Struct({
 });
 export type OrderEntry = typeof OrderEntry.Type;
 
+const OrderedService = Schema.Struct({
+  ...ServiceName.fields,
+  status: ServiceStatus,
+  quantity: Schema.Int,
+  /** The service that it is an add-on for. */
+  parentId: Schema.NullOr(ServiceId),
+});
+
+const OrderedDomain = Schema.Struct({
+  id: DomainId,
+  name: HostName,
+  kind: DomainKind,
+  years: Schema.Int,
+  status: DomainStatus,
+});
+
+const RenewedDomain = Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate });
+
+const RenewedService = Schema.Struct({ ...ServiceName.fields, period: Period });
+
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
   ...OrderEntry.fields,
   /** The code that was used. */
   promotion: Schema.NullOr(Schema.String),
   notes: Schema.String,
-  services: Schema.Array(
-    Schema.Struct({
-      ...ServiceName.fields,
-      status: ServiceStatus,
-      quantity: Schema.Int,
-      /** The service that it is an add-on for. */
-      parentId: Schema.NullOr(ServiceId),
-    }),
-  ),
-  domains: Schema.Array(
-    Schema.Struct({ id: DomainId, name: HostName, kind: DomainKind, years: Schema.Int, status: DomainStatus }),
-  ),
+  services: Schema.Array(OrderedService),
+  domains: Schema.Array(OrderedDomain),
   /** The domains that it renews, with the day up to which they are paid then. */
-  renewals: Schema.Array(Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate })),
+  renewals: Schema.Array(RenewedDomain),
   /** Services that were there before and are paid for one period more. */
-  renewedServices: Schema.Array(Schema.Struct({ ...ServiceName.fields, period: Period })),
+  renewedServices: Schema.Array(RenewedService),
 });
 export type OrderView = typeof OrderView.Type;
+
+/** Who has placed an order: someone of the staff, the owner of the account, or a contact of it. */
+export const Placer = Schema.Struct({ as: Schema.Literals(["staff", "owner", "contact"]), name: Schema.String });
+export type Placer = typeof Placer.Type;
+
+/** Whether an order is paid, has something left to pay, or never had anything or has nothing any more. */
+export const PaymentState = Schema.Literals(["paid", "unpaid", "none"]);
+export type PaymentState = typeof PaymentState.Type;
 
 /** A line in the list of orders that staff see. */
 export const StaffOrderEntry = Schema.Struct({
   ...OrderEntry.fields,
   label: Schema.NullOr(OrderLabel),
   customer: CustomerName,
+  /** The payment provider that its invoice is paid with, if one is chosen. */
+  gateway: Schema.NullOr(GatewayName),
+  /** Nobody, if whoever it was is not known any more. */
+  placedBy: Schema.NullOr(Placer),
 });
 export type StaffOrderEntry = typeof StaffOrderEntry.Type;
+
+/**
+ * What the invoice of an order says of one thing in it. The totals of all things add up to that of the invoice, and so
+ * do the taxes, whether they are added to the prices or contained in them.
+ */
+export const Billed = Schema.Struct({
+  period: Schema.NullOr(Period),
+  /** With what is paid once to set it up. */
+  price: Money,
+  discount: Money,
+  tax: Money,
+  total: Money,
+});
+export type Billed = typeof Billed.Type;
+
+/** Nothing, if it is not on the invoice. */
+const billing = { billed: Schema.NullOr(Billed) };
+
+/** What staff may want to look at before they accept an order. None of it says that something is wrong. */
+export const Signal = Schema.TaggedUnion({
+  /** The customer has ordered nothing before. */
+  FirstOrder: {},
+  /** The account was opened less than a day before the order. */
+  NewAccount: {},
+  /** The address of the customer is at a provider where anybody opens a mailbox. */
+  FreeMailbox: { domain: Schema.String },
+  /** Others came from the same address within a day: with orders, and to open an account. */
+  SameAddress: {
+    orders: Schema.Array(Schema.Struct({ ...OrderName.fields, customer: CustomerName })),
+    customers: Schema.Array(CustomerName),
+  },
+  /** Orders of the customer that were marked as fraud. */
+  EarlierFraud: { orders: Schema.Array(OrderName) },
+  /** Payments for the invoice of the order that did not go through. */
+  FailedPayments: { count: Schema.Int },
+  /** The card that paid for it is from another country than the address of the customer. */
+  OtherCountry: { card: CountryCode, customer: CountryCode },
+});
+export type Signal = typeof Signal.Type;
+
+/** What something waits for before it is set up: that the order is accepted, that it is paid, or that staff see to it. */
+export const Awaited = Schema.Literals(["acceptance", "payment", "staff"]);
+export type Awaited = typeof Awaited.Type;
+
+const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
   ...OrderView.fields,
-  label: Schema.NullOr(OrderLabel),
-  customer: CustomerName,
+  ...StaffOrderEntry.fields,
+  /** The code that was used, with what it takes off. */
+  promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
+  services: Schema.Array(Schema.Struct({ ...OrderedService.fields, cycle: Cycle, ...billing })),
+  domains: Schema.Array(Schema.Struct({ ...OrderedDomain.fields, ...billing })),
+  renewals: Schema.Array(Schema.Struct({ ...RenewedDomain.fields, ...billing })),
+  renewedServices: Schema.Array(Schema.Struct({ ...RenewedService.fields, ...billing })),
+  /** Where mails about it go. */
+  email: Schema.NullOr(Schema.String),
   /** The customer who brought it as an affiliate. */
   affiliate: Schema.NullOr(CustomerName),
-  /** The address it was placed from. */
-  ip: Schema.String,
+  /** The address from which the customer placed it. Nothing, if staff did. */
+  ip: Schema.NullOr(Schema.String),
+  signals: Schema.Array(Signal),
+  /** What could not be done for its services and domains, and can be tried again. */
+  failures: Schema.Array(FailureEntry),
   /** What waits to be set up, with what is known of it so far. */
   waiting: Schema.Struct({
     services: Schema.Array(
       Schema.Struct({
         ...ServiceName.fields,
-        /** Whether it is set up when the order is accepted. */
-        isDue: Schema.Boolean,
+        waitsFor: Awaited,
         /** The panel of its product. An add-on that changes the account of its service needs none. */
         panel: Schema.NullOr(PanelName),
-        serverId: Schema.NullOr(ServerId),
+        /** The server that staff have chosen for it. */
+        server: Schema.NullOr(ServerInOrder),
+        /** The server that it goes to if none is chosen, as far as can be said now. Nothing, if none has room. */
+        next: Schema.NullOr(ServerInOrder),
         username: Schema.String,
       }),
     ),
@@ -167,7 +252,7 @@ export const StaffOrderView = Schema.Struct({
         id: DomainId,
         name: HostName,
         kind: DomainKind,
-        isDue: Schema.Boolean,
+        waitsFor: Awaited,
         registrar: Schema.NullOr(RegistrarName),
       }),
     ),
@@ -181,11 +266,31 @@ export const OrderFilter = Schema.Struct({
 });
 export type OrderFilter = typeof OrderFilter.Type;
 
+/** The orders of customers in the order that staff ask for. */
+export const OrderSequence = ordering({
+  traits: { customer: "text", total: "number", placed: "age" },
+  usual: { by: "placed", isDescending: true },
+});
+
 export const StaffOrderFilter = Schema.Struct({
-  ...OrderFilter.fields,
-  /** Part of a number. */
+  status: OrderFilter.fields.status,
+  /** Part of a number, of a customer's name or address, or of a domain in it. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   labelId: Schema.optionalKey(OrderLabelId),
+  payment: Schema.optionalKey(PaymentState),
+  /** Only what customers have placed from there. */
+  network: Schema.optionalKey(Network),
+  ...OrderSequence.fields,
 });
 export type StaffOrderFilter = typeof StaffOrderFilter.Type;
+
+/** What the internet says now of a name in an order. */
+export const NameInOrder = Schema.Struct({
+  name: HostName,
+  /** What the registry says. Nothing, if it does not wait to be registered or its extension is not sold. */
+  registry: Schema.NullOr(DomainState.pick(["available", "premium", "taken", "unknown"])),
+  /** Whether the name leads to one of the servers here. */
+  leading: Leading,
+});
+export type NameInOrder = typeof NameInOrder.Type;

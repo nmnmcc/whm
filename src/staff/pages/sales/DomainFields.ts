@@ -57,45 +57,55 @@ export const DomainFields = <M, Whole extends object>(
       { label: own.extraPrice(vocabulary.domainExtra[extra]), hint: own.extraPriceHint },
     );
   };
-  return [
-    fields.select(Form.at(record, "status"), {
-      label: sales.state,
-      options: Array.map(DomainStatus.literals, (value) => ({ value, label: vocabulary.domainStatus[value] })),
-    }),
-    fields.optionalSelect(Form.at(record, "registrar"), {
-      label: domains.registrar,
-      none: own.byHand,
-      options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.naming) })),
-    }),
-    name !== null &&
-      isInternational(name) &&
-      fields.optionalSelect(Form.at(record, "language"), {
-        label: own.language,
-        hint: own.languageHint,
-        none: own.noLanguage,
-        options: nameLanguages(words),
+  return {
+    what: [
+      fields.select(Form.at(record, "status"), {
+        label: sales.state,
+        options: Array.map(DomainStatus.literals, (value) => ({ value, label: vocabulary.domainStatus[value] })),
       }),
-    fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
-    fields.day(Form.at(record, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
-    premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
-    fields.amount(Form.at(record, "agreed"), currency, { label: sales.price, hint: sales.agreedHint }),
-    premium !== null &&
-      fields.decimal(
-        { ...renewal, value: renewal.value ?? noNumber },
-        { label: own.premiumRenewal, hint: own.premiumHint, unit: premium.currency },
+      name !== null &&
+        isInternational(name) &&
+        fields.optionalSelect(Form.at(record, "language"), {
+          label: own.language,
+          hint: own.languageHint,
+          none: own.noLanguage,
+          options: nameLanguages(words),
+        }),
+    ],
+    where: [
+      fields.optionalSelect(Form.at(record, "registrar"), {
+        label: domains.registrar,
+        none: own.byHand,
+        options: Array.map(RegistrarName.literals, (value) => ({ value, label: moduleName(value, words.naming) })),
+      }),
+    ],
+    money: [
+      premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
+      fields.amount(Form.at(record, "agreed"), currency, { label: sales.price, hint: sales.agreedHint }),
+      premium !== null &&
+        fields.decimal(
+          { ...renewal, value: renewal.value ?? noNumber },
+          { label: own.premiumRenewal, hint: own.premiumHint, unit: premium.currency },
+        ),
+      // Only what the registrar offers, and what the domain has already.
+      ...Array.map(
+        Array.filter(
+          DomainExtra.literals,
+          (extra) => canHave(record.value.registrar, extra) || Array.some(extras.value, (held) => held.extra === extra),
+        ),
+        extraField,
       ),
-    // Only what the registrar offers, and what the domain has already.
-    ...Array.map(
-      Array.filter(
-        DomainExtra.literals,
-        (extra) => canHave(record.value.registrar, extra) || Array.some(extras.value, (held) => held.extra === extra),
-      ),
-      extraField,
+      WayField(fields, words, Form.at(record, "gateway")),
+    ],
+    dates: [
+      fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
+      fields.day(Form.at(record, "nextDue"), { label: sales.nextDue, hint: sales.nextDueHint }),
+    ],
+    registrant: fields.group(
+      "registrant",
+      { label: own.registrant },
+      RegistrantFields(h, words, fields, Form.at(record, "registrant")),
     ),
-    WayField(fields, words, Form.at(record, "gateway")),
-    fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
-    h.fieldset
-      .class("stack")
-      .children(h.legend(own.registrant), RegistrantFields(h, words, fields, Form.at(record, "registrant"))),
-  ];
+    notes: fields.area(Form.at(record, "notes"), { label: sales.notes, hint: sales.notesHint }),
+  };
 };

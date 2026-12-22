@@ -33,12 +33,14 @@ import type { RuleName, Section } from "#domain/Settings";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
-import type { TemplateName, Variable } from "#domain/Templates";
+import type { MailAction, TemplateName, Variable } from "#domain/Templates";
 import type {
   ActorKind,
   CancelKind,
   Closers,
   ContactPermission,
+  PermissionArea,
+  PermissionSet,
   ContactState,
   CustomerStatus,
   DomainExtra,
@@ -247,6 +249,9 @@ export interface Vocabulary {
   readonly scope: Names<Scope>;
   readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
+  /** The parts of an account, above the permissions for each. */
+  readonly permissionArea: Names<PermissionArea>;
+  readonly permissionSet: Names<PermissionSet>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
   readonly quantities: Names<Quantities>;
@@ -314,6 +319,8 @@ export interface MailWords {
   readonly draft: Readonly<Record<TemplateName, Draft>>;
   /** What each variable stands for. */
   readonly variable: Names<Variable>;
+  /** What the button says that leads to a page, in two or three words. */
+  readonly action: Names<MailAction>;
   /** Without a name if it is not known. */
   readonly greeting: (name: string | null) => string;
   readonly signature: (company: string) => string;
