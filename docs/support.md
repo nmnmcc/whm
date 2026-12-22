@@ -125,12 +125,28 @@ the customer, or when staff decide. It becomes a [billable item](billing.md#work
 which can be changed in **Billing → Billable items** until it is invoiced, and the ticket shows under **What has happened** who
 billed what.
 
+## A customer at a glance
+
+The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, what they
+owe, their address and their number, which write a mail and call them where a program does that. Below are who they are and
+when they last signed in, what they have, and what is open: invoices that wait for money, tickets and orders. What there is
+nothing of is in one line below, with the ways to the first of it. **New order** and **Act for this customer** are at the
+top, and the menu beside them has everything else that can be done.
+
+The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
+change different parts at the same time, both changes stay.
+
+Every service, domain, order, invoice, quote, payment, billable item, project and ticket says below its heading whose it is,
+with the state of the account, what is owed, and the notes that are kept in sight. If the window is wide enough, the button
+at the end of that line keeps the facts about the customer open beside the page, and beside the next ones too.
+
 ## Notes about a customer
 
 Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
-sight** stands above every page of the customer and in each of its tickets, until somebody takes the tick away. Whoever is
-named in a note with an @ gets a mail with it, as in a note in a ticket; who is named only once a note is changed gets it then.
+sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
+somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket; who is named
+only once a note is changed gets it then.
 
 ## Files of an account
 

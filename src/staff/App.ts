@@ -26,6 +26,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
 import { outside, portraitAt } from "./Client.ts";
+import { Side } from "./CustomerBar.ts";
 import * as Navigation from "./Navigation.ts";
 import { show } from "./Pages.ts";
 import { StaffRoute, usualOn } from "./routes.ts";
@@ -295,6 +296,7 @@ const Provided = Component.provide(Frame, [
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
+  Side,
   Address.layer,
   GetCounts.layer,
   CountTickets.layer,

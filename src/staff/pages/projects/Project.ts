@@ -23,7 +23,8 @@ import { InvoiceId, ProjectId, TicketId } from "#domain/Ids";
 import type { ProjectView } from "#domain/Projects";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -244,7 +245,6 @@ export const Project = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 state: ProjectBadge(h, words, status),
-                about: customer === null ? own.noCustomer : CustomerLink(h, words, visit, customer),
                 actions: [
                   running
                     ? StopButton(h, { key: "stop", props: { subject: id, label: own.stop, look: "primary" } })
@@ -261,6 +261,7 @@ export const Project = Html.component({
                   ProjectMenu(h, { props: { project }, onEmit: { Removed: () => Message.Removed() } }),
                 ],
               }),
+              customer === null ? h.p.class("faint").children(own.noCustomer) : CustomerBar(h, customer),
               Beside(
                 h,
                 facts(project),

@@ -14,7 +14,7 @@ export const Brief = <
   M,
   A extends { readonly id: string },
   What extends View.Content<M, any>,
-  State extends View.Content<M, any>,
+  State extends View.Children<M>[number],
 >(
   h: Html.H<M>,
   words: Wording,
@@ -31,7 +31,7 @@ export const Brief = <
     /** What is said when there is none. */
     readonly empty?: string;
     readonly what: (entry: A) => What;
-    /** Stands at the end of the line. */
+    /** Stands at the end of the line, if there is anything to say. */
     readonly state: (entry: A) => State;
   },
 ) =>

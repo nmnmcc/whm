@@ -3,6 +3,7 @@ import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -16,7 +17,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ProfileInputs, StaffProfile } from "./ProfileInputs.ts";
+import { AddressInputs, BillingInputs, CommunicationInputs, ContactInputs, StaffProfile } from "./ProfileInputs.ts";
 
 class AddCustomer extends UiHttpApi.CommandService<AddCustomer>()("staff/AddCustomer", {
   ...commands,
@@ -82,15 +83,15 @@ export const NewCustomer = Html.component({
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
+                  const { value } = form.whole;
+                  const all = { ...form.whole, set: (part: Partial<typeof value>) => ({ ...value, ...part }) };
                   return fields.form(
                     fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, type: "email" }),
-                    ProfileInputs(
-                      h,
-                      h.reads,
-                      fields,
-                      { ...form.whole, set: (profile) => ({ ...form.whole.value, ...profile }) },
-                      asked,
-                    ),
+                    ContactInputs(h, h.reads, fields, all),
+                    AddressInputs(h, h.reads, fields, all),
+                    BillingInputs(h, h.reads, fields, all),
+                    CommunicationInputs(h, h.reads, fields, all),
+                    ...QuestionFields(h, words, fields, fields.cell("questions"), asked),
                     fields.finish(add.save, StaffRoute.Customers.href()),
                   );
                 },

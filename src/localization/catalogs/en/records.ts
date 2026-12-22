@@ -303,6 +303,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  TermChanged: ({ on, term }) =>
+    on ? `Agreed with the customer: ${vocabulary.term[term]}` : `Does not hold any more: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>
     group === null ? "Took the customer out of the group" : `Put the customer into the group ${group}`,
   FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,

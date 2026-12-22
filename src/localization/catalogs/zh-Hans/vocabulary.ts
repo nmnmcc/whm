@@ -26,6 +26,16 @@ export const vocabulary: Messages["vocabulary"] = {
     inactive: "未使用",
     closed: "已关闭",
   },
+  term: {
+    taxExempt: "免税",
+    chargeExempt: "手动付款",
+    noticeExempt: "不发送逾期通知",
+    lateFeeExempt: "免收逾期费用",
+    overdueExempt: "欠费时不暂停服务",
+    separateInvoices: "每项服务和每个域名单独开账单",
+    separateLines: "逐条显示账单明细",
+    staysActive: "保持正常状态",
+  },
   contactPermission: {
     profile: "账户资料",
     contacts: "联系人及其权限",

@@ -100,16 +100,8 @@ describe("A telephone number", () => {
       const customer = {
         ...hanako,
         groupId: null,
-        taxExempt: false,
-        lateFeeExempt: false,
-        overdueExempt: false,
-        separateInvoices: false,
-        noticeExempt: false,
-        chargeExempt: false,
-        staysActive: false,
         gateway: null,
         entryLinks: false,
-        separateLines: false,
         receiving: { format: null, leitwegId: null, reference: "", peppolId: null },
       };
       const people = [

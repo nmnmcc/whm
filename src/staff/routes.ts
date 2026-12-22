@@ -131,6 +131,18 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
 export type CalendarView = typeof CalendarView.Type;
 
+/** What of the details of a customer is changed by itself. */
+export const ProfilePart = Schema.Literals([
+  "contact",
+  "email",
+  "address",
+  "billing",
+  "einvoices",
+  "communication",
+  "questions",
+]);
+export type ProfilePart = typeof ProfilePart.Type;
+
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
 
@@ -164,7 +176,10 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
   }),
-  CustomerProfile: Route.make("/admin/customers/:id/profile", { params: { id: CustomerId } }),
+  CustomerProfile: Route.make("/admin/customers/:id/profile", {
+    params: { id: CustomerId },
+    search: { edit: Schema.optionalKey(ProfilePart) },
+  }),
   CustomerContacts: Route.make("/admin/customers/:id/contacts", {
     params: { id: CustomerId },
     search: { edit: editing(ContactId) },

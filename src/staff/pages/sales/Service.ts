@@ -23,7 +23,8 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -124,7 +125,6 @@ export const Service = Html.component({
         const details = () => [
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
               [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
@@ -250,6 +250,7 @@ export const Service = Html.component({
           view: (page) =>
             h.article.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
+              CustomerBar(h, customer),
               status === "suspended" &&
                 suspension !== null &&
                 h.p

@@ -323,6 +323,104 @@
   .narrow {
     max-inline-size: var(--measure);
   }
+  /*
+   * What there is to know of a customer: who it is, what they have, and what is open. Money comes first where they stand
+   * below each other.
+   */
+  .glance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-l);
+    align-items: start;
+  }
+  @media (600px <= width < 1200px) {
+    .glance {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "money affairs"
+        "about affairs"
+        "holdings affairs";
+    }
+  }
+  @media (width >= 1200px) {
+    .glance {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "about holdings money"
+        "about holdings affairs";
+    }
+  }
+  @media (width >= 600px) {
+    .glance-money {
+      grid-area: money;
+    }
+    .glance-about {
+      grid-area: about;
+    }
+    .glance-holdings {
+      grid-area: holdings;
+    }
+    .glance-affairs {
+      grid-area: affairs;
+    }
+  }
+  /* A long question goes on in the next line, and leaves the room to its answer. */
+  @media (width >= 600px) {
+    :is(.glance, .side) .facts {
+      grid-template-columns: fit-content(10rem) minmax(0, 1fr);
+    }
+  }
+  .glance .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .terms {
+    display: grid;
+    gap: var(--gap-s);
+    list-style: none;
+  }
+  /* The switches are below each other, whatever stands before them. */
+  .terms .md-switch-field {
+    display: flex;
+    justify-content: space-between;
+    min-block-size: 2.5rem;
+    padding-block: var(--gap-xs);
+  }
+  .terms > li > p {
+    padding-inline-end: 4.5rem;
+  }
+  /* A long note shows how it begins. */
+  .lines {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  /* All about the customer beside the page, once the window has room for a third pane. */
+  .side,
+  .side-switch {
+    display: none;
+  }
+  @media (width >= 1600px) {
+    .side-switch {
+      display: block;
+      margin-inline-start: auto;
+    }
+    .side {
+      position: fixed;
+      inset-block: calc(var(--bar) + var(--tabs, 0rem)) 0;
+      inset-inline-end: 0;
+      display: flex;
+    }
+    .side .md-side-sheet {
+      inline-size: 25rem;
+    }
+    /* It comes in from beyond the edge with all of its width. */
+    .side .md-side-sheet:is([data-starting-style], [data-ending-style]) {
+      margin-inline-end: -25rem;
+    }
+  }
   /* Something to read or to write, and what one has to know of it at its side. */
   /* A page about one thing: what it is, with what can be done, and the facts about it beside its parts. */
   .head {
@@ -523,6 +621,10 @@
     --md-sys-color-primary: var(--md-sys-color-error);
     --md-sys-color-on-primary: var(--md-sys-color-on-error);
     --md-sys-color-on-surface-variant: var(--md-sys-color-error);
+  }
+  .md-menu-item.danger {
+    --_label: var(--md-sys-color-error);
+    --_icon: var(--md-sys-color-error);
   }
   .as-is {
     display: contents;
@@ -1465,6 +1567,15 @@
       outline-offset: -3px;
     }
   }
+  /* What goes on in the next line only where one of its parts ends. */
+  .breaking {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+  }
   /* What stays in one line, with an ellipsis where it ends. Its column is as wide as it wants up to here. */
   .cut {
     display: block;
@@ -2005,7 +2116,7 @@
   }
   .brief > li > :first-child {
     min-inline-size: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .brief > li > :last-child {
     flex: none;
@@ -2147,6 +2258,17 @@
   .copyable > :first-child {
     overflow-wrap: anywhere;
     user-select: all;
+  }
+  .copyable:has(.breaking) {
+    flex-wrap: nowrap;
+    max-inline-size: 100%;
+  }
+  .copyable:has(.breaking) > :first-child {
+    min-inline-size: 0;
+    overflow-wrap: normal;
+  }
+  .copyable > a {
+    user-select: auto;
   }
 
   /* Text as someone wrote it, with its own lines. */
@@ -2753,6 +2875,15 @@
     z-index: 2;
     padding-inline: calc(var(--margin) - var(--gap-m));
     background: var(--md-sys-color-surface);
+  }
+  /* What is open beside the page takes its room from there, not from what is above it. */
+  @media (width >= 1600px) {
+    .office-page:has(.side .md-side-sheet) {
+      grid-template-columns: minmax(0, 1fr) 25rem;
+    }
+    .office-page:has(.side .md-side-sheet) > :is(.bar, .tabs) {
+      grid-column: 1 / -1;
+    }
   }
   .office-page > .above {
     grid-row: 3;

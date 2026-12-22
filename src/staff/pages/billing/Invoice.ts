@@ -20,7 +20,8 @@ import { moduleName, wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -233,7 +234,6 @@ export const Invoice = Html.component({
               onEmit: { Charged: ({ isBooked }) => Message.Asked({ isBooked }) },
             }),
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [
               titles.Order,
               Array.isReadonlyArrayEmpty(orders)
@@ -365,6 +365,7 @@ export const Invoice = Html.component({
                       )),
                 ],
               }),
+              CustomerBar(h, invoice.customer),
               ...(open === undefined
                 ? details(invoice)
                 : [

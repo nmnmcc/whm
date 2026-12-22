@@ -630,6 +630,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         [...edit, { ...record, notes: "Called today." }],
         [...cancel, { kind: "end_of_period", reason: "", stopDomain: false }],
         [...withdraw, { as: "cancelled", endsRunning: false }],
+        ["PATCH", `/api/staff/customers/${customer}`, { company: "Lovelace" }],
+        ["PATCH", `/api/staff/customers/${customer}/terms`, { taxExempt: true }],
         ["PUT", "/api/staff/mail-templates/InvoiceCreated/drafts/en", words],
         ["PUT", "/api/staff/settings", { dailyHour: 4 }],
       ] as const;
@@ -645,7 +647,13 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         ["POST", `/api/staff/customers/${customer}/merger`, { otherId: customer, remains: "this" }],
       ] as const;
       const clerk = yield* staffSession(
-        yield* makeAdmin("clerk", ["services.change", "orders.change", "settings.change", "customers.delete"]),
+        yield* makeAdmin("clerk", [
+          "services.change",
+          "orders.change",
+          "settings.change",
+          "customers.change",
+          "customers.delete",
+        ]),
       );
       const owner = yield* staffSession(yield* makeAdmin("owner", ["all"]));
       const statuses = (calls: typeof usual | typeof weighty, headers: Readonly<Record<string, string>>) =>

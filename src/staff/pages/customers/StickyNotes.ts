@@ -21,6 +21,13 @@ export class ListStickyNotes extends UiHttpApi.QueryService<ListStickyNotes>()("
   endpoint: "sticky",
 }) {}
 
+/** All that staff have noted about a customer. */
+export class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNotes", {
+  ...queries,
+  group: "customerNotes",
+  endpoint: "list",
+}) {}
+
 export const StickyNotes = Html.component({
   name: "StickyNotes",
   props: Schema.Struct({ customerId: CustomerId }),

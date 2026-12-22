@@ -18,7 +18,8 @@ import { TransactionEdit } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -123,7 +124,6 @@ export const Transaction = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [document.amount, format.money(amount)],
             [own.paidOn, Day(h, words, transaction.paidOn)],
             [document.method, moduleName(gateway, words.naming)],
@@ -231,6 +231,7 @@ export const Transaction = Html.component({
               .class("stack")
               .children(
                 Head(h, { title: page.title(h.h1), state: transaction.isStruck && Badge(h, "quiet", own.struck) }),
+                CustomerBar(h, customer),
                 ...body,
               ),
         });

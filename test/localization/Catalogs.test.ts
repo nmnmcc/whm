@@ -14,6 +14,7 @@ import { Money } from "#domain/Money";
 import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
+import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -109,6 +110,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   subject: ["Maintenance"],
   task: Task.literals,
   tasks: [null, ["remind"], ["invoice", "charge"]],
+  term: Term.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],
@@ -160,6 +162,7 @@ const inWords = HashSet.make(
   "status",
   "task",
   "tasks",
+  "term",
 );
 
 /** What a reader must find of an entry in its text. */

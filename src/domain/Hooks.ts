@@ -206,6 +206,7 @@ export const needsOfEvent = {
   AccountLeft: "customers",
   OwnerChanged: "customers",
   ProfileChanged: "customers",
+  TermChanged: "customers",
   GroupChanged: "customers",
   FieldPasswordShown: "customers",
   PayerChanged: "customers",
