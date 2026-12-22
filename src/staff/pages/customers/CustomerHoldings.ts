@@ -66,7 +66,7 @@ export const CustomerHoldings = Html.component({
       const own = customers.holdings;
       const { params, search } = h.props.route;
       const way = (gateway: Parameters<typeof moduleName>[0] | null) =>
-        gateway === null ? null : moduleName(gateway, messages);
+        gateway === null ? null : moduleName(gateway, words.naming);
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerHoldings", (customer) =>
         Loaded(h, words, h.queries.services, (services) =>

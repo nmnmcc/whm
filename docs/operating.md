@@ -67,8 +67,8 @@ tickets](support.md#tickets-left-waiting), does what [was planned](support.md#pl
 
 ## Work in the background
 
-Mails, calls to panels and registrars, and charges are jobs in the database. Each process of wsctl does them beside the
-requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
+Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
+happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times within about three hours. Then it is in **Reports → Failed work**, and the first
 page of the staff shows how many there are.
 
 Each entry says why it failed and what to look at, and leads there. **Reports → Module calls** has the question and the
@@ -397,8 +397,9 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts mig
 systemctl start wsctl
 ```
 
-`migrate` brings the tables up to date, and does nothing if they are. `serve` does not do that by itself: as long as a
-migration is missing, it names it and does not start. There is no way back from a migration but the backup.
+`migrate` brings the tables up to date, those of the [plugins](plugins.md#tables) after those of wsctl, and does nothing
+if they are. `serve` does not do that by itself: as long as a migration is missing, it names it and does not start. There
+is no way back from a migration but the backup. Adding or updating a plugin is an update too.
 
 Once releases are published, the **Overview** and **Reports → Health** tell those who may do everything when one is
 newer than the version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the

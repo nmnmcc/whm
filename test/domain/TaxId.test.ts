@@ -3,8 +3,7 @@ import { Array, Option, Struct } from "effect";
 
 import { confirmed, read } from "#domain/TaxId";
 
-const parts = (text: string) =>
-  Option.getOrNull(Option.map(read(text), Struct.pick(["prefix", "digits", "country", "authority"])));
+const parts = (text: string) => Option.getOrNull(Option.map(read(text), Struct.pick(["prefix", "digits", "country"])));
 
 const isConfirmed = (taxId: string) => Option.isSome(confirmed({ taxId, confirmedTaxId: "DE123456789" }));
 
@@ -13,10 +12,10 @@ describe("A tax number", () => {
     assert.deepStrictEqual<unknown>(
       Array.map(["de 123.456-789", "EL123456789", "GB 999 9999 73", "xi123456789"], parts),
       [
-        { prefix: "DE", digits: "123456789", country: "DE", authority: "vies" },
-        { prefix: "EL", digits: "123456789", country: "GR", authority: "vies" },
-        { prefix: "GB", digits: "999999973", country: "GB", authority: "hmrc" },
-        { prefix: "XI", digits: "123456789", country: "GB", authority: "vies" },
+        { prefix: "DE", digits: "123456789", country: "DE" },
+        { prefix: "EL", digits: "123456789", country: "GR" },
+        { prefix: "GB", digits: "999999973", country: "GB" },
+        { prefix: "XI", digits: "123456789", country: "GB" },
       ],
     );
   });

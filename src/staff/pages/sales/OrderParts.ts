@@ -244,7 +244,7 @@ export const domainFate = (
   const { fate } = texts.sales.order;
   if (!isOrdered) return domain.waitsFor === "payment" ? fate.awaitsPayment : fate.awaitsStaff;
   if (registrar === null) return fate.byHand;
-  const through = moduleName(registrar, words.messages);
+  const through = moduleName(registrar, words.naming);
   return domain.kind === "register" ? fate.registers(through) : fate.transfers(through);
 };
 

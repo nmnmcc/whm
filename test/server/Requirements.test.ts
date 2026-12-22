@@ -28,6 +28,10 @@ const right = {
   WSCTL_DATA_DIR: "/var/lib/wsctl",
 };
 
+/** What is said of some plugins, and whether they are all right. */
+const saidOf = (...found: Parameters<typeof Requirements.ofFound>[0]) =>
+  Array.map(Requirements.ofFound(found), ({ ok, says }) => [ok, says]);
+
 layer(NodeServices.layer)("What wsctl needs", (it) => {
   it.effect("is what the guide of the installation says", () =>
     Effect.gen(function* () {
@@ -74,12 +78,29 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
     ["WSCTL_PORT", "http"],
     ["WSCTL_TRUSTED_PROXIES", "proxy.example.com"],
     ["WSCTL_SMTP_TLS", "ssl"],
+    ["WSCTL_PLUGINS", "../acme"],
   ] as const)("does not take %s as %s, and does not repeat it", ([name, value]) =>
     Effect.gen(function* () {
       const problems = yield* unfit({ ...right, [name]: value });
       assert.strictEqual(problems.length, 1);
       assert.match(problems[0] ?? "", new RegExp(`^${name} cannot be used as it is\\. It needs `));
       assert.notInclude(problems[0] ?? "", ` ${value}`);
+    }),
+  );
+
+  it.effect("tells which plugins are there besides its own, and which of them does not load", () =>
+    Effect.sync(() => {
+      const own = { name: "stripe", source: "bundled", problems: [] } as const;
+      const pay = { name: "acme-pay", source: "npm", problems: [] } as const;
+      assert.deepStrictEqual(saidOf(own), [[true, "The plugins"]]);
+      assert.deepStrictEqual(saidOf(own, pay), [[true, "The plugins, acme-pay among them"]]);
+      const broken = { ...pay, problems: ["Reading it failed: Error: No key.\n    at index.js:7"] };
+      assert.deepStrictEqual(saidOf(own, broken), [
+        [
+          false,
+          "The plugin acme-pay cannot be loaded (Reading it failed: Error: No key.). Correct it, or take it out of WSCTL_PLUGINS.",
+        ],
+      ]);
     }),
   );
 

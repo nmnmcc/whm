@@ -1,8 +1,17 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("zh-Hans");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway: "客户将无法再通过它付款。处理中的付款仍会入账，并可退款。",
+  authority: "不再向它查询增值税号。",
+  listener: "它不再响应 wsctl 中发生的事件。",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -72,6 +81,7 @@ export const setup: StaffTexts["setup"] = {
       IdentityProviders: "客户可用于登录的 Google、Microsoft、GitHub 等服务。",
       Applications: "您的其他应用，客户可在其中使用此处的登录信息登录。",
       CustomFields: "除姓名和地址外向客户询问的内容，以及您对客户的记录。",
+      Plugins: "提供支付平台和税务机关的软件包，以及已移除的插件留下的数据。",
     },
   },
   name: "名称",
@@ -522,14 +532,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "客户在 Authorize.net 的页面上使用银行卡或银行账户付款。保存付款方式后，续费将从客户在那里保存的银行卡或银行账户扣款。",
-      banktransfer: "客户自行汇款，由员工登记到账。",
-      gocardless: "客户在 GoCardless 的页面上签署直接扣款授权。授权会被保存，续费将通过它扣款。",
-      mollie:
-        "客户在 Mollie 的页面上付款，可以使用您在那里启用的任何方式。保存付款方式后，续费将从首次付款所用的银行卡、PayPal 账户或银行账户扣款。",
-      paypal: "客户在 PayPal 的页面上付款。",
-      stripe: "客户在 Stripe 的页面上用银行卡或您在那里启用的其他方式付款。续费可以从已保存的卡扣款。",
       namecheap: "您需要那里的 API 密钥，并允许此服务器访问。",
       namesilo: "您需要那里的 API 密钥。",
       resellerclub: "您需要那里的经销商账户和 API 密钥。",
@@ -545,6 +547,8 @@ export const setup: StaffTexts["setup"] = {
       atOrderHint: "账单仍可通过此方式支付。",
       convertsTo: "收款货币",
       convertsToHint: "以其他货币应付的金额按最新汇率换算。账目以账单货币记录付款，并在旁边注明实际收取的金额。",
+      takes: (currencies: string) =>
+        `该支付平台仅支持 ${currencies}。以其他货币付款的客户，只有在此方式换算为其中一种货币时才能看到它。`,
       ownCurrency: "账单的货币",
     },
     noWay: "客户还无法付款。请至少设置一种付款方式。",
@@ -670,15 +674,31 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "每个成员国都已有规则。",
     empty: "还没有税务规则，因此 wsctl 在任何地方都不收取税费。",
   },
+  plugins: {
+    intro:
+      "随 wsctl 提供的插件是其组成部分；其他插件由服务器的运维人员安装。插件拥有与 wsctl 相同的全部权限，因此请只安装您信任其开发者的插件。",
+    source: { bundled: "随 wsctl 提供", npm: "来自 npm", directory: "来自目录" },
+    version: (version: string) => `版本 ${version}`,
+    on: "已启用",
+    off: "已停用",
+    kind: { plugin: "插件", gateway: "支付平台", authority: "税务机关" },
+    hears: (events) => `响应的事件：${events}`,
+    failed: (time: string) => `${time} 有一次调用失败`,
+    switchOff: "停用",
+    switchOn: "启用",
+    offQuestion: (name: string) => `要停用 ${name} 吗？`,
+    offConsequence: (brought) => Array.join([...Array.map(brought, (one) => ended[one]), "其设置和记录会保留。"], ""),
+    remains: "已移除插件留下的数据",
+    remainsHint: "已不再安装的插件的设置和记录。通过它们支付的款项仍保留在账目中。",
+    forget: "删除",
+    forgetQuestion: (name: string) => `要删除 ${name} 留下的数据吗？`,
+    forgetConsequence: "其设置和记录将被删除。若重新安装，需要重新设置。",
+  },
   authorities: {
     intro:
       "它们告知客户的增值税号是否有效。税号已确认的外国企业自行承担纳税义务，因此您不向其收税，其账单上会注明这一点。",
     use: "向它查询增值税号",
     useHint: "新税号会立即核验，所有税号每 30 天重新核验一次。",
-    about: {
-      hmrc: "掌握以 GB 开头的英国税号。您需要在那里将您的系统注册为应用。",
-      vies: "掌握欧盟所有成员国的税号，以及以 XI 开头的北爱尔兰税号。无需账户。如果设置中填有您自己的增值税号，每次答复都会附带可证明查询的编号。",
-    },
   },
   accessPoints: {
     intro:

@@ -36,5 +36,5 @@
       }
     ]
   },
-  "include": ["src", "test", "bench", "*.config.ts"]
+  "include": ["src", "test", "bench", "plugins", "*.config.ts"]
 }

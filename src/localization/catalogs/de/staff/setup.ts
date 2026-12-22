@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("de");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Kunden können nicht mehr über sie bezahlen. Laufende Zahlungen gehen weiterhin ein und können erstattet werden.",
+  authority: "Sie wird nicht mehr nach USt-IdNrn. gefragt.",
+  listener: "Sie reagiert nicht mehr auf das, was in wsctl geschieht.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -77,6 +87,7 @@ export const setup: StaffTexts["setup"] = {
       IdentityProviders: "Google, Microsoft, GitHub und andere, mit denen sich die Kundschaft anmeldet.",
       Applications: "Ihre anderen Anwendungen, in denen sich die Kundschaft mit ihrer Anmeldung von hier anmeldet.",
       CustomFields: "Was die Kundschaft außer Name und Adresse gefragt wird und was Sie über sie notieren.",
+      Plugins: "Pakete, die Zahlungsanbieter und Steuerbehörden mitbringen, und was entfernte hinterlassen haben.",
     },
   },
   name: "Name",
@@ -548,16 +559,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "Ihre Kundschaft bezahlt per Karte oder Bankkonto auf einer Seite von Authorize.net. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte oder dem Bankkonto abgebucht, die dort gespeichert sind.",
-      banktransfer: "Die Überweisung geschieht ohne wsctl. Ihr Team trägt ein, was angekommen ist.",
-      gocardless:
-        "Die Kundschaft erteilt auf einer Seite von GoCardless ein Lastschriftmandat. Es wird hinterlegt, und Verlängerungen werden darüber eingezogen.",
-      mollie:
-        "Ihre Kundschaft bezahlt auf einer Seite von Mollie, auf jede Weise, die Sie dort einschalten. Mit gespeicherten Zahlungsmitteln werden Verlängerungen von der Karte, dem PayPal-Konto oder dem Bankkonto der ersten Zahlung abgebucht.",
-      paypal: "Bezahlt wird auf einer Seite von PayPal.",
-      stripe:
-        "Bezahlt wird auf einer Seite von Stripe, mit Karte oder allem, was Sie dort einschalten. Verlängerungen können von einer hinterlegten Karte abgebucht werden.",
       namecheap: "Sie brauchen dort einen API-Schlüssel und müssen diesen Server zulassen.",
       namesilo: "Sie brauchen dort einen API-Schlüssel.",
       resellerclub: "Sie brauchen dort ein Konto als Reseller und einen API-Schlüssel.",
@@ -575,6 +576,8 @@ export const setup: StaffTexts["setup"] = {
       convertsTo: "Zahlungen annehmen in",
       convertsToHint:
         "Beträge in einer anderen Währung werden zum neuesten Kurs umgerechnet. Die Buchhaltung führt die Zahlung in der Währung der Rechnung, mit dem tatsächlich eingezogenen Betrag daneben.",
+      takes: (currencies: string) =>
+        `Der Anbieter nimmt nur ${currencies} an. Kunden, die in einer anderen Währung zahlen, sehen diese Zahlungsart nur, wenn sie in eine dieser Währungen umrechnet.`,
       ownCurrency: "Währung der Rechnung",
     },
     noWay: "Bezahlen ist noch nicht möglich. Richten Sie mindestens einen Zahlungsanbieter ein.",
@@ -711,15 +714,34 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "Es gibt für jeden Mitgliedstaat eine Regel.",
     empty: "Es gibt noch keine Steuerregel. wsctl berechnet nirgends Steuern.",
   },
+  plugins: {
+    intro:
+      "Die mit wsctl gelieferten gehören dazu; weitere installiert, wer den Server betreibt. Eine Erweiterung läuft mit allen Rechten von wsctl. Installieren Sie daher nur solche, deren Herausgebern Sie vertrauen.",
+    source: { bundled: "Mit wsctl geliefert", npm: "Von npm", directory: "Aus einem Verzeichnis" },
+    version: (version: string) => `Version ${version}`,
+    on: "Ein",
+    off: "Aus",
+    kind: { plugin: "Erweiterung", gateway: "Zahlungsanbieter", authority: "Steuerbehörde" },
+    hears: (events) => `Reagiert auf: ${events}`,
+    failed: (time: string) => `Ein Aufruf ist am ${time} fehlgeschlagen`,
+    switchOff: "Ausschalten",
+    switchOn: "Einschalten",
+    offQuestion: (name: string) => `${name} ausschalten?`,
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "Ihre Einstellungen und Daten bleiben erhalten."], " "),
+    remains: "Von entfernten Erweiterungen hinterlassen",
+    remainsHint:
+      "Einstellungen und Daten von Erweiterungen, die nicht mehr installiert sind. Was über sie bezahlt wurde, bleibt in der Buchhaltung.",
+    forget: "Löschen",
+    forgetQuestion: (name: string) => `Was ${name} hinterlassen hat, löschen?`,
+    forgetConsequence:
+      "Die Einstellungen und Daten werden gelöscht. Wird die Erweiterung wieder installiert, muss sie neu eingerichtet werden.",
+  },
   authorities: {
     intro:
       "Sie sagen, ob die USt-IdNr. eines Kundenkontos gültig ist. Ein Unternehmen in einem anderen Land, dessen Nummer bestätigt ist, zahlt Ihnen keine Steuer, weil es sie selbst schuldet. Das steht dann auf seinen Rechnungen.",
     use: "Nach USt-IdNrn. fragen",
     useHint: "Neue Nummern werden sofort geprüft, und alle erneut nach jeweils 30 Tagen.",
-    about: {
-      hmrc: "Kennt die Nummern des Vereinigten Königreichs, die mit GB beginnen. Sie müssen Ihre Installation dort als Anwendung registrieren.",
-      vies: "Kennt die Nummern aller Mitgliedstaaten der Europäischen Union und die von Nordirland, die mit XI beginnen. Sie brauchen kein Konto. Steht Ihre eigene USt-IdNr. in den Einstellungen, hat jede Antwort ein Aktenzeichen, das Ihre Anfrage beweist.",
-    },
   },
   accessPoints: {
     intro:

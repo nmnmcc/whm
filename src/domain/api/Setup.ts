@@ -12,16 +12,17 @@ import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import {
   AccessPointInput,
   AccessPointView,
-  AuthorityInput,
   AuthorityView,
-  GatewayInput,
   GatewayName,
   GatewayView,
+  ModuleInput,
+  ModuleName,
   RegistrarInput,
   RegistrarView,
 } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
+import { PluginsView, Remains } from "../Plugins.ts";
 import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
 import { SafeguardsChange, SettingsChange, SettingsForm } from "../Settings.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
@@ -161,12 +162,36 @@ export class SetupApi extends HttpApiGroup.make("setup")
     ),
 
     /**
-     * All processors, registrars, tax authorities and access points that there are, whether or not they are in use. Their secrets
-     * are only named. One that is to be used is only saved if it works.
+     * The plugins that the installation names, loaded or not, and what those that are gone left. A plugin that is
+     * switched off is asked for nothing, and keeps its settings and records.
+     */
+    HttpApiEndpoint.get("plugins", "/plugins", { success: PluginsView, error }),
+    /**
+     * Switches a plugin on or off. One that is off is asked for nothing new, but payments under way still arrive and can
+     * be refunded.
+     */
+    HttpApiEndpoint.put("switchPlugin", "/plugins/:name", {
+      params: { name: ModuleName },
+      payload: Schema.Struct({ enabled: Schema.Boolean }),
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /** Forgets the settings and records that a plugin that is gone left. */
+    HttpApiEndpoint.delete("forgetRemains", "/plugin-remains/:kind/:name", { params: Remains.fields, error })
+      .annotate(NeedsOfStaff, "settings.delete")
+      .middleware(Confirmed),
+
+    /**
+     * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named. One
+     * that is to be used is only saved if it works.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
-    /** Sets up a payment provider. Its secrets are sealed, and no answer has them. */
-    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: GatewayInput, error })
+    /**
+     * Sets up a payment provider. Its secrets are sealed, and no answer has them. One that is left out stays, but has to
+     * be given again if an address to which it goes changes.
+     */
+    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** How customers see each way to pay, and in which currency it takes their money. */
@@ -189,8 +214,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     /** The tax authorities that check tax numbers, and which of them are set up. */
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
-    /** Sets up a tax authority. */
-    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: AuthorityInput, error })
+    /** Sets up a tax authority. Its secrets are kept as those of a payment provider. */
+    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** The access points through which invoices are sent as data, and which of them are set up. */

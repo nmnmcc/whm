@@ -361,6 +361,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "Charge an invoice",
     forget: "Have the payment provider forget a payment method",
     tell: "Send a notification",
+    hear: "Tell a plugin what happened",
     taxId: "Check a tax number",
     taxIds: "Check tax numbers again",
     taxRates: "Follow the published tax rates",

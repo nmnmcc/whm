@@ -483,6 +483,7 @@ export const StaffRoute = Route.union({
   Captcha: Route.make("/admin/captcha"),
   IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
   Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
+  Plugins: Route.make("/admin/plugins"),
   MailTemplates: Route.make("/admin/mail-templates"),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
@@ -696,6 +697,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Captcha: "settings",
   IdentityProviders: "settings",
   Applications: "settings",
+  Plugins: "settings",
   UnionTaxRules: "settings",
   Authorities: "settings",
   AccessPoints: "settings",

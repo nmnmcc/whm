@@ -95,6 +95,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 ✓ The extensions btree_gist and pg_trgm of PostgreSQL
 ✗ The database has no tables yet. Run `wsctl install`.
 ✓ A directory for files (/var/lib/wsctl)
+✓ The plugins
 ✓ Noto Sans and Noto Sans CJK
 ✓ The pages are built
 
@@ -294,3 +295,7 @@ of.
 ## After that
 
 Sign in at `/admin`, below the address in `WSCTL_URL`, and go on with the [first steps](first-steps.md).
+
+The payment providers and tax authorities that come with wsctl are there already. Others come as
+[plugins](plugins.md#installing-one): name them in `WSCTL_PLUGINS`, run `wsctl plugins install` and `wsctl migrate` as the
+user of wsctl, and restart it.

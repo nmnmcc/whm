@@ -153,6 +153,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Mindestens eine Position muss in diesem Entwurf bleiben.",
   email_not_verified: "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
   gateway_disabled: "Diese Zahlungsart ist nicht verfügbar.",
+  gateway_currency: "Diese Zahlungsart nimmt die Währung der Rechnung nicht an.",
+  gateway_currencies:
+    "Der Anbieter nimmt keine Ihrer Währungen an. Fügen Sie zuerst unter Währungen eine hinzu, die er annimmt.",
   invitation_not_open: "Für diesen Kontakt steht keine Einladung aus.",
   in_use: "Dieser Eintrag wird noch verwendet und kann nicht gelöscht werden.",
   in_progress: "Dieselbe Anfrage ist schon eingegangen und wird noch bearbeitet. Bitte fragen Sie gleich noch einmal.",
@@ -193,6 +196,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "Das Panel, der Registrar, der Mailserver oder der Speicher unterstützt das nicht.",
   module_unreachable:
     "Das Panel, der Registrar, der Zahlungsanbieter, der Mailserver oder der Speicher ist nicht erreichbar. Bitte versuchen Sie es später noch einmal.",
+  plugin_refused: "Eine Erweiterung lässt das nicht zu. Es wurde nichts geändert.",
   hook_not_encrypted: "Die Adresse muss mit https:// beginnen.",
   only_staff: "Das können nur wir für Sie tun. Bitte schreiben Sie uns.",
   number_given: "Diese oder eine höhere Nummer wurde bereits vergeben. Nummern steigen nur.",

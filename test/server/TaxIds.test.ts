@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Exit, HashSet, Ref, String, Struct } from "effect";
+import { Array, Effect, Exit, HashSet, Option, Ref, String, Struct } from "effect";
 
 import type { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
@@ -243,6 +243,13 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* Ref.set(trouble, undefined);
       yield* World.liveThrough("2025-01-16");
       assert.deepStrictEqual(yield* Effect.forEach(ids, stateOf), ["confirmed", "confirmed"]);
+    }),
+  );
+
+  test.effect("is asked about at the authority that knows its prefix, if a plugin brings one", () =>
+    Effect.gen(function* () {
+      const asked = yield* Effect.forEach(["DE", "EL", "XI", "GB", "US"], Modules.authorityFor);
+      assert.deepStrictEqual(asked, Array.map(["vies", "vies", "vies", "hmrc", null], Option.fromNullishOr));
     }),
   );
 

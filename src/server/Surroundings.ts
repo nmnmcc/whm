@@ -11,6 +11,7 @@ import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
+import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { Site } from "./Site.ts";
 
@@ -24,8 +25,14 @@ const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView
 
 export const siteView = (settings: Settings) =>
   Effect.map(
-    Effect.all([Currencies.list, Site, Identities.offered, CustomFields.askedFields({ _tag: "Customers" }, "first")]),
-    ([currencies, { source, url: address }, signInWith, signUpFields]): SiteView => ({
+    Effect.all([
+      Currencies.list,
+      Site,
+      Identities.offered,
+      CustomFields.askedFields({ _tag: "Customers" }, "first"),
+      Modules.named,
+    ]),
+    ([currencies, { source, url: address }, signInWith, signUpFields, modules]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -55,6 +62,7 @@ export const siteView = (settings: Settings) =>
       phonePin: settings.phonePin,
       signInWith,
       staffReset: settings.staffReset,
+      modules,
       einvoices: { usual: settings.invoiceFormat, offered: offeredFormats(settings) },
     }),
   );

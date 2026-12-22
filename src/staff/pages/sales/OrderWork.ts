@@ -403,7 +403,7 @@ export const OrderWork = Html.component({
           [orders.placedBy, order.placedBy === null ? null : orders.placers[order.placedBy.as](order.placedBy.name)],
           [sales.ip, visitor(order)],
           [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
-          [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.messages)],
+          [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
           [
             titles.Promotion,
             order.promotion === null

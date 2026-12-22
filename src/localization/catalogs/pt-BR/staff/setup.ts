@@ -1,8 +1,18 @@
+import { Array } from "effect";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("pt-BR");
+
+/** What ends when a plugin is switched off, by what it brings. */
+const ended = {
+  gateway:
+    "Os clientes não podem mais pagar por meio dele. Pagamentos em andamento ainda chegam e podem ser reembolsados.",
+  authority: "Ele deixa de ser consultado sobre números de IVA.",
+  listener: "Ele não reage mais ao que acontece no wsctl.",
+};
 
 export const setup: StaffTexts["setup"] = {
   hub: {
@@ -77,6 +87,8 @@ export const setup: StaffTexts["setup"] = {
       IdentityProviders: "Google, Microsoft, GitHub e outros com os quais os clientes entram.",
       Applications: "Seus outros aplicativos, nos quais os clientes entram com o acesso daqui.",
       CustomFields: "O que se pergunta aos clientes além do nome e do endereço, e o que você anota sobre eles.",
+      Plugins:
+        "Pacotes que trazem provedores de pagamento e autoridades fiscais, e o que deixaram os que foram removidos.",
     },
   },
   name: "Nome",
@@ -592,16 +604,6 @@ export const setup: StaffTexts["setup"] = {
   },
   modules: {
     about: {
-      authorizenet:
-        "Os clientes pagam com cartão ou conta bancária em uma página do Authorize.net. Com formas de pagamento guardadas, as renovações são cobradas no cartão ou na conta bancária que o cliente salvar lá.",
-      banktransfer: "Os clientes enviam o dinheiro por conta própria. A equipe registra o que chegou.",
-      gocardless:
-        "Os clientes autorizam o débito em conta em uma página da GoCardless. A autorização fica guardada, e as renovações são cobradas por meio dela.",
-      mollie:
-        "Os clientes pagam em uma página do Mollie, de qualquer forma que você ativar lá. Com formas de pagamento guardadas, as renovações são cobradas no cartão, na conta PayPal ou na conta bancária do primeiro pagamento.",
-      paypal: "Os clientes pagam em uma página do PayPal.",
-      stripe:
-        "Os clientes pagam em uma página da Stripe, com cartão ou qualquer outro meio que você ative lá. Renovações podem ser cobradas em um cartão salvo.",
       namecheap: "Você precisa de uma chave de API e de liberar o acesso deste servidor lá.",
       namesilo: "Você precisa de uma chave de API.",
       resellerclub: "Você precisa de uma conta de revendedor e de uma chave de API.",
@@ -619,6 +621,8 @@ export const setup: StaffTexts["setup"] = {
       convertsTo: "Receber os pagamentos em",
       convertsToHint:
         "O que é devido em outra moeda é convertido pela taxa mais recente. A contabilidade guarda o pagamento na moeda da fatura, com o valor recebido ao lado.",
+      takes: (currencies: string) =>
+        `O provedor aceita apenas ${currencies}. Clientes que devem em outra moeda só veem esta forma se ela converter para uma dessas.`,
       ownCurrency: "A moeda da fatura",
     },
     noWay: "Os clientes ainda não podem pagar. Configure pelo menos uma forma de pagamento.",
@@ -761,15 +765,34 @@ export const setup: StaffTexts["setup"] = {
     unionComplete: "Há uma regra para cada Estado-membro.",
     empty: "Ainda não há regras de impostos. Por isso, o wsctl não cobra impostos em lugar nenhum.",
   },
+  plugins: {
+    intro:
+      "Os que acompanham o wsctl fazem parte dele; outros são instalados no servidor por quem o administra. Um plugin roda com todos os direitos do wsctl, então instale apenas aqueles cujos autores são da sua confiança.",
+    source: { bundled: "Acompanha o wsctl", npm: "Do npm", directory: "De um diretório" },
+    version: (version: string) => `Versão ${version}`,
+    on: "Ativado",
+    off: "Desativado",
+    kind: { plugin: "Plugin", gateway: "Provedor de pagamento", authority: "Autoridade fiscal" },
+    hears: (events) => `Reage a: ${events}`,
+    failed: (time: string) => `Uma chamada falhou em ${time}`,
+    switchOff: "Desativar",
+    switchOn: "Ativar",
+    offQuestion: (name: string) => `Desativar ${name}?`,
+    offConsequence: (brought) =>
+      Array.join([...Array.map(brought, (one) => ended[one]), "As configurações e os registros dele permanecem."], " "),
+    remains: "Deixado por plugins removidos",
+    remainsHint:
+      "Configurações e registros de plugins que não estão mais instalados. O que foi pago por meio deles continua na contabilidade.",
+    forget: "Apagar",
+    forgetQuestion: (name: string) => `Apagar o que ${name} deixou?`,
+    forgetConsequence:
+      "As configurações e os registros dele são excluídos. Se for instalado de novo, terá de ser configurado outra vez.",
+  },
   authorities: {
     intro:
       "Informam se o número de IVA de um cliente é válido. Uma empresa de outro país com número confirmado não paga imposto a você, porque ela mesma deve recolhê-lo. Isso consta nas faturas dela.",
     use: "Consultar números de IVA",
     useHint: "Números novos são verificados na hora, e todos novamente a cada 30 dias.",
-    about: {
-      hmrc: "Conhece os números do Reino Unido, que começam com GB. É preciso registrar sua instalação lá como aplicativo.",
-      vies: "Conhece os números de todos os Estados-membros da União Europeia e os da Irlanda do Norte, que começam com XI. Não é preciso ter conta. Se o seu próprio número de IVA estiver nas configurações, cada resposta traz uma referência que comprova a consulta.",
-    },
   },
   accessPoints: {
     intro:

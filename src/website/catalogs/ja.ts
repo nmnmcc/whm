@@ -61,7 +61,6 @@ export const texts: Texts = {
     payments: {
       name: "お支払い",
       about: "保存されたカードなら、お支払い期限の日に自動で決済されます。",
-      transfer: "銀行振込",
     },
     support: {
       name: "サポート",

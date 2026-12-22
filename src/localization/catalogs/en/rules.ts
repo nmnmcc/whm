@@ -140,6 +140,8 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "At least one line has to stay on this draft.",
   email_not_verified: "Please confirm your e-mail address first.",
   gateway_disabled: "This payment method is not available.",
+  gateway_currency: "This payment method does not take the currency of the invoice.",
+  gateway_currencies: "The provider takes none of your currencies. Add one that it takes under Currencies first.",
   invitation_not_open: "This contact has no open invitation.",
   in_use: "This is still in use and cannot be deleted.",
   in_progress: "The same request came before and is still being worked on. Please ask again in a moment.",
@@ -174,6 +176,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "The panel, registrar, mail server or storage cannot do this.",
   module_unreachable:
     "The panel, registrar, payment provider, mail server or storage cannot be reached. Please try again later.",
+  plugin_refused: "A plugin does not let this happen, so nothing was changed.",
   hook_not_encrypted: "The address must begin with https://.",
   only_staff: "Only we can do this for you. Please write to us.",
   number_given: "This number was given already, or a higher one. Numbers only go up.",

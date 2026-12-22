@@ -75,10 +75,11 @@ Every request goes through `exchange` in `modules/Http.ts`, which sees to timeou
 with `refused` if asking again is no use, with `unreachable` if it may be, and with `unsupported` if the panel cannot do it
 at all.
 
-Registrars, payment providers and tax authorities work the same way, with `Registrar.ts`, `Gateway.ts` and `Authority.ts`.
-A registrar also declares what the registries of its extensions ask, as fields with their texts in every language. Pages ask
-them and the server checks them without any code of their own, and the driver gets the values with each registration.
-Say in your pull request whether you tried the driver with a real account.
+Registrars work the same way, with `Registrar.ts`. A registrar also declares what the registries of its extensions ask,
+as fields with their texts in every language. Pages ask them and the server checks them without any code of their own, and
+the driver gets the values with each registration. Payment providers and tax authorities are plugins, each a package in
+`plugins` with its tests: [Writing a plugin](plugins.md) says how one is made, and `src/server/plugins/Bundled.ts` lists
+those that come with wsctl. Say in your pull request whether you tried the driver with a real account.
 
 ## Add a page
 

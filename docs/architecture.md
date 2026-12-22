@@ -60,8 +60,9 @@ What only reads is an `inquiry`. It has the `Office` too, but no transaction.
 A mail, a call to a panel or a charge is never done within a transaction. The operation orders a job, in the same
 transaction. If it is rolled back, the job was never there. So no mail is about something that did not happen.
 
-Jobs are in a table of PostgreSQL. `Jobs.ts` has the queue and `Worker.ts` does them, in three lanes, so that a slow panel
-does not hold up the mails. The worker also decides what becomes of a failure: try again, give up, or nothing left to do.
+Jobs are in a table of PostgreSQL. `Jobs.ts` has the queue and `Worker.ts` does them, in lanes, so that a slow panel or
+plugin does not hold up the mails. The worker also decides what becomes of a failure: try again, give up, or nothing left
+to do.
 
 A call to another system has three steps:
 
@@ -100,7 +101,8 @@ const points: Erasure.Holder = {
 };
 ```
 
-It runs in the same transaction, while everything is still there. If it refuses, nothing has happened.
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. A
+[plugin](plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
 
 ## Answers that are kept
 

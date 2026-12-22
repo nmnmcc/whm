@@ -58,6 +58,7 @@ import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
+import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
 import * as Pricing from "../Pricing.ts";
@@ -738,12 +739,13 @@ const abouts = {
     );
     const { href: link } = yield* Site.staffDisputePage(id);
     const { code, decimals } = dispute.customer.money;
+    const modules = yield* Modules.named;
     return {
-      facts: ({ format, messages }) => ({
+      facts: ({ format, translate }) => ({
         customer: dispute.customer.name,
         amount: format.money({ amount: dispute.amount, currency: { code, decimals } }),
         payment: dispute.payment.reference,
-        provider: moduleName(dispute.gateway, messages.modules),
+        provider: moduleName(dispute.gateway, { modules, translate }),
         reason: dispute.reason,
         dueBy: dispute.dueBy === null ? "" : format.instantWithZone(dispute.dueBy),
         link,
@@ -923,10 +925,11 @@ const abouts = {
   StaffEvent: Effect.fnUntraced(function* ({ deliveryId: id }) {
     const { read } = yield* Database;
     const { event, hook } = yield* asked(read.query.hookDeliveries.findFirst({ where: { id }, with: { hook: true } }));
+    const modules = yield* Modules.named;
     return {
       language: hook.language,
       facts: (wording) => {
-        const telling = tellingOf(event, wording);
+        const telling = tellingOf(event, wording, modules);
         return { event: telling.title, details: linesOf(telling), link: event.link ?? "" };
       },
     };

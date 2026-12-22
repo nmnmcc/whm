@@ -32,6 +32,8 @@ const asked = { group: Stage, client: Theatre } as const;
 
 export class Opened extends UiRpc.StreamService<Opened>()("demo/Opened", { ...asked, tag: "Progress" }) {}
 export class Letters extends UiRpc.StreamService<Letters>()("demo/Letters", { ...asked, tag: "Letters" }) {}
+export class Codes extends UiRpc.StreamService<Codes>()("demo/Codes", { ...asked, tag: "Codes" }) {}
+export class Scan extends UiRpc.CommandService<Scan>()("demo/Scan", { ...asked, tag: "Scan" }) {}
 export class PassDay extends UiRpc.CommandService<PassDay>()("demo/PassDay", { ...asked, tag: "PassDay" }) {}
 
 export class Welcome extends UiRpc.CommandService<Welcome>()("demo/Welcome", { ...asked, tag: "Welcome" }) {}

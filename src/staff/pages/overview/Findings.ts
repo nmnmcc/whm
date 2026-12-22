@@ -34,7 +34,7 @@ const placeOf = Finding.match({
   OneStepOnly: () => ({ tag: "Admins" as const, href: StaffRoute.Admins.href() }),
 });
 
-export const findingsIn = (texts: StaffTexts, { format }: Wording) => {
-  const textOf = findingText(texts, format);
+export const findingsIn = (texts: StaffTexts, { format, naming }: Wording) => {
+  const textOf = findingText(texts, format, naming);
   return (finding: Finding) => ({ text: textOf(finding), place: placeOf(finding) });
 };

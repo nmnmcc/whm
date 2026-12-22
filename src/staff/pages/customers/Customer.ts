@@ -253,7 +253,7 @@ export const Customer = Html.component({
               ? null
               : format.list(Array.map(found.unwanted, (kind) => messages.vocabulary.mailKind[kind])),
           ],
-          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, messages)],
+          [labels.gateway, found.gateway === null ? null : moduleName(found.gateway, words.naming)],
           [einvoice.format, receiving.format === null ? null : messages.vocabulary.einvoiceFormat[receiving.format]],
           [einvoice.leitwegId, receiving.leitwegId],
           [einvoice.reference, receiving.reference],

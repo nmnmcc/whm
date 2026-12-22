@@ -8,6 +8,7 @@ import { Array, Match, Option, pipe, Stream, String } from "effect";
 import { Csv } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
+import type { NamedModules } from "#domain/Modules";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
 import { cellText } from "#localization/Cells";
@@ -36,7 +37,7 @@ const harmless = (text: string): string => (isFormula.test(text) ? `'${text}` : 
 
 /** A value in a form that a spreadsheet can reckon with. */
 const fieldOf =
-  (wording: Wording, decimal: string) =>
+  (wording: Wording, modules: NamedModules, decimal: string) =>
   (cell: Cell): string => {
     const number = String.replace(".", decimal);
     return Match.value(cell).pipe(
@@ -48,7 +49,7 @@ const fieldOf =
         Day: ({ value }) => value,
         Month: ({ value }) => String.slice(0, 7)(value),
       }),
-      Match.orElse((other) => harmless(cellText(other, wording))),
+      Match.orElse((other) => harmless(cellText(other, wording, modules))),
     );
   };
 
@@ -56,10 +57,11 @@ export const encode = <E, R>(
   titles: ReadonlyArray<string>,
   rows: Stream.Stream<ReadonlyArray<Cell>, E, R>,
   wording: Wording,
+  modules: NamedModules,
 ): Stream.Stream<Uint8Array, E, R> => {
   const decimal = decimalOf(wording.format.locale);
   return Stream.succeed(titles).pipe(
-    Stream.concat(Stream.map(rows, Array.map(fieldOf(wording, decimal)))),
+    Stream.concat(Stream.map(rows, Array.map(fieldOf(wording, modules, decimal)))),
     Stream.pipeThroughChannel(Csv.encode({ delimiter: decimal === "," ? ";" : "," })),
     (lines) => Stream.concat(Stream.succeed(mark), lines),
   );

@@ -54,7 +54,7 @@ export const texts: Texts = {
       name: "網域",
       about: "查詢、註冊、轉移和續費，每個後綴單獨定價。",
     },
-    payments: { name: "付款", about: "帳單到期當天，已儲存的信用卡自動付款。", transfer: "銀行轉帳" },
+    payments: { name: "付款", about: "帳單到期當天，已儲存的信用卡自動付款。" },
     support: { name: "客服", about: "網頁和郵件工單、部門、預設回覆、知識庫，以及網路狀態公告。" },
     staff: { name: "員工", about: "角色權限、兩步驟驗證、報表，還有一份誰做了什麼的記錄。" },
   },

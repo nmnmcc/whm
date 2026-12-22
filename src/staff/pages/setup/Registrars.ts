@@ -7,10 +7,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { fieldsOf, RegistrarInput, RegistrarName, registrars } from "#domain/Modules";
+import { fieldsOf, ModuleSettings, RegistrarInput, RegistrarName, registrars } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
-import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
+import { catalogued } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
@@ -36,13 +36,13 @@ const RegistrarForm = Form.make("RegistrarForm", {
   forget: withoutSecrets,
 });
 
-const inputs: Readonly<Record<RegistrarName, Inputs>> = {
+const fields = {
   namecheap: fieldsOf(registrars.namecheap.settings),
   namesilo: fieldsOf(registrars.namesilo.settings),
   resellerclub: fieldsOf(registrars.resellerclub.settings),
 };
 
-const labelOf = (name: RegistrarName) => registrars[name].label;
+const labelOf = ({ name }: { readonly name: RegistrarName }) => registrars[name].label;
 
 const { Registrars: address } = Router.navigable(StaffRoute);
 
@@ -62,6 +62,7 @@ export const Registrars = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.setup.modules;
+      const inputsOf = (name: RegistrarName) => catalogued(texts, name, fields[name]);
       return Page(h, {
         props: { title: texts.titles.Registrars },
         view: (page) =>
@@ -72,18 +73,18 @@ export const Registrars = Html.component({
                 h.p(own.useHint, " ", h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
                 Accounts(h, texts, accounts, {
                   label: labelOf,
-                  about: own.about,
+                  about: ({ name }) => own.about[name],
                   icon: "language",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.Registrars.href({ search: { edit } }),
                   form: (account) =>
                     RegistrarForm(h, {
-                      props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
+                      props: { subject: null, initial: valuesOf(account, inputsOf(account.name)) },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         AccountInputs(h, words, texts, form, {
                           account,
-                          inputs: inputs[account.name],
+                          inputs: inputsOf(account.name),
                           enabled: { label: own.use },
                           href: StaffRoute.Registrars.href(),
                         }),

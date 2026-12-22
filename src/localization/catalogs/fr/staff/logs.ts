@@ -113,6 +113,8 @@ export const logs: StaffTexts["logs"] = {
         "La base de données de l’Union européenne n’a pas répondu. Les taux restent tels quels. Elle sera interrogée de nouveau demain.",
       mail: "C’est la réponse du serveur de messagerie. Vérifiez l’adresse et le compte depuis lequel wsctl envoie.",
       hook: "C’est la réponse de la destination du webhook. Vérifiez son adresse, et qu’elle accepte toujours ce que wsctl envoie. Chaque tentative figure sur la page du webhook.",
+      plugin:
+        "L’extension n’a pas terminé ce qu’elle fait ensuite. Ce qui s’est passé dans wsctl reste inchangé. Réessayez. Si l’erreur revient, signalez-la à l’équipe qui développe l’extension, avec ce qu’en dit le journal du programme.",
       mailbox:
         "C’est la réponse du serveur de messagerie. Les e-mails y attendent que wsctl puisse les lire. Vérifiez le compte.",
       wsctl:

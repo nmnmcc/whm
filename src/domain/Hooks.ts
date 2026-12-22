@@ -90,6 +90,7 @@ export const needsOfEvent = {
   LateFeeAdded: "billing",
   PaymentReceived: "billing",
   PaymentRefunded: "billing",
+  RefundFailed: "billing",
   PaymentCredited: "billing",
   PaymentStruck: "billing",
   PaymentMissing: "billing",

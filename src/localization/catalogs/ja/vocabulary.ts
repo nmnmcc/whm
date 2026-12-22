@@ -351,6 +351,7 @@ export const vocabulary: Messages["vocabulary"] = {
     charge: "自動決済",
     forget: "決済サービスでのお支払い方法の削除",
     tell: "通知の送信",
+    hear: "プラグインへのイベントの通知",
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",

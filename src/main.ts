@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Option, Redacted, Schema, Stdio } from "effect";
+import { Array, Config, Console, Effect, Layer, Option, Path, Redacted, Schema, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -10,6 +10,7 @@ import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
+import { ModuleName } from "#domain/Modules";
 import { NewPassword } from "#domain/Password";
 import { addressIn } from "#domain/Site";
 import { CurrencyCode, Email, Line, ZoneName } from "#domain/Text";
@@ -24,11 +25,15 @@ import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
+import * as Migrations from "#server/Migrations";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import * as Installed from "#server/plugins/Installed";
+import * as Loader from "#server/plugins/Loader";
+import * as Scaffold from "#server/plugins/Scaffold";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import * as Requirements from "#server/Requirements";
@@ -45,6 +50,7 @@ import packageJson from "../package.json" with { type: "json" };
 
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
+  Layer.provideMerge(Installed.layer),
   Layer.provideMerge(
     Layer.mergeAll(
       Passwords.layer,
@@ -80,8 +86,10 @@ const serve = Command.make("serve", {}, () =>
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
-const migrate = Command.make("migrate", {}, () => Postgres.migrations).pipe(
-  Command.withDescription("Bring the database up to date, as is needed before each new version is served"),
+const migrate = Command.make("migrate", {}, () => Migrations.run).pipe(
+  Command.withDescription(
+    "Bring the database up to date, as is needed before each new version of wsctl or of a plugin is served",
+  ),
   Command.provide(
     Requirements.after(Requirements.beforeMigration, Layer.provideMerge(Program.queue, Postgres.layerClient)),
   ),
@@ -154,7 +162,7 @@ const install = Command.make(
   },
   ({ email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* Postgres.migrations;
+      yield* Migrations.run;
       const admin = { name, email, password: yield* newPassword };
       const isNew = yield* Installations.install(Installation.make({ ...company, admin }));
       const { url } = yield* Site;
@@ -187,6 +195,66 @@ const receive = Command.make("receive", {}, () =>
   Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
 ).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
+/** Says of each plugin whether it loads, and why not. */
+const pluginsReport = Effect.flatMap(Installed.all, (candidates) =>
+  Effect.forEach(Loader.found(candidates), ({ name, origin, problems, source, version }) =>
+    Console.log(
+      Array.join(
+        [
+          `${name} ${version} (${source}, ${origin}): ${Array.isReadonlyArrayEmpty(problems) ? "loads" : "cannot be loaded"}`,
+          ...Array.map(problems, (problem) => `  ${problem}`),
+        ],
+        "\n",
+      ),
+    ),
+  ),
+);
+
+const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
+  Command.withDescription("Say of each plugin whether it loads, and why not"),
+  Command.withSubcommands([
+    Command.make("install", {}, () => Effect.andThen(Installed.install, pluginsReport)).pipe(
+      Command.withDescription("Install the npm packages that WSCTL_PLUGINS names, without running their scripts"),
+    ),
+    Command.make(
+      "new",
+      {
+        name: Argument.String("name").pipe(Argument.withSchema(ModuleName)),
+        authority: Flag.Boolean("authority").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a tax authority"),
+        ),
+        gateway: Flag.Boolean("gateway").pipe(
+          Flag.withDefault(false),
+          Flag.withDescription("One that brings a payment provider"),
+        ),
+      },
+      ({ name, ...brings }) =>
+        Effect.gen(function* () {
+          const [kind, ...others] = Array.filter(Scaffold.kinds, (one) => brings[one]);
+          if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
+            return yield* new Ending.Ended({
+              code: Ending.codes.usage,
+              says: "Say what it is to bring: either --authority or --gateway.",
+            });
+          }
+          const path = yield* Path.Path;
+          const into = yield* Scaffold.make(name, kind, path.resolve(".")).pipe(
+            Effect.catchReason("PlatformError", "AlreadyExists", () =>
+              Effect.fail(
+                new Ending.Ended({
+                  code: Ending.codes.refused,
+                  says: `There is something called ${name} here already.`,
+                }),
+              ),
+            ),
+          );
+          return yield* Console.log(`${into} has a plugin to go on from. Run pnpm test there.`);
+        }),
+    ).pipe(Command.withDescription("Write a plugin to go on from into a new folder, with a test that passes")),
+  ]),
+);
+
 const keygen = Command.make("keygen", {}, () =>
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)).pipe(
     Effect.flatMap((key) => Console.log(Base64.encode(key))),
@@ -195,7 +263,7 @@ const keygen = Command.make("keygen", {}, () =>
 
 Command.make("wsctl").pipe(
   Command.withDescription(packageJson.description),
-  Command.withSubcommands([serve, migrate, install, doctor, status, recover, receive, keygen]),
+  Command.withSubcommands([serve, migrate, install, doctor, status, recover, receive, plugins, keygen]),
   Command.provide(Ending.traces),
   Command.run({ version: packageJson.version }),
   Ending.plainly,

@@ -117,6 +117,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   optionGroup: "grupo de opções",
   order: "pedido",
   orderLabel: "status de pedido",
+  plugin: "plugin",
   picture: "imagem",
   product: "produto",
   productGroup: "grupo de produtos",
@@ -174,6 +175,8 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.money(amount)} do pagamento ${reference} da fatura ${number} convertido em crédito`,
   ChargeFailed: ({ invoice: number, gateway, reason }) =>
     `Falha na cobrança da fatura ${number} via ${gateway}: ${reason}`,
+  RefundFailed: ({ gateway, payment, refund, reason }) =>
+    `Falha no reembolso ${refund} do pagamento ${payment} via ${gateway}: ${reason}`,
   MoneyReceived: ({ amount, gateway, reference }) =>
     `${format.money(amount)} recebidos sem fatura por ${gateway} (${reference})`,
   MoneyPaidOut: ({ amount, gateway, reference }) =>

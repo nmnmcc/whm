@@ -233,7 +233,7 @@ export const OrderForms = Html.component({
                       none: domain.byHand,
                       options: Array.map(RegistrarName.literals, (value) => ({
                         value,
-                        label: moduleName(value, words.messages),
+                        label: moduleName(value, words.naming),
                       })),
                     }),
                   ),

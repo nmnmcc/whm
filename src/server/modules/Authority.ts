@@ -1,10 +1,10 @@
-/** What wsctl asks of a tax authority. */
-import { Context, Effect, type Schema } from "effect";
+/** What wsctl asks of a tax authority, which a plugin brings. */
+import { Context, type Effect } from "effect";
 
-import { authorities, type AuthorityName, type AuthoritySettings } from "#domain/Modules";
+import type { ModuleName } from "#domain/Modules";
 import type { TaxIdCheck, VatNumber } from "#domain/TaxId";
 
-import { discreet, settingsIn } from "./Discretion.ts";
+import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 export type Finding = Pick<TaxIdCheck, "address" | "isValid" | "name" | "reference">;
@@ -24,19 +24,16 @@ export interface Authority {
   readonly check: (number: VatNumber, asker: VatNumber | null) => Effect.Effect<Finding, ModuleError>;
 }
 
-/** How the core reaches an authority of any kind. */
-export interface AuthorityDriver {
-  readonly open: (settings: Schema.Json) => Effect.Effect<Authority, ModuleError>;
+/** What an authority is, apart from its account. */
+export interface Nature {
+  /** The prefixes of the numbers that it knows, such as `GB`. */
+  readonly prefixes: ReadonlyArray<string>;
 }
 
-/** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends AuthorityName>(
-  name: Name,
-  open: (settings: AuthoritySettings<Name>) => Authority,
-): AuthorityDriver => ({
-  open: (settings) => Effect.map(settingsIn(authorities[name].settings, settings), (own) => discreet(open(own), own)),
-});
+/** A tax authority of a plugin. */
+export type AuthorityModule = Module<Nature, Authority>;
 
-export class Authorities extends Context.Service<Authorities, Readonly<Record<AuthorityName, AuthorityDriver>>>()(
+/** The tax authorities of the plugins that are loaded, by their names. */
+export class Authorities extends Context.Service<Authorities, ReadonlyMap<ModuleName, AuthorityModule>>()(
   "wsctl/server/modules/Authorities",
 ) {}

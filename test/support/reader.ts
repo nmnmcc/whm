@@ -45,6 +45,7 @@ const site: SiteView = {
   phonePin: false,
   signInWith: [],
   staffReset: false,
+  modules: {},
   einvoices: { usual: "pdf", offered: ["pdf"] },
 };
 

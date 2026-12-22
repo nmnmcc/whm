@@ -89,7 +89,7 @@ group("A description", () => {
       "einvoice_seller_contact",
     );
     assert.strictEqual(
-      refusal({ ...invoice, payment: { gateway: "banktransfer", account: "", bic: "" } }),
+      refusal({ ...invoice, payment: { means: "transfer", account: "", bic: "" } }),
       "einvoice_payment",
     );
     const peppol = sample("peppol", "invoice");

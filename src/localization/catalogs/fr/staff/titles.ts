@@ -136,6 +136,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "Protection contre les robots",
   IdentityProviders: "Connexion par d’autres services",
   Applications: "Applications",
+  Plugins: "Extensions",
   UnionTaxRules: "Règles de l’Union européenne",
   Authorities: "Administrations fiscales",
   AccessPoints: "Points d’accès Peppol",

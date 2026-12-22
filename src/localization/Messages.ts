@@ -351,10 +351,8 @@ interface Explained {
   readonly help: string;
 }
 
-/** What panels, registrars and payment processors have to be told. */
+/** What panels and registrars have to be told. Plugins bring the words of their modules. */
 export interface ModuleWords {
-  /** What paying by bank transfer is called. The other ways to pay have a name of their own. */
-  readonly bankTransfer: string;
   readonly setting: Names<SettingName>;
   readonly help: Names<ExplainedSetting>;
   /** The kinds of guests of a hypervisor, and of virtualization. */
@@ -467,10 +465,10 @@ export interface Messages {
 }
 
 /** What the pages for customers and those for staff have in common. */
-export interface SharedMessages
-  extends
-    Pick<Messages, "credit" | "denial" | "document" | "rule" | "statement" | "suspension" | "vocabulary">,
-    Pick<ModuleWords, "bankTransfer"> {
+export interface SharedMessages extends Pick<
+  Messages,
+  "credit" | "denial" | "document" | "rule" | "statement" | "suspension" | "vocabulary"
+> {
   readonly common: Common;
   readonly entrance: Entrance;
   /** What can be done to a virtual machine. */

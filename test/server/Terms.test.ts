@@ -5,9 +5,9 @@ import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { ServiceEdit } from "#domain/Services";
 import { Database } from "#server/database/Database";
 import type * as tables from "#server/database/schema/index";
-import * as Modules from "#server/Modules";
 import { inquiry } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import * as Provisioning from "#server/Provisioning";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
@@ -200,7 +200,7 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
 
   test.effect("keeps how its customer likes to pay, as long as everything on an invoice agrees", () =>
     Effect.gen(function* () {
-      yield* Modules.saveGateway({
+      yield* Payments.saveGateway({
         name: "banktransfer",
         enabled: true,
         settings: { instructions: { en: "Send it." } },

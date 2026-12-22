@@ -216,6 +216,7 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.mails),
     Layer.provideMerge(Layer.merge(Elsewhere.layer, Internet.layer(Effect.succeed(Internet.sample)))),
     Layer.provideMerge(Program.core),
+    Layer.provideMerge(Elsewhere.plugins),
     Layer.provideMerge(
       Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database, RateLimiter.layerStoreMemory),
     ),

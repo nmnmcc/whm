@@ -8,6 +8,7 @@ import { Component } from "effect/ui";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Reading, SiteView } from "#domain/Site";
 import type { CountryCode } from "#domain/Text";
+import type { Naming } from "#localization/Cells";
 import type { SharedMessages } from "#localization/Messages";
 import * as Reader from "#localization/Words";
 
@@ -23,6 +24,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly companyCountry: CountryCode | null;
   /** How long a password has to be that someone chooses here. */
   readonly passwordLength: number;
+  /** What names the modules of plugins that payments and answers name. */
+  readonly naming: Naming;
 }
 
 export const Words = Component.define({
@@ -35,11 +38,15 @@ export const Words = Component.define({
   }),
   model: Schema.Null,
   message: Schema.Never,
-  shares: ({ props: { messages, openedAt, reading, site } }): Wording => ({
-    ...Reader.make(reading, site, messages),
-    openedAt,
-    today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
-    companyCountry: site.companyCountry,
-    passwordLength: site.passwordLength,
-  }),
+  shares: ({ props: { messages, openedAt, reading, site } }): Wording => {
+    const reader = Reader.make(reading, site, messages);
+    return {
+      ...reader,
+      openedAt,
+      today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+      companyCountry: site.companyCountry,
+      passwordLength: site.passwordLength,
+      naming: { modules: site.modules, translate: reader.translate },
+    };
+  },
 }).make({ init: () => null, update: ($) => $.model });

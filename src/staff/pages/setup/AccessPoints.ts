@@ -7,10 +7,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { accessPoints, AccessPointInput, AccessPointName, fieldsOf } from "#domain/Modules";
+import { accessPoints, AccessPointInput, AccessPointName, fieldsOf, ModuleSettings } from "#domain/Modules";
 
 import { commands, queries } from "../../Client.ts";
-import { type Inputs, ModuleSettings } from "../../ModuleFields.ts";
+import { catalogued } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
@@ -36,11 +36,11 @@ const AccessPointForm = Form.make("AccessPointForm", {
   forget: withoutSecrets,
 });
 
-const inputs: Readonly<Record<AccessPointName, Inputs>> = {
+const fields = {
   einvoicebe: fieldsOf(accessPoints.einvoicebe.settings),
 };
 
-const labelOf = (name: AccessPointName) => accessPoints[name].label;
+const labelOf = ({ name }: { readonly name: AccessPointName }) => accessPoints[name].label;
 
 const { AccessPoints: address } = Router.navigable(StaffRoute);
 
@@ -60,6 +60,7 @@ export const AccessPoints = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.setup.accessPoints;
+      const inputsOf = (name: AccessPointName) => catalogued(texts, name, fields[name]);
       return Page(h, {
         props: { title: texts.titles.AccessPoints },
         view: (page) =>
@@ -70,18 +71,18 @@ export const AccessPoints = Html.component({
                 h.p.class("narrow").children(own.intro),
                 Accounts(h, texts, accounts, {
                   label: labelOf,
-                  about: own.about,
+                  about: ({ name }) => own.about[name],
                   icon: "send",
                   edit: h.props.route.search.edit,
                   href: (edit) => StaffRoute.AccessPoints.href({ search: { edit } }),
                   form: (account) =>
                     AccessPointForm(h, {
-                      props: { subject: null, initial: valuesOf(account, inputs[account.name]) },
+                      props: { subject: null, initial: valuesOf(account, inputsOf(account.name)) },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         AccountInputs(h, words, texts, form, {
                           account,
-                          inputs: inputs[account.name],
+                          inputs: inputsOf(account.name),
                           enabled: { label: own.use, hint: own.useHint },
                           href: StaffRoute.AccessPoints.href(),
                         }),

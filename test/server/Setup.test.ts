@@ -5,12 +5,13 @@ import { Price } from "#domain/Amount";
 import { GatewayView, RegistrarView } from "#domain/Modules";
 import { Fingerprint, ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
-import { HostName } from "#domain/Text";
-import { Database, Writer } from "#server/database/Database";
+import { CurrencyCode, HostName } from "#domain/Text";
+import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, Office, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Provisioning from "#server/Provisioning";
 import { Vault } from "#server/security/Vault";
 import * as Servers from "#server/Servers";
@@ -208,19 +209,34 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
     Effect.gen(function* () {
       const gateways = yield* inquiry(Modules.gatewayList);
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(GatewayView)), exact)(gateways);
-      assert.deepStrictEqual(gateways, [
-        { name: "authorizenet", enabled: false, settings: null, secrets: [] },
-        { name: "banktransfer", enabled: false, settings: null, secrets: [] },
-        { name: "gocardless", enabled: false, settings: null, secrets: [] },
-        { name: "mollie", enabled: false, settings: null, secrets: [] },
-        { name: "paypal", enabled: false, settings: null, secrets: [] },
-        {
-          name: "stripe",
-          enabled: true,
-          settings: { keepMethods: true, publishableKey: "" },
-          secrets: ["secretKey", "webhookSecret"],
-        },
-      ]);
+      assert.deepStrictEqual(
+        Array.map(gateways, ({ enabled, name, plugin, secrets, settings }) => ({
+          name,
+          plugin,
+          enabled,
+          settings,
+          secrets,
+        })),
+        [
+          { name: "banktransfer", plugin: "bank-transfer", enabled: false, settings: null, secrets: [] },
+          {
+            name: "stripe",
+            plugin: "stripe",
+            enabled: true,
+            settings: { keepMethods: true, publishableKey: "" },
+            secrets: ["secretKey", "webhookSecret"],
+          },
+          { name: "paypal", plugin: "paypal", enabled: false, settings: null, secrets: [] },
+          { name: "gocardless", plugin: "gocardless", enabled: false, settings: null, secrets: [] },
+          { name: "mollie", plugin: "mollie", enabled: false, settings: null, secrets: [] },
+          { name: "authorizenet", plugin: "authorize-net", enabled: false, settings: null, secrets: [] },
+          { name: "alipay", plugin: "alipay", enabled: false, settings: null, secrets: [] },
+          { name: "alipay-global", plugin: "alipay-global", enabled: false, settings: null, secrets: [] },
+          { name: "wechat-pay", plugin: "wechat-pay", enabled: false, settings: null, secrets: [] },
+          { name: "wechat-pay-global", plugin: "wechat-pay", enabled: false, settings: null, secrets: [] },
+          { name: "unionpay", plugin: "unionpay", enabled: false, settings: null, secrets: [] },
+        ],
+      );
       const registrars = yield* inquiry(Modules.registrarList);
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(RegistrarView)), exact)(registrars);
       World.isWith(registrars[1], { name: "namesilo", settings: { sandbox: false }, secrets: ["apiKey"] });
@@ -230,7 +246,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
   test.effect("keep the secrets that a form leaves out, and need each of them once", () =>
     Effect.gen(function* () {
       const settings = { keepMethods: false, publishableKey: "", secretKey: Redacted.make("sk_new") };
-      yield* Modules.saveGateway({ name: "stripe", enabled: false, settings });
+      yield* Payments.saveGateway({ name: "stripe", enabled: false, settings });
       const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       assert.deepStrictEqual(Option.getOrNull(stored), {
         enabled: false,
@@ -245,6 +261,12 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       } as const;
       const refused = yield* Effect.flip(Modules.saveRegistrar(namecheap));
       World.isWith(refused, { rule: "module_settings_incomplete" });
+      // A plugin names the settings that are wrong.
+      const transfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: {} });
+      World.isWith(yield* Effect.flip(transfer), {
+        rule: "module_settings_incomplete",
+        detail: "Payment instructions",
+      });
     }),
   );
 
@@ -253,34 +275,34 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const { calls, trouble } = yield* World.Outside;
       const given = { name: "stripe", settings: { keepMethods: false, publishableKey: "" } } as const;
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong key." }));
-      World.isWith(yield* Effect.flip(Modules.saveGateway({ ...given, enabled: true })), { detail: "Wrong key." });
+      World.isWith(yield* Effect.flip(Payments.saveGateway({ ...given, enabled: true })), { detail: "Wrong key." });
       const before = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       World.isWith(Option.getOrThrow(before).settings, { keepMethods: true });
 
-      yield* Modules.saveGateway({ ...given, enabled: false });
+      yield* Payments.saveGateway({ ...given, enabled: false });
       const after = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       World.isWith(Option.getOrThrow(after).settings, { keepMethods: false });
 
       yield* Ref.set(trouble, undefined);
-      yield* Modules.saveGateway({ ...given, enabled: true });
+      yield* Payments.saveGateway({ ...given, enabled: true });
       const namesilo = { name: "namesilo", enabled: true, settings: { sandbox: true } } as const;
       yield* Modules.saveRegistrar(namesilo);
       assert.deepStrictEqual(yield* Ref.get(calls), ["trial", "check"]);
     }),
   );
 
-  test.effect("are filled in anew if what is stored does not fit any more", () =>
+  test.effect("are switched on only if they take a currency that is on offer", () =>
     Effect.gen(function* () {
-      const sealed = yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(`{"key":"old"}`)));
-      yield* operation(
-        Writer.use((writer) =>
-          writer
-            .insert(tables.settings)
-            .values({ key: "gateway:paypal", value: { enabled: true, sealed: sealed.toBase64() } }),
-        ),
-      );
-      const paypal = Array.findFirst(yield* inquiry(Modules.gatewayList), ({ name }) => name === "paypal");
-      assert.deepStrictEqual(paypal, Option.some({ name: "paypal", enabled: false, settings: null, secrets: [] }));
+      const given = { name: "stripe", settings: { keepMethods: true, publishableKey: "" } };
+      const inEuros = World.stripeWith({ currencies: [CurrencyCode.make("EUR"), CurrencyCode.make("GBP")] });
+      World.isWith(yield* Effect.flip(inEuros(Payments.saveGateway({ ...given, enabled: true }))), {
+        rule: "gateway_currencies",
+        detail: "EUR, GBP",
+      });
+      yield* inEuros(Payments.saveGateway({ ...given, enabled: false }));
+      const inYen = World.stripeWith({ currencies: [CurrencyCode.make("EUR"), CurrencyCode.make("JPY")] });
+      yield* inYen(Payments.saveGateway({ ...given, enabled: true }));
+      World.isWith(Option.getOrUndefined(yield* inquiry(Modules.settingsOf("gateway:stripe"))), { enabled: true });
     }),
   );
 });

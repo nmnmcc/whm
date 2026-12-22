@@ -12,6 +12,7 @@ import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import { queue } from "#server/Program";
 import * as Templates from "#server/Templates";
 
@@ -46,16 +47,12 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         { _tag: "OneStepOnly", admins: 1 },
       ]);
 
+      // Payment providers say themselves whether they are for tests, as their plugins test.
       yield* operation(
-        Modules.saveGateway({
-          name: "stripe",
+        Modules.saveRegistrar({
+          name: "namesilo",
           enabled: true,
-          settings: {
-            keepMethods: true,
-            publishableKey: "",
-            secretKey: Redacted.make("sk_test_1"),
-            webhookSecret: Redacted.make("whsec_1"),
-          },
+          settings: { apiKey: Redacted.make("key"), sandbox: true },
         }),
       );
       yield* operation(Failures.record({ _tag: "Daily", day }, "", { _tag: "Elsewhere", detail: "" }));
@@ -149,7 +146,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         ),
       );
       const settings = { keepMethods: false, publishableKey: "" };
-      yield* operation(Modules.saveGateway({ name: "stripe", enabled: false, settings }));
+      yield* operation(Payments.saveGateway({ name: "stripe", enabled: false, settings }));
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);
       yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.setRules({
@@ -165,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         },
       });
       yield* operation(
-        Modules.saveGateway({
+        Payments.saveGateway({
           name: "banktransfer",
           enabled: true,
           settings: { instructions: { en: "Send it to us." } },

@@ -4,6 +4,7 @@ import { Array, Console, DateTime, Effect, Layer, Logger, Schema, String } from 
 import { Command, Flag } from "effect/cli";
 
 import { type Check, type Finding, Examination, type Health as State, Status } from "#domain/Health";
+import { resolve } from "#domain/Translated";
 import { texts } from "#localization/catalogs/en/staff/index";
 import { findingText } from "#localization/Findings";
 import * as Format from "#localization/Format";
@@ -12,17 +13,23 @@ import * as Ground from "#server/Ground";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Smtp from "#server/mail/Smtp";
+import * as Migrations from "#server/Migrations";
+import * as Modules from "#server/Modules";
+import * as Undici from "#server/modules/Undici";
 import { inquiry } from "#server/Operation";
+import * as Installed from "#server/plugins/Installed";
 import * as Program from "#server/Program";
 import * as Requirements from "#server/Requirements";
+import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
 const looking = Layer.mergeAll(Ground.layer, Jobs.layer).pipe(
-  Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Program.queueAsItIs, Postgres.layer)),
-  Layer.provideMerge(Postgres.layerClient),
+  Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Program.queueAsItIs, Installed.layer)),
+  Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
+  Layer.provideMerge(Layer.merge(Reach.layer, Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.
   Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
 );
@@ -45,12 +52,24 @@ const answer = <A, I>(schema: Schema.Codec<A, I>, value: A) =>
 const attention = (findings: ReadonlyArray<Finding>) =>
   Array.isReadonlyArrayEmpty(findings) ? Effect.void : Effect.fail(new Ended({ code: codes.attention }));
 
+/** What findings say in English, as everything of the command line. */
+const saying = Effect.gen(function* () {
+  const modules = yield* Modules.named;
+  return findingText(texts, yield* format, { modules, translate: (text) => resolve(text, ["en"]) });
+});
+
 const checksOf = Effect.fnUntraced(function* ({ findings, fine }: State) {
-  const said = findingText(texts, yield* format);
+  const said = yield* saying;
   return [
     ...Array.map(findings, (finding): Check => ({ name: finding._tag, ok: false, says: said(finding) })),
     ...Array.map(fine, (name): Check => ({ name, ok: true, says: own.check[name] })),
   ];
+});
+
+/** What there is to say of an installation that could run. */
+const looked = Effect.gen(function* () {
+  const state = yield* inquiry(Health.state);
+  return { findings: state.findings, checks: yield* checksOf(state) };
 });
 
 export const doctor = Command.make("doctor", { json }, (asked) =>
@@ -59,11 +78,9 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
     const lacks = Array.filter(needed, ({ ok }) => !ok);
     // Only an installation that could run can tell how it is.
     const state = Array.isReadonlyArrayEmpty(lacks)
-      ? yield* Effect.scoped(
-          Effect.flatMap(Layer.build(looking), (context) => Effect.provideContext(inquiry(Health.state), context)),
-        )
+      ? yield* Effect.scoped(Effect.flatMap(Layer.build(looking), (context) => Effect.provideContext(looked, context)))
       : null;
-    const checks = [...needed, ...(state === null ? [] : yield* checksOf(state))];
+    const checks = [...needed, ...(state === null ? [] : state.checks)];
     if (asked.json) yield* answer(Examination, { checks });
     else {
       yield* Console.log(Array.join(Array.map(checks, line), "\n"));
@@ -79,7 +96,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
 
 /** What runs and how it is, as far as the tables can tell it. */
 const statusOf = Effect.gen(function* () {
-  const migrations = yield* Postgres.progress;
+  const migrations = yield* Migrations.progress;
   return Array.isReadonlyArrayEmpty(migrations.pending)
     ? { ...(yield* inquiry(Health.state)), migrations }
     : { program: yield* Health.program, migrations };
@@ -105,7 +122,7 @@ const written = Effect.fnUntraced(function* (status: Status) {
   ] as const;
   if (!("vitals" in status)) return `${table(general)}\n\n${line(Requirements.ofProgress(migrations))}`;
   const { fine: _, findings, vitals } = status;
-  const said = findingText(texts, yield* format);
+  const said = yield* saying;
   const moment = (at: DateTime.Utc | null, never: string) => (at === null ? never : instantWithZone(at));
   return `${table([
     ...general,

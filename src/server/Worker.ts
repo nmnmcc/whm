@@ -9,8 +9,8 @@ import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob, type Trouble } from "#domain/Job";
-import { authorities, gateways } from "#domain/Modules";
 import { isHandWork } from "#domain/Todos";
+import { moduleName } from "#localization/Cells";
 
 import { Actor, system } from "./Actor.ts";
 import * as Automation from "./Automation.ts";
@@ -25,10 +25,12 @@ import * as Hosted from "./Hosted.ts";
 import { Jobs, type Lane, maxAttempts, Unsettled } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
+import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, ofAccount, office, onItsOwn, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, office, officeWording, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
+import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
@@ -82,6 +84,7 @@ const perform = Job.match({
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
+  Hear: ({ activityId, plugin }) => Listening.hear(plugin, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
@@ -116,8 +119,11 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   const trouble = troubleOf(cause);
   if (Schema.is(Refused)(error)) {
     const { rule } = error;
+    // What a rule refuses a plugin is for its makers to see, whichever it is.
     const isSettled =
-      Array.contains(settled, rule) && (rule !== "gateway_disabled" || job._tag === "Charge" || job._tag === "Forget");
+      job._tag !== "Hear" &&
+      Array.contains(settled, rule) &&
+      (rule !== "gateway_disabled" || job._tag === "Charge" || job._tag === "Forget");
     return isSettled ? { _tag: "Settled" } : { _tag: rule === "action_in_progress" ? "Again" : "GivenUp", trouble };
   }
   if (Schema.is(ModuleError)(error)) {
@@ -125,6 +131,14 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   }
   return { _tag: "Again", trouble };
 };
+
+/** What staff call a module of a plugin. */
+const nameOf = (module: string) =>
+  inquiry(
+    Effect.map(Effect.all([officeWording, Modules.named]), ([{ translate }, modules]) =>
+      moduleName(module, { modules, translate }),
+    ),
+  );
 
 /** What a job is about, in a word that staff know it by. */
 const subjectOf = Job.match({
@@ -136,11 +150,12 @@ const subjectOf = Job.match({
     }),
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
-  Forget: ({ gateway }) => Effect.succeed(gateways[gateway].label),
+  Forget: ({ gateway }) => nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
+  Hear: ({ plugin }) => Effect.succeed(plugin),
   TaxId: ({ number }) => Effect.succeed(number),
-  TaxIds: ({ authority }) => Effect.succeed(authorities[authority].label),
+  TaxIds: ({ authority }) => nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
@@ -186,13 +201,16 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   return { subject, failure };
 });
 
-/** Does a job. It fails only if it shall be tried again. */
+/**
+ * Does a job. It fails only if it shall be tried again. A worker that is
+ * stopped comes to none of the handlers, so an interruption that one sees is
+ * the job's own, as what a plugin gives may interrupt itself.
+ */
 export const handle = (job: Job, attempt: number) =>
   perform(job).pipe(
     Effect.as("done" as const),
     Effect.catchCause(
       Effect.fnUntraced(function* (cause) {
-        if (Cause.hasInterruptsOnly(cause)) return yield* Effect.interrupt;
         const verdict = judge(job, cause);
         if (verdict._tag === "Settled") return "done" as const;
         // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
@@ -221,6 +239,7 @@ const workers: ReadonlyArray<readonly [Lane, number]> = [
   ["intake", 2],
   ["mail", 4],
   ["news", 4],
+  ["plugins", 4],
   ["upkeep", 2],
   ["work", 8],
 ];
@@ -231,9 +250,8 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
     .take(lane)(handle)
     .pipe(
       Effect.catchTag("Unsettled", () => Effect.sleep("1 second")),
-      Effect.catchCauseIf(
-        (cause) => !Cause.hasInterruptsOnly(cause),
-        (cause) => Effect.andThen(Effect.logError("A job could not be taken up", cause), Effect.sleep("1 second")),
+      Effect.catchCause((cause) =>
+        Effect.andThen(Effect.logError("A job could not be taken up", cause), Effect.sleep("1 second")),
       ),
       Effect.forever,
     );

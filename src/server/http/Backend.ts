@@ -23,8 +23,14 @@ import * as Protocol from "./Protocol.ts";
 /** What comes with each request. */
 type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
 
-/** What others than the pages and programs call has no part in the contract. */
-const besides = [...Gateways.routes, MailConsent.route];
+/**
+ * What others than the pages and programs call has no part in the contract.
+ * So each of these answers itself whatever can go wrong, apart from a request
+ * that cannot be read.
+ */
+const besides = [...Gateways.routes, MailConsent.route] satisfies ReadonlyArray<
+  HttpRouter.Route<HttpServerError.HttpServerError, unknown>
+>;
 
 const contracted = Array.empty<Protocol.Known>();
 HttpApi.reflect(Contract, {

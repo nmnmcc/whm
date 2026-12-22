@@ -144,6 +144,9 @@ export const rule: Messages["rule"] = {
   draft_keeps_no_line: "Pelo menos um item precisa ficar neste rascunho.",
   email_not_verified: "Confirme primeiro o seu endereço de e-mail.",
   gateway_disabled: "Esta forma de pagamento não está disponível.",
+  gateway_currency: "Esta forma de pagamento não aceita a moeda da fatura.",
+  gateway_currencies:
+    "O provedor não aceita nenhuma das suas moedas. Adicione primeiro, em Moedas, uma que ele aceite.",
   invitation_not_open: "Este contato não tem convite pendente.",
   in_use: "Este item ainda está em uso e não pode ser excluído.",
   in_progress: "A mesma solicitação já chegou e ainda está sendo processada. Tente de novo daqui a pouco.",
@@ -179,6 +182,7 @@ export const rule: Messages["rule"] = {
   module_unavailable: "O painel, o registrador, o servidor de e-mail ou o armazenamento não oferece esta operação.",
   module_unreachable:
     "Não foi possível conectar ao painel, ao registrador, ao provedor de pagamento, ao servidor de e-mail ou ao armazenamento. Tente novamente mais tarde.",
+  plugin_refused: "Um plugin não permite isso. Nada foi alterado.",
   hook_not_encrypted: "O endereço precisa começar com https://.",
   only_staff: "Só nós podemos fazer isso por você. Escreva para nós.",
   number_given: "Este número, ou um maior, já foi usado. Os números só aumentam.",

@@ -728,16 +728,11 @@ export const settings: Messages["settings"] = {
 };
 
 export const modules: Messages["modules"] = {
-  bankTransfer: "Virement bancaire",
   setting: {
-    accessToken: "Jeton d’accès",
     account: "Compte",
     apiKey: "Clé API",
-    apiLoginId: "Identifiant de connexion API",
     apiUser: "Utilisateur de l’API",
     bridge: "Pont réseau",
-    clientId: "Identifiant client",
-    clientSecret: "Secret client",
     clientIp: "Adresse IP de ce serveur",
     clone: "Machine virtuelle à cloner",
     cloudInit: "Utiliser cloud-init",
@@ -753,17 +748,14 @@ export const modules: Messages["modules"] = {
     startup: "Commande de démarrage",
     swapMegabytes: "Swap (Mo)",
     cores: "Cœurs de processeur",
-    currency: "Devise",
     customerId: "Numéro de client",
     dedicatedIp: "Adresse IP dédiée",
     diskGigabytes: "Disque (Go)",
     guest: "Type d’invité",
-    instructions: "Instructions de paiement",
     ip: "Adresse IP",
     image: "Image",
     ips: "Adresses IPv4",
     keepDns: "Conserver la zone DNS",
-    keepMethods: "Enregistrer les moyens de paiement pour les renouvellements",
     location: "Emplacement",
     locationId: "Identifiant de l’emplacement",
     memoryMegabytes: "Mémoire (Mo)",
@@ -776,7 +768,6 @@ export const modules: Messages["modules"] = {
     planId: "Identifiant du plan",
     planName: "Nom du plan",
     projectId: "Identifiant du projet",
-    publishableKey: "Clé publiable",
     serverType: "Type de serveur",
     reseller: "Compte revendeur",
     resellerAccounts: "Comptes du revendeur",
@@ -785,27 +776,13 @@ export const modules: Messages["modules"] = {
     oversell: "Survente",
     resellerId: "Numéro de revendeur",
     sandbox: "Environnement de test",
-    secret: "Secret",
-    secretKey: "Clé secrète",
     serverId: "Identifiant du serveur",
     start: "Démarrer après la création",
     storage: "Stockage",
     template: "Modèle de conteneur",
     virtualization: "Virtualisation",
-    transactionKey: "Clé de transaction",
-    webhookId: "Identifiant du webhook",
-    webhookSecret: "Clé de signature du webhook",
   },
   help: {
-    "authorizenet.apiLoginId":
-      "Dans la Merchant Interface, sous Account › Settings › API Credentials and Keys, avec une nouvelle clé de transaction.",
-    "authorizenet.currency":
-      "La seule devise de votre compte chez Authorize.net. Les factures dans une autre devise ne peuvent être payées ainsi que si ce moyen les convertit.",
-    "authorizenet.keepMethods":
-      "Les cartes et comptes bancaires enregistrés sont conservés dans des profils clients chez Authorize.net, et les renouvellements sont alors prélevés automatiquement.",
-    "authorizenet.sandbox": "Utilise apitest.authorize.net, qui demande un compte distinct.",
-    "banktransfer.instructions":
-      "Banque, titulaire, IBAN ou numéro de compte, et tout ce qui est nécessaire pour effectuer le virement.",
     "cpanel.dedicatedIp": "Chaque compte reçoit une adresse IP libre du serveur.",
     "cpanel.keepDns":
       "À la suppression du compte, son domaine reste dans le DNS du serveur, par exemple pour des e-mails hébergés ailleurs.",
@@ -821,24 +798,13 @@ export const modules: Messages["modules"] = {
       "Les clients peuvent créer et gérer leurs propres comptes. Le forfait est alors un forfait revendeur, et l’adresse IP reste vide.",
     "enhance.plan":
       "Nom d’un plan d’hébergement de votre organisation dans Enhance. Il contient toutes les limites de l’abonnement.",
-    "gocardless.accessToken": "Un jeton d’accès de GoCardless avec accès en lecture et en écriture.",
-    "gocardless.sandbox": "Utilise api-sandbox.gocardless.com, qui demande un compte distinct.",
-    "gocardless.webhookSecret":
-      "Créez chez GoCardless un endpoint de webhook avec l’adresse ci-dessus. Copiez ensuite son secret.",
     "hestiacp.ip": "Laissez ce champ vide pour que HestiaCP choisisse l’adresse.",
     "hestiacp.package": "Nom d’un forfait dans HestiaCP. Il contient toutes les limites du compte.",
     "hetzner.image": "L’image à partir de laquelle les machines sont créées et réinstallées, par exemple ubuntu-24.04.",
     "hetzner.location": "L’endroit où les machines sont créées, par exemple nbg1.",
     "hetzner.serverType": "Par exemple cpx22. Une machine en reçoit ses cœurs, sa mémoire et son disque.",
-    "hmrc.clientId":
-      "Dans le Developer Hub de HMRC, dans votre application, avec le secret. Elle a besoin de l’API « Check a UK VAT number », version 2.",
-    "hmrc.sandbox": "Utilise test-api.service.hmrc.gov.uk, qui ne connaît que des numéros fictifs.",
     "interworx.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
     "interworx.package": "Nom d’un forfait SiteWorx dans NodeWorx. Ses limites sont copiées dans le compte.",
-    "mollie.apiKey":
-      "Dans le tableau de bord de Mollie, sous Developers › API keys. Une clé de test, qui commence par test_, ne fait que des paiements d’essai.",
-    "mollie.keepMethods":
-      "Le premier paiement d’un client laisse un mandat chez Mollie, sur lequel les renouvellements sont ensuite prélevés automatiquement. Mollie ne propose alors que les façons de payer qu’il peut débiter à nouveau, et vérifie une carte ajoutée sans paiement par un paiement de zéro.",
     "namecheap.account":
       "Le compte dans lequel les domaines sont enregistrés. Laissez ce champ vide s’il s’agit de celui de l’utilisateur de l’API.",
     "namecheap.apiKey": "Dans votre compte Namecheap, sous Profile > Tools > API Access.",
@@ -847,11 +813,6 @@ export const modules: Messages["modules"] = {
     "namecheap.sandbox": "Utilise sandbox.namecheap.com, qui nécessite un compte distinct.",
     "namesilo.apiKey": "Dans votre compte NameSilo, sous API Manager. Limitez la clé à l’adresse IP de ce serveur.",
     "namesilo.sandbox": "Utilise ote.namesilo.com, qui nécessite une clé API distincte.",
-    "paypal.keepMethods":
-      "Les comptes PayPal que les clients autorisent sont conservés chez PayPal, et leurs renouvellements sont alors débités automatiquement. PayPal doit permettre à l’application d’enregistrer des moyens de paiement.",
-    "paypal.clientId": "Dans le PayPal Developer Dashboard, sous Apps & Credentials, avec le secret.",
-    "paypal.webhookId":
-      "Créez un webhook dans la même application avec l’adresse et les événements ci-dessus. Copiez ensuite son identifiant.",
     "plesk.ip": "Laissez ce champ vide pour utiliser l’adresse IP du serveur.",
     "plesk.reseller":
       "Les clients peuvent créer et gérer leurs propres clients. Le plan de service est alors un plan revendeur, et l’adresse IP reste vide.",
@@ -878,13 +839,6 @@ export const modules: Messages["modules"] = {
     "solusvm1.planName": "Le nom du plan dans SolusVM. Une machine en reçoit ses ressources.",
     "solusvm2.osId": "L’image de système d’exploitation à partir de laquelle les machines sont créées et réinstallées.",
     "solusvm2.projectId": "Un projet de l’utilisateur dont wsctl utilise le jeton. Toutes les machines y sont créées.",
-    "stripe.keepMethods":
-      "Les cartes et les comptes bancaires avec lesquels les clients paient sont enregistrés chez Stripe ; leurs renouvellements sont alors débités automatiquement.",
-    "stripe.publishableKey":
-      "À côté de la clé secrète, elle commence par pk_. Avec elle, les clients paient dans un formulaire de Stripe sur vos pages, avec tout ce que Stripe propose pour le montant et leur pays. Sans elle, ils paient sur une page de Stripe.",
-    "stripe.secretKey": "Dans le tableau de bord Stripe, sous Developers > API keys. Elle commence par sk_ ou rk_.",
-    "stripe.webhookSecret":
-      "Créez un point de terminaison de webhook dans le tableau de bord Stripe avec l’adresse et les événements ci-dessus. Copiez ensuite sa clé de signature, qui commence par whsec_.",
     "virtualizor.cores": "Laissez ce champ vide pour reprendre la valeur du plan.",
     "virtualizor.memoryMegabytes": "Laissez ce champ vide pour reprendre la valeur du plan.",
     "virtualizor.osId": "Le modèle de système d’exploitation à partir duquel les machines sont créées et réinstallées.",

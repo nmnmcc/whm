@@ -18,6 +18,8 @@ layer(NodeServices.layer)("The rules in the reference", (it) => {
       assert.include(rulesOf("staffBilling.adjustCredit"), "customers_credit_covers");
       // Both sides share what answers it.
       assert.include(rulesOf("self.changePassword"), "password_wrong");
+      // What takes part in it is not known there, but that it can refuse is.
+      assert.include(rulesOf("customers.erase"), "plugin_refused");
       // A product of the group needs it.
       assert.deepStrictEqual(rulesOf("catalog.removeGroup"), ["in_use"]);
       assert.deepStrictEqual(rulesOf("orders.list"), []);

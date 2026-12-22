@@ -18,6 +18,7 @@ import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as Erasure from "#server/Erasure";
 import * as Invoices from "#server/Invoices";
+import * as Modules from "#server/Modules";
 import { first, inquiry, known, Office, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Services from "#server/Services";
@@ -36,10 +37,11 @@ const tableOf = (name: ReportName, filter = {}, language: Language = "en") =>
     Effect.gen(function* () {
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
+      const modules = yield* Modules.named;
       const wording = wordingFor({ language, timeZone: null, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
-          Array.map(cells, (cell) => cellText(cell, wording)),
+          Array.map(cells, (cell) => cellText(cell, wording, modules)),
           " | ",
         ),
       );

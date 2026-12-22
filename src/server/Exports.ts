@@ -22,6 +22,7 @@ import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
+import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
@@ -237,6 +238,7 @@ const written = Effect.fnUntraced(function* (
       Array.map(columnsOf(wanted.kind, wanted.columns), ([column]) => wording.messages.report.column[column]),
       yield* rowsOf(wanted, ...only),
       wording,
+      yield* Modules.named,
     ),
   };
 });

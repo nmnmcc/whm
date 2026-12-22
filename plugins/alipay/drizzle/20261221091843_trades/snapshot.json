@@ -1,0 +1,156 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "54ed6bd2-4ac6-450d-a6a1-2082025e4bc1",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "alipay"
+      ],
+      "writes": [
+        "s|sch|alipay",
+        "n|sch|alipay",
+        "e|sch|alipay"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "alipay",
+        "trades"
+      ],
+      "writes": [
+        "s|tbl|alipay.trades",
+        "n|tbl|alipay.trades",
+        "e|tbl|alipay.trades",
+        "n|rel|alipay.trades",
+        "n|type|alipay.trades",
+        "n|rel|alipay.trades_pkey"
+      ],
+      "reads": [
+        "n|sch|alipay"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "alipay",
+        "trades",
+        "trades_payable_index"
+      ],
+      "writes": [
+        "s|idx|alipay.trades_payable_index",
+        "n|idx|alipay.trades_payable_index",
+        "e|idx|alipay.trades_payable_index",
+        "n|rel|alipay.trades_payable_index"
+      ],
+      "reads": [
+        "n|tbl|alipay.trades",
+        "n|sch|alipay",
+        "n|col|alipay.trades.payable"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "alipay",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "alipay",
+      "name": "trades",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "number",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "payable",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "amount",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "expires",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "trades_payable_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "payable",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "alipay",
+      "table": "trades",
+      "name": "trades_pkey",
+      "columns": [
+        "number"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

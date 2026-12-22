@@ -117,6 +117,7 @@ export const hooks: StaffTexts["hooks"] = {
     LateFeeAdded: "延滞料の追加",
     PaymentReceived: "入金",
     PaymentRefunded: "支払いの返金",
+    RefundFailed: "支払いの返金の失敗",
     PaymentCredited: "支払いの残高への振替",
     ChargeFailed: "自動決済の失敗",
     CreditAdjusted: "スタッフによる残高の調整",

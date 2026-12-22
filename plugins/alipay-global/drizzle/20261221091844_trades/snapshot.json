@@ -1,0 +1,370 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eee79fa1-71bb-4e9b-a2bf-77866fdc2694",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "alipay_global"
+      ],
+      "writes": [
+        "s|sch|alipay_global",
+        "n|sch|alipay_global",
+        "e|sch|alipay_global"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "alipay_global",
+        "charges"
+      ],
+      "writes": [
+        "s|tbl|alipay_global.charges",
+        "n|tbl|alipay_global.charges",
+        "e|tbl|alipay_global.charges",
+        "n|rel|alipay_global.charges",
+        "n|type|alipay_global.charges",
+        "n|rel|alipay_global.charges_pkey",
+        "n|rel|alipay_global.charges_trade_key"
+      ],
+      "reads": [
+        "n|sch|alipay_global"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "alipay_global",
+        "refunds"
+      ],
+      "writes": [
+        "s|tbl|alipay_global.refunds",
+        "n|tbl|alipay_global.refunds",
+        "e|tbl|alipay_global.refunds",
+        "n|rel|alipay_global.refunds",
+        "n|type|alipay_global.refunds",
+        "n|rel|alipay_global.refunds_pkey"
+      ],
+      "reads": [
+        "n|sch|alipay_global"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "alipay_global",
+        "trades"
+      ],
+      "writes": [
+        "s|tbl|alipay_global.trades",
+        "n|tbl|alipay_global.trades",
+        "e|tbl|alipay_global.trades",
+        "n|rel|alipay_global.trades",
+        "n|type|alipay_global.trades",
+        "n|rel|alipay_global.trades_pkey"
+      ],
+      "reads": [
+        "n|sch|alipay_global"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "alipay_global",
+        "trades",
+        "trades_payable_index"
+      ],
+      "writes": [
+        "s|idx|alipay_global.trades_payable_index",
+        "n|idx|alipay_global.trades_payable_index",
+        "e|idx|alipay_global.trades_payable_index",
+        "n|rel|alipay_global.trades_payable_index"
+      ],
+      "reads": [
+        "n|tbl|alipay_global.trades",
+        "n|sch|alipay_global",
+        "n|col|alipay_global.trades.payable"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "alipay_global",
+        "charges"
+      ],
+      "writes": [
+        "s|fk|alipay_global.charges.charges_trade_trades_id_fkey",
+        "n|fk|alipay_global.charges.charges_trade_trades_id_fkey",
+        "e|fk|alipay_global.charges.charges_trade_trades_id_fkey",
+        "n|con|alipay_global.charges.charges_trade_trades_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|alipay_global.charges",
+        "n|sch|alipay_global",
+        "n|tbl|alipay_global.trades",
+        "n|sch|alipay_global",
+        "n|col|alipay_global.charges.trade",
+        "n|col|alipay_global.trades.id",
+        "e|uniqueness|alipay_global.trades.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "alipay_global",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "alipay_global",
+      "name": "charges",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "alipay_global",
+      "name": "refunds",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "alipay_global",
+      "name": "trades",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "payable",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "units",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "trade",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "refunds",
+      "name": "request",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "refunds",
+      "name": "payment",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "payable",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "units",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "currency",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "expires",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "charge",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "trades_payable_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "payable",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "charges_trade_trades_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "trade"
+      ],
+      "schemaTo": "alipay_global",
+      "tableTo": "trades",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "charges_pkey",
+      "columns": [
+        "payable",
+        "units"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "refunds",
+      "name": "refunds_pkey",
+      "columns": [
+        "request"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "trades",
+      "name": "trades_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "alipay_global",
+      "table": "charges",
+      "name": "charges_trade_key",
+      "nameExplicit": false,
+      "columns": [
+        "trade"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    }
+  ]
+}

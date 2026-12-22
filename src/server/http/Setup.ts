@@ -10,6 +10,8 @@ import * as MailDomains from "../MailDomains.ts";
 import * as Modules from "../Modules.ts";
 import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Payments from "../Payments.ts";
+import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
 import * as Settings from "../Settings.ts";
@@ -45,8 +47,12 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     askConsent: ({ params }) => explained(inquiry(MailAccounts.ask(params.id))),
     testMailAccount: ({ params }) => explained(inquiry(MailAccounts.test(params.id))),
 
+    plugins: () => inquiry(Plugins.list),
+    switchPlugin: ({ params, payload }) => Plugins.switchTo(params.name, payload.enabled),
+    forgetRemains: ({ params }) => Plugins.forget(params),
+
     gateways: () => inquiry(Modules.gatewayList),
-    saveGateway: ({ payload }) => explained(Modules.saveGateway(payload)),
+    saveGateway: ({ payload }) => explained(Payments.saveGateway(payload)),
     ways: () => inquiry(Ways.list),
     saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
     registrars: () => inquiry(Modules.registrarList),

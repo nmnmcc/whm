@@ -7,4 +7,4 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 export const activityText = (
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   activity: Activity,
-): string => told(activity, texts, words.format);
+): string => told(activity, texts, words.format, words.naming);

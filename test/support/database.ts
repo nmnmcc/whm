@@ -6,6 +6,8 @@ import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
 import * as Postgres from "#server/database/Postgres";
+import * as Installed from "#server/plugins/Installed";
+import * as Tables from "#server/plugins/Tables";
 
 /** A client of one database. */
 export const layerOf = (name: string) =>
@@ -26,10 +28,13 @@ const created = Layer.effectDiscard(
   }),
 ).pipe(Layer.provide(server));
 
-/** Makes the template afresh. */
-export const layerTemplate = Layer.effectDiscard(Postgres.migrations).pipe(
-  Layer.provide([layerOf(template).pipe(Layer.provide(created)), NodeServices.layer]),
-);
+/** Makes the template afresh, with the tables of wsctl and of the plugins that come with it. */
+export const layerTemplate = Layer.effectDiscard(
+  Effect.andThen(
+    Postgres.migrations,
+    Effect.flatMap(Installed.bundledHere, (bundled) => Tables.migrations(bundled, Postgres.migrate)),
+  ),
+).pipe(Layer.provide([layerOf(template).pipe(Layer.provide(created)), NodeServices.layer]));
 
 /** The name of a copy, which is there as long as its scope. */
 export const copy = Effect.gen(function* () {

@@ -238,7 +238,7 @@ export const Orders = Html.component({
                         },
                         {
                           name: own.orders.provider,
-                          cell: (_, { gateway }) => (gateway === null ? null : moduleName(gateway, words.messages)),
+                          cell: (_, { gateway }) => (gateway === null ? null : moduleName(gateway, words.naming)),
                         },
                         {
                           name: document.total,

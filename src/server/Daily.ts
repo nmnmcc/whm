@@ -30,7 +30,6 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { DailyTask } from "#domain/DailyWork";
 import type { Trouble } from "#domain/Job";
-import { AuthorityName } from "#domain/Modules";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
@@ -706,7 +705,7 @@ const taxIds = attempt(
   "tax_ids",
   null,
   Effect.gen(function* () {
-    const asked = yield* Effect.filter(AuthorityName.literals, Modules.isAsked);
+    const asked = yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked);
     yield* Effect.forEach(asked, (authority) => operation(askAuthorityAll(authority)), { discard: true });
   }),
 ).pipe(Effect.withSpan("Daily.tax_ids"));
