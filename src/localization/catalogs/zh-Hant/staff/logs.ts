@@ -158,7 +158,7 @@ export const logs: StaffTexts["logs"] = {
     subject: "對象",
     trouble: "失敗原因",
     now: "目前狀態",
-    nothing: "當天沒有要做的事。",
+    nothing: "當時沒有需要處理的內容。",
     nothingYet: "尚未完成任何工作。",
     doneCount: (count: Count) => plural(count, { other: `完成 ${count.text} 項` }),
     failedCount: (count: Count) => plural(count, { other: `失敗 ${count.text} 項` }),
