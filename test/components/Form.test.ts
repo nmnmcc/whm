@@ -420,6 +420,23 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("holds everything that is filled in at once, before it is drawn again, whichever fields it was", () =>
+    Effect.gen(function* () {
+      const root = yield* TestHost.mount(FeePage, { initial: { ...setup, aliases: ["one", "two"] } });
+      yield* TestHost.settle;
+      Locator.fire(root.get(name), "input", { value: "Move" });
+      Locator.fire(root.get(price), "input", { value: "12,30" });
+      Locator.fire(root.get(aliases), "input", { value: "one\ntwo\nthree" });
+      yield* TestHost.settle;
+      Locator.fire(root.get(Locator.tag("form")), "submit");
+      yield* TestHost.settle;
+      const { sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), [
+        Fee.make({ name: "Move", price: Amount.Positive.make(1230), aliases: ["one", "two", "three"] }),
+      ]);
+    }),
+  );
+
   effect("follows what it is about until someone types", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(FeePage, { initial: setup });

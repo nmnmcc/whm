@@ -112,11 +112,20 @@ export const filled = <A, Whole>(input: Schema.Codec<A, Whole>): ((value: A) => 
   return (value) => Result.getOrThrow(encode(value));
 };
 
-/** What a control tells its form: how all of it looks with the change, and what stands in fields whose values are no texts. */
-export interface Change<Whole> {
-  readonly _tag: "Changed";
+/** All that a form holds, and what stands in fields whose values are no texts. */
+interface Held<Whole> {
   readonly values: Whole;
   readonly drafts: Readonly<Record<string, string>>;
+}
+
+/**
+ * What a control tells its form: what it was drawn from, and what somebody made of that. Several can be changed before
+ * any is drawn again, as by a program that fills in passwords, so each tells only of the difference.
+ */
+export interface Change<Whole> {
+  readonly _tag: "Changed";
+  readonly from: Held<Whole>;
+  readonly to: Held<Whole>;
 }
 
 /** Makes such a change. */
@@ -153,6 +162,33 @@ const differences = (one: unknown, other: unknown): number =>
           Number.max(1),
         )
       : 1;
+
+/** A file, a secret and a moment are each one thing, and have a prototype that says so. */
+const hasParts = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  Predicate.isReadonlyObject(value) && Object.getPrototypeOf(value) === Object.prototype;
+
+/** What is there now, with the change that made one thing of another. Where nothing was changed, it stays as it is. */
+const changed = (from: unknown, to: unknown, now: unknown): unknown => {
+  if (Equal.equals(from, to)) return now;
+  if (Equal.equals(from, now)) return to;
+  if (hasParts(from) && hasParts(to) && hasParts(now)) {
+    return Array.reduce(Array.union(Record.keys(from), Record.keys(to)), now, (whole, key) =>
+      Equal.equals(from[key], to[key])
+        ? whole
+        : Record.has(to, key)
+          ? { ...whole, [key]: changed(from[key], to[key], now[key]) }
+          : Record.remove(whole, key),
+    );
+  }
+  // An entry that was added or removed has moved the others, and then the whole list is what was changed.
+  return Array.isArray(from) &&
+    Array.isArray(to) &&
+    Array.isArray(now) &&
+    from.length === to.length &&
+    to.length === now.length
+    ? Array.map(to, (entry, index) => changed(from[index], entry, now[index]))
+    : to;
+};
 
 /** A browser would leave the page for a file that is dropped beside. */
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
@@ -219,8 +255,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
 ) => {
   const Values = unfinished(Schema.toEncoded(input));
   const Drafts = Schema.Record(Schema.String, Schema.String);
+  const Held = Schema.Struct({ values: Values, drafts: Drafts });
+  const isHeld = Schema.is(Held);
   const Message = UiSchema.TaggedEnum({
-    Changed: { values: Values, drafts: Drafts },
+    Changed: { from: Held, to: Held },
     Refreshed: { values: Values },
     Pressed: {},
     Sent: { result: command.success, values: Values },
@@ -285,12 +323,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       Equal.equals(initial, previous.initial) ? undefined : Message.Refreshed({ values: initial }),
     update: ($, message) =>
       Message.match(message, {
-        Changed: ({ drafts, values }) => ({
-          ...$.model,
-          drafts,
-          values,
-          submission: $.model.submission._tag === "Done" ? idle : $.model.submission,
-        }),
+        Changed: ({ from, to }) => {
+          const { drafts, submission, values } = $.model;
+          const next = changed(from, to, { values, drafts });
+          return {
+            ...$.model,
+            ...(isHeld(next) ? next : to),
+            submission: submission._tag === "Done" ? idle : submission,
+          };
+        },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ values }) =>
           Equal.equals($.model.values, $.model.known) ? { ...$.model, values, known: values, drafts: {} } : $.model,
@@ -329,6 +370,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole: Cell<Whole, Whole> = { path: "", value: values, set: Function.identity };
+      const change = (next: Whole, written = drafts) =>
+        Message.Changed({ from: { values, drafts }, to: { values: next, drafts: written } });
       return {
         whole,
         submission,
@@ -365,10 +408,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         control: ((h, key, draw) =>
           Control(h, {
             key,
-            props: {
-              draw: (within) =>
-                draw(within, (next, draft) => Message.Changed({ drafts: { ...drafts, ...draft }, values: next })),
-            },
+            props: { draw: (within) => draw(within, (next, draft) => change(next, { ...drafts, ...draft })) },
           })) satisfies Within<Whole>,
         /** What stands in a field whose value is written in some notation. What does not read as one stays as it is. */
         draft: ({ path, value }: Cell<string, Whole>): string =>
@@ -377,7 +417,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           b
             .attr("id", p.id(cell.path))
             .value(cell.value)
-            .on("input", ({ value }) => Message.Changed({ drafts, values: cell.set(value) })),
+            .on("input", ({ value }) => change(cell.set(value))),
         ),
         /** A field in which a value is written in some notation. What does not read as one stays as it is. */
         written: p.part("input", (b, { path, set, value }: Cell<string, Whole>) =>
@@ -391,23 +431,19 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
                 Option.getOrElse(() => value),
               ),
             )
-            .on("input", ({ value: text }) =>
-              Message.Changed({ drafts: { ...drafts, [path]: text }, values: set(text) }),
-            ),
+            .on("input", ({ value: text }) => change(set(text), { ...drafts, [path]: text })),
         ),
         /** Adds files. It is emptied each time, so that a file that was removed can be chosen again. */
         files: p.part("input", (b, cell: Cell<ReadonlyArray<File>, Whole>) =>
           b
             .attrs({ id: p.id(cell.path), type: "file", multiple: "" })
             .value("")
-            .on("change", ({ files }) => Message.Changed({ drafts, values: cell.set([...cell.value, ...files]) })),
+            .on("change", ({ files }) => change(cell.set([...cell.value, ...files]))),
         ),
         /** Adds files as well when they are dropped on it or pasted within it. A text that also comes as a picture is pasted as text. */
         receives: p.part("div", (b, cell: Cell<ReadonlyArray<File>, Whole>) => {
           const adding = (files: ReadonlyArray<File>) =>
-            Array.isReadonlyArrayEmpty(files)
-              ? undefined
-              : Message.Changed({ drafts, values: cell.set([...cell.value, ...files]) });
+            Array.isReadonlyArrayEmpty(files) ? undefined : change(cell.set([...cell.value, ...files]));
           return b
             .on("drop", ({ files }) => adding(files), dropping)
             .on("paste", ({ files, text }) => (text === "" ? adding(files) : undefined), { preventDefault: true });
@@ -417,9 +453,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
          * of a list. Entries may change their places, so what is typed and does
          * not read as a value is forgotten.
          */
-        changes: p.part("button", (b, next: Whole) =>
-          b.attr("type", "button").on("click", Message.Changed({ drafts: {}, values: next })),
-        ),
+        changes: p.part("button", (b, next: Whole) => b.attr("type", "button").on("click", change(next, {}))),
       };
     },
   });
