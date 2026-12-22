@@ -7,7 +7,7 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import { Context, type DateTime, Effect, type Redacted, type Schema } from "effect";
+import { Context, type DateTime, Effect, Option, type Redacted, Schema } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
@@ -18,12 +18,19 @@ import type { Language } from "#domain/Language";
 import { type GatewayName, gateways, type GatewaySettings } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Element, Month } from "#domain/Payments";
-import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, type CurrencyCode, type Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
 import type { Placed } from "../Places.ts";
 import { discreet, settingsIn } from "./Discretion.ts";
 import type { ModuleError } from "./ModuleError.ts";
+
+/** What a payment says of where its card is from, as the processor writes the country. */
+export const cardFrom = (country: string | null | undefined): { readonly cardCountry?: CountryCode } =>
+  Option.match(Schema.decodeUnknownOption(CountryCode)(country), {
+    onNone: () => ({}),
+    onSome: (cardCountry) => ({ cardCountry }),
+  });
 
 /** The customer who pays, or who has a payment method kept. */
 export interface Holder {
@@ -109,7 +116,7 @@ export type Event =
       readonly fee: Money | null;
       readonly kept: Kept | null;
       /** Where the card is from that paid. Left out by processors that do not tell it, and for other ways to pay. */
-      readonly cardCountry?: CountryCode | undefined;
+      readonly cardCountry?: CountryCode;
     }
   | {
       readonly _tag: "Refunded";

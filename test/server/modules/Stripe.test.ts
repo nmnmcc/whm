@@ -35,6 +35,7 @@ const session = (payment: string | null = "pi_1", invoice: string = invoiceId): 
   );
 
 const visa = `{"id":"pm_1","type":"card","customer":"cus_1","card":{"brand":"visa","display_brand":"visa","last4":"4242","exp_month":4,"exp_year":2027}}`;
+const visaFrom = (country: string) => String.replace('"brand":"visa"', `"brand":"visa","country":${country}`)(visa);
 const detached = String.replace('"customer":"cus_1"', '"customer":null')(visa);
 const sepa = `{"id":"pm_1","type":"sepa_debit","customer":"cus_1","sepa_debit":{"bank_code":"37040044","country":"DE","last4":"3000"}}`;
 const usBank = `{"id":"pm_1","type":"us_bank_account","customer":"cus_1","us_bank_account":{"bank_name":"STRIPE TEST BANK","last4":"6789"}}`;
@@ -334,6 +335,23 @@ describe("Notifications of Stripe", () => {
         }),
       );
     }),
+  );
+
+  it.effect("tell where the card is from, if Stripe knows that", () =>
+    Effect.forEach(
+      [
+        ['"BR"', { ...paid, cardCountry: CountryCode.make("BR") }],
+        ["null", paid],
+        ['"nowhere"', paid],
+      ] as const,
+      ([country, event]) =>
+        Effect.gen(function* () {
+          const { events } = yield* notify(ofSession("checkout.session.completed"), {
+            "GET /v1/payment_intents/pi_1": ok(intent({ payment_method: visaFrom(country) })),
+          });
+          assert.deepStrictEqual(events, [event]);
+        }),
+    ),
   );
 
   it.effect("tell the currency and the amount of Stripe, whatever the invoice says", () =>

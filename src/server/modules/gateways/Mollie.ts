@@ -21,9 +21,10 @@ import type { Language } from "#domain/Language";
 import type { GatewaySettings } from "#domain/Modules";
 import { usualDecimals } from "#domain/Money";
 import { Month } from "#domain/Payments";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CurrencyCode } from "#domain/Text";
 
 import {
+  cardFrom,
   define,
   type Event,
   type GatewayDriver,
@@ -163,7 +164,7 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Kept | nu
     amount: yield* fromMollie(payment.amount),
     fee: null,
     kept,
-    cardCountry: Option.getOrUndefined(Schema.decodeUnknownOption(CountryCode)(payment.details?.cardCountryCode)),
+    ...cardFrom(payment.details?.cardCountryCode),
   };
   const refunds = yield* Effect.forEach(
     Array.filter(payment.embedded?.refunds ?? [], ({ status }) => status === "refunded"),

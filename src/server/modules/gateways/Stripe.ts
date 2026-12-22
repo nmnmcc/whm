@@ -37,10 +37,11 @@ import type { DisputeState, Evidence } from "#domain/Disputes";
 import { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Element, StripeLocale } from "#domain/Payments";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CurrencyCode } from "#domain/Text";
 
 import { isSigned } from "../../security/Sameness.ts";
 import {
+  cardFrom,
   define,
   type Embedded,
   type Event,
@@ -294,7 +295,7 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Event> => 
       amount: fromStripe(intent.amount_received, intent.currency),
       fee,
       kept: keptBy(intent),
-      cardCountry: Option.getOrUndefined(Schema.decodeUnknownOption(CountryCode)(intent.payment_method?.card?.country)),
+      ...cardFrom(intent.payment_method?.card?.country),
     },
   ];
 };

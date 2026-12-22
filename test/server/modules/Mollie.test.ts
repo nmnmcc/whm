@@ -3,6 +3,7 @@ import { Array, Effect, Redacted, Schema } from "effect";
 import { Headers } from "effect/http";
 import { TestClock } from "effect/testing";
 
+import { CountryCode } from "#domain/Text";
 import type { Event, Keeping } from "#server/modules/Gateway";
 import { mollie } from "#server/modules/gateways/Mollie";
 
@@ -210,6 +211,15 @@ describe("Mollie", () => {
       assert.deepStrictEqual(yield* gateway.notified({ ...told(), body: "" }), []);
       assert.strictEqual((yield* failureOf(gateway.notified(told("tr_../customers")))).reason, "Refused");
       assert.deepStrictEqual(yield* commandsOf(calls), [`GET /v2/payments/${id}`]);
+    }),
+  );
+
+  it.effect("tells where the card is from", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(mollie, settings, {
+        [`GET /v2/payments/${id}`]: payment({ status: "paid", details: { cardCountryCode: "BR" } }),
+      });
+      assert.deepStrictEqual(yield* gateway.notified(told()), [{ ...paid, cardCountry: CountryCode.make("BR") }]);
     }),
   );
 
