@@ -440,8 +440,9 @@ layer(services, {
         Effect.gen(function* () {
           yield* asked(() => page.setViewportSize({ width, height: 900 }));
           yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
-          assert.deepStrictEqual(yield* inSight, [true, true]);
+          // The sum is on the page before it has its amount.
           yield* asked(() => total.getByText("€15.40").waitFor());
+          assert.deepStrictEqual(yield* inSight, [true, true]);
 
           yield* asked(() => page.getByRole("radio", { name: /per year/u }).check());
           yield* asked(() => total.getByText("€55.00").waitFor());

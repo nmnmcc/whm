@@ -9,7 +9,7 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { and, eq, or, sql } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, MutableRef, Predicate, Ref, Schema, Struct } from "effect";
+import { Array, Context, DateTime, Effect, MutableRef, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
@@ -65,16 +65,16 @@ export const storedSettings = { text: sql<string>`${tables.settings.value}::text
 const SettingsText = Schema.fromJsonString(KeptSettings);
 
 /** Every operation reads the rules, and they seldom change. So what the last text said is not found out again. */
-const decoded = MutableRef.make<{ readonly text: string; readonly settings: KeptSettings } | null>(null);
+const decoded = MutableRef.make<{ readonly text: string | null; readonly settings: KeptSettings } | null>(null);
 
 export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray<{ readonly text: string }>) {
-  if (!Array.isReadonlyArrayNonEmpty(stored)) {
-    return yield* Schema.decodeEffect(KeptSettings)(beforeInstallation);
-  }
-  const [{ text }] = stored;
+  const text = Option.getOrNull(Option.map(Array.head(stored), Struct.get("text")));
   const before = MutableRef.get(decoded);
-  if (before?.text === text) return before.settings;
-  const settings = yield* Schema.decodeEffect(SettingsText)(text);
+  if (before !== null && before.text === text) return before.settings;
+  const settings =
+    text === null
+      ? yield* Schema.decodeEffect(KeptSettings)(beforeInstallation)
+      : yield* Schema.decodeEffect(SettingsText)(text);
   MutableRef.set(decoded, { text, settings });
   return settings;
 }, Effect.orDie);
