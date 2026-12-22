@@ -355,27 +355,33 @@ const fillers: Readonly<
 
 interface Candidate {
   readonly id: ServerId;
+  readonly name: string;
   readonly maxAccounts: number | null;
   readonly accounts: number;
 }
 
+/** The servers of a panel that take new services, or those of one group. */
+const open = (module: PanelName, group: string) =>
+  and(
+    eq(tables.servers.module, module),
+    eq(tables.servers.disabled, false),
+    group === "" ? undefined : eq(tables.servers.groupName, group),
+  );
+
 /** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
-const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
-  const writer = yield* Writer;
+export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
+  module: PanelName,
+  group: string,
+  preferred: ServerId | null,
+) {
+  const { read } = yield* Database;
   const { serverGroups, servers, services } = tables;
-  const found = yield* writer
-    .select({ id: servers.id, maxAccounts: servers.maxAccounts })
+  const found = yield* read
+    .select({ id: servers.id, name: servers.name, maxAccounts: servers.maxAccounts })
     .from(servers)
-    .where(
-      and(
-        eq(servers.module, module),
-        eq(servers.disabled, false),
-        group === "" ? undefined : eq(servers.groupName, group),
-      ),
-    )
-    .orderBy(asc(servers.createdAt), asc(servers.id))
-    .for("update");
-  const occupied = yield* writer
+    .where(open(module, group))
+    .orderBy(asc(servers.createdAt), asc(servers.id));
+  const occupied = yield* read
     .select({ id: services.serverId, accounts: count() })
     .from(services)
     .where(
@@ -396,14 +402,29 @@ const chooseServer = Effect.fnUntraced(function* (module: PanelName, group: stri
     ({ accounts, maxAccounts }) => Predicate.isNull(maxAccounts) || accounts < maxAccounts,
   );
   const kept = Array.findFirst(roomy, ({ id }) => id === preferred);
-  if (Option.isSome(kept)) return kept.value.id;
-  const [rule] = yield* writer.select().from(serverGroups).where(eq(serverGroups.name, group)).for("update");
-  const [best] = fillers[rule?.filling ?? "emptiest"](roomy, candidates, rule?.latestServerId ?? undefined);
-  if (best === undefined) return yield* refuse("server_full");
-  if (rule !== undefined) {
-    yield* writer.update(serverGroups).set({ latestServerId: best.id }).where(eq(serverGroups.name, group));
+  const [rule] = yield* read.select().from(serverGroups).where(eq(serverGroups.name, group));
+  return Option.orElse(kept, () =>
+    Array.head(fillers[rule?.filling ?? "emptiest"](roomy, candidates, rule?.latestServerId ?? undefined)),
+  );
+});
+
+/** Takes the server that is next. Whoever wants one of the same servers meanwhile waits, so that none gets too many. */
+const takeServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
+  const writer = yield* Writer;
+  const { serverGroups, servers } = tables;
+  yield* writer.select({ id: servers.id }).from(servers).where(open(module, group)).orderBy(servers.id).for("update");
+  yield* writer
+    .select({ name: serverGroups.name })
+    .from(serverGroups)
+    .where(eq(serverGroups.name, group))
+    .for("update");
+  const next = yield* nextServer(module, group, preferred);
+  if (Option.isNone(next)) return yield* refuse("server_full");
+  const { id } = next.value;
+  if (id !== preferred) {
+    yield* writer.update(serverGroups).set({ latestServerId: id }).where(eq(serverGroups.name, group));
   }
-  return best.id;
+  return id;
 });
 
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */
@@ -417,7 +438,7 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
     ? null
     : (yield* Services.serviceFrom(service.parentId)).serverId;
   yield* Services.update(service.id, {
-    serverId: service.serverId ?? (yield* chooseServer(product.module, product.serverGroup, preferred)),
+    serverId: service.serverId ?? (yield* takeServer(product.module, product.serverGroup, preferred)),
     username: service.username === "" ? yield* usernameFor(product.module, service.domain) : service.username,
     password:
       service.password ??

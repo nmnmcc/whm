@@ -5,6 +5,7 @@ import { Cycle } from "../Cycle.ts";
 import { NewDomain } from "../Domains.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, DomainId, ProductId, ServiceId } from "../Ids.ts";
+import { Language } from "../Language.ts";
 import { Assortment, Choosable, Sale, Sold, SoldCart } from "../Selling.ts";
 import { NewService } from "../Services.ts";
 import { CartQuote } from "../Store.ts";
@@ -29,9 +30,13 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: Choosable,
       error,
     }).annotate(NeedsOfStaff, sellers),
-    /** What an order would cost. Nothing is ordered. */
+    /**
+     * What an order would cost, in the language of whoever asks. Its invoice is written in that of the customer. Nothing
+     * is ordered. A product that needs a domain has a price before it has one.
+     */
     HttpApiEndpoint.post("quote", "/customers/:id/order-quotes", {
       params,
+      query: { language: Language },
       payload: SoldCart,
       success: CartQuote,
       error,

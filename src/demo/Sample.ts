@@ -1195,6 +1195,27 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       },
     }),
   });
+  // And so do those of the others, so that there is a queue to work off.
+  yield* Effect.forEach(
+    Array.zip(Array.drop(visitors, 1), ["hanako.example", "souza.example"]),
+    Effect.fnUntraced(function* ([{ customer }, domain]) {
+      yield* customer.orders.place({
+        payload: yield* given(Placement, {
+          ...placement,
+          cart: {
+            products: [
+              { productId: starter, parentId: null, quantity: 1, cycle: "monthly", domain, choices: [], addons: [] },
+            ],
+            domains: [],
+            renewals: [],
+            renewedServices: [],
+            promotion: null,
+          },
+        }),
+      });
+    }),
+    { discard: true },
+  );
   yield* visitor.customer.affiliate.join();
 
   yield* office.staff.fields.addDepartmentField({

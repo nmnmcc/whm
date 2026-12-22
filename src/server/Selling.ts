@@ -5,6 +5,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
 import type { ProductId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { PromotionCode } from "#domain/Promotions";
 import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart } from "#domain/Selling";
 
@@ -24,6 +25,7 @@ import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Store from "./Store.ts";
 import * as Upgrades from "./Upgrades.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** The customer as somebody to whom staff sell, and the currency of the account. */
 const sellingTo = Effect.gen(function* () {
@@ -44,6 +46,7 @@ export const assortment = Effect.gen(function* () {
       hidden: true,
       payType: true,
       quantities: true,
+      requireDomain: true,
       taxable: true,
     },
     where: { retired: false, groupId: { isNotNull: true } },
@@ -119,9 +122,11 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
   } satisfies Pricing.Promotion;
 });
 
-/** What an order would cost. */
-export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart) {
-  const { buyer, currency } = yield* sellingTo;
+/** What an order would cost, in the words of a reader who need not be the customer. */
+export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart, language: Language) {
+  const { settings } = yield* Office;
+  const { buyer: customer, currency } = yield* sellingTo;
+  const buyer = { ...customer, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
   return yield* Store.quoteOf(
     yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [], promotion }, buyer),

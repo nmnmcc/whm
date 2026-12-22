@@ -1,0 +1,408 @@
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Effect, HashMap, Option, Predicate, Ref, Schema, String, Struct } from "effect";
+
+import * as Amount from "#domain/Amount";
+import type { Cart } from "#domain/Cart";
+import type { AdminId, CustomerId, OrderId, UserId } from "#domain/Ids";
+import { OrderSequence, Signal, StaffOrderEntry, StaffOrderFilter, StaffOrderView } from "#domain/Orders";
+import { PromotionCode } from "#domain/Promotions";
+import * as Rate from "#domain/Rate";
+import { CountryCode, Email, HostName } from "#domain/Text";
+import * as Acceptance from "#server/Acceptance";
+import * as Accounts from "#server/Accounts";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
+import * as Judging from "#server/Judging";
+import * as Logs from "#server/Logs";
+import { inquiry, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
+import * as Selling from "#server/Selling";
+import * as Withdrawals from "#server/Withdrawals";
+
+import { addAdmin, as, asAdmin } from "../support/desk.ts";
+import { addressIn, placed } from "../support/places.ts";
+import * as World from "../support/world.ts";
+
+const exact = { onExcessProperty: "error" } as const;
+
+type Asked = typeof StaffOrderFilter.Encoded;
+
+const list = (asked: Asked) =>
+  Effect.gen(function* () {
+    const part = yield* inquiry(Orders.staffList(yield* Schema.decodeEffect(StaffOrderFilter)(asked)));
+    return yield* Schema.encodeEffect(OrderSequence.Part(StaffOrderEntry), exact)(part);
+  });
+const found = (asked: Asked) => Effect.map(list(asked), ({ entries }) => Array.map(entries, Struct.get("id")));
+
+const viewOf = (id: OrderId) =>
+  Effect.tap(inquiry(Orders.staffView(id)), (view) => Schema.decodeEffect(Schema.toType(StaffOrderView), exact)(view));
+
+/** What a signal is about, with nothing of what it says besides. */
+const signalsOf = (id: OrderId) => Effect.map(viewOf(id), ({ signals }) => Array.map(signals, Struct.get("_tag")));
+const signalOf = <Tag extends Signal["_tag"]>(id: OrderId, tag: Tag) =>
+  Effect.flatMap(viewOf(id), ({ signals }) => Effect.fromOption(Array.findFirst(signals, Signal.isAnyOf([tag]))));
+
+/** Someone who signs in to an account, at an address. */
+const asUser = (id: UserId | null, ip: string) =>
+  as(id === null ? { _tag: "System" } : { _tag: "User", id, contactId: null, ip });
+
+const change = (id: CustomerId, values: Partial<typeof tables.customers.$inferInsert>) =>
+  operation(Writer.use((writer) => writer.update(tables.customers).set(values).where(eq(tables.customers.id, id))));
+
+const longAgo = DateTime.makeUnsafe("2020-01-01T00:00:00Z");
+
+/** A customer of old, with an address of their own, for whom nothing is unusual. */
+const regular = (name: string, values: Parameters<typeof World.addCustomer>[1] = {}) =>
+  World.addCustomer(name, { email: Email.make(`${name}@${name}.example`), createdAt: longAgo, ...values });
+
+const hosted = (product: Parameters<typeof World.cartProduct>[0], domain: string): Partial<Cart> => ({
+  products: [{ ...World.cartProduct(product), domain: HostName.make(domain) }],
+});
+
+/** Sells a plan to a customer. */
+const sell = (id: CustomerId, by: AdminId, product: Parameters<typeof World.cartProduct>[0]) =>
+  World.onAccount(
+    id,
+    Selling.sell({
+      cart: {
+        products: [{ ...World.cartProduct(product), addons: [], fees: null }],
+        domains: [],
+        reduction: null,
+      },
+      registrant: World.registrant,
+      gateway: null,
+      notes: "",
+      isAccepted: false,
+      isConfirmed: false,
+      invoicing: "sent",
+    }),
+  ).pipe(asAdmin(by));
+
+const addVat = operation(
+  Writer.use((writer) =>
+    writer.insert(tables.taxRules).values({ level: 1, name: { en: "VAT" }, rate: Rate.Rate.make(19_000) }),
+  ),
+);
+
+layer(World.layer, { buildPerTest: true })("The orders that staff work off", (test) => {
+  test.effect("are found by their number, their customer and the domains in them", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ada = yield* regular("ada", { company: "Engines Ltd." });
+      const bob = yield* regular("bob");
+      const one = yield* World.order(ada.id, hosted(plan, "xn--bcher-kva.example"));
+      const other = yield* World.order(bob.id, { domains: [World.cartDomain("bobs-shop.com")] });
+      const [first, second] = [one.order.id, other.order.id];
+      assert.deepStrictEqual(yield* found({}), [second, first]);
+      assert.deepStrictEqual(yield* found({ search: one.order.number }), [first]);
+      assert.deepStrictEqual(yield* found({ search: "ENGINES ada" }), [first]);
+      assert.deepStrictEqual(yield* found({ search: "bob@bob" }), [second]);
+      assert.deepStrictEqual(yield* found({ search: "bücher" }), [first]);
+      assert.deepStrictEqual(yield* found({ search: "bobs-shop.com" }), [second]);
+      assert.deepStrictEqual(yield* found({ search: "%" }), []);
+      assert.deepStrictEqual(yield* found({ search: "ada", customerId: bob.id }), []);
+    }),
+  );
+
+  test.effect("are paid, unpaid, or have nothing to pay", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* regular("ada");
+      const place = World.order(id, hosted(plan, "ada.example"));
+      const paid = yield* place;
+      yield* World.pay(paid.invoice, "first");
+      const unpaid = yield* place;
+      const withdrawn = yield* place;
+      yield* operation(
+        Orders.withOwnerOf(withdrawn.order.id)(
+          Withdrawals.withdraw(withdrawn.order.id, { as: "cancelled", endsRunning: false }),
+        ),
+      );
+      assert.deepStrictEqual(yield* found({ payment: "paid" }), [paid.order.id]);
+      assert.deepStrictEqual(yield* found({ payment: "unpaid" }), [unpaid.order.id]);
+      assert.deepStrictEqual(yield* found({ payment: "none" }), [withdrawn.order.id]);
+    }),
+  );
+
+  test.effect("are in the order that staff ask for, and go on where a part ended", () =>
+    Effect.gen(function* () {
+      const cheap = yield* World.addProduct({ prices: { monthly: 300 } });
+      const dear = yield* World.addProduct({ prices: { monthly: 9000 } });
+      const zoe = yield* regular("zoe");
+      const emil = yield* World.addCustomer("Émil");
+      const first = (yield* World.order(zoe.id, hosted(dear, "a.example"))).order.id;
+      const second = (yield* World.order(emil.id, hosted(cheap, "b.example"))).order.id;
+      const third = (yield* World.order(zoe.id, hosted(cheap, "c.example"))).order.id;
+      assert.deepStrictEqual(yield* found({ order: "placed" }), [first, second, third]);
+      assert.deepStrictEqual(yield* found({ order: "customer" }), [second, first, third]);
+      assert.deepStrictEqual(yield* found({ order: "-total" }), [first, third, second]);
+      assert.deepStrictEqual(yield* found({ before: `customer~emil~${second}` }), [first, third]);
+      assert.deepStrictEqual(yield* found({ before: `-total~90~${first}`, status: "pending" }), [third, second]);
+    }),
+  );
+
+  test.effect("say who placed them, and from where only if that was the customer", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, ownerId } = yield* regular("ada");
+      const other = yield* regular("bob");
+      const grete = yield* addAdmin("Grete");
+      const own = yield* World.order(id, hosted(plan, "a.example")).pipe(asUser(ownerId, "::ffff:198.51.100.7"));
+      const helped = yield* World.order(id, hosted(plan, "b.example")).pipe(asUser(other.ownerId, "2001:db8:1:2::3"));
+      const sold = yield* sell(id, grete, plan);
+      World.isWith(yield* viewOf(own.order.id), { placedBy: { as: "owner", name: "ada" }, ip: "198.51.100.7" });
+      World.isWith(yield* viewOf(helped.order.id), { placedBy: { as: "contact", name: "bob" }, ip: "2001:db8:1:2::3" });
+      World.isWith(yield* viewOf(sold.id), { placedBy: { as: "staff", name: "Grete" }, ip: null });
+      const { entries } = yield* list({});
+      assert.deepStrictEqual(
+        Array.map(entries, ({ placedBy }) => placedBy?.name),
+        ["Grete", "bob", "ada"],
+      );
+      assert.deepStrictEqual(yield* found({ network: "198.51.100.0/24" }), [own.order.id]);
+      assert.deepStrictEqual(yield* found({ network: "2001:db8:1:2::/64" }), [helped.order.id]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What an order is made of", (test) => {
+  /** A plan with a fee for setting it up and an add-on, and a promotion that takes something off the plan. */
+  const mixed = Effect.gen(function* () {
+    yield* addVat;
+    const plan = yield* World.addProduct({ prices: { monthly: 1001 }, values: { taxable: true } });
+    const backup = yield* World.addAddon(plan, 333, 0, "monthly", { taxable: true });
+    const promotion = PromotionCode.make("SPRING");
+    yield* operation(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        const setupFee = Amount.Amount.make(500);
+        yield* writer.update(tables.prices).set({ setupFee }).where(eq(tables.prices.productId, plan));
+        yield* writer
+          .insert(tables.promotions)
+          .values({ code: promotion, discount: { _tag: "Percent", rate: Rate.Rate.make(10_000) }, cycles: [] });
+      }),
+    );
+    return { plan, backup, promotion };
+  });
+
+  test.effect("costs in all what its invoice says, to the last cent", () =>
+    Effect.gen(function* () {
+      const { backup, plan, promotion } = yield* mixed;
+      for (const taxInclusive of [false, true]) {
+        yield* World.setRules({ taxes: true, taxInclusive });
+        const { id } = yield* regular(taxInclusive ? "grace" : "ada", { address: World.registrant.address });
+        const { invoice, order } = yield* World.order(id, {
+          products: [
+            { ...World.cartProduct(plan), addons: [{ productId: backup, quantity: 1 }] },
+            World.cartProduct(plan),
+          ],
+          domains: [World.cartDomain(taxInclusive ? "grace.com" : "ada.com")],
+          promotion,
+        });
+        const { domains, promotion: used, services } = yield* viewOf(order.id);
+        World.isWith(used ?? undefined, { code: "SPRING" });
+        const billed = Array.filter(Array.map([...services, ...domains], Struct.get("billed")), Predicate.isNotNull);
+        assert.lengthOf(billed, 4);
+        const sumOf = (what: "tax" | "total") => Amount.sumAll(Array.map(billed, (one) => one[what].amount));
+        assert.strictEqual(sumOf("total"), invoice.total);
+        assert.strictEqual(sumOf("tax"), Amount.sum(invoice.tax1, invoice.tax2));
+        assert.isAbove(sumOf("tax"), 0);
+        World.isWith(billed[0], { price: World.dollars(1501), discount: World.dollars(150) });
+        World.isWith(billed[0]?.period ?? undefined, { start: "2025-01-15", end: "2025-02-15" });
+      }
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What is unusual about an order", (test) => {
+  const here = "198.51.100.7";
+
+  test.effect("is nothing if a customer of old orders once more", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, ownerId } = yield* regular("ada");
+      const place = World.order(id, hosted(plan, "ada.example"));
+      assert.deepStrictEqual(yield* signalsOf((yield* place).order.id), ["FirstOrder"]);
+      const again = yield* place.pipe(asUser(ownerId, here));
+      assert.deepStrictEqual(yield* signalsOf(again.order.id), []);
+    }),
+  );
+
+  test.effect("is that the account is new, and its address one that anybody opens", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.addCustomer("Ada", { email: Email.make("ada1843@yahoo.co.uk") });
+      const { order } = yield* World.order(id, hosted(plan, "ada.example"));
+      assert.deepStrictEqual(yield* signalsOf(order.id), ["NewAccount", "FirstOrder", "FreeMailbox"]);
+      World.isWith(yield* signalOf(order.id, "FreeMailbox"), { domain: "yahoo.co.uk" });
+    }),
+  );
+
+  test.effect("is what else came from there within a day", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ada = yield* regular("ada");
+      const bob = yield* regular("bob");
+      const old = yield* regular("old");
+      const grete = yield* addAdmin("Grete");
+      const place = ({ id, ownerId }: typeof ada, ip: string) =>
+        World.order(id, hosted(plan, "ada.example")).pipe(asUser(ownerId, ip));
+      const one = yield* place(ada, "2001:db8:1:2::3");
+      const other = yield* place(bob, "2001:db8:1:2:ffff::1");
+      yield* place(ada, "2001:db8:1:2::3");
+      const past = yield* place(old, "2001:db8:1:2::3");
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.orders).set({ createdAt: longAgo }).where(eq(tables.orders.id, past.order.id)),
+        ),
+      );
+      // Someone who has opened an account from there and ordered nothing, and one that staff have opened.
+      const registration = {
+        company: "",
+        address: placed(World.registrant.address),
+        phone: null,
+        taxId: "",
+        language: "en" as const,
+        currency: World.usd,
+        timeZone: null,
+        marketing: false,
+        fields: {},
+      };
+      const eve = yield* operation(
+        Accounts.create({ ...registration, name: "Eve", email: Email.make("eve@eve.example") }),
+      ).pipe(as({ _tag: "Guest", ip: "2001:db8:1:2::9" }));
+      yield* operation(Accounts.create({ ...registration, name: "Carl", email: Email.make("carl@carl.example") })).pipe(
+        as({ _tag: "Admin", id: grete, ip: "2001:db8:1:2::9", program: null }),
+      );
+      const signal = yield* signalOf(one.order.id, "SameAddress");
+      assert.deepStrictEqual(Array.map(signal.orders, Struct.get("id")), [other.order.id]);
+      assert.deepStrictEqual(Array.map(signal.customers, Struct.get("id")), [eve]);
+      World.isWith(signal.orders[0], { customer: { id: bob.id, name: "bob", group: null } });
+    }),
+  );
+
+  test.effect("is that the customer had orders that were fraud", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* regular("ada");
+      const { order: bad } = yield* World.order(id, hosted(plan, "ada.example"));
+      yield* operation(Orders.withOwnerOf(bad.id)(Withdrawals.withdraw(bad.id, { as: "fraud", endsRunning: false })));
+      const { order } = yield* World.order(id, hosted(plan, "ada.example"));
+      assert.deepStrictEqual(yield* signalOf(order.id, "EarlierFraud"), {
+        _tag: "EarlierFraud",
+        orders: [{ id: bad.id, number: bad.number }],
+      });
+      assert.notInclude(yield* signalsOf(bad.id), "EarlierFraud");
+    }),
+  );
+
+  test.effect("is a payment that failed, and a card from another country", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* regular("ada", { address: World.registrant.address });
+      const { invoice, order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const about = { payableId: invoice.id };
+      yield* World.tell({ _tag: "Pending", ...about, reference: "try" });
+      yield* World.tell({ _tag: "Failed", ...about, reference: "try", reason: "Not honoured" });
+      World.isWith(yield* signalOf(order.id, "FailedPayments"), { count: 1 });
+      yield* World.tell({
+        _tag: "Paid",
+        ...about,
+        reference: "paid",
+        amount: World.dollars(1000),
+        fee: null,
+        kept: null,
+        cardCountry: CountryCode.make("BR"),
+      });
+      World.isWith(yield* signalOf(order.id, "OtherCountry"), { card: "BR", customer: "GB" });
+      yield* change(id, { address: placed(addressIn("BR")) });
+      assert.isTrue(Option.isNone(yield* Effect.option(signalOf(order.id, "OtherCountry"))));
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What accepting an order does", (test) => {
+  test.effect("is done once, however many accept it at the same moment", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { id } = yield* regular("ada");
+      const { order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const staff = yield* Effect.forEach(["Grete", "Otto", "Ida"], (name) => addAdmin(name));
+      const outcomes = yield* Effect.forEach(
+        staff,
+        (admin) =>
+          operation(Orders.withOwnerOf(order.id)(Acceptance.accept(order.id))).pipe(
+            asAdmin(admin),
+            Effect.match({
+              onSuccess: () => "done",
+              onFailure: (error) => ("rule" in error ? error.rule : error._tag),
+            }),
+          ),
+        { concurrency: "unbounded" },
+      );
+      assert.deepStrictEqual(Array.sort(outcomes, String.Order), ["done", "order_not_pending", "order_not_pending"]);
+      assert.deepStrictEqual(yield* World.waiting, ["create"]);
+    }),
+  );
+
+  test.effect("is said before, with the server that a service goes to", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { id } = yield* regular("ada");
+      const { order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const { email, waiting } = yield* viewOf(order.id);
+      assert.strictEqual<string | null>(email, "ada@ada.example");
+      World.isWith(waiting.services[0], {
+        waitsFor: "acceptance",
+        server: null,
+        next: { ...waiting.services[0]?.next, name: "One" },
+      });
+      yield* operation(Writer.use((writer) => writer.update(tables.servers).set({ maxAccounts: 0 })));
+      const { waiting: full } = yield* viewOf(order.id);
+      World.isWith(full.services[0], { next: null });
+    }),
+  );
+
+  test.effect("stands with the order if it failed, until it is tried again", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { id } = yield* regular("ada");
+      const { order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const { order: other } = yield* World.order(id, hosted(plan, "ada.example"));
+      const [service] = (yield* viewOf(order.id)).services;
+      assert(service !== undefined);
+      const failure = yield* operation(
+        Failures.record({ _tag: "Provision", serviceId: service.id, work: "create" }, "ada.example", {
+          _tag: "Elsewhere",
+          detail: "The disk is full.",
+        }),
+      );
+      const failures = (yield* viewOf(order.id)).failures;
+      assert.deepStrictEqual(Array.map(failures, Struct.get("id")), [failure]);
+      assert.deepStrictEqual((yield* viewOf(other.id)).failures, []);
+      yield* operation(Logs.retry(failure));
+      assert.deepStrictEqual((yield* viewOf(order.id)).failures, []);
+    }),
+  );
+
+  test.effect("is known to make sense, as its names are looked at", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* regular("ada");
+      const { order } = yield* World.order(id, {
+        ...hosted(plan, "moved.example"),
+        domains: [World.cartDomain("free.com"), World.cartDomain("gone.com")],
+      });
+      const { domains, websites } = yield* World.Outside;
+      yield* Ref.set(websites, { "moved.example": { addresses: ["198.51.100.7"], shows: null } });
+      yield* Ref.update(domains, HashMap.set(HostName.make("gone.com"), World.registered()));
+      const names = yield* Judging.namesIn(order.id);
+      assert.deepStrictEqual(names, [
+        { name: HostName.make("free.com"), registry: "available", leading: "here" },
+        { name: HostName.make("gone.com"), registry: "taken", leading: "here" },
+        { name: HostName.make("moved.example"), registry: null, leading: "elsewhere" },
+      ]);
+    }),
+  );
+});

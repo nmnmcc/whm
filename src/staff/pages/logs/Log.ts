@@ -1,16 +1,15 @@
-/** How the logs look: their entries by days, and the one that is open beside the others. */
-import { Adaptive, isAtLeast } from "@nmnmcc/material/adaptive/Breakpoint";
-import { LinkButton } from "@nmnmcc/material/Button";
+/** How the logs look: their entries by days, each of which may open beside the others. */
 import { List, ListIcon, ListItem, ListItemLink } from "@nmnmcc/material/List";
 import { Array, type DateTime, Schema, Struct } from "effect";
-import { Command, UiSchema, type View } from "effect/ui";
+import { UiSchema, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { opensBeside } from "../../Panes.ts";
 
 interface Reads {
   readonly words: Wording;
@@ -69,9 +68,6 @@ export const LogLine = <M>(h: Html.H<M>, words: Wording, { href, ...line }: Line
 
 export const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String } });
 
-/** Shows another entry beside the list. The way back leads out of the log, and not through all that was looked at. */
-export const opening = (id: string) => PatchAddress.make({ patch: { open: id }, isStep: false }).pipe(Command.asNoop);
-
 /** Nothing is there. With filters that says little of the log itself. */
 export const NoEntries = <M>(h: Html.H<M>, { messages }: Wording, filter: object, icon: string) =>
   Empty(h, { icon, text: Struct.keys(filter).length > 0 ? messages.common.notFound : messages.common.nothing });
@@ -100,58 +96,7 @@ export const EntryLine = (
     ...partsOf(h, words, line),
     href,
     current: isOpen,
-    element: isWide
-      ? h.a.on(
-          "click",
-          ({ alt, button, ctrl, meta, shift }) =>
-            button === 0 && !alt && !ctrl && !meta && !shift ? Message.Opened({ id: line.id }) : undefined,
-          { preventDefault: true },
-        )
-      : h.a,
+    element: isWide ? opensBeside(h.a, () => Message.Opened({ id: line.id })) : h.a,
   })
     .class(isBad && "log-bad")
     .key(line.id);
-
-/** A list and one of its entries: beside each other in a wide window, and one at a time in others. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what both panes need.
-export const Panes = <M, L extends View.Children<M>[number], E extends View.Children<M>[number]>(
-  h: Html.H<M>,
-  {
-    back,
-    entry,
-    icon,
-    list,
-    none,
-  }: {
-    readonly list: (isWide: boolean) => L;
-    /** The entry that is open, if there is one. */
-    readonly entry: E | null;
-    /** Leads to the list again where it is not there any more. */
-    readonly back: { readonly label: string; readonly href: string };
-    /** What stands beside the list while nothing is open. */
-    readonly none: string;
-    readonly icon: string;
-  },
-) =>
-  Adaptive(h, {
-    view: ({ breakpoint, root }) =>
-      root(h.div)
-        .class("panes", entry !== null && "panes-open")
-        .children(
-          h.div.class("pane-list").children(list(isAtLeast(breakpoint, "large"))),
-          entry === null
-            ? h.div
-                .key("none")
-                .class("pane-entry pane-none")
-                .children(Empty(h, { icon, text: none }))
-            : h.div
-                .key("entry")
-                .class("pane-entry")
-                .children(
-                  h.div
-                    .class("pane-back")
-                    .children(LinkButton(h, { label: back.label, icon: "arrow_back", color: "text", href: back.href })),
-                  entry,
-                ),
-        ),
-  });

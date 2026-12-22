@@ -8,6 +8,7 @@ import {
   foreignKey,
   doublePrecision,
   index,
+  inet,
   integer,
   pgEnum,
   primaryKey,
@@ -64,6 +65,7 @@ import type {
   ServiceId,
   TransactionId,
   UpgradeId,
+  UserId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
@@ -76,7 +78,7 @@ import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
-import { type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
+import { type CountryCode, type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
 import {
   CancelKind,
@@ -98,7 +100,7 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, cycle, products, promotions, servers, tlds } from "./catalog.ts";
-import { customers } from "./customers.ts";
+import { customers, users } from "./customers.ts";
 import { admins, documentKind } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
@@ -149,7 +151,15 @@ export const orders = snakeCase.table(
     labelId: uuid().$type<OrderLabelId>(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     placedOn: day().notNull(),
-    ip: text().notNull().default(""),
+    /** Who placed it: someone of the staff, or someone who signs in to the account. Nobody, once they are forgotten. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "set null" }),
+    /** The address from which the customer placed it. That of staff would say nothing of the customer. */
+    ip: inet(),
     notes: text().notNull().default(""),
     /** Whether the statistics of the operator have yet to learn that it was paid. */
     toTell: boolean().notNull().default(false),
@@ -166,10 +176,14 @@ export const orders = snakeCase.table(
       columns: [t.labelId, t.status],
       foreignColumns: [orderLabels.id, orderLabels.status],
     }),
+    check("orders_placer", sql`${t.adminId} is null or (${t.userId} is null and ${t.ip} is null)`),
     index().on(t.customerId),
     index().on(t.promotionId),
     index().on(t.labelId),
     index().on(t.invoiceId),
+    index().on(t.adminId),
+    index().on(t.userId),
+    index("orders_network").using("gist", sql`${t.ip} inet_ops`),
     index("orders_pending")
       .on(t.id)
       .where(sql`${t.status} = 'pending'`),
@@ -878,6 +892,8 @@ export const transactions = snakeCase.table(
       .references(() => currencies.code),
     /** What one unit of the customer's currency was worth in that one. */
     rate: doublePrecision(),
+    /** Where the card is from that paid, if the processor tells it. */
+    cardCountry: text().$type<CountryCode>(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

@@ -64,9 +64,9 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "Adicionar um produto",
+    addProductHint: "Digite parte do nome ou do grupo e confirme com Enter.",
     addDomain: "Adicionar um domínio",
     hidden: (name: string) => `${name} (oculto)`,
-    noPrice: (cycle: string) => `${cycle} (sem preço)`,
     ownPrice: "Outro preço",
     ownPriceHint:
       "De uma unidade por período, com as opções e antes do desconto do grupo do cliente. O catálogo deixa de contar.",
@@ -88,10 +88,19 @@ export const sales: StaffTexts["sales"] = {
     },
     invoicingHint: "O que foi pedido conta como pago até a primeira renovação e é ativado na hora.",
     sum: "Quanto custa",
-    incomplete: "Assim que tudo estiver preenchido, você vê aqui quanto custa.",
+    incomplete: "Assim que algo estiver preenchido, você vê aqui quanto custa.",
+    missing: { domain: "Falta o domínio", rest: "Ainda não preenchido" },
+    written: (language: string) => `A fatura é escrita neste idioma: ${language}.`,
     submit: "Fazer o pedido",
   },
   enter: {
+    groups: {
+      what: "O que é",
+      where: "Onde funciona",
+      managed: "Onde é administrado",
+      money: "Valores",
+      dates: "Datas",
+    },
     addon: "Cadastrar um adicional",
     service:
       "Para o que o cliente já tem, por exemplo em outro sistema, ou para o que não é nenhum dos seus produtos. Nada é ativado e não há pedido. Se existir em um painel, informe o servidor e o nome de usuário como estão lá.",
@@ -105,7 +114,7 @@ export const sales: StaffTexts["sales"] = {
     submit: "Cadastrar",
   },
   orders: {
-    search: "Número do pedido",
+    search: "Número, cliente ou domínio",
     deeds: { accept: "Aceitar", cancelled: "Cancelar", fraud: "Marcar como fraude", remove: "Excluir" },
     questions: {
       cancelled: "Cancelar os pedidos escolhidos?",
@@ -115,11 +124,23 @@ export const sales: StaffTexts["sales"] = {
     withdrawHint:
       "O que ainda não foi instalado é cancelado com eles, assim como as faturas em aberto. O que já está ativo continua.",
     removeHint: "Só são excluídos pedidos cancelados ou marcados como fraude, com o que nunca foi instalado.",
+    payment: "Pagamento",
+    payments: { paid: "Pago", unpaid: "Em aberto", none: "Nada a pagar" },
+    provider: "Provedor de pagamento",
+    placedBy: "Feito por",
+    placers: {
+      staff: (name: string) => `${name} (equipe)`,
+      owner: (name: string) => name,
+      contact: (name: string) => `${name} (contato)`,
+    },
+    allDone: "Nenhum pedido está esperando.",
+    back: "Todos os pedidos pendentes",
   },
   /** Statuses of the operator. */
   labels: {
     intro:
       "Os seus próprios status dizem com mais precisão em que ponto está um pedido, como “Espera documentos”. Cada um conta como um dos habituais.",
+    none: "Ainda não há status próprios.",
     add: "Novo status",
     edit: "Editar status",
     name: "Nome",
@@ -132,8 +153,6 @@ export const sales: StaffTexts["sales"] = {
     consequence: "Os pedidos continuam e mantêm a situação habitual à qual ele corresponde.",
   },
   order: {
-    renewedServices: "Serviços renovados",
-    period: "Período",
     title: (number: string) => `Pedido ${number}`,
     notes: "Mensagem do pedido",
     accept: "Aceitar pedido",
@@ -146,14 +165,6 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "Excluir os serviços que já estão ativos",
     endsRunningHint:
       "As contas são excluídas dos servidores com todo o conteúdo. Caso contrário, eles continuam e são cobrados como antes. Os domínios registrados permanecem em qualquer caso.",
-    money: "O que já foi pago",
-    moneyHint:
-      "Vale para as partes do pedido que terminam agora. O que não veio por um provedor de pagamento só pode virar crédito.",
-    ways: {
-      keep: "Ficar com o valor",
-      credit: "Converter em crédito",
-      provider: "Devolver pelo provedor de pagamento",
-    },
     reopen: "Voltar para pendente",
     reopenQuestion: (number: string) => `Voltar o pedido ${number} para pendente?`,
     reopenConsequence:
@@ -168,15 +179,94 @@ export const sales: StaffTexts["sales"] = {
       "A pessoa escolhida recebe a comissão como se o cliente tivesse chegado pelo link dela, também pelo que já foi pago. Quem a tinha antes a perde.",
     cancel: "Cancelar pedido",
     fraud: "Marcar como fraude",
-    fraudQuestion: (number: string) => `Marcar o pedido ${number} como fraude?`,
-    consequence:
-      "Tudo o que ainda não foi instalado é cancelado, assim como a fatura em aberto. O que já foi pago nela vira crédito. Serviços e domínios já ativos continuam e precisam ser encerrados um a um. Isso não pode ser desfeito.",
-    until: "Renovação até",
-    renewals: "Domínios renovados",
     kind: "Tipo",
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} de anos`, other: `${count.text} anos` }),
-    time: "Período",
+    money: {
+      label: "O que já foi pago",
+      hint: "Vale para as partes do pedido que terminam agora. O que não veio por um provedor de pagamento só pode virar crédito.",
+      ways: {
+        keep: "Ficar com o valor",
+        credit: "Converter em crédito",
+        provider: "Devolver pelo provedor de pagamento",
+      },
+    },
+    about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
+    ways: {
+      title: "Outras formas de aceitar",
+      everything: "Aceitar e instalar tudo agora",
+      choose: "Escolher o que é instalado",
+    },
+    told: {
+      accepted: (number: string) => `O pedido ${number} foi aceito.`,
+      cancelled: (number: string) => `O pedido ${number} foi cancelado.`,
+      fraud: (number: string) => `O pedido ${number} foi marcado como fraude.`,
+    },
+    next: "Próximo pedido",
+    previous: "Pedido anterior",
+    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} de ${of}`,
+    account: "Servidor e acesso",
+    items: "O que foi pedido",
+    item: "Item",
+    tax: "Imposto",
+    renewal: "Renovação",
+    until: (day: string) => `até ${day}`,
+    promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,
+    registry: {
+      available: "Livre no registro",
+      premium: "Livre no registro, com preço premium",
+      taken: "Ocupado no registro",
+      unknown: "O registro não responde",
+    },
+    leading: {
+      here: "Aponta para os seus servidores",
+      elsewhere: "Aponta para outro lugar",
+      nowhere: "Não aponta para lugar nenhum",
+      unknown: "Não se sabe para onde aponta",
+    },
+    failed: "O que não funcionou",
+    fate: {
+      title: "O que acontece ao aceitar",
+      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
+        email === null
+          ? `A conta é criada em ${server}, sem e-mail de boas-vindas.`
+          : `A conta é criada em ${server}, e o e-mail de boas-vindas vai para ${email}.`,
+      activates: (email: string | null) =>
+        email === null
+          ? "O serviço fica ativo, sem e-mail de boas-vindas. O necessário é instalado manualmente."
+          : `O serviço fica ativo, e o e-mail de boas-vindas vai para ${email}. O necessário é instalado manualmente.`,
+      full: "Nenhum servidor tem espaço, e até lá não é possível instalar.",
+      registers: (registrar: string) => `O domínio é registrado pelo ${registrar}.`,
+      transfers: (registrar: string) => `A transferência é iniciada pelo ${registrar}.`,
+      byHand: "O domínio não tem registrador e é pedido manualmente.",
+      awaitsPayment: "Espera pelo pagamento.",
+      awaitsStaff: "Espera que você o instale.",
+    },
+    signals: {
+      title: "Pontos de atenção",
+      none: "Nada incomum.",
+      FirstOrder: "Primeiro pedido",
+      NewAccount: "Conta com menos de um dia",
+      FreeMailbox: (domain: string) => `E-mail gratuito em ${domain}`,
+      SameAddress: "Mesmo endereço IP em menos de um dia",
+      EarlierFraud: "Pedidos anteriores marcados como fraude",
+      FailedPayments: (count: Count) =>
+        plural(count, {
+          one: `${count.text} pagamento recusado`,
+          many: `${count.text} de pagamentos recusados`,
+          other: `${count.text} pagamentos recusados`,
+        }),
+      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
+        `País do cartão: ${card}, país do endereço: ${customer}`,
+    },
+    visitor: {
+      title: "Mais sobre este endereço",
+      orders: "Pedidos deste endereço",
+      block: "Bloquear este endereço",
+      question: (network: string) => `Bloquear ${network}?`,
+      consequence: "Ninguém de lá vê mais uma página ou uma resposta da API até você remover o bloqueio.",
+      blocked: "O endereço está bloqueado.",
+    },
   },
   services: {
     search: "Domínio ou nome de usuário",

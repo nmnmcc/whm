@@ -13,7 +13,7 @@ import { counted } from "#localization/Counted";
 import { StaffRoute } from "./routes.ts";
 
 /** What `Visit` says of the reader. */
-interface Reader {
+export interface Reader {
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
 }
 

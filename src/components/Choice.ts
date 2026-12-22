@@ -157,7 +157,14 @@ export const Choice = Html.component({
           });
         }
         return Combobox(h, {
-          props: { ...shared, inputValue: typed ?? name, locale: h.reads.words.language, autoHighlight: true },
+          props: {
+            ...shared,
+            inputValue: typed ?? name,
+            locale: h.reads.words.language,
+            autoHighlight: true,
+            // What was found for the text may match it in something that its name does not say, such as an address.
+            filter: empty === undefined ? "contains" : "none",
+          },
           onEmit: {
             RequestedOpen: () => Message.Opened(),
             RequestedClose: () => Message.Closed(),

@@ -208,7 +208,14 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
       : yield* settled(gateway, payableId, event.amount);
   const inBooks = (money: Money) =>
     taken === undefined ? Ledger.inAccountCurrency(money) : Ledger.inCurrencyOf({ amount, ...taken }, money);
-  const payment = { gateway, reference, amount, taken, fee: yield* Ledger.feeIn(event.fee, reference, inBooks) };
+  const payment = {
+    gateway,
+    reference,
+    amount,
+    taken,
+    fee: yield* Ledger.feeIn(event.fee, reference, inBooks),
+    cardCountry: event.cardCountry,
+  };
   const ids = yield* aboutOf(payableId);
   const only = Array.findFirst(ids, (id) => id === payableId);
   yield* Option.isSome(only)

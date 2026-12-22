@@ -97,12 +97,12 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       });
       const { waiting } = yield* orderNow(order.id);
       assert.deepStrictEqual(
-        Array.map(waiting.services, ({ isDue, panel }) => ({ isDue, panel })),
-        Array.replicate({ isDue: true, panel: "cpanel" as const }, 2),
+        Array.map(waiting.services, ({ panel, waitsFor }) => ({ panel, waitsFor })),
+        Array.replicate({ panel: "cpanel" as const, waitsFor: "acceptance" as const }, 2),
       );
       assert.deepStrictEqual(
-        Array.map(waiting.domains, Struct.get("isDue")),
-        [false],
+        Array.map(waiting.domains, Struct.get("waitsFor")),
+        ["payment"],
         "a domain waits for its payment",
       );
 

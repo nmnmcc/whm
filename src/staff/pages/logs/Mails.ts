@@ -14,10 +14,11 @@ import { Words } from "#components/Words";
 import { MailState } from "#domain/Mail";
 
 import { queries } from "../../Client.ts";
+import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, EntryLine, Message, NoEntries, opening, Panes } from "./Log.ts";
+import { Days, EntryLine, Message, NoEntries } from "./Log.ts";
 import { MailContent, mailLine } from "./MailParts.ts";
 
 class ListMails extends UiHttpApi.QueryService<ListMails>()("staff/ListMails", {

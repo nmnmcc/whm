@@ -20,6 +20,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { RetryButton } from "./Retry.ts";
 
 const group = "logs";
 
@@ -27,11 +28,6 @@ class ListFailures extends UiHttpApi.QueryService<ListFailures>()("staff/ListFai
   ...queries,
   group,
   endpoint: "failures",
-}) {}
-class RetryFailure extends UiHttpApi.CommandService<RetryFailure>()("staff/RetryFailure", {
-  ...commands,
-  group,
-  endpoint: "retry",
 }) {}
 class RetryAllFailures extends UiHttpApi.CommandService<RetryAllFailures>()("staff/RetryAllFailures", {
   ...commands,
@@ -44,11 +40,6 @@ class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/D
   endpoint: "dismiss",
 }) {}
 
-const RetryButton = Action.make("RetryButton", FailureId, {
-  command: RetryFailure,
-  needs: "settings.change",
-  args: (id) => ({ params: { id } }),
-});
 const RetryAllButton = Action.make("RetryAllButton", Schema.Null, { command: RetryAllFailures, args: () => ({}) });
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
@@ -258,4 +249,4 @@ export const Failures = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListFailures.layer, RetryFailure.layer, RetryAllFailures.layer, DismissFailure.layer]));
+  .pipe(Component.provide([ListFailures.layer, RetryAllFailures.layer, DismissFailure.layer]));

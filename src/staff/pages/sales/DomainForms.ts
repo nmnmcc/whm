@@ -18,6 +18,7 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { DomainFields } from "./DomainFields.ts";
+import { RecordGroups } from "./RecordGroups.ts";
 
 class EditDomain extends UiHttpApi.CommandService<EditDomain>()("staff/EditDomain", {
   ...commands,
@@ -113,13 +114,17 @@ export const DomainForms = Html.component({
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            return fields.form(
+            const shared = DomainFields(h, words, texts, fields, form.whole, {
+              name: domain.name,
+              currency: domain.recurring.currency,
+              premium: domain.premium,
+            });
+            const { groups } = sales.enter;
+            return fields.sheet(
               h.p(own.editHint),
-              ...DomainFields(h, words, texts, fields, form.whole, {
-                name: domain.name,
-                currency: domain.recurring.currency,
-                premium: domain.premium,
-              }),
+              ...RecordGroups(fields, { ...groups, where: groups.managed }, shared),
+              shared.registrant,
+              shared.notes,
               fields.finish(common.save, back),
             );
           },

@@ -6,6 +6,7 @@ import { Schema } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { wayBack } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import type { Wording } from "./Words.ts";
 
@@ -46,13 +47,17 @@ export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission) =
     busy(submission),
   );
 
-/** The end of what stands in front of a page: the way back, and the way on if there is one. */
+/** The end of what stands in front of a page: the way back, and the way on if there is one, with what that says. */
 export const Finish = <M, C extends View.Content<M, any> | null>(
   h: Html.H<M>,
   { messages: { common } }: Pick<Wording, "messages">,
   back: string,
   on: C,
+  says = "",
 ) =>
   h.div
     .class("finish")
-    .children(LinkButton(h, { label: on === null ? common.close : common.cancel, href: back, color: "text" }), on);
+    .children(
+      LinkButton(h, { label: on === null ? common.close : wayBack(common, says), href: back, color: "text" }),
+      on,
+    );
