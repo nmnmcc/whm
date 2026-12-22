@@ -111,11 +111,16 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translat
   );
 });
 
-const followers = Database.use(({ read }) => read.query.taxRules.findMany({ where: { follows: true } }));
+/** The rules that follow the published rates. */
+export const followers = Database.use(({ read }) => read.query.taxRules.findMany({ where: { follows: true } }));
 
-/** Gives the rules that follow the published rates those of today. Nobody is asked if there are none. */
+/**
+ * Gives the rules that follow the published rates those of today, and answers how many these are. Nobody is asked if
+ * there are none.
+ */
 export const follow = Effect.gen(function* () {
-  if (!Array.isReadonlyArrayNonEmpty(yield* inquiry(followers))) return;
+  const following = (yield* inquiry(followers)).length;
+  if (following === 0) return 0;
   const rates = yield* published;
   const without = yield* operation(
     Effect.gen(function* () {
@@ -143,4 +148,5 @@ export const follow = Effect.gen(function* () {
     refused(`TEDB does not tell the usual rate of ${Array.join(without, ", ")}.`),
     Effect.succeed(without.length > 0),
   );
+  return following;
 }).pipe(Effect.withSpan("TaxRules.follow"));

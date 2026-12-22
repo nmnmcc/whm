@@ -16,6 +16,7 @@ import {
   Effect,
   Equivalence,
   HashSet,
+  Number,
   Option,
   Record,
   Result,
@@ -331,16 +332,14 @@ export const saveHomes = Effect.fn("Stores.saveHomes")(function* (homes: Homes) 
   );
 });
 
-/** Asks again for the moves of every kind of which some files lie elsewhere, as after a move that was given up. */
+/** The kinds of which some files lie elsewhere, as after a move that was given up. */
+export const astrayKinds = Effect.map(view, ({ kinds }) => Array.filter(kinds, ({ elsewhere }) => elsewhere > 0));
+
+/** Asks again for the moves of all of them, and answers how many files that are. */
 export const resume = Effect.gen(function* () {
-  const { kinds } = yield* view;
-  yield* operation(
-    Effect.forEach(
-      Array.filter(kinds, ({ elsewhere }) => elsewhere > 0),
-      ({ kind }) => orderMove(kind),
-      { discard: true },
-    ),
-  );
+  const kinds = yield* astrayKinds;
+  yield* Effect.forEach(kinds, ({ kind }) => orderMove(kind), { discard: true });
+  return Number.sumAll(Array.map(kinds, Struct.get("elsewhere")));
 }).pipe(Effect.withSpan("Stores.resume"));
 
 /** A few files at a time, so that each round goes where the home of the kind is then. */
@@ -474,32 +473,55 @@ const referred = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
   ]);
 });
 
-/** Removes from a place the files that no record refers to, such as those of deleted accounts. One that was just written may have no record yet. */
-const sweepPlace = Effect.fnUntraced(function* (place: Place) {
-  const then = DateTime.subtractDuration(yield* DateTime.now, Duration.days(1));
-  yield* place.list.pipe(
-    Stream.filter(({ modified, name }: Listed) => isOwnName(name) && DateTime.isLessThan(modified, then)),
-    Stream.map(Struct.get("name")),
-    Stream.grouped(1000),
-    Stream.runForEach((names) =>
-      Effect.flatMap(referred(names), (used) =>
-        Effect.forEach(names, (name) => (HashSet.has(used, name) ? Effect.void : place.remove(name)), {
-          discard: true,
-        }),
-      ),
-    ),
+/**
+ * The files in a place that no record refers to, such as those of deleted
+ * accounts. One that was just written may have no record yet.
+ */
+const unusedIn = (place: Place) =>
+  DateTime.now.pipe(
+    Effect.map((now) => {
+      const then = DateTime.subtractDuration(now, Duration.days(1));
+      return place.list.pipe(
+        Stream.filter(({ modified, name }: Listed) => isOwnName(name) && DateTime.isLessThan(modified, then)),
+        Stream.map(Struct.get("name")),
+        Stream.grouped(1000),
+        Stream.mapEffect((names) =>
+          Effect.map(referred(names), (used) => Array.filter(names, (name) => !HashSet.has(used, name))),
+        ),
+      );
+    }),
+    Stream.unwrap,
   );
-});
 
-/** Sweeps the machine and every store. A store that fails does not keep the others from being swept. */
-export const sweep = Effect.gen(function* () {
+/**
+ * Goes through the unused files on the machine and in every store, and answers how many there are. A store that fails
+ * does not keep the others from being gone through.
+ */
+const throughUnused = Effect.fnUntraced(function* (
+  does: (place: Place, names: ReadonlyArray<string>) => Effect.Effect<unknown, ModuleError>,
+) {
   const { read } = yield* Database;
   const ids = yield* read.select({ id: stores.id }).from(stores).pipe(Effect.orDie);
   const results = yield* Effect.forEach([null, ...Array.map(ids, Struct.get("id"))], (id) =>
-    Effect.result(Effect.flatMap(placeOf(id), sweepPlace)),
+    Effect.gen(function* () {
+      const place = yield* placeOf(id);
+      return yield* Stream.runFoldEffect(
+        unusedIn(place),
+        () => 0,
+        (sum, names) => Effect.as(does(place, names), sum + names.length),
+      );
+    }).pipe(Effect.result),
   );
   return yield* Option.match(Array.head(Array.getFailures(results)), {
-    onNone: () => Effect.void,
+    onNone: () => Effect.succeed(Number.sumAll(Array.getSuccesses(results))),
     onSome: Effect.fail,
   });
-}).pipe(Effect.withSpan("Stores.sweep"));
+});
+
+/** How many files no record refers to. */
+export const unused = throughUnused(() => Effect.void).pipe(Effect.withSpan("Stores.unused"));
+
+/** Removes the files that no record refers to, and answers how many there were. */
+export const sweep = throughUnused((place, names) => Effect.forEach(names, place.remove, { discard: true })).pipe(
+  Effect.withSpan("Stores.sweep"),
+);

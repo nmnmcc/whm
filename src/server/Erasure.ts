@@ -620,7 +620,7 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
           .where(
             and(
               eq(entries.customerId, remainingId),
-              eq(entries.day, dailyEntries.day),
+              eq(entries.runId, dailyEntries.runId),
               eq(entries.task, dailyEntries.task),
               ...Array.map(
                 ["invoiceId", "orderId", "serviceId", "domainId"] as const,

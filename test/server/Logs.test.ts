@@ -4,6 +4,7 @@ import { Array, Cause, Effect, Redacted, Ref, Schema, Struct } from "effect";
 import { InvoiceId, MailId } from "#domain/Ids";
 import { type Job, matterOf, taskOf } from "#domain/Job";
 import { type ActivityFilter, FailureEntry, type ModuleLogFilter } from "#domain/Logs";
+import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
@@ -211,10 +212,10 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
   test.effect("says who had the daily work done", () =>
     Effect.gen(function* () {
       const admin = yield* addAdmin("Grete");
-      yield* operation(Logs.orderDaily).pipe(asAdmin(admin));
+      yield* operation(Daily.order({ tasks: ["remind"] })).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* World.waiting, ["daily"]);
       const { entries } = yield* inquiry(Logs.activities({ adminId: admin }));
-      World.isWith(entries[0]?.activity, { _tag: "DailyWorkOrdered" });
+      World.isWith(entries[0]?.activity, { _tag: "DailyWorkOrdered", tasks: ["remind"] });
     }),
   );
 });

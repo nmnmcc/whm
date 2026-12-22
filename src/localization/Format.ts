@@ -5,7 +5,7 @@
  * the region is not known, English follows the international conventions and
  * not those of one country.
  */
-import { Array, DateTime, Number, Option, Order, pipe, String } from "effect";
+import { Array, DateTime, Duration, Number, Option, Order, pipe, String } from "effect";
 import punycode from "punycode/punycode.js";
 
 import * as Amount from "#domain/Amount";
@@ -115,6 +115,20 @@ const build = (reader: Reader) => {
     compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
     minutes: (count: number): string => minutes.format(count),
+    /** How long something took, as exact as that matters. */
+    duration: (took: Duration.Duration): string => {
+      const millis = Duration.toMillis(took);
+      const seconds = millis / 1000;
+      const [value, unit] =
+        millis < 1000
+          ? [millis, "millisecond"]
+          : seconds < 60
+            ? [seconds, "second"]
+            : seconds < 3600
+              ? [seconds / 60, "minute"]
+              : [seconds / 3600, "hour"];
+      return new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: 1 }).format(value);
+    },
     /** The size of a file or of many, rounded up where it is small. */
     fileSize: (bytes: number): string =>
       bytes < 2 ** 20

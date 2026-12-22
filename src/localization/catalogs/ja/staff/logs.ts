@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { vocabulary } from "../vocabulary.ts";
 
 const plural = pluralOf("ja");
 
@@ -127,28 +128,54 @@ export const logs: StaffTexts["logs"] = {
     trace: "トレース",
   },
   daily: {
-    days: "日別の記録",
+    history: "実行の記録",
+    parts: "処理の一覧",
+    next: "次回の実行",
+    tasks: vocabulary.dailyTask,
+    some: (count: Count) => plural(count, { other: `${count.text} 件の処理` }),
+    choose: "記録を選ぶと、行われた処理が表示されます。",
+    chooseTask: "処理を選ぶと、現在の対象が表示されます。",
+    allTasks: "すべての処理",
+    how: "開始方法",
+    by: {
+      hour: "自動",
+      staff: (name: string) => `${name} が実行`,
+      command: "コマンドラインから実行",
+    },
+    progress: {
+      waiting: "順番待ち",
+      under_way: "実行中",
+      broken_off: "中断",
+    },
+    broken: "実行中に wsctl が停止しました。自動またはこのページから開始した処理は、自動的に再開されます。",
+    took: "所要時間",
+    last: "前回",
+    never: "最近の記録はありません",
+    due: "現在の対象",
+    dueNothing: "現在、処理するものはありません。",
+    dueCount: (count: Count) => plural(count, { other: `対象は ${count.text} 件です。` }),
+    dueFirst: (count: Count) => `最初の ${count.text} 件を表示しています。`,
+    orderOne: "この処理を今すぐ実行する",
+    order: "すべて今すぐ実行する",
+    ordered: "まもなく開始します。",
+    about:
+      "請求書の発行、お知らせ、停止、更新は一日に一度行われます。すべて、または一つの処理だけを今すぐ実行することもできます。同じ処理が二重に行われることはありません。",
     none: "日次処理はまだ実行されていません。",
-    choose: "日付を選ぶと、その日に行われた処理が表示されます。",
     day: "日付",
     ended: "完了",
     done: "処理済み",
     failed: "失敗",
-    under: "実行中、または中断",
     what: "処理",
     subject: "対象",
     trouble: "失敗した理由",
     now: "現在の状態",
     nothing: "処理するものはありませんでした。",
+    nothingYet: "まだ処理されたものはありません。",
     doneCount: (count: Count) => plural(count, { other: `完了 ${count.text} 件` }),
     failedCount: (count: Count) => plural(count, { other: `失敗 ${count.text} 件` }),
     onlyFailed: "失敗したもののみ",
     late: "日次処理が予定どおりに実行されていません。wsctl が常に動作しているかご確認ください。実行されるまで、請求書の発行、督促、一時停止は行われません。",
     see: "処理の内容を見る",
-    about:
-      "請求書の発行、お知らせ、停止、更新は一日に一度行われます。今すぐ実行することもできます。同じ処理が二重に行われることはありません。",
-    order: "今すぐ実行する",
-    ordered: "まもなく開始します。結果を見るには、このページをもう一度開いてください。",
   },
   today: "今日",
   yesterday: "昨日",

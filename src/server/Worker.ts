@@ -3,7 +3,7 @@
  * hours. One that cannot succeed, or never did, is given up: it is written
  * down for the staff, who are told by mail.
  */
-import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
+import { Array, Cause, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -18,16 +18,18 @@ import * as Backups from "./Backups.ts";
 import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Daily from "./Daily.ts";
+import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
+import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, Unsettled } from "./Jobs.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, ofAccount, office, officeWording, onItsOwn, operation } from "./Operation.ts";
+import { asked, inquiry, ofAccount, officeWording, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as Listening from "./plugins/Listening.ts";
@@ -91,8 +93,10 @@ const perform = Job.match({
   Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   Usage: ({ day, serverId }) => Usage.readServer(serverId, day),
-  Daily: () =>
-    Effect.flatMap(Daily.run, (failures) => (failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })))),
+  Daily: ({ runId }) =>
+    Effect.flatMap(Daily.run(runId), (failures) =>
+      failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
+    ),
   Look: ({ serviceIds }) => Hosted.look(serviceIds),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
@@ -165,7 +169,7 @@ const subjectOf = Job.match({
       inquiry,
       Effect.map(({ name }) => name),
     ),
-  Daily: ({ day }) => Effect.succeed(day),
+  Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ serviceIds }) =>
     Effect.map(
       inquiry(
@@ -257,17 +261,15 @@ const work = Effect.fnUntraced(function* (lane: Lane) {
     );
 });
 
-/** Orders the daily work when its hour has come. However many processes do so, it is done once a day. */
-export const orderDaily = Effect.gen(function* () {
-  const jobs = yield* Jobs;
-  const { now, settings, today: day } = yield* office;
-  const local = DateTime.setZone(now, settings.timeZone);
-  if (DateTime.getPart(local, "hour") < settings.dailyHour) return;
-  yield* jobs.offer({ _tag: "Daily", day }, { id: `daily:${day}`, once: true });
-});
-
-const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  effect.pipe(Effect.repeat(Schedule.spaced(Duration.minutes(1))), Effect.forkScoped);
+/**
+ * Does something every minute, once wsctl is set up. Until then nobody has said in which time zone a day begins, and
+ * there is nobody to do anything for.
+ */
+const everyMinute = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string) =>
+  onItsOwn(Effect.when(effect, Installations.isSetUp), problem).pipe(
+    Effect.repeat(Schedule.spaced(Duration.minutes(1))),
+    Effect.forkScoped,
+  );
 
 /** Does jobs as long as the program runs. */
 export const layer = Layer.effectDiscard(
@@ -277,12 +279,12 @@ export const layer = Layer.effectDiscard(
       (lane) => Effect.forkScoped(work(lane)),
       { discard: true },
     );
-    yield* everyMinute(onItsOwn(orderDaily, "The daily work was not ordered"));
-    yield* everyMinute(onItsOwn(Registration.orderSyncs, "No domain was ordered to be compared with its registrar"));
-    yield* everyMinute(onItsOwn(Collecting.order, "No mailbox was ordered to be read"));
-    yield* everyMinute(onItsOwn(Campaigns.advance, "No campaign went on"));
-    yield* everyMinute(onItsOwn(Peppol.orderLooks, "No access point was ordered to be asked about deliveries"));
-    yield* everyMinute(Automation.run);
-    yield* everyMinute(Watching.run);
+    yield* everyMinute(Daily.orderOnTime, "The daily work was not ordered");
+    yield* everyMinute(Registration.orderSyncs, "No domain was ordered to be compared with its registrar");
+    yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
+    yield* everyMinute(Campaigns.advance, "No campaign went on");
+    yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
+    yield* everyMinute(Automation.run, "The planned work was not done");
+    yield* everyMinute(Watching.run, "wsctl was not looked over");
   }),
 );

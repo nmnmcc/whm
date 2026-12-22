@@ -20,19 +20,24 @@ import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
-import { Account, asked, audit, Office, operation } from "./Operation.ts";
+import { Account, asked, audit, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
 /** How many domains a job looks at. A job that fails is tried again with no more than these. */
 const group = 20;
 
-/**
- * Has the domains of all running hosting services looked at, in groups, and
- * answers how many there are. Orders with the same key are made once.
- */
-export const orderLooks = Effect.fn("Hosted.orderLooks")(function* (key: string) {
-  const { read } = yield* Database;
+/** The running hosting services that have a domain. */
+export const hosted = Database.use(({ read }) =>
+  read.query.services.findMany({
+    where: { status: "active", domain: { isNotNull: true } },
+    columns: { id: true },
+    orderBy: { id: "asc" },
+  }),
+);
+
+/** Has the domains of all running hosting services looked at, in groups, and answers how many there are. */
+export const orderLooks = Effect.gen(function* () {
   const jobs = yield* Jobs;
   const { hostedLooks, services } = tables;
   // What was seen of services that ended, or that have no domain now, is of no use any more.
@@ -48,24 +53,19 @@ export const orderLooks = Effect.fn("Hosted.orderLooks")(function* (key: string)
       ),
     ),
   );
-  const hosted = yield* read.query.services.findMany({
-    where: { status: "active", domain: { isNotNull: true } },
-    columns: { id: true },
-    orderBy: { id: "asc" },
-  });
+  const found = yield* hosted;
   yield* Effect.forEach(
-    Array.chunksOf(Array.map(hosted, Struct.get("id")), group),
-    (serviceIds, index) => jobs.offer({ _tag: "Look", serviceIds }, { id: `look:${key}:${index}`, once: true }),
+    Array.chunksOf(Array.map(found, Struct.get("id")), group),
+    (serviceIds) => jobs.offer({ _tag: "Look", serviceIds }),
     { discard: true },
   );
-  return hosted.length;
-});
+  return found.length;
+}).pipe(Effect.withSpan("Hosted.orderLooks"));
 
 /** Has all hosted domains looked at now, as after a move of many websites. Once an hour is enough for that. */
 export const lookAgain = Effect.gen(function* () {
   yield* Limits.allow(["hosted looks"], { limit: 1, window: "1 hour" });
-  const { now } = yield* Office;
-  const services = yield* orderLooks(DateTime.formatIso(now));
+  const services = yield* orderLooks;
   yield* audit({ _tag: "HostedLooksOrdered", services });
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
 

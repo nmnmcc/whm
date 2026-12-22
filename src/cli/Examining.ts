@@ -1,7 +1,7 @@
 /** The commands that look at an installation and change nothing: `doctor` before it runs, and `status` while it does. */
 import { NodeDns } from "@effect/platform-node";
-import { Array, Console, DateTime, Effect, Layer, Logger, Schema, String } from "effect";
-import { Command, Flag } from "effect/cli";
+import { Array, Console, type DateTime, Effect, Layer, Logger } from "effect";
+import { Command } from "effect/cli";
 
 import {
   areCurrent,
@@ -15,7 +15,6 @@ import {
 import { resolve } from "#domain/Translated";
 import { texts } from "#localization/catalogs/en/staff/index";
 import { findingText } from "#localization/Findings";
-import * as Format from "#localization/Format";
 import * as Postgres from "#server/database/Postgres";
 import * as Queue from "#server/database/Queue";
 import * as Ground from "#server/Ground";
@@ -31,6 +30,7 @@ import * as Requirements from "#server/Requirements";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 
+import { answer, format, json, table } from "./Answering.ts";
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
@@ -42,22 +42,9 @@ const looking = Layer.mergeAll(Ground.layer, Jobs.layer).pipe(
   Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
 );
 
-const json = Flag.Boolean("json").pipe(Flag.withDescription("Answer in JSON, for programs"), Flag.withDefault(false));
-
 const { health: own } = texts.health;
 
-/** The times are those of the machine, as in its log. */
-export const format = Effect.sync(() =>
-  Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeLocal() }),
-);
-
 const line = ({ ok, says }: Check): string => `${ok ? "✓" : "✗"} ${says}`;
-
-const answer = <A, I>(schema: Schema.Codec<A, I>, value: A) =>
-  Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(schema)))(value).pipe(
-    Effect.orDie,
-    Effect.flatMap((text) => Console.log(text)),
-  );
 
 const attention = (findings: ReadonlyArray<Finding>) =>
   Array.isReadonlyArrayEmpty(findings) ? Effect.void : Effect.fail(new Ended({ code: codes.attention }));
@@ -111,14 +98,6 @@ const statusOf = Effect.gen(function* () {
     ? { ...(yield* inquiry(Health.state)), migrations }
     : { program: yield* Health.program, migrations };
 });
-
-const table = (rows: ReadonlyArray<readonly [name: string, value: string]>): string => {
-  const width = Array.reduce(rows, 0, (widest, [name]) => Math.max(widest, name.length));
-  return Array.join(
-    Array.map(rows, ([name, value]) => `${String.padEnd(width)(name)}  ${value}`),
-    "\n",
-  );
-};
 
 const updateOf = ({ backup, from, to }: Update, at: string) =>
   [

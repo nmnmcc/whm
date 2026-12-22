@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
+import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { MailId } from "#domain/Ids";
@@ -10,6 +11,7 @@ import { Database } from "#server/database/Database";
 import { Unsettled } from "#server/Jobs";
 import * as Logs from "#server/Logs";
 import { ModuleError } from "#server/modules/ModuleError";
+import { Probe } from "#server/modules/Probe";
 import { operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
@@ -247,6 +249,20 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
       assert.lengthOf(yield* failures, 0);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What is done by time", (test) => {
+  test.effect("is left until wsctl is set up, as only then is it known when a day begins", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2025-03-29T12:00:00Z"));
+      // No server is looked at where there is none.
+      const probe = Layer.succeed(Probe, { isAnswering: () => Effect.never, vitals: () => Effect.never });
+      yield* Layer.build(Layer.provide(Worker.layer, probe));
+      yield* TestClock.withLive(Effect.sleep("2 seconds"));
+      const { read } = yield* Database;
+      assert.lengthOf(yield* read.query.dailyRuns.findMany(), 0);
     }),
   );
 });

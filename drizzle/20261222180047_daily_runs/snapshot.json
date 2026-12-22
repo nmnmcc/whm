@@ -1,0 +1,915 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6dfabdad-aed6-491b-82cf-ebcab570bdb4",
+  "prevIds": [
+    "dde7549b-5468-4888-bddf-e8a34bfddf1f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_cause"
+      ],
+      "writes": [
+        "s|enum|public.daily_cause",
+        "n|enum|public.daily_cause",
+        "e|enum|public.daily_cause",
+        "n|type|public.daily_cause"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_results"
+      ],
+      "writes": [
+        "s|tbl|public.daily_results",
+        "n|tbl|public.daily_results",
+        "e|tbl|public.daily_results",
+        "n|rel|public.daily_results",
+        "n|type|public.daily_results",
+        "n|rel|public.daily_results_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.daily_task"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_runs"
+      ],
+      "writes": [
+        "s|tbl|public.daily_runs",
+        "n|tbl|public.daily_runs",
+        "e|tbl|public.daily_runs",
+        "n|rel|public.daily_runs",
+        "n|type|public.daily_runs",
+        "n|rel|public.daily_runs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.daily_cause"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "n|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "e|fk|public.daily_entries.daily_entries_day_daily_days_day_fkey",
+        "n|con|public.daily_entries.daily_entries_day_daily_days_day_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "e|col|public.daily_entries.day"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_days"
+      ],
+      "writes": [
+        "s|tbl|public.daily_days",
+        "n|tbl|public.daily_days",
+        "e|tbl|public.daily_days",
+        "n|rel|public.daily_days",
+        "n|type|public.daily_days"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_entries",
+        "daily_entries_day_id_index"
+      ],
+      "writes": [
+        "s|idx|public.daily_entries_day_id_index",
+        "n|idx|public.daily_entries_day_id_index",
+        "e|idx|public.daily_entries_day_id_index",
+        "n|rel|public.daily_entries_day_id_index"
+      ],
+      "reads": [
+        "e|tbl|public.daily_entries",
+        "n|sch|public",
+        "e|col|public.daily_entries.day",
+        "e|col|public.daily_entries.id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "daily_entries",
+        "run_id"
+      ],
+      "writes": [
+        "s|col|public.daily_entries.run_id",
+        "n|col|public.daily_entries.run_id",
+        "e|col|public.daily_entries.run_id"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "daily_entries",
+        "day"
+      ],
+      "writes": [
+        "s|col|public.daily_entries.day",
+        "n|col|public.daily_entries.day",
+        "e|col|public.daily_entries.day"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|uq|public.daily_entries.daily_entries_once"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|col|public.daily_entries.run_id",
+        "n|col|public.daily_entries.task",
+        "n|col|public.daily_entries.customer_id",
+        "n|col|public.daily_entries.invoice_id",
+        "n|col|public.daily_entries.order_id",
+        "n|col|public.daily_entries.service_id",
+        "n|col|public.daily_entries.domain_id",
+        "e|col|public.daily_entries.day",
+        "e|col|public.daily_entries.task",
+        "e|col|public.daily_entries.customer_id",
+        "e|col|public.daily_entries.invoice_id",
+        "e|col|public.daily_entries.order_id",
+        "e|col|public.daily_entries.service_id",
+        "e|col|public.daily_entries.domain_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.daily_entries.customer_id.day.domain_id.invoice_id.order_id.service_id.task"
+      ],
+      "sqlHash": "1d8195577aa3d167"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_entries",
+        "daily_entries_run_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.daily_entries_run_id_id_index",
+        "n|idx|public.daily_entries_run_id_id_index",
+        "e|idx|public.daily_entries_run_id_id_index",
+        "n|rel|public.daily_entries_run_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|col|public.daily_entries.run_id",
+        "n|col|public.daily_entries.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_results",
+        "daily_results_task_run_id_index"
+      ],
+      "writes": [
+        "s|idx|public.daily_results_task_run_id_index",
+        "n|idx|public.daily_results_task_run_id_index",
+        "e|idx|public.daily_results_task_run_id_index",
+        "n|rel|public.daily_results_task_run_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.daily_results",
+        "n|sch|public",
+        "n|col|public.daily_results.task",
+        "n|col|public.daily_results.run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "daily_runs",
+        "daily_runs_once_at_its_hour"
+      ],
+      "writes": [
+        "s|idx|public.daily_runs_once_at_its_hour",
+        "n|idx|public.daily_runs_once_at_its_hour",
+        "e|idx|public.daily_runs_once_at_its_hour",
+        "n|rel|public.daily_runs_once_at_its_hour"
+      ],
+      "reads": [
+        "n|tbl|public.daily_runs",
+        "n|sch|public",
+        "n|col|public.daily_runs.day"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_entries"
+      ],
+      "writes": [
+        "s|fk|public.daily_entries.daily_entries_run_id_daily_runs_id_fkey",
+        "n|fk|public.daily_entries.daily_entries_run_id_daily_runs_id_fkey",
+        "e|fk|public.daily_entries.daily_entries_run_id_daily_runs_id_fkey",
+        "n|con|public.daily_entries.daily_entries_run_id_daily_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_entries",
+        "n|sch|public",
+        "n|tbl|public.daily_runs",
+        "n|sch|public",
+        "n|col|public.daily_entries.run_id",
+        "n|col|public.daily_runs.id",
+        "e|uniqueness|public.daily_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_results"
+      ],
+      "writes": [
+        "s|fk|public.daily_results.daily_results_run_id_daily_runs_id_fkey",
+        "n|fk|public.daily_results.daily_results_run_id_daily_runs_id_fkey",
+        "e|fk|public.daily_results.daily_results_run_id_daily_runs_id_fkey",
+        "n|con|public.daily_results.daily_results_run_id_daily_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_results",
+        "n|sch|public",
+        "n|tbl|public.daily_runs",
+        "n|sch|public",
+        "n|col|public.daily_results.run_id",
+        "n|col|public.daily_runs.id",
+        "e|uniqueness|public.daily_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "daily_runs"
+      ],
+      "writes": [
+        "s|fk|public.daily_runs.daily_runs_admin_id_admins_id_fkey",
+        "n|fk|public.daily_runs.daily_runs_admin_id_admins_id_fkey",
+        "e|fk|public.daily_runs.daily_runs_admin_id_admins_id_fkey",
+        "n|con|public.daily_runs.daily_runs_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.daily_runs",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.daily_runs.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_results",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "daily_cause",
+        "values": [
+          "hour",
+          "staff",
+          "command"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "task",
+        "type": "daily_task",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "counted",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "ended_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "took",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "cause",
+        "type": "daily_cause",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "program",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "tasks",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "ordered_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "began_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "ended_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_run_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "daily_results_task_run_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "task",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_once_at_its_hour",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"cause\" = 'hour'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_entries",
+        "name": "daily_entries_run_id_daily_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "daily_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "daily_results_run_id_daily_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "daily_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "daily_results_pkey",
+        "columns": [
+          "run_id",
+          "task"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_whole_at_its_hour",
+        "value": "\"cause\" <> 'hour' or \"tasks\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_has_tasks",
+        "value": "\"tasks\" is null or jsonb_array_length(\"tasks\") > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_staff",
+        "value": "\"cause\" = 'staff' or num_nonnulls(\"admin_id\", \"program\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_runs",
+        "name": "daily_runs_began_before_it_ended",
+        "value": "\"ended_at\" is null or \"began_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"daily_days\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"daily_days\",\"day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"daily_days\",\"began_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"daily_days\",\"ended_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"daily_days\",\"deleted\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"daily_entries\",\"day\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"daily_entries_day_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"daily_entries\",\"daily_entries_day_daily_days_day_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"daily_days\",\"daily_days_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"daily_entries\",\"daily_entries_once\"]",
+      "set": {
+        "columns": [
+          "run_id",
+          "task",
+          "customer_id",
+          "invoice_id",
+          "order_id",
+          "service_id",
+          "domain_id"
+        ]
+      }
+    }
+  ]
+}

@@ -1403,6 +1403,8 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
-  yield* office.staff.logs.orderDaily();
+  yield* office.staff.logs.orderDaily({ payload: { tasks: null } });
+  // Somebody has moved websites, and looks where their names lead now.
+  yield* office.staff.logs.orderDaily({ payload: { tasks: ["look"] } });
   return lettersAbout(ticket.number);
 });

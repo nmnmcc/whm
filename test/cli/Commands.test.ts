@@ -4,6 +4,7 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Schema, String, Struct } from "effect";
 
+import { DailyForecast, DailySummary } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
 import * as Variables from "#server/Variables";
 
@@ -12,6 +13,9 @@ import { complete, freePort, installed, meddle, run } from "../support/program.t
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
+
+const foreseen = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailyForecast)));
+const summed = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(DailySummary)));
 
 /** As if a new version had come whose last migration was not applied yet. */
 const behind = Effect.gen(function* () {
@@ -192,6 +196,51 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         err: "No administrator has this address.\n",
         code: 65,
       });
+    }),
+  );
+
+  it.effect("does a task of the daily work, or only tells what there is to do", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      yield* meddle(
+        env,
+        (sql) => sql`insert into daily_runs (id, day, cause, ordered_at)
+          values (uuidv7(), '2020-01-01', 'command', '2020-01-01') returning id`,
+      );
+      // To look twice makes no difference.
+      yield* run(["work", "delete", "--dry-run"], env);
+      const looked = yield* run(["work", "delete", "--dry-run", "--json"], env);
+      assert.strictEqual(looked.code, 0, looked.err);
+      assert.deepStrictEqual((yield* foreseen(looked.out)).due, [{ task: "delete", count: 1, subjects: [] }]);
+
+      const worked = yield* run(["work", "delete", "--json"], env);
+      assert.strictEqual(worked.code, 0, worked.err);
+      const { counts, run: last } = yield* summed(worked.out);
+      assert.deepStrictEqual(
+        Array.map(counts, ({ done, failed, task }) => ({ done, failed, task })),
+        [{ task: "delete", done: 1, failed: 0 }],
+      );
+      assert.deepStrictEqual(last.cause, { _tag: "Command" });
+      assert.strictEqual((yield* run(["work", "delete", "--dry-run"], env)).out, "There is nothing to do now.\n");
+
+      // What fails is said in a line, and known to programs by the code.
+      yield* meddle(env, (sql) => sql`alter table incoming_mails rename to elsewhere`);
+      const failed = yield* run(["work", "delete"], env);
+      assert.match(
+        failed.out,
+        /^delete {2}0 done, 1 failed, [^\n]+\n✗ delete: Something in wsctl went wrong\. [^\n]+\n$/,
+      );
+      assert.strictEqual(failed.code, 1);
+
+      yield* meddle(
+        env,
+        (sql) => sql`insert into leases (subject, holder, until)
+          values ('daily work', uuidv7(), now() + interval '1 hour') returning subject`,
+      );
+      const busy = yield* run(["work"], env);
+      assert.match(busy.err, /^This is being worked on at the moment\. Please try again in a few minutes\.$/m);
+      assert.strictEqual(busy.code, 65);
+      assert.strictEqual((yield* run(["work", "remindd"], env)).code, 64);
     }),
   );
 

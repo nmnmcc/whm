@@ -176,4 +176,5 @@ export const titles = {
   Health: "Health",
   FirstSteps: "First steps",
   DailyWork: "Daily work",
+  DailyTasks: "Tasks of the daily work",
 };
