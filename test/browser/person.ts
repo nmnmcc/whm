@@ -37,6 +37,11 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
     const status = response.status();
     if (status >= 400 && status !== puzzle) heard.push(`${status} ${response.request().method()} ${response.url()}`);
   });
+  // The browser asks whether to leave a page with something unsaved. If nobody listens, it is told to go on, unnoticed.
+  page.on("dialog", (dialog) => {
+    heard.push(`${dialog.type()} ${page.url()}`);
+    void dialog.accept();
+  });
   return heard;
 };
 
