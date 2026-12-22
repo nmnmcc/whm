@@ -479,7 +479,7 @@ export const settings: Messages["settings"] = {
     },
     keepModuleLogs: {
       label: "保留模組紀錄",
-      help: "對控制面板、註冊商及付款平台的呼叫、失敗的工作、已傳送的通知以及每日工作的紀錄。",
+      help: "對控制面板、註冊商及付款平台的呼叫、失敗的工作、wsctl 的錯誤、已傳送的通知以及每日工作的紀錄。",
     },
     deleteActivitiesAfter: { label: "活動紀錄刪除期限", help: "至少 30 天。此前客戶和員工的操作將無法再查詢。" },
     deleteMailsAfter: { label: "已寄郵件刪除期限", help: "至少 30 天。員工的記錄和客戶的帳戶中都不再顯示。" },

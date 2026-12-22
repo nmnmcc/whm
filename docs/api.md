@@ -6,10 +6,15 @@ order: 13
 
 The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a
 program with your key can do as well. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists every
-call.
+call: what it does, who may make it, an example of what it takes and answers, and the rules that can forbid it.
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1. Tools that make clients from such a
-description work with it.
+description work with it: every call has a name, a summary and an example there, and every schema the name that it has in the
+source of wsctl.
+
+The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
+program that is made from it may have any license, also a closed one. wsctl and its own client stay under the AGPL. Without
+an installation, take [the description of the website](https://nmnmcc.github.io/wsctl/docs/api/openapi.json).
 
 There is no release of wsctl yet, so calls may still change without notice.
 
@@ -131,41 +136,171 @@ Entries that are added meanwhile do not shift the pages. Most lists have filters
 `?search=` for customers.
 
 `/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
-tickets, payments and cards. It answers with the best of each kind, and only with kinds that the key may see. Every word has
+tickets, payments, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has
 to be in the record, capitals and accents do not matter, and one word must have at least three letters, or two in Chinese,
 Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is left out.
 
 ## Errors
 
-| Status | Body                               | Meaning                                                                   |
-| ------ | ---------------------------------- | ------------------------------------------------------------------------- |
-| 400    | `{"detail": …, "errors": [ … ]}`   | The request does not fit its schema. Each error names its place in `path` |
-| 401    | `{"_tag": "Unauthorized"}`         | There is no valid key, or it may not be used from this address            |
-| 403    | `{"_tag": "Forbidden"}`            | The key may not do this                                                   |
-| 404    | `{"_tag": "NotFound"}`             | There is no such record. Without a body, there is no such address         |
-| 409    | `{"_tag": "Refused", "rule": "…"}` | A rule forbids it. `rule` names it, and the pages have a text for each    |
-| 415    |                                    | The header `Content-Type: application/json` is missing                    |
-| 500    |                                    | An error in wsctl. The log has it                                         |
+An error has a status, and a body in JSON that says what is wrong and what helps:
+
+```json
+{ "_tag": "Refused", "rule": "account_closed", "message": "This account is closed." }
+```
+
+`message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
+Everything else is for your program, and is the same in every language.
+
+| Status | Body                                              | Meaning                                                                                   |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path` |
+| 401    | `{"_tag": "Unauthorized"}`                        | There is no valid key                                                                     |
+| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                        |
+| 404    | `{"_tag": "NotFound"}`                            | There is no such record                                                                   |
+| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                     |
+| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are        |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call              |
+| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                              |
+| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one  |
+| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                 |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Limits](#limits)                                      |
+| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log   |
+
+Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
+
+### Not allowed
+
+| `why`         | What is in the way                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change` |
+| `network`     | The key works in other networks only                                                                          |
+| `blocked`     | [Nobody](security.md#blocked-networks) in your network gets an answer                                         |
+| `in_person`   | Only a person can do this for themselves, never a program                                                     |
+| `owner`       | Only the owner of the account can do this                                                                     |
+| `second_step` | The person has to set up a second step for signing in first                                                   |
+| `other_site`  | The header `Origin` [is missing](#as-a-customer), or names another website                                    |
+
+### Find a call in the log
+
+Every answer has the header `traceparent`, as the W3C describes it:
+
+```http
+traceparent: 00-4f2a1b3c5d6e7f8091a2b3c4d5e6f708-00f067aa0ba902b7-01
+```
+
+If something goes wrong in wsctl itself, the first eight characters of the long number are the code that people see and that a
+program finds in `instance`. The search of the staff finds the call by it, and the [log](operating.md#watching-it) has the cause
+in a line with `code=4f2a1b3c`.
+
+A call that sends the header `traceparent` itself becomes a part of the trace that it names. So whoever collects traces sees what
+your program and wsctl did for each other in one place.
 
 ## Trying again
 
-If an answer gets lost, you do not know whether the call was done. There is no key for such a case that makes a second call
-harmless. What helps:
+If an answer gets lost, you do not know whether the call was done. So give every call that makes something, which are those with
+`POST`, a key of its own in the header `Idempotency-Key`. If there is no answer, send the same call with the same key again. wsctl
+does it once and answers both alike:
 
-- `GET` changes nothing, and can be repeated.
-- A payment with the same `gateway` and `reference` is booked only once. The second call is refused with
-  `transactions_reference_taken`, so take a reference that belongs to the payment and not to the call.
-- One person can own several accounts, so a second call to make a customer makes another one. Look with `?search=` whether
-  the first one is there.
-- An invoice is a draft until it is issued, and it cannot be issued twice. Look for the draft before you write another one.
+```bash
+curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" \
+  --header 'Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"' --json '{ "announce": true }'
+```
+
+- A key has up to 255 characters without spaces. Take something random such as a UUID, or something that belongs to what you do,
+  such as the number of the order in your shop.
+- wsctl keeps the answer for a day at least. One that comes again has the header `Idempotent-Replayed: true`.
+- What came first may still be running. The second call waits up to ten seconds for its answer, and then is refused with the rule
+  `in_progress`. If that stays so for longer than the call can take, wsctl was stopped in the middle of it. Look whether it was
+  done before you take another key.
+- A call that was refused before it changed anything is not kept. Mend what was wrong and send it with the same key.
+- A key that comes with another address or another body is a mistake of your program, and gets status 422. The files of a form are
+  not compared.
+- Keys are your own: nobody else sees your answers with them. So they need a key of the API or a session. Whoever has neither
+  gets status 400.
+
+`GET`, `PUT`, `PATCH` and `DELETE` need no such key, as doing them twice changes no more than doing them once.
 
 ## Limits
 
-There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too, and is refused
-with the rule `too_many_attempts`. Try again after a minute or more. A body can have 2 MiB, apart from attachments.
+There is no limit on calls as such. What is [limited on the pages](security.md#limits) is limited here too. Whoever tries it too
+often gets an answer with status 429, which says when it goes on:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 87
+RateLimit-Policy: "order";q=30;w=3600
+RateLimit: "order";a=0;w=87
+Content-Type: application/json
+
+{
+  "_tag": "TooMany", "policy": "order", "limit": 30, "seconds": 3600, "until": "2026-12-20T13:45:16.553Z",
+  "message": "You have tried this too often. Please try again at 14:46."
+}
+```
+
+Wait for as many seconds as `Retry-After` has. The other two headers are those of
+[a draft of the IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/): this may be done 30 times in 3600
+seconds, and there is another try in 87. Tries come back one by one, not all at once.
+
+A body can have 2 MiB, apart from attachments.
 
 To learn of changes, let wsctl [tell your program](notifications.md#for-programs) of them. Asking from time to time
 works as well: an answer that has not changed costs wsctl very little.
+
+## TypeScript
+
+The package `@nmnmcc/wsctl-client` has every call with its types, and is made with [Effect](https://effect.website) as wsctl
+itself is. What stands above about trying again and about limits, it does by itself. A call is named after its group and
+itself in the reference, such as **Add invoice** under **Billing**:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import { Amount } from "@nmnmcc/wsctl-client/domain/Amount";
+import { CalendarDate } from "@nmnmcc/wsctl-client/domain/CalendarDate";
+import type { CustomerId } from "@nmnmcc/wsctl-client/domain/Ids";
+import { Config, Effect } from "effect";
+
+/** Writes the invoice for an order in your shop. */
+export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
+  const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
+  const lines = [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }];
+  return yield* wsctl.staffBilling
+    .addInvoice({ params: { id: customer }, payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines } })
+    .pipe(Client.once(`order-${order}`));
+});
+```
+
+`Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
+answer, it can begin from the start, and there is one invoice for the order.
+
+With the first release of wsctl, the package comes to npm. Until then, `pnpm --dir packages/client pack` makes a file of it
+in a copy of the source, and `npm install` takes that file.
+
+## A puzzle
+
+A few calls are open to everybody and still make something, such as a ticket of somebody without an account. wsctl
+[asks strangers for some work](security.md#people-and-programs) first, so that nobody makes them by the thousand:
+
+```json
+{ "_tag": "Unproven", "puzzle": { "_tag": "Work", "challenge": "…", "bits": 16 } }
+```
+
+Find a number for which the digest of the challenge, a dot and the number begins with so many zero bits. Then make the same call
+again, with what you have found in the header `wsctl-captcha`. It is good for one call, for ten minutes.
+
+```ts
+import { createHash } from "node:crypto";
+
+export const solve = ({ bits, challenge }: { bits: number; challenge: string }): string => {
+  for (let number = 0; ; number += 1) {
+    const solution = `${challenge}.${number}`;
+    if (createHash("sha256").update(solution).digest().readUInt32BE() >>> (32 - bits) === 0) return solution;
+  }
+};
+```
+
+The package for TypeScript does that by itself. If the operator has another service check who is a person, the puzzle has the `_tag`
+`Widget`, and only a person can solve it.
 
 ## As a customer
 

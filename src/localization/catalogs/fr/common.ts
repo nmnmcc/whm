@@ -327,14 +327,10 @@ export const common: Common = {
   },
   failure: {
     title: "Une erreur est survenue",
-    missing: "Cet élément n’existe plus.",
-    forbidden: "Vous n’avez pas l’autorisation de faire cela.",
     invalid: "Le formulaire contient une erreur. Veuillez vérifier votre saisie.",
-    tooMany: "Cela fait trop de demandes à la fois. Veuillez patienter un instant.",
+    tooLarge: "Ce que vous avez envoyé est trop volumineux.",
     unreachable: "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
     broken: "Une erreur s’est produite de notre côté. Veuillez réessayer plus tard.",
-    unproven: "Nous n’avons pas pu vérifier qu’une personne a envoyé ceci. Veuillez réessayer.",
-    unconfirmed: "Rien n’a été fait, car vous n’avez pas confirmé que c’est bien vous.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Veuillez remplir ce champ.",

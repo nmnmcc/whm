@@ -16,6 +16,7 @@ export const reports: StaffTexts["reports"] = {
     Mails: "发出的每封邮件，以及是否送达。",
     IncomingMails: "收到的每封邮件，以及处理结果。",
     Failures: "失败后等待处理的任务。",
+    Mistakes: "wsctl 自身出错的地方，可按显示给用户的代码查找。",
   },
   find: "查找报表",
   books: {

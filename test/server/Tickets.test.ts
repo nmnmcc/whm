@@ -148,9 +148,9 @@ layer(services, { buildPerTest: true })("Tickets over HTTP", (test) => {
         });
       const own = Redacted.value(key ?? Redacted.make(""));
       const statuses = yield* Effect.forEach(Array.range(1, 60), (index) => reply(index % 2 === 0 ? "wrong" : own));
-      assert.deepStrictEqual(Array.dedupe(statuses), [204, 404, 409]);
+      assert.deepStrictEqual(Array.dedupe(statuses), [204, 404, 429]);
       assert.strictEqual(
-        Array.countBy(statuses, (status) => status === 409),
+        Array.countBy(statuses, (status) => status === 429),
         1,
       );
       yield* TestClock.adjust("1 hour");

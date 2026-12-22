@@ -323,15 +323,10 @@ export const common: Common = {
   },
   failure: {
     title: "Etwas ist schiefgegangen",
-    missing: "Das gibt es nicht mehr.",
-    forbidden: "Dazu haben Sie keine Berechtigung.",
     invalid: "Im Formular stimmt etwas nicht. Bitte prüfen Sie Ihre Angaben.",
-    tooMany: "Das war zu viel auf einmal. Bitte warten Sie einen Moment.",
+    tooLarge: "Was Sie gesendet haben, ist zu groß.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
-    unproven:
-      "Wir konnten nicht sicherstellen, dass ein Mensch das abgeschickt hat. Bitte versuchen Sie es noch einmal.",
-    unconfirmed: "Es wurde nichts geändert, weil Sie nicht bestätigt haben, dass Sie es sind.",
   },
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Bitte füllen Sie das aus.",

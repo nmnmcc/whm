@@ -23,19 +23,27 @@ const error = [Refused, NotFound];
 const hook = { id: HookId };
 const delivery = { id: HookDeliveryId };
 
-/** Whoever calls these must also be allowed to see what the hook sends. */
+/**
+ * Hooks, by which wsctl tells programs and people what happens. Whoever changes one must also be allowed to see what
+ * it sends.
+ */
 export class HooksApi extends HttpApiGroup.make("hooks")
   .add(
+    /** The hooks, by which wsctl tells others what happens. */
     HttpApiEndpoint.get("list", "/hooks", { success: Schema.Array(HookView), error }),
     /** Answers with the secret if the hook leads to a program. It is not shown again. */
     HttpApiEndpoint.post("add", "/hooks", { payload: NewHook, success: MadeHook, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** What the conditions of a hook can name: groups of customers, departments, products and statuses of tickets. */
     HttpApiEndpoint.get("choices", "/hook-choices", { success: HookChoices, error }),
+    /** A hook: what it waits for, and whom it tells. */
     HttpApiEndpoint.get("get", "/hooks/:id", { params: hook, success: HookView, error }),
+    /** Changes a hook. Its secret stays. */
     HttpApiEndpoint.put("edit", "/hooks/:id", { params: hook, payload: HookInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Deletes a hook with everything that it has sent. */
     HttpApiEndpoint.delete("remove", "/hooks/:id", { params: hook, error }).annotate(NeedsOfStaff, "settings.delete"),
     /** Where the hook leads is replaced as a whole, as nobody can read what was there. */
     HttpApiEndpoint.put("redirect", "/hooks/:id/destination", { params: hook, payload: Destination, error })
@@ -52,10 +60,12 @@ export class HooksApi extends HttpApiGroup.make("hooks")
     HttpApiEndpoint.post("renewSecret", "/hooks/:id/secret", { params: hook, success: SigningSecret, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Signs with the new secret only, once the program that listens knows it. */
     HttpApiEndpoint.delete("forgetFormerSecret", "/hooks/:id/former-secret", { params: hook, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
     ),
+    /** What a hook has sent, the newest first. */
     HttpApiEndpoint.get("deliveries", "/hooks/:id/deliveries", {
       params: hook,
       query: DeliveryFilter,
@@ -67,7 +77,9 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       NeedsOfStaff,
       "settings.change",
     ),
+    /** One thing that a hook has sent, with each attempt and what was answered. */
     HttpApiEndpoint.get("delivery", "/hook-deliveries/:id", { params: delivery, success: DeliveryView, error }),
+    /** Sends the same again. */
     HttpApiEndpoint.post("sendAgain", "/hook-deliveries/:id/retry", { params: delivery, error }).annotate(
       NeedsOfStaff,
       "settings.change",

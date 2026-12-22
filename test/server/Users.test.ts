@@ -343,7 +343,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* Effect.ignore(compare(pin));
       yield* Effect.ignore(compare(pin));
       // Not even the right one is confirmed any more, so that nobody finds it by trying.
-      assert.strictEqual(yield* outcome(compare(pin)), "too_many_attempts");
+      assert.strictEqual(yield* outcome(compare(pin)), "TooMany");
     }),
   );
 

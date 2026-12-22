@@ -135,7 +135,7 @@ export const NewTicket = Html.component({
                 ),
             // Not everyone whom a customer lets in may speak for them.
             session !== null && !mayAccess(session, "support")
-              ? h.p.class("notice").children(common.failure.forbidden)
+              ? h.p.class("notice").children(words.messages.denial.forbidden.permission)
               : Loaded(h, words, h.queries.departments, (departments) =>
                   Option.match(Array.head(departments), {
                     onNone: () => h.p.class("notice").children(own.nobody),

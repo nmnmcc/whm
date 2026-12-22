@@ -1,8 +1,8 @@
 /** What happened, for the staff: who did what, what other systems were asked, and which work was given up. */
-import { Schema } from "effect";
+import { Schema, String } from "effect";
 
 import { Activity } from "./Activity.ts";
-import { ActivityId, AdminId, CustomerId, FailureId, ModuleLogId, UserId } from "./Ids.ts";
+import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, UserId } from "./Ids.ts";
 import { Matter, Task, Trouble } from "./Job.ts";
 import { CustomerName, UserName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
@@ -74,3 +74,25 @@ export type FailureEntry = typeof FailureEntry.Type;
 
 export const FailureFilter = Schema.Struct({ before: Schema.optionalKey(FailureId) });
 export type FailureFilter = typeof FailureFilter.Type;
+
+/** Something at which wsctl itself has failed. Why, stands in the log of the program alone. */
+export const MistakeEntry = Schema.Struct({
+  id: MistakeId,
+  /** The trace of the request. It begins with the code that whoever asked was told. */
+  trace: Schema.String,
+  method: Schema.String,
+  /** The address that was asked for, without what names a record or is secret. */
+  path: Schema.String,
+  createdAt: Schema.DateTimeUtc,
+});
+export type MistakeEntry = typeof MistakeEntry.Type;
+
+/** What people are told of a trace, as it is short enough to be read out. */
+export const codeOf = (trace: string): string => String.slice(0, 8)(trace);
+
+export const MistakeFilter = Schema.Struct({
+  /** A code, or a whole trace. */
+  search: Schema.optionalKey(OptionalLine),
+  before: Schema.optionalKey(MistakeId),
+});
+export type MistakeFilter = typeof MistakeFilter.Type;

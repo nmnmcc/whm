@@ -120,6 +120,13 @@ export const logs: StaffTexts["logs"] = {
         "Die Sicherung konnte nicht erstellt oder abgelegt werden. Prüfen Sie, wohin Sicherungen gehen und ob pg_dump auf diesem Server installiert ist. Die nächste wird morgen erstellt.",
     },
   },
+  mistakes: {
+    intro:
+      "Wenn in wsctl selbst etwas schiefgeht, wird ein Code angezeigt. Hier finden Sie ihn wieder. Warum es passiert ist, steht im Protokoll des Programms in einer Zeile mit demselben Code.",
+    code: "Code",
+    where: "Wo",
+    trace: "Trace",
+  },
   daily: {
     days: "Tage",
     none: "Die täglichen Arbeiten wurden noch nie erledigt.",

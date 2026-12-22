@@ -2,11 +2,12 @@
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Comparison, Correction, Ending, Takeover, TakeoverResult } from "../Comparison.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId } from "../Ids.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ServerId };
 
 export class ComparisonApi extends HttpApiGroup.make("comparison")
@@ -18,7 +19,7 @@ export class ComparisonApi extends HttpApiGroup.make("comparison")
       params,
       payload: Takeover,
       success: TakeoverResult,
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
     /** Makes services say what the server says of their accounts. */
     HttpApiEndpoint.post("correct", "/servers/:id/corrections", { params, payload: Correction, error }).annotate(

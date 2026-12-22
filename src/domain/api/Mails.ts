@@ -13,7 +13,9 @@ const error = [Refused, NotFound];
 /** The mails that the people of an account got. They tell of everything in it, so only the owner reads them. */
 export class OwnMailsApi extends HttpApiGroup.make("ownMails")
   .add(
+    /** The mails that went to people of the account, each of them once, the newest first. */
     HttpApiEndpoint.get("list", "/mails", { query: MailFilter, success: Page(MailEntry), error }),
+    /** A mail that went to the account, as it was sent. */
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
   )
   .annotate(AreaOfCustomer, "mails")
@@ -28,7 +30,9 @@ const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(20
  */
 export class NewsApi extends HttpApiGroup.make("news")
   .add(
+    /** Leads to the page on which somebody unsubscribes, as mail programs open the link of a mail. */
     HttpApiEndpoint.get("showUnsubscribe", "/unsubscribe/:token", { params: token, success: HttpApiSchema.Empty(302) }),
+    /** Sends somebody no more news. The link of a mail is enough for that. */
     HttpApiEndpoint.post("unsubscribe", "/unsubscribe/:token", { params: token, error }),
   )
   .middleware(VisitorAccess) {}

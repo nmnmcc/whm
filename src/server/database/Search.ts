@@ -33,6 +33,7 @@ export const searchable = {
     joined(name, company, email, phone, taxId),
   domain: ({ name }: Columns<"name">) => joined(name),
   invoice: ({ number }: Columns<"number">) => joined(number),
+  mistake: ({ trace }: Columns<"trace">) => joined(trace),
   order: ({ number }: Columns<"number">) => joined(number),
   payMethod: ({ label }: Columns<"label">) => joined(label),
   promotion: ({ code }: Columns<"code">) => joined(code),

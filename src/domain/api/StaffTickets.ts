@@ -63,10 +63,16 @@ const mailFilter = { id: MailFilterId };
 
 export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .add(
+    /**
+     * The tickets that the administrator may see, the last written in first. If only open work is asked for, pinned
+     * ones and their own come first.
+     */
     HttpApiEndpoint.get("list", "/tickets", { query: TicketFilter, success: Page(StaffTicketEntry), error }),
     /** The ticket that has waited longest for an answer, if one does. */
     HttpApiEndpoint.get("nextWaiting", "/waiting-ticket", { success: Schema.NullOr(TicketId), error }),
+    /** How many tickets that are not done the administrator sees in each status. */
     HttpApiEndpoint.get("counts", "/ticket-counts", { success: Schema.Array(TicketCount), error }),
+    /** Opens a ticket for a customer. */
     HttpApiEndpoint.post("openFor", "/customers/:id/tickets", {
       params: { id: CustomerId },
       payload: withFiles(TicketInput),
@@ -75,6 +81,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /** Opens a ticket for somebody who has no account. */
     HttpApiEndpoint.post("openForGuest", "/tickets", {
       payload: withFiles(GuestTicketInput),
       success: MadeTicket,
@@ -82,6 +89,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /** A ticket with everything that was written in it. */
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
     /** Changes how the ticket is filed, in what is given. What is left out stays as it is. */
     HttpApiEndpoint.patch("edit", "/tickets/:id", {
@@ -89,6 +97,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: TicketEditInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Gives a ticket to another customer or contact. */
     HttpApiEndpoint.put("move", "/tickets/:id/requester", {
       params,
       payload: TicketOwner,
@@ -108,6 +117,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(Confirmed),
+    /** Deletes a ticket with everything that was written in it. */
     HttpApiEndpoint.delete("remove", "/tickets/:id", { params, error }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes one ticket of several, and answers which one it is. */
     HttpApiEndpoint.post("merge", "/ticket-mergers", { payload: TicketMerger, success: TicketId, error }).annotate(
@@ -131,6 +141,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: MadeTicket,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Answers in a ticket, or writes a note in it that only staff see. */
     HttpApiEndpoint.post("answer", "/tickets/:id/replies", {
       params,
       payload: withFiles(StaffReplyInput),
@@ -138,11 +149,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /** Changes what a message in a ticket says, whoever wrote it. */
     HttpApiEndpoint.put("editReply", "/tickets/:id/replies/:replyId", {
       params: reply,
       payload: ReplyInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Deletes a message of a ticket with its files. The last one that both sides see has to stay. */
     HttpApiEndpoint.delete("removeReply", "/tickets/:id/replies/:replyId", {
       params: reply,
       error,
@@ -159,6 +172,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: TicketPlanInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Does not do what was planned for a ticket. */
     HttpApiEndpoint.delete("dropPlan", "/tickets/:id/plans/:planId", {
       params: { ...params, planId: TicketPlanId },
       error,
@@ -171,15 +185,18 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     }).annotate(NeedsOfStaff, "support.change"),
     /** The words by which tickets can be found, the most frequent first. */
     HttpApiEndpoint.get("tags", "/ticket-tags", { success: Schema.Array(Tag), error }),
+    /** Takes a mail into the ticket that was held as its sender is not known there. */
     HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", {
       params: held,
       payload: Admission,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Takes a mail that was held out of the ticket. The log of the mails keeps what it said. */
     HttpApiEndpoint.delete("dismissMail", "/tickets/:id/held-mails/:reply", {
       params: held,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
+    /** A file of a ticket. */
     HttpApiEndpoint.get("download", "/attachments/:id", { params: { id: AttachmentId }, success: Download, error }),
   )
   .annotate(AreaOfStaff, "support")
@@ -191,15 +208,18 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
 export class DeskApi extends HttpApiGroup.make("desk")
   .add(
     // Whoever edits the staff or the departments needs the list as well as whoever answers tickets.
+    /** The departments that answer tickets. */
     HttpApiEndpoint.get("departments", "/departments", { success: Schema.Array(DepartmentView), error }).annotate(
       NeedsOfStaff,
       "any",
     ),
+    /** Adds a department. */
     HttpApiEndpoint.post("addDepartment", "/departments", {
       payload: DepartmentInput,
       success: DepartmentId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes a department. */
     HttpApiEndpoint.put("editDepartment", "/departments/:id", {
       params: department,
       payload: DepartmentInput,
@@ -211,13 +231,17 @@ export class DeskApi extends HttpApiGroup.make("desk")
       query: { successor: Schema.optionalKey(DepartmentId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** The administrators who can work on tickets, and the departments of each. */
     HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(ColleagueView), error }),
+    /** The statuses that a ticket can have. */
     HttpApiEndpoint.get("statuses", "/ticket-statuses", { success: Schema.Array(TicketStatusView), error }),
+    /** Adds a status that a ticket can have. */
     HttpApiEndpoint.post("addStatus", "/ticket-statuses", {
       payload: TicketStatusInput,
       success: TicketStatusId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes a status that a ticket can have. */
     HttpApiEndpoint.put("editStatus", "/ticket-statuses/:id", {
       params: { id: TicketStatusId },
       payload: TicketStatusEdit,
@@ -229,47 +253,58 @@ export class DeskApi extends HttpApiGroup.make("desk")
       query: { successor: Schema.optionalKey(TicketStatusId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** The rules by which wsctl does something with tickets by itself. */
     HttpApiEndpoint.get("rules", "/ticket-rules", { success: Schema.Array(TicketRuleView), error }).annotate(
       NeedsOfStaff,
       "settings",
     ),
+    /** Adds a rule for tickets. */
     HttpApiEndpoint.post("addRule", "/ticket-rules", {
       payload: TicketRuleInput,
       success: TicketRuleId,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes a rule for tickets. */
     HttpApiEndpoint.put("editRule", "/ticket-rules/:id", {
       params: { id: TicketRuleId },
       payload: TicketRuleInput,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Deletes a rule for tickets. */
     HttpApiEndpoint.delete("removeRule", "/ticket-rules/:id", { params: { id: TicketRuleId }, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
     ),
+    /** The answers that staff have ready. */
     HttpApiEndpoint.get("cannedReplies", "/canned-replies", { success: Schema.Array(CannedReplyView), error }),
     /** The custom fields that placeholders can name in canned replies, answers, rules and plans. */
     HttpApiEndpoint.get("placeholders", "/placeholders", { success: Schema.Array(FieldPlaceholder), error }),
+    /** Adds an answer that staff have ready. */
     HttpApiEndpoint.post("addCannedReply", "/canned-replies", {
       payload: CannedReplyInput,
       success: CannedReplyId,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Changes an answer that staff have ready. */
     HttpApiEndpoint.put("editCannedReply", "/canned-replies/:id", {
       params: cannedReply,
       payload: CannedReplyInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Deletes an answer that staff have ready. */
     HttpApiEndpoint.delete("removeCannedReply", "/canned-replies/:id", { params: cannedReply, error }).annotate(
       NeedsOfStaff,
       "support.delete",
     ),
+    /** The filters that keep mails from becoming tickets. */
     HttpApiEndpoint.get("mailFilters", "/mail-filters", { success: Schema.Array(MailFilterView), error }),
+    /** Adds a filter that keeps mails from becoming tickets. */
     HttpApiEndpoint.post("addMailFilter", "/mail-filters", {
       payload: MailFilterInput,
       success: MailFilterId,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** Deletes a filter of mails. */
     HttpApiEndpoint.delete("removeMailFilter", "/mail-filters/:id", { params: mailFilter, error }).annotate(
       NeedsOfStaff,
       "support.delete",

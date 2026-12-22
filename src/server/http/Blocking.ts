@@ -2,7 +2,7 @@
 import { Effect, Option, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { Refused } from "#domain/Errors";
+import { Forbidden } from "#domain/Errors";
 
 import * as Blocks from "../Blocks.ts";
 import { Changes } from "../database/Changes.ts";
@@ -11,19 +11,18 @@ import { office } from "../Operation.ts";
 import { wordingFor } from "../Wording.ts";
 import { readingOf } from "./Reader.ts";
 
-const rule = "network_blocked";
+const forPrograms = HttpServerResponse.schemaJson(Forbidden);
 
-const forPrograms = HttpServerResponse.schemaJson(Refused);
-
-/** A page in plain text, as everything else that a page needs is kept from them as well. */
-const forPeople = (request: HttpServerRequest.HttpServerRequest) =>
-  Effect.map(office, ({ settings }) => {
-    const reading = readingOf(request, settings, null);
-    return HttpServerResponse.text(wordingFor(reading, settings).messages.rule[rule], {
-      status: 403,
-      headers: { "content-language": reading.language, "cache-control": "no-store" },
-    });
-  });
+const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
+  const { settings } = yield* office;
+  const reading = readingOf(request, settings, null);
+  const message = wordingFor(reading, settings).messages.denial.forbidden.blocked;
+  const options = { status: 403, headers: { "content-language": reading.language, "cache-control": "no-store" } };
+  // People get a page in plain text, as everything else that a page needs is kept from them as well.
+  return String.startsWith("/api/")(request.url)
+    ? yield* Effect.orDie(forPrograms(new Forbidden({ why: "blocked", message }), options))
+    : HttpServerResponse.text(message, options);
+});
 
 export const layer = HttpRouter.middleware(
   Effect.gen(function* () {
@@ -38,10 +37,7 @@ export const layer = HttpRouter.middleware(
           yield* changes.now,
           Effect.provideContext(Blocks.isKeptOut(ip, "everything"), services),
         );
-        if (!isKeptOut) return yield* httpEffect;
-        return yield* String.startsWith("/api/")(request.url)
-          ? Effect.orDie(forPrograms(new Refused({ rule }), { status: 409 }))
-          : Effect.provideContext(forPeople(request), services);
+        return yield* isKeptOut ? Effect.provideContext(refusal(request), services) : httpEffect;
       });
   }),
 ).layer;

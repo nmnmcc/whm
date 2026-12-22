@@ -304,8 +304,9 @@ customer, and that is also what the API says.
 | Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
-A visitor is an IP address, or a network of the size /64 with IPv6. Each process of wsctl counts for itself, and a
-restart begins anew. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
+A visitor is an IP address, or a network of the size /64 with IPv6. The database has the counts, so
+[several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
+tried what, and forgets it a day later at most. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
 ### Blocked networks
 

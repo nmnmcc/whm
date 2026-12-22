@@ -20,6 +20,7 @@ export class StoresApi extends HttpApiGroup.make("stores")
     HttpApiEndpoint.post("addStore", "/stores", { payload: StoreInput, success: StoreId, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /** Changes a bucket. A secret that is left out stays. */
     HttpApiEndpoint.put("editStore", "/stores/:id", { params: store, payload: StoreEdit, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),

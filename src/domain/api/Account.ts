@@ -13,42 +13,52 @@ import {
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId } from "../Ids.ts";
 import { Waiting } from "../Waiting.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: ContactId };
 
 export class AccountApi extends HttpApiGroup.make("account")
   .add(
+    /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
     HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
     /** What there is to pay, to answer and to decide, as far as whoever asks may do it. */
     HttpApiEndpoint.get("waiting", "/account/waiting", { success: Waiting, error }).annotate(NeedsOfCustomer, "any"),
+    /**
+     * Changes what the account says of the customer. It is refused if it would change a field that the operator has
+     * locked.
+     */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
     HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
       NeedsOfCustomer,
       "profile",
     ),
+    /** Everyone besides the owner who gets into the account or gets mails about it. */
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
+    /** Adds a contact, and invites them if they are to sign in. */
     HttpApiEndpoint.post("addContact", "/account/contacts", {
       payload: ContactInput,
       success: ContactId,
-      error,
+      error: limited,
     })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
-    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error })
+    /** Changes who a contact is, what they may do and which mails they get. */
+    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
+    /** Removes a contact, who gets no further into the account. */
     HttpApiEndpoint.delete("removeContact", "/account/contacts/:id", { params, error }).annotate(
       NeedsOfCustomer,
       "contacts",
     ),
     /** Sends the contact another invitation. The one before works no more. */
-    HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error })
+    HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error: limited })
       .annotate(NeedsOfCustomer, "contacts")
       .middleware(Confirmed),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */

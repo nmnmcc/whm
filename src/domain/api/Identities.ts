@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   Departure,
   Destination,
@@ -32,9 +32,13 @@ import {
 } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const service = { slug: Slug };
 
-/** The way there and back. The browser keeps a sealed note meanwhile, and nobody else can come back with it. */
+/**
+ * Signing in with an account at another service: the way there and back. The browser keeps a sealed note meanwhile,
+ * and nobody else can come back with it.
+ */
 export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
   .add(
     /** Answers where the browser goes to sign in there, or to make an account with it. */
@@ -42,38 +46,46 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       params: service,
       payload: Departure,
       success: Destination,
-      error,
+      error: limited,
     }),
     /** Takes what the browser came back with. It connects the account there, if that is what it went for. */
     HttpApiEndpoint.post("arrive", "/elsewhere/:slug/return", {
       params: service,
       payload: Return,
       success: ReturnAnswer,
-      error,
+      error: limited,
     }),
-    HttpApiEndpoint.post("prove", "/elsewhere/second-step", { payload: ProvenStep, success: ReturnAnswer, error }),
+    /** Shows the second step of whoever has come back from another service, and signs them in. */
+    HttpApiEndpoint.post("prove", "/elsewhere/second-step", {
+      payload: ProvenStep,
+      success: ReturnAnswer,
+      error: limited,
+    }),
     /** What the service has told of someone who is new here. */
     HttpApiEndpoint.get("newcomer", "/elsewhere/newcomer", { success: Newcomer, error }),
+    /** Makes an account for somebody new who has signed in at another service. */
     HttpApiEndpoint.post("register", "/elsewhere/newcomer", {
       payload: NewcomerRegistration,
       success: Schema.Struct({ next: Schema.String }),
-      error,
+      error: limited,
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, "registration"),
   )
   .middleware(VisitorAccess) {}
 
-/** The accounts elsewhere of whoever is signed in. */
+/** The accounts at other services with which somebody signs in here. */
 export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
   .add(
+    /** The accounts at other services with which somebody can sign in here. */
     HttpApiEndpoint.get("list", "/self/identities", { success: Schema.Array(IdentityView), error }),
     /** Answers where the browser goes to connect an account there. */
     HttpApiEndpoint.post("connect", "/self/identities/:slug", {
       params: service,
       success: Destination,
-      error,
+      error: limited,
     }).middleware(Confirmed),
+    /** Does not let somebody sign in with that service any more. */
     HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
   )
   .annotate(NeedsOfCustomer, "self")
@@ -81,8 +93,10 @@ export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
 
 const params = { id: IdentityProviderId };
 
+/** The services with whose accounts people can sign in here, as staff set them up. */
 export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
   .add(
+    /** The services with which people can sign in. */
     HttpApiEndpoint.get("list", "/identity-providers", { success: Schema.Array(ProviderView), error }),
     /** Makes sure first that the service is where it is said to be. */
     HttpApiEndpoint.post("add", "/identity-providers", {
@@ -92,6 +106,7 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Changes a service with which people can sign in. */
     HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),

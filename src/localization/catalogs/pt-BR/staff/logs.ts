@@ -119,6 +119,13 @@ export const logs: StaffTexts["logs"] = {
         "Não foi possível fazer ou guardar o backup. Verifique para onde vão os backups e se o pg_dump está instalado neste servidor. O próximo é feito amanhã.",
     },
   },
+  mistakes: {
+    intro:
+      "Quando algo dá errado no próprio wsctl, um código aparece na tela. Procure-o aqui. O log do programa diz o motivo, em uma linha com o mesmo código.",
+    code: "Código",
+    where: "Onde",
+    trace: "Trace",
+  },
   daily: {
     days: "Dias",
     none: "As tarefas diárias ainda não foram executadas.",

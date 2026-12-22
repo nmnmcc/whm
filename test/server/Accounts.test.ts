@@ -196,7 +196,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       yield* register();
       yield* Effect.repeat(answer(signIn({ password: other })), { times: 9 });
-      assert.strictEqual(yield* answer(signIn()), "too_many_attempts");
+      assert.strictEqual(yield* answer(signIn()), "TooMany");
       assert.strictEqual(yield* answer(signIn({}, "203.0.113.5")), "done");
       yield* TestClock.adjust("15 minutes");
       assert.strictEqual(yield* answer(signIn()), "done");
@@ -529,8 +529,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         }),
       );
       assert.isTrue(Option.isSome(yield* Staff.ofKey(key, "192.0.2.9")));
-      assert.isTrue(Option.isNone(yield* Staff.ofKey(key, "198.51.100.9")));
-      assert.isTrue(Option.isNone(yield* Staff.ofKey(key, "unknown")));
+      for (const elsewhere of ["198.51.100.9", "unknown"]) {
+        World.isWith(yield* Effect.flip(Staff.ofKey(key, elsewhere)), { why: "network" });
+      }
       yield* operation(Staff.edit(agent.id, { ...agent.input, disabled: true }));
       assert.isTrue(Option.isNone(yield* Sessions.staffOf(token)));
       assert.isTrue(Option.isNone(yield* Staff.ofKey(key, "192.0.2.9")));

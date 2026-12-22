@@ -1,5 +1,5 @@
 /** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
-import { Array, ByteSize, Duration, Effect, Layer, Option, Predicate, Record, Schema } from "effect";
+import { Array, ByteSize, Duration, Effect, Option, Predicate, Record, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -89,7 +89,8 @@ const notified = Effect.gen(function* () {
 }).pipe(
   Effect.catchTags({
     SchemaError: () => answer(404),
-    Refused: ({ rule }) => answer(rule === "too_many_attempts" ? 429 : 404),
+    Refused: () => answer(404),
+    TooMany: () => answer(429),
     ModuleError: ({ reason }) => answer(reason === "Unreachable" ? 503 : 400),
     // The payment that was paid back is not known yet.
     NotFound: () => answer(503),
@@ -162,9 +163,9 @@ const forward = Effect.gen(function* () {
   Effect.orDie,
 );
 
-export const layer = Layer.mergeAll(
-  HttpRouter.add("GET", "/api/payables/:id/return/:gateway", returned),
-  HttpRouter.add("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
-  HttpRouter.add("POST", notificationsPath(":gateway"), notified),
-  HttpRouter.add("GET", "/api/forward", forward),
-);
+export const routes = [
+  HttpRouter.route("GET", "/api/payables/:id/return/:gateway", returned),
+  HttpRouter.route("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
+  HttpRouter.route("POST", notificationsPath(":gateway"), notified),
+  HttpRouter.route("GET", "/api/forward", forward),
+];

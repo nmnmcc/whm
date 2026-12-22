@@ -165,6 +165,7 @@ export const titles: StaffTexts["titles"] = {
   HostedDomains: "ホスティング中のドメイン",
   Whois: "ドメインを照会",
   Failures: "失敗した処理",
+  Mistakes: "wsctl のエラー",
   Calendar: "カレンダー",
   Todos: "タスク",
   Board: "掲示板",
